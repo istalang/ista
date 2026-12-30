@@ -148,6 +148,33 @@ export function bothShellsTests(shell: ShellOpened): void {
     expect(await paceLine(page)).not.toContain('Replay');
   });
 
+  it('shows in every panel what had happened by the place looked at, and all of it at the present', {
+    timeout,
+  }, async () => {
+    const page = await shell.fixture();
+    await ranWithReceipt(page);
+    // At the present: the call the person answered is kept under what waits, and Calls has it.
+    const answered = await panel(page, 'To answer');
+    await answered.getByRole('heading', { name: 'Answered' }).waitFor();
+    await answered.getByText('Ok(Receipt{id: 7})').waitFor();
+
+    // The first thing that happened: nothing was asked yet, so nothing waits and nothing was answered.
+    await walkedBack(page);
+    const toAnswer = await panel(page, 'To answer');
+    await toAnswer.getByText('Nothing to answer').waitFor();
+    expect(await toAnswer.getByRole('heading', { name: 'Answered' }).count()).toBe(0);
+    const calls = await panel(page, 'Calls');
+    await calls.getByText('No calls yet').waitFor();
+    const clock = await panel(page, 'Clock');
+    await clock.getByText('Looking back: this is how it stood then.').waitFor();
+    expect(await clock.getByRole('button', { name: 'Move', exact: true }).count()).toBe(0);
+
+    // The present again: Calls has what the person answered.
+    await control(page, play).click();
+    await expect.poll(async () => (await lineStands(page)).isPresent).toBe(true);
+    await (await panel(page, 'Calls')).getByText('You', { exact: true }).waitFor();
+  });
+
   it('moves the line of the timeline with each step, and boxes the line of code with its values', {
     timeout,
   }, async () => {
@@ -259,10 +286,16 @@ export function bothShellsTests(shell: ShellOpened): void {
     await steppedByKey(page, 'F10');
     await expect.poll(() => shell.codeMarked(page)).toContain('24:replay');
 
-    // Answered, the same step lets it through, and `welcome` runs meanwhile.
+    // The place stood on is before the mail was asked, and To answer is of the place: the call is
+    // answered at the present. Answered, the same step lets it through, and `welcome` runs meanwhile.
+    await control(page, toTheEnd).click();
+    await expect.poll(async () => (await lineStands(page)).isPresent).toBe(true);
+    // The end is the last context's place; `main` is selected again, which covers the call.
+    await selected(page, 'main');
     await answeredWithReceipt(page, '7');
     expect(await paceLine(page)).not.toContain('Playing');
-    await steppedByKey(page, 'F10');
+    // At the present a step looks at no other place: the program goes on to where it leads.
+    await page.keyboard.press('F10');
     await contextStands(page, 'welcome, ada@example.com, returned');
     await contextStands(page, MAIN_RETURNED);
     expect(await selectedTrack(page)).toBe(MAIN_RETURNED);

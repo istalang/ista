@@ -52,7 +52,7 @@ export function Variables({
   if (frame === undefined) {
     return <Row title={none} tone="mute" />;
   }
-  const variables = variablesOf(frame, futureWords(session.viewed));
+  const variables = variablesOf(frame, futureWords(session.now));
   if (variables.length === 0) {
     return <Row title={NONE} tone="mute" />;
   }
@@ -74,7 +74,7 @@ export function CallStack({
     return <Row title={none} tone="mute" />;
   }
   const shown = shownFrame(stack);
-  const old = mayHaveMoved(session.viewed);
+  const old = mayHaveMoved(session.now);
   return frames.map(({ frame, function: name, whose, site }) =>
     site === undefined ? (
       <Row
@@ -86,7 +86,7 @@ export function CallStack({
       />
     ) : (
       <Row
-        end={siteWords(site, session.viewed.build?.taken)}
+        end={siteWords(site, session.now.build?.taken)}
         endTone={old || site.library === true ? 'mute' : 'wait'}
         isCurrent={frame === shown?.frame}
         key={frame}

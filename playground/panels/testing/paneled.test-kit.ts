@@ -34,7 +34,9 @@ export function paneled(
   const said: string[] = [];
   const read = local ? script.read : undefined;
   const id = builtIns.find((builtIn) => builtIn.panel.default === panel.default)?.id;
-  render(createElement(Alone, { panel, id, read, script, say: (note) => said.push(note) }));
+  render(
+    createElement(Alone, { panel, id, read, view: script.view, say: (note) => said.push(note) }),
+  );
   script.tell(...events);
   return {
     ...script,

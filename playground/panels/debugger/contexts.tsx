@@ -7,7 +7,6 @@
 import {
   type EventOf,
   type RanBy,
-  runThere,
   sameRan,
   streamOf,
   type WaitShown,
@@ -18,7 +17,7 @@ import { Row, type RowTone } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { clockTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
-import type { BaseSession } from '../../view/base-session.ts';
+import { type BaseSession, isOverThere } from '../../view/base-session.ts';
 import {
   hideReturnedKey,
   NOT_SAVED,
@@ -43,7 +42,7 @@ interface WaitRow {
 }
 
 function timerRow(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitRow, 'title'> {
-  const isHeld = timerOf(session.viewed, ran, wait)?.due === true;
+  const isHeld = timerOf(session.there, ran, wait)?.due === true;
   return {
     end: isHeld ? DUE_HELD : 'Clock',
     endTone: isHeld ? 'you' : 'wait',
@@ -73,7 +72,7 @@ function callRow(session: BaseSession, call: EventOf<'call'>): Omit<WaitRow, 'ti
 
 /** Where a wait's row leads, and what stands at its end. */
 function waitEnd(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitRow, 'title'> {
-  const call = wait.call === undefined ? undefined : session.viewed.calls.get(wait.call);
+  const call = wait.call === undefined ? undefined : session.there.calls.get(wait.call);
   if (wait.kind === 'timer') {
     return timerRow(session, ran, wait);
   }
@@ -92,7 +91,7 @@ function waitEnd(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitRo
 }
 
 function waitRow(session: BaseSession, ran: RanBy, wait: WaitShown): WaitRow {
-  return { title: awaitedWords(session.viewed)(wait), ...waitEnd(session, ran, wait) };
+  return { title: awaitedWords(session.there)(wait), ...waitEnd(session, ran, wait) };
 }
 
 /** When a wait began and, for a timer, when it ends: the day left out where it is today's. */
@@ -122,16 +121,17 @@ function Waits({
         key={`${wait.kind}:${wait.since}:${wait.call ?? wait.until ?? wait.instance ?? ''}`}
         mono={true}
         onPress={row.onPress}
+        fit="cutTitle"
         title={row.title}
         tone="mute"
-        value={sinceWords(wait, session.viewed.clock ?? 0)}
+        value={sinceWords(wait, session.there.clock ?? 0)}
       />
     );
   });
 }
 
 export function Contexts({
-  session: present,
+  session,
   none,
 }: {
   readonly session: BaseSession;
@@ -139,24 +139,23 @@ export function Contexts({
   readonly none: string;
 }): ReactNode {
   // The tree is of the place looked at, as every panel is: what stood there, and nothing over yet.
-  const session = { ...present, viewed: { ...present.viewed, ...runThere(present.viewed) } };
-  const { viewed } = session;
-  const end = viewed.position === undefined ? runEnd(viewed) : undefined;
+  const { there } = session;
+  const end = isOverThere(session) ? runEnd(there) : undefined;
   const [hideReturned] = usePageState(hideReturnedKey, false);
-  const nodes = ranTree(viewed, hideReturned, viewed.selection);
+  const nodes = ranTree(there, hideReturned, there.selection);
   if (nodes.length === 0) {
-    return <Row title={nothingShown(viewed, none)} tone="mute" />;
+    return <Row title={nothingShown(there, none)} tone="mute" />;
   }
   return (
     <>
       <Row
-        isCurrent={viewed.selection === undefined}
-        isOn={viewed.selection === undefined}
+        isCurrent={there.selection === undefined}
+        isOn={there.selection === undefined}
         onPress={() => session.select(undefined)}
         title={EVERYTHING}
       />
       {nodes.map((node) => {
-        const isOn = sameRan(node.ran, viewed.selection);
+        const isOn = sameRan(node.ran, there.selection);
         const failed = node.standing.state === 'failed';
         return (
           <div key={streamOf(node.ran)}>

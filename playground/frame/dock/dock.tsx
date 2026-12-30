@@ -25,8 +25,7 @@ import { Button } from 'react-aria-components';
 import { Blocks, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
 import { PageStateScope, usePageState } from '../../kit/page-state.ts';
 import type { PanelModule } from '../../kit/panel.ts';
-import { type BaseSession, baseSessionOf } from '../../view/base-session.ts';
-import { endedWords } from '../../view/run.ts';
+import { type BaseSession, baseSessionOf, endedThere } from '../../view/base-session.ts';
 import type { Mode } from '../layout.ts';
 import { PanelBoundary, PanelFailure } from './panel-boundary.tsx';
 import type { PanelModules } from './panel-modules.ts';
@@ -162,7 +161,7 @@ export function Tabs({
         <div className="contents" key={panel.key}>
           {isList && panel.group !== panels[at - 1]?.group ? (
             <div className="wrap-anywhere px-[9px] pt-3 pb-1 text-mute text-xs mid:hidden">
-              {panel.group}
+              {byParts(panel.group)}
             </div>
           ) : null}
           <Button
@@ -218,10 +217,9 @@ function Plugged({
   readonly panel: PanelShown & { kind: 'plugged' };
   readonly docked: Docked;
 }): ReactNode {
-  const { viewed } = docked.session;
   return (
     <>
-      <PanelHead about={panel.from} ended={endedWords(viewed)} title={panel.title} />
+      <PanelHead about={panel.from} ended={endedThere(docked.session)} title={panel.title} />
       <div className="min-h-0 flex-1 overflow-auto">
         <PageStateScope name={`panel:${panel.key}`}>
           <Body docked={docked} panel={panel} />
@@ -229,6 +227,22 @@ function Plugged({
       </div>
     </>
   );
+}
+
+const afterSlash = /(?<=\/)/u;
+
+/**
+ * A package's address, broken between its parts where it is too long for the list: after a
+ * slash, and inside a part only where the part alone is too long.
+ */
+function byParts(address: string): ReactNode {
+  return address.split(afterSlash).map((part, at) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: an address's parts never move, and two may be alike.
+    <span key={at}>
+      {at === 0 ? null : <wbr />}
+      {part}
+    </span>
+  ));
 }
 
 /** The open panels, side by side; under 1100px the first alone. */

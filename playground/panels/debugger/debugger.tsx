@@ -25,7 +25,7 @@ import { standingOf } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
 import { fileOf, lineWords } from '../../kit/words/sites.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
-import { errorsOf } from '../../view/build.ts';
+import { buildStanding, errorsOf } from '../../view/build.ts';
 import { type CodeLooked, useCodeLooked } from '../../view/history/code-looked.ts';
 import { marksIn } from '../../view/history/line-marks.ts';
 import { intoLibrariesKey, lookedAt } from '../../view/history/position.ts';
@@ -60,7 +60,7 @@ function Section({
 }
 
 function Errors({ session }: { readonly session: BaseSession }): ReactNode {
-  const errors = errorsOf(session.viewed.build);
+  const errors = errorsOf(session.now.build);
   if (errors.length === 0 || session.read === undefined) {
     return null;
   }
@@ -93,7 +93,7 @@ function SourceAround({
   readonly line: number;
   readonly code: CodeLooked;
 }): ReactNode {
-  const build = session.viewed.build?.taken;
+  const build = session.now.build?.taken;
   const file = fileOf(module, build);
   const library = libraryOfFile(module, build);
   const source = useSource(session, file);
@@ -125,8 +125,8 @@ const PACE = {
 } as const;
 
 function Pause({ session }: { readonly session: BaseSession }): ReactNode {
-  const { run } = session.viewed;
-  if (run === undefined || !canPace(session.viewed)) {
+  const { run } = session.now;
+  if (run === undefined || !canPace(session.now)) {
     return null;
   }
   return (
@@ -137,20 +137,21 @@ function Pause({ session }: { readonly session: BaseSession }): ReactNode {
         title="At every await"
         value="in the whole program"
       />
-      <Row depth={1} title={run.paused ? PACE.paused : PACE.playing} tone="mute" wraps={true} />
+      <Row depth={1} title={run.paused ? PACE.paused : PACE.playing} fit="wholeTitle" tone="mute" />
     </Section>
   );
 }
 
 /** What the tree says while nothing has run, as the build and the run stand. */
-function noneWords({ viewed }: BaseSession): string {
-  if (viewed.build === undefined) {
+function noneWords({ now }: BaseSession): string {
+  const { kind } = buildStanding(now.build);
+  if (kind === 'compiling') {
     return 'Waiting for the first build';
   }
-  if (viewed.build.taken === undefined) {
+  if (kind === 'broken') {
     return 'No build has worked yet';
   }
-  return viewed.run?.refused === undefined ? 'Nothing has run yet' : 'Nothing could start';
+  return now.run?.refused === undefined ? 'Nothing has run yet' : 'Nothing could start';
 }
 
 /** A context saves where it stops; a start saves nothing. */
@@ -175,31 +176,31 @@ function Selected({
   readonly session: BaseSession;
   readonly ran: RanBy;
 }): ReactNode {
-  const { viewed } = session;
-  const looked = lookedAt(viewed);
+  const { now } = session;
+  const looked = lookedAt(now);
   const code = useCodeLooked(session);
-  const standing = standingOf(ran, viewed);
-  const then = looked && stoodThen(viewed, looked, ran);
+  const standing = standingOf(ran, now);
+  const then = looked && stoodThen(now, looked, ran);
   // What is looked at in the past has not returned or failed yet.
-  const now = then === undefined ? standing : undefined;
+  const standsNow = then === undefined ? standing : undefined;
   const returned =
-    now?.state === 'returned' && now.returned !== undefined
-      ? recordedWords(now.returned)
+    standsNow?.state === 'returned' && standsNow.returned !== undefined
+      ? recordedWords(standsNow.returned)
       : undefined;
   const stood = useStoodPlace(session, ran, then?.place);
-  const place = then === undefined ? standingPlace(standing, recordOf(viewed, ran)?.last) : stood;
+  const place = then === undefined ? standingPlace(standing, recordOf(now, ran)?.last) : stood;
   const stack = useStack(session, ran, place);
   // A step the record passed and holds no stack of was dropped; one it has not reached is to come.
   const gone =
     place !== undefined &&
     'at' in place &&
     stack?.stack.length === 0 &&
-    wasTold(recordOf(viewed, ran), place.at);
+    wasTold(recordOf(now, ran), place.at);
   const none = gone ? STEPS_GONE : NO_RECORD;
   const nothing = nothingThen(then);
   const frame = shownFrame(stack);
   const site = frame?.site;
-  const { error } = now ?? {};
+  const { error } = standsNow ?? {};
   return (
     <>
       {site === undefined ? null : (
@@ -240,17 +241,17 @@ function Selected({
 }
 
 export function Debugger({ session }: { readonly session: BaseSession }): ReactNode {
-  const { viewed } = session;
-  const looked = lookedAt(viewed);
-  const now = useNow(viewed.run?.busySince !== undefined);
+  const { now } = session;
+  const looked = lookedAt(now);
+  const time = useNow(now.run?.busySince !== undefined);
   const [intoLibraries] = usePageState(intoLibrariesKey, false);
-  const status = statusOf(viewed, {
+  const status = statusOf(now, {
     looked,
     hasEditor: session.read === undefined,
-    now,
+    now: time,
     intoLibraries,
   });
-  const ran = viewed.selection ?? looked?.ran;
+  const ran = now.selection ?? looked?.ran;
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <div className="flex flex-col items-center gap-2 px-3.5 py-3 text-center empty:hidden">

@@ -41,7 +41,7 @@ function modeOf(
   session: BaseSession,
   isLooking: boolean,
 ): { readonly words: string; readonly tone: PillTone } | undefined {
-  const { run } = session.viewed;
+  const { run } = session.now;
   // A step under way from a place looked at plays the program until it is there.
   if (isLooking && !(run?.life === 'live' && !run.paused)) {
     return { words: REPLAY, tone: 'replay' };
@@ -54,7 +54,7 @@ function modeOf(
 
 /** What a press on a mark does: looks at it, moves the clock to it, or lets the next held through. */
 function pressed(session: BaseSession, press: MarkPress): void {
-  const run = session.viewed.run?.run;
+  const run = session.now.run?.run;
   if (press.kind === 'lookAt') {
     if (run !== undefined) {
       lookBack(session, { run, moment: press.moment });
@@ -65,7 +65,7 @@ function pressed(session: BaseSession, press: MarkPress): void {
   if (press.kind === 'moveTo') {
     tell(session, { kind: 'clock', move: { timer: press.timer } });
   } else {
-    const next = nextWords(session.viewed);
+    const next = nextWords(session.now);
     tell(session, { kind: 'step' });
     session.say(
       next === undefined
@@ -100,12 +100,12 @@ function Ticked({
 /** Whether a step into stops at a library's lines; offered where the program links one. */
 function IntoLibraries({ session }: { readonly session: BaseSession }): ReactNode {
   const [on, setOn] = usePageState(intoLibrariesKey, false);
-  const links = session.viewed.build?.taken?.files?.some(({ library }) => library === true);
+  const links = session.now.build?.taken?.files?.some(({ library }) => library === true);
   return links === true ? <Ticked on={on} onChange={setOn} title={INTO_LIBRARIES} /> : null;
 }
 
 function HideReturned({ session }: { readonly session: BaseSession }): ReactNode {
-  const { starts, contexts } = session.viewed;
+  const { starts, contexts } = session.now;
   const [hideReturned, setHideReturned] = usePageState(hideReturnedKey, false);
   const hasReturned = [...starts.values(), ...contexts.values()].some(
     ({ state }) => state === 'returned',
@@ -114,14 +114,14 @@ function HideReturned({ session }: { readonly session: BaseSession }): ReactNode
 }
 
 export function TimelineBar({ session }: { readonly session: BaseSession }): ReactNode {
-  const { viewed } = session;
+  const { now } = session;
   const [hideReturned] = usePageState(hideReturnedKey, false);
   const seek = useSeek(session);
-  const replayed = lookedAt(viewed);
+  const replayed = lookedAt(now);
   const { at } = useCodeLooked(session);
   const mode = modeOf(session, replayed !== undefined);
-  const isHeldBack = viewed.run?.life === 'live' && viewed.run.paused && replayed === undefined;
-  const { clock: time } = runThere(viewed);
+  const isHeldBack = now.run?.life === 'live' && now.run.paused && replayed === undefined;
+  const { clock: time } = runThere(now);
   return (
     <section
       aria-label="Timeline"
@@ -144,18 +144,18 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
         <span
           className={`min-w-0 flex-1 truncate text-[13px] mid:whitespace-normal small:basis-full ${isHeldBack ? 'text-amber' : 'text-text'}`}
         >
-          {paceWords(viewed, replayed, at)}
+          {paceWords(now, replayed, at)}
         </span>
         <IntoLibraries session={session} />
         <HideReturned session={session} />
       </div>
       <Tracks
-        end={runEnd(viewed)}
-        none={nothingShown(viewed, NOTHING)}
+        end={runEnd(now)}
+        none={nothingShown(now, NOTHING)}
         onPress={(press) => pressed(session, press)}
         onSelect={({ node }) => session.select(node.ran)}
         seek={seek}
-        timeline={timelineOf(viewed, hideReturned)}
+        timeline={timelineOf(now, hideReturned)}
       />
     </section>
   );

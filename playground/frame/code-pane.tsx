@@ -15,11 +15,13 @@ import { type ReactNode, useEffect } from 'react';
 import { Button } from '../kit/blocks/button.tsx';
 import { libraryOfFile } from '../kit/words/library-words.ts';
 import type { BaseSession } from '../view/base-session.ts';
-import { errorsOf } from '../view/build.ts';
+import { buildStanding, errorsOf } from '../view/build.ts';
 import { useCodeLooked } from '../view/history/code-looked.ts';
 import type { EditedSource } from './frame.tsx';
 
 const NO_ERRORS = 'No errors';
+/** While the first build is being made: what the code holds is not known yet. */
+const CHECKING = 'Checking…';
 const MOVED = 'Lines may have moved';
 const READ_ONLY = 'read only';
 
@@ -31,9 +33,10 @@ export function CodePane({
   readonly source: EditedSource;
 }): ReactNode {
   const code = useCodeLooked(session);
-  const errors = errorsOf(session.viewed.build);
+  const errors = errorsOf(session.now.build);
+  const noErrors = buildStanding(session.now.build).kind === 'compiling' ? CHECKING : NO_ERRORS;
   const { look, file, module, back } = source;
-  const library = libraryOfFile(module?.(), session.viewed.build?.taken);
+  const library = libraryOfFile(module?.(), session.now.build?.taken);
   useEffect(() => look?.(code));
   return (
     <>
@@ -55,7 +58,7 @@ export function CodePane({
         <span className="min-w-0 flex-1" />
         {code.old ? <span className="whitespace-nowrap text-mute">{MOVED}</span> : null}
         <output className={`whitespace-nowrap ${errors.length === 0 ? 'text-mute' : 'text-err'}`}>
-          {errors.length === 0 ? NO_ERRORS : counted(errors.length, 'error')}
+          {errors.length === 0 ? noErrors : counted(errors.length, 'error')}
         </output>
       </div>
       <div className="min-h-0 flex-1">{source.editor}</div>

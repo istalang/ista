@@ -28,7 +28,17 @@ export type PanelDid =
 export type PanelReads<State> = Partial<
   Pick<
     PanelSession<State>,
-    'state' | 'manifest' | 'run' | 'calls' | 'selection' | 'starts' | 'contexts' | 'build' | 'item'
+    | 'state'
+    | 'isStateLost'
+    | 'looksBack'
+    | 'manifest'
+    | 'run'
+    | 'calls'
+    | 'selection'
+    | 'starts'
+    | 'contexts'
+    | 'build'
+    | 'item'
   >
 >;
 
@@ -64,6 +74,7 @@ export function recordingSession<State = unknown>(
       selection: undefined,
       starts: new Map(),
       contexts: new Map(),
+      looksBack: false,
       build: undefined,
       item: undefined,
       ...reads,

@@ -185,13 +185,13 @@ function useMessage(
   readonly stayedBehind: number | undefined;
   readonly askReset: () => void;
 } {
-  const { viewed } = session;
+  const { now } = session;
   const [note, setNote] = usePageState<string | undefined>(noteKey, undefined);
   const [resetAsked, setResetAsked] = usePageState('reset-asked', false);
   const [stayed, setStayed] = usePageState<number | undefined>('stayed-behind', undefined);
-  const offered = viewed.build?.offered?.number;
+  const offered = now.build?.offered?.number;
   const stayedBehind = offered !== undefined && offered === stayed ? offered : undefined;
-  const strip = stripOf(viewed, { resetAsked, stayedBehind, note });
+  const strip = stripOf(now, { resetAsked, stayedBehind, note });
   const does = {
     reset: () => {
       setResetAsked(false);
@@ -209,7 +209,7 @@ function useMessage(
     reach: () => view.retry(),
   };
   return {
-    message: messageOf(strip, does, question, viewed.lost),
+    message: messageOf(strip, does, question, now.lost),
     stayedBehind,
     askReset: () => setResetAsked(true),
   };
@@ -292,7 +292,7 @@ const sides = [
 ] as const;
 
 function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
-  const viewed = usePlayground(view);
+  const now = usePlayground(view);
   const mode: Mode = 'read' in source ? 'local' : 'web';
   const read = 'read' in source ? source.read : undefined;
   const [theme, setTheme] = useTheme();
@@ -300,11 +300,11 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
   const [, setNote] = usePageState<string | undefined>(noteKey, undefined);
   const [open, openPanel] = useOpenPanels(mode);
   const session = baseSessionOf(view, undefined, { read, say: setNote });
-  const panels = panelsListed(viewed, read !== undefined);
+  const panels = panelsListed(now, read !== undefined);
   const docked = {
     view,
     session,
-    modules: usePlugged(panels, loadPanel, viewed.panels),
+    modules: usePlugged(panels, loadPanel, now.panels),
   };
   const { message, stayedBehind, askReset } = useMessage(
     view,
@@ -312,7 +312,7 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
     'editor' in source ? source.question : undefined,
   );
   useAsks(view, mode, openPanel, setSide);
-  useReachedNote(viewed, setNote);
+  useReachedNote(now, setNote);
   const title =
     'editor' in source ? (
       source.examples
@@ -332,7 +332,7 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
         {TOO_NARROW}
       </div>
       <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-hidden tiny:hidden">
-        <div {...outOfReach(viewed.lost)} className={viewed.lost ? OUT_OF_REACH : ''}>
+        <div {...outOfReach(now.lost)} className={now.lost ? OUT_OF_REACH : ''}>
           <Header
             onReset={askReset}
             onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
@@ -356,11 +356,11 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
             </div>
           ) : null}
         </div>
-        <Body isLost={viewed.lost} mode={mode} session={session} side={side} source={source}>
+        <Body isLost={now.lost} mode={mode} session={session} side={side} source={source}>
           <Tabs docked={docked} mode={mode} onOpen={openPanel} open={open} panels={panels} />
           <Slots docked={docked} open={open} panels={panels} />
         </Body>
-        <div {...outOfReach(viewed.lost)} className={viewed.lost ? OUT_OF_REACH : ''}>
+        <div {...outOfReach(now.lost)} className={now.lost ? OUT_OF_REACH : ''}>
           <TimelineBar session={session} />
         </div>
       </div>

@@ -554,7 +554,9 @@ is `viewed` itself. Memoized on `viewed`.
   place says it left it (`moment.stood`, §7.6): the session's telling, whole, nothing of a
   standing worked out by the page. In its own stretch looked at by a step, `running`.
 - **A call** is there once asked; one answered later is `open`, with no outcome, `toAnswer`
-  where the person answered it; one answered whose answer passed later is `held`.
+  where the person answered it or it was never answered; one answered whose answer passed later
+  is `held`. A call `unanswered` as its run ended keeps `toAnswer` (P5e reopened): it was the
+  person's, which To answer still lists; only one the program let go of is nobody's.
 - **Timers:** what the streams waiting there await, each run's earliest, `due` by the clock there.
 - **A stand-in:** the last event it told by the place, of those held. It tells first as it is
   loaded, so one with none by the place had its telling of then let go of: it is absent from
@@ -566,8 +568,18 @@ is `viewed` itself. Memoized on `viewed`.
 `PanelSession.state`, `calls` are read from `runThere`, so a plug-in's panel follows the place
 with no code of its own. What it does (`start`, `call`, `send`) is done now.
 
-**Left to P5e:** the frame's own panels read `session.viewed` (now, whatever is looked at); they
-take `runThere(session.viewed)` for the logs, calls, timers and clock. `BaseSession` is unchanged.
+`PageSession.looksBack` (P5e reopened) says the page looks at a place gone by: what a panel
+reads is of then, and anything it asks of its host half is answered of now, so it asks nothing it
+would show as of then (the Database panel asks for no other page, and says so).
+
+**The frame's own panels** (P5e reopened) read `BaseSession.there`: the whole view with
+`runThere` over it (`viewedThere`, beside `runThere`), so the logs, calls, timers, clock, starts
+and contexts are of the place, the Debugger's tree of contexts too. `BaseSession.now` is the view
+at the present: the frame around the panels reads it (the timeline and the header draw the whole
+run), and so does what is done now. There is no third name. The run was not over at a place gone
+by (`isOverThere`, `playground/view/base-session.ts`; a panel's head says the end by `endedThere`): a call open there reads as open, a timer
+as waiting. Whether a call can be answered is asked of the present alone (`waitsNow`,
+`playground/view/calls.ts`), by To answer, its tab and Calls alike.
 
 ### 7.5 What the final QA changed (P5a reopened; `research/exploratory-qa-2.md` B4, B10, W3, W7)
 

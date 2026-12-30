@@ -60,7 +60,7 @@ function ValueRow({
         title={`${label}:`}
         tone="wait"
         value={words}
-        valueWraps={opens && isOpen}
+        fit={opens && isOpen ? 'wholeValue' : 'cutValue'}
       />
     );
   }

@@ -17,6 +17,23 @@ const tones: Readonly<Record<RowTone, string>> = {
   mute: 'text-mute',
 };
 
+/**
+ * How a row's title and value share a line too narrow for both: which of the two is cut short,
+ * or which is shown whole on as many lines as it takes.
+ */
+export type RowFit = 'cutValue' | 'cutTitle' | 'wholeTitle' | 'wholeValue';
+
+// Of two cut to one line, the one cut first takes all of the shortage before the other gives
+// any, so neither ever runs under the row's end.
+const CUT = 'min-w-0 truncate';
+const [first, last] = ['shrink-[9999]', 'shrink'];
+const fits: Readonly<Record<RowFit, { readonly title: string; readonly value: string }>> = {
+  cutValue: { title: `${CUT} ${last}`, value: `${CUT} small:whitespace-normal ${first}` },
+  cutTitle: { title: `${CUT} ${first}`, value: `${CUT} small:whitespace-normal ${last}` },
+  wholeTitle: { title: 'flex-1 text-pretty', value: `${CUT} small:whitespace-normal ${first}` },
+  wholeValue: { title: `${CUT} ${last}`, value: 'min-w-0 wrap-anywhere whitespace-pre-wrap' },
+};
+
 export function Row({
   title,
   tone = 'plain',
@@ -28,8 +45,7 @@ export function Row({
   depth = 0,
   isCurrent = false,
   isOn = false,
-  wraps = false,
-  valueWraps = false,
+  fit = 'cutValue',
   onPress,
 }: {
   readonly title: string;
@@ -46,10 +62,11 @@ export function Row({
   readonly isCurrent?: boolean;
   /** Selected. */
   readonly isOn?: boolean;
-  /** A sentence, shown whole. */
-  readonly wraps?: boolean;
-  /** The value is shown whole, on as many lines as it takes, where it is cut to one otherwise. */
-  readonly valueWraps?: boolean;
+  /**
+   * Which gives where both do not fit: a variable's value is cut (the default), a wait's long
+   * name before its short `since`, a sentence for a title shown whole, a value opened shown whole.
+   */
+  readonly fit?: RowFit;
   readonly onPress?: (() => void) | undefined;
 }): ReactNode {
   const indent = 14;
@@ -64,13 +81,13 @@ export function Row({
       <span className="flex min-w-0 items-center gap-2" style={{ paddingLeft: depth * indent }}>
         {glyph}
         <span
-          className={`${wraps ? 'flex-1 text-pretty' : 'max-w-full flex-none truncate'} ${mono ? 'font-mono text-[12.5px]' : ''} ${tones[tone]}`}
+          className={`${fits[fit].title} ${mono ? 'font-mono text-[12.5px]' : ''} ${tones[tone]}`}
         >
           {title}
         </span>
         {value === undefined ? null : (
           <span
-            className={`min-w-0 ${valueWraps ? 'wrap-anywhere whitespace-pre-wrap' : 'truncate small:whitespace-normal'} ${mono ? 'font-mono text-[12.5px] text-text' : 'text-mute'}`}
+            className={`${fits[fit].value} ${mono ? 'font-mono text-[12.5px] text-text' : 'text-mute'}`}
           >
             {value}
           </span>

@@ -59,6 +59,15 @@ describe('the frame, before a first start', () => {
     expect(button(play)).toHaveProperty('disabled', true);
   });
 
+  it('says it is checking the code while the first build is made, and no errors only once one said so', () => {
+    framed([builds.compiling], web);
+    expect(document.body.textContent).toContain('Checking…');
+    expect(document.body.textContent).not.toContain('No errors');
+    cleanup();
+    framed(ready, web);
+    expect(document.body.textContent).toContain('No errors');
+  });
+
   it('keeps Run main there, disabled, while no build has worked', () => {
     framed([builds.neverWorked]);
     expect(button('Run main')).toHaveProperty('disabled', true);

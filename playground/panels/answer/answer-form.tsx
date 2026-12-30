@@ -137,14 +137,12 @@ export function AnswerForm({
           <h4 className="m-0 font-semibold text-[13.5px] text-ink">{`Answer ${callWords(call)}`}</h4>
           <Text muted={true}>{shown.about(returns)}</Text>
         </div>
-        <div>
-          <Segmented
-            choices={(Object.keys(typedBy) as Way[]).map((id) => ({ id, title: ways[id].title }))}
-            chosen={way}
-            label="How to answer"
-            onChoose={setWay}
-          />
-        </div>
+        <Segmented
+          choices={(Object.keys(typedBy) as Way[]).map((id) => ({ id, title: ways[id].title }))}
+          chosen={way}
+          label="How to answer"
+          onChoose={setWay}
+        />
         <Form
           fields={[{ name: shown.label, typed: typedBy[way] ?? text }]}
           key={way}

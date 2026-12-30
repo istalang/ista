@@ -24,7 +24,7 @@ function Line({
     return <li className="wrap-anywhere text-mute">{line.text}</li>;
   }
   const { site } = line;
-  const isShown = fileOf(site.module, session.viewed.build?.taken) !== undefined;
+  const isShown = fileOf(site.module, session.now.build?.taken) !== undefined;
   return (
     <li className="flex flex-wrap items-baseline gap-x-3">
       <span className={isShown ? 'text-ink' : 'text-mute'}>{functionName(site.function)}</span>

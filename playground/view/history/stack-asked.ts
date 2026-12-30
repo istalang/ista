@@ -38,7 +38,7 @@ export type StackPlace =
  * by then. `began` says whether it had begun at all; no place where it stood at no step yet.
  */
 export function stoodThen(
-  viewed: Pick<Viewed, 'moments'>,
+  now: Pick<Viewed, 'moments'>,
   looked: Looked,
   ran: RanBy,
 ): { readonly began: boolean; readonly place: Place | undefined } {
@@ -46,7 +46,7 @@ export function stoodThen(
     return { began: true, place: looked.step === undefined ? undefined : looked.place };
   }
   const stream = streamOf(ran);
-  const last = viewed.moments
+  const last = now.moments
     .slice(0, looked.moment.moment + 1)
     .findLast((moment) => moment?.stream === stream);
   return {
@@ -60,28 +60,28 @@ export function stoodThen(
  * then (line-stood.ts). Undefined while that is asked, or with no place.
  */
 export function useStoodPlace(
-  { command, viewed }: Pick<BaseSession, 'command' | 'viewed'>,
+  { command, now }: Pick<BaseSession, 'command' | 'now'>,
   ran: RanBy | undefined,
   place: Place | undefined,
 ): StackPlace | undefined {
   const key =
     place === undefined || ran === undefined
       ? undefined
-      : `${viewed.run?.run}:${streamOf(ran)}:line:${place.moment}:${place.step}`;
+      : `${now.run?.run}:${streamOf(ran)}:line:${place.moment}:${place.step}`;
   return useAsked(key, async () =>
     place === undefined || ran === undefined
       ? undefined
-      : await stoodPlace(viewed, ran, place, stepsRead(command)),
+      : await stoodPlace(now, ran, place, stepsRead(command)),
   );
 }
 
 async function stoodPlace(
-  viewed: Pick<Viewed, 'moments'>,
+  now: Pick<Viewed, 'moments'>,
   ran: RanBy,
   place: Place,
   read: StepsRead,
 ): Promise<StackPlace | undefined> {
-  const at = await lineStepOf(viewed, place, read);
+  const at = await lineStepOf(now, place, read);
   if (at === undefined) {
     return undefined;
   }
@@ -98,11 +98,11 @@ export type StackShown = Pick<VariablesAnswer, 'stack'>;
 
 /** The stack of `ran` at `place`: undefined while it is asked, with no frame where no record holds it. */
 export function useStack(
-  { command, viewed }: Pick<BaseSession, 'command' | 'viewed'>,
+  { command, now }: Pick<BaseSession, 'command' | 'now'>,
   ran: RanBy | undefined,
   place: StackPlace | undefined,
 ): StackShown | undefined {
-  const run = viewed.run?.run;
+  const run = now.run?.run;
   const key =
     ran === undefined || place === undefined
       ? undefined

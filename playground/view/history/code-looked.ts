@@ -35,13 +35,13 @@ export interface CodeLooked {
 
 /** The steps of its stream leading to what `looked` stands on, that one the last; none at the present. */
 function useLookedSteps(
-  { command, viewed }: Pick<BaseSession, 'command' | 'viewed'>,
+  { command, now }: Pick<BaseSession, 'command' | 'now'>,
   looked: Looked | undefined,
 ): readonly RecordedStep[] | undefined {
   const { step } = looked ?? {};
   const stream = looked && streamOf(looked.ran);
   const key =
-    stream === undefined || step === undefined ? undefined : `${viewed.run?.run}:${stream}:${step}`;
+    stream === undefined || step === undefined ? undefined : `${now.run?.run}:${stream}:${step}`;
   // From the first step there ever was: the record gives those it holds, which may have gaps.
   return useAsked(key, async () =>
     stream === undefined || step === undefined
@@ -51,20 +51,20 @@ function useLookedSteps(
 }
 
 /** The code as `session`'s page looks at it now. */
-export function useCodeLooked(session: Pick<BaseSession, 'command' | 'viewed'>): CodeLooked {
-  const { viewed } = session;
-  const { position } = viewed;
-  const looked = lookedAt(viewed);
+export function useCodeLooked(session: Pick<BaseSession, 'command' | 'now'>): CodeLooked {
+  const { now } = session;
+  const { position } = now;
+  const looked = lookedAt(now);
   const steps = useLookedSteps(session, looked);
-  const old = mayHaveMoved(viewed);
+  const old = mayHaveMoved(now);
   if (looked === undefined) {
-    const at = standingLine(viewed);
-    return { marks: standingMarks(viewed, at), at, old };
+    const at = standingLine(now);
+    return { marks: standingMarks(now, at), at, old };
   }
   const ran = steps ?? [];
   // A step stands on its line, or where it ended a call on its caller's; a moment says its own, whatever its record still holds.
   const said = position?.step === undefined ? looked.moment.site : undefined;
   const at = said ?? lineStoodOn(ran)?.site;
-  const marks = lookedMarks(ran, at, futureWords(viewed));
-  return { marks: withLink(marks, viewed.source), at, old };
+  const marks = lookedMarks(ran, at, futureWords(now));
+  return { marks: withLink(marks, now.source), at, old };
 }

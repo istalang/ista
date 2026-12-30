@@ -62,6 +62,7 @@ describe('the debugger, before a first start', () => {
     expect(text()).toContain('Nothing passes until you step or play.');
     cleanup();
     paneled(panel, [builds.compiling]);
+    expect(text()).toContain('Waiting for the first build');
     expect(screen.queryByRole('button', { name: everyAwait })).toBeNull();
     cleanup();
     paneled(panel, refused);

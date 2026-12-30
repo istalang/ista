@@ -7,6 +7,12 @@
  * What the contract already names is read by its name here (`manifest`, `item`, `start`,
  * `select`), never off the view a second way: the whole view is for what only the frame's own
  * panels show (every call, every timer, the logs, the record).
+ *
+ * The view is given twice, each by the name of its time, so no read picks between two alike:
+ * a panel reads `there`, the view as it stood at the place looked at, and so follows the place
+ * with no filter of its own; `now` is the present, read by the frame around the panels (the
+ * timeline, the header, which draw the whole run and the place on it) and by what is done now.
+ * The Debugger reads `now` for what it works out of the place itself (the line, the stack).
  */
 
 import {
@@ -18,7 +24,9 @@ import {
   pageSessionOf,
   type View,
   type Viewed,
+  viewedThere,
 } from '@istalang/ista/playground';
+import { endedWords, isEnded } from './run.ts';
 
 /** Reads a source file's text and its highlighted spans: locally, the `source` command. */
 export type ReadSource = (file: string) => Promise<Commands['source']['result']>;
@@ -32,7 +40,10 @@ export interface FrameGiven {
 }
 
 export interface BaseSession extends PageSession, FrameGiven {
-  readonly viewed: Viewed;
+  /** The view as it stood at the place looked at (`viewedThere`): what a panel reads. */
+  readonly there: Viewed;
+  /** The view at the present, wherever the page looks: the frame's own, and what is done now. */
+  readonly now: Viewed;
   /** Any command of a page to the session; a plug-in's panel reaches its own host half alone. */
   readonly command: View['send'];
   /** Moves the place looked at; into the past by `lookBack` (history/position.ts), which pauses. */
@@ -47,13 +58,26 @@ export function baseSessionOf(
 ): BaseSession {
   return {
     ...pageSessionOf(view, panel),
-    viewed: view.get(),
+    there: viewedThere(view.get()),
+    now: view.get(),
     command: view.send,
     look: view.look,
     read,
     say,
   };
 }
+
+/**
+ * Whether the run was over at the place looked at: at the present alone, once it ended. At a
+ * place gone by it still ran, so a call open there reads as open and a timer as waiting, whatever
+ * became of them.
+ */
+export const isOverThere = ({ now, looksBack }: Pick<BaseSession, 'now' | 'looksBack'>): boolean =>
+  isEnded(now) && !looksBack;
+
+/** How the run ended, as a panel of the place looked at says it: nothing of a place gone by. */
+export const endedThere = (session: Pick<BaseSession, 'now' | 'looksBack'>): string | undefined =>
+  isOverThere(session) ? endedWords(session.now) : undefined;
 
 /**
  * Follows a command whose doing is told as events, so its answer shows nothing but a refusal: why

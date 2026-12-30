@@ -85,7 +85,8 @@ export function usePageState<Value>(
     const held = state.get(key);
     return held === undefined ? initial : (held as Value);
   };
-  const held = useSyncExternalStore(state.subscribe, () => state.get(key));
+  const read = () => state.get(key);
+  const held = useSyncExternalStore(state.subscribe, read, read);
   return [
     held === undefined ? initial : (held as Value),
     (next) =>

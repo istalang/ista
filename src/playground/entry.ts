@@ -61,7 +61,7 @@ export {
   stretchOf,
 } from './history/stretches.ts';
 export { nothingProjected, type Projected, projected } from './page/held/projection.ts';
-export { type RunThere, runThere } from './page/held/run-there.ts';
+export { type RunThere, runThere, viewedThere } from './page/held/run-there.ts';
 export { type HttpSeams, httpTransport } from './page/http-transport.ts';
 export { localAddresses, panelKey } from './page/local-addresses.ts';
 export {

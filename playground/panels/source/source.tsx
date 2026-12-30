@@ -95,18 +95,18 @@ function FileShown({
 }
 
 export function Source({ session }: { readonly session: BaseSession }): ReactNode {
-  const { viewed } = session;
-  const build = viewed.build?.taken;
+  const { now } = session;
+  const build = now.build?.taken;
   const code = useCodeLooked(session);
   // A link's line goes as the page moves on, so while there is one it is the later.
-  const gone = viewed.source ?? code.at;
+  const gone = now.source ?? code.at;
   // The file picked by hand holds until the page goes to another line.
   const [picked, pick] = useChosenUntil<string>(
     'source:picked',
     gone && `${gone.module}:${gone.line}`,
   );
-  const module = picked ?? moduleShown(viewed, gone?.module);
-  const file = filesNamed(viewed).find((each) => each.module === module)?.path;
+  const module = picked ?? moduleShown(now, gone?.module);
+  const file = filesNamed(now).find((each) => each.module === module)?.path;
   const source = useSource(session, file);
   const box = useLineInSight(
     gone?.module === module ? gone?.line : undefined,

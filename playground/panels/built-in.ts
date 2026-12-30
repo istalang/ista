@@ -1,7 +1,9 @@
 /**
  * The panels the frame brings itself (docs/arch/playground-plugins.md): each as a panel
  * module (kit/panel.ts) over the whole view, so the frame counts, mounts and replaces them as it
- * does a plug-in's. In the order of their tabs.
+ * does a plug-in's. In the order of their tabs: what begins a run, where it stands, what it wrote,
+ * what it asked, what waits for the person and for a time; the Debugger is the one open at first
+ * (frame/layout.ts).
  *
  * Source is a panel only where the page holds no editor: there the read-only viewer is where a
  * `file:line` link goes.
@@ -31,12 +33,12 @@ export interface BuiltIn {
 }
 
 const panels = {
-  debugger: { title: 'Debugger', panel: { default: Debugger } },
-  answer: { title: 'To answer', panel: { default: ToAnswer, report: answerReport } },
   start: { title: 'Start', panel: { default: Start } },
-  clock: { title: 'Clock', panel: { default: Clock, report: clockReport } },
-  calls: { title: 'Calls', panel: { default: Calls, report: callsReport } },
+  debugger: { title: 'Debugger', panel: { default: Debugger } },
   logs: { title: 'Logs', panel: { default: Logs, report: logsReport } },
+  calls: { title: 'Calls', panel: { default: Calls, report: callsReport } },
+  answer: { title: 'To answer', panel: { default: ToAnswer, report: answerReport } },
+  clock: { title: 'Clock', panel: { default: Clock, report: clockReport } },
   source: { title: 'Source', panel: { default: Source }, needsReader: true },
 } as const satisfies Record<BuiltInId, Omit<BuiltIn, 'id'>>;
 

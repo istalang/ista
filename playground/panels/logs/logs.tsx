@@ -22,9 +22,8 @@ import { ranWords } from '../../kit/words/names.ts';
 import { mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { decoded, writtenValue } from '../../kit/words/values.ts';
-import type { BaseSession } from '../../view/base-session.ts';
+import { type BaseSession, endedThere } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
-import { endedWords } from '../../view/run.ts';
 import { type Line, linesLogged } from './lines-logged.ts';
 
 type Level = Line['level'];
@@ -69,10 +68,10 @@ function LogRow({
   readonly line: Line;
   readonly year: number;
 }): ReactNode {
-  const { viewed } = session;
+  const { there } = session;
   const { site } = line;
   const fields = fieldsWords(line.fields);
-  const who = 'standIn' in line.by ? `stand-in ${line.by.standIn}` : ranWords(line.by, viewed);
+  const who = 'standIn' in line.by ? `stand-in ${line.by.standIn}` : ranWords(line.by, there);
   const tone = tones[line.level];
   const row = `grid w-full grid-cols-[146px_38px_minmax(0,1fr)] gap-x-2.5 border-0 border-line border-t px-3.5 py-1.5 text-left font-mono text-[12.5px] text-ink leading-normal ${tone.row}`;
   const body = (
@@ -86,8 +85,8 @@ function LogRow({
       <span className="col-start-3 flex flex-wrap gap-x-2.5 font-sans text-mute">
         <span>{who}</span>
         {site === undefined ? null : (
-          <span className={mayHaveMoved(viewed) ? '' : 'text-ice'}>
-            {siteWords(site, viewed.build?.taken)}
+          <span className={mayHaveMoved(there) ? '' : 'text-ice'}>
+            {siteWords(site, there.build?.taken)}
           </span>
         )}
       </span>
@@ -108,14 +107,14 @@ function LogRow({
 }
 
 /** Why no line is drawn, as the run and the filter stand. */
-function emptyWhy({ viewed }: BaseSession, mine: number): string {
+function emptyWhy({ there }: BaseSession, mine: number): string {
   if (mine > 0) {
     return 'No line matches this filter.';
   }
-  if (viewed.logs.length > 0) {
+  if (there.logs.length > 0) {
     return 'This context has not logged anything.';
   }
-  return hasRan(viewed) ? 'The code has not called log yet.' : 'Nothing has run yet.';
+  return hasRan(there) ? 'The code has not called log yet.' : 'Nothing has run yet.';
 }
 
 /** The lines drawn, `first` the place of the first among those matching; why there are none. */
@@ -130,7 +129,7 @@ function Lines({
   readonly first: number;
   readonly why: string;
 }): ReactNode {
-  const year = yearOf(session.viewed.clock ?? 0);
+  const year = yearOf(session.there.clock ?? 0);
   if (drawn.length === 0) {
     return <Empty title="Nothing logged" why={why} />;
   }
@@ -149,8 +148,8 @@ const EARLIER = 'Show earlier lines';
 const titled = (title: string) => `${title[0]?.toUpperCase() ?? ''}${title.slice(1)}`;
 
 export function Logs({ session }: { readonly session: BaseSession }): ReactNode {
-  const { viewed } = session;
-  const { inside, elsewhere } = linesLogged(viewed);
+  const { there } = session;
+  const { inside, elsewhere } = linesLogged(there);
   const [filter, setFilter] = usePageState<Filter>('logs:filter', fresh);
   const sought = filter.text.toLowerCase();
   const matching = inside.filter(
@@ -163,10 +162,19 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
   return (
     <Panel
       about="What the code wrote, oldest first."
-      ended={endedWords(viewed)}
-      moved={mayHaveMoved(viewed)}
+      ended={endedThere(session)}
+      moved={mayHaveMoved(there)}
       title="Logs"
     >
+      <Segmented<Shown>
+        choices={[
+          { id: 'all', title: `All ${inside.length}` },
+          ...levels.map((id) => ({ id, title: `${titled(id)} ${count(id)}` })),
+        ]}
+        chosen={filter.level}
+        label="Level"
+        onChoose={(level) => setFilter({ ...filter, level })}
+      />
       <TextInput
         isLabelShown={false}
         label="Filter the lines"
@@ -174,17 +182,6 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
         placeholder="Filter"
         value={filter.text}
       />
-      <div>
-        <Segmented<Shown>
-          choices={[
-            { id: 'all', title: `All ${inside.length}` },
-            ...levels.map((id) => ({ id, title: `${titled(id)} ${count(id)}` })),
-          ]}
-          chosen={filter.level}
-          label="Level"
-          onChoose={(level) => setFilter({ ...filter, level })}
-        />
-      </div>
       {matching.length > drawn.length ? (
         <Actions note={`${matching.length - drawn.length} earlier lines`}>
           <Button

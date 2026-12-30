@@ -50,13 +50,13 @@ export function Stops({
   readonly session: BaseSession;
   readonly ran: RanBy;
 }): ReactNode {
-  const { viewed } = session;
+  const { now } = session;
   const isStart = 'start' in ran;
-  const run = viewed.run?.run;
-  const year = yearOf(viewed.clock ?? 0);
-  const awaited = awaitedWords(viewed);
-  const stretches = stretchesOf(viewed.moments);
-  const stretchLooked = viewed.position && stretchOf(stretches, viewed.position.moment);
+  const run = now.run?.run;
+  const year = yearOf(now.clock ?? 0);
+  const awaited = awaitedWords(now);
+  const stretches = stretchesOf(now.moments);
+  const stretchLooked = now.position && stretchOf(stretches, now.position.moment);
   const rows = stretches
     .filter((stretch) => stretch.stream === streamOf(ran))
     .flatMap((stretch) => {
@@ -74,7 +74,7 @@ export function Stops({
       const isLooked = stretch === stretchLooked;
       return (
         <Row
-          end={[onLine(stretch.stop ?? shown, viewed.build?.taken), dayAndTime(shown.at, year)]
+          end={[onLine(stretch.stop ?? shown, now.build?.taken), dayAndTime(shown.at, year)]
             .filter((words) => words !== '')
             .join(', ')}
           isCurrent={isLooked}

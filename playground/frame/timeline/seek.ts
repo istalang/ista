@@ -78,14 +78,14 @@ export function useSeek(session: BaseSession): {
   /** The drag is over: what it read is let go of. */
   readonly over: () => void;
 } {
-  const { viewed } = session;
+  const { now } = session;
   const read = stepsRead(session.command);
   const columns = useRef(new Map<number, ReturnType<typeof placesIn>>());
   const asked = useRef(0);
-  const newest = newestPlace(viewed);
+  const newest = newestPlace(now);
   /** Goes to the newest place, unless the page is there. */
   const end = () => {
-    if (viewed.position !== undefined) {
+    if (now.position !== undefined) {
       look(Promise.resolve(newest));
     }
   };
@@ -93,7 +93,7 @@ export function useSeek(session: BaseSession): {
   const look = (place: Promise<Place | undefined>) => {
     asked.current += 1;
     const mine = asked.current;
-    const run = viewed.run?.run;
+    const run = now.run?.run;
     place
       .then((found) => {
         if (found !== undefined && run !== undefined && mine === asked.current) {
@@ -104,11 +104,11 @@ export function useSeek(session: BaseSession): {
   };
   return {
     to: ({ column, along }) => {
-      if (column >= stretchesOf(viewed.moments).length) {
+      if (column >= stretchesOf(now.moments).length) {
         end();
         return;
       }
-      const places = columns.current.get(column) ?? placesIn(viewed, column, read);
+      const places = columns.current.get(column) ?? placesIn(now, column, read);
       columns.current.set(column, places);
       look(
         places.then((all) => {
@@ -119,11 +119,11 @@ export function useSeek(session: BaseSession): {
     },
     by: (key) => {
       if (key === 'before') {
-        look(placeBefore(viewed, viewed.position, read));
-      } else if (key === 'after' && viewed.position !== undefined) {
-        look(placeAfter(viewed, viewed.position, read));
+        look(placeBefore(now, now.position, read));
+      } else if (key === 'after' && now.position !== undefined) {
+        look(placeAfter(now, now.position, read));
       } else if (key === 'first') {
-        look(firstPlace(viewed, read));
+        look(firstPlace(now, read));
       } else if (key === 'newest') {
         end();
       }

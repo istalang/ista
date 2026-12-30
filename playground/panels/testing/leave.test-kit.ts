@@ -336,9 +336,12 @@ export const mailLeft: readonly EventBody[] = [
   },
 ];
 
+/** The call left for the person as the session tells it once its run ended: never answered. */
+const neverAnswered = approval('unanswered', { endedWhere: { before: 5 } });
+
 /** How a run is over, each from the run under way. */
 export const ended = {
-  stopped: [...waiting, over({ how: 'stopped' })],
+  stopped: [...waiting, neverAnswered, over({ how: 'stopped' })],
   finished: [
     ...waiting,
     approved,
@@ -369,6 +372,7 @@ export const ended = {
       waits: [],
       error: { message: 'index 4 is out of range', trace: traceAt('requestLeave', 13) },
     }),
+    neverAnswered,
     over({
       how: 'panicked',
       start: request.start,
@@ -376,7 +380,7 @@ export const ended = {
       trace: 'at /pkg/main.requestLeave (/pkg/main:13:3)',
     }),
   ],
-  failed: [...waiting, over({ how: 'failed', message: 'the runner was lost' })],
+  failed: [...waiting, neverAnswered, over({ how: 'failed', message: 'the runner was lost' })],
 } as const satisfies Record<NonNullable<EventOf<'run'>['end']>['how'], readonly EventBody[]>;
 
 /** A start refused: a stand-in failed to start, and nothing was started. */

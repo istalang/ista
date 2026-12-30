@@ -55,6 +55,23 @@ const text = () => document.body.textContent ?? '';
 const stop = /^Stop: /u;
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
+/** The words a tab begins with, before what it counts. */
+const tabTitles = ['Start', 'Debugger', 'Logs', 'Calls', 'To answer', 'Clock', 'Source', 'Outbox'];
+
+describe('the tabs of the frame', () => {
+  it("stand in the order a run is read in, the plug-ins after the frame's own", async () => {
+    const { loadPanel } = loading(outbox as PanelModule<never>);
+    framed(loadPanel);
+    await waitFor(() => expect(tab()).toBeDefined());
+    const tabs = within(screen.getByRole('navigation', { name: 'Panels' })).getAllByRole('button');
+    const names = tabs.map((button) => button.textContent ?? '');
+    expect(names).toHaveLength(tabTitles.length);
+    for (const [at, title] of tabTitles.entries()) {
+      expect(names[at]?.startsWith(title), `${names[at]} at ${at}`).toBe(true);
+    }
+  });
+});
+
 describe("a plug-in's panel in the frame", () => {
   it('counts on its tab without being mounted, by the key of its stand-in and its id', async () => {
     const { asked, loadPanel } = loading(outbox as PanelModule<never>);

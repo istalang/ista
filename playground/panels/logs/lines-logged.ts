@@ -1,6 +1,6 @@
 /**
  * The lines the code logged (docs/arch/playground.md, The run), for the Logs panel and its
- * tab: oldest first, those the selection covers. A stand-in's own words are no context's, so
+ * tab: oldest first, those the selection covers, of the view it is given (a panel's `there`). A stand-in's own words are no context's, so
  * they show only while nothing is selected.
  */
 
@@ -23,8 +23,8 @@ export function linesLogged(viewed: Viewed): {
   return { inside: everything ? viewed.logs : inside, elsewhere };
 }
 
-export function logsReport({ viewed }: BaseSession): PanelReport {
-  const { inside, elsewhere } = linesLogged(viewed);
+export function logsReport({ there }: BaseSession): PanelReport {
+  const { inside, elsewhere } = linesLogged(there);
   const attention = inside.some(({ level }) => level === 'error');
   return { count: inside.length, elsewhere, attention };
 }

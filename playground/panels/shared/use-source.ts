@@ -10,10 +10,10 @@ import type { BaseSession } from '../../view/base-session.ts';
 
 /** The file `file` of the build in use; undefined while it is read, or where the page reads none. */
 export function useSource(
-  { read, viewed }: Pick<BaseSession, 'read' | 'viewed'>,
+  { read, now }: Pick<BaseSession, 'read' | 'now'>,
   file: string | undefined,
 ): Commands['source']['result'] | undefined {
-  const build = viewed.build?.latest;
+  const build = now.build?.latest;
   const key = read === undefined || file === undefined ? undefined : `${build}:${file}`;
   return useAsked(key, async () =>
     read === undefined || file === undefined ? undefined : await read(file),

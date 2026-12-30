@@ -42,6 +42,11 @@ export interface PageSession {
    */
   readonly starts: RunThere['starts'];
   readonly contexts: RunThere['contexts'];
+  /**
+   * Whether the page looks at a place gone by: what a panel reads is of then, and anything it
+   * asks of a host half is answered of now, so it asks nothing it would show as of then.
+   */
+  readonly looksBack: boolean;
   /** The builds as the page shows them: the one that runs with its files, a newer one offered, whether it is behind the code. */
   readonly build: Viewed['build'];
   /** The item it was opened at, if another panel opened it at one. */
@@ -94,6 +99,7 @@ export function pageSessionOf(view: View, panel: string | undefined): PageSessio
     select: view.select,
     starts: there.starts,
     contexts: there.contexts,
+    looksBack: viewed.position !== undefined,
     build: viewed.build,
     item: panel !== undefined && viewed.opened?.panel === panel ? viewed.opened.item : undefined,
     open: view.open,

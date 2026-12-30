@@ -62,7 +62,7 @@ export function grouped(calls: readonly Call[], viewed: Viewed): readonly CallGr
   });
 }
 
-export function callsReport({ viewed }: BaseSession): PanelReport {
-  const { inside, elsewhere } = callsMade(viewed);
+export function callsReport({ there }: BaseSession): PanelReport {
+  const { inside, elsewhere } = callsMade(there);
   return { count: inside.length, elsewhere, attention: false };
 }
