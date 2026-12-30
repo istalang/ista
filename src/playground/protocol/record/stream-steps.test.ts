@@ -27,7 +27,7 @@ const set = (frame: number, variable: number, value: bigint): RecordEvent => ({
 const returned = (frame: number): RecordEvent => ({ kind: 'return', frame, value: null });
 
 const streamOf = (size: number, events: readonly RecordEvent[]) => {
-  const stream = new StreamSteps(size);
+  const stream = new StreamSteps({ authors: size, others: size });
   for (const event of events) {
     stream.heard(event);
   }
@@ -143,7 +143,7 @@ describe('a stream standing as another said', () => {
       fc.property(runs, fc.integer({ min: 1, max: 12 }), fc.nat(120), (events, size, cut) => {
         const at = Math.min(cut, events.length);
         const heard = streamOf(size, events.slice(0, at));
-        const stood = new StreamSteps(size);
+        const stood = new StreamSteps({ authors: size, others: size });
         // What it held before is dropped, whatever it was.
         stood.heard(call(99));
         stood.stands(structuredClone(heard.state));

@@ -289,6 +289,27 @@ describe('a record that dropped its earlier steps', () => {
   });
 });
 
+describe("a record that dropped a library's steps alone", () => {
+  it('says so in the stretch that lost some only where the walk goes through libraries', async () => {
+    const script = looking();
+    await pressBack(toStop);
+    // A library is linked, so the walk may be asked to go through it.
+    script.tell(...waitingInLibrary.slice(waiting.length));
+    script.tell({
+      kind: 'record',
+      stream: 'context:welcome',
+      first: 0,
+      last: welcomeStop + 2,
+      // The library's steps are gone up to the third, the person's all held.
+      authorsFrom: 0,
+      othersFrom: 3,
+    });
+    expect(document.body.textContent).not.toContain('Earlier steps are no longer kept');
+    press('Step through libraries');
+    expect(document.body.textContent).toContain('Earlier steps are no longer kept');
+  });
+});
+
 describe('the timeline, by what happened', () => {
   it('keeps a mark for every stop, each said by what it was', () => {
     looking();

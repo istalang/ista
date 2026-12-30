@@ -19,7 +19,7 @@ import { usePageState } from '../../kit/page-state.ts';
 import { dayAndTime } from '../../kit/words/times.ts';
 import { builtInIds } from '../../panels/built-in-ids.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
-import { lookBack, lookedAt, REPLAY } from '../../view/history/position.ts';
+import { lookBack, lookedAt, REPLAY, throughLibrariesKey } from '../../view/history/position.ts';
 import { stepsRead } from '../../view/history/steps-read.ts';
 import { PAUSED } from '../../view/pace.ts';
 import { hideReturnedKey } from '../../view/ran.ts';
@@ -73,7 +73,6 @@ const STOP = 'Stop the program';
 const HIDE = 'Hide returned';
 const THROUGH_LIBRARIES = 'Step through libraries';
 /** The page's own state: whether the walk stops in libraries. */
-const throughLibrariesKey = 'through-libraries';
 const BACK = 'Back: the line before, whatever context ran it';
 const NO_TIME = '--:--';
 

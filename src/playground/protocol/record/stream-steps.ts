@@ -13,7 +13,7 @@
  *   what a future is of) is kept with it, in the order told: a call's result is written after the
  *   call returned, so a write belongs to the moment it was told at, never to the statement that
  *   began it.
- * - **Two windows, each the size:** the steps of the author's frames, and those of every other's
+ * - **Two windows, each of a size of its own** (`StepsKept`): the steps of the author's frames, and those of every other's
  *   (a library's lines, the std's calls). A library's loop tells thousands of steps under one line
  *   of the author's, and in one window they pushed out every line the author wrote. Whose a frame
  *   is its call says, so the frames of the author's running are kept (`#authored`); finding them
@@ -127,6 +127,12 @@ function noted({ called, open }: Known, event: StepEvent | Following): void {
   }
 }
 
+/** How many steps a stream keeps: of the author's frames, and of every other's. */
+export interface StepsKept {
+  readonly authors: number;
+  readonly others: number;
+}
+
 export interface StreamSpan {
   readonly first: number;
   readonly last: number;
@@ -135,7 +141,7 @@ export interface StreamSpan {
 }
 
 export class StreamSteps {
-  readonly #size: number;
+  readonly #kept: StepsKept;
   /** The steps held of the author's frames, and of every other's (the banner). */
   readonly #authors = new StepWindow<Step>();
   readonly #others = new StepWindow<Step>();
@@ -153,10 +159,10 @@ export class StreamSteps {
   #othersFrom = 0;
   readonly #causes: FutureCauses;
 
-  /** A stream keeping the last `size` steps of the author's frames, and as many of the others'. */
-  constructor(size: number) {
-    this.#size = size;
-    this.#causes = new FutureCauses(size);
+  /** A stream keeping the last steps `kept` says. */
+  constructor(kept: StepsKept) {
+    this.#kept = kept;
+    this.#causes = new FutureCauses(kept.authors);
   }
 
   /**
@@ -255,7 +261,7 @@ export class StreamSteps {
     const window = this.#windowOf(event);
     window.push({ step: this.#next, event, at, following: [], lost: undefined });
     this.#next += 1;
-    if (window.size > this.#size) {
+    if (window.size > (window === this.#authors ? this.#kept.authors : this.#kept.others)) {
       this.#drops(window);
     }
   }

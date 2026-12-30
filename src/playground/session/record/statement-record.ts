@@ -19,12 +19,14 @@
  *   (`Wait.frame`), and the stream reads the calls running now from it, which it keeps whatever
  *   it dropped. Rejected: the wait saying a step, a number of the window's that leaves it while
  *   the wait stands.
- * - **The stack at a moment is kept with the stream** (`stoodAt`), as it stood: a moment is kept
- *   for the run's life and a page looks back at any of them, while its step leaves the stream by
- *   what ran after it, a library's work under `main` most of all. `stoodAt` reads that stack to
- *   say the moment's line, so keeping it costs a moment no more than it did. Rejected: the stream
- *   holding such a step for good, which only the session's stream would know of, and the runner
- *   tells a stream whole (`stands`) from its own.
+ * - **The stack at a moment is kept with the stream** (`momentAt`), as it stood: a page looks
+ *   back at any moment, while its step leaves the stream by what ran after it, a library's work
+ *   under `main` most of all. That stack is read to say the moment's line, so keeping it costs a
+ *   moment no more than it did. The last of them are kept, as many as the window of the person's
+ *   steps holds: a context waking on a timer for hours makes moments without end, and an older
+ *   one reads as a step dropped. Rejected: the stream holding such a step for good, which only
+ *   the session's stream would know of, and the runner tells a stream whole (`stands`) from its
+ *   own.
  * - **What a call began or returned is the commit's to tell** (runtime `Commit.calls`), never
  *   read off the stream, which drops steps: this only names the function and reads the value
  *   (`functionCalled`, `shown`), as it does a step's.
@@ -46,6 +48,7 @@ import type {
 } from '../../protocol/record/record-protocol.ts';
 import {
   type StepRead,
+  type StepsKept,
   type StreamState,
   StreamSteps,
 } from '../../protocol/record/stream-steps.ts';
@@ -61,7 +64,7 @@ export interface RecordSeams {
   /** The names of the build the run is of; none before a build, when nothing records. */
   readonly names: RecordNames | undefined;
   /** How many steps of each stream are kept. */
-  readonly size: number;
+  readonly size: StepsKept;
   /** What a future the runs of `of` hold is of by `cause`, said as what is awaited is. */
   readonly awaited: (of: RanBy, cause: TimeTold<WaitCause>) => Awaited;
   /** The context `name` runs `function_`, given `input` first, if anything. */
@@ -115,10 +118,10 @@ export class StatementRecord {
   }
 
   /**
-   * Where the stream of `of` stands now, a moment's place: its stack there is kept, whatever
-   * steps the stream drops. Nothing of a stream not heard of.
+   * A moment stands where the stream of `of` stands now: its stack there is kept, whatever steps
+   * the stream drops. Nothing of a stream not heard of.
    */
-  stoodAt(of: RanBy): StoodAt {
+  momentAt(of: RanBy): StoodAt {
     const kept = this.#streams.get(streamOf(of));
     const { last = -1 } = kept?.stream.span ?? {};
     const { names } = this.#seams;
@@ -128,6 +131,10 @@ export class StatementRecord {
     const stack = kept.stream.stackAt(last);
     if (stack !== undefined) {
       kept.stood.set(last, stack);
+      const [oldest] = kept.stood.keys();
+      if (kept.stood.size > this.#seams.size.authors && oldest !== undefined) {
+        kept.stood.delete(oldest);
+      }
     }
     const at = stack?.find((frame) => frame.at !== undefined);
     const site =
