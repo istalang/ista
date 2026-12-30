@@ -229,7 +229,6 @@ PLAN IMPACT:
 
 DEBT FILED:
 - A value a `case` binds is written beside its `await select` (W9's second half; the lead: p4a's).
-- `library-lines.test.ts` failed once more, its message now kept.
 
 RISK:
 - Over HTTP a step's answer may come before its events: the page then waits for the moment it names.
@@ -252,3 +251,8 @@ REVIEW (gima, r61), after two rounds of changes:
 > the page works nothing out again. NITS, not blocking [filed in debts.md].
 
 PLAN IMPACT, added: a frame of `variables` says `isWaitedFor` (contracts.md).
+
+After the two approvals, by the lead's ruling: a step ends where a context it awaits, however far,
+waits for a call open for the person, even beside a timer; the page names that call and its context, and
+Next context goes there, nothing run (`src/playground/history/person-awaited.ts`, tested on the leave
+example). Paid with it: the review's two nits, and the flaky `library-lines.test.ts` (its cause found).
