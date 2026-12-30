@@ -466,7 +466,7 @@ Additive, made by P5e (approved amendments):
   it inside `Session.building(make)`, which says it is under way until the making ends, however
   it ends. A `BuildMade` carries `told`, what its maker tells builds apart by; one whose `told`
   is that of the build in use is counted and never offered.
-- A `timer` event's timer gains `set?: { at: number; site: Site | undefined }`: when the
+- A wait on a timer says where the timer was made (`WaitShown.set?: TimerSet`, §7.7): when the
   record heard it made and the line of the person's code that made it. One derivation, in the
   session's record (`session/record/timers-set.ts`); absent where the record told nothing.
 - A `clock` event gains `started: number`, the time the run's clock began at.
@@ -632,3 +632,20 @@ as waiting. Whether a call can be answered is asked of the present alone (`waits
   the reader the page had, exported from `@istalang/ista/playground`). A failure's `message` is
   shown as told: it carries no field for its function, and the page reads none out of its text.
   The module is not in the message; the trace under it has it.
+
+### 7.7 The third QA's findings (P5a reopened; `research/exploratory-qa-3.md` B2, B3, W2, W3, R4)
+
+- **A start its run's end left open stands on what it awaited** (B2): `unsettled` keeps its
+  `waits` (was `[]`), as a context left open keeps its own, and its `unsettled` moment is at
+  that wait, with the wait's site and the step of the stream's last moment, never at its record's
+  last step, which may be a job's. A context is not told `unsettled`: it is the store's, and
+  stands by its last commit. The page words both alike ("awaiting, ended").
+- **A job's call asked anew** (B3): `askedWhere` is where the `delegate` stood for the job's
+  first call alone; a later call of the same job is asked where the run stands as it is made.
+- **Moments are told once the runner stays quiet** (W2): a quiet that sets it going again (the
+  session asking it to serve the contexts) tells none, so a wait on a job is told with the call
+  that job made, for a context started by hand too.
+- **Where a timer was made is on the wait** (W3): `WaitShown.set?: TimerSet`
+  (`protocol/awaited.ts`), so a moment's `stood` holds it for a timer long gone off. The `timer`
+  event's `set` is gone: the Clock reads the wait's (`timer.wait.set`).
+- **To answer with no call open at the place** (R4) says "No call waits for an answer here."

@@ -18,7 +18,8 @@
  * - **Where in the run it was asked, and ended** (protocol/ran-by.ts `Where`): at the step its
  *   stream stood at as the runner told of it, which it tells at once. A job's live code is no
  *   stream's: its call was asked where its `delegate` stood, as the wait on the job says it was,
- *   and ends by no stream's code. An answer is let through with nothing running.
+ *   and ends by no stream's code. A job run again, its first call let go, asks anew where the
+ *   run stands then: the `delegate`'s place is its first call's alone. An answer is let through with nothing running.
  */
 
 import { functionName } from '../../../definition/keys/function-names.ts';
@@ -155,10 +156,12 @@ export class Calls {
 
   called({ call, key, arguments: passed, by, job, waits, fills, ...stood }: Called): void {
     const delegated = job === undefined ? undefined : jobKey(job);
+    const delegation = delegated === undefined ? undefined : this.#delegations.get(delegated);
+    // A job run again asks anew, where the run then stands: only its first call is its `delegate`'s.
+    const isFirst = delegated === undefined || ![...this.#jobs.values()].includes(delegated);
     if (delegated !== undefined) {
       this.#jobs.set(call, delegated);
     }
-    const delegation = delegated === undefined ? undefined : this.#delegations.get(delegated);
     if (fills !== undefined) {
       this.#fillings.set(fillingKey(fills.in, fills.future), call);
     }
@@ -171,7 +174,9 @@ export class Calls {
       waits,
       arguments: passed,
       asked: this.#seams.now(),
-      askedWhere: delegation?.where ?? this.#seams.where(job === undefined ? by : undefined),
+      askedWhere:
+        (isFirst ? delegation?.where : undefined) ??
+        this.#seams.where(job === undefined ? by : undefined),
       host: this.#seams.implementer(key)?.host,
       by,
       site: stood.site ?? delegation?.site,

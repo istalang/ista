@@ -12,8 +12,9 @@
  *   open. One whose commit says a call into it is still open (runtime `Commit.open`) runs, though
  *   the runtime says it waits and names no wait: the std finishes the call under an await of its
  *   own (a block's of its one call), which is no wait of the person's.
- * - **What a run's end leaves open is told as it ends** (`runEnded`): a start not over is
- *   `unsettled`, and a crash let through to a call a context's job made failed that context's
+ * - **What a run's end leaves open is told as it ends** (`runEnded`), standing on what it
+ *   awaited: a start not over is `unsettled` at its wait, its waits kept as a context left open
+ *   keeps its own, never at its record's last step, which may be a job's. A crash let through to a call a context's job made failed that context's
  *   stretch, which the runtime, whose live code panicked, tells of the start alone.
  * - **A crash fails what it came into where that waited** (`#failedAt`): the context at its wait
  *   on the job, the start whose live code served the job at its wait on that context. Each is
@@ -33,7 +34,7 @@
 import type { Shown } from '../../../runtime/run/compiled/recording/events.ts';
 import { traceLines } from '../../../runtime/run/compiled/traces/trace-lines.ts';
 import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
-import type { Awaited, WaitShown } from '../../protocol/awaited.ts';
+import type { Awaited, TimerSet, WaitShown } from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing } from '../../protocol/page-events.ts';
 import type { RanBy, StartedBy, TimerNamed } from '../../protocol/ran-by.ts';
 import type { RecordedValue } from '../../protocol/record/record-protocol.ts';
@@ -53,6 +54,8 @@ interface Seams {
   readonly standInOf: (key: string) => string | undefined;
   /** `value`, which the runs of `of` showed, as a page reads it (the record's `shown`). */
   readonly shown: (of: RanBy, value: Shown | undefined) => RecordedValue | undefined;
+  /** Where and when the timer of `of` due at `at` was made, where its record told. */
+  readonly timerSet: (of: RanBy, at: number) => TimerSet | undefined;
   /** The function a call of the function numbered `started` calls, by name. */
   readonly functionCalled: (started: number) => string;
 }
@@ -144,13 +147,16 @@ export class StartsAndContexts {
     const returned = end.kind === 'finished' ? this.#seams.shown(by, end.value) : undefined;
     const crashed = end.kind === 'failed' ? this.#seams.calls.crashed : undefined;
     const failedAt = crashed && this.#failedAt(by, known.heard, crashed);
+    // What ended with its work open stands on what it awaited (the banner).
+    const heard = end.kind === 'unsettled' ? known.heard : [];
+    const endedAt = failedAt ?? heard.find(({ wait }) => wait.frame !== undefined) ?? heard[0];
     const { returned: _, error: __, ...standing } = known;
     const as = failedIn(startEnded(end, returned), failedAt);
-    this.#set({ ...standing, ...as, heard: [] });
+    this.#set({ ...standing, ...as, heard });
     this.#seams.moments.stood(by, {
-      ...moved(known.heard, []),
+      ...moved(known.heard, heard),
       ...startEndStood(end, returned),
-      ...(failedAt === undefined ? {} : { failedAt }),
+      ...(endedAt === undefined ? {} : { endedAt }),
       runs: false,
       saved: false,
       as,
@@ -222,7 +228,7 @@ export class StartsAndContexts {
         runs: false,
         ...moved(known.heard, []),
         end,
-        ...(failedAt === undefined ? {} : { failedAt }),
+        ...(failedAt === undefined ? {} : { endedAt: failedAt }),
         saved: false,
         as,
       });
@@ -344,12 +350,14 @@ export class StartsAndContexts {
 
   /** The wait `heard` of `by`, as a page is told it. */
   shown(by: RanBy, { wait, since }: WaitHeard): WaitShown {
+    const set = wait.kind === 'timer' ? this.#seams.timerSet(by, wait.until) : undefined;
     return {
       ...this.awaited(by, wait),
       since,
       site: wait.site,
       waypoint: wait.waypoint,
       ...(wait.frame === undefined ? {} : { frame: wait.frame }),
+      ...(set === undefined ? {} : { set }),
     };
   }
 }
