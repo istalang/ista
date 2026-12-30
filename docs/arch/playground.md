@@ -216,8 +216,8 @@ code and lists them in the Debugger.
   is heard of it (The record), so nothing more passes and the page stands at the line, every panel of
   that place; what follows the line in its stretch has run, its calls made. A hit in a run's last
   stretch is stood at though the run is over.
-- **A stretch longer than its record keeps is looked through within its end alone** (10,000 of the
-  person's steps with no await): an earlier line stopped at is passed, and the Debugger says one may
+- **A stretch longer than its record keeps is looked through within its end alone** (a run of
+  steps with no await): an earlier line stopped at is passed, and the Debugger says one may
   have been.
 - **Each time the line begins is a hit,** every pass of a loop. The page stands at the first; Play
   (`play { from }`) goes on to the next hit after the place looked at, in what already ran first,

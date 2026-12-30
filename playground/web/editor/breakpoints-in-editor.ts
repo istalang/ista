@@ -53,8 +53,7 @@ function reading(view: View, editor: IstaEditor, module: Seams['module'], isRead
       asks += 1;
       const mine = asks;
       const isProgram = editor.reading() === undefined;
-      // The program's own is known whatever is built: a page may open on code no build of works.
-      const its = isProgram ? programModule : module();
+      const its = module();
       const text = its === undefined ? undefined : await builtText(view, its);
       if (mine === asks) {
         held.shown =
@@ -81,7 +80,7 @@ export function breakpointsInEditor(
     moved();
   });
   const press = async (at: number) => {
-    const its = editor.reading() === undefined ? programModule : module();
+    const its = module();
     if (its !== undefined) {
       const pressed = editor.shown.text();
       await build();

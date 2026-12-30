@@ -23,7 +23,12 @@ import { filesNamed } from '../kit/words/sites.ts';
 import type { CodeLooked } from '../view/history/code-looked.ts';
 import { marksIn } from '../view/history/line-marks.ts';
 import type { EditorMarks, IstaEditor } from './editor/ista-editor.ts';
-import { programDocument, projectDocument, projectFile } from './session/workspace-document.ts';
+import {
+  programDocument,
+  programModule,
+  projectDocument,
+  projectFile,
+} from './session/workspace-document.ts';
 
 type Line = NonNullable<ReturnType<View['get']>['source']>;
 
@@ -40,10 +45,15 @@ export interface RunInEditor {
 const written = ({ marked, values, rest, old }: EditorMarks): string =>
   JSON.stringify([[...marked], [...values], rest, old]);
 
-/** The module of the document `editor` shows, as the build in use names its file. */
+/**
+ * The module of the document `editor` shows: the program's own, known whatever is built, since a
+ * page may open on code no build of works; another file's as the build in use names it.
+ */
 function moduleShown(view: View, editor: IstaEditor): string | undefined {
-  const path = editor.reading() ?? projectFile(programDocument);
-  return filesNamed(view.get()).find((file) => projectFile(file.path) === path)?.module;
+  const path = editor.reading();
+  return path === undefined
+    ? programModule
+    : filesNamed(view.get()).find((file) => projectFile(file.path) === path)?.module;
 }
 
 /** What draws on the file `editor` shows the marks `code` has for it, again only as they change. */
