@@ -22,6 +22,7 @@ import type { TraceLine } from '../../runtime/run/compiled/traces/trace-lines.ts
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
 import type { Awaited, WaitShown } from './awaited.ts';
 import type { JsonText } from './json-text.ts';
+import type { Breakpoint, Place } from './page-commands.ts';
 import type { RanBy, StartedBy, TimerNamed, Where } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
 import type { CallWords, Outcome, PanelListed } from './runner-told.ts';
@@ -160,6 +161,27 @@ export type EventBody =
         readonly refusals: readonly string[];
       };
       readonly busySince?: number;
+    }
+  /** The lines the run stops at, and whether it stops at any. They outlive a run. */
+  | {
+      readonly kind: 'breakpoints';
+      /** With whether a statement begins on its line in the newest build: with none, nothing can stop there. */
+      readonly at: readonly (Breakpoint & { readonly stands: boolean })[];
+      readonly on: boolean;
+    }
+  /**
+   * The run stopped at a breakpoint: a page stands at `place`, whatever the stretch it is in ran
+   * after it. None once anything passes again, so a page that comes later is not put there. `hits` counts them, so one stopped at again is told again.
+   */
+  | {
+      readonly kind: 'hit';
+      readonly place: Place | undefined;
+      readonly hits: number;
+      /**
+       * Whether a stretch of this run was longer than its record keeps while the run was to stop
+       * somewhere: a line stopped at may have been passed in what was dropped.
+       */
+      readonly missed: boolean;
     }
   /** What one step would let through, and the answers held, in the order they will pass. */
   | {

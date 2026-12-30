@@ -141,6 +141,34 @@
     opacity: 0.7;
   }
 
+  /* A breakpoint in the margin, drawn as VS Code draws it. */
+  .ista-dot::before {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    box-sizing: border-box;
+    width: 11px;
+    height: 11px;
+    border: 2px solid var(--color-err);
+    border-radius: 50%;
+    content: "";
+    transform: translate(-50%, -50%);
+  }
+
+  .ista-dot-on::before,
+  .ista-dot-offered::before {
+    background: var(--color-err);
+  }
+
+  .ista-dot-offered::before {
+    opacity: 0.4;
+  }
+
+  .ista-dot-off::before {
+    border-color: var(--color-line3);
+    background: var(--color-line3);
+  }
+
   .ista-line-value {
     margin-left: 16px;
     border: 1px dashed var(--color-line3);

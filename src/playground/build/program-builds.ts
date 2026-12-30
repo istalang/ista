@@ -12,7 +12,7 @@
  *   once, the making takes seconds. So a shell says a build is under way only when one is, before
  *   the seconds are spent (session.ts `building`).
  * - **Every module of the program is a file of the build,** the std's left out: a page goes to a
- *   line of any of them, and tells a change of one by its digest.
+ *   line of any of them, and tells a change of one.
  * - A source is shown by the path the build names it, and only a file of the last build's is:
  *   a page asks by a name the session gave it, never by a path of its own making.
  */
@@ -35,13 +35,13 @@ export type BuildMade = WorkspaceBuild & {
   /** The host modules it runs with, each with where it is imported from; none where it can't run. */
   readonly hosts: readonly HostAddress[];
   /**
-   * Each source file, a library's among them, the module it is, and a digest of its text, by
-   * which a change is told.
+   * Each source file, a library's among them, the module it is, and its text, by which a
+   * change is told and a line of it found in another build's.
    */
   readonly files?: readonly {
     readonly path: string;
     readonly module: string;
-    readonly digest: string;
+    readonly text: string;
     /** Set on a file of a package the program links: no code of the person's. */
     readonly library?: true;
   }[];
@@ -113,15 +113,19 @@ export class ProgramBuilds {
       workspace,
       modules: new Map(sources.map(({ id, tree }) => [tree.source.path, id])),
     };
-    const files = sources.map(({ id, tree }) => ({
+    const told = sources.map(({ id, tree }) => ({
       path: tree.source.path,
       module: id,
       digest: digestOf(tree.source),
       ...(ownerOf(id) === 'library' && { library: true as const }),
     }));
-    return this.#unlessAlike(JSON.stringify([named, files, hosts, unfit]), () => {
+    return this.#unlessAlike(JSON.stringify([named, told, hosts, unfit]), () => {
       const built = instead?.() ?? builtFromWorkspace(workspace, entry, this.#sideRunner);
       const made = unfit !== undefined && built.kind === 'built' ? failed(unfit) : built;
+      const files = told.map(({ digest: _, ...file }, at) => ({
+        ...file,
+        text: sources[at]?.tree.source.text ?? '',
+      }));
       return { ...made, hosts: made.kind === 'built' ? hosts : [], files };
     });
   }

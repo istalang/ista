@@ -17,6 +17,7 @@
  * - **The run's marks are decorations** (`mark`): whole lines by the classes the source read
  *   only is drawn by (../../kit/source/source-view.tsx), and what a line changed after its end.
  *   Of the document shown alone, and gone with it.
+ * - **Its margin takes breakpoints** (breakpoint-margin.ts).
  */
 
 import { type IPosition, languages, editor as monacoEditor, Range, Uri } from 'monaco-editor';
@@ -28,6 +29,7 @@ import {
   strong,
   VALUE_MARK,
 } from '../../kit/source/line-mark.ts';
+import { type BreakpointMargin, breakpointMargin } from './breakpoint-margin.ts';
 import { languageClient } from './language-client.ts';
 import { languageId } from './language-id.ts';
 import { CODE_LABEL, tabPassesUntilEdited } from './tab-key.ts';
@@ -38,6 +40,17 @@ import { CODE_LABEL, tabPassesUntilEdited } from './tab-key.ts';
  * and a line height below 8 is Monaco's multiple of the size.
  */
 const codeType = { fontFamily: 'var(--font-mono)', fontSize: 13, lineHeight: 1.75 } as const;
+
+const options = {
+  'semanticHighlighting.enabled': true,
+  ariaLabel: CODE_LABEL,
+  automaticLayout: true,
+  glyphMargin: true,
+  ...codeType,
+  minimap: { enabled: false },
+  scrollBeyondLastLine: false,
+  tabSize: 2,
+} as const;
 
 /** The page's editor, as its shell holds it. */
 export interface IstaEditor {
@@ -63,6 +76,13 @@ export interface IstaEditor {
   readonly goTo: (at: IPosition, other: OtherDocument | undefined, focus: boolean) => void;
   /** Whether the keyboard is in the code. */
   readonly isTypedIn: () => boolean;
+  /** The text of the document shown, and what calls `changed` after each change to it. */
+  readonly shown: {
+    readonly text: () => string;
+    readonly onChange: (changed: () => void) => () => void;
+  };
+  /** The breakpoints beside the lines of the document shown. */
+  readonly margin: Pick<BreakpointMargin, 'draw' | 'onPress'>;
   /** Marks the lines of the document shown; none clears them. */
   readonly mark: (marks: EditorMarks | undefined) => void;
   readonly dispose: () => void;
@@ -195,6 +215,15 @@ function goingIn(
   };
 }
 
+/** The text of the document `editor` shows, whichever it is. */
+const shownIn = (editor: monacoEditor.ICodeEditor): IstaEditor['shown'] => ({
+  text: () => editor.getModel()?.getValue() ?? '',
+  onChange: (changed) => {
+    const listening = editor.onDidChangeModelContent(changed);
+    return () => listening.dispose();
+  },
+});
+
 let isSetUp = false;
 
 /** What Monaco is told once per page: its worker and the language. */
@@ -247,17 +276,12 @@ export function istaEditor(
   const model = monacoEditor.createModel(text, languageId, Uri.parse(document));
   const editor = monacoEditor.create(place, {
     model,
-    'semanticHighlighting.enabled': true,
-    ariaLabel: CODE_LABEL,
-    automaticLayout: true,
-    ...codeType,
-    minimap: { enabled: false },
-    scrollBeyondLastLine: false,
-    tabSize: 2,
+    ...options,
   });
   const stopMeasuring = measuredAsFontsLoad();
   const tabKey = tabPassesUntilEdited(editor);
   const marks = editor.createDecorationsCollection();
+  const margin = breakpointMargin(editor);
   // After the model: the client syncs the models there are as it starts.
   languageClient(language);
   const readOnlyElsewhere = editor.onDidChangeModel(() =>
@@ -287,6 +311,8 @@ export function istaEditor(
       const listening = editor.onDidChangeModel(changed);
       return () => listening.dispose();
     },
+    shown: shownIn(editor),
+    margin,
     isTypedIn: () => editor.hasTextFocus(),
     showProgram: () => editor.setModel(model),
     goTo: goingIn(editor, model),
@@ -297,6 +323,7 @@ export function istaEditor(
     dispose: () => {
       stopMeasuring();
       tabKey.dispose();
+      margin.dispose();
       readOnlyElsewhere.dispose();
       editor.dispose();
       model.dispose();

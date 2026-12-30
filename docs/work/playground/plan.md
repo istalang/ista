@@ -507,6 +507,9 @@ The human asked: a breakpoint on a line, where the run stops.
 - **Play goes on to the next hit,** in what already ran after the place first, then by running.
   A step stops at a hit on its way. To the end does not.
 - The session decides a hit, not the page, so both shells and a second page agree.
+- **Known limit:** a stretch that runs more lines without an await than the record keeps has lost its
+  earliest, so a breakpoint there is not stopped at. Never silently: the page says it, by the
+  breakpoints' list, whenever a stretch dropped lines while a breakpoint was on.
 
 **Done when** tests show a hit in a context, in a loop (each pass), in a library's line and twice
 in one stretch, Play going from each to the next; one switched off passed over; one following an

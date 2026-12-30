@@ -60,6 +60,8 @@ export interface RecordNames {
    * form's (`once("id") work(x)`, spec §6.5) and the same in braces.
    */
   readonly soleCalls: readonly (number | undefined)[];
+  /** By function: the instructions its statements begin at; none of one not told by statement. */
+  readonly statements: readonly (readonly number[])[];
   /** By module: its id. */
   readonly modules: readonly string[];
   readonly types: readonly TypeNames[];
@@ -79,6 +81,11 @@ export function recordNamesOf(definition: Definition, program: Program): RecordN
       entry.kind === 'code' ? entry.module : undefined,
     ),
     soleCalls: definition.functions.map((entry) => soleCallOf(definition, entry)),
+    statements: definition.functions.map((entry) =>
+      isToldByStatement(entry)
+        ? entry.instructions.flatMap(({ kind }, at) => (kind === 'statement' ? [at] : []))
+        : [],
+    ),
     modules: definition.modules.map(({ id }) => id),
     types: definition.types.map((type) => ({
       name: type.name,

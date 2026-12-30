@@ -52,6 +52,8 @@ type Held<Kind extends EventBody['kind']> =
 const held = {
   build: { outlivesRun: true },
   run: { kept: Number.POSITIVE_INFINITY },
+  breakpoints: { outlivesRun: true },
+  hit: {},
   next: {},
   clock: {},
   timer: {},

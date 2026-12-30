@@ -203,6 +203,38 @@ stands, for what already ran and for what the step lets run alike.
   page, which moves nothing under it and is gone once the page is of another place, run or build.
 - `step`, exactly one thing let through, is a press on a held mark.
 
+## Breakpoints
+
+A line the run stops at. The session holds them (`session/breakpoints/breakpoints.ts`) and decides a hit
+(`session/breakpoints/hits.ts`), so every page and both shells agree; a page draws them in the margin of the
+code and lists them in the Debugger.
+
+- **They outlive a run:** a clean start, a stop and a new build keep them. A web page keeps them with
+  the code across a reload; `ista dev`'s session outlives its page.
+- **A line is of the newest build's text.** As another build is made each goes where its line went, by
+  the lines the two texts share (`build/lines-moved.ts`): the page's editor and the person's own move
+  them alike. A page shows code of another text (an editor's typed since, a project's file while no
+  build of it works, one no build has had yet), so every margin draws and sets one through the same reading, from the build's
+  text (`built`) to the one shown. An older build still running stops at the lines as they are in its text.
+- **It stands on a line a statement begins on,** the next that is where it was set on another, and is
+  that line's first statement: a block written on the line, run for each item, is no stop. Where no
+  statement follows it stands on nothing, kept and drawn so.
+- **A run stops after the stretch the hit is in.** Code between two awaits runs whole before anything
+  is heard of it (The record), so nothing more passes and the page stands at the line, every panel of
+  that place; what follows the line in its stretch has run, its calls made. A hit in a run's last
+  stretch is stood at though the run is over.
+- **A stretch longer than its record keeps is looked through within its end alone** (a run of
+  steps with no await): an earlier line stopped at is passed, and the Debugger says one may
+  have been.
+- **Each time the line begins is a hit,** every pass of a loop. The page stands at the first; Play
+  (`play { from }`) goes on to the next hit after the place looked at, in what already ran first,
+  then by running. A step stops at a hit on its way, To the end at none.
+- **Stopped is a pace of its own** (`session/pacing/index.ts`), read once as the runner goes quiet and
+  left by whatever passes next. It is no pause of the person's: the next clean start plays.
+
+Rejected: stopping inside a stretch, which would hold the program's one thread, and with it the page's
+answers to the runner, at every line. Rejected: a page deciding a hit, which two pages would each do.
+
 ## The record
 
 `session/record/` keeps what a recording build's runs told, statement by statement: each statement

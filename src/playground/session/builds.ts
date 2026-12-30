@@ -61,6 +61,11 @@ export class Builds {
     return this.#offered;
   }
 
+  /** The newest build that can run: the one offered, else the one in use. */
+  get newest(): BuildHeld | undefined {
+    return this.#offered ?? this.#taken;
+  }
+
   #making = false;
 
   /**
@@ -106,7 +111,7 @@ export class Builds {
 
   /** The builds as a page reads them. */
   shown(): EventOf<'build'> {
-    const running = new Map(this.#taken?.files?.map(({ path, digest }) => [path, digest]));
+    const running = new Map(this.#taken?.files?.map(({ path, text }) => [path, text]));
     const shown = (build: BuildHeld | undefined): BuildShown | undefined =>
       build && {
         number: build.number,
@@ -115,9 +120,9 @@ export class Builds {
         ...(build.files === undefined
           ? {}
           : {
-              files: build.files.map(({ digest, ...file }) => ({
+              files: build.files.map(({ text, ...file }) => ({
                 ...file,
-                changed: running.get(file.path) !== digest,
+                changed: running.get(file.path) !== text,
               })),
             }),
       };

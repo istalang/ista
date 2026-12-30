@@ -28,6 +28,26 @@ it('reads back the example and the text it kept, whatever they are', () => {
   );
 });
 
+it('reads back the breakpoints kept with the code, and no code with something else in their place', () => {
+  const kept = {
+    example: 'a',
+    text: 'b',
+    breakpoints: { at: [{ module: '/pkg/main', line: 3, on: false }], on: true },
+  };
+  const storage = holding();
+  keepCode(storage, kept);
+  expect(readKeptCode(storage)).toEqual(kept);
+  for (const breakpoints of [
+    null,
+    1,
+    {},
+    { at: [null], on: true },
+    { at: [{ line: 3 }], on: true },
+  ]) {
+    expect(readKeptCode(holding(JSON.stringify({ ...kept, breakpoints })))).toBeUndefined();
+  }
+});
+
 it('reads nothing from whatever else a storage holds', () => {
   fc.assert(
     fc.property(fc.oneof(fc.string(), fc.json()), (held) => {

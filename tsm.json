@@ -289,6 +289,9 @@
       // What every shell of a playground builds and shows a program with (`ista dev`, and a
       // page's worker through the package's entry): its builds as its workspace's texts change.
       "src/playground/build/program-builds.ts",
+      // Where a line went between two texts of a file: a session's breakpoints from build to build,
+      // and a page's editor from the build to its own text, through the package's entry.
+      "src/playground/build/lines-moved.ts",
       // What `ista dev`'s server and its page say to each other: the addresses, written by the
       // one and read by the other, and what a page's build tells whoever serves it, written by
       // the page's build in playground/ and read by the server.

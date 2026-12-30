@@ -31,6 +31,7 @@ import {
 
 afterEach(cleanup);
 
+const playOn = /^Play: /u;
 const intoLibraries = 'Step into libraries';
 
 describe('the steps, as the session is asked', () => {
@@ -44,7 +45,13 @@ describe('the steps, as the session is asked', () => {
     // Held down it steps once, and with another key it is somebody else's.
     fireEvent.keyDown(document.body, { key: 'F10', repeat: true });
     fireEvent.keyDown(document.body, { key: 'F10', ctrlKey: true });
-    const asked = { of: { context: 'welcome' }, from: { moment: 3 }, libraries: false };
+    // It stood before the present, which a breakpoint on the way is after.
+    const asked = {
+      of: { context: 'welcome' },
+      from: { moment: 3 },
+      after: { moment: 4 },
+      libraries: false,
+    };
     expect(script.sentOf('stepTo')).toEqual(
       ['over', 'over', 'into', 'back'].map((way) => ({ kind: 'stepTo', way, ...asked })),
     );
@@ -112,6 +119,25 @@ describe('the steps, by what they lead to', () => {
     expect(script.sentOf('stepTo')).toEqual([]);
     expect(script.sentOf('play')).toEqual([]);
     expect(screen.getByRole('button', { name: toTheEnd })).toHaveProperty('disabled', true);
+  });
+});
+
+describe('Play, with breakpoints', () => {
+  const stopping = {
+    kind: 'breakpoints',
+    at: [{ module: '/pkg/main', line: 12, on: true, stands: true }],
+    on: true,
+  } as const;
+  it('goes on from the place looked at, and stands where the session says it stopped', async () => {
+    const script = looking();
+    script.tell(stopping);
+    await movedBack(toStop);
+    press(playOn);
+    expect(script.sentOf('play')).toEqual([{ kind: 'play', from: { moment: 3 } }]);
+    expect(place()).toBeUndefined();
+    script.tell({ kind: 'hit', place: { moment: 1 }, hits: 1, missed: false });
+    expect(place()).toBe('1');
+    expect(document.body.textContent).toContain('At a breakpoint');
   });
 });
 

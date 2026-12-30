@@ -257,11 +257,11 @@ export class StatementRecord {
     };
   }
 
-  /** The steps held of the stream `stream`, their values left out: what a step goes by. */
-  outline(stream: string): readonly StepOutline[] {
+  /** The steps held of the stream `stream` from `from` on, their values left out: what a step goes by. */
+  outline(stream: string, from = 0): readonly StepOutline[] {
     const { names } = this.#seams;
     const { stream: kept } = this.#streams.get(stream) ?? {};
-    return (kept?.read(0, kept.span.last) ?? []).map(({ step, event, function: called }) => {
+    return (kept?.read(from, kept.span.last) ?? []).map(({ step, event, function: called }) => {
       const { kind, frame } = event;
       if (kind === 'call') {
         return { step, frame, kind, parent: event.parent, whose: event.whose };
@@ -271,6 +271,11 @@ export class StatementRecord {
         ? { step, frame, kind, site: isNamed ? statementSite(names, called, event.at) : undefined }
         : { step, frame, kind };
     });
+  }
+
+  /** By stream, the steps it holds: its last, and from which every one is kept. */
+  get spans(): ReadonlyMap<string, StreamSteps['span']> {
+    return new Map([...this.#streams].map(([name, { stream }]) => [name, stream.span]));
   }
 
   /** The frames of the stream `stream` at its step `step`, innermost first; none it doesn't hold. */
