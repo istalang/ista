@@ -153,7 +153,7 @@ export class RunKept {
   /** Whether a module is answering a call by itself, its stand-in not waiting for the person. */
   get anyAnswering(): boolean {
     const asking = [...this.#standIns.values()].filter(({ needsPerson }) => needsPerson);
-    const hosts = new Set<string | undefined>(asking.map(({ listed }) => listed.host));
+    const hosts = new Set(asking.map(({ listed }) => listed.host));
     return [...this.calls.answering].some((host) => !hosts.has(host));
   }
 

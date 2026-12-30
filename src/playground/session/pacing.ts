@@ -16,7 +16,7 @@
  *   each in turn, and are held, due, when paused. A timer let through late fires at the present.
  *   While a module answers a call by itself the clock stays on its way, as the program may set an
  *   earlier timer once answered; a call that waits for the person doesn't keep it, since they
- *   moved the clock with it open.
+ *   moved the clock with it open. A module that never answers keeps the clock where it is.
  * - **Only a timer something awaits counts:** a run keeps a timer its code holds, a `select`'s
  *   that lost among them, and letting that one through would be a step spent on nothing.
  * - **Each run's next timer is all that is known:** the runtime tells the earliest instant each
