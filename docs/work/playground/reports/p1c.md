@@ -141,3 +141,70 @@ RISK / yours to rule:
 - `stop` before any start gives `ended: stopped`; the spec is silent.
 - Your `commit -a` swept my uncommitted edits once (rebuilt by you as 14fd3b2276 and a9a04d8dc6); my commits since are by path, on top of a9a04d8dc6.
 - The foundation moves touch import lines in ~40 files: P4a's branch may conflict there, mechanically.
+
+---
+
+# Reopened: a clock moved by hand jumped past timers
+
+PHASE p1c — done
+
+SHIPPED: a clock moved by hand while playing no longer jumps past the timers a program sets after a module's answer. Cause: `Pacing.#paced` read "no timer is known before the target" as arrived, while a module's answer, and the timer set after it, was still on its way; a later timer already known was let through too early in the same way. Now the clock on its way stays up to a second of real time (`answersWithin`, a session's seam) once for each call a module may be answering, then goes on. Calls left for the person, and those of a stand-in that says it waits for the person, get no stay. Commits bcd80ce413, f66d0bb15f, 976a5380bc, QA's 5fb691b637.
+
+TESTS (`session/pacing.test.ts`): the timers set after each answer fire at their own times, with none known and with a later one known (both red before the fix); a silent call is stayed for once and passed; a stand-in waiting for the person does not keep the clock; QA's deadline over a silent call.
+
+CHECKS: quick tests of `src/playground`, root typecheck, Biome on `src/playground` on the last commit; cohesion and citations on the same source before its last test edit. No build, no slow tests, no full verify.
+
+DEVIATED: none from the plan. The bound is my choice: my first fix waited for the answer without one, and QA showed that a deadline over a call never answered then never fires.
+
+PLAN IMPACT: `PaceWatching.answersWithin` (default 1000 ms, 0 stays for none); `sessionTest` sets 0, so a test of the stay gives its own.
+
+DEBT PAID, none left: the two waits of `Pacing` are one unit, `Stays` (`session/pacing/stays.ts`; the pacing files now have a folder, `session/pacing/`), a wait called off once nothing is left to stay for. By your ruling no event tells where a moving clock is going; the banner says so.
+
+REPLAYED: the site's Leave example on its own hosts, sara answered, +7 days while playing, with real timers: reza's saves at days 0, 2, 2, 4, 4, 6, 6. With the stay set to 0, the reported 0, 2, 7.
+
+RISK: a module slower than a second still answers late, and the timers set after it fire at the clock's present, as in the bug reported. The session cannot tell a slow call from one never answered. I corrected one assertion of QA's test (the clock at +1d, where the run ends by itself, not +3d); 2b39dd732c gives +1d too, QA was told and approved.
+
+QA (legi, r21), verbatim:
+
+#228657:
+
+P1c re-examined: fail (herd verdict p1c changes recorded) — bcd80ce413 breaks a deadline over a call; red test committed as 5fb691b637.
+
+VERDICT: fail
+
+VIOLATIONS
+1. design.md §2.3 ("Moving the clock by hand … The timers passed fire in order") and §10 ("only the clock's jump waits for the person") — a clock moved by hand while playing must pass the timers before its target; since bcd80ce413 it does nothing while any module's call is open and unanswered, even when the timer passed is the very thing that ends that wait.
+   repro:    cd .work/playground--p1c && node_modules/.bin/vitest run src/playground/session/pacing.test.ts -t "deadline over a call"
+   observed: `select` of `post(1)` and `time.delay(1d)`, the module of `post` never answering; `clock { by: 3d }` is answered `done`, the clock stays at the start, the 1d timer stays `due: false`, call 1 stays `open`, main `waiting`, for good. Before the fix the timer fired and the call was withdrawn.
+   expected: the deadline fires, call 1 `withdrawn`, main returns 0, the clock arrives at +3d.
+   The stuck clock is already written down in debts.md (f66d0bb15f) as a missing event; it is the behaviour itself that is wrong: a timeout over a service call is the ordinary reason to move a clock.
+
+No finding on f66d0bb15f. The fix's own three tests pass; the session's quick tier is 107 green besides the new red one; typecheck clean.
+
+ROOT CAUSES
+- "A module is answering" is read as "the program will go on by itself", which a pending promise never says. The session cannot know whether an open call will answer, so waiting on it without bound trades one wrong order (a timer set after an answer fired late) for a clock that never moves.
+- The real gap is that only each run's earliest timer is known: the clock is moved to a far target in one go. Moving it timer by timer, re-reading the timers once the runner is quiet after each, gives the right order for timers set on the way without waiting on any call; an answer that arrives late then meets the clock where it is, as in a real run.
+
+#228755:
+
+P1c re-examined: pass, herd verdict p1c approve recorded. 976a5380bc bounds the wait for a module answer (answersWithin, once per call), so the deadline fires; my red test is green, src/playground quick tier 168 green, typecheck and lint clean. Notes, not blocking: sessionTest defaults answersWithin to 0, so the deadline test itself runs without the wait and the bounded wait is covered only by the "stays a moment … once" test with a scripted every; a module answering slower than the second still meets a clock that passed timers it would have set earlier (documented in arch as "answers late"). The removed debt line (no event tells where a moving clock is going) still holds for that second.
+
+REVIEW (rose, r20), verbatim:
+
+#228585:
+
+REVIEW: phase p1c (recheck 4, bcd80ce413) — VERDICT: approve. The fix is at the owner (Pacing decides, RunKept derives anyAnswering, nothing stored), tested both ways, doc updated. Non-blocking, validate yourself: (1) A module whose promise never settles (no hold, no needsPerson) now keeps a hand-moved clock on its way forever, and no event says so: the target is not told, so a page shows a clock that silently did not move. Either tell the target (a field of the clock event) or accept and state it in the banner. (2) Calls.answering returns Set<string | undefined> where undefined = "no host implements it" — unreachable today since such a call is toAnswer at once, but it is a pun (one representation per meaning); filter it out or return the calls and let RunKept ask the implementer. (3) pace() now holds two definitions of "someone may still answer": plain play stops for any open call (anyOpen || needsPerson), a hand move only for anyAnswering. Deliberate per the banner; a named predicate pair beside each other in RunKept would make the difference visible in one place.
+
+#228736:
+
+REVIEW: phase p1c (recheck 6, 976a5380bc + 5fb691b637) — VERDICT: approve. The two cases (a module about to answer vs a call whose deadline is the timer ahead) cannot be told apart from outside, so a bounded real-time stay is an honest answer, it is a seam (0 in tests, so they stay deterministic), both cases are tested, banner and arch doc say what a slow module gets. #after unifying the one-shot wait with #lingered is good. Non-blocking, validate yourself: (1) Pacing now holds two "stay a moment before the clock moves" machines of different shapes: #jump ({due} | {callOff}) for lingers, and #stopWaiting + #waitedFor for answersWithin. Same idea, a stay that is waited once then due; one small unit (stayed(key, ms) -> boolean, called off together) would carry both and shrink pace(). Worth doing when either is next touched. (2) #stopWaiting is called off only by close(): when every awaited call is answered early the timer still fires, marks calls already done and paces once more. Harmless, but a call made inside that leftover window rides the old timer (closure `calls` excludes it), so its stay is the remainder plus a full one. Calling it off when #staysForAnswers finds nothing left keeps one wait per call. (3) The outcome now depends on wall-clock speed of a host module (>1s answers late, its timers fire at the present). Stated in the doc; a page gets no sign it happened. If that matters to a person debugging a slow service, it is the same missing fact as before: the clock event does not say it is on its way.
+
+After the debts were paid, verbatim:
+
+QA (legi) #228826:
+
+P1c re-examined: pass, herd verdict p1c approve recorded. 9e6fcbb1a4 keeps the behaviour my findings asked for (deadline fires, bounded stay per call); src/playground quick tier 169 green, typecheck and lint clean. The docs commits need nothing of me.
+
+REVIEW (rose) #228794, its note answered by a corrected comment, approved again (#228807):
+
+REVIEW: phase p1c (recheck 7, 9e6fcbb1a4 + docs) — VERDICT: approve. Stays is the one unit for both waits, keyed by reason, called off when its reason is gone (tested), and the banner states why no event tells the target. Nothing blocking. One note to validate: Stays.clear() also forgets stays that are over, and pause() clears, so pause then play then a second move stays a whole second again for the same never-answering call ("once" holds only without a pause between). A second at most; fine to leave, but the banner line "each is stayed for once" is true per clear, not per run.

@@ -37,6 +37,7 @@ export function sessionTest(
     every: () => () => undefined,
     realNow: () => startedAt,
     lingers: 0,
+    answersWithin: 0,
     ...seams,
   });
   const view = viewOf(sessionTransport(session));

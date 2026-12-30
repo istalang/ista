@@ -21,8 +21,8 @@
  *   checked first, since the call's own end is nobody's answer here: it comes when the function
  *   returns, and one the runtime refuses is told as that context failed.
  * - Each part keeps its own state and tells its own events: the calls (run/calls.ts), the starts
- *   and contexts (run/starts-and-contexts.ts), the pace and the clock (pacing.ts), the builds (builds.ts).
- *   This module routes what the runner tells and what a page commands between them.
+ *   and contexts (run/starts-and-contexts.ts), the pace and the clock (pacing/index.ts), the builds
+ *   (builds.ts). This module routes what the runner tells and what a page commands between them.
  */
 
 import { thrownMessage } from '../../foundation/structures/thrown.ts';
@@ -35,7 +35,7 @@ import type { Told } from '../protocol/runner-told.ts';
 import { type BuildHeld, Builds, startKind } from './builds.ts';
 import { done, heldOr, refused } from './command-answers.ts';
 import { EventLog } from './event-log.ts';
-import { type PaceWatching, Pacing } from './pacing.ts';
+import { type PaceWatching, Pacing } from './pacing/index.ts';
 import { ContextCalls } from './run/context-calls.ts';
 import { RunKept } from './run/run-kept.ts';
 import { type Run, type Runner, runnerOf } from './run-state.ts';
@@ -78,6 +78,7 @@ export class Session {
       calls: () => this.#kept.calls,
       link: () => runnerOf(this.#run)?.link,
       needsPerson: () => this.#kept.needsPerson,
+      answering: () => this.#kept.answering,
       isAwaited: (timer) => this.#kept.standing.awaitsTimer(timer),
       fired: (timer) => this.#kept.moments.fired(timer),
       watching: seams,
