@@ -6,9 +6,9 @@
  */
 
 import type { ModuleImport } from '../../runtime/host/boundary/module-import.ts';
-import type { RunnerHandle } from '../protocol/runner-channel.ts';
-import type { Told } from '../protocol/runner-told.ts';
-import type { Ask } from '../protocol/runner-turns.ts';
+import type { RunnerHandle } from '../protocol/runner/runner-channel.ts';
+import type { Told } from '../protocol/runner/runner-told.ts';
+import type { Ask } from '../protocol/runner/runner-turns.ts';
 import { runner } from './runner.ts';
 import { runnerAt } from './runner-handle.ts';
 

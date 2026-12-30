@@ -39,9 +39,9 @@ import type { CompiledProgram } from '../../runtime/run/compiled/instantiation.t
 import { Recordings } from '../../runtime/run/compiled/recording/recordings.ts';
 import { stdNatives } from '../../stdlib/natives.ts';
 import { type InputChecks, inputChecksOf } from '../build/input-check.ts';
-import type { Channel } from '../protocol/runner-channel.ts';
-import type { Told } from '../protocol/runner-told.ts';
-import type { Ask, Turn } from '../protocol/runner-turns.ts';
+import type { Channel } from '../protocol/runner/runner-channel.ts';
+import type { Told } from '../protocol/runner/runner-told.ts';
+import type { Ask, Turn } from '../protocol/runner/runner-turns.ts';
 import { timeTold } from '../protocol/time-told.ts';
 import { type ConnectedStandIns, connectedStandIns } from './connected-stand-ins.ts';
 import { heldClock } from './held-clock.ts';

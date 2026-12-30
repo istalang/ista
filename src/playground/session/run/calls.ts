@@ -26,7 +26,7 @@ import type { Delegation, JobLink } from '../../../runtime/natives/instance-capa
 import type { InputChecks } from '../../build/input-check.ts';
 import type { Answerer, EventOf } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';
-import type { CallWords, Outcome, Told } from '../../protocol/runner-told.ts';
+import type { CallWords, Outcome, Told } from '../../protocol/runner/runner-told.ts';
 
 type CallShown = EventOf<'call'>;
 type Called = Extract<Told, { kind: 'called' }>;

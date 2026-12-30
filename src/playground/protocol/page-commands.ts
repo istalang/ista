@@ -14,7 +14,7 @@ import type { StepWay } from '../history/stepping.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
 import type { StepsAnswer, VariablesAnswer } from './record/record-protocol.ts';
-import type { Outcome } from './runner-told.ts';
+import type { Outcome } from './runner/runner-told.ts';
 
 /** A place in what a run did: a moment, or a step its moment owns, before it. */
 export interface Place {

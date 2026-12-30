@@ -24,7 +24,7 @@ import type { BuildShown, ProjectShown } from './build-shown.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, StartedBy, TimerNamed, Where } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
-import type { CallWords, Outcome, PanelListed } from './runner-told.ts';
+import type { CallWords, Outcome, PanelListed } from './runner/runner-told.ts';
 
 /**
  * How many of a stand-in's published states are held, the latest that many: what a page reads

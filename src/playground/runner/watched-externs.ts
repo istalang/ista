@@ -25,7 +25,7 @@ import {
   type HostExterns,
   type HostResolver,
 } from '../../runtime/host/boundary/host-natives.ts';
-import type { Outcome, Told } from '../protocol/runner-told.ts';
+import type { Outcome, Told } from '../protocol/runner/runner-told.ts';
 import { callerOf } from './told.ts';
 
 /** An extern the program declares: its key, and whether its call gives a future. */

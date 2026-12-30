@@ -7,7 +7,7 @@
 
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { HostCall } from '../../runtime/host/boundary/host-natives.ts';
-import type { CallWords } from '../protocol/runner-told.ts';
+import type { CallWords } from '../protocol/runner/runner-told.ts';
 import type { Base } from '../runner/stand-in.ts';
 import { forPage } from '../runner/told.ts';
 

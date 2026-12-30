@@ -22,15 +22,15 @@
  * - Types alone.
  */
 
-import type { LogLevel, Site } from '../../runtime/instance-state.ts';
-import type { Delegation, JobLink } from '../../runtime/natives/instance-capabilities.ts';
-import type { RecordEvent, Shown } from '../../runtime/run/compiled/recording/events.ts';
-import type { Wait } from '../../runtime/run/executions/waits.ts';
-import type { CallRan } from '../../runtime/run/instances/invocations.ts';
-import type { JsonText } from './json-text.ts';
-import type { RanBy, TimerNamed } from './ran-by.ts';
-import type { StreamState } from './record/stream-steps.ts';
-import type { TimeTold } from './time-told.ts';
+import type { LogLevel, Site } from '../../../runtime/instance-state.ts';
+import type { Delegation, JobLink } from '../../../runtime/natives/instance-capabilities.ts';
+import type { RecordEvent, Shown } from '../../../runtime/run/compiled/recording/events.ts';
+import type { Wait } from '../../../runtime/run/executions/waits.ts';
+import type { CallRan } from '../../../runtime/run/instances/invocations.ts';
+import type { JsonText } from '../json-text.ts';
+import type { RanBy, TimerNamed } from '../ran-by.ts';
+import type { StreamState } from '../record/stream-steps.ts';
+import type { TimeTold } from '../time-told.ts';
 
 /**
  * How an external call is answered: with a value, the failure its type expects being one (a

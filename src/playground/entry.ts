@@ -94,6 +94,7 @@ export {
   viewOf,
 } from './page/view.ts';
 export type { Awaited, WaitShown } from './protocol/awaited.ts';
+export type { BuildShown, ProjectShown } from './protocol/build-shown.ts';
 export type { JsonText } from './protocol/json-text.ts';
 export type {
   Answered,
@@ -107,12 +108,10 @@ export type {
 } from './protocol/page-commands.ts';
 export type {
   Answerer,
-  BuildShown,
   EventBody,
   EventOf,
   Hello,
   MomentWhat,
-  ProjectShown,
   RunEnd,
   SessionEvent,
   Standing,
@@ -133,9 +132,9 @@ export type {
   StepsAnswer,
   VariablesAnswer,
 } from './protocol/record/record-protocol.ts';
-export type { Channel, RunnerHandle } from './protocol/runner-channel.ts';
-export type { CallWords, Outcome, PanelListed, Told } from './protocol/runner-told.ts';
-export type { Ask } from './protocol/runner-turns.ts';
+export type { Channel, RunnerHandle } from './protocol/runner/runner-channel.ts';
+export type { CallWords, Outcome, PanelListed, Told } from './protocol/runner/runner-told.ts';
+export type { Ask } from './protocol/runner/runner-turns.ts';
 export { runner } from './runner/runner.ts';
 export { type RunnerPlace, runnerAt } from './runner/runner-handle.ts';
 export type { Base, PlaygroundPart } from './runner/stand-in.ts';

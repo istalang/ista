@@ -33,7 +33,7 @@
 import type { Awaited, WaitShown } from '../../protocol/awaited.ts';
 import type { EventOf, MomentWhat, Standing } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf, type TimerNamed } from '../../protocol/ran-by.ts';
-import type { Outcome, WaitTold } from '../../protocol/runner-told.ts';
+import type { Outcome, WaitTold } from '../../protocol/runner/runner-told.ts';
 import type { StoodAt } from '../record/statement-record.ts';
 
 /**

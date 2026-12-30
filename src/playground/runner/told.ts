@@ -1,7 +1,7 @@
 /**
- * What the runtime tells a host, as a runner tells its session (protocol/runner-told.ts): the
- * same facts, a program's value as its canonical JSON text, since a message between threads and a
- * page's JSON carry no value of the runtime's.
+ * What the runtime tells a host, as a runner tells its session (protocol/runner/runner-told.ts):
+ * the same facts, a program's value as its canonical JSON text, since a message between threads and
+ * a page's JSON carry no value of the runtime's.
  */
 
 import { decodeJson, encodeJson } from '../../definition/formats/codec.ts';
@@ -14,7 +14,7 @@ import type { Answer, LogRecord, RunNamed } from '../../runtime/instance-state.t
 import type { JobLink } from '../../runtime/natives/instance-capabilities.ts';
 import type { Shown } from '../../runtime/run/compiled/recording/events.ts';
 import { type RanBy, sameRan, type TimerNamed } from '../protocol/ran-by.ts';
-import type { ContextState, LogTold, StartEnd, Told } from '../protocol/runner-told.ts';
+import type { ContextState, LogTold, StartEnd, Told } from '../protocol/runner/runner-told.ts';
 
 /**
  * `value` as a page reads it: plain JSON, a whole number a number. A stand-in holds the program's
