@@ -12,6 +12,7 @@
  */
 
 import type { RanBy } from '@istalang/ista/playground';
+import { functionName } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Pill, Tick } from '../../kit/blocks/badge.tsx';
 import { Fold } from '../../kit/blocks/fold.tsx';
@@ -19,7 +20,6 @@ import { Text } from '../../kit/blocks/layout.tsx';
 import { Row } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
-import { functionName } from '../../kit/words/function-name.ts';
 import { libraryOfFile } from '../../kit/words/library-words.ts';
 import { standingOf } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';

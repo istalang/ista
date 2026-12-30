@@ -12,7 +12,7 @@
  */
 
 import type { Awaited, RecordedField, RecordedValue } from '@istalang/ista/playground';
-import { functionName } from './function-name.ts';
+import { functionName } from '@istalang/ista/playground';
 import { dayAndTime } from './times.ts';
 import {
   array,

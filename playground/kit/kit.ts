@@ -10,7 +10,7 @@
 
 // What is the package's and a panel needs as a value: a host half takes it there, a panel here,
 // since a panel bundled with the package's whole entry is refused (`ista dev`, panels.ts).
-export { counted, things, untyped } from '@istalang/ista/playground';
+export { counted, functionName, things, untyped } from '@istalang/ista/playground';
 export {
   Badge,
   type BadgeTone,
@@ -56,7 +56,6 @@ export { useAsked } from './session/use-asked.ts';
 export { usePlayground } from './session/use-playground.ts';
 export type { LineMark } from './source/line-mark.ts';
 export { SourceView } from './source/source-view.tsx';
-export { functionName } from './words/function-name.ts';
 export { ranWords } from './words/names.ts';
 export { clockTime, dayAndTime, span, stamp, yearOf } from './words/times.ts';
 export { decoded, written, writtenValue } from './words/values.ts';

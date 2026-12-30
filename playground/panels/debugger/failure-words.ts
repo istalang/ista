@@ -10,7 +10,7 @@
  */
 
 import type { ProgramInterface } from '@istalang/ista/interface';
-import { functionName, qualifiedName } from '../../kit/words/function-name.ts';
+import { functionName, qualifiedName } from '@istalang/ista/playground';
 
 /** What a name goes on with: `/pkg/mail.send` is no part of `/pkg/mail.sender` or `/x/pkg/mail.send`. */
 const ofName = /[\w/.]/u;

@@ -7,9 +7,9 @@
  */
 
 import type { Standing, TraceLine } from '@istalang/ista/playground';
+import { functionName } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { SiteLink } from '../../kit/blocks/links.tsx';
-import { functionName } from '../../kit/words/function-name.ts';
 import { fileOf } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { failureWords } from './failure-words.ts';
