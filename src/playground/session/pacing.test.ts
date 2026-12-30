@@ -322,3 +322,33 @@ describe('playing, with a person watching', () => {
     expect(view.get()).toBe(before);
   });
 });
+
+describe('the clock moved by hand past a deadline over a call its module never answers', () => {
+  /** A letter posted with a day's deadline: the timer is what ends the wait. */
+  const racing = program(
+    "from '/std/time' import * as time",
+    'extern live async fn post(letter: Int) -> Int',
+    'live async fn main() -> Int:',
+    '  await select:',
+    '    case post(1) as given:',
+    '      given',
+    '    case time.delay(1d):',
+    '      0',
+  );
+
+  it('fires the deadline and arrives, the call let go of', async () => {
+    const silent = writtenHost(
+      '/pkg/host/post.ts',
+      "export default { '/pkg/main.post(Int)': () => new Promise(() => undefined) };",
+    );
+    const { startMain, callIs, done, until, ended } = testing(buildOf(racing, [silent]));
+    await startMain();
+    await callIs(1, 'open');
+    await until('the deadline to wait', ({ timers }) => timers.length === 1);
+    await done({ kind: 'clock', move: { by: 3 * 86_400_000 } });
+    const over = await ended();
+    expect(over.starts.get('main')?.returned).toEqual(int(0));
+    expect(over.calls.get(1)?.state).toBe('withdrawn');
+    expect(over.clock).toBe(startedAt + 3 * 86_400_000);
+  });
+});
