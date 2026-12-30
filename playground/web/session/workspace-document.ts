@@ -1,7 +1,7 @@
 /**
  * Where a page's one program lies, for its editor and its session's worker alike: a project held
  * in memory at `root`, its `main.ista` the document the editor opens and the module a build is
- * rooted at.
+ * rooted at. An example's other files lie around it, by their paths from the root.
  *
  * All in lower case: Monaco's language client lower-cases a document's address as it syncs it
  * but not in its requests, so an address that is already so is one document to both
@@ -16,3 +16,7 @@ export const programFile = `${workspaceRoot}/main.ista`;
 
 /** The program's document, as the editor and the language server name it. */
 export const programDocument = `file://${programFile}`;
+
+/** Where a file of the project lies, given by its path from the project's root: `../library/a.ista`. */
+export const projectFile = (path: string): string =>
+  new URL(path, `file://${workspaceRoot}/`).pathname;

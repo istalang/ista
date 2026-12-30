@@ -19,13 +19,21 @@ import type {
   SessionEvent,
 } from '@istalang/ista/playground';
 
+/** What a build of an example is made with, besides the program's text, which is the editor's. */
+export interface ExampleBuilt {
+  /** Its host modules, the program's own and those of the packages it links. */
+  readonly hosts: readonly HostAddress[];
+  /** The other files of its project, by path from the project's root (examples/examples.ts). */
+  readonly files: Readonly<Record<string, string>>;
+}
+
 /** What opens a session's worker. */
 export interface SessionOpening {
   readonly kind: 'open';
   /** The port the language server serves the editor on. */
   readonly language: MessagePort;
-  /** Each example's host modules, by the example's id. */
-  readonly hosts: Readonly<Record<string, readonly HostAddress[]>>;
+  /** What each example's builds are made with, by the example's id. */
+  readonly examples: Readonly<Record<string, ExampleBuilt>>;
   /** The example the page opens with. */
   readonly example: string;
 }

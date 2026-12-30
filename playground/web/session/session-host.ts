@@ -10,7 +10,8 @@
  *
  * - **The editor owns the text.** Nothing here writes the program's text: it reaches the workspace
  *   as the editor's edits alone, through the language server, so the two can't drift. An example
- *   chosen changes only whose host modules the next build lists.
+ *   chosen changes whose host modules the next build lists, and the files that lie around the
+ *   program (its package's, a library's), which nobody edits.
  * - **A build is of a document version** (`build { version }`): it waits until the server wrote
  *   that version (document-versions.ts), then builds what the workspace holds, which may be newer.
  *   A workspace unchanged since the last build, for the same example, makes no new one.
@@ -53,8 +54,8 @@ const workerRunner = (worker: Worker) =>
   });
 
 /** The session of `opening`, its builds made from the workspace its language server holds. */
-function openedSession({ language, hosts, example }: SessionOpening, hosting: SessionHosting) {
-  const program = pageProgram();
+function openedSession({ language, examples, example }: SessionOpening, hosting: SessionHosting) {
+  const program = pageProgram('', heldAt(examples, example)?.files);
   const versions = documentVersions();
   serveLanguage(
     createConnection(new BrowserMessageReader(language), new BrowserMessageWriter(language)),
@@ -69,10 +70,12 @@ function openedSession({ language, hosts, example }: SessionOpening, hosting: Se
   };
   const shell: Shell = {
     example: async ({ id }) => {
-      if (heldAt(hosts, id) === undefined) {
+      const asked = heldAt(examples, id);
+      if (asked === undefined) {
         throw new Error(`This playground has no example '${id}'.`);
       }
       chosen = { example: id, isNew: true };
+      program.lay(asked.files);
       // Refused where nothing runs, which is as well.
       await session.send(session.id, { kind: 'stop' });
     },
@@ -87,7 +90,7 @@ function openedSession({ language, hosts, example }: SessionOpening, hosting: Se
       // The one file's digest is the version its document stands at: the editor numbers every
       // change of it.
       const files = [{ path, module, digest: String(stands) }];
-      session.made({ ...build, hosts: heldAt(hosts, chosen.example) ?? [], files });
+      session.made({ ...build, hosts: heldAt(examples, chosen.example)?.hosts ?? [], files });
       if (chosen.isNew && build.kind === 'built') {
         chosen = { ...chosen, isNew: false };
         // Refused where the build was taken as it was made, nothing having run.

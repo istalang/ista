@@ -14,17 +14,10 @@
  * - The state is a store, as the view is: `get` gives the same object until it changes.
  */
 
-import {
-  type HostAddress,
-  panelKey,
-  rootHost,
-  stored,
-  type View,
-  viewOf,
-} from '@istalang/ista/playground';
+import { panelKey, stored, type View, viewOf } from '@istalang/ista/playground';
 import type { LoadPanel, PanelModule } from '../kit/panel.ts';
 import { type IstaEditor, istaEditor } from './editor/ista-editor.ts';
-import type { Example } from './examples/examples.ts';
+import { type Example, hostsOf } from './examples/examples.ts';
 import { browserStorage, type CodeStorage, keepCode, readKeptCode } from './examples/kept-code.ts';
 import { type BundledModules, heldAt } from './held-modules.ts';
 import type { SessionOpening } from './session/session-messages.ts';
@@ -73,13 +66,12 @@ const buildAfter = 300;
 /** The session's worker opened for `examples`, with the editor's end of its language server. */
 function openedSession(worker: Worker, examples: readonly Example[], first: Example): MessagePort {
   const language = new MessageChannel();
-  const hosts: Record<string, readonly HostAddress[]> = Object.fromEntries(
-    examples.map((each) => [each.id, each.hosts.map((address) => rootHost(address, address))]),
-  );
   const opening: SessionOpening = {
     kind: 'open',
     language: language.port2,
-    hosts,
+    examples: Object.fromEntries(
+      examples.map((each) => [each.id, { hosts: hostsOf(each), files: each.files ?? {} }]),
+    ),
     example: first.id,
   };
   worker.postMessage(opening, [language.port2]);
