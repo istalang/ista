@@ -30,7 +30,8 @@ What a playground is: `docs/arch/playground.md`; a plug-in and its panels:
   `panels/shared/` (what only panels share), never another panel's or the frame's.
 - `view/`: what the view says, read once for the frame and the panels alike: who ran and how each
   stands, how the run and the build stand, what a selection covers, the timers and calls waiting,
-  a replay, and the session a built-in panel gets (`base-session.ts`).
+  a run's stretches and the position looked at, and the session a built-in panel gets
+  (`base-session.ts`).
 - `frame/`: the page around a session, `Frame({ view, loadPanel, source })`: header, one message,
   tabs and open panels, timeline. Its mode is what `source` is: an editor (a shell's), or a reader
   of the project's files.
@@ -78,6 +79,12 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
 - **Play lets due timers through** whatever calls are open; only the clock's jump waits for the
   person. A press on a held mark lets the next in order through, and says which went.
 - **A failed context** is drawn as `main`'s failure is.
+- **One position for the whole page:** Back and Forward walk every line and moment of the run,
+  whatever ran it; the timeline's line, its clock, the debugger and the code all show that place.
+  A mark of the past or a save pressed looks at its moment. Selecting never moves it, and the
+  header has no choice of a context: the debugger's tree and the timeline's tracks select.
+- **The timeline keeps every moment:** a mark per stop (a save, an await not saved, a return, a
+  failure), each said by what it was, with where each stream ran between them.
 
 ## Libraries, and why
 

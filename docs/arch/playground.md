@@ -164,7 +164,17 @@ build that does not record emits the code it did before.
   one that told more than is kept meanwhile as it stands, whole (`runner/told-record.ts`), since an
   endless loop never hears its session and a flood starved its stop.
 - A stretch that failed and runs again from its last save is recorded once (`restored`).
-- Replay is the page looking at the record, never a state of the session: entering it pauses.
+- **Looking back is the page's, never a state of the session:** one position for the whole page,
+  a moment and a step of its stretch, or the present (`playground/view/history/position.ts`). A stretch
+  (what set a stream going, its stop, its commit) is derived from the moments once
+  (`view/history/stretches.ts`), for the timeline, the walk and the debugger. Back and Forward walk the
+  lines a stretch ran, then cross to the next moment of whatever stream; selecting changes whose
+  stack is read there, never the position; looking back pauses, and Play looks at the present.
+- **A moment stands for the last line before it:** a stream stops some steps after its line, its
+  calls returned by then, so its stack and values are read where that line began.
+- **The code follows the position, read once** (`panels/shared/code-looked.ts`): the line stood
+  on, the lines its stream ran before with what each wrote, every other line dimmed, drawn by
+  the same classes in the page's editor, the files read only and the debugger's lines.
 
 ## Parts
 
