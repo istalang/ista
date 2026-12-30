@@ -114,14 +114,14 @@ function HideReturned({ session }: { readonly session: BaseSession }): ReactNode
 }
 
 export function TimelineBar({ session }: { readonly session: BaseSession }): ReactNode {
-  const { now: viewed } = session;
+  const { now } = session;
   const [hideReturned] = usePageState(hideReturnedKey, false);
   const seek = useSeek(session);
-  const replayed = lookedAt(viewed);
+  const replayed = lookedAt(now);
   const { at } = useCodeLooked(session);
   const mode = modeOf(session, replayed !== undefined);
-  const isHeldBack = viewed.run?.life === 'live' && viewed.run.paused && replayed === undefined;
-  const { clock: time } = runThere(viewed);
+  const isHeldBack = now.run?.life === 'live' && now.run.paused && replayed === undefined;
+  const { clock: time } = runThere(now);
   return (
     <section
       aria-label="Timeline"
@@ -144,18 +144,18 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
         <span
           className={`min-w-0 flex-1 truncate text-[13px] mid:whitespace-normal small:basis-full ${isHeldBack ? 'text-amber' : 'text-text'}`}
         >
-          {paceWords(viewed, replayed, at)}
+          {paceWords(now, replayed, at)}
         </span>
         <IntoLibraries session={session} />
         <HideReturned session={session} />
       </div>
       <Tracks
-        end={runEnd(viewed)}
-        none={nothingShown(viewed, NOTHING)}
+        end={runEnd(now)}
+        none={nothingShown(now, NOTHING)}
         onPress={(press) => pressed(session, press)}
         onSelect={({ node }) => session.select(node.ran)}
         seek={seek}
-        timeline={timelineOf(viewed, hideReturned)}
+        timeline={timelineOf(now, hideReturned)}
       />
     </section>
   );

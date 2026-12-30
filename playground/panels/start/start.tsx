@@ -38,7 +38,7 @@ function StartForm({
   readonly start: InterfaceStart;
   readonly isMain: boolean;
 }): ReactNode {
-  const { now: viewed } = session;
+  const { now } = session;
   // The program reads its inputs: its types as read.
   const types = session.manifest?.types.read ?? {};
   const begin = async (values: readonly JsonValue[]) => {
@@ -53,12 +53,12 @@ function StartForm({
     <div className="px-[13px] pt-1 pb-[13px]">
       <Form
         empty={
-          isMain && mainRuns(viewed)
+          isMain && mainRuns(now)
             ? 'It is already running. Running it again begins clean.'
             : 'It takes no inputs.'
         }
         fields={start.parameters.map(({ name, schema }) => ({ name, typed: { schema, types } }))}
-        isDisabled={refusalWords(viewed) !== undefined}
+        isDisabled={refusalWords(now) !== undefined}
         name={`start:${start.key}`}
         onSubmit={begin}
         submit={isMain ? 'Run main' : `Start ${functionName(start.key)}`}
@@ -77,10 +77,10 @@ const mainFirst = <Start extends { readonly key: string }>(
 ];
 
 export function Start({ session }: { readonly session: BaseSession }): ReactNode {
-  const { now: viewed } = session;
-  const build = viewed.build?.taken;
+  const { now } = session;
+  const build = now.build?.taken;
   const [open, setOpen] = usePageState<string | undefined>('start:open', build?.main);
-  const top = refusalWords(viewed) ?? (isEnded(viewed) ? BEGINS_CLEAN : undefined);
+  const top = refusalWords(now) ?? (isEnded(now) ? BEGINS_CLEAN : undefined);
   return (
     <Panel about="The functions of this program you may call." title="Start">
       {top === undefined ? null : <Text muted={true}>{top}</Text>}

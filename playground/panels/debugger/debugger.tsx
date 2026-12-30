@@ -143,15 +143,15 @@ function Pause({ session }: { readonly session: BaseSession }): ReactNode {
 }
 
 /** What the tree says while nothing has run, as the build and the run stand. */
-function noneWords({ now: viewed }: BaseSession): string {
-  const { kind } = buildStanding(viewed.build);
+function noneWords({ now }: BaseSession): string {
+  const { kind } = buildStanding(now.build);
   if (kind === 'compiling') {
     return 'Waiting for the first build';
   }
   if (kind === 'broken') {
     return 'No build has worked yet';
   }
-  return viewed.run?.refused === undefined ? 'Nothing has run yet' : 'Nothing could start';
+  return now.run?.refused === undefined ? 'Nothing has run yet' : 'Nothing could start';
 }
 
 /** A context saves where it stops; a start saves nothing. */
@@ -176,31 +176,31 @@ function Selected({
   readonly session: BaseSession;
   readonly ran: RanBy;
 }): ReactNode {
-  const { now: viewed } = session;
-  const looked = lookedAt(viewed);
+  const { now } = session;
+  const looked = lookedAt(now);
   const code = useCodeLooked(session);
-  const standing = standingOf(ran, viewed);
-  const then = looked && stoodThen(viewed, looked, ran);
+  const standing = standingOf(ran, now);
+  const then = looked && stoodThen(now, looked, ran);
   // What is looked at in the past has not returned or failed yet.
-  const now = then === undefined ? standing : undefined;
+  const standsNow = then === undefined ? standing : undefined;
   const returned =
-    now?.state === 'returned' && now.returned !== undefined
-      ? recordedWords(now.returned)
+    standsNow?.state === 'returned' && standsNow.returned !== undefined
+      ? recordedWords(standsNow.returned)
       : undefined;
   const stood = useStoodPlace(session, ran, then?.place);
-  const place = then === undefined ? standingPlace(standing, recordOf(viewed, ran)?.last) : stood;
+  const place = then === undefined ? standingPlace(standing, recordOf(now, ran)?.last) : stood;
   const stack = useStack(session, ran, place);
   // A step the record passed and holds no stack of was dropped; one it has not reached is to come.
   const gone =
     place !== undefined &&
     'at' in place &&
     stack?.stack.length === 0 &&
-    wasTold(recordOf(viewed, ran), place.at);
+    wasTold(recordOf(now, ran), place.at);
   const none = gone ? STEPS_GONE : NO_RECORD;
   const nothing = nothingThen(then);
   const frame = shownFrame(stack);
   const site = frame?.site;
-  const { error } = now ?? {};
+  const { error } = standsNow ?? {};
   return (
     <>
       {site === undefined ? null : (
@@ -241,17 +241,17 @@ function Selected({
 }
 
 export function Debugger({ session }: { readonly session: BaseSession }): ReactNode {
-  const { now: viewed } = session;
-  const looked = lookedAt(viewed);
-  const now = useNow(viewed.run?.busySince !== undefined);
+  const { now } = session;
+  const looked = lookedAt(now);
+  const time = useNow(now.run?.busySince !== undefined);
   const [intoLibraries] = usePageState(intoLibrariesKey, false);
-  const status = statusOf(viewed, {
+  const status = statusOf(now, {
     looked,
     hasEditor: session.read === undefined,
-    now,
+    now: time,
     intoLibraries,
   });
-  const ran = viewed.selection ?? looked?.ran;
+  const ran = now.selection ?? looked?.ran;
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <div className="flex flex-col items-center gap-2 px-3.5 py-3 text-center empty:hidden">

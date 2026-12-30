@@ -54,11 +54,11 @@ const Apart = (): ReactNode => (
 
 /** The steps, and the next context by its name. */
 function Steps({ session }: { readonly session: BaseSession }): ReactNode {
-  const { now: viewed } = session;
+  const { now } = session;
   const [libraries] = usePageState(intoLibrariesKey, false);
   const { step, leads, next } = useStepping(session, libraries);
-  const isBusy = viewed.run?.busySince !== undefined;
-  const other = next === undefined ? undefined : ranWords(next, viewed);
+  const isBusy = now.run?.busySince !== undefined;
+  const other = next === undefined ? undefined : ranWords(next, now);
   return (
     <>
       {steps.map(({ way, ...said }) => (
@@ -85,11 +85,11 @@ function Steps({ session }: { readonly session: BaseSession }): ReactNode {
 }
 
 export function RunControls({ session }: { readonly session: BaseSession }): ReactNode {
-  const { run, position, ...viewed } = session.now;
+  const { run, position, ...now } = session.now;
   const isLive = run?.life === 'live';
   // A step under way plays the program too, wherever it was taken from: a pause ends it.
   const isPlaying = isLive && !run.paused;
-  const newest = newestPlace({ run, ...viewed });
+  const newest = newestPlace({ run, ...now });
   return (
     // biome-ignore lint/a11y/useSemanticElements: a group of buttons is no fieldset: nothing here is a form.
     <div
