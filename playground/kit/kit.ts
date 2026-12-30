@@ -8,8 +8,9 @@
  * entry's one barrel (biome.jsonc), and nothing inside the workspace imports through it.
  */
 
-// A count in words is the package's, which a host half takes there; a panel takes it here.
-export { counted, things } from '@istalang/ista/playground';
+// What is the package's and a panel needs as a value: a host half takes it there, a panel here,
+// since a panel bundled with the package's whole entry is refused (`ista dev`, panels.ts).
+export { counted, things, untyped } from '@istalang/ista/playground';
 export {
   Badge,
   type BadgeTone,
