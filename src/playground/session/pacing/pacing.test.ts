@@ -5,9 +5,9 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildOf, fixtureBuild, program, writtenHost } from '../testing/fixture.test-kit.ts';
-import { int } from './record/statement-record.test-kit.ts';
-import { sessionTest, startedAt } from './session.test-kit.ts';
+import { buildOf, fixtureBuild, program, writtenHost } from '../../testing/fixture.test-kit.ts';
+import { int } from '../record/statement-record.test-kit.ts';
+import { sessionTest, startedAt } from '../session.test-kit.ts';
 
 /** Two timers logging as they fire, and a question nobody answers, which holds the clock. */
 const timing = program(
@@ -270,6 +270,30 @@ describe('the clock moved by hand while a module answers a call', () => {
     await done({ kind: 'clock', move: { by: day } });
     await until('the clock to arrive again', ({ clock }) => clock === startedAt + 4 * day);
     expect(waits).toHaveLength(1);
+  });
+
+  it('calls the stay off once the call is answered, the next call given a whole one', async () => {
+    const waits: { called: 'no' | 'off' }[] = [];
+    const session = testing(buildOf(posting([]), [post()]), {
+      answersWithin: 1000,
+      every: (milliseconds) => {
+        const wait: (typeof waits)[number] = { called: 'no' };
+        if (milliseconds === 1000) {
+          waits.push(wait);
+        }
+        return () => {
+          wait.called = 'off';
+        };
+      },
+    });
+    const { startMain, leftToPerson, callIs, done } = session;
+    await startMain();
+    await leftToPerson(1);
+    await done({ kind: 'clock', move: { by: 7 * day } });
+    await expect.poll(() => waits).toEqual([{ called: 'no' }]);
+    await done({ kind: 'standIn', id: 'post', command: 'answer' });
+    await callIs(3, 'open');
+    await expect.poll(() => waits).toEqual([{ called: 'off' }, { called: 'no' }]);
   });
 
   it('arrives past a call whose stand-in waits for the person', async () => {

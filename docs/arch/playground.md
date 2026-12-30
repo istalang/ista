@@ -130,7 +130,7 @@ build always records and exports every start and every exportable public constan
 
 ## Pacing
 
-Every answer and every timer reaches the program through the session (`session/pacing.ts`), in two
+Every answer and every timer reaches the program through the session (`session/pacing/index.ts`), in two
 states for the whole program.
 
 - **Playing:** answers pass as they come, and timers already due. When nothing else can happen and
