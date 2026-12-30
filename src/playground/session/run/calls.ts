@@ -80,14 +80,19 @@ export class Calls {
 
   /** The open call the live code of `by`'s job `job` made; none of a start's, which delegates none. */
   madeByJob(by: RanBy, job: number): CallShown | undefined {
+    return this.#ofJob(by, job).findLast(({ state }) => state === 'open' || state === 'held');
+  }
+
+  /** The last call the live code of `by`'s job `job` made, ended or not: what its future is of. */
+  lastOfJob(by: RanBy, job: number): CallShown | undefined {
+    return this.#ofJob(by, job).at(-1);
+  }
+
+  #ofJob(by: RanBy, job: number): CallShown[] {
     const delegated = 'context' in by ? jobKey(by.context, job) : undefined;
-    if (delegated === undefined) {
-      return undefined;
-    }
-    return [...this.#calls.values()].findLast(
-      (call) =>
-        (call.state === 'open' || call.state === 'held') && this.#jobs.get(call.call) === delegated,
-    );
+    return delegated === undefined
+      ? []
+      : [...this.#calls.values()].filter((call) => this.#jobs.get(call.call) === delegated);
   }
 
   delegated(instance: string, job: number, site: Site | undefined): void {

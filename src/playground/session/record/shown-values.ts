@@ -20,7 +20,7 @@ export interface Reading {
   readonly names: RecordNames;
   /** What the frame `frame`'s future is of, where its code said. */
   readonly causeOf: (frame: number) => WaitCause | undefined;
-  /** `cause` as a page is told what is awaited, a wait on it alike. */
+  /** What a future held is of by `cause`, said as what is awaited is. */
   readonly awaited: (cause: TimeTold<WaitCause>) => Awaited;
 }
 
@@ -107,10 +107,13 @@ const composites: Handlers<Reading, ShownByKind, [], RecordedValue> = {
     const variant = held?.variants?.[value.variant];
     const fields = fieldsOf(value.fields, variant, reading);
     if (held?.union !== undefined) {
-      // A union of types holds one of its members, which is the value, or nothing (§4.2).
+      // A union holds one of its members, which is the value: a type's, a literal, or nothing.
       const [member] = fields;
       if (value.variant === held.union.none) {
         return { kind: 'none' };
+      }
+      if (variant?.literal !== undefined) {
+        return readValue(variant.literal, reading);
       }
       if (member !== undefined) {
         return member.value;

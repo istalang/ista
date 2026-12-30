@@ -114,6 +114,12 @@ describe('a real run, in the values the page writes', () => {
     expect(held.reply).toBe('no answer yet');
   });
 
+  it('writes the future of a call that was answered as answered', async () => {
+    const { answered, variables } = await awaiting();
+    const held = await variables(context, await answered());
+    expect(held.reply).toBe('answered');
+  });
+
   it('writes an answer with the optional it left out as none', async () => {
     const { answered, described } = await awaiting();
     const call = (await answered()).calls.get(1);

@@ -7,7 +7,7 @@ const of = (name: string, version: string) => ({ name, version, links: {} });
 
 const packages = {
   '/pkg': of('shop', '0.1.0'),
-  '/lib/orm': of('orm', '0.3.1'),
+  '/lib/orm': of('github.com/istalang/ista/examples/orm/library', '0.3.1'),
   '/lib/orm/lib/sql': of('sql', '2.0.0'),
 };
 
@@ -15,7 +15,7 @@ describe('a library frame', () => {
   it.each([
     ['the standard library', '/std/runtime.delegate<#/pkg/main.Receipt<>>', 'library std'],
     [
-      'a package by its name and version',
+      'a package by the name the code reaches it by, and its version',
       '/lib/orm/query.Query<#/pkg/main.Item<>>.all',
       'library orm 0.3.1',
     ],

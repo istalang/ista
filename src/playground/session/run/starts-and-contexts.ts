@@ -155,10 +155,26 @@ export class StartsAndContexts {
   }
 
   /**
-   * What `by` awaits by `cause`, as a page is told it: a wait's, or a future's a variable holds.
-   * A call is the one filling the future awaited, or its job's open one.
+   * What `by` awaits by `cause`, as a page is told a wait: a call is the one filling the future
+   * awaited, or its job's open one.
    */
   awaited(by: RanBy, cause: TimeTold<WaitCause>): Awaited {
+    return this.#told(by, cause, (job) => this.#seams.calls.madeByJob(by, job));
+  }
+
+  /**
+   * What the future `by` holds in a variable is of by `cause`: a job's by the last call it made,
+   * which says whether it was answered once the job is over.
+   */
+  held(by: RanBy, cause: TimeTold<WaitCause>): Awaited {
+    return this.#told(by, cause, (job) => this.#seams.calls.lastOfJob(by, job));
+  }
+
+  #told(
+    by: RanBy,
+    cause: TimeTold<WaitCause>,
+    callOfJob: (job: number) => EventOf<'call'> | undefined,
+  ): Awaited {
     const { calls, standInOf } = this.#seams;
     switch (cause.kind) {
       case 'timer':
@@ -167,8 +183,7 @@ export class StartsAndContexts {
         return { kind: 'instance', instance: cause.instance };
       case 'call':
       case 'job': {
-        const call =
-          cause.kind === 'call' ? calls.filling(by, cause.future) : calls.madeByJob(by, cause.job);
+        const call = cause.kind === 'call' ? calls.filling(by, cause.future) : callOfJob(cause.job);
         const standIn = call === undefined ? undefined : standInOf(call.key);
         return {
           kind: cause.kind,

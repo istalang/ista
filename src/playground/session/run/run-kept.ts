@@ -94,7 +94,7 @@ export class RunKept {
       emit,
       names: build?.record,
       size: this.#stepsKept,
-      awaited: (of, cause) => this.standing.awaited(of, cause),
+      awaited: (of, cause) => this.standing.held(of, cause),
       contextRuns: (name, called, input) => this.standing.contextRuns(name, called, input),
     });
   }

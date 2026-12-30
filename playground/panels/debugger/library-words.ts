@@ -2,9 +2,12 @@
  * Whose a library's frame is, in the call stack's words (the canvas, DebugLibrary): the package
  * its function is of with its version, `library orm 0.3.1`, the standard library as `library std`.
  *
- * A module's canonical path begins with its package's (spec §13.2), which the program's interface
- * lists with each package's name and version, so the longest package path leading to the module
- * is its package's.
+ * - A module's canonical path begins with its package's (spec §13.2), which the program's
+ *   interface lists with each package's version, so the longest package path leading to the
+ *   module is its package's.
+ * - **A package is named as the person's code reaches it,** by the last part of that path
+ *   (`/lib/orm` is `orm`): a manifest's own name is an address
+ *   (`github.com/istalang/ista/examples/orm/library`), which no import writes.
  */
 
 import type { ProgramInterface } from '@istalang/ista/interface';
@@ -30,5 +33,7 @@ export function libraryWords(
     .filter((each) => isOf(module, each))
     .sort((first, second) => second.length - first.length);
   const held = path === undefined ? undefined : packages[path];
-  return held === undefined ? LIBRARY : `${LIBRARY} ${held.name} ${held.version}`;
+  return path === undefined || held === undefined
+    ? LIBRARY
+    : `${LIBRARY} ${path.slice(path.lastIndexOf('/') + 1)} ${held.version}`;
 }

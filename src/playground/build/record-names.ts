@@ -33,14 +33,20 @@ export interface FieldNames {
   readonly declared?: readonly number[];
 }
 
+/** A variant's name and fields; `literal` is the one value of a union's literal member (§4.3). */
+interface VariantNames extends FieldNames {
+  readonly name: string;
+  readonly literal?: boolean | string | bigint | number;
+}
+
 /** A type's name, and its parts' where it has parts: a struct's fields, an enum's variants. */
 interface TypeNames extends Partial<FieldNames> {
   /** As the Definition names it: a declared type's module-qualified name with its arguments. */
   readonly name: string;
   /** As its author wrote it, `Leave`; none for a type no declaration names. */
   readonly own: string | undefined;
-  readonly variants?: readonly ({ readonly name: string } & FieldNames)[];
-  /** A union of types (§4.2), each variant one member: which one is `none`, where one is. */
+  readonly variants?: readonly VariantNames[];
+  /** A union (§4.2, §4.3), each variant one member: which one is `none`, where one is. */
   readonly union?: { readonly none: number | undefined };
 }
 
@@ -80,9 +86,10 @@ export function recordNamesOf(definition: Definition, program: Program): RecordN
       ...(type.kind === 'struct' ? row(declaredName(type.name), type.fields) : {}),
       ...(type.kind === 'enum'
         ? {
-            variants: type.variants.map(({ name, fields }) => ({
+            variants: type.variants.map(({ name, fields, literal }) => ({
               name,
               ...row(variantName(declaredName(type.name), name), fields),
+              ...(literal === undefined ? {} : { literal }),
             })),
             ...(isDeclared(type.name) ? {} : { union: { none: type.none } }),
           }

@@ -62,7 +62,8 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   of that function, `requestLeave 1`; a context by its function and its first input in a few
   words, `requestLeave, sara`, the name its program gave it beside, muted. A function is named as
   its author wrote it, a block as `block in main`; a library's frame says whose it is, `library
-  orm 0.3.1`, `library std`.
+  orm 0.3.1`, `library std`: a package by the last part of the path the code reaches it by
+  (`/lib/orm`), never its manifest's name, which is an address.
 - **What is awaited is named bare:** `askManager`, `timer`, a context's name. What stands is
   `awaiting`, `running`, `returned`, `failed`; once the run is over, `awaiting, ended`, and a
   context of a run that failed is `at its last save`.
