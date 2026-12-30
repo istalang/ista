@@ -20,12 +20,13 @@
  *   This module routes what the runner tells and what a page commands between them.
  */
 
+import type { BuildMade } from '../build/program-builds.ts';
 import type { JsonText } from '../protocol/json-text.ts';
 import type { Answered, CommandKind, CommandOf } from '../protocol/page-commands.ts';
 import type { EventBody, Hello, RunEnd, SessionEvent } from '../protocol/page-events.ts';
 import type { RunnerHandle } from '../protocol/runner-channel.ts';
 import type { Told } from '../protocol/runner-told.ts';
-import { type BuildHeld, type BuildMade, Builds } from './builds.ts';
+import { type BuildHeld, Builds } from './builds.ts';
 import { done, heldOr, refused } from './command-answers.ts';
 import { EventLog } from './event-log.ts';
 import { Pacing } from './pacing.ts';

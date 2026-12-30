@@ -102,8 +102,9 @@ transport, Monaco, `createPlayground`.
 behind a server on `127.0.0.1`.
 
 - **Builds** (`project-builds.ts`) come from the language service's workspace over the disk, the
-  entry and its manifest asked again each time; a build is told by its sources' digests and its
-  hosts, and one alike the last is not made. A host module's own edit shows at the next clean start.
+  entry and its manifest asked again each time; what a build lists, when one is made and how a
+  source is shown are every shell's (`src/playground/build/program-builds.ts`): told by its
+  sources' digests and its hosts, and one alike the last is not made. A host module's own edit shows at the next clean start.
 - **One loop for whatever moved** (`dev-playground.ts`): folders are watched, never files; after a
   short settle the program is built again and each bundled panel a file of which moved is told
   changed (`panel`), which loads it again whole.

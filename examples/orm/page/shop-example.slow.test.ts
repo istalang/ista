@@ -6,8 +6,7 @@
  * Slow: the library is a hundred modules to build, and the session reads the record of every statement of them.
  */
 
-import { hostsOf } from 'ista-playground/web/examples';
-import { pageProgram } from 'ista-playground/web/page-program';
+import { exampleBuild } from 'ista-playground/web/page-program';
 import { bundleImport } from 'ista-playground/web/runner-host';
 import { expect, it } from 'vitest';
 import type { View } from '../../../src/playground/page/view.ts';
@@ -33,15 +32,14 @@ const ended = (view: View) =>
 it('builds the shop as a page builds it and runs it to its receipt, its tables published', {
   timeout: longTestTimeout,
 }, async () => {
-  const { build } = pageProgram(shop.text, shop.files).built();
+  const build = exampleBuild(shop);
   expect(build.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
   if (build.kind !== 'built') {
     throw new Error('The shop did not build.');
   }
-  const { startMain, until, close, view } = sessionTest(
-    { ...build, hosts: hostsOf(shop) },
-    { runners: () => pairedRunner(bundleImport(hosts)) },
-  );
+  const { startMain, until, close, view } = sessionTest(build, {
+    runners: () => pairedRunner(bundleImport(hosts)),
+  });
   whenTestDone(close);
   await until('the build to be taken', ({ build: shown }) => shown?.taken !== undefined);
   expect(view.get().run?.refused).toBeUndefined();

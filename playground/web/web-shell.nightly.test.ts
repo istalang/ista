@@ -14,6 +14,9 @@ const timeout = longTestTimeout;
 /** The build's line once the latest build is the one taken. */
 const latestBuildTaken = /build (?<number>\d+) of \k<number>/u;
 
+/** A diagnostic of what was typed at the start of the second line. */
+const typedOnLineTwo = /^2:1 /u;
+
 /** The test page opened, its first build made. */
 async function opened(): Promise<Page> {
   const page = await openedPage('web/testing/index.html');
@@ -85,6 +88,38 @@ it('replaces one example’s host modules with another’s', { timeout }, async 
   await page.getByRole('button', { name: 'Start main' }).click();
   await page.getByLabel('Notes').getByText('noted: second').waitFor();
   await page.getByLabel('Starts').getByText('main finished 2').waitFor();
+});
+
+it('goes to a source line in the editor: another module’s read only, the program’s again', {
+  timeout,
+}, async () => {
+  const page = await opened();
+  await page.getByLabel('Example').selectOption('priced');
+  await page.getByLabel('Build').getByText(latestBuildTaken).waitFor();
+  const code = page.locator('.view-lines');
+  await page.getByRole('button', { name: 'Go to prices.ista:2' }).click();
+  await page.getByText('prices.ista, read only').waitFor();
+  await code.getByText('postage').waitFor();
+  // Read only: what is typed there changes nothing, and nothing is built of it.
+  await code.click();
+  await page.keyboard.type('typed');
+  expect(await code.getByText('typed').count()).toBe(0);
+  await page.getByRole('button', { name: 'Go to main.ista:2' }).click();
+  await code.getByText('import').waitFor();
+  expect(await page.getByText('read only').count()).toBe(0);
+  // The line gone to is where typing lands, in the program, which is edited as ever: the
+  // build says where what was typed stands.
+  await page.keyboard.type('here');
+  await page.getByLabel('Diagnostics').getByText(typedOnLineTwo).first().waitFor();
+  await page.getByRole('button', { name: 'Go to prices.ista:2' }).click();
+  await page.getByRole('button', { name: 'Back to the program' }).click();
+  await code.getByText('here', { exact: true }).waitFor();
+  // Another example's files lie where these did: the file read is let go of with them.
+  await page.getByLabel('Example').selectOption('mail');
+  await page.getByRole('button', { name: 'Replace my code' }).click();
+  await page.getByLabel('Stand-ins').getByText('mail').first().waitFor();
+  await page.getByLabel('Build').getByText(latestBuildTaken).waitFor();
+  expect(await page.getByLabel('Diagnostics').getByRole('listitem').count()).toBe(0);
 });
 
 it('starts clean on another example’s host modules while a run lives', { timeout }, async () => {

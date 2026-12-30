@@ -44,7 +44,7 @@ export function createPlayground(
       view={shell.view}
       loadPanel={shell.loadPanel}
       source={{
-        editor: <EditorPlace editor={shell.editor} />,
+        editor: <EditorPlace shell={shell} />,
         examples: <ExamplePicker shell={shell} />,
       }}
     />,

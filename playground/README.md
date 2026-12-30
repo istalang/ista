@@ -77,6 +77,13 @@ session's events (`viewOf`).
   module (its package's manifest and lock, its other modules, a library it links, by paths from
   the package's folder), and `linked` the host modules of each package it links, by its mount
   (`web/examples/examples.ts`; `examples/orm/page/` is one). The editor still holds one module.
+  Its host modules are the ones the example names, never the ones a manifest among its files
+  lists: a page has no disk to find those on, and may run a program with other ones.
+- **Builds are made as `ista dev` makes them** (the toolchain's `ProgramBuilds`): every module of
+  the project is a file of the build, one alike the last is not made, and a source is served by
+  the path the build names it. A source line gone to is shown in the editor
+  (`web/source-lines.ts`): the program's where it stands, another file's read only, with a way
+  back to the program.
 - **The editor is the one writer of the text.** It sends ranged edits to the language server; a
   build is asked of a document version and waits for the server to hold it. Opening an example is
   the editor's own edit, after the session is told whose host modules the next build lists.

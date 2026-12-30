@@ -7,11 +7,14 @@
  *   edits; `version` is the number the client sends with each, which a build is asked of.
  * - **Monaco's own worker is an entry of this bundle** (editor.worker.ts), named here so a bundler
  *   finds it.
- * - A definition in another document (a std module's) opens it in this editor, read only, and
- *   going back to the program makes it editable again.
+ * - **Only the program is edited.** Another document opens in this editor read only, whoever
+ *   opens it: a definition gone to (a std module's), or a line of another file of the project
+ *   (`goTo`). One of the project's is the language server's document too, by its file's address,
+ *   so it is coloured and hovered as the program is; it is let go of as the program is replaced,
+ *   since another example's files lie where it did.
  */
 
-import { languages, editor as monacoEditor, Uri } from 'monaco-editor';
+import { type IPosition, languages, editor as monacoEditor, Uri } from 'monaco-editor';
 import { languageClient } from './language-client.ts';
 import { languageId } from './language-id.ts';
 
@@ -25,7 +28,33 @@ export interface IstaEditor {
   readonly replace: (text: string) => void;
   /** Calls `changed` after each change to the program's text; what stops it. */
   readonly onChange: (changed: () => void) => () => void;
+  /** The path of the document shown read only in place of the program; undefined for the program. */
+  readonly reading: () => string | undefined;
+  /** Calls `changed` once another document is shown; what stops it. */
+  readonly onReading: (changed: () => void) => () => void;
+  /** Shows the program, where another document was shown. */
+  readonly showProgram: () => void;
+  /**
+   * Goes to `at`, lines and columns from one: in the program, or in `other`, a file of the
+   * project given by its address and its text.
+   */
+  readonly goTo: (at: IPosition, other?: OtherDocument) => void;
   readonly dispose: () => void;
+}
+
+/** A document shown beside the program: its address, and its text as it stands. */
+interface OtherDocument {
+  readonly document: string;
+  readonly text: string;
+}
+
+/** Shows `model` in `editor`, at `at` where one is given. */
+function show(editor: monacoEditor.ICodeEditor, model: monacoEditor.ITextModel, at?: IPosition) {
+  editor.setModel(model);
+  if (at !== undefined) {
+    editor.setPosition(at);
+    editor.revealPositionInCenter(at);
+  }
 }
 
 let isSetUp = false;
@@ -46,14 +75,8 @@ function setUp(): void {
       if (model === null) {
         return false;
       }
-      source.setModel(model);
-      source.updateOptions({ readOnly: resource.scheme !== 'file' });
-      if (at !== undefined) {
-        const position =
-          'lineNumber' in at ? at : { lineNumber: at.startLineNumber, column: at.startColumn };
-        source.setPosition(position);
-        source.revealPositionInCenter(position);
-      }
+      const start = at && 'startLineNumber' in at;
+      show(source, model, start ? { lineNumber: at.startLineNumber, column: at.startColumn } : at);
       return true;
     },
   });
@@ -83,19 +106,49 @@ export function istaEditor(
   });
   // After the model: the client syncs the models there are as it starts.
   languageClient(language);
+  const readOnlyElsewhere = editor.onDidChangeModel(() =>
+    editor.updateOptions({ readOnly: editor.getModel() !== model }),
+  );
+  /** The model of `other`, holding its text as it stands now. */
+  const modelOf = ({ document: address, text: its }: OtherDocument) => {
+    const held = monacoEditor.getModel(Uri.parse(address));
+    if (held !== null && held.getValue() !== its) {
+      held.setValue(its);
+    }
+    return held ?? monacoEditor.createModel(its, languageId, Uri.parse(address));
+  };
   return {
     text: () => model.getValue(),
     version: () => model.getVersionId(),
     replace: (next) => {
       editor.setModel(model);
-      editor.updateOptions({ readOnly: false });
+      for (const other of monacoEditor.getModels()) {
+        if (other !== model && other.uri.scheme === model.uri.scheme) {
+          other.dispose();
+        }
+      }
       model.setValue(next);
     },
     onChange: (changed) => {
       const listening = model.onDidChangeContent(changed);
       return () => listening.dispose();
     },
+    reading: () => {
+      const shown = editor.getModel();
+      return shown === null || shown === model ? undefined : shown.uri.path;
+    },
+    onReading: (changed) => {
+      const listening = editor.onDidChangeModel(changed);
+      return () => listening.dispose();
+    },
+    showProgram: () => editor.setModel(model),
+    goTo: (at, other) => {
+      show(editor, other === undefined ? model : modelOf(other), at);
+      // As a definition gone to leaves it: the caret at the line, ready for the keyboard.
+      editor.focus();
+    },
     dispose: () => {
+      readOnlyElsewhere.dispose();
       editor.dispose();
       model.dispose();
     },

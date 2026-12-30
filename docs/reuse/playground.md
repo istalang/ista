@@ -15,6 +15,7 @@ How the parts fit: `docs/arch/playground.md`.
 ## Units
 
 - build a workspace's program for a playground, or get its diagnostics placed → `builtFromWorkspace` (`src/playground/build/workspace-build.ts`)
+- make a shell's builds of its workspace's program as its texts change (every module a file with its digest, none made alike the last, a source shown by the build's path) → `ProgramBuilds` (`src/playground/build/program-builds.ts`); never a shell's own digests or skip
 - write a program's interface from a described compilation → `programInterface` (`src/playground/build/program-interface.ts`), the one `ista build --interface` writes
 - write a built program as a module importing nothing → `bareModule` (`src/codegen/build/built-module.ts`); `builtModule` beside it imports the runtime library
 - word a clash of two starts' keys → `clashWords` (`src/compiler/compile.ts`)
@@ -30,7 +31,7 @@ How the parts fit: `docs/arch/playground.md`.
 - reach a session in a worker → `workerTransport` (`playground/web/session/worker-transport.ts`); answer one in a worker, or pair the two sides in a test → `sessionDispatch` (`playground/web/session/session-dispatch.ts`)
 - hold a runner wherever it runs (a thread, a worker, a pair), a killed one saying nothing → `runnerAt` (`src/playground/runner/runner-handle.ts`); never the killed flag again
 - build one program of a workspace holding several, its starts, externs and constants its own → `programRootedAt` (`src/playground/build/rooted-program.ts`), the same program back where it already is the whole
-- build a page's program as its session does, the editor's one document alone or among the files its example gives (`Example.files`: a manifest, other modules, a linked library) → `pageProgram` (`playground/web/session/page-program.ts`)
+- build a page's program as its session does, the editor's one document alone or among the files its example gives (`Example.files`: a manifest, other modules, a linked library) → `pageProgram` (`playground/web/session/page-program.ts`); an example as a page first builds it, with its host modules → `exampleBuild` beside it
 - tell a runner whose each host module of an example is, the program's own or a linked package's (`Example.linked`) → `hostsOf` (`playground/web/examples/examples.ts`)
 - hold a value a page shows, for `useSyncExternalStore` → `stored` (`src/playground/page/store.ts`), which a `View` is
 - find what a bundle holds at an address → `heldAt`, `BundledModules` (`playground/web/held-modules.ts`); import a runner's host modules from one → `bundleImport` (`playground/web/runner-host.ts`)

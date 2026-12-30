@@ -121,3 +121,51 @@ REVIEW, fourth recheck (the reopening):
 
 QA, recheck (the reopening):
 > P2c re-examined at 7a0458af52: approve. The shims fix is config only and touches none of my earlier findings. I opened the built website/dist /playground/ (built 05:48, just before the commit) in Chromium myself: editor and language server work (a diagnostic appears), Order runs to its end (2 calls, 1 log), switching to A timer starts clean and runs, no page, console or request errors. Lint on the two changed files, the site playground typecheck and its 3 tests pass. Not done: I did not rebuild the site or rerun the nightly suite; still no test opens the built page.
+
+---
+
+REOPENED 2 (merge review 1: must-fix 1; integration 1, 2, 3; of 10, `hostsOf` bypassed) — done
+
+MUST-FIX 1 (a workspace's program as a session's build, written per shell) — fixed.
+- One unit, `ProgramBuilds` (`src/playground/build/program-builds.ts`, exported by `/playground`): every module of the project a file with its sha256 digest (memoized on the source), no build alike the last, `source` by the build's path, `BuildMade` its type. A shell gives the workspace, the entry, the hosts, what it names the program by, and what only it knows (`unfit`, `instead`).
+- `ista dev`'s `ProjectBuilds` keeps what the disk and the manifest say (the entry asked again, hosts listed, a manifest that doesn't read) and calls the unit. Structural: its tests pass unchanged.
+- The web's `pageProgram` calls the same unit: `built(hosts, named)` gives a `BuildMade` or nothing, `source` is served by the session's worker. Gone: the version as digest, the skip by identity (`checked`, `lastBuilt`), `DocumentVersions.reached`'s number.
+- Behaviour that changed in the web: a build lists every file (the example's manifest and other modules, a linked library's), not `main.ista` alone; `changed` of a file is told by its text.
+
+INTEGRATION 1 (going to a source line does nothing in the web) — fixed, with no change to `Frame`'s source or the protocol's shapes.
+- `playground/web/source-lines.ts` reads `Viewed.source`: a line of the program is gone to in the editor; a line of another file of the build opens it there read only, its text asked by `source`, as the language server's document (coloured and hovered as the program). A bar above the editor names the file read and leads back (`EditorPlace`, which now takes the shell).
+- "Only the program is edited" is the editor's one rule (`onDidChangeModel`), for a std definition gone to as well; the opener's own `readOnly` by scheme is gone. Other files' models are let go of as an example replaces the program.
+- A site in no file of the build (the std's) goes nowhere, as locally.
+
+INTEGRATION 2 (hosts from `Example.hosts`/`linked`, not the example's manifest) — meant; said in `examples.ts` and `playground/README.md`. `contracts.md` is the lead's: one line there is still to write.
+
+INTEGRATION 3 (`LoadPanel`'s `attempt` ignored in the web) — the code holds: "load it again" promises a new draw, which it gets (the boundary is keyed by the attempt, and the bundle is asked again); no newer module exists in a page. Said at `panelLoader`; nothing changed.
+
+OF 10, `hostsOf` bypassed — fixed: `exampleBuild(example)` (page-program.ts) is an example as a page first builds it, hosts included; the site's test and the ORM's two use it.
+
+DEVIATED: none. No shared shape changed (the `source` command's comment no longer says "Locally").
+PLAN IMPACT: `BuildMade` is defined in `build/program-builds.ts` (was `session/builds.ts`); `PageProgram.built()` takes hosts and may give nothing, `checked` is gone; `EditorPlace` takes `shell`. Two ORM tests of other phases were edited for it (`shop-example.slow.test.ts`, `database.nightly.test.ts`): a conflict there is theirs to keep, mine one line each.
+DEFERRED: the reuse doc's twin entries and the architecture docs are the lead's pass (I added `ProgramBuilds`' line and `exampleBuild` only).
+DEBT FILED: none.
+
+VERIFIED: typecheck, lint, knip, cohesion, citations clean. Quick and browser tests of `playground/web` (10 browser tests, one new: a line of another module read only, the program's again, back, another example clean), `website/src/playground`, `src/playground/build`, `src/playground/session`, `ista dev`'s builds: 120 passed. `shop-example.slow`, `exports.slow`, `exported-names`: passed. Not run: `database.nightly` (needs Postgres), the full suite.
+
+RISK:
+- Another file's read-only model is the server's open document until the example is replaced; an example whose paths hold upper-case letters would be a second document to Monaco's client (the lower-casing noted above).
+- The digest of every source is now sha256 in the browser too, once per source text.
+
+REVIEW, fifth recheck (merge review 1):
+> VERDICT: approve. A second witness: validate and decide yourself.
+> ProgramBuilds is the right unification: ista dev and the page build through one unit, and the web lost its version-as-digest and its skip by identity (lastBuilt, checked), which were the flags I named as a root cause. source-lines.ts derives from Viewed.source and adds no protocol shape; read-only is now one rule in the editor.
+> Nits, no action required:
+> 1. WebShell.reading and WebShell.chosen spell { get, subscribe } inline; that shape is Stored<Value> (src/playground/page/store.ts).
+> 2. Question, P2b scope and unchanged by this refactor: the build key is [named, files, hosts, unfit]; a manifest that stops reading while no .ista file and no host changed gives the same key, so the instead build may never be made. Was that covered by a test?
+> 3. ProgramAsked carries two options only ista dev sets (unfit, instead). Fine with one user each; if a third shell-only option appears, pass the made build through a shell hook instead.
+> No new debt. ROOT CAUSES: none.
+
+On nit 2: covered. The manifest is a module of the project, so a file of the build with its digest; `project-builds.test.ts` ("a manifest that lists a host that is no file, or does not read") rewrites `package.ista` alone and gets the failed build.
+
+QA, recheck (merge review 1):
+> P2c re-examined at f2d437832c: approve. The shared ProgramBuilds unit, the source-line reading and exampleBuild keep every earlier finding fixed. Ran: all 10 web-shell browser tests (the new source-line one included), 123 quick tests over playground/web, website/src/playground, src/playground/build, src/playground/session and ista dev, lint on those folders, the playground and site-playground typechecks: all pass. Not run: the ORM slow and nightly tests the commits edited, the site build, the full suite.
+
+A QA run started by mistake (r44, beri: `herd qa` in place of `herd recheck --role qa`) was abandoned at once; the phase's QA is r31.

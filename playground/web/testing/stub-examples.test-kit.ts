@@ -1,7 +1,8 @@
 /**
  * The examples of the web shell's tests, and where their host modules and panels are held: the
  * playground's fixture project (src/playground/testing/fixture/, P1c's) with its mail host, an
- * example with a host of its own (notes-host.test-kit.ts), and one that never ends. One module for
+ * example with a host of its own (notes-host.test-kit.ts), one that never ends, and one of two
+ * modules. One module for
  * the page and the runner's worker, so both name each address the same.
  */
 
@@ -20,6 +21,11 @@ live async fn main() -> Int:
   note("second")
 `;
 
+const pricedProgram = `from './prices' import price
+
+live async fn main() -> Int:
+  price
+`;
 const loopProgram = `live async fn main() -> Int:
   let rounds = 0
   while true:
@@ -43,6 +49,14 @@ export const stubExamples: readonly [Example, ...Example[]] = [
     hosts: [notes],
   },
   { id: 'loop', title: 'Loop', introduction: 'Never ends.', text: loopProgram, hosts: [] },
+  {
+    id: 'priced',
+    title: 'Priced',
+    introduction: 'Reads a price of another module.',
+    text: pricedProgram,
+    hosts: [],
+    files: { 'prices.ista': 'const price = 40\nconst postage = 2\n' },
+  },
 ];
 
 /** Each example's host modules, by address, for the runner's worker. */

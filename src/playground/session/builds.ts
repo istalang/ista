@@ -6,25 +6,12 @@
  *   older texts than the diagnostics shown.
  * - **A new good build is offered,** to switch to or stay; whether it is taken at once instead,
  *   nothing having run, is its session's to say (`take`).
- * - Whoever makes a build gives it (session.ts `made`): from a workspace's program
- *   (build/workspace-build.ts), with where its host modules are.
+ * - Whoever makes a build gives it (session.ts `made`): a shell's, of its workspace's program
+ *   (build/program-builds.ts).
  */
 
-import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
-import type { WorkspaceBuild } from '../build/workspace-build.ts';
+import type { BuildMade } from '../build/program-builds.ts';
 import type { BuildShown, EventOf } from '../protocol/page-events.ts';
-
-/** A build as it is given to a session. */
-export type BuildMade = WorkspaceBuild & {
-  /** The host modules its program lists, each with where it is imported from. */
-  readonly hosts: readonly HostAddress[];
-  /** Each source file, the module it is, and a digest of its text, by which a change is told. */
-  readonly files?: readonly {
-    readonly path: string;
-    readonly module: string;
-    readonly digest: string;
-  }[];
-};
 
 /** A build that can run, with its number. */
 export type BuildHeld = Extract<BuildMade, { kind: 'built' }> & { readonly number: number };
