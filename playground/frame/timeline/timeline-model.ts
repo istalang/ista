@@ -12,10 +12,10 @@
 
 import type { Site } from '@istalang/ista/playground';
 import { type RanBy, sameRan, type TimerNamed, type Viewed } from '@istalang/ista/playground';
+import { scopeOf } from '../../kit/scope.ts';
 import { clockTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
 import { type RanNode, ranTree } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';
-import { scopeOf } from '../../kit/scope.ts';
 import { timersOf } from '../../view/timers.ts';
 
 /** What a press on a mark does. */
