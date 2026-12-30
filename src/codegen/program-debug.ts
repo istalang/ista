@@ -15,8 +15,8 @@
  *   it imports types alone.
  */
 
-import { isToldByStatement } from '../definition/run/written-entries.ts';
 import type { CodeFunction } from '../definition/tables/functions.ts';
+import { isToldByStatement } from '../definition/tables/functions.ts';
 import type { Definition } from '../definition/tables/index.ts';
 
 /** The frame a line shows: its entry, its instruction, and whether that is a call (1) or not (0). */

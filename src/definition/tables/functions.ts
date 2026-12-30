@@ -57,20 +57,13 @@ const common = {
    */
   untraced: z.literal(true).optional(),
   /**
-   * Set on an entry lowered from the root package's source: the code of the person whose program it
-   * is, as against a library's or the std's. A host tells a library's line from the author's by it,
-   * a wait the author's code led to from the runtime's own, and a recording build's frame of the
-   * person's from a library's. In every build, so a host tells them apart in a release too.
+   * Set on an entry lowered from a body somebody wrote in the program's own packages, its
+   * author's or a library's; neither the std's nor code lowering built. Which of the two is its
+   * module's to say (foundation/language/names/code-owner.ts), never a second mark's. A host is
+   * told a place in such an entry alone, and a recording build records such entries' statements.
+   * In every build, so a host is told the same of a release.
    */
-  authored: z.literal(true).optional(),
-  /**
-   * Set on an entry lowered from the source of a package the program links: a library's code, as
-   * against its author's (`authored`, never both) and the std's. A recording build records such
-   * entries' statements as the author's, and a place in one is told as a library's line. A mark of
-   * its own, not one field naming whose the code is: that would cost a name on every entry of the
-   * author's in a release build, which this leaves byte for byte as it was.
-   */
-  library: z.literal(true).optional(),
+  written: z.literal(true).optional(),
   /**
    * Set on a function carrying `@NotCompileTime` (§5.5): a build's side run calling it fails
    * there (§5.1), where any other run calls it as any function.
@@ -162,6 +155,15 @@ export type ExternFunction = Extract<FunctionDefinition, { kind: 'extern' }>;
 
 /** The code a frame steps through: a code entry's instructions, or a run frame's. */
 type FrameCode = Pick<CodeFunction, 'instructions'>;
+
+/**
+ * Whether `entry` is told statement by statement as it runs (docs/arch/definition.md,
+ * "Recording"), the one reading of it: written in the program's own packages (`written`), in a
+ * recording build, which alone lists an entry's variables.
+ */
+export function isToldByStatement(entry: FunctionDefinition): entry is CodeFunction {
+  return entry.kind === 'code' && entry.written === true && entry.variables !== undefined;
+}
 
 /** Whether a call of `entry` starts an execution of its own, which may wait: a live or ista one. */
 export function startsExecution(entry: CodeFunction): boolean {

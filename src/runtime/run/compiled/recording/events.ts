@@ -26,6 +26,7 @@
  * - Types alone, shared by the run that tells and whoever listens.
  */
 
+import type { CodeOwner } from '../../../../foundation/language/names/code-owner.ts';
 import type { WaitCause } from '../../executions/waits.ts';
 
 /** A text past the size: its start, and how long it is. */
@@ -92,10 +93,10 @@ export type ShownByKind = Exclude<Shown, null | boolean | string | bigint | numb
 
 export type RecordEvent =
   /**
-   * `frame` begins, a call of `function` made by `parent`'s code; `library` where it is no code of
-   * the person's: a library's, whose statements are told as the person's are, or the std's, whose
-   * are never. `inputs` are what it was given, absent of a frame of the std's told late, as code
-   * told by statement first ran beneath it, when they may have changed.
+   * `frame` begins, a call of `function` made by `parent`'s code; `whose` that function is, the
+   * author's and a library's told by statement alike, the std's never. `inputs` are what it was
+   * given, absent of a frame of the std's told late, as code told by statement first ran beneath
+   * it, when they may have changed.
    */
   | {
       readonly kind: 'call';
@@ -103,7 +104,7 @@ export type RecordEvent =
       readonly function: number;
       readonly parent?: number;
       readonly inputs?: readonly Shown[];
-      readonly library: boolean;
+      readonly whose: CodeOwner;
     }
   /** The statement at instruction `at` of `frame`'s function begins. */
   | { readonly kind: 'statement'; readonly frame: number; readonly at: number }

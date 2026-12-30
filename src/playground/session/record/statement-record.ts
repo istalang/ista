@@ -163,7 +163,7 @@ export class StatementRecord {
   /** Says what `kept`'s context runs, once `event` tells it (the banner). */
   #names(kept: Kept, event: RecordEvent): void {
     const { named, of } = kept;
-    if (named === 'yes' || event.kind !== 'call' || event.library || !('context' in of)) {
+    if (named === 'yes' || event.kind !== 'call' || event.whose === 'std' || !('context' in of)) {
       return;
     }
     const reading = this.#reading(kept);
@@ -247,7 +247,7 @@ function stepRead(
         kind: 'call',
         function: functionName(names, event.function),
         parent: event.parent,
-        library: event.library,
+        whose: event.whose,
         inputs: event.inputs?.map((input) => readValue(input, reading)),
       };
     case 'statement':
@@ -275,7 +275,7 @@ function frameRead(held: FrameHeld, reading: Reading): VariablesAnswer['stack'][
   return {
     frame: held.frame,
     function: functionName(names, held.function),
-    library: held.library,
+    whose: held.whose,
     site: held.at === undefined ? undefined : statementSite(names, held.function, held.at),
     variables: [...held.variables]
       .sort(([first], [second]) => first - second)

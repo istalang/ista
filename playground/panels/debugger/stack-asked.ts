@@ -101,9 +101,12 @@ export function useStack(
   });
 }
 
-/** The frame whose values are shown: the innermost of the person's own code, else the innermost. */
+/** The frame whose values are shown: the innermost on a line of the person's own, else the innermost. */
 export function shownFrame(
   stack: VariablesAnswer | undefined,
 ): VariablesAnswer['stack'][number] | undefined {
-  return stack?.stack.find(({ library }) => !library) ?? stack?.stack[0];
+  return (
+    stack?.stack.find(({ whose, site }) => whose === 'author' && site !== undefined) ??
+    stack?.stack[0]
+  );
 }

@@ -6,12 +6,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { buildOf, linkedKit, program } from '../../testing/fixture.test-kit.ts';
-import { closedAfterEach } from './statement-record.test-kit.ts';
+import { closedAfterEach, int } from './statement-record.test-kit.ts';
 
 const testing = closedAfterEach();
 
-const kit = program(
+const api = program(
   "from '/std/time' import * as time",
   'fn doubled(count: Int) -> Int:',
   '  const twice = count + count',
@@ -19,6 +20,23 @@ const kit = program(
   'async fn paused(count: Int) -> Int:',
   '  await time.delay(1s)',
   '  count',
+);
+
+const jobs = program(
+  "from '/std/time' import * as time",
+  'ista async fn work(count: Int) -> Int:',
+  '  await time.delay(1s)',
+  '  count',
+);
+
+/** The library both programs link. */
+const kit = linkedKit({ api, jobs });
+
+const ordering = program(
+  runtimeImport,
+  "from '/lib/kit/jobs' import work",
+  'live async fn main() -> Int:',
+  '  await runtime.once("job") work(4)',
 );
 
 const shop = program(
@@ -32,7 +50,7 @@ const stream = 'start:main';
 
 /** A session over the shop, its `main` started and parked at the library's wait. */
 async function parked() {
-  const session = testing(buildOf(shop, [], linkedKit({ api: kit })));
+  const session = testing(buildOf(shop, [], kit));
   await session.startMain();
   const viewed = await session.startIs('main', 'waiting');
   const waits = viewed.starts.get('main')?.waits ?? [];
@@ -63,10 +81,10 @@ describe("a library's lines in the record", () => {
     );
     const { stack } = await session.done({ kind: 'variables', stream, at: returning?.step ?? -1 });
     expect(
-      stack.map(({ function: named, library, site }) => [named, library, site?.module, site?.line]),
+      stack.map(({ function: named, whose, site }) => [named, whose, site?.module, site?.line]),
     ).toEqual([
-      ['/lib/kit/api.doubled', true, '/lib/kit/api', 4],
-      ['/pkg/main.main', false, '/pkg/main', 3],
+      ['/lib/kit/api.doubled', 'library', '/lib/kit/api', 4],
+      ['/pkg/main.main', 'author', '/pkg/main', 3],
     ]);
     expect(stack[0]?.site?.library).toBe(true);
     expect(stack[0]?.variables.map(({ name }) => name)).toEqual(['count', 'twice']);
@@ -85,7 +103,23 @@ describe("a library's lines in the record", () => {
       library: true,
     });
     const { stack } = await session.done({ kind: 'variables', stream, frame: wait?.frame ?? -1 });
-    expect(stack[0]).toMatchObject({ function: wait?.site?.function, library: true });
+    expect(stack[0]).toMatchObject({ function: wait?.site?.function, whose: 'library' });
     expect(stack[0]?.site).toEqual(wait?.site);
+  });
+
+  it("are where a context running the library's function alone waits, named by it, to its end", async () => {
+    const session = testing(buildOf(ordering, [], kit));
+    await session.startMain();
+    const { contexts } = await session.until(
+      'the context to wait',
+      (viewed) => viewed.contexts.get('job')?.state === 'waiting',
+    );
+    const job = contexts.get('job');
+    expect(job?.waits.map(({ site }) => [site?.module, site?.line, site?.library])).toEqual([
+      ['/lib/kit/jobs', 3, true],
+    ]);
+    expect(job).toMatchObject({ function: '/lib/kit/jobs.work', input: int(4) });
+    await session.done({ kind: 'clock', move: { by: 1000 } });
+    await session.startIs('main', 'returned');
   });
 });

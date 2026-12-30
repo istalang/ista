@@ -7,6 +7,7 @@
  * (recorder.ts). Only this module reads or writes a stream's state: a recorder asks by verbs.
  */
 
+import type { CodeOwner } from '../../../../foundation/language/names/code-owner.ts';
 import type { RecordEvent } from './events.ts';
 
 /** A call running, as the stream knows it. */
@@ -14,8 +15,7 @@ export interface FrameNote {
   readonly id: number;
   readonly function: number;
   readonly parent: FrameNote | undefined;
-  /** Whether it is no code of the program's author: a library's or the std's. */
-  readonly library: boolean;
+  readonly whose: CodeOwner;
   /** Whether its statements are told: the person's code or a library's, never the std's. */
   readonly lines: boolean;
   /** Where its `call` stands in the stream; none while untold. */
@@ -64,14 +64,14 @@ export class Recording {
   frame(
     called: number,
     parent: FrameNote | undefined,
-    { library, lines }: Pick<FrameNote, 'library' | 'lines'>,
+    { whose, lines }: Pick<FrameNote, 'whose' | 'lines'>,
   ): FrameNote {
     this.#frames += 1;
     return {
       id: this.#frames - 1,
       function: called,
       parent,
-      library,
+      whose,
       lines,
       toldAt: undefined,
       ended: false,

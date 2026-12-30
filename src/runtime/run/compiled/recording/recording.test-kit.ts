@@ -84,7 +84,7 @@ function printedEvents(
       const entry = definition.functions[event.function] ?? unreachable('No such function.');
       depths.set(event.frame, { entry, depth });
       const inputs = event.inputs?.map((each) => printedValue(definition, each)).join(', ');
-      return `${'  '.repeat(depth)}> ${entry.name}(${inputs ?? '…'})${event.library ? ' library' : ''}`;
+      return `${'  '.repeat(depth)}> ${entry.name}(${inputs ?? '…'})${event.whose === 'author' ? '' : ` ${event.whose}`}`;
     }
     const { entry, depth } = frameOf(event.frame);
     return `${'  '.repeat(depth)}${printedWithin({ definition, source }, entry, event)}`;

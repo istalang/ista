@@ -5,8 +5,8 @@
  * (externs.ts).
  *
  * - **Which frames are told.** One told statement by statement, the person's or a library's,
- *   always (`lines`, said by its code). Any other, the std's, when its call was written
- *   (`calls` (`calls`, said by the calling code just before), so the calls the language makes for an
+ *   always (`lines`, said by its code). Any other, most of them the std's, when its call was
+ *   written (`calls`, said by the calling code just before), so the calls the language makes for an
  *   operator, a conversion or a loop's cursor are left out; and, late, when it stands between two
  *   frames told (a callback's caller), so a stack never has a hole. What runs the person's
  *   outermost code is no hole, and stays untold. An extern only when its call was written.
@@ -31,7 +31,7 @@ import type { Cell } from '../../objects/cell.ts';
 import { Future } from '../../objects/future.ts';
 import type { Reference } from '../../objects/reference.ts';
 import type { Run } from '../../run.ts';
-import { isAuthored } from '../traces/code-owners.ts';
+import { whoseEntry } from '../traces/code-owners.ts';
 import type { RecordEvent, Shown } from './events.ts';
 import type { FrameNote, Recording } from './recording.ts';
 import type { Recordings } from './recordings.ts';
@@ -58,8 +58,8 @@ export class Recorder {
   readonly #showing: Showing;
   /** What a library call's future is of, given a future the run knows the matter of (`start`). */
   readonly #derived = new WeakMap<Future, WaitCause>();
-  /** Whose code each function is (traces/code-owners.ts): a frame's `library`. */
-  readonly #tables: Pick<RunTables, 'functions'>;
+  /** Whose code each function is (traces/code-owners.ts): a frame's `whose`. */
+  readonly #tables: Pick<RunTables, 'functions' | 'modules'>;
   #top: Told;
   /** The frame whose code said its next call is one its author wrote; none once that call began. */
   #announced: Told;
@@ -294,8 +294,8 @@ export class Recorder {
    * or of a written call, whose announcement it takes.
    */
   #begin(called: number, inputs: readonly unknown[], lines: boolean): FrameNote {
-    const library = !isAuthored(this.#tables, called);
-    const frame = (this.#to as Recording).frame(called, this.#top, { library, lines });
+    const whose = whoseEntry(this.#tables, called);
+    const frame = (this.#to as Recording).frame(called, this.#top, { whose, lines });
     if (lines || this.#written()) {
       this.#told(frame, inputs);
     }
@@ -337,7 +337,7 @@ export class Recorder {
       function: frame.function,
       ...(caller === undefined ? {} : { parent: caller.id }),
       ...(inputs === undefined ? {} : { inputs: inputs.map((each) => this.#shown(each)) }),
-      library: frame.library,
+      whose: frame.whose,
     });
   }
 

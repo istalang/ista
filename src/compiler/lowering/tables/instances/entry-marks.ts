@@ -3,21 +3,18 @@
  * included (`FunctionDefinition`), read in one place so each way of writing an entry's header
  * says the same: `untraced` where it is the language's own machinery, a prelude function private
  * to it or a `dispose`, and `notCompileTime` where it carries the annotation (§5.5), which a
- * build's side run refuses the call by; and whose its module is, `authored` where
- * the root package's and `library` where a linked package's, the one place a module is judged
- * either. It is a header's claim, which only code written
- * from a body keeps (functions/code/code-entry.ts): what lowering built for such a declaration, an
- * extern's wrapper or a start, is nobody's writing. Every later reader takes the entry's mark
- * (runtime/run/compiled/traces/code-owners.ts `isAuthored`).
+ * build's side run refuses the call by; and `written` where its module is of the program's own
+ * packages, the root's or a linked one, never the std's. It is a header's claim, which only code
+ * written from a body keeps (functions/code/code-entry.ts): what lowering built for such a
+ * declaration, an extern's wrapper or a start, is nobody's writing.
  */
 
 import type { FunctionDefinition } from '../../../../definition/tables/functions.ts';
-import { isLibraryModule } from '../../../../foundation/language/names/library-modules.ts';
+import { ownerOf } from '../../../../foundation/language/names/code-owner.ts';
 import { isPrivate } from '../../../../foundation/language/names/naming.ts';
-import { rootCopy } from '../../../../foundation/language/names/package-paths.ts';
 import { disposeFunction } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import type { Checker } from '../../../checker/check.ts';
-import { type ModuleId, packageOfModule } from '../../../program/module-ids.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 
 /**
@@ -29,7 +26,7 @@ export function entryMarks(
   module: ModuleId,
   declaration: FunctionDeclaration | undefined,
   nested?: FunctionDeclaration,
-): Pick<FunctionDefinition, 'untraced' | 'notCompileTime' | 'authored' | 'library'> {
+): Pick<FunctionDefinition, 'untraced' | 'notCompileTime' | 'written'> {
   const name = declaration?.name.text;
   const machinery =
     name !== undefined &&
@@ -41,7 +38,6 @@ export function entryMarks(
   return {
     ...(machinery ? { untraced: true } : {}),
     ...(refused ? { notCompileTime: true } : {}),
-    ...(packageOfModule(module) === rootCopy ? { authored: true } : {}),
-    ...(isLibraryModule(module) ? { library: true } : {}),
+    ...(ownerOf(module) === 'std' ? {} : { written: true }),
   };
 }

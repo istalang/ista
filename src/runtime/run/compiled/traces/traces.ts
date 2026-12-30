@@ -48,7 +48,7 @@ import type { Site } from '../../../instance-state.ts';
 import { exhaustsStack, panicOf, wholeStack } from '../../../natives/panic.ts';
 import { OutOfFuel } from '../../executions/out-of-fuel.ts';
 import { CallRefused } from '../../executions/refused-calls.ts';
-import { isWrittenCode } from './code-owners.ts';
+import { isWritten } from './code-owners.ts';
 import { siteAt } from './sites.ts';
 import { frameLine } from './trace-lines.ts';
 
@@ -210,7 +210,7 @@ function tracedFrameOf(program: Traced, index: number, pc: number): TracedFrame 
     ? undefined
     : {
         name: source.name,
-        own: isWrittenCode(program.tables, index),
+        own: isWritten(program.tables, index),
         ...at,
         offset: at.offset,
         inPrologue: pc < source.bodyStart,
@@ -281,7 +281,7 @@ function locations(stack: string | undefined): { readonly where: string; readonl
 /** What a trace reads of a frame: its function, where it stands, and whether in its prologue. */
 export interface TracedFrame {
   readonly name: string;
-  /** Whether its entry is code written of the program's own packages (code-owners.ts `isWrittenCode`). */
+  /** Whether its entry is code written of the program's own packages (code-owners.ts `isWritten`). */
   readonly own: boolean;
   readonly module: number;
   /** The offset in its module's source of the instruction it is at. */

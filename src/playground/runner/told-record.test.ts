@@ -10,7 +10,7 @@ import type { Told } from '../protocol/runner-told.ts';
 import { toldRecord } from './told-record.ts';
 
 const statement = (at: number): RecordEvent => ({ kind: 'statement', frame: 1, at });
-const call: RecordEvent = { kind: 'call', frame: 1, function: 0, inputs: [], library: false };
+const call: RecordEvent = { kind: 'call', frame: 1, function: 0, inputs: [], whose: 'author' };
 const set = (value: bigint): RecordEvent => ({ kind: 'set', frame: 1, variable: 0, value });
 
 /** A record whose clock stands at `clock.now` until a test moves it. */

@@ -18,6 +18,7 @@
  */
 
 import type { SpecialFloat } from '../../../definition/values/values.ts';
+import type { CodeOwner } from '../../../foundation/language/names/code-owner.ts';
 import type { Site } from '../../../runtime/instance-state.ts';
 import type { Awaited } from '../awaited.ts';
 
@@ -89,16 +90,16 @@ export type RecordedValue =
 export type RecordedStep = {
   readonly step: number;
   readonly frame: number;
-} /** A call began: a frame of the stack, `library` where it is no code of the person's: a library's or the std's. */ & (
+} /** A call began: a frame of the stack, and whose the function called is. */ & (
   | {
       readonly kind: 'call';
       readonly function: string;
       readonly parent: number | undefined;
-      readonly library: boolean;
+      readonly whose: CodeOwner;
       /** What it was given; none for a frame of the std's told late, when they may have changed. */
       readonly inputs: readonly RecordedValue[] | undefined;
     }
-  /** A statement of the person's code began, with what it changed. */
+  /** A statement began, of the person's code or a library's, with what it changed. */
   | {
       readonly kind: 'statement';
       readonly site: Site | undefined;
@@ -120,10 +121,10 @@ export interface StepsAnswer {
 export interface FrameShown {
   readonly frame: number;
   readonly function: string;
-  readonly library: boolean;
+  readonly whose: CodeOwner;
   /**
-   * The line it stands on, a library's saying so (`Site.library`); none for a frame of the std's,
-   * whose lines are never told.
+   * The line it stands on; none for one whose lines are never told (the std's, a host's function,
+   * code nobody wrote), and for one that has begun no line the record still holds.
    */
   readonly site: Site | undefined;
   readonly variables: readonly RecordedField[];

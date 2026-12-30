@@ -11,7 +11,7 @@
  *   told of it, by a caller told before it; nothing is told of a frame once it returned or was
  *   unwound; a statement and a variable are those of an entry told by statement, the person's
  *   or a library's, at a `statement` instruction and among its variables; any other frame tells
- *   none; a frame is told as a library's exactly where its entry is no code of its author's.
+ *   none; a frame says whose its entry is.
  *
  * What it holds of a program is the events its run told.
  */
@@ -19,12 +19,12 @@
 import { expect } from 'vitest';
 import { lowerStarts } from '../../../src/compiler/lowering/lower.ts';
 import { optimize } from '../../../src/compiler/optimizer/index.ts';
-import { isToldByStatement } from '../../../src/definition/run/written-entries.ts';
+import { isToldByStatement } from '../../../src/definition/tables/functions.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { validationIssues } from '../../../src/definition/validation/index.ts';
 import type { RecordEvent } from '../../../src/runtime/run/compiled/recording/events.ts';
 import { keptStreams } from '../../../src/runtime/run/compiled/recording/recording.test-kit.ts';
-import { isAuthored } from '../../../src/runtime/run/compiled/traces/code-owners.ts';
+import { whoseEntry } from '../../../src/runtime/run/compiled/traces/code-owners.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
 import {
   type Check,
@@ -82,9 +82,9 @@ class Reading {
       ...(event.parent !== undefined && !this.#frames.has(event.parent)
         ? [`${name} is called by a frame never told`]
         : []),
-      ...(isAuthored(this.#definition, event.function) === event.library
-        ? [`${name} is told as ${event.library ? 'library' : "the person's"} code`]
-        : []),
+      ...(whoseEntry(this.#definition, event.function) === event.whose
+        ? []
+        : [`${name} is told as whose it is not, '${event.whose}'`]),
     ];
     this.#frames.set(event.frame, { called: event.function, ended: false });
     return issues;

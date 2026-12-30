@@ -69,9 +69,6 @@
       // The one reader of the interface's schemas, beside them: a playground checks answers by it, and
       // the tests holding the schemas to their codecs do too (cli/json-schema-arbitrary.test-kit.ts).
       "src/definition/formats/schema-check.ts",
-      // Whose code an entry is, both readings in one home though one reader asks the second
-      // (`isProgramCode`, a commit's): apart, the question had two homes.
-      "src/runtime/run/compiled/traces/code-owners.ts",
       // A trace's reader beside its writer, held to it by one property, though one reader asks
       // (a playground's session): apart, the format had two homes and nothing bound them.
       "src/runtime/run/compiled/traces/trace-lines.ts",
@@ -702,7 +699,7 @@
       // validation, folding and the run share (where a park, a transient or a built value's type is,
       // which parameters it owns, which registers its lends write, whether it is told statement by
       // statement).
-      "src/definition/tables/functions.ts=13",
+      "src/definition/tables/functions.ts=14",
       // One id schema and its type per table a Definition or a snapshot refers into.
       "src/definition/table-ids.ts=12",
       // A value as Ista writes it: the tree, its two printers, and one constructor per kind of

@@ -44,12 +44,12 @@ describe('the call stack at a line', () => {
       lines.map(({ step }) => session.done({ kind: 'variables', stream, at: step })),
     );
     for (const { stack } of stacks) {
-      expect(stack.at(-1)).toMatchObject({ function: main, library: false });
+      expect(stack.at(-1)).toMatchObject({ function: main, whose: 'author' });
       expect(stack[0]?.site).toBeDefined();
     }
     // The block `delegate` runs: the person's code, called through the runtime's own frames.
     const inBlock = stacks.find(({ stack }) => stack[0]?.function === '/pkg/main.order.lambda');
-    expect(inBlock?.stack.slice(1, -1).every(({ library }) => library)).toBe(true);
+    expect(inBlock?.stack.slice(1, -1).every(({ whose }) => whose === 'std')).toBe(true);
     expect(inBlock?.stack.length).toBeGreaterThan(2);
   });
 });

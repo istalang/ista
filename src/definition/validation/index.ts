@@ -27,9 +27,9 @@ import { mayCall } from '../../foundation/language/call-rule.ts';
 import type { CodeMode } from '../../foundation/language/well-known/marks.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { endsBlock, operandsOf, type SlotUse } from '../instructions/instruction.ts';
-import { isToldByStatement, isWrittenEntry } from '../run/written-entries.ts';
 import { type DictionaryItem, isSlot } from '../tables/dictionaries.ts';
 import type { FunctionDefinition } from '../tables/functions.ts';
+import { isToldByStatement } from '../tables/functions.ts';
 import type { Definition, Purpose } from '../tables/index.ts';
 import { assignmentIssues } from './assignment.ts';
 import { keepIssues } from './keeps.ts';
@@ -96,11 +96,8 @@ function codeIssues(scope: PartScope, at: (...within: Path) => string): readonly
   if (!isToldByStatement(entry) && instructions.some(({ kind }) => kind === 'statement')) {
     issues.push(`${where}: it says where statements begin, yet lists no variables.`);
   }
-  if (entry.variables !== undefined && !isWrittenEntry(entry)) {
-    issues.push(`${where}: it lists variables, yet is no code of the program's own packages.`);
-  }
-  if (entry.authored === true && entry.library === true) {
-    issues.push(`${where}: it is marked its program's author's code and a library's both.`);
+  if (entry.variables !== undefined && entry.written !== true) {
+    issues.push(`${where}: it lists variables, yet nobody wrote it in the program's own packages.`);
   }
   if (entry.wrapping === true && entry.captures.length === 0) {
     issues.push(`${where}: it wraps a function value, yet captures none.`);
