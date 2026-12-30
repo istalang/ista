@@ -6,6 +6,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { buildOf, program } from '../../testing/fixture.test-kit.ts';
 import { int } from '../record/statement-record.test-kit.ts';
@@ -33,7 +34,7 @@ const told = (moments: readonly EventOf<'moment'>[], stream: string) =>
 
 /** `main` calling `twice` in the context "a", then again once it rests. */
 const calledAgain = program(
-  "from '/std/runtime' import * as runtime",
+  runtimeImport,
   'ista async fn twice(n: Int) -> Int: n * 2',
   'live async fn main() -> Int:',
   '  const first = await runtime.once("a") twice(1)',
@@ -61,7 +62,7 @@ describe('a call the program makes into a context that stands', () => {
 
 /** `main` making three calls into the context "a" before it awaits any. */
 const calledAtOnce = program(
-  "from '/std/runtime' import * as runtime",
+  runtimeImport,
   'ista async fn twice(n: Int) -> Int: n * 2',
   'ista async fn thrice(n: Int) -> Int: n * 3',
   'live async fn main() -> Int:',
@@ -100,7 +101,7 @@ describe('several calls into a context told by one commit', () => {
 
 /** A context whose second call panics, after its first returned. */
 const failingAgain = program(
-  "from '/std/runtime' import * as runtime",
+  runtimeImport,
   'ista async fn twice(n: Int) -> Int: n * 2',
   'ista async fn fails(n: Int) -> Int: panic("no such order")',
   'live async fn main() -> Int:',
@@ -128,7 +129,7 @@ describe('a call into a context that panics', () => {
 
 /** A context counting through more statements than a short record keeps, then giving the count. */
 const counting = program(
-  "from '/std/runtime' import * as runtime",
+  runtimeImport,
   'extern live async fn ask(question: String) -> Int',
   'ista async fn count(to: Int) -> Int:',
   '  let n = 0',
@@ -155,7 +156,7 @@ describe('a return whose step the record dropped', () => {
 
 /** A context whose job asks a person, awaited by `main`. */
 const delegating = program(
-  "from '/std/runtime' import * as runtime",
+  runtimeImport,
   'extern live async fn ask(question: String) -> Int',
   'ista async fn order() -> Int:',
   '  await runtime.delegate ask("How many?")',

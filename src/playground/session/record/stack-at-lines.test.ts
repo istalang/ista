@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { buildOf, program } from '../../testing/fixture.test-kit.ts';
 import { closedAfterEach } from './statement-record.test-kit.ts';
 
@@ -14,7 +15,7 @@ const main = '/pkg/main.main';
 
 const ordering = program(
   "from '/std/log' import * as log",
-  "from '/std/runtime' import * as runtime",
+  runtimeImport,
   'struct Receipt { id: Int }',
   'extern live async fn charge(customer: String, amount: Int) -> Result<Receipt, String>',
   'ista async fn order(customer: String, amount: Int) -> String:',

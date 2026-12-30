@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { buildOf, program } from '../../testing/fixture.test-kit.ts';
 import { closedAfterEach, named } from './statement-record.test-kit.ts';
 
@@ -12,7 +13,8 @@ const testing = closedAfterEach();
 
 const deciding = program(
   "from '/std/decimal' import Decimal",
-  "from '/std/runtime' import * as runtime, Runtime",
+  runtimeImport,
+  "from '/std/runtime' import Runtime",
   'struct Decision { zeta: Bool, by: String, note: String? }',
   'enum Shape:',
   '  Box(width: Int, height: Int, depth: Int)',

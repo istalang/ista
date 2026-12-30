@@ -5,6 +5,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { buildOf, fixtureBuild, program } from '../../testing/fixture.test-kit.ts';
@@ -86,7 +87,7 @@ function flaws(moments: readonly Moment[]): string[] {
 
 /** Two contexts, one after the other, each waiting an hour. */
 const twoContexts = program(
-  "from '/std/runtime' import * as runtime",
+  runtimeImport,
   "from '/std/time' import * as time",
   'ista async fn work(n: Int) -> Int:',
   '  await time.delay(1h)',
@@ -207,7 +208,7 @@ describe('the moments of a run', () => {
 
 /** A context that panics once its timer fired, which fails `main`. */
 const failing = program(
-  "from '/std/runtime' import * as runtime",
+  runtimeImport,
   "from '/std/time' import * as time",
   'ista async fn fails(n: Int) -> Int:',
   '  await time.delay(1h)',
@@ -242,7 +243,7 @@ describe('a stretch that failed', () => {
 
 /** A context choosing between a person's answer and an hour, then telling of it. */
 const choosing = program(
-  "from '/std/runtime' import * as runtime",
+  runtimeImport,
   "from '/std/time' import * as time",
   'extern live async fn ask(question: String) -> Int',
   'extern live async fn tell(text: String) -> Int',
@@ -298,7 +299,7 @@ describe('a select', () => {
 
 /** A context whose call returns at once, and a question that holds the run open. */
 const resting = program(
-  "from '/std/runtime' import * as runtime",
+  runtimeImport,
   'extern live async fn ask(question: String) -> Int',
   'ista async fn twice(n: Int) -> Int: n * 2',
   'live async fn main() -> Int:',
@@ -347,7 +348,7 @@ describe('a call into a context at rest', () => {
 
 /** A context waiting an hour, which a call can come into meanwhile. */
 const calledWhileWaiting = program(
-  "from '/std/runtime' import * as runtime",
+  runtimeImport,
   "from '/std/time' import * as time",
   'ista async fn twice(n: Int) -> Int: n * 2',
   'ista async fn work(n: Int) -> Int:',
