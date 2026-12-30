@@ -18,7 +18,6 @@ import { shownFrame } from './stack-asked.ts';
 import { ValueRows } from './value-rows.tsx';
 
 const NONE = 'None';
-const NO_RECORD = 'Nothing is recorded of it yet';
 
 interface Named {
   readonly name: string;
@@ -41,13 +40,16 @@ function variablesOf(frame: FrameShown, futures: ReturnType<typeof futureWords>)
 export function Variables({
   session,
   stack,
+  none,
 }: {
   readonly session: BaseSession;
   readonly stack: VariablesAnswer | undefined;
+  /** What to say with no stack: that nothing is recorded yet, or that its steps are gone. */
+  readonly none: string;
 }): ReactNode {
   const frame = shownFrame(stack);
   if (frame === undefined) {
-    return <Row title={NO_RECORD} tone="mute" />;
+    return <Row title={none} tone="mute" />;
   }
   const variables = variablesOf(frame, futureWords(session.viewed));
   if (variables.length === 0) {
@@ -59,13 +61,16 @@ export function Variables({
 export function CallStack({
   session,
   stack,
+  none,
 }: {
   readonly session: BaseSession;
   readonly stack: VariablesAnswer | undefined;
+  /** What to say with no stack: that nothing is recorded yet, or that its steps are gone. */
+  readonly none: string;
 }): ReactNode {
   const frames = stack?.stack ?? [];
   if (frames.length === 0) {
-    return <Row title={NO_RECORD} tone="mute" />;
+    return <Row title={none} tone="mute" />;
   }
   const shown = shownFrame(stack);
   const old = mayHaveMoved(session.viewed);

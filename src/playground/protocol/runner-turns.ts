@@ -8,6 +8,7 @@ import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import type { JsonText } from './json-text.ts';
 import type { TimerNamed } from './ran-by.ts';
+import type { StepsKept } from './record/stream-steps.ts';
 import type { Outcome } from './runner-told.ts';
 
 /** A turn of the program, numbered by the session as it sends it. */
@@ -26,7 +27,7 @@ export type Turn =
        * How many steps of each stream of the statement record the session keeps: what the runner
        * keeps too, to tell a stream as it stands where its runs outran it (runner/told-record.ts).
        */
-      readonly stepsKept: number;
+      readonly stepsKept: StepsKept;
     }
   /** Start `function` as the live run `name`. */
   | {

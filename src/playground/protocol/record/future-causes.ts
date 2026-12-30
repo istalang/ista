@@ -110,9 +110,12 @@ export class FutureCauses {
 
   /** `event` as it leaves its step: a value written takes with it what its futures are of. */
   withKnown(event: Following): Following {
-    return event.kind === 'set' && this.#causes.size > 0
-      ? { ...event, value: withCauses(event.value, (frame) => this.of(frame)) }
-      : event;
+    return event.kind === 'set' ? { ...event, value: this.known(event.value) } : event;
+  }
+
+  /** `value`, each future in it saying what it is of as known now. */
+  known(value: Shown): Shown {
+    return this.#causes.size > 0 ? withCauses(value, (frame) => this.of(frame)) : value;
   }
 
   /** Every step held was told at the event `horizon` or after: calls that ended before it are forgotten. */

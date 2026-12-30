@@ -384,6 +384,15 @@ wrote it, a call not there before it was asked and open before it was answered, 
 there before it began, a timer waiting then, an answer in To answer's history only after it was
 given, a plug-in's panel reading the state of then; and at the end, all of it.
 
+### The final QA's findings (`research/exploratory-qa-2.md`)
+
+Each to the phase that made it, reopened: P5c B1, B3, W5, W11, R8; P5f B6; P4b B7; P5b B2, B8, B9,
+W1, W2, W9, W10, R1 to R3, R9, after the stepping; P5a B4, B10, W3, W7, after its half of the
+panels; P5e B5, W4, W6, W8, R4 to R6, R11, with its half. R7 stays: a row's time is what the
+database's own clock wrote. R10 is P5d's debt, already in `debts.md`.
+
+The same QA tests again once all are merged; P6 starts on its approval.
+
 ## P5a · Moments, states and starts
 
 - The session tells a history of moments, one order over every stream: awaited, answered,

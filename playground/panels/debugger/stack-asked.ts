@@ -25,14 +25,16 @@ import { stepsRead } from '../../view/history/steps-read.ts';
 export type StackPlace = { readonly at: number } | { readonly frame: number };
 
 /**
- * Where the stack of what stands as `standing` is read: the frame of its first wait that names
- * one, else the last step `last` its record holds.
+ * Where the stack of what stands as `standing` is read: the frame it failed in, where its error
+ * names one, else the frame of its first wait that names one, else the last step `last` its
+ * record holds.
  */
 export function standingPlace(
-  standing: Pick<Standing, 'waits'> | undefined,
+  standing: Pick<Standing, 'waits' | 'error'> | undefined,
   last: number | undefined,
 ): StackPlace | undefined {
-  const frame = standing?.waits.find((wait) => wait.frame !== undefined)?.frame;
+  const frame =
+    standing?.error?.frame ?? standing?.waits.find((wait) => wait.frame !== undefined)?.frame;
   if (frame !== undefined) {
     return { frame };
   }

@@ -92,8 +92,16 @@ export interface Standing {
   /** Every wait of it, as they stand. */
   readonly waits: readonly WaitShown[];
   readonly returned?: RecordedValue;
-  /** Why it failed, and the lines of its trace, innermost first, each a source line where it names one. */
-  readonly error?: { readonly message: string; readonly trace: readonly TraceLine[] };
+  /**
+   * Why it failed, and the lines of its trace, innermost first, each a source line where it names
+   * one. `frame` is the frame it failed in, as a wait names its own (`WaitShown.frame`), where a
+   * failure came into it as it waited: its stack is that frame's, not its record's last step's.
+   */
+  readonly error?: {
+    readonly message: string;
+    readonly trace: readonly TraceLine[];
+    readonly frame?: number;
+  };
 }
 
 /**
@@ -279,7 +287,9 @@ export type EventBody =
    * step it holds, `last` below `first` with none. A step keeps its number whatever is dropped, so
    * those held have holes, and no two of them make a count. `authorsFrom` is the
    * number from which every step of the person's own code is held: below it some were dropped,
-   * 0 with none, whatever was dropped of a library's.
+   * 0 with none, whatever was dropped of a library's; `othersFrom` is the same of every other
+   * step, a library's and the std's. A step not held below one of them was dropped, where one
+   * above `last` is not recorded yet.
    */
   | {
       readonly kind: 'record';
@@ -287,6 +297,7 @@ export type EventBody =
       readonly first: number;
       readonly last: number;
       readonly authorsFrom: number;
+      readonly othersFrom: number;
     }
   /** A panel's file changed: the frame loads it again, with this attempt. */
   | { readonly kind: 'panel'; readonly panel: string; readonly attempt: number };
