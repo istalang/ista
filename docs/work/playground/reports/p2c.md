@@ -94,3 +94,30 @@ RISK:
 - `test/exported-names.test.ts` fails on the task branch (P2b's filed debt, the fixture panels' `report`), not this phase's.
 - The reviewer's standing root cause: which example and its text travel on two channels (session, language server), joined by `isNew`/`lastBuilt` in the worker and an order of calls in the page. A session-level "next build is a clean start" would delete that join.
 - Monaco lower-cases document URIs: the page's document address is all lower case by design.
+
+---
+
+REOPENED (the site's production build, found by the lead's `npm run verify` on the merged branch) — done
+
+CAUSE: `website/astro.config.ts` gave `browserShims.alias` as `resolve.alias`, which every Vite environment reads; the server's side (the content sync of `astro check`, the pages rendered) so resolved Node's `buffer` to the npm port, CommonJS, which Vite's module runner cannot evaluate ("require is not defined").
+
+FIXED:
+- The shims are a plugin (`shimmedForBrowsers`, same file) that resolves them for what a browser loads alone: it skips server-side resolution (`options.ssr`) and is given to the workers' bundles too (`worker.plugins`). `browser-shims.ts` stays the one home of which modules and to what.
+- Found on the way: with the site built, `npm run lint` crashed (exit 134): dependency-cruiser's parser panics printing an error on the bundled playground in `website/dist/_astro`. `website/dist/` is excluded there, as the examples' build output is.
+
+VERIFIED: `npm run build --workspace website` through `herd queue`, to its end: programs, `astro check`, `astro build` (173 pages), links (355 scanned, none broken). The built `/playground/`, served by `astro preview` and opened in Chromium with the kit's `Frame`: Order runs to its end (main returned, the context ended, 2 calls, 1 log), another example opens, no page or console error. `npm run lint` passes with `website/dist` present.
+
+WHAT /playground/ WEIGHS (built, 10 requests until an example ran): 10.45 MB raw, 2.94 MB gzipped.
+- the page's script (Monaco, React, the frame): 5.63 MB, 1.50 MB gzipped
+- the session's worker (compiler, language server, session): 2.83 MB, 0.84 MB gzipped
+- the runner's worker: 1.29 MB, 0.39 MB gzipped
+- Monaco's worker: 0.34 MB, 0.10 MB gzipped; Monaco's stylesheet 0.21 MB, its icon font 0.15 MB
+- `website/dist/_astro` is 20 MB on disk: the rest is Monaco's languages and their workers, lazy chunks no page asks for (the Monaco debt).
+
+RISK: no test opens the built page; the check above was by hand.
+
+REVIEW, fourth recheck (the reopening):
+> VERDICT: approve. The shim fix is at the level that owns the cause: resolve.alias reached the server side of the Astro build, so the alias became a pre plugin that skips ssr and is given to the workers too; it still reads the one table (browserShims.alias), so nothing is restated. Excluding website/dist/ from dependency-cruiser is right, as examples build/ already is. Nit, no action required: the plugin spells the own-key lookup (Object.hasOwn ? x[k] : undefined) again; heldAt lives in the playground workspace, which a config file cannot sensibly import, so it is fine as it is. No new debt. ROOT CAUSES: none.
+
+QA, recheck (the reopening):
+> P2c re-examined at 7a0458af52: approve. The shims fix is config only and touches none of my earlier findings. I opened the built website/dist /playground/ (built 05:48, just before the commit) in Chromium myself: editor and language server work (a diagnostic appears), Order runs to its end (2 calls, 1 log), switching to A timer starts clean and runs, no page, console or request errors. Lint on the two changed files, the site playground typecheck and its 3 tests pass. Not done: I did not rebuild the site or rerun the nightly suite; still no test opens the built page.

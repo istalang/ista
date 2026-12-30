@@ -9,7 +9,7 @@
  *   is left out of the bundle.
  * - The playground (`src/pages/playground.astro`) is the one page that bundles the toolchain for
  *   a browser, and React where the site is Preact: the package's browser shims are told to the
- *   bundler, its workers are modules, Preact's plugin leaves the playground's workspace and the page's own folder (`src/playground/`) to React,
+ *   bundler for what a browser loads alone (`shimmedForBrowsers`), its workers are modules, Preact's plugin leaves the playground's workspace and the page's own folder (`src/playground/`) to React,
  *   and Tailwind builds that workspace's one stylesheet, which no other page loads.
  */
 
@@ -27,6 +27,24 @@ const components = './src/docs/components';
 
 type AstroVitePlugin = NonNullable<NonNullable<AstroUserConfig['vite']>['plugins']>[number];
 
+/**
+ * The package's browser shims, for what a browser loads alone: the page's bundle and its
+ * workers'. As `resolve.alias` they would reach the server's side too, which Vite evaluates as
+ * ES modules (the content sync, the pages rendered), where Node's own `buffer` and `util` are
+ * right and the npm ports, CommonJS, cannot even load.
+ */
+const shimmedForBrowsers: AstroVitePlugin = {
+  name: 'ista-browser-shims',
+  enforce: 'pre',
+  async resolveId(source, importer, options) {
+    const shim = Object.hasOwn(browserShims.alias, source) ? browserShims.alias[source] : undefined;
+    if (shim === undefined || options.ssr) {
+      return null;
+    }
+    return await this.resolve(shim, importer, { ...options, skipSelf: true });
+  },
+};
+
 export default defineConfig({
   site: site.url,
   trailingSlash: 'always',
@@ -34,10 +52,9 @@ export default defineConfig({
     ssr: { external: ['@istalang/ista'] },
     // Typed against the root's Vite, where Astro brings a copy of its own: one plugin API, two
     // declarations of it.
-    plugins: [tailwindcss() as unknown as AstroVitePlugin],
-    resolve: { alias: browserShims.alias },
+    plugins: [tailwindcss() as unknown as AstroVitePlugin, shimmedForBrowsers],
     define: browserShims.define,
-    worker: { format: 'es' },
+    worker: { format: 'es', plugins: () => [shimmedForBrowsers] },
   },
   integrations: [
     preact({ exclude: ['**/playground/**'] }),
