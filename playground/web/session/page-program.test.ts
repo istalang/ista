@@ -4,9 +4,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { projectModule } from '../editor/breakpoints/project-breakpoints.ts';
 import { type Example, hostsOf } from '../examples/examples.ts';
 import { exampleBuild, pageProgram } from './page-program.ts';
-import { programModule } from './workspace-document.ts';
+import { programPath } from './workspace-document.ts';
 
 const built = (build: ReturnType<typeof exampleBuild> | undefined) => {
   if (build?.kind !== 'built') {
@@ -71,7 +72,7 @@ const shop: Example = {
 describe("a page's program", () => {
   it('builds its one text alone, where its example gives no other file', () => {
     const build = built(pageProgram('live async fn main() -> Int: 1\n').pending([])?.());
-    expect(build.main).toBe(`${programModule}.main()`);
+    expect(build.main).toBe(`${projectModule(programPath)}.main()`);
     expect(build.diagnostics).toEqual([]);
   });
 
@@ -108,7 +109,7 @@ describe("a page's program", () => {
   it('lists every module of the project as a file of the build, and shows the source of each', () => {
     const page = pageProgram(shop.text, shop.files);
     const build = built(page.pending(hostsOf(shop), shop.id)?.());
-    const paths = build.files?.map(({ path }) => path) ?? [];
+    const paths = build.project?.files.map(({ path }) => path) ?? [];
     // Its manifests among them: one changed is another build.
     expect(paths.toSorted()).toEqual([
       '../mail/send.ista',
@@ -117,13 +118,19 @@ describe("a page's program", () => {
       'package.ista',
       'prices.ista',
     ]);
-    for (const { path, text } of build.files ?? []) {
+    for (const { path, text } of build.project?.files ?? []) {
       expect(text.length).toBeGreaterThan(0);
       expect(page.source({ file: path }).text).toBe(text);
     }
     expect(page.source({ file: 'prices.ista' }).text).toBe('const price = 40\n');
+    // A page names the module of a file by its path alone, whatever is built.
+    for (const { path, module, library } of build.project?.files ?? []) {
+      expect(library === true || projectModule(path) === module).toBe(true);
+    }
     // The library's alone say they are a library's.
-    const libraries = build.files?.filter(({ library }) => library).map(({ module }) => module);
+    const libraries = build.project?.files
+      .filter(({ library }) => library)
+      .map(({ module }) => module);
     expect(libraries).toEqual(['/lib/mail/send']);
     expect(page.source({ file: '../mail/send.ista' }).text).toContain('extern live fn send');
     expect(() => page.source({ file: 'other.ista' })).toThrow('holds no source file');
@@ -133,10 +140,10 @@ describe("a page's program", () => {
     const page = pageProgram(shop.text, shop.files);
     const first = built(page.pending(hostsOf(shop), shop.id)?.());
     expect(page.pending(hostsOf(shop), shop.id)).toBeUndefined();
-    expect(page.pending(hostsOf(shop), 'another')?.()?.files).toEqual(first.files);
+    expect(page.pending(hostsOf(shop), 'another')?.()?.project).toEqual(first.project);
     page.lay({ ...shop.files, 'prices.ista': 'const price = 41\n' });
     const second = built(page.pending(hostsOf(shop), 'another')?.());
-    const texts = (build: typeof first) => build.files?.map(({ text }) => text) ?? [];
+    const texts = (build: typeof first) => build.project?.files.map(({ text }) => text) ?? [];
     expect(texts(second).filter((text, at) => text !== texts(first)[at])).toHaveLength(1);
   });
 });

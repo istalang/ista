@@ -1,28 +1,26 @@
 /**
- * The code a visitor wrote, kept across a reload: which
- * example was open, its text as edited and the breakpoints in it, in the browser's own storage, under one key.
- *
- * A browser may refuse its storage (a private window, a full quota) or hold what another version
- * of the page wrote: nothing kept is the answer to both, never a throw, since the page works
- * without.
+ * The code a visitor wrote, kept across a reload: which example was open and its project's files
+ * as edited, with the breakpoints in them, under one key of the browser's storage (../../frame/layout/browser-storage.ts).
  */
 
 import type { Commands } from '@istalang/ista/playground';
+import { type KeepingStorage, keep, readKept } from '../../frame/layout/browser-storage.ts';
+import type { ProjectHeld } from '../editor/project-documents.ts';
+import { programPath } from '../session/workspace-document.ts';
 
-/** The breakpoints, as a session is given them: the program's by the lines of the text kept. */
+/** The breakpoints, as a session is given them: a project's file's by the lines of its text kept. */
 type Breakpoints = Required<Omit<Commands['breakpoints']['command'], 'texts'>>;
 
-/** What is kept: the example open, its text as it stood, and where its runs stop. */
-export interface KeptCode {
+/** What is kept: the example open, its project as it stood, and where its runs stop. */
+export interface KeptCode extends ProjectHeld {
   readonly example: string;
-  readonly text: string;
   readonly breakpoints?: Breakpoints;
 }
 
-/** Where code is kept: the part of `Storage` used. */
-export type CodeStorage = Pick<Storage, 'getItem' | 'setItem'>;
-
 const key = 'ista-playground-code';
+
+const areTexts = (values: readonly unknown[]): boolean =>
+  values.every((value) => typeof value === 'string');
 
 /** Whether `value` is breakpoints as a page keeps them; none, as an older page kept, are too. */
 function isBreakpoints(value: unknown): boolean {
@@ -46,37 +44,23 @@ function isKeptCode(value: unknown): value is KeptCode {
   if (value === null || typeof value !== 'object') {
     return false;
   }
-  const { example, text, breakpoints } = value as Record<string, unknown>;
-  return typeof example === 'string' && typeof text === 'string' && isBreakpoints(breakpoints);
+  const { example, files, folders, breakpoints } = value as Record<string, unknown>;
+  return (
+    typeof example === 'string' &&
+    files !== null &&
+    typeof files === 'object' &&
+    areTexts(Object.values(files)) &&
+    // The program's own file is there whatever else is: a build is rooted at it.
+    Object.hasOwn(files, programPath) &&
+    Array.isArray(folders) &&
+    areTexts(folders) &&
+    isBreakpoints(breakpoints)
+  );
 }
 
 /** What `storage` keeps; undefined where it keeps nothing readable. */
-export function readKeptCode(storage: CodeStorage): KeptCode | undefined {
-  try {
-    const kept: unknown = JSON.parse(storage.getItem(key) ?? 'null');
-    return isKeptCode(kept) ? kept : undefined;
-  } catch {
-    return undefined;
-  }
-}
+export const readKeptCode = (storage: KeepingStorage): KeptCode | undefined =>
+  readKept(storage, key, isKeptCode);
 
 /** Keeps `code` in `storage`, where it takes it. */
-export function keepCode(storage: CodeStorage, code: KeptCode): void {
-  try {
-    storage.setItem(key, JSON.stringify(code));
-  } catch {
-    // Refused: the page goes on, and a reload begins from the example.
-  }
-}
-
-/**
- * The browser's own storage, or one that keeps nothing where the browser refuses even to name
- * its own (a page with its storage blocked throws as `localStorage` is read).
- */
-export function browserStorage(): CodeStorage {
-  try {
-    return globalThis.localStorage;
-  } catch {
-    return { getItem: () => null, setItem: () => undefined };
-  }
-}
+export const keepCode = (storage: KeepingStorage, code: KeptCode): void => keep(storage, key, code);

@@ -227,12 +227,12 @@ function live(viewed: Viewed, now: number): Status | undefined {
   return run.paused ? paused(viewed) : undefined;
 }
 
-function standing(viewed: Viewed, hasEditor: boolean): Status {
+function standing(viewed: Viewed): Status {
   const waiting = ranTree(viewed).filter((node) => node.standing.state === 'waiting').length;
   if (hasRan(viewed)) {
     return { pill: { words: `${waiting} awaiting`, tone: 'wait' } };
   }
-  if (!hasEditor) {
+  if (viewed.build?.taken?.main === undefined) {
     return { message: 'The build is ready. Start a function of the program in Start.' };
   }
   // Only an asynchronous call can wait for a person: a program making none has nothing to answer.
@@ -248,7 +248,6 @@ function standing(viewed: Viewed, hasEditor: boolean): Status {
 export interface StatusAt {
   /** What the position looks at; none for the present. */
   readonly looked: Looked | undefined;
-  readonly hasEditor: boolean;
   /** The real time, which a busy run's time is counted to. */
   readonly now: number;
   /** Whether the walk through the history stops in a library's lines too. */
@@ -256,10 +255,7 @@ export interface StatusAt {
 }
 
 /** Where things stand, as the debugger says it first. */
-export function statusOf(
-  viewed: Viewed,
-  { looked, hasEditor, now, intoLibraries }: StatusAt,
-): Status {
+export function statusOf(viewed: Viewed, { looked, now, intoLibraries }: StatusAt): Status {
   return (
     noBuild(viewed.build) ??
     refused(viewed) ??
@@ -268,6 +264,6 @@ export function statusOf(
     ended(viewed) ??
     live(viewed, now) ??
     selected(viewed) ??
-    standing(viewed, hasEditor)
+    standing(viewed)
   );
 }

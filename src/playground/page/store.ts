@@ -18,25 +18,45 @@ export interface Store<Value> extends Stored<Value> {
   readonly clear: () => void;
 }
 
+/** Listeners, each told of whatever is said until it stops listening. */
+interface Listeners<Said extends readonly unknown[]> {
+  readonly tell: (...said: Said) => void;
+  /** Tells `heard` from now on; what stops it. */
+  readonly listen: (heard: (...said: Said) => void) => () => void;
+  /** Lets go of every one. */
+  readonly clear: () => void;
+}
+
+export function listeners<Said extends readonly unknown[] = []>(): Listeners<Said> {
+  const held = new Set<(...said: Said) => void>();
+  return {
+    tell: (...said) => {
+      // A listener may stop listening as it is told.
+      for (const each of [...held]) {
+        each(...said);
+      }
+    },
+    listen: (heard) => {
+      held.add(heard);
+      return () => {
+        held.delete(heard);
+      };
+    },
+    clear: () => held.clear(),
+  };
+}
+
 /** A store holding `initial`. */
 export function stored<Value>(initial: Value): Store<Value> {
   let value = initial;
-  const listeners = new Set<() => void>();
+  const { tell, listen, clear } = listeners();
   return {
     get: () => value,
     set: (next) => {
       value = next;
-      // A listener may stop listening as it is told.
-      for (const listener of [...listeners]) {
-        listener();
-      }
+      tell();
     },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    clear: () => listeners.clear(),
+    subscribe: listen,
+    clear,
   };
 }

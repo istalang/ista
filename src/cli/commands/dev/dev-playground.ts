@@ -22,7 +22,7 @@ import type { SideProgramRunner } from '../../../definition/run/side-programs.ts
 import { thrownMessage } from '../../../foundation/structures/thrown.ts';
 import { panelKey } from '../../../playground/page/local-addresses.ts';
 import { type PageOutputs, readPageOutputs } from '../../../playground/page/page-outputs.ts';
-import type { RunnerHandle } from '../../../playground/protocol/runner-channel.ts';
+import type { RunnerHandle } from '../../../playground/protocol/runner/runner-channel.ts';
 import { Session } from '../../../playground/session/session.ts';
 import { orNothing } from '../../../project/errno.ts';
 import type { ProjectFiles } from '../../../project/project-files.ts';

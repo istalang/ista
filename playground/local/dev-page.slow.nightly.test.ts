@@ -2,10 +2,10 @@
  * `ista dev` end to end: the built
  * executable as a process of its own on a copy of the playground's fixture project, and the page
  * it serves, the build's, in a real browser. A file edited and its build taken, the page reaching
- * a restarted `ista dev` and starting over, the project's source beside the debugger, and what
- * the frame must do in either shell (../frame/both-shells.test-kit.ts): `main` started from the
- * page, a held call answered in "to answer", the run walked back and forward with the Source
- * panel's lines marked.
+ * a restarted `ista dev` and starting over, and what the frame must do in either shell: `main`
+ * started from the page, a held call answered in "to answer", the run walked back and forward with
+ * the lines of the code marked (../frame/both-shells.test-kit.ts), and the project's files beside
+ * it (../frame/code-in-shells.test-kit.ts).
  *
  * The server's own tests read it through the page's projection with no page
  * (src/cli/commands/dev/dev.slow.nightly.test.ts); here a person's presses go through the frame.
@@ -16,11 +16,27 @@ import { join } from 'node:path';
 import type { Page } from 'playwright';
 import { expect, it } from 'vitest';
 import { devProcess, fixtureProject, freePort } from '../../src/cli/commands/dev/dev.test-kit.ts';
+import {
+  lockTextOf,
+  manifest,
+  pathLockedOf,
+} from '../../src/project/packages/packages.test-kit.ts';
 import { tempProject } from '../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import { browserPage } from '../browser.test-kit.ts';
 import { bothShellsTests } from '../frame/both-shells.test-kit.ts';
 import {
+  codeRegion,
+  codeScrolled,
+  fileRow,
+  filesListed,
+  firstLineInSight,
+  tabsOpen,
+} from '../frame/code/code-driven.test-kit.ts';
+import { jobs, linkedProgram, prices } from '../frame/code/linked-project.test-kit.ts';
+import { codeInShellsTests } from '../frame/code-in-shells.test-kit.ts';
+import {
+  contextStands,
   contextsListed,
   debuggerShows,
   paceSays,
@@ -37,11 +53,13 @@ const timeout = longTestTimeout;
 const wide = { width: 1500, height: 1000 };
 
 /**
- * `ista dev` running on a copy of the fixture, its program first rewritten by `change`, with its
- * page open and a way to rewrite the program again.
+ * `ista dev` running on the project at `cwd`, a copy of the fixture unless said, its program first
+ * rewritten by `change`, with its page open and a way to rewrite the program again.
  */
-async function running(change: (text: string) => string = (text) => text) {
-  const cwd = fixtureProject();
+async function running(
+  change: (text: string) => string = (text) => text,
+  cwd: string = fixtureProject(),
+) {
   const rewrite = (next: (text: string) => string) =>
     writeFileSync(join(cwd, 'main.ista'), next(readFileSync(join(cwd, 'main.ista'), 'utf8')));
   rewrite(change);
@@ -94,7 +112,6 @@ it('takes the build of an edited file: by itself while nothing ran, then once th
     'Calls',
     'To answer',
     'Clock',
-    'Source',
     'Outbox',
     'Held mail',
   ]);
@@ -111,8 +128,7 @@ it('takes the build of an edited file: by itself while nothing ran, then once th
   await logs.getByText('Lines may have moved').waitFor();
   expect(await logs.getByText('edited once').count()).toBe(1);
   // The file as it is now is read from the project, read only.
-  const source = await panel(page, 'Source');
-  await source.getByText('log.info("edited twice")').waitFor();
+  await codeRegion(page).getByText('log.info("edited twice")').waitFor();
 
   await page.getByRole('button', { name: 'Switch to build 3' }).click();
   await build(page).getByText('Build 3, up to date').waitFor();
@@ -149,57 +165,118 @@ it('says its session is lost, reaches a restarted ista dev at the same address a
   await logs.getByText('welcoming').waitFor();
 });
 
-it('shows the project’s source around where main stands, and goes to the file from a line', {
+it('goes to a line of the project’s code from where main stands', {
   timeout,
 }, async () => {
   const { page } = await running();
   await ranToTheEnd(page);
   await selected(page, 'main');
   expect((await debuggerShows(page, 'Ended')).stack).toEqual([['main', 'main.ista:25']]);
-  const shown = await panel(page, 'Debugger');
-  await shown.getByRole('button', { name: 'Source, main.ista' }).waitFor();
-  await shown.getByText('id + sent()').waitFor();
-  // A `file:line` link goes to the read-only source in the page.
-  await shown.getByRole('button', { name: lastLine }).click();
-  const source = page.getByRole('article', { name: 'Source', exact: true });
-  await source.getByText("from '/std/log' import * as log").waitFor();
+  await fileRow(page, 'package.ista').click();
+  await (await panel(page, 'Debugger')).getByRole('button', { name: lastLine }).click();
+  await expect.poll(() => tabsOpen(page)).toEqual(['[main.ista]', '~package.ista~']);
+  await codeRegion(page).getByText('id + sent()').waitFor();
 });
 
-/** The lines the Source panel marks, each as `line:mark`, the lines a replay did not run left out. */
-async function sourceMarked(page: Page): Promise<readonly string[]> {
-  const source = await panel(page, 'Source');
-  return source
+/** The lines the code marks, each as `line:mark`, the lines a replay did not run left out. */
+const codeMarked = (page: Page): Promise<readonly string[]> =>
+  codeRegion(page)
     .locator('[data-mark]')
     .evaluateAll((lines) =>
       lines
         .map((line) => `${line.getAttribute('data-line')}:${line.getAttribute('data-mark')}`)
         .filter((marked) => !marked.endsWith(':dim')),
     );
-}
 
-/** The values the Source panel writes beside its lines. */
-async function sourceValues(page: Page): Promise<readonly string[]> {
-  const source = await panel(page, 'Source');
-  return source
+/** The values the code writes beside its lines. */
+const codeValues = (page: Page): Promise<readonly string[]> =>
+  codeRegion(page)
     .locator('[data-line] [data-value]')
     .evaluateAll((all) => all.map((value) => value.textContent ?? ''));
-}
 
-/** The margins of the Source panel's lines. */
-const margins = async (page: Page) =>
-  (await panel(page, 'Source')).getByRole('button', { name: breakpointMargin });
+/** The margins of the code's lines. */
+const margins = (page: Page) => codeRegion(page).getByRole('button', { name: breakpointMargin });
 
 bothShellsTests({
-  marginPressed: async (page, line) =>
-    (await panel(page, 'Source'))
+  codeMarked,
+  codeValues,
+  marginPressed: (page, line) =>
+    codeRegion(page)
       .getByRole('button', { name: `Breakpoint on line ${line}`, exact: true })
       .click(),
-  breakpoints: async (page) =>
-    (await margins(page)).evaluateAll((all) =>
+  breakpoints: (page) =>
+    margins(page).evaluateAll((all) =>
       all.filter((each) => each.ariaPressed === 'true').map((each) => each.textContent ?? ''),
     ),
-  codeMarked: sourceMarked,
-  codeValues: sourceValues,
   fixture: async () => (await running()).page,
   looping: async () => (await running(() => loop)).page,
+});
+
+/** Scrolls past many lines, in pixels, and how long the page takes to stand after it, in milliseconds. */
+const farDown = 900;
+const settled = 500;
+
+const kit = ['example.com/acme/kit', '1.0.0'] as const;
+
+/** A project of several files on a library beside it, on disk; its folder. */
+function linkedProject(): string {
+  const root = tempProject({
+    'shop/package.ista': manifest(
+      'example.com/acme/shop',
+      '1.0.0',
+      '"/lib/kit": Source.Path(dir: "../kit")',
+    ),
+    'shop/package-lock.ista': lockTextOf([['/lib/kit', pathLockedOf(...kit, '../kit')]]),
+    'shop/main.ista': linkedProgram,
+    'shop/prices.ista': prices,
+    'kit/package.ista': manifest(...kit),
+    'kit/jobs.ista': jobs,
+  });
+  return join(root, 'shop');
+}
+
+codeInShellsTests(async () => (await running(undefined, linkedProject())).page);
+
+it('keeps a file scrolled where it is as another build is made', { timeout }, async () => {
+  const { page, rewrite } = await running(undefined, linkedProject());
+  await fileRow(page, 'prices.ista').dblclick();
+  await expect.poll(() => firstLineInSight(page)).toBe(1);
+  await codeScrolled(page, farDown);
+  await expect.poll(() => firstLineInSight(page)).toBeGreaterThan(1);
+  await page.waitForTimeout(settled);
+  const left = await firstLineInSight(page);
+  rewrite((text) => `${text}\nfn more() -> Int: 1\n`);
+  await build(page).getByText('Build 2, up to date').waitFor();
+  await page.waitForTimeout(settled);
+  expect(await firstLineInSight(page)).toBe(left);
+});
+
+it('lists the project’s files, and opens them, where its first build has errors', {
+  timeout,
+}, async () => {
+  const cwd = linkedProject();
+  writeFileSync(join(cwd, 'main.ista'), 'live async fn main() -> Int: "no"\n');
+  const dev = await devProcess(cwd, tempProject(), await freePort());
+  const page = await browserPage(dev.address);
+  await page.setViewportSize(wide);
+  await page.getByRole('list', { name: 'Errors in your code' }).waitFor();
+  expect(await filesListed(page)).toEqual([
+    'main.ista, 1 error',
+    'package-lock.ista',
+    'package.ista',
+    'prices.ista',
+  ]);
+  await fileRow(page, 'prices.ista').click();
+  await codeRegion(page).getByText('40').first().waitFor();
+});
+
+it('lists a file made while the program runs', { timeout }, async () => {
+  const cwd = linkedProject();
+  const { page, rewrite } = await running(undefined, cwd);
+  await runMain(page).click();
+  await contextStands(page, 'main, not saved, awaiting');
+  writeFileSync(join(cwd, 'more.ista'), 'const more = 1\n');
+  rewrite((text) => `from './more' import more\n${text.replace('price +', 'more + price +')}`);
+  await strip(page).getByText('Build 2 is ready.').waitFor();
+  expect(await filesListed(page)).toContain('more.ista');
 });

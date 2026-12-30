@@ -4,7 +4,7 @@
  *
  * A program of one file is the common one, so its text is all an example must give. One that is a
  * package's (its manifest, its other modules, a library it links) gives those files beside it:
- * the editor still opens the one text, `main.ista`, and the build reads the rest.
+ * they are the project's own, edited in tabs beside `main.ista`, but for a library's, read only.
  *
  * **The host modules are the example's to name** (`hosts`, `linked`), whatever a manifest among
  * its files lists: `ista dev` reads a manifest's list as files on a disk, and a page has no disk,

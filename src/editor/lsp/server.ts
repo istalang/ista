@@ -17,8 +17,8 @@ import {
   type Connection,
   type InitializeParams,
   type ServerCapabilities,
+  type TextDocumentIdentifier,
   TextDocumentSyncKind,
-  type VersionedTextDocumentIdentifier,
 } from 'vscode-languageserver';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { diagnosticsPublisher } from './diagnostics.ts';
@@ -59,11 +59,13 @@ const providers: readonly Provider[] = [
 /** What an app holding the projects hears of the documents its server syncs. */
 export interface DocumentsHeard {
   /**
-   * The document at `uri` stands in its workspace as the client's `version` of it: an app asked,
-   * on a channel of its own, for something of a version (a build) waits for this, as nothing
-   * else orders the two channels.
+   * The workspaces hold one change more of the client's: a document opened, edited or closed.
+   * Told of each notification of one, in the order they come, so an app asked on a channel of its
+   * own for something of the texts as they stand (a build) waits until as many came as the client
+   * had sent, as nothing else orders the two channels. A version of a document is no such mark: a
+   * file deleted and made again begins its versions anew.
    */
-  readonly written: (uri: string, version: number) => void;
+  readonly synced: () => void;
 }
 
 /**
@@ -102,14 +104,14 @@ function syncDocuments(
   const publishers = new WeakMap<ServedProject, ReturnType<typeof diagnosticsPublisher>>();
   const publisherOf = (project: ServedProject) =>
     memo(publishers, project, () => diagnosticsPublisher(connection, project));
-  const write = ({ uri, version }: VersionedTextDocumentIdentifier, text: string) => {
+  const write = ({ uri }: TextDocumentIdentifier, text: string) => {
     const project = projects.of(uri);
     project.workspace.write(project.documents.moduleOf(uri), text);
     publisherOf(project).schedule();
-    heard?.written(uri, version);
   };
   connection.onDidOpenTextDocument(({ textDocument }) => {
     write(textDocument, textDocument.text);
+    heard?.synced();
   });
   connection.onDidChangeTextDocument(({ textDocument, contentChanges }) => {
     const { workspace, documents } = projects.of(textDocument.uri);
@@ -119,6 +121,7 @@ function syncDocuments(
     if (before !== undefined) {
       write(textDocument, changedText(before, contentChanges));
     }
+    heard?.synced();
   });
   connection.onDidCloseTextDocument(({ textDocument }) => {
     const project = projects.of(textDocument.uri);
@@ -126,6 +129,7 @@ function syncDocuments(
     project.workspace.close(module);
     publisherOf(project).clear(module);
     publisherOf(project).schedule();
+    heard?.synced();
   });
   connection.onShutdown(() => {
     for (const project of projects.all()) {

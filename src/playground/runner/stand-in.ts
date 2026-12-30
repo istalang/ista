@@ -14,7 +14,7 @@
 
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { HostCall } from '../../runtime/host/boundary/host-natives.ts';
-import type { CallWords, PanelListed, StandInLoaded } from '../protocol/runner-told.ts';
+import type { CallWords, PanelListed, StandInLoaded } from '../protocol/runner/runner-told.ts';
 
 /** What `connect` gives a stand-in's host half (docs/arch/playground-plugins.md). */
 export interface Base {

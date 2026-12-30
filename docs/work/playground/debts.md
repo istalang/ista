@@ -18,11 +18,13 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - [ ] Merge review, a question for the lead: a recording build is known by `variables` being present on an authored entry (`isToldByStatement`, `isRecording`'s scan in `codegen/instructions/recording.ts`), one field for two meanings; a mark on the Definition would say it.
 - [ ] Merge review, correctness, unsure: `Recording.readBack` returns before clearing `#calls` and `#endedSinceSave` when nothing was told (`src/runtime/run/compiled/recording/recording.ts`); the guard should skip the `restored` event alone.
 - [ ] P5f QA, for the human to rule: what a start returned is now a value as the record shows one, so it is cut (64 parts, 400 characters of a text, 8 deep: `shownLimits`), where its whole JSON was written before. A start returning a struct holding an array of 100 items stands with the array cut at 61 and every field after it `…`. The plan asks for one shape and names neither; the program's result is the one value a person may want whole.
+- [ ] Found by P5h: `src/runtime/run/compiled/traces/trace-lines.test.ts` "reads back each frame it wrote" fails in about two of three night runs and now and then by day. The reader's pattern is of `.`, which stops at every line terminator (a carriage return, U+2028, U+2029), and the generator takes only `\n` out of its names (`{"function":"!","module":"/pkg/!<terminator>!"}`). Either the names take all four out, as no name a build gives holds one, or the pattern reads them (`s`).
 
 ## P1c
 
 - [ ] Merge review: the page's fold appends every `save` and `log` for good and copies a map per `call`/`context` event (`src/playground/page/projection.ts`), where the session's log keeps ten thousand moments: a page that stayed open and one that reconnected show two histories. Cap the fold by the log's own constant.
 - [ ] Merge review, correctness: `httpTransport.send` awaits the session's id, known at the first hello alone, so a command sent before a server was ever reached never answers (`src/playground/page/http-transport.ts`); race it with `lost` and refuse.
+- [ ] Found by P5h: a start pressed while its runner still loads is lost if a build is made meanwhile. `#start` (`src/playground/session/session.ts`) waits on `runner.loaded` with the run's life still `none`, so `made` takes the new build and `#clean` kills that runner, whose `loaded` then never resolves: the start is neither done nor refused, and the page shows nothing. Read from the code; seen once, in `playground/web/files.nightly.test.ts` on a busy machine (Run main pressed within a second of an edit). Fix: a runner killed settles its `loaded` (so the start is refused with its words), or better, a start waiting goes on in the build that took its place. A `sessionTest` that makes a build between the press and `loaded` shows it. The browser test waits for the last build before it presses.
 
 ## P5e
 
@@ -63,7 +65,7 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - [ ] P5c QA, outside its criteria: in a program that opens its `Runtime` itself (`await Runtime.open(runtime.hostStore())`), the lines `main`'s stream runs for its contexts have a stack ending in the library (`block in requestLeave < block in delegate < _runJob < _serveInstance < _serve`), no `main` under it: `_serve`'s parent is `Runtime.open`'s frame, which returned. With the runtime opened for it, `main` is there (`stack-at-lines.test.ts`). The neighbour of the `_serveInstance` debt above.
 - [ ] P5c, the record: what a function's last statement wrote is told with its `return`, which is no stop, so it shows in no replay.
 - [ ] P5b stepping, p4a's (the lead placed it): a value a `case` binds is written beside its `await select`, not beside the `case` (final QA, W9's second half): the record tells what a statement changed on the statement's own line, and a `case` is none. It needs a site for a binding in the record.
-- [ ] P5b review, for the lead to place (the record's contract): the record tells what a statement changed whole, on the statement's own step, also what it wrote many steps later, so the page infers which statements were over by a place from the shape of the steps (`statementsOver`, `playground/view/history/line-marks.ts`: a frame's next step that is no call). A change told at the step it happened, or a statement's end told, would delete the inference.
+- [ ] P5b review, for the lead to place (the record's contract): the record tells what a statement changed whole, on the statement's own step, also what it wrote many steps later, so the page infers which statements were over by a place from the shape of the steps (`statementsOver`, `playground/frame/code/line-marks.ts`: a frame's next step that is no call). A change told at the step it happened, or a statement's end told, would delete the inference.
 
 ## P5a
 
@@ -81,7 +83,7 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - [ ] After an example is picked, the Debugger flashes "Stopped · Panels show what they last held" for ~75 ms, even when nothing ran (P5d QA).
 - [ ] At 390 px the header is 61 px and the picker's button loses the word "Example", its accessible name with it (P5d QA).
 - [ ] `status.ts` `asks` says "answer the calls" for any async extern, also where host modules answer them all (P5d review).
-- [ ] P5b review, what is left of it: what is derived from the view is derived again at every call (`stretchesOf(viewed.moments)` in several places, `standingMarks` and `lookedMarks` by each user of `useCodeLooked`), which `source-lines.ts` makes up for by comparing the marks as JSON (`written`). Memoize by the view's own immutable values (`memo`).
+- [ ] P5b review, what is left of it after P5h, whose frame reads the code once for the page: `stretchesOf(viewed.moments)` is derived again at every call in several places, `standingMarks` and `lookedMarks` at every render, which `playground/web/editor/editor-marks.ts` makes up for by comparing the marks as JSON (`written`); and `useStepping` asks the stack the debugger asks (`useStoodPlace`, `useStack`). Memoize by the view's own immutable values (`memo`).
 
 ## P3
 
@@ -97,6 +99,10 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - [ ] P3: the shop's one run takes 11 s where a session and its runner share a thread (`examples/orm/page/shop-example.slow.test.ts`, by `sessionTest` and `pairedRunner`), so the test waits on the view itself, past `until`'s fixed 10 s. Where the time goes is not measured (the statement record of a hundred library modules is the first suspect); in a page's two workers and under `ista dev` the same run ends within seconds.
 - [ ] Merge review, tests: a session's real-time seams are spelled in `dev-playground.ts`, `session-host.ts` and `thread-runner.slow.test.ts`; "wait until the view stands" in `session.test-kit.ts`, `dev.test-kit.ts` and the ORM's nightly test; "an example builds and runs to its end as a page runs it" in the site's `examples.test.ts`, the ORM's `shop-example.slow.test.ts` and `database.nightly.test.ts` (which also reaches `page-program.ts` by path where its siblings use the workspace's name).
 - [ ] P5b stepping, seen once: `playground/local/dev-page.slow.nightly.test.ts`, "keeps every past moment drawn…", waited 30 s for Run main to be enabled right after the page opened (merged branch, a busy machine); 3 of 3 alone and 2 of 2 of the whole file since. Cause unknown: no build was taken in that time.
+
+## P5h
+
+- [ ] Last review, not blocking: `replaced` (`playground/web/editor/breakpoints/project-breakpoints.ts`) takes what is held off the view, so a file renamed or deleted before the session first answers after a reload sends nothing, and the session then restores its breakpoints under the old module. Take it from `read()`. Read from the code, not run.
 
 ## Closed by the plan's rulings, once approved
 

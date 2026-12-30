@@ -10,8 +10,7 @@
  *   run ended). Once the run is over it shows what it last held and is still read: scrolled,
  *   its views chosen. What it sends then is the session's to refuse, so the
  *   frame takes nothing away from it. Rejected: making it inert, which also stops reading it.
- * - Under 1100px the list becomes a row of tabs and only the first open panel is drawn, so
- *   only its tab is marked: a second one open is kept for when the page is wide again.
+ * - Where the panels are too narrow for two (../layout/layout.ts) the list is a row of tabs.
  */
 
 import {
@@ -26,7 +25,7 @@ import { Blocks, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
 import { PageStateScope, usePageState } from '../../kit/page-state.ts';
 import type { PanelModule } from '../../kit/panel.ts';
 import { type BaseSession, baseSessionOf, endedThere } from '../../view/base-session.ts';
-import type { Mode } from '../layout.ts';
+import type { PanelsOpen } from '../layout/layout.ts';
 import { PanelBoundary, PanelFailure } from './panel-boundary.tsx';
 import type { PanelModules } from './panel-modules.ts';
 import type { PanelShown } from './panels-listed.ts';
@@ -116,58 +115,38 @@ function Count({
 
 export function Tabs({
   panels,
-  open,
-  onOpen,
-  mode,
+  open: { drawn, isWide, open },
   docked,
 }: {
   readonly panels: readonly PanelShown[];
-  readonly open: readonly string[];
-  readonly onOpen: (key: string) => void;
-  readonly mode: Mode;
+  readonly open: PanelsOpen;
   readonly docked: Docked;
 }): ReactNode {
-  const isList = mode === 'local';
-  const shape = isList
-    ? 'min-h-8 w-full rounded-[7px] text-left mid:min-h-11 mid:w-auto mid:rounded-none'
-    : 'min-h-11';
-  const underlined = 'text-ink shadow-[inset_0_-2px_0_var(--color-ice)]';
-  /** How a tab looks by how its panel stands: drawn, open beside the one drawn, or closed. */
-  const looks = {
-    // A row of the list is filled; as a tab of the narrow page's row, underlined.
-    drawn: isList
-      ? 'bg-hover text-ink mid:bg-transparent mid:shadow-[inset_0_-2px_0_var(--color-ice)]'
-      : `bg-transparent ${underlined}`,
-    // Open, and not drawn while the page is narrow: a tab like any closed one there.
-    beside: 'bg-hover text-ink mid:bg-transparent mid:text-mute',
-    closed: 'bg-transparent text-mute hover:text-ink',
-  };
-  const lookOf = (key: string) => {
-    if (!open.includes(key)) {
-      return looks.closed;
-    }
-    return key === open[0] ? looks.drawn : looks.beside;
-  };
+  const shape = isWide ? 'min-h-8 w-full rounded-[7px] text-left' : 'min-h-11';
+  // A row of the list is filled, a tab underlined.
+  const marked = isWide
+    ? 'bg-hover text-ink'
+    : 'bg-transparent text-ink shadow-[inset_0_-2px_0_var(--color-ice)]';
   return (
     <nav
       aria-label="Panels"
       className={
-        isList
-          ? 'flex flex-col gap-px overflow-auto border-line border-r px-1.5 py-2 mid:flex-row mid:gap-0 mid:border-r-0 mid:border-b mid:py-0'
+        isWide
+          ? 'flex flex-col gap-px overflow-auto border-line border-r px-1.5 py-2'
           : 'flex min-h-11 overflow-x-auto border-line border-b px-1.5 [scrollbar-width:none]'
       }
     >
       {panels.map((panel, at) => (
         <div className="contents" key={panel.key}>
-          {isList && panel.group !== panels[at - 1]?.group ? (
-            <div className="wrap-anywhere px-[9px] pt-3 pb-1 text-mute text-xs mid:hidden">
+          {isWide && panel.group !== panels[at - 1]?.group ? (
+            <div className="wrap-anywhere px-[9px] pt-3 pb-1 text-mute text-xs">
               {byParts(panel.group)}
             </div>
           ) : null}
           <Button
-            aria-pressed={open.includes(panel.key)}
-            className={`flex cursor-pointer items-center gap-[7px] whitespace-nowrap border-0 px-[9px] text-[13px] small:min-h-11 ${shape} ${lookOf(panel.key)}`}
-            onPress={() => onOpen(panel.key)}
+            aria-pressed={drawn.includes(panel.key)}
+            className={`flex cursor-pointer items-center gap-[7px] whitespace-nowrap border-0 px-[9px] text-[13px] small:min-h-11 ${shape} ${drawn.includes(panel.key) ? marked : 'bg-transparent text-mute hover:text-ink'}`}
+            onPress={() => open(panel.key)}
           >
             {panel.title}
             <Count docked={docked} panel={panel} />
@@ -245,23 +224,23 @@ function byParts(address: string): ReactNode {
   ));
 }
 
-/** The open panels, side by side; under 1100px the first alone. */
+/** The panels drawn, side by side. */
 export function Slots({
   panels,
-  open,
+  drawn,
   docked,
 }: {
   readonly panels: readonly PanelShown[];
-  readonly open: readonly string[];
+  readonly drawn: readonly string[];
   readonly docked: Docked;
 }): ReactNode {
-  const shown = open.flatMap((key) => panels.find((panel) => panel.key === key) ?? []);
+  const shown = drawn.flatMap((key) => panels.find((panel) => panel.key === key) ?? []);
   return (
     <div className="grid min-h-0 min-w-0 auto-cols-[minmax(0,1fr)] grid-flow-col">
-      {shown.map((panel, at) => (
+      {shown.map((panel) => (
         <article
           aria-label={panel.title}
-          className={`flex min-h-0 min-w-0 flex-col border-line border-r last:border-r-0 ${at === 0 ? '' : 'mid:hidden'}`}
+          className="flex min-h-0 min-w-0 flex-col border-line border-r last:border-r-0"
           key={panel.key}
         >
           {panel.kind === 'plugged' ? (

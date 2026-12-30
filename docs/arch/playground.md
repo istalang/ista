@@ -26,7 +26,7 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
 | Page | the browser tab | the browser tab |
 | Session, compiler and language server, on one workspace | a worker | the CLI's process |
 | Runner: the program, its host modules and their host halves | a second worker | a worker thread |
-| Source | Monaco in the page, its own language-server client | the project's files, watched; shown read only |
+| Source | the project's files, edited in Monaco with its own language-server client | the project's files, watched; shown read only |
 | Programs | the examples the page gives, each with its host modules | the project's, its manifest's hosts |
 
 The language service's workspace is the one owner of the texts and their checked program; a build
@@ -89,7 +89,9 @@ stay; taking it starts clean. One alike the one in use is never offered. Its mak
 a build as one to make, known at once where something moved, and a shell makes it inside
 `Session.building`, so a page tells a build under way from none, only when one is. Every shell makes them by one unit (`build/program-builds.ts`): a
 build is told by its sources' digests and its hosts, one alike the last is not made, every module
-of the program is a file of it, and a source is shown by the path the build names. A playground's
+of the program is a file of it, and a source is shown by the path the build names. The project as the last build read it (its
+files, its packages, the module it is rooted at) is told apart from the builds, a failed or only
+offered one's too: what a person's files are does not wait for a build to run. A playground's
 build always records and exports every start and every exportable public constant.
 
 ## The run
@@ -311,10 +313,11 @@ build that does not record emits the code it did before.
 - **The page reads a stream's record whole and once** for as long as it stands so
   (`playground/view/history/steps-read.ts`): each place of a drag asking its own took a third of its time.
 - **The code follows the line stood on, read once for every shell**
-  (`playground/view/history/code-looked.ts`): looking back, the place's line, the lines its stream ran
+  (`playground/frame/code/code-looked.ts`): looking back, the place's line, the lines its stream ran
   before with what each wrote, every other line dimmed; at the present, where what is selected
-  waits or failed, or whoever stopped last (`standingLine`). The page's editor, the files read only
-  and the debugger's lines draw it by the same classes. A link's line has a mark of its own, held
+  waits or failed, or whoever stopped last (`standingLine`). The page's editor and the files read
+  only draw it by the same classes, and either opens the line's file in the preview tab
+  (`playground/frame/code/code-followed.ts`). A link's line has a mark of its own, held
   by the view until the page or the line stood on moves; a program that plays takes nobody from
   the code they type at.
 

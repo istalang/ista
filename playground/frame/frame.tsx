@@ -2,64 +2,65 @@
  * The playground's frame (docs/arch/playground-plugins.md): the page around a session, in
  * its two modes and at its three widths. Header, one message, the body, the timeline.
  *
- * - **The mode is what `source` is:** an editor (the web shell's, beside one panel), or a reader
- *   of the project's files (two panels side by side, a list of every panel, the files read only).
+ * - **The mode is what `source` is:** the project's files edited in the page's own editor (the web
+ *   shell's), or only read (`ista dev`'s). Either way the body is the files, the code, the panels
+ *   (code/, dock/), as wide each as the person made it (layout/sizes.ts).
  * - **It holds no run state:** everything of the run is the view's. Its own is what a person set
  *   on the page (page-state.ts): the open panels, the theme, what is typed, the position looked
  *   at.
- * - **Widths are the frame's own box:** above 1100px everything; to 760px one panel; below, the
- *   code or the panels, one at a time; below 360px it says it is too narrow.
+ * - **Widths are the frame's own box:** above 1100px everything; to 760px the files are closed at
+ *   first; below, the code or the panels, one at a time; below 360px it says it is too narrow.
  * - What a panel asks to open (`session.open`, a `file:line` link) is done here, once per ask.
  */
 
-import { programName, type View, type Viewed } from '@istalang/ista/playground';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, type ButtonTone } from '../kit/blocks/button.tsx';
+import { programName, type View } from '@istalang/ista/playground';
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { Segmented } from '../kit/blocks/segmented.tsx';
 import { emptyPageState, PageStateContext, usePageState } from '../kit/page-state.ts';
 import type { LoadPanel } from '../kit/panel.ts';
 import { usePlayground } from '../kit/session/use-playground.ts';
-import { builtInIds } from '../panels/built-in-ids.ts';
-import { type BaseSession, baseSessionOf, type ReadSource, tell } from '../view/base-session.ts';
-import type { CodeLooked } from '../view/history/code-looked.ts';
-import { copyText } from './clipboard.ts';
-import { CodePane } from './code-pane.tsx';
+import { type BaseSession, baseSessionOf } from '../view/base-session.ts';
+import { addFonts } from './browser/fonts.ts';
+import { type CodeLooked, useCodeLooked } from './code/code-looked.ts';
+import { CodePane, type PageCode } from './code/code-pane.tsx';
+import type { ExplorerEdits } from './code/explorer/editing.ts';
+import { Explorer } from './code/explorer/explorer.tsx';
+import { useExplorerOpen } from './code/explorer/explorer-open.ts';
+import { ExplorerPlace, ExplorerToggle } from './code/explorer/explorer-place.tsx';
+import { type DeleteAsked, deleteQuestion, fileChanges } from './code/file-changes.ts';
+import type { OpenFiles } from './code/open-files.ts';
+import type { ProjectFiles } from './code/project-files.ts';
+import { ReadFile } from './code/reading/read-file.tsx';
+import { useReader } from './code/reading/reader.ts';
+import type { ReadSource } from './code/reading/use-source.ts';
 import { Slots, Tabs } from './dock/dock.tsx';
 import { type PanelModules, usePanelModules } from './dock/panel-modules.ts';
 import { type PanelShown, panelsListed } from './dock/panels-listed.ts';
-import { addFonts } from './fonts.ts';
 import { Header } from './header.tsx';
-import { type Mode, type Side, useOpenPanels, useTheme } from './layout.ts';
-import { CONNECTED_AGAIN, type StripDo, type StripShown, stripOf } from './strip.ts';
+import { Edge } from './layout/edge.tsx';
+import { type Mode, type Side, useOpenPanels, useTheme } from './layout/layout.ts';
+import { Sized } from './layout/sized.tsx';
+import { useWidth } from './layout/use-width.ts';
+import { type SourceQuestion, Strip } from './message/message.tsx';
+import { useMessage, useReachedNote, useSay } from './message/use-message.ts';
 import { TimelineBar } from './timeline/timeline.tsx';
 
-/** A message drawn under the header: what it says, and what can be done about it. */
-interface Message {
-  readonly tone: StripShown['tone'];
-  /** Set on what a press did (strip.ts). */
-  readonly isNote?: true;
-  readonly words: string;
-  readonly actions: readonly {
-    readonly title: string;
-    readonly tone: ButtonTone;
-    readonly press: () => void;
-  }[];
-}
-
-/** What the page's own source asks the person before it goes on: the frame's one message while it stands. */
-export type SourceQuestion = Omit<Message, 'tone'>;
-
-/** The code as a page edits it: its editor, the examples to choose among, and what it asks. */
+/** The code as a page edits it: its project's files, the editor, and what the page asks of it. */
 export interface EditedSource {
+  /** The editor, showing the file `open` shows. */
   readonly editor: ReactNode;
-  /** The file the editor shows, by its name. */
-  readonly file?: string;
-  /** The module of that file, as the build in use names it now; none where it lists none. */
-  readonly module?: () => string | undefined;
-  /** What leads back to the program while the editor shows another file, read only. */
-  readonly back?: { readonly title: string; readonly press: () => void };
+  readonly files: ProjectFiles;
+  readonly open: OpenFiles;
   /** Shows in the editor the code as the page looks at it: the run's marks, the line stood on. */
-  readonly look?: (code: CodeLooked) => void;
+  readonly look: (code: CodeLooked) => void;
   readonly examples?: ReactNode;
   readonly question?: SourceQuestion | undefined;
 }
@@ -73,89 +74,17 @@ export interface FrameProps {
   readonly source: FrameSource;
 }
 
-const stripTones: Readonly<Record<StripShown['tone'], string>> = {
-  plain: 'border-line bg-raise',
-  fail: 'border-err-l bg-err-t',
-  you: 'border-amber-l bg-amber-t',
-  wait: 'border-ice-l bg-ice-t',
-};
-
-function Strip({ tone, words, actions, isNote }: Message): ReactNode {
-  // A note of a press lies over the page: pushing it down would move the code under the eye.
-  const place = isNote
-    ? 'absolute inset-x-3 bottom-full z-5 mb-2 rounded-lg border shadow-[0_8px_28px_oklch(0.1_0.01_250/0.5)]'
-    : 'border-b';
-  return (
-    <div
-      className={`flex flex-wrap items-center gap-3 px-4 py-2 text-[13.5px] text-ink ${place} ${stripTones[tone]}`}
-      role="status"
-    >
-      <span className="min-w-[220px] flex-1">{words}</span>
-      {actions.map(({ title, tone: its, press }) => (
-        <Button key={title} onPress={press} tone={its}>
-          {title}
-        </Button>
-      ))}
-    </div>
-  );
-}
-
-/**
- * The one message: the source's question before the frame's own strip, since the person asked
- * for what it answers; a lost session before both, since nothing is done until it is back.
- */
-function messageOf(
-  strip: StripShown | undefined,
-  does: Readonly<Record<StripDo, () => void>>,
-  question: SourceQuestion | undefined,
-  isLost: boolean,
-): Message | undefined {
-  if (question !== undefined && !isLost) {
-    return { tone: 'you', ...question };
-  }
-  return (
-    strip && {
-      ...strip,
-      actions: strip.actions.map(({ title, tone, does: done }) => ({
-        title,
-        tone,
-        press: does[done],
-      })),
-    }
-  );
-}
-
 const trust: Readonly<Record<Mode, string>> = {
   web: 'Runs in this tab. Nothing is sent. A reload keeps your code, not what ran.',
   local:
     'Runs on this computer. A call is answered by a stand-in, by your project’s real connection, or by nobody, and then it waits for you. Reloading the page keeps this session. Restarting ista does not.',
 };
 
-/** The page-state key of what a press did, said in a note over the page. */
-const noteKey = 'note';
-
-/** What a press did, and where the page was as it was said. */
-interface Note {
-  readonly words: string;
-  readonly at: string;
-}
-
-/** Says a note of the page as it stands then, which a step may have moved since it was drawn. */
-function useSay(view: View): (words: string) => void {
-  const [, setNote] = usePageState<Note | undefined>(noteKey, undefined);
-  return (words) => setNote({ words, at: whereOf(view.get()) });
-}
-
-/** Where the page is: a note is of one place of one run of one program, and gone with the next. */
-const whereOf = ({ session, run, build, position }: Viewed): string =>
-  JSON.stringify([session, run?.run, build?.taken?.number, position]);
-
 const TOO_NARROW = 'The playground needs a page at least 360 pixels wide.';
 
 /** Does once what the view was last asked to open: a panel, or a source line. */
 function useAsks(
   view: View,
-  mode: Mode,
   openPanel: (key: string) => void,
   setSide: (side: Side) => void,
 ): void {
@@ -167,75 +96,10 @@ function useAsks(
       setSide('panels');
     }
     if (source !== undefined && source !== done.current.source) {
-      if (mode === 'local') {
-        openPanel(builtInIds.source);
-      } else {
-        setSide('code');
-      }
+      setSide('code');
     }
     done.current = { opened, source };
   });
-}
-
-/**
- * Says once that a lost session is reached again: the same one, or another than the page knew,
- * since `ista` was restarted.
- */
-function useReachedNote(
-  { session, lost }: Pick<Viewed, 'session' | 'lost'>,
-  say: (note: string) => void,
-): void {
-  const known = useRef({ session, lost });
-  useEffect(() => {
-    const before = known.current;
-    if (before.session !== undefined && session !== undefined && before.session !== session) {
-      say('Connected again, but the playground was restarted. This is a fresh session.');
-    } else if (before.lost && !lost) {
-      say(CONNECTED_AGAIN);
-    }
-    known.current = { session: session ?? before.session, lost };
-  });
-}
-
-/** The one message of the page, with what each of its actions does. */
-function useMessage(
-  view: View,
-  session: BaseSession,
-  question: SourceQuestion | undefined,
-): {
-  readonly message: Message | undefined;
-  readonly stayedBehind: number | undefined;
-  readonly askReset: () => void;
-} {
-  const { now } = session;
-  const [noted, setNote] = usePageState<Note | undefined>(noteKey, undefined);
-  const note = noted?.at === whereOf(now) ? noted.words : undefined;
-  const [resetAsked, setResetAsked] = usePageState('reset-asked', false);
-  const [stayed, setStayed] = usePageState<number | undefined>('stayed-behind', undefined);
-  const offered = now.build?.offered?.number;
-  const stayedBehind = offered !== undefined && offered === stayed ? offered : undefined;
-  const strip = stripOf(now, { resetAsked, stayedBehind, note });
-  const does = {
-    reset: () => {
-      setResetAsked(false);
-      // A stop refused says only that nothing ran: the clean start is what Reset is.
-      view.send({ kind: 'stop' }).finally(() => tell(session, { kind: 'tryAgain' }));
-    },
-    keep: () => setResetAsked(false),
-    tryAgain: () => tell(session, { kind: 'tryAgain' }),
-    copy: () => {
-      copyText(strip?.copied ?? '');
-    },
-    takeBuild: () => tell(session, { kind: 'takeBuild' }),
-    stay: () => setStayed(offered),
-    dismiss: () => setNote(undefined),
-    reach: () => view.retry(),
-  };
-  return {
-    message: messageOf(strip, does, question, now.lost),
-    stayedBehind,
-    askReset: () => setResetAsked(true),
-  };
 }
 
 /** The modules of the plug-ins' panels listed, asked for once while the list is the same. */
@@ -260,51 +124,141 @@ const OUT_OF_REACH = 'opacity-55';
  */
 const outOfReach = (isLost: boolean): { readonly inert?: true } => (isLost ? { inert: true } : {});
 
-/** The code, where the page holds it, beside the panels. */
+/** The page-state key of the deletion asked. */
+const deleteKey = 'files:delete';
+
+/** The page over the code it edits. */
+function EditedPage({
+  source: { editor, files, open, look, examples, question },
+  ...page
+}: Pick<FrameProps, 'view' | 'loadPanel'> & { readonly source: EditedSource }): ReactNode {
+  const listed = useSyncExternalStore(files.subscribe, files.get);
+  const [asked, setAsked] = usePageState<DeleteAsked | undefined>(deleteKey, undefined);
+  const changes = fileChanges(files, open);
+  const deleting =
+    asked?.of === listed
+      ? deleteQuestion(asked, (isDeleted) => {
+          setAsked(undefined);
+          if (isDeleted) {
+            changes.remove(asked.path);
+          }
+        })
+      : undefined;
+  return (
+    <FrameBody
+      {...page}
+      code={{ drawn: () => editor, open, isEdited: (file) => listed.files.includes(file), look }}
+      edits={{
+        main: files.main,
+        listed,
+        changes,
+        askDelete: (path) => setAsked({ path, of: listed }),
+      }}
+      mode="web"
+      question={question ?? deleting}
+      title={examples}
+    />
+  );
+}
+
+/** The page over the project's files, which it reads. */
+function ReadPage({
+  read,
+  ...page
+}: Pick<FrameProps, 'view' | 'loadPanel'> & { readonly read: ReadSource }): ReactNode {
+  const reader = useReader(page.view);
+  const { open, look } = reader;
+  return (
+    <FrameBody
+      {...page}
+      code={{
+        drawn: (code, session) => (
+          <ReadFile code={code} read={read} reader={reader} session={session} />
+        ),
+        open,
+        isEdited: () => false,
+        look,
+      }}
+      mode="local"
+    />
+  );
+}
+
+/** The files, the code and the panels, side by side; the code or the panels where the page is narrow. */
 function Body({
   session,
-  source,
+  page,
+  code,
+  edits,
   mode,
   side,
   isLost,
+  isWide,
+  panelsBox,
   children,
 }: {
   readonly session: BaseSession;
-  readonly source: FrameSource;
+  readonly page: PageCode;
+  readonly code: CodeLooked;
+  readonly edits: ExplorerEdits | undefined;
   readonly mode: Mode;
   readonly side: Side;
   readonly isLost: boolean;
+  /** Whether the panels stand side by side, their list beside them. */
+  readonly isWide: boolean;
+  readonly panelsBox: RefObject<HTMLDivElement | null>;
   /** The tabs and the open panels. */
   readonly children: ReactNode;
 }): ReactNode {
-  const isWeb = mode === 'web';
-  const hidden = (which: Side) => (isWeb && side !== which ? 'small:hidden' : '');
+  const place = useRef<HTMLElement>(null);
+  const { isOpen, isDrawer, toggle, give } = useExplorerOpen(place);
+  const { shown } = useSyncExternalStore(page.open.subscribe, page.open.get);
+  const hidden = (which: Side) => (side === which ? '' : 'small:hidden');
   return (
     <main
       {...outOfReach(isLost)}
-      className={`grid min-h-0 min-w-0 ${isLost ? OUT_OF_REACH : ''} ${isWeb ? 'grid-cols-[minmax(0,1.3fr)_minmax(430px,1fr)] mid:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)] small:grid-cols-[minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)]'}`}
+      className={`relative flex min-h-0 min-w-0 ${isLost ? OUT_OF_REACH : ''}`}
+      ref={place}
     >
-      {'editor' in source ? (
-        <section
-          aria-label="Code"
-          className={`flex min-h-0 min-w-0 flex-col border-line border-r bg-code ${hidden('code')}`}
-        >
-          <CodePane session={session} source={source} />
-        </section>
+      {isOpen ? (
+        <ExplorerPlace isDrawer={isDrawer} onLeave={give}>
+          <Explorer
+            edits={edits}
+            onOpened={give}
+            open={page.open}
+            session={session}
+            shown={shown}
+          />
+        </ExplorerPlace>
       ) : null}
       <section
-        aria-label="Panels"
-        className={`flex min-h-0 min-w-0 flex-col bg-pane ${hidden('panels')}`}
+        aria-label="Code"
+        className={`flex min-h-0 min-w-[240px] flex-[1_1_0%] flex-col bg-code small:min-w-0 ${hidden('code')}`}
       >
+        <CodePane
+          code={code}
+          explorer={<ExplorerToggle isOpen={isOpen} onPress={toggle} />}
+          page={page}
+          session={session}
+        />
+      </section>
+      <Sized
+        className={`relative flex min-h-0 flex-[0_1_auto] flex-col border-line border-l bg-pane small:w-full! small:min-w-0! small:max-w-none! small:border-l-0 ${hidden('panels')}`}
+        label="Panels"
+        part="panels"
+        ref={panelsBox}
+        unset="w-[43.5%] mid:w-[46%]"
+      >
+        <Edge part="panels" />
         <div
-          className={`grid min-h-0 min-w-0 flex-1 ${isWeb ? 'grid-rows-[auto_minmax(0,1fr)]' : 'grid-cols-[186px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] mid:grid-cols-[minmax(0,1fr)] mid:grid-rows-[auto_minmax(0,1fr)]'}`}
+          className={`grid min-h-0 min-w-0 flex-1 ${isWide ? 'grid-cols-[186px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]'}`}
         >
           {children}
         </div>
         <div className="border-line border-t px-3.5 py-2 text-[12.5px] text-mute small:hidden">
           {trust[mode]}
         </div>
-      </section>
+      </Sized>
     </main>
   );
 }
@@ -314,39 +268,43 @@ const sides = [
   { id: 'panels', title: 'Panels' },
 ] as const;
 
-function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
+/** What a page is drawn over, whichever its mode: its code, and what is its own of it. */
+interface PageOver extends Pick<FrameProps, 'view' | 'loadPanel'> {
+  readonly mode: Mode;
+  readonly code: PageCode;
+  /** What a person changes of the project's files; none where the page only reads them. */
+  readonly edits?: ExplorerEdits | undefined;
+  readonly question?: SourceQuestion | undefined;
+  /** What stands beside the brand; the project's name where the page chooses among nothing. */
+  readonly title?: ReactNode;
+}
+
+function FrameBody({ view, loadPanel, mode, code, edits, question, title }: PageOver): ReactNode {
   const now = usePlayground(view);
-  const mode: Mode = 'read' in source ? 'local' : 'web';
-  const read = 'read' in source ? source.read : undefined;
   const [theme, setTheme] = useTheme();
   const [side, setSide] = usePageState<Side>('side', mode === 'local' ? 'panels' : 'code');
   const say = useSay(view);
-  const [open, openPanel] = useOpenPanels(mode);
-  const session = baseSessionOf(view, undefined, { read, say });
-  const panels = panelsListed(now, read !== undefined);
+  const panelsBox = useRef<HTMLDivElement>(null);
+  const open = useOpenPanels(mode, useWidth(panelsBox));
+  const session = baseSessionOf(view, undefined, { say });
+  const looked = useCodeLooked(session);
+  const panels = panelsListed(now);
   const docked = {
     view,
     session,
     modules: usePlugged(panels, loadPanel, now.panels),
   };
-  const { message, stayedBehind, askReset } = useMessage(
-    view,
-    session,
-    'editor' in source ? source.question : undefined,
-  );
-  useAsks(view, mode, openPanel, setSide);
+  const { message, stayedBehind, askReset } = useMessage(view, session, question);
+  useAsks(view, open.open, setSide);
   useReachedNote(now, say);
-  const title =
-    'editor' in source ? (
-      source.examples
-    ) : (
-      <span className="min-w-0 truncate font-medium text-ink">
-        {session.manifest === undefined ? null : programName(session.manifest)}
-      </span>
-    );
+  const project = (
+    <span className="min-w-0 truncate font-medium text-ink">
+      {session.manifest === undefined ? null : programName(session.manifest)}
+    </span>
+  );
   return (
     <div
-      className="@container/frame h-full bg-bg font-sans text-[14px] text-text leading-[1.45] antialiased"
+      className="@container-size/frame h-full bg-bg font-sans text-[14px] text-text leading-[1.45] antialiased"
       data-ista-frame=""
       data-mode={mode}
       data-theme={theme}
@@ -362,31 +320,39 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
             session={session}
             stayedBehind={stayedBehind}
             theme={theme}
-            title={title}
+            title={title ?? project}
           />
         </div>
         <div>
           {message === undefined || message.isNote ? null : <Strip {...message} />}
-          {mode === 'web' ? (
-            <div className="hidden border-line border-b px-3 py-2 small:block">
-              <Segmented<Side>
-                choices={sides}
-                chosen={side}
-                label="Show"
-                onChoose={setSide}
-                wide={true}
-              />
-            </div>
-          ) : null}
+          <div className="hidden border-line border-b px-3 py-2 small:block">
+            <Segmented<Side>
+              choices={sides}
+              chosen={side}
+              label="Show"
+              onChoose={setSide}
+              wide={true}
+            />
+          </div>
         </div>
-        <Body isLost={now.lost} mode={mode} session={session} side={side} source={source}>
-          <Tabs docked={docked} mode={mode} onOpen={openPanel} open={open} panels={panels} />
-          <Slots docked={docked} open={open} panels={panels} />
+        <Body
+          code={looked}
+          edits={edits}
+          isLost={now.lost}
+          isWide={open.isWide}
+          mode={mode}
+          page={code}
+          panelsBox={panelsBox}
+          session={session}
+          side={side}
+        >
+          <Tabs docked={docked} open={open} panels={panels} />
+          <Slots docked={docked} drawn={open.drawn} panels={panels} />
         </Body>
         <div className="relative">
           {message?.isNote ? <Strip {...message} /> : null}
           <div {...outOfReach(now.lost)} className={now.lost ? OUT_OF_REACH : ''}>
-            <TimelineBar session={session} />
+            <TimelineBar code={looked} session={session} />
           </div>
         </div>
       </div>
@@ -394,12 +360,16 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
   );
 }
 
-export function Frame(props: FrameProps): ReactNode {
+export function Frame({ source, ...page }: FrameProps): ReactNode {
   const [state] = useState(emptyPageState);
   useEffect(addFonts, []);
   return (
     <PageStateContext value={state}>
-      <FrameBody {...props} />
+      {'editor' in source ? (
+        <EditedPage {...page} source={source} />
+      ) : (
+        <ReadPage {...page} read={source.read} />
+      )}
     </PageStateContext>
   );
 }

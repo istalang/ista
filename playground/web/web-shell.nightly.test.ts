@@ -94,7 +94,7 @@ it('replaces one example’s host modules with another’s', { timeout }, async 
   await page.getByLabel('Starts').getByText('main returned 2').waitFor();
 });
 
-it('goes to a source line in the editor: another module’s read only, the program’s again', {
+it('goes to a source line in the editor: another module’s, edited there, and the program’s again', {
   timeout,
 }, async () => {
   const page = await opened();
@@ -102,23 +102,16 @@ it('goes to a source line in the editor: another module’s read only, the progr
   await page.getByLabel('Build').getByText(latestBuildTaken).waitFor();
   const code = page.locator('.view-lines');
   await page.getByRole('button', { name: 'Go to prices.ista:2' }).click();
-  await page.getByText('prices.ista, read only').waitFor();
+  const shown = page.getByLabel('Shown');
+  await shown.getByText('prices.ista').waitFor();
   await code.getByText('postage').waitFor();
-  // Read only: what is typed there changes nothing, and nothing is built of it.
-  await code.click();
-  await page.keyboard.type('typed');
-  expect(await code.getByText('typed').count()).toBe(0);
-  await page.getByRole('button', { name: 'Go to main.ista:2' }).click();
-  await code.getByText('import').waitFor();
-  expect(await page.getByText('read only').count()).toBe(0);
-  // The line gone to is where typing lands, in the program, which is edited as ever: the
-  // build says where what was typed stands.
+  // It is the project's own, edited where it is gone to: the caret is at the line.
   await page.keyboard.type('here');
   await page.getByLabel('Diagnostics').getByText(typedOnLineTwo).first().waitFor();
-  await page.getByRole('button', { name: 'Go to prices.ista:2' }).click();
-  await page.getByRole('button', { name: 'Back to the program' }).click();
-  await code.getByText('here', { exact: true }).waitFor();
-  // Another example's files lie where these did: the file read is let go of with them.
+  await page.getByRole('button', { name: 'Go to main.ista:2' }).click();
+  await code.getByText('import').waitFor();
+  expect(await shown.textContent()).toBe('main.ista');
+  // Another example's files lie where these did: these are let go of with them.
   await pickExample(page, 'Mail');
   await page.getByRole('button', { name: opensAsked }).click();
   await page.getByLabel('Stand-ins').getByText('mail').first().waitFor();

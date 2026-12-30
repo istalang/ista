@@ -1,7 +1,7 @@
 /**
  * Source shown read only (playground/README.md, Page rules): the lines of a file with
  * their numbers, coloured by the spans the language service gave, and marked where the program
- * stands. What a `file:line` link goes to locally, and what the debugger shows around a line.
+ * stands. The code of a page that edits none.
  *
  * - **It colours, it never parses:** a span says what its text is (`keyword`, `string`), and a
  *   token of no tone here is plain. Text between spans is plain too.
@@ -156,9 +156,7 @@ export function SourceView({
   marked = new Map(),
   values = new Map(),
   rest,
-  around,
   old = false,
-  boxed = false,
   dots,
   onMargin,
 }: {
@@ -174,27 +172,14 @@ export function SourceView({
   readonly values?: ReadonlyMap<number, readonly string[]>;
   /** The mark of every line `marked` leaves out: a replay dims what it did not run. */
   readonly rest?: LineMark | undefined;
-  /** Shows only the lines around this one: two before, two after. */
-  readonly around?: number;
   readonly old?: boolean;
-  /** A box of its own inside a panel, else the whole of its pane. */
-  readonly boxed?: boolean;
 }): ReactNode {
   // Kept while the text is: a line is drawn again only when it changed (`SourceLine`).
   const lines = useMemo(() => linesOf(text, spans), [text, spans]);
-  const context = 2;
-  const first = around === undefined ? 1 : Math.max(1, around - context);
-  const last = around === undefined ? lines.length : Math.min(lines.length, around + context);
   return (
-    <div
-      className={
-        boxed
-          ? 'overflow-x-auto rounded-[10px] border border-line2 bg-code py-1.5 font-mono text-[12.5px] leading-[1.75]'
-          : 'min-w-max py-2.5 font-mono text-[13px] leading-[1.75] small:text-[12.5px]'
-      }
-    >
-      {lines.slice(first - 1, last).map((pieces, at) => {
-        const number = first + at;
+    <div className="min-w-max py-2.5 font-mono text-[13px] leading-[1.75] small:text-[12.5px]">
+      {lines.map((pieces, at) => {
+        const number = at + 1;
         return (
           <SourceLine
             dot={dots?.get(number)}

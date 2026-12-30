@@ -5,8 +5,8 @@
  */
 
 import { parentPort } from 'node:worker_threads';
-import type { Told } from '../protocol/runner-told.ts';
-import type { Ask } from '../protocol/runner-turns.ts';
+import type { Told } from '../protocol/runner/runner-told.ts';
+import type { Ask } from '../protocol/runner/runner-turns.ts';
 import { runner } from './runner.ts';
 
 if (parentPort === null) {

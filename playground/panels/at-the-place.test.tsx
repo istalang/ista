@@ -27,7 +27,7 @@ type Walked = Awaited<ReturnType<typeof ran>>;
 type Run = () => Promise<Walked>;
 type Place = Parameters<Walked['lookAt']>[0];
 
-const given = { read: undefined, say: () => undefined };
+const given = { say: () => undefined };
 const tag = /<[^>]*>/gu;
 const button = /<button\b[^>]*>(?<words>.*?)<\/button>/gu;
 

@@ -9,11 +9,11 @@ import { ranWords } from '../../kit/words/names.ts';
 import { siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { openCalls } from '../../view/calls.ts';
-import type { CodeLooked } from '../../view/history/code-looked.ts';
 import type { Looked } from '../../view/history/position.ts';
 import { canPace } from '../../view/pace/pace.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
+import type { CodeLooked } from '../code/code-looked.ts';
 
 /** The line the page stands on, once read. */
 type Stood = Pick<CodeLooked, 'at' | 'isRead'>;

@@ -10,7 +10,7 @@ import { type Viewed, viewOf } from '../page/view.ts';
 import type { Answered, CommandKind, CommandOf, Commands } from '../protocol/page-commands.ts';
 import type { Standing } from '../protocol/page-events.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
-import type { RunnerHandle } from '../protocol/runner-channel.ts';
+import type { RunnerHandle } from '../protocol/runner/runner-channel.ts';
 import { pairedRunner } from '../runner/paired-runner.test-kit.ts';
 import { Session, type SessionSeams } from './session.ts';
 

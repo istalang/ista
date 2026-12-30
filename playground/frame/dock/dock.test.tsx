@@ -56,7 +56,7 @@ const stop = /^Stop: /u;
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
 /** The words a tab begins with, before what it counts. */
-const tabTitles = ['Start', 'Debugger', 'Logs', 'Calls', 'To answer', 'Clock', 'Source', 'Outbox'];
+const tabTitles = ['Start', 'Debugger', 'Logs', 'Calls', 'To answer', 'Clock', 'Outbox'];
 
 describe('the tabs of the frame', () => {
   it("stand in the order a run is read in, the plug-ins after the frame's own", async () => {

@@ -1,5 +1,5 @@
 /**
- * The statement record of a runner's runs, as it tells its session (protocol/runner-told.ts
+ * The statement record of a runner's runs, as it tells its session (protocol/runner/runner-told.ts
  * `recorded`, `recordStands`): every stream listened to, its events gathered and told in
  * stretches.
  *
@@ -26,7 +26,7 @@ import type { RecordEvent } from '../../runtime/run/compiled/recording/events.ts
 import type { Listening } from '../../runtime/run/compiled/recording/recordings.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
 import { type StepsKept, StreamSteps } from '../protocol/record/stream-steps.ts';
-import type { Told } from '../protocol/runner-told.ts';
+import type { Told } from '../protocol/runner/runner-told.ts';
 import { ranBy } from './told.ts';
 
 /** How many events of one stream are gathered before its telling is considered. */

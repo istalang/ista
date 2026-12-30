@@ -38,7 +38,7 @@ import type { Awaited, TimerSet, WaitShown } from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing } from '../../protocol/page-events.ts';
 import type { RanBy, StartedBy, TimerNamed } from '../../protocol/ran-by.ts';
 import type { RecordedValue } from '../../protocol/record/record-protocol.ts';
-import type { ContextState, StartEnd, Told, WaitTold } from '../../protocol/runner-told.ts';
+import type { ContextState, StartEnd, Told, WaitTold } from '../../protocol/runner/runner-told.ts';
 import type { TimeTold } from '../../protocol/time-told.ts';
 import type { Calls, Crashed } from './calls.ts';
 import type { Moments, Ran, Stood, StoodAs, WaitHeard } from './moments.ts';

@@ -134,7 +134,7 @@ host modules of the platform, or of the library they belong to.
 | Session: builds, the record of events, pacing, the clock | a worker | the `ista dev` process |
 | Compiler and language server | that worker | that process |
 | Runner: the program, its host modules and their host halves | a second worker | a worker thread |
-| Source | Monaco in the page | the project's files, watched; shown read only, coloured by the language service, with no editor |
+| Source | the project's files, edited in Monaco | the project's files, watched; shown read only, coloured by the language service, with no editor |
 | Programs | examples given to `createPlayground`, each with its text, introduction and host modules | the project's |
 
 - **Page ↔ session:** one protocol of commands and numbered events, over a worker's messages or
@@ -363,5 +363,9 @@ The canvas is final; these are built as written here (evidence in
   alone.
 - **At a phone's width** the timeline has no "Step into libraries" and no "Hide returned", and the
   code's head names its file alone: there is no room, and a phone is for looking.
+- **Files, tabs and sizes** (the human, after testing; the canvas has none): as VS Code's, in the
+  page's own colours. The local page has them in place of the Source panel, so the Debugger lists no
+  errors and shows no lines of its own: the code beside it does. The local panels stand side by side,
+  their list beside them, only where they are made wide enough for two.
 - Sample texts (the logging signature, compiler messages) come from the toolchain, not the
   canvas.

@@ -192,7 +192,7 @@ describe('a run with breakpoints', () => {
 /** The build of `text`, its file with it as a shell gives one. */
 const withFiles = (text: string) => ({
   ...buildOf(text),
-  files: [{ path: 'main.ista', module, digest: text, text }],
+  project: { entry: module, packages: {}, files: [{ path: 'main.ista', module, text }] },
 });
 
 describe('the lines stopped at', () => {

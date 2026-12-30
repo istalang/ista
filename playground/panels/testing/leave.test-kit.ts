@@ -13,14 +13,19 @@ import { keys, leaveInterface } from './leave-interface.test-kit.ts';
 const minute = 60_000;
 
 type Build = EventOf<'build'>;
+const project: NonNullable<Build['project']> = {
+  entry: module,
+  packages: leaveInterface.packages,
+  files: [
+    { path: 'main.ista', module },
+    { path: 'hr.ista', module: '/pkg/hr' },
+  ],
+};
 const shown = (number: number): NonNullable<Build['taken']> => ({
   number,
   interface: leaveInterface,
   main: keys.main,
-  files: [
-    { path: 'main.ista', module, changed: false },
-    { path: 'hr.ista', module: '/pkg/hr', changed: false },
-  ],
+  files: project.files,
 });
 
 const broken: Build['diagnostics'][number] = {
@@ -35,6 +40,7 @@ export const builds = {
     kind: 'build',
     taken: undefined,
     offered: undefined,
+    project: undefined,
     latest: 0,
     stale: false,
     making: false,
@@ -44,6 +50,7 @@ export const builds = {
     kind: 'build',
     taken: undefined,
     offered: undefined,
+    project,
     latest: 1,
     stale: false,
     making: false,
@@ -53,6 +60,7 @@ export const builds = {
     kind: 'build',
     taken: shown(1),
     offered: undefined,
+    project,
     latest: 1,
     stale: false,
     making: false,
@@ -62,6 +70,7 @@ export const builds = {
     kind: 'build',
     taken: shown(1),
     offered: undefined,
+    project,
     latest: 2,
     stale: true,
     making: false,
@@ -71,6 +80,7 @@ export const builds = {
     kind: 'build',
     taken: shown(1),
     offered: undefined,
+    project,
     latest: 1,
     stale: false,
     making: true,
@@ -80,6 +90,7 @@ export const builds = {
     kind: 'build',
     taken: shown(1),
     offered: shown(2),
+    project,
     latest: 2,
     stale: false,
     making: false,

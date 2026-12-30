@@ -7,6 +7,8 @@
  * - **A new good build is offered,** to switch to or stay; whether it is taken at once instead,
  *   nothing having run, is its session's to say (`take`). One alike the build in use (the same
  *   files and host modules, a text put back as it was) is none to switch to, and offers nothing.
+ * - **The project is said as the last build read it,** which may have failed or be only offered:
+ *   what a person's files are is no matter of which build runs.
  * - **A build under way is said,** from when its shell begins making it until the making ends: a
  *   project's takes seconds, in which a page would else show the old one as current.
  * - Whoever makes a build gives it (session.ts `made`): a shell's, of its workspace's program
@@ -14,9 +16,10 @@
  */
 
 import type { InputChecks } from '../build/input-check.ts';
-import type { BuildMade } from '../build/program-builds.ts';
+import type { BuildMade, ProjectRead } from '../build/program-builds.ts';
+import type { BuildShown, ProjectShown } from '../protocol/build-shown.ts';
 import type { JsonText } from '../protocol/json-text.ts';
-import type { BuildShown, EventOf } from '../protocol/page-events.ts';
+import type { EventOf } from '../protocol/page-events.ts';
 
 /** A build that can run, with its number. */
 export type BuildHeld = Extract<BuildMade, { kind: 'built' }> & { readonly number: number };
@@ -46,11 +49,17 @@ export function startKind(
   return unfit === undefined ? { inContext } : { refused: `Nothing was started. ${unfit}` };
 }
 
+/** The files of `project` as a page reads them: their texts are asked for one at a time. */
+const filesShown = ({ files }: ProjectRead): ProjectShown['files'] =>
+  files.map(({ text: _, ...file }) => file);
+
 export class Builds {
   #latest = 0;
   #last: BuildMade | undefined;
   #taken: BuildHeld | undefined;
   #offered: BuildHeld | undefined;
+  /** The project as a build last read it: one that found no program to build read none. */
+  #project: ProjectRead | undefined;
 
   /** The build in use. */
   get taken(): BuildHeld | undefined {
@@ -91,6 +100,7 @@ export class Builds {
   made(build: BuildMade): void {
     this.#latest += 1;
     this.#last = build;
+    this.#project = build.project ?? this.#project;
     if (build.kind === 'built') {
       const held = { ...build, number: this.#latest };
       // Alike by what its maker tells builds apart by; one that says nothing is alike none.
@@ -111,25 +121,21 @@ export class Builds {
 
   /** The builds as a page reads them. */
   shown(): EventOf<'build'> {
-    const running = new Map(this.#taken?.files?.map(({ path, text }) => [path, text]));
     const shown = (build: BuildHeld | undefined): BuildShown | undefined =>
       build && {
         number: build.number,
         interface: build.interface,
         main: build.main,
-        ...(build.files === undefined
-          ? {}
-          : {
-              files: build.files.map(({ text, ...file }) => ({
-                ...file,
-                changed: running.get(file.path) !== text,
-              })),
-            }),
+        ...(build.project && { files: filesShown(build.project) }),
       };
     return {
       kind: 'build',
       taken: shown(this.#taken),
       offered: shown(this.#offered),
+      project: this.#project && {
+        ...this.#project,
+        files: filesShown(this.#project),
+      },
       latest: this.#latest,
       stale: this.#last?.kind === 'failed' && this.#taken !== undefined,
       making: this.#making,

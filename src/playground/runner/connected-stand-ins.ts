@@ -14,7 +14,7 @@ import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import type { HostAddress, HostsTogether } from '../../runtime/host/boundary/host-modules.ts';
 import type { Answer } from '../../runtime/instance-state.ts';
-import type { StandInLoaded, Told } from '../protocol/runner-told.ts';
+import type { StandInLoaded, Told } from '../protocol/runner/runner-told.ts';
 import { type Base, type PlaygroundPart, standInOf } from './stand-in.ts';
 import { forPage } from './told.ts';
 import type { WatchedExterns } from './watched-externs.ts';

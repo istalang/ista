@@ -20,12 +20,13 @@ import { usePageState } from '../../kit/page-state.ts';
 import { dayAndTime } from '../../kit/words/times.ts';
 import { builtInIds } from '../../panels/built-in-ids.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
-import { useCodeLooked } from '../../view/history/code-looked.ts';
 import { intoLibrariesKey, lookBack, lookedAt, REPLAY } from '../../view/history/position.ts';
 import { AT_BREAKPOINT, isAtHit } from '../../view/pace/breakpoints.ts';
 import { PAUSED } from '../../view/pace/pace.ts';
 import { hideReturnedKey, nothingShown } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
+import type { CodeLooked } from '../code/code-looked.ts';
+import { Edge } from '../layout/edge.tsx';
 import { RunControls } from './controls/run-controls.tsx';
 import { nextWords, paceWords, stoodWords } from './pace-words.ts';
 import { usePlaces } from './places-asked.ts';
@@ -118,24 +119,30 @@ function HideReturned({ session }: { readonly session: BaseSession }): ReactNode
   return hasReturned ? <Ticked on={hideReturned} onChange={setHideReturned} title={HIDE} /> : null;
 }
 
-export function TimelineBar({ session }: { readonly session: BaseSession }): ReactNode {
+export function TimelineBar({
+  session,
+  code,
+}: {
+  readonly session: BaseSession;
+  readonly code: CodeLooked;
+}): ReactNode {
   const { now } = session;
   const [hideReturned] = usePageState(hideReturnedKey, false);
   const [libraries] = usePageState(intoLibrariesKey, false);
   const places = usePlaces(session, libraries);
   const timeline = timelineOf(now, places, hideReturned);
   const replayed = lookedAt(now);
-  const stood = useCodeLooked(session);
   const whose = replayed?.ran ?? now.selection;
-  const said = whose === undefined ? 'The newest' : stoodWords(now, whose, stood);
+  const said = whose === undefined ? 'The newest' : stoodWords(now, whose, code);
   const mode = modeOf(session, replayed !== undefined);
   const isHeldBack = now.run?.life === 'live' && now.run.paused && replayed === undefined;
   const { clock: time } = runThere(now);
   return (
     <section
       aria-label="Timeline"
-      className={`min-w-0 border-line2 border-t bg-bg ${replayed === undefined ? '' : 'shadow-[inset_0_2px_0_var(--color-ink)]'}`}
+      className={`relative min-w-0 border-line2 border-t bg-bg ${replayed === undefined ? '' : 'shadow-[inset_0_2px_0_var(--color-ink)]'}`}
     >
+      <Edge part="timeline" />
       <div className="flex min-h-12 min-w-0 items-center gap-3.5 border-line border-b px-3.5 py-1.5 mid:flex-wrap small:gap-x-2.5 small:gap-y-1 small:px-2.5">
         <RunControls places={places} session={session} />
         <Button
@@ -153,7 +160,7 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
         <span
           className={`min-w-0 flex-1 truncate text-[13px] mid:order-last mid:basis-full ${isHeldBack ? 'text-amber' : 'text-text'}`}
         >
-          {paceWords(now, replayed, stood)}
+          {paceWords(now, replayed, code)}
         </span>
         <IntoLibraries session={session} />
         <HideReturned session={session} />

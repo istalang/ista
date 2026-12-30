@@ -43,7 +43,10 @@ describe("a project's builds", () => {
       kind: 'built',
       main: '/pkg/main.main()',
       hosts: [{ host: '/pkg/host/mail.ts', path: join(cwd, 'host/mail.ts') }],
-      files: [{ path: 'main.ista', module: '/pkg/main' }, { module: '/pkg/package' }],
+      project: {
+        entry: '/pkg/main',
+        files: [{ path: 'main.ista', module: '/pkg/main' }, { module: '/pkg/package' }],
+      },
     });
     expect(builds.files).toContain(join(cwd, 'main.ista'));
     expect(builds.root).toBe(cwd);
@@ -61,9 +64,11 @@ describe("a project's builds", () => {
     const { builds } = buildsAt(join(root, 'shop'), 'main.ista');
     const build = builds.pending()?.();
     expect(build?.diagnostics).toEqual([]);
-    const libraries = build?.files?.filter(({ library }) => library) ?? [];
+    const libraries = build?.project?.files.filter(({ library }) => library) ?? [];
     expect(libraries.map(({ module }) => module)).toEqual(['/lib/kit/api']);
-    expect(build?.files?.find(({ module }) => module === '/pkg/main')?.library).toBeUndefined();
+    expect(
+      build?.project?.files.find(({ module }) => module === '/pkg/main')?.library,
+    ).toBeUndefined();
     expect(builds.source({ file: libraries[0]?.path ?? '' }).text).toContain('fn doubled');
     expect(builds.files).toContain(join(root, 'kit/api.ista'));
   });
@@ -77,7 +82,7 @@ describe("a project's builds", () => {
     rewrite('main.ista', (text) => text.replace('id + sent()', 'id + sent() + 40'));
     const second = builds.pending()?.();
     expect(second?.kind).toBe('built');
-    const texts = (build: typeof first) => build?.files?.map(({ text }) => text);
+    const texts = (build: typeof first) => build?.project?.files.map(({ text }) => text);
     expect(texts(second)?.[0]).not.toBe(texts(first)?.[0]);
     expect(texts(second)?.[1]).toBe(texts(first)?.[1]);
     rewrite('package.ista', (text) => text.replace('["/pkg/host/mail.ts"]', '[]'));

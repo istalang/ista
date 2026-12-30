@@ -302,6 +302,8 @@ export function bothShellsTests(shell: ShellOpened): void {
     // The line stood on stays in sight as the page gets as small as a phone.
     const size = page.viewportSize();
     await page.setViewportSize(phone);
+    // There the code or the panels are shown, one at a time.
+    await page.getByRole('radio', { name: 'Code' }).click();
     await page.waitForTimeout(settled);
     expect(await shell.codeMarked(page)).toContain('23:replay');
     await page.setViewportSize(size ?? phone);
