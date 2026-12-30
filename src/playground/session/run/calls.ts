@@ -89,6 +89,15 @@ export class Calls {
     return [...this.#calls.values()].filter(({ state, toAnswer }) => state === 'open' && !toAnswer);
   }
 
+  isOpen(call: number): boolean {
+    return this.#calls.get(call)?.state === 'open';
+  }
+
+  /** Whether a call is left for the person to answer. */
+  get anyForPerson(): boolean {
+    return [...this.#calls.values()].some(({ state, toAnswer }) => state === 'open' && toAnswer);
+  }
+
   /** Whether every call has ended: done, let go of, or never answered. */
   get allEnded(): boolean {
     return [...this.#calls.values()].every(({ state }) => state !== 'open' && state !== 'held');

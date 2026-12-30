@@ -5,7 +5,15 @@
  * was then. One made inside a library says so, its line being of the library's file.
  */
 
-import { type BuildShown, type RanBy, streamOf } from '@istalang/ista/playground';
+import {
+  type BuildShown,
+  type Moment,
+  type RanBy,
+  type Stretch,
+  streamOf,
+  stretchesOf,
+  stretchOf,
+} from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Row } from '../../kit/blocks/row.tsx';
 import { libraryWords } from '../../kit/words/library-words.ts';
@@ -15,7 +23,6 @@ import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { stretchWords } from '../../view/history/moment-words.ts';
 import { lookBack } from '../../view/history/position.ts';
-import { type Moment, type Stretch, stretchesOf, stretchOf } from '../../view/history/stretches.ts';
 
 const NONE = 'None yet';
 

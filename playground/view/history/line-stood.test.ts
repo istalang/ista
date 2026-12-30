@@ -4,11 +4,10 @@
  * places of their own.
  */
 
-import type { RecordedStep } from '@istalang/ista/playground';
+import type { Moment, RecordedStep } from '@istalang/ista/playground';
 import { expect, it } from 'vitest';
 import { lineStepOf, placesBefore } from './line-stood.ts';
 import type { StepsRead } from './steps-read.ts';
-import type { Moment } from './stretches.ts';
 
 const mainStop = 3;
 const mainEnd = 8;
@@ -61,16 +60,20 @@ it('stands a step among those a moment owns on its own line', async () => {
   expect(await lineStepOf(viewed, { moment: mainStop, step: 5 }, read)).toBe(5);
 });
 
-const every = () => true;
-
 it('stands where its site says, what that line called having run lines after it', async () => {
   // `main` returned from the line at step 5, which called what ran the line after it.
   const returned = { moments: [...viewed.moments.slice(0, -1), moment(3, 'returned', mainEnd, 5)] };
   expect(await lineStepOf(returned, { moment: 3 }, read)).toBe(5);
   // So the line is a place of its own too: another was stood on since.
-  expect(await placesBefore(returned, 3, read, every)).toEqual([5, mainEnd - 1]);
-  // Passed over, the lines after it leave it the last: the moment alone stands on it.
-  expect(await placesBefore(returned, 3, read, ({ step }) => step <= 5)).toEqual([]);
+  expect(await placesBefore(returned, 3, read)).toEqual([5, mainEnd - 1]);
+  // A library's lines are passed over, which leaves it the last: the moment alone stands on it.
+  const inLibrary: StepsRead = async (...asked) =>
+    (await read(...asked)).map((step) =>
+      step.kind === 'statement' && step.step > 5 && step.site !== undefined
+        ? { ...step, site: { ...step.site, library: true } }
+        : step,
+    );
+  expect(await placesBefore(returned, 3, inLibrary)).toEqual([]);
 });
 
 it('stands on a line of an earlier stretch, where a wait of it was waited for again', async () => {
@@ -81,8 +84,8 @@ it('stands on a line of an earlier stretch, where a wait of it was waited for ag
 it('reads a record with gaps, its steps not one after another', async () => {
   const gaps: StepsRead = async (...asked) =>
     (await read(...asked)).filter(({ step }) => ![2, 3, 6].includes(step));
-  expect(await placesBefore(viewed, 1, gaps, every)).toEqual([1]);
-  expect(await placesBefore(viewed, mainStop, gaps, every)).toEqual([5]);
+  expect(await placesBefore(viewed, 1, gaps)).toEqual([1]);
+  expect(await placesBefore(viewed, mainStop, gaps)).toEqual([5]);
   // The line it stood on is gone: it stands at its own step, never on another line.
   expect(await lineStepOf(viewed, { moment: 1 }, gaps)).toBe(mainStop);
 });
@@ -96,15 +99,15 @@ it('makes one place of a line run over and over, where it was last begun', async
   const returned = (line: number) => ({
     moments: [...viewed.moments.slice(0, -1), moment(3, 'returned', mainEnd, line)],
   });
-  expect(await placesBefore(returned(1), 3, over, every)).toEqual([mainEnd - 1]);
+  expect(await placesBefore(returned(1), 3, over)).toEqual([mainEnd - 1]);
   // None before a moment standing on it.
-  expect(await placesBefore(returned(5), 3, over, every)).toEqual([]);
+  expect(await placesBefore(returned(5), 3, over)).toEqual([]);
 });
 
 it('makes a place of every line a stop owns but the one it stands for', async () => {
-  expect(await placesBefore(viewed, 1, read, every)).toEqual([1]);
-  expect(await placesBefore(viewed, mainStop, read, every)).toEqual([5]);
-  expect(await placesBefore(viewed, 2, read, every)).toEqual([]);
+  expect(await placesBefore(viewed, 1, read)).toEqual([1]);
+  expect(await placesBefore(viewed, mainStop, read)).toEqual([5]);
+  expect(await placesBefore(viewed, 2, read)).toEqual([]);
 });
 
 it('stands at the place’s own step where the record holds no line of that stretch', async () => {

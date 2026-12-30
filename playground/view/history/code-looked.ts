@@ -10,14 +10,14 @@
  * the statement that wrote it, so `const id = await …` would lose `id` once its wait was answered.
  */
 
-import { type RecordedStep, type Site, streamOf } from '@istalang/ista/playground';
+import { lineStoodOn, type RecordedStep, type Site, streamOf } from '@istalang/ista/playground';
 import { useAsked } from '../../kit/session/use-asked.ts';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { futureWords } from '../awaited/awaited.ts';
 import type { BaseSession } from '../base-session.ts';
 import { type CodeMarks, lookedMarks, standingMarks } from './line-marks.ts';
 import { type Looked, lookedAt } from './position.ts';
-import { linesOf, stepsRead } from './steps-read.ts';
+import { stepsRead } from './steps-read.ts';
 
 export interface CodeLooked {
   readonly marks: CodeMarks;
@@ -55,8 +55,8 @@ export function useCodeLooked(session: Pick<BaseSession, 'command' | 'viewed'>):
     return { marks: standingMarks(viewed), at: undefined, old };
   }
   const ran = steps ?? [];
-  // A step's line is the last read; a moment says its own, whatever its record still holds.
+  // A step stands on its line, or where it ended a call on its caller's; a moment says its own, whatever its record still holds.
   const said = position?.step === undefined ? looked.moment.site : undefined;
-  const at = said ?? linesOf(ran).at(-1)?.site;
+  const at = said ?? lineStoodOn(ran)?.site;
   return { marks: lookedMarks(ran, at, futureWords(viewed)), at, old };
 }

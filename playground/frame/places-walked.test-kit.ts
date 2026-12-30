@@ -6,8 +6,8 @@
 
 import type { Page } from 'playwright';
 import {
-  backControl,
-  canStepBack,
+  isAtFirst,
+  lineHandle,
   paceLine,
   placeLooked,
   selectedTrack,
@@ -27,7 +27,7 @@ export interface PlaceShown {
   readonly ruler: string;
 }
 
-const replayOf = /Replay of (?<ran>.+?)\. Forward goes /u;
+const replayOf = /Replay(?<ran>.+?), (?:line \d+|\w+\.ista:\d+|before its first line)/u;
 const dayAndClock = /(?<day>\d+ [A-Z][a-z]{2})(?: \d{4})?, (?<clock>\d\d:\d\d)$/u;
 
 /** What the timeline says of the place looked at, now. */
@@ -58,14 +58,14 @@ async function placeShown(page: Page): Promise<PlaceShown> {
 export async function placesBack(page: Page): Promise<readonly PlaceShown[]> {
   const shown: PlaceShown[] = [];
   do {
-    // biome-ignore lint/performance/noAwaitInLoops: a person steps one at a time.
+    // biome-ignore lint/performance/noAwaitInLoops: a person moves one at a time.
     const before = await placeLooked(page);
-    await backControl(page).click();
+    await lineHandle(page).press('ArrowLeft');
     await until('the line to move', async () => {
       const place = await placeLooked(page);
       return place === before ? { stood: `at ${place ?? 'the present'}` } : { stands: true };
     });
     shown.push(await placeShown(page));
-  } while (await canStepBack(page));
+  } while (!(await isAtFirst(page)));
   return shown;
 }

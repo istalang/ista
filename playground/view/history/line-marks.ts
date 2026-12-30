@@ -11,12 +11,17 @@
  *   beside the one stood in is dimmed or marked by the same reading.
  */
 
-import { type RecordedStep, type Site, streamOf, type Viewed } from '@istalang/ista/playground';
+import {
+  linesOf,
+  type RecordedStep,
+  type Site,
+  streamOf,
+  type Viewed,
+} from '@istalang/ista/playground';
 import { scopeOf } from '../../kit/session/scope.ts';
 import type { LineMark } from '../../kit/source/line-mark.ts';
 import { type FutureWords, recordedWords } from '../../kit/words/recorded.ts';
 import { ranTree } from '../ran.ts';
-import { linesOf } from './steps-read.ts';
 
 /** The marks of one file's lines. */
 export interface Marks {

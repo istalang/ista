@@ -52,7 +52,8 @@ const tab = () =>
     name: (name) => name.startsWith('Outbox'),
   });
 const text = () => document.body.textContent ?? '';
-const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const stop = /^Stop: /u;
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
 describe("a plug-in's panel in the frame", () => {
   it('counts on its tab without being mounted, by the key of its stand-in and its id', async () => {
@@ -106,7 +107,7 @@ describe("a plug-in's panel that fails", () => {
     await waitFor(() => expect(text()).toContain('This panel stopped working'));
     expect(text()).toContain('the outbox is torn');
     expect(screen.getByRole('article', { name: 'Debugger' }).textContent).toContain('2 awaiting');
-    press('Stop the program');
+    press(stop);
     expect(script.sentOf('stop')).toHaveLength(1);
     press('Reload this panel');
     await waitFor(() => expect(text()).toContain(SENT));

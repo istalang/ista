@@ -1,43 +1,32 @@
 /**
- * The stack the debugger shows: the frames the record holds, and the one looked at.
+ * The stack at the place stood on, of the frames the record holds: for the debugger, and for what
+ * can be stepped from there.
  *
- * What stands is read by the frame its wait stands in, never by a step: a step leaves the record's
- * window while the wait stands, and the frame does not (docs/arch/playground.md, The record).
  * Looking back, what is selected is read where it stood at the position (`stoodThen`), at the
  * line it stood on.
  */
 
 import {
+  type Place,
   type RanBy,
-  type Standing,
   sameRan,
   streamOf,
   type VariablesAnswer,
   type Viewed,
 } from '@istalang/ista/playground';
 import { useAsked } from '../../kit/session/use-asked.ts';
-import type { BaseSession } from '../../view/base-session.ts';
-import { lineStepOf, type Place } from '../../view/history/line-stood.ts';
-import type { Looked } from '../../view/history/position.ts';
-import { stepsRead } from '../../view/history/steps-read.ts';
-
-/** Where a stack is read in a stream: at a step of it, or in a frame as it stands. */
-export type StackPlace = { readonly at: number } | { readonly frame: number };
+import type { BaseSession } from '../base-session.ts';
+import { lineStepOf } from './line-stood.ts';
+import type { Looked } from './position.ts';
+import { type StepsRead, stepsRead } from './steps-read.ts';
 
 /**
- * Where the stack of what stands as `standing` is read: the frame of its first wait that names
- * one, else the last step `last` its record holds.
+ * Where a stack is read in a stream: at a step of it, without the frame `ended` that the step
+ * ended, which left its caller's line to stand on; or in a frame as it stands.
  */
-export function standingPlace(
-  standing: Pick<Standing, 'waits'> | undefined,
-  last: number | undefined,
-): StackPlace | undefined {
-  const frame = standing?.waits.find((wait) => wait.frame !== undefined)?.frame;
-  if (frame !== undefined) {
-    return { frame };
-  }
-  return last === undefined ? undefined : { at: last };
-}
+export type StackPlace =
+  | { readonly at: number; readonly ended?: number }
+  | { readonly frame: number };
 
 /**
  * Where `ran` stood as `looked` was: the place looked at where it is its own, else its last moment
@@ -63,21 +52,36 @@ export function stoodThen(
 
 /**
  * Where the stack of `ran` is read as it stood at `place`, looking back: at the line it stood on
- * then (../../view/history/line-stood.ts). Undefined while that is asked, or with no place.
+ * then (line-stood.ts). Undefined while that is asked, or with no place.
  */
 export function useStoodPlace(
   { command, viewed }: Pick<BaseSession, 'command' | 'viewed'>,
-  ran: RanBy,
+  ran: RanBy | undefined,
   place: Place | undefined,
 ): StackPlace | undefined {
   const key =
-    place === undefined
+    place === undefined || ran === undefined
       ? undefined
       : `${viewed.run?.run}:${streamOf(ran)}:line:${place.moment}:${place.step}`;
-  const at = useAsked(key, async () =>
-    place === undefined ? undefined : await lineStepOf(viewed, place, stepsRead(command)),
+  return useAsked(key, async () =>
+    place === undefined || ran === undefined
+      ? undefined
+      : await stoodPlace(viewed, ran, place, stepsRead(command)),
   );
-  return at === undefined ? undefined : { at };
+}
+
+async function stoodPlace(
+  viewed: Pick<Viewed, 'moments'>,
+  ran: RanBy,
+  place: Place,
+  read: StepsRead,
+): Promise<StackPlace | undefined> {
+  const at = await lineStepOf(viewed, place, read);
+  if (at === undefined) {
+    return undefined;
+  }
+  const [step] = await read(streamOf(ran), at, at);
+  return step?.kind === 'return' ? { at, ended: step.frame } : { at };
 }
 
 /** The stack of `ran` at `place`; undefined while asked, or where no record holds it. */
@@ -95,17 +99,11 @@ export function useStack(
     if (ran === undefined || place === undefined) {
       return;
     }
-    const answer = await command({ kind: 'variables', stream: streamOf(ran), ...place });
-    return answer.kind === 'done' ? answer.result : undefined;
+    const asked = 'at' in place ? { at: place.at } : place;
+    const ended = 'at' in place ? place.ended : undefined;
+    const answer = await command({ kind: 'variables', stream: streamOf(ran), ...asked });
+    return answer.kind === 'done'
+      ? { ...answer.result, stack: answer.result.stack.filter(({ frame }) => frame !== ended) }
+      : undefined;
   });
-}
-
-/**
- * The frame whose line and values are shown: the innermost standing on a line, a library's too,
- * else the innermost.
- */
-export function shownFrame(
-  stack: VariablesAnswer | undefined,
-): VariablesAnswer['stack'][number] | undefined {
-  return stack?.stack.find(({ site }) => site !== undefined) ?? stack?.stack[0];
 }

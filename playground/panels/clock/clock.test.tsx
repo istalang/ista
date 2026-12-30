@@ -79,7 +79,7 @@ describe('Clock, by its timers', () => {
   it('paused, says that timers moved past are held', () => {
     paneled(panel, held);
     expect(text()).toContain(
-      'Paused: timers you move past are due, and held until you press Forward.',
+      'Paused: timers you move past are due, and held until you step or play.',
     );
   });
 

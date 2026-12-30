@@ -10,7 +10,7 @@
  * exploratory QA's B9 and B12).
  */
 
-import type { RecordedStep, Viewed } from '@istalang/ista/playground';
+import { linesOf, type RecordedStep, type Viewed } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import { closedAfterEach } from '../../../src/playground/session/record/statement-record.test-kit.ts';
 import { buildOf, program } from '../../../src/playground/testing/fixture.test-kit.ts';
@@ -19,7 +19,6 @@ import { libraryWords } from '../../kit/words/library-words.ts';
 import { contextOwnName, contextWords } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
 import { futureWords } from '../../view/awaited/awaited.ts';
-import { linesOf } from '../../view/history/steps-read.ts';
 import { outcomeWords } from '../calls/outcome-words.ts';
 import { askedWords } from '../shared/call-values.ts';
 

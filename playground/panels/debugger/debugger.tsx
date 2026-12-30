@@ -29,14 +29,15 @@ import { errorsOf } from '../../view/build.ts';
 import { type CodeLooked, useCodeLooked } from '../../view/history/code-looked.ts';
 import { marksIn } from '../../view/history/line-marks.ts';
 import { lookedAt } from '../../view/history/position.ts';
+import { stoodThen, useStack, useStoodPlace } from '../../view/history/stack-asked.ts';
 import { canPace } from '../../view/pace.ts';
 import { useSource } from '../shared/use-source.ts';
 import { Contexts } from './contexts.tsx';
 import { Failure } from './failure.tsx';
+import { shownFrame, standingPlace } from './frame-shown.ts';
 import { CallStack, Variables } from './frames.tsx';
 import { recordOf } from './record-of.ts';
 import { Stops } from './saves.tsx';
-import { shownFrame, standingPlace, stoodThen, useStack, useStoodPlace } from './stack-asked.ts';
 import { statusOf } from './status.ts';
 import { useNow } from './use-now.ts';
 
@@ -118,7 +119,7 @@ function SourceAround({
 }
 
 const PACE = {
-  paused: 'Nothing passes. Forward lets one answer or timer through.',
+  paused: 'Nothing passes until you step or play.',
   playing:
     'Answers pass as they come. The clock moves to the next timer when nothing waits for you.',
 } as const;

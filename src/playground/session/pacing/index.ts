@@ -12,6 +12,12 @@
  * - **Paused:** nothing passes. One step lets exactly one through: the held answers first, in the
  *   order given, then the earliest timer, which is one run's timers of one instant together
  *   (apart, a `select` could decide as no real run would), the clock moved to it if it is ahead.
+ * - **Stepping** (`stepUntil`), the program plays until what the step is for came to be, then is
+ *   paused again: held answers and due timers pass, and the clock goes to the next timer at once.
+ *   What a module may be answering is stayed for, as a move by hand does. A step is the person's
+ *   own act, so an answer some other context waits for doesn't hold it back; it ends where what
+ *   it steps waits for the person alone (`hangs`), where nothing is left to let through, or as
+ *   the person does something else to the pace meanwhile, a pause among it.
  * - **Moved by hand,** never back: the timers passed fire in order while playing, the clock at
  *   each in turn, and are held, due, when paused. A timer let through late fires at the present.
  *   A module's answer takes real time and none of the clock's, and the program may set an earlier
@@ -30,10 +36,10 @@
  *   sets it to the real time.
  */
 
-import type { Commands } from '../../protocol/page-commands.ts';
+import type { Commands, Stepped } from '../../protocol/page-commands.ts';
 import type { EventBody, EventOf } from '../../protocol/page-events.ts';
 import { sameRan, type TimerNamed } from '../../protocol/ran-by.ts';
-import type { Calls } from '../run/calls.ts';
+import type { RunKept } from '../run/run-kept.ts';
 import type { RunnerLink, Watching } from '../runner-link.ts';
 import { Stays } from './stays.ts';
 
@@ -41,21 +47,13 @@ type Next = EventOf<'next'>['step'];
 
 interface PacingSeams {
   readonly emit: (event: EventBody) => void;
-  /** The calls of the run being paced. */
-  readonly calls: () => Calls;
+  /** What is kept of the run being paced. */
+  readonly kept: () => RunKept;
   /** The runner of the run being paced; none while no run lives. */
   readonly link: () => RunnerLink | undefined;
-  /** Whether a stand-in says something of its own waits for the person. */
-  readonly needsPerson: () => boolean;
-  /** The calls a module may be answering by itself, with no one's doing. */
-  readonly answering: () => readonly number[];
-  /** Whether something of `timer`'s run awaits a timer due by then. */
-  readonly isAwaited: (timer: TimerNamed) => boolean;
-  /** `timer` was let through. */
-  readonly fired: (timer: TimerNamed) => void;
+  /** The pace changed with no command of a page's: a step plays the run, and pauses it. */
+  readonly paceChanged: () => void;
   readonly watching: PaceWatching;
-  /** Where and when `timer` was made, where the run's record told. */
-  readonly timerSet: (timer: TimerNamed) => TimerTold['set'];
 }
 
 type TimerTold = EventOf<'timer'>['timers'][number];
@@ -80,6 +78,17 @@ const lingersUnlessSaid = 900;
 /** How long a moved clock stays for a module's answer, where its session says nothing else. */
 const answersWithinUnlessSaid = 1000;
 
+/** What a step is run for. */
+interface Step {
+  /** Whether it is there, asked each time the runner is quiet. */
+  readonly isThere: () => boolean;
+  /** Whether it can come there by nothing but the person's doing. */
+  readonly hangs: () => boolean;
+}
+
+/** How a step came to its end: there, or short of it. */
+export type StepEnd = 'there' | NonNullable<Stepped['short']>;
+
 export class Pacing {
   readonly #seams: PacingSeams;
   /** Paused with a step asked while the program ran, still to be taken, is `stepping`. */
@@ -95,11 +104,18 @@ export class Pacing {
   readonly #jump: Stays<'jump'>;
   /** The stays of the clock on its way, each for a call a module may be answering. */
   readonly #answers: Stays<number>;
+  /** The step being run, and who waits for its end. */
+  #stepping: (Step & { readonly ended: (end: StepEnd) => void }) | undefined;
 
   constructor(seams: PacingSeams) {
     this.#seams = seams;
     this.#jump = new Stays(seams.watching.every);
     this.#answers = new Stays(seams.watching.every);
+  }
+
+  /** What is kept of the run being paced. */
+  get kept(): RunKept {
+    return this.#seams.kept();
   }
 
   get paused(): boolean {
@@ -125,13 +141,13 @@ export class Pacing {
   #heardTimers(): void {
     const quiet = this.#seams.link()?.quiet;
     if (quiet !== undefined) {
-      this.#timers = quiet.timers.filter((timer) => this.#seams.isAwaited(timer));
+      this.#timers = quiet.timers.filter((timer) => this.kept.standing.awaitsTimer(timer));
     }
   }
 
   /** What one step would let through. */
   #next(): Next {
-    const [call] = this.#seams.calls().held;
+    const [call] = this.kept.calls.held;
     if (call !== undefined) {
       return { kind: 'answer', call };
     }
@@ -141,12 +157,13 @@ export class Pacing {
 
   /** Tells what stands: the next step, the answers held, and the timers with which are due. */
   tell(): void {
-    const { emit, calls, timerSet } = this.#seams;
-    emit({ kind: 'next', step: this.#next(), held: [...calls().held] });
+    const { emit } = this.#seams;
+    const { calls, record } = this.kept;
+    emit({ kind: 'next', step: this.#next(), held: [...calls.held] });
     emit({
       kind: 'timer',
       timers: this.#timers.map((timer): TimerTold => {
-        const set = timerSet(timer);
+        const set = record.timersSet.of(timer.of, timer.at);
         return { ...timer, due: timer.at <= this.#now, ...(set === undefined ? {} : { set }) };
       }),
     });
@@ -154,6 +171,7 @@ export class Pacing {
 
   /** Nothing refuses a pace: `undefined`, as a step that went through says it. */
   play(): undefined {
+    this.#stepEnded('left');
     this.#pace = 'playing';
     this.pace();
   }
@@ -164,8 +182,15 @@ export class Pacing {
     this.close();
   }
 
+  /** Paused as a step begins: it stands still where it comes to, what already ran among it. */
+  hold(): void {
+    this.pause();
+    this.#seams.paceChanged();
+  }
+
   /** The session is closed: nothing more is paced, and whatever the pace stayed for is called off. */
   close(): void {
+    this.#stepEnded('left');
     this.#jump.clear();
     this.#answers.clear();
   }
@@ -193,8 +218,52 @@ export class Pacing {
     return undefined;
   }
 
+  /** A paused program plays until `step` is there, and is paused there; how it ended. */
+  stepUntil(step: Step): Promise<StepEnd> {
+    if (this.#seams.link() === undefined) {
+      return Promise.resolve('nothing');
+    }
+    return new Promise((resolve) => {
+      this.#stepping = { ...step, ended: resolve };
+      this.#pace = 'playing';
+      this.#seams.paceChanged();
+      this.pace();
+    });
+  }
+
+  /** The step being run ends as `end` says, the program paused; nothing where none is. */
+  #stepEnded(end: StepEnd): void {
+    const stepping = this.#stepping;
+    if (stepping !== undefined) {
+      this.#stepping = undefined;
+      this.#pace = 'paused';
+      this.#seams.paceChanged();
+      stepping.ended(end);
+    }
+  }
+
+  /** Lets the next through for the step being run, or ends it (the banner). */
+  #stepped({ isThere, hangs }: Step, next: Next): void {
+    const { answersWithin = answersWithinUnlessSaid } = this.#seams.watching;
+    const { answering, calls, needsPerson } = this.kept;
+    if (isThere()) {
+      this.#stepEnded('there');
+    } else if (next?.kind === 'answer' || (next !== undefined && next.timer.at <= this.#now)) {
+      this.#let(next);
+    } else if (hangs()) {
+      this.#stepEnded('person');
+    } else if (this.#answers.areOver(answering, answersWithin, () => this.pace())) {
+      if (next !== undefined) {
+        this.#let(next);
+      } else if (answering.length === 0) {
+        this.#stepEnded(calls.anyForPerson || needsPerson ? 'person' : 'nothing');
+      }
+    }
+  }
+
   /** Moves the clock by hand as `move` says: by a span, to a time, or to a timer's instant. */
   move(move: Commands['clock']['command']['move']): string | undefined {
+    this.#stepEnded('left');
     if ('timer' in move) {
       return this.#moveTo(move.timer.at);
     }
@@ -229,6 +298,10 @@ export class Pacing {
   /** Lets through what the pace lets of a quiet runner; whether a jump of the clock is what is next. */
   #paced(): boolean {
     const next = this.#next();
+    if (this.#stepping !== undefined) {
+      this.#stepped(this.#stepping, next);
+      return false;
+    }
     if (this.paused) {
       const isOwed = this.#pace === 'stepping';
       this.#pace = 'paused';
@@ -241,7 +314,7 @@ export class Pacing {
       this.#let(next);
     } else if (this.#target !== undefined) {
       this.#moving(next?.timer, this.#target);
-    } else if (next !== undefined && !(this.#seams.calls().anyOpen || this.#seams.needsPerson())) {
+    } else if (next !== undefined && !(this.kept.calls.anyOpen || this.kept.needsPerson)) {
       const { lingers = lingersUnlessSaid } = this.#seams.watching;
       if (this.#jump.areOver(['jump'], lingers, () => this.pace())) {
         this.#jump.clear();
@@ -258,7 +331,7 @@ export class Pacing {
       return;
     }
     if (next.kind === 'answer') {
-      const answer = this.#seams.calls().take();
+      const answer = this.kept.calls.take();
       if (answer !== undefined) {
         link.turn({ kind: 'settle', ...answer });
       }
@@ -269,7 +342,7 @@ export class Pacing {
         this.#tellClock();
       }
       link.turn({ kind: 'fire', timer, now: this.#now });
-      this.#seams.fired(timer);
+      this.kept.moments.fired(timer);
       this.#timers = this.#timers.filter(
         (each) => !(sameRan(each.of, timer.of) && each.at === timer.at),
       );
@@ -283,7 +356,7 @@ export class Pacing {
    */
   #moving(timer: TimerNamed | undefined, target: number): void {
     const { answersWithin = answersWithinUnlessSaid } = this.#seams.watching;
-    if (!this.#answers.areOver(this.#seams.answering(), answersWithin, () => this.pace())) {
+    if (!this.#answers.areOver(this.kept.answering, answersWithin, () => this.pace())) {
       return;
     }
     if (timer !== undefined && timer.at <= target) {

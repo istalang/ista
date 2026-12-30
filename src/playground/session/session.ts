@@ -36,6 +36,7 @@ import { type BuildHeld, Builds, startKind } from './builds.ts';
 import { done, heldOr, refused } from './command-answers.ts';
 import { EventLog } from './event-log.ts';
 import { type PaceWatching, Pacing } from './pacing/index.ts';
+import { stepTo } from './pacing/step-to.ts';
 import { ContextCalls } from './run/context-calls.ts';
 import { RunKept } from './run/run-kept.ts';
 import { type Run, type Runner, runnerOf } from './run-state.ts';
@@ -75,14 +76,10 @@ export class Session {
     this.#log = new EventLog(seams.id);
     this.#pacing = new Pacing({
       emit: this.#tell,
-      calls: () => this.#kept.calls,
+      kept: () => this.#kept,
       link: () => runnerOf(this.#run)?.link,
-      needsPerson: () => this.#kept.needsPerson,
-      answering: () => this.#kept.answering,
-      isAwaited: (timer) => this.#kept.standing.awaitsTimer(timer),
-      fired: (timer) => this.#kept.moments.fired(timer),
+      paceChanged: () => this.#tellRun(),
       watching: seams,
-      timerSet: ({ of, at }) => this.#kept.record.timersSet.of(of, at),
     });
     this.#kept = this.#newKept();
     this.#clean();
@@ -175,6 +172,7 @@ export class Session {
     play: () => this.#paced(() => this.#pacing.play()),
     pause: () => this.#paced(() => this.#pacing.pause()),
     step: () => this.#paced(() => this.#pacing.step()),
+    stepTo: (asked) => stepTo(asked, this.#pacing),
     clock: ({ move }) => this.#paced(() => this.#pacing.move(move)),
     stop: () => {
       if (runnerOf(this.#run) === undefined) {
@@ -401,6 +399,7 @@ export class Session {
     runnerOf(this.#run)?.link.kill();
     this.#run = { life: 'ended', end };
     this.#kept.ended();
+    this.#pacing.close();
     this.#contextCalls.lose();
     this.#tellRun();
   }

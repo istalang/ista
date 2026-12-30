@@ -1,0 +1,130 @@
+/**
+ * The timeline's controls (the drawing the human approved, docs/work/playground/plan.md,
+ * Stepping): play, a debugger's steps, the next context by its name, the newest place, stop.
+ */
+
+import type { ReactNode } from 'react';
+import { usePageState } from '../../../kit/page-state.ts';
+import { ranWords } from '../../../kit/words/names.ts';
+import { type BaseSession, tell } from '../../../view/base-session.ts';
+import { newestPlace } from '../seek.ts';
+import { Control, type ControlProps } from './control.tsx';
+import { intoLibrariesKey } from './into-libraries.ts';
+import { useStepping } from './stepping.ts';
+
+/** The steps that stay in the context selected, in their order. */
+const steps: readonly (Pick<ControlProps, 'title' | 'about' | 'keys'> & {
+  readonly way: 'back' | 'over' | 'into' | 'out';
+})[] = [
+  {
+    way: 'back',
+    title: 'Step back',
+    about: 'the line before, in this context',
+    keys: 'Shift+F10',
+  },
+  {
+    way: 'over',
+    title: 'Step over',
+    about: 'the next line in this context, calls on the line run whole',
+    keys: 'F10',
+  },
+  {
+    way: 'into',
+    title: 'Step into',
+    about: 'the first line of the function called here, or the next line',
+    keys: 'F11',
+  },
+  {
+    way: 'out',
+    title: 'Step out',
+    about: 'back to the line that called this function',
+    keys: 'Shift+F11',
+  },
+];
+
+const PLAYS = 'answers pass as they come, and the clock moves by itself when nothing waits for you';
+const NO_OTHER = 'No other context';
+
+const Apart = (): ReactNode => (
+  <span
+    aria-hidden="true"
+    className="mx-[7px] h-5 w-px flex-none bg-line3 opacity-70 small:mx-0.5"
+  />
+);
+
+/** The steps, and the next context by its name. */
+function Steps({ session }: { readonly session: BaseSession }): ReactNode {
+  const { viewed } = session;
+  const [libraries] = usePageState(intoLibrariesKey, false);
+  const { step, leads, next } = useStepping(session, libraries);
+  const isBusy = viewed.run?.busySince !== undefined;
+  const other = next === undefined ? undefined : ranWords(next, viewed);
+  return (
+    <>
+      {steps.map(({ way, ...said }) => (
+        <Control
+          {...said}
+          icon={way}
+          isDisabled={isBusy || !leads[way]}
+          key={way}
+          onPress={() => step(way)}
+        />
+      ))}
+      <Apart />
+      <Control
+        about={other === undefined ? 'none runs' : `the next line that ran in another, ${other}`}
+        icon="context"
+        isDisabled={isBusy || !leads.context}
+        keys="F9"
+        onPress={() => step('context')}
+        title="Next context"
+        words={other ?? NO_OTHER}
+      />
+    </>
+  );
+}
+
+export function RunControls({ session }: { readonly session: BaseSession }): ReactNode {
+  const { run, position, ...viewed } = session.viewed;
+  const isLive = run?.life === 'live';
+  const isPlaying = isLive && !run.paused && position === undefined;
+  const newest = newestPlace({ run, ...viewed });
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a group of buttons is no fieldset: nothing here is a form.
+    <div
+      aria-label="Run control"
+      className="flex flex-none items-center gap-[3px] small:flex-wrap"
+      role="group"
+    >
+      <Control
+        about={isPlaying ? 'nothing passes' : PLAYS}
+        icon={isPlaying ? 'pause' : 'play'}
+        isDisabled={!isLive || run.busySince !== undefined}
+        keys="F8"
+        look="main"
+        onPress={() => {
+          session.look(undefined);
+          tell(session, { kind: isPlaying ? 'pause' : 'play' });
+        }}
+        title={isPlaying ? 'Pause' : 'Play'}
+      />
+      <Apart />
+      <Steps session={session} />
+      <Apart />
+      <Control
+        about="the newest place, nothing run"
+        icon="end"
+        isDisabled={newest === undefined || position === undefined}
+        onPress={() => session.look(newest)}
+        title="To the end"
+      />
+      <Control
+        about="ends the program"
+        icon="stop"
+        isDisabled={!isLive}
+        onPress={() => tell(session, { kind: 'stop' })}
+        title="Stop"
+      />
+    </div>
+  );
+}

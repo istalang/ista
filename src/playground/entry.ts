@@ -39,6 +39,25 @@ export {
   builtFromWorkspace,
   type WorkspaceBuild,
 } from './build/workspace-build.ts';
+export {
+  isSameLine,
+  type LineOf,
+  lineStoodOn,
+  lineStoppedOn,
+  linesOf,
+} from './history/lines.ts';
+export type { Position } from './history/looking.ts';
+export { hasCaller } from './history/stepping.ts';
+export {
+  type Moment,
+  momentsOf,
+  type Steps,
+  type Stretch,
+  stepsLeadingTo,
+  stepsOwned,
+  stretchesOf,
+  stretchOf,
+} from './history/stretches.ts';
 export { type HttpSeams, httpTransport } from './page/http-transport.ts';
 export { localAddresses, panelKey } from './page/local-addresses.ts';
 export {
@@ -66,7 +85,6 @@ export { type Store, type Stored, stored } from './page/store.ts';
 export type { Transport } from './page/transport.ts';
 export {
   type OpenedPanel,
-  type Position,
   type SourceLine,
   type View,
   type Viewed,
@@ -74,7 +92,15 @@ export {
 } from './page/view.ts';
 export type { Awaited, WaitShown } from './protocol/awaited.ts';
 export type { JsonText } from './protocol/json-text.ts';
-export type { Answered, CommandKind, CommandOf, Commands } from './protocol/page-commands.ts';
+export type {
+  Answered,
+  CommandKind,
+  CommandOf,
+  Commands,
+  Place,
+  StepAsked,
+  Stepped,
+} from './protocol/page-commands.ts';
 export type {
   Answerer,
   BuildShown,

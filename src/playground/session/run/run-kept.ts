@@ -12,12 +12,14 @@
 
 import { type InputChecks, inputChecksOf } from '../../build/input-check.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
+import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
 import type { StandInLoaded, Told } from '../../protocol/runner-told.ts';
 import type { Turn } from '../../protocol/runner-turns.ts';
 import type { BuildHeld } from '../builds.ts';
 import { StatementRecord } from '../record/statement-record.ts';
 import { Calls } from './calls.ts';
 import { Moments } from './moments.ts';
+import { PlacesStepped } from './places-stepped.ts';
 import { StartsAndContexts } from './starts-and-contexts.ts';
 
 type Loaded = Extract<Told, { kind: 'loaded' }>;
@@ -71,6 +73,8 @@ export class RunKept {
   readonly standing: StartsAndContexts;
   readonly moments: Moments;
   readonly record: StatementRecord;
+  /** Where a step of the person's stands, by what ran so far. */
+  readonly places: PlacesStepped;
   /** The checks of what is given to the build it runs, one reader for every input of the run. */
   readonly checks: InputChecks | undefined;
   readonly #seams: KeptSeams;
@@ -114,6 +118,16 @@ export class RunKept {
       awaited: (of, cause) => this.standing.awaited(of, cause),
       contextRuns: (name, called, input) => this.standing.contextRuns(name, called, input),
     });
+    this.places = new PlacesStepped({
+      moments: () => this.moments.told,
+      outline: (stream) => this.record.outline(stream),
+      stackAt: (stream, step) => this.record.framesAt(stream, step),
+    });
+  }
+
+  /** How many steps every stream but that of `of` ran: another ran once it grew. */
+  ranBeside(of: RanBy): number {
+    return this.record.stepsBeside(streamOf(of));
   }
 
   /** The turn that loads `build` into this run's runner, the real time `now`. */
@@ -156,6 +170,12 @@ export class RunKept {
     return this.calls.withModules
       .filter(({ host }) => !asking.some(({ listed }) => listed.host === host))
       .map(({ call }) => call);
+  }
+
+  /** Whether `of` waits for the person alone, by itself or through the contexts it awaits. */
+  hangsOnPerson(of: RanBy): boolean {
+    const { answering, calls } = this;
+    return this.standing.hangs(of, (call) => answering.includes(call) || !calls.isOpen(call));
   }
 
   /** Whether nothing of the run goes on, or waits for the person. */

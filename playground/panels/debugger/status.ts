@@ -16,6 +16,8 @@ import {
   type EventOf,
   type RunEnd,
   sameRan,
+  stepsOwned,
+  stretchesOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import type { PillTone } from '../../kit/blocks/badge.tsx';
@@ -23,7 +25,6 @@ import { ranWords } from '../../kit/words/names.ts';
 import { elapsed } from '../../kit/words/times.ts';
 import { buildStanding, compilingWords, NO_BUILD } from '../../view/build.ts';
 import { type Looked, REPLAY } from '../../view/history/position.ts';
-import { stepsOwned, stretchesOf } from '../../view/history/stretches.ts';
 import { PAUSED } from '../../view/pace.ts';
 import { hasRan, ranTree, type StandingState, standingState, stateWord } from '../../view/ran.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';

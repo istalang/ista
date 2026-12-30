@@ -29,7 +29,7 @@ import { traceLines } from '../../../runtime/run/compiled/traces/trace-lines.ts'
 import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
 import type { Awaited, WaitShown } from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing } from '../../protocol/page-events.ts';
-import type { RanBy, TimerNamed } from '../../protocol/ran-by.ts';
+import { type RanBy, streamOf, type TimerNamed } from '../../protocol/ran-by.ts';
 import type { RecordedValue } from '../../protocol/record/record-protocol.ts';
 import type { ContextState, StartEnd, Told, WaitTold } from '../../protocol/runner-told.ts';
 import type { TimeTold } from '../../protocol/time-told.ts';
@@ -100,10 +100,41 @@ export class StartsAndContexts {
     return known !== undefined && rests(known);
   }
 
+  /** Whether nothing more runs of `of` by itself: it ended, or rests. */
+  isDone(of: RanBy): boolean {
+    const start = 'start' in of ? this.#starts.get(of.start) : undefined;
+    return 'context' in of ? this.isAtRest(of.context) : start !== undefined && isOver(start);
+  }
+
   /** Whether something of the run `timer` is of awaits a timer due by then. */
   awaitsTimer({ of, at }: TimerNamed): boolean {
     const known = 'start' in of ? this.#starts.get(of.start) : this.#contexts.get(of.context);
     return (known?.heard ?? []).some(({ wait }) => wait.kind === 'timer' && wait.until <= at);
+  }
+
+  /**
+   * Whether `of` waits for nothing that can come of itself: only for calls among those `canCome`
+   * says no of, or for contexts that wait so in their turn.
+   */
+  hangs(of: RanBy, canCome: (call: number) => boolean, within: readonly string[] = []): boolean {
+    const known = 'start' in of ? this.#starts.get(of.start) : this.#contexts.get(of.context);
+    const heard = known?.heard ?? [];
+    const name = streamOf(of);
+    // Contexts that wait for each other wait for ever: what one of them hangs on is all there is.
+    if (within.includes(name)) {
+      return true;
+    }
+    return (
+      heard.length > 0 &&
+      heard.every(({ wait }) => {
+        if (wait.kind === 'instance') {
+          const awaited = { context: wait.instance };
+          return !this.isDone(awaited) && this.hangs(awaited, canCome, [...within, name]);
+        }
+        const { call } = this.awaited(of, wait);
+        return call !== undefined && !canCome(call);
+      })
+    );
   }
 
   started(name: string, function_: string): void {

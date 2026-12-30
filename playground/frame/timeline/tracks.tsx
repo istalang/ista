@@ -4,6 +4,8 @@
  * or a place in what already ran. It scrolls in its own box, the names of the tracks and the
  * times of the columns staying in sight, and follows the line and the track selected.
  *
+ * The line is moved by its handle, on the ruler of times (ruler.tsx).
+ *
  * A mark is a button named by what it is: a round one a save, an open square an await that
  * saved nothing, a filled square how it ended, a diamond a timer to come, a filled amber diamond
  * what is held.
@@ -14,10 +16,11 @@ import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef }
 import { Button } from 'react-aria-components';
 import { Glyph } from '../../kit/blocks/badge.tsx';
 import { NOT_SAVED, standingState, standingWords } from '../../view/ran.ts';
+import { columnWidth, edge } from './columns.ts';
+import { Ruler } from './ruler.tsx';
+import type { useSeek } from './seek.ts';
 import type { LineAt, Mark, MarkPress, Timeline, Track } from './timeline-model.ts';
 
-const columnWidth = 84;
-const edge = 12;
 const indent = 14;
 const rowHeight = 26;
 /** How far inside the box the line is kept, in pixels. */
@@ -193,11 +196,13 @@ export function Tracks({
   end,
   onSelect,
   onPress,
+  seek,
 }: {
   readonly timeline: Timeline;
   /** How the run ended, if it has. */
   readonly end: RunEnd | undefined;
   readonly onSelect: (track: Track) => void;
+  readonly seek: ReturnType<typeof useSeek>;
   readonly onPress: (press: MarkPress) => void;
 }): ReactNode {
   const { labels, tracks, now, line } = timeline;
@@ -225,7 +230,7 @@ export function Tracks({
       >
         <div className="sticky top-0 z-3 flex h-6 border-line border-b bg-pane">
           <div className={head} data-head="" />
-          <div className="relative min-w-0 flex-1">
+          <Ruler at={at} seek={seek} timeline={timeline}>
             {labels.map((label, column) => (
               <span
                 className="absolute top-1 w-(--column) overflow-hidden whitespace-nowrap text-center text-mute text-xs leading-4"
@@ -236,7 +241,7 @@ export function Tracks({
                 {label}
               </span>
             ))}
-          </div>
+          </Ruler>
         </div>
         {tracks.length === 0 ? (
           <div className="flex" style={{ height: rowHeight }}>

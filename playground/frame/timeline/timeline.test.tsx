@@ -1,9 +1,9 @@
 /**
  * @vitest-environment happy-dom
  *
- * The position looked at, through the frame's timeline: the run's history walked back and
- * forward a line at a time, across whatever ran, the debugger and the code showing each place,
- * and the ways back to the present.
+ * The position looked at, through the frame's timeline: its line moved along the run's history by
+ * the keys of a slider, a line at a time across whatever ran, the debugger and the code showing
+ * each place, and the ways back to the present.
  */
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -12,7 +12,7 @@ import type { LoadPanel, PanelModule } from '../../kit/panel.ts';
 import { scripted } from '../../kit/scripted.test-kit.ts';
 import { ended, ready, waiting } from '../../panels/testing/leave.test-kit.ts';
 import { welcomeStop } from '../../panels/testing/leave-history.test-kit.ts';
-import { awaitedInLibrary, waitingInLibrary } from '../../panels/testing/leave-library.test-kit.ts';
+import { waitingInLibrary } from '../../panels/testing/leave-library.test-kit.ts';
 import { Selecting } from '../dock/outbox.test-kit.tsx';
 import { Frame } from '../frame.tsx';
 
@@ -20,33 +20,36 @@ afterEach(cleanup);
 
 const noPanel: LoadPanel = () => Promise.reject(new Error('none'));
 
-function looking(loadPanel: LoadPanel = noPanel) {
-  const script = scripted();
+function looking(loadPanel: LoadPanel = noPanel, answered?: Parameters<typeof scripted>[0]) {
+  const script = scripted(answered);
   render(<Frame loadPanel={loadPanel} source={{ read: script.read }} view={script.view} />);
   script.tell(...waiting);
   return script;
 }
 
-const back = /^Back: /u;
-const forward = /^Forward/u;
 const play = /^Play/u;
+const stepOver = /^Step over: /u;
+const stepInto = /^Step into: /u;
+const stepOut = /^Step out: /u;
+const nextContext = /^Next context: /u;
+const toTheEnd = /^To the end: /u;
+const stepNames = [/^Step back: /u, stepOver, stepInto, stepOut, nextContext];
 const outboxTab = /^Outbox/u;
 const SELECT_MAIN = 'Whole of main';
-const NEXT = 'Next line';
 const startAwait = /^requestLeave 1: Awaiting approve, /u;
 const saveRow = /^1\s*Awaiting timer/u;
 const returnedMark = /^welcome.*: Returned, /u;
 /**
- * How many presses of Back lead from the present to a place: the start's stop, the context's
- * save, its stop, the line it ran before, its beginning, the start's.
+ * How many moves back lead from the present, the start's stop, to a place: the context's save, its
+ * stop, the line it ran before, its beginning, the start's.
  */
-const toLast = 1;
-const toStop = 3;
+const toSave = 1;
+const toStop = 2;
 const toLineBefore = toStop + 1;
 const toFirst = toLineBefore + 2;
 const minutesOn = 5;
-const OF_START = 'Replay of requestLeave 1';
-const OF_CONTEXT = 'Replay of welcome';
+const OF_START = 'requestLeave 1, before its first line';
+const OF_CONTEXT = 'welcome, ada@example.com, line ';
 const savedMark = /^welcome.*: Awaiting timer, saved/u;
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const timeline = () => screen.getByRole('region', { name: 'Timeline' }).textContent ?? '';
@@ -58,60 +61,74 @@ const marksOf = (mark: string) =>
 const line = () => document.querySelector('[data-line="present"], [data-line="position"]');
 /** The place the line stands at, by its moment and step; undefined at the present. */
 const place = () => line()?.getAttribute('data-place') ?? undefined;
-/** Presses Back `times` times, each once the walk before it arrived. */
-async function pressBack(times: number) {
-  for (let pressed = 0; pressed < times; pressed += 1) {
+const slider = () => screen.getByRole('slider', { name: 'Where you look in the run' });
+/** Moves the line back `times` times, each once the move before it arrived. */
+async function movedBack(times: number) {
+  for (let moved = 0; moved < times; moved += 1) {
     const before = place();
-    press(back);
-    // biome-ignore lint/performance/noAwaitInLoops: a person steps one at a time.
+    fireEvent.keyDown(slider(), { key: 'ArrowLeft' });
+    // biome-ignore lint/performance/noAwaitInLoops: a person moves one at a time.
     await waitFor(() => expect(place()).not.toBe(before));
   }
 }
+const movedOn = () => fireEvent.keyDown(slider(), { key: 'ArrowRight' });
 
 describe('the position looked at', () => {
-  it('cannot go back while nothing has happened', () => {
+  it('has no line to move, and no step to take, while nothing has happened', () => {
     const script = scripted();
     render(<Frame loadPanel={noPanel} source={{ read: script.read }} view={script.view} />);
     script.tell(...ready);
-    expect(screen.getByRole('button', { name: back })).toHaveProperty('disabled', true);
+    expect(screen.queryByRole('slider')).toBeNull();
+    for (const name of [...stepNames, toTheEnd]) {
+      expect(screen.getByRole('button', { name })).toHaveProperty('disabled', true);
+    }
   });
 
-  it('goes back from the present to the last moment, whatever ran it, nothing selected', async () => {
+  it('goes back from the present to what ran before, whatever ran it, nothing selected', async () => {
     looking();
     expect(line()?.getAttribute('data-line')).toBe('present');
-    await pressBack(1);
-    expect(timeline()).toContain(OF_START);
-    expect(line()?.getAttribute('data-line')).toBe('position');
-    // The moment before is another stream's: the walk crosses to it.
-    await pressBack(1);
+    // The present is the start's stop: the moment before is another stream's.
+    await movedBack(1);
+    expect(timeline()).toContain('Replay');
     expect(timeline()).toContain(OF_CONTEXT);
+    expect(line()?.getAttribute('data-line')).toBe('position');
   });
 
   it('walks the lines a stretch ran, the code and the values following', async () => {
     const script = looking();
-    await pressBack(toStop);
+    await movedBack(toStop);
     // The context's stop: the statement that awaits its timer, the last step it owns.
     await waitFor(() => expect(marksOf('replay')).toEqual(['18']));
     expect(document.body.textContent).toContain(`Replay, step ${welcomeStop + 1}`);
-    await pressBack(toLineBefore - toStop);
+    await movedBack(toLineBefore - toStop);
     await waitFor(() => expect(marksOf('replay')).toEqual(['17']));
     expect(script.sentOf('variables').at(-1)).toMatchObject({ stream: 'context:welcome', at: 1 });
     expect(document.body.textContent).not.toContain('This panel stopped working');
     // Before its first line, the moments before: it began, and the start began.
-    await pressBack(toFirst - toLineBefore);
+    await movedBack(toFirst - toLineBefore);
     expect(timeline()).toContain(OF_START);
-    expect(screen.getByRole('button', { name: back })).toHaveProperty('disabled', true);
+    fireEvent.keyDown(slider(), { key: 'ArrowLeft' });
+    expect(place()).toBe('0');
   });
 
-  it('walks forward by Next line, and past the last moment is the present again', async () => {
+  it('goes on the same way, and the last moment is the present again', async () => {
     looking();
-    await pressBack(toLast + 1);
-    press(NEXT);
-    await waitFor(() => expect(timeline()).toContain(OF_START));
-    press(NEXT);
+    await movedBack(toStop);
+    movedOn();
+    await waitFor(() => expect(place()).toBe('3'));
+    movedOn();
     await waitFor(() => expect(timeline()).not.toContain('Replay'));
-    expect(screen.getByRole('button', { name: forward })).toBeDefined();
     expect(line()?.getAttribute('data-line')).toBe('present');
+  });
+
+  it('goes to the first moment and to the end by the keys of a slider, running nothing', async () => {
+    const script = looking();
+    fireEvent.keyDown(slider(), { key: 'Home' });
+    await waitFor(() => expect(place()).toBe('0'));
+    fireEvent.keyDown(slider(), { key: 'End' });
+    await waitFor(() => expect(line()?.getAttribute('data-line')).toBe('present'));
+    expect(script.sentOf('step')).toEqual([]);
+    expect(script.sentOf('stepTo')).toEqual([]);
   });
 });
 
@@ -123,14 +140,14 @@ describe('the position looked at, by what the page shows of it', () => {
     const started = first?.at ?? 0;
     script.tell({ kind: 'clock', now: started + minutesOn * minute, started });
     expect(timeline()).toContain('09:05');
-    await pressBack(1);
+    await movedBack(1);
     expect(timeline()).toContain('09:00');
     expect(timeline()).not.toContain('09:05');
   });
 
   it('is the present again at Play, which plays', async () => {
     const script = looking();
-    await pressBack(1);
+    await movedBack(1);
     press(play);
     expect(timeline()).not.toContain('Replay');
     expect(script.sentOf('play')).toHaveLength(1);
@@ -146,17 +163,15 @@ const startLit = /^requestLeave 1, /u;
 const contextLit = /^welcome/u;
 
 describe('the context selected, as the place looked at moves', () => {
-  it('is the one of the place at every Back and every Forward, whatever was selected', async () => {
+  it('is the one of the place at every move of the line, whatever was selected', async () => {
     const script = looking();
-    act(() => script.view.select({ context: 'welcome' }));
-    await pressBack(toLast);
-    expect(lit()).toMatch(startLit);
+    act(() => script.view.select({ start: 'requestLeave#1' }));
+    await movedBack(toSave);
+    expect(lit()).toMatch(contextLit);
+    movedOn();
+    await waitFor(() => expect(lit()).toMatch(startLit));
     // The debugger is its too: a start's stops, where a context has saves.
     expect(document.body.textContent).toContain('Awaits, not saved');
-    await pressBack(1);
-    expect(lit()).toMatch(contextLit);
-    press(NEXT);
-    await waitFor(() => expect(lit()).toMatch(startLit));
   });
 
   it('is the one of a mark pressed, or of a save pressed in the debugger', async () => {
@@ -174,63 +189,118 @@ describe('the context selected, as the place looked at moves', () => {
 
   it('is again what was selected before looking back, at the present', async () => {
     const script = looking();
-    await pressBack(1);
-    press(play);
-    expect(lit()).toBeUndefined();
-    act(() => script.view.select({ context: 'welcome' }));
-    await pressBack(1);
-    expect(lit()).toMatch(startLit);
-    press(play);
+    act(() => script.view.select({ start: 'requestLeave#1' }));
+    await movedBack(1);
     expect(lit()).toMatch(contextLit);
+    press(play);
+    expect(lit()).toMatch(startLit);
   });
 });
 
-describe('the walk, over a run that waited in a library', () => {
-  const throughLibraries = 'Step through libraries';
-
-  it('passes over what stood there, until asked to stop there too', async () => {
+describe('the line moved, over a run that waited in a library', () => {
+  it('passes over what stood there', async () => {
     const script = looking();
-    // No library is linked yet: nothing to ask.
-    expect(screen.queryByRole('button', { name: throughLibraries })).toBeNull();
     script.tell(...waitingInLibrary.slice(waiting.length));
-    await pressBack(1);
+    await movedBack(1);
     // The library's save and its await passed over, the answer before them stood on.
     expect(place()).toBe('5');
-    press(throughLibraries);
-    expect(place()).toBe('5');
-    press(NEXT);
-    await waitFor(() => expect(place()).toBe(String(awaitedInLibrary)));
-    press(throughLibraries);
-    // What is stood on does not change with it: only where the walk goes next.
-    expect(place()).toBe(String(awaitedInLibrary));
-    press(NEXT);
-    await waitFor(() => expect(line()?.getAttribute('data-line')).toBe('present'));
+  });
+});
+
+const intoLibraries = 'Step into libraries';
+
+describe('the steps, as the session is asked', () => {
+  it('ask the session from where the context selected stands, by button and by key', () => {
+    const script = looking();
+    act(() => script.view.select({ context: 'welcome' }));
+    press(stepOver);
+    fireEvent.keyDown(document.body, { key: 'F10' });
+    fireEvent.keyDown(document.body, { key: 'F11' });
+    fireEvent.keyDown(document.body, { key: 'F10', shiftKey: true });
+    // Held down it steps once, and with another key it is somebody else's.
+    fireEvent.keyDown(document.body, { key: 'F10', repeat: true });
+    fireEvent.keyDown(document.body, { key: 'F10', ctrlKey: true });
+    const asked = { of: { context: 'welcome' }, from: { moment: 3 }, libraries: false };
+    expect(script.sentOf('stepTo')).toEqual(
+      ['over', 'over', 'into', 'back'].map((way) => ({ kind: 'stepTo', way, ...asked })),
+    );
+  });
+
+  it('stand at the place answered, its context selected, and say why one stopped short', async () => {
+    looking(noPanel, ({ kind }) =>
+      kind === 'stepTo' ? { result: { place: { moment: 1 }, short: 'person' } } : undefined,
+    );
+    press(stepOver);
+    await waitFor(() => expect(place()).toBe('1'));
+    expect(lit()).toMatch(contextLit);
+    expect(document.body.textContent).toContain('The step stopped: ');
+  });
+
+  it('name the context that goes next, from where the page looks, and go to it', async () => {
+    const script = looking();
+    await movedBack(toStop);
+    const next = screen.getByRole('button', { name: nextContext });
+    expect(next.textContent).toBe('requestLeave 1');
+    fireEvent.click(next);
+    expect(script.sentOf('stepTo')).toMatchObject([
+      { way: 'context', of: { context: 'welcome' }, from: { moment: 2 } },
+    ]);
+  });
+});
+
+describe('the steps, by what they lead to', () => {
+  it('go out only of a function that a line called', async () => {
+    looking();
+    await movedBack(toStop);
+    // `welcome` was called by no line of the person's.
+    await waitFor(() => expect(marksOf('replay')).toEqual(['18']));
+    expect(screen.getByRole('button', { name: stepOut })).toHaveProperty('disabled', true);
+  });
+
+  it('go into a library’s lines where the tick says so, offered where one is linked', () => {
+    const script = looking();
+    expect(screen.queryByRole('button', { name: intoLibraries })).toBeNull();
+    script.tell(...waitingInLibrary.slice(waiting.length));
+    press(intoLibraries);
+    press(stepInto);
+    expect(script.sentOf('stepTo')).toMatchObject([{ way: 'into', libraries: true }]);
+  });
+
+  it('go to the end running nothing, whoever ran last selected', async () => {
+    const script = looking();
+    await movedBack(toStop);
+    press(toTheEnd);
+    expect(line()?.getAttribute('data-line')).toBe('present');
+    expect(lit()).toMatch(startLit);
+    expect(script.sentOf('stepTo')).toEqual([]);
+    expect(script.sentOf('play')).toEqual([]);
+    expect(screen.getByRole('button', { name: toTheEnd })).toHaveProperty('disabled', true);
   });
 });
 
 describe('the position looked at, as something else is selected', () => {
   it('stays where it is while another context is selected', async () => {
     const script = looking();
-    await pressBack(1);
-    act(() => script.view.select({ context: 'welcome' }));
-    expect(timeline()).toContain(OF_START);
+    await movedBack(1);
+    act(() => script.view.select({ start: 'requestLeave#1' }));
+    expect(timeline()).toContain(OF_CONTEXT);
     fireEvent.click(screen.getByRole('button', { name: 'Everything' }));
-    expect(timeline()).toContain(OF_START);
+    expect(timeline()).toContain(OF_CONTEXT);
   });
 
   it("stays where it is at a selection made from a plug-in's panel", async () => {
     const script = looking(() => Promise.resolve({ default: Selecting } as PanelModule<never>));
-    await pressBack(1);
+    await movedBack(1);
     press(outboxTab);
     fireEvent.click(await screen.findByRole('button', { name: SELECT_MAIN }));
     expect(script.view.get().selection).toEqual({ start: 'main' });
-    expect(timeline()).toContain(OF_START);
+    expect(timeline()).toContain(OF_CONTEXT);
   });
 
   it('reads what is selected as it stood at the position', async () => {
     const script = looking();
-    // The start's last moment came after the context's stop: the context stood there by then.
-    await pressBack(toLast);
+    await movedBack(toSave);
+    act(() => script.view.select({ start: 'requestLeave#1' }));
     act(() => script.view.select({ context: 'welcome' }));
     await waitFor(() =>
       expect(script.sentOf('variables').at(-1)).toMatchObject({
@@ -239,7 +309,7 @@ describe('the position looked at, as something else is selected', () => {
       }),
     );
     // Back past its stop, its line and its beginning, to the start's: nothing of it is read.
-    await pressBack(toFirst - toLast);
+    await movedBack(toFirst - toSave);
     act(() => script.view.select({ context: 'welcome' }));
     expect(document.body.textContent).toContain('It had not begun yet at this moment');
   });
@@ -255,18 +325,18 @@ describe('the position looked at, as something else is selected', () => {
 describe('looking back, begun and ended', () => {
   it('pauses a program that plays as it begins, and only then', async () => {
     const script = looking();
-    await pressBack(1);
+    await movedBack(1);
     expect(script.sentOf('pause')).toHaveLength(1);
-    await pressBack(1);
-    press(NEXT);
+    await movedBack(1);
+    movedOn();
     expect(script.sentOf('pause')).toHaveLength(1);
   });
 
   it('pauses nothing where the run is over', async () => {
     const script = looking();
     script.tell(...ended.finished);
-    await pressBack(1);
-    expect(timeline()).toContain('Replay of');
+    await movedBack(1);
+    expect(timeline()).toContain('Replay');
     expect(script.sentOf('pause')).toEqual([]);
   });
 });
@@ -282,7 +352,7 @@ describe('a record that dropped its earlier steps', () => {
       last: welcomeStop,
       authorsFrom: 3,
     });
-    await pressBack(toStop);
+    await movedBack(toStop);
     expect(document.body.textContent).toContain(`Replay, step ${welcomeStop + 1}`);
     expect(document.body.textContent).toContain('Earlier steps are no longer kept');
   });

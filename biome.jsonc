@@ -243,7 +243,7 @@
     {
       // A tree's row is indented by how deep it is, and a timeline's bars and marks stand where
       // their events are: values per drawing, which only a style attribute can hold.
-      "includes": ["playground/kit/blocks/row.tsx", "playground/frame/timeline/tracks.tsx"],
+      "includes": ["playground/kit/blocks/row.tsx", "playground/frame/timeline/{ruler,tracks}.tsx"],
       "linter": { "rules": { "style": { "noInlineStyles": "off" } } }
     },
     {

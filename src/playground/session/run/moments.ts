@@ -96,7 +96,7 @@ export class Moments {
   readonly #seams: MomentSeams;
   readonly #streams = new Map<string, Stream>();
   #happened: Happened[] = [];
-  #count = 0;
+  readonly #told: EventOf<'moment'>[] = [];
 
   constructor(seams: MomentSeams) {
     this.#seams = seams;
@@ -165,13 +165,19 @@ export class Moments {
     }
   }
 
+  /** Every moment told, by its number. */
+  get told(): readonly EventOf<'moment'>[] {
+    return this.#told;
+  }
+
   /** Tells every moment that happened since this was last asked, in order. */
   tell(): void {
     const happened = this.#happened;
     this.#happened = [];
     for (const { what, ...moment } of happened) {
-      this.#seams.emit({ kind: 'moment', moment: this.#count, ...moment, what: what() });
-      this.#count += 1;
+      const told = { kind: 'moment', moment: this.#told.length, ...moment, what: what() } as const;
+      this.#told.push(told);
+      this.#seams.emit(told);
     }
   }
 

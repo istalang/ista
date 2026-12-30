@@ -58,7 +58,7 @@ describe('the debugger, before a first start', () => {
     press(everyAwait);
     expect(sent).toEqual([{ kind: 'pause' }]);
     tell({ kind: 'run', run: 1, life: 'none', paused: true, build: 1 });
-    expect(text()).toContain('Nothing passes. Forward lets one answer or timer through.');
+    expect(text()).toContain('Nothing passes until you step or play.');
     cleanup();
     paneled(panel, [builds.compiling]);
     expect(screen.queryByRole('button', { name: everyAwait })).toBeNull();
@@ -295,7 +295,9 @@ describe('the debugger, by a save made in a library', () => {
     const inside = screen.getByRole('button', { name: librarySave });
     expect(inside.textContent).toContain(`jobs.ista:3, ${KIT}`);
     fireEvent.click(inside);
-    expect(view.get().position).toMatchObject({ moment: savedInLibrary });
+    // The newest there is: the present, its context selected.
+    expect(view.get().moments.at(-1)?.moment).toBe(savedInLibrary);
+    expect(view.get()).toMatchObject({ position: undefined, selection: { context: 'welcome' } });
   });
 });
 

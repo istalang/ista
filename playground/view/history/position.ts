@@ -7,6 +7,8 @@
  * - **A moment, and a step inside its stretch:** the steps a stop owns (stretches.ts) are looked
  *   at before the stop itself, which is its own last step. So the order of every place is the
  *   moments' order, whatever stream each is of.
+ * - **The newest place is the present:** at the last moment there is nothing after it, so the page
+ *   says how the run stands there, never that it replays (the view's `look` makes it so).
  * - **Looking back pauses, and Play looks at the present again:** a program that went on while
  *   its past is read would move the clock and the calls under the person's eyes.
  * - **It selects the context it is in, and selecting never moves it:** what is selected is whose
@@ -14,10 +16,15 @@
  *   other (src/playground/page/view.ts).
  */
 
-import { type Position, type RanBy, ranOf, type Viewed } from '@istalang/ista/playground';
+import type { Moment } from '@istalang/ista/playground';
+import {
+  type Place,
+  type Position,
+  type RanBy,
+  ranOf,
+  type Viewed,
+} from '@istalang/ista/playground';
 import { type BaseSession, tell } from '../base-session.ts';
-import type { Place } from './line-stood.ts';
-import type { Moment } from './stretches.ts';
 
 /** Looking at what already ran, in the word every place names it by. */
 export const REPLAY = 'Replay';
