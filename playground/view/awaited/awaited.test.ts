@@ -3,8 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { scripted } from '../../kit/scripted.test-kit.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
-import { ended, held, waiting } from '../testing/leave.test-kit.ts';
-import { timerDue } from '../testing/leave-history.test-kit.ts';
+import { ended, held, waiting } from '../../panels/testing/leave.test-kit.ts';
+import { timerDue } from '../../panels/testing/leave-history.test-kit.ts';
 import { futureWords } from './awaited.ts';
 
 function viewedOf(events: typeof waiting) {

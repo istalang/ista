@@ -183,7 +183,7 @@ build that does not record emits the code it did before.
   stack is read there, never the position; looking back pauses, and Play looks at the present.
 - **A moment stands for the last line before it:** a stream stops some steps after its line, its
   calls returned by then, so its stack and values are read where that line began.
-- **The code follows the position, read once** (`panels/shared/code-looked.ts`): the line stood
+- **The code follows the position, read once** (`playground/view/history/code-looked.ts`): the line stood
   on, the lines its stream ran before with what each wrote, every other line dimmed, drawn by
   the same classes in the page's editor, the files read only and the debugger's lines.
 

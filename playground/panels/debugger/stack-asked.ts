@@ -17,9 +17,9 @@ import {
 } from '@istalang/ista/playground';
 import { useAsked } from '../../kit/session/use-asked.ts';
 import type { BaseSession } from '../../view/base-session.ts';
+import { lineStepOf, type Place } from '../../view/history/line-stood.ts';
 import type { Looked } from '../../view/history/position.ts';
-import { isStop, type StepsRead, stepsRead } from '../../view/history/steps-read.ts';
-import { type Stretch, stretchesOf } from '../../view/history/stretches.ts';
+import { stepsRead } from '../../view/history/steps-read.ts';
 
 /** Where a stack is read in a stream: at a step of it, or in a frame as it stands. */
 export type StackPlace = { readonly at: number } | { readonly frame: number };
@@ -40,61 +40,43 @@ export function standingPlace(
 }
 
 /**
- * Where `ran` stood as `looked` was: the step looked at where it is its own, else the step of its
- * last moment by then. `began` says whether it had begun at all.
+ * Where `ran` stood as `looked` was: the place looked at where it is its own, else its last moment
+ * by then. `began` says whether it had begun at all; no place where it stood at no step yet.
  */
 export function stoodThen(
   viewed: Pick<Viewed, 'moments'>,
   looked: Looked,
   ran: RanBy,
-): { readonly began: boolean; readonly step: number | undefined } {
+): { readonly began: boolean; readonly place: Place | undefined } {
   if (sameRan(ran, looked.ran)) {
-    return { began: true, step: looked.step };
+    const { step, moment } = looked;
+    return { began: true, place: step === undefined ? undefined : { moment: moment.moment, step } };
   }
   const stream = streamOf(ran);
   const last = viewed.moments
     .slice(0, looked.moment.moment + 1)
     .findLast((moment) => moment?.stream === stream);
-  return { began: last !== undefined, step: last?.step };
-}
-
-/** The first step of the stretch of `stream` that its step `step` is of. */
-function stretchStart(stretches: readonly Stretch[], stream: string, step: number): number {
-  const stops = stretches.flatMap((stretch) => {
-    const stopped = stretch.stream === stream ? stretch.stop?.step : undefined;
-    return stopped !== undefined && stopped < step ? [stopped] : [];
-  });
-  return stops.length === 0 ? 0 : Math.max(...stops) + 1;
+  return {
+    began: last !== undefined,
+    place: last?.step === undefined ? undefined : { moment: last.moment },
+  };
 }
 
 /**
- * The step of the line `stream` stood on at its step `step`: the last stop of the walk at or
- * before it in its stretch, else `step` itself. A stream stops some steps after its line, its
- * calls returned by then, so its stack and values are read where the line began.
- */
-export async function lineStepAt(
-  { moments }: Pick<Viewed, 'moments'>,
-  stream: string,
-  step: number,
-  read: StepsRead,
-): Promise<number> {
-  const steps = await read(stream, stretchStart(stretchesOf(moments), stream, step), step);
-  return steps.findLast(isStop)?.step ?? step;
-}
-
-/**
- * Where the stack of `ran` is read as it stood at its step `step`, looking back: at the line it
- * stood on then. Undefined while that is asked, or where `step` is none.
+ * Where the stack of `ran` is read as it stood at `place`, looking back: at the line it stood on
+ * then (../../view/history/line-stood.ts). Undefined while that is asked, or with no place.
  */
 export function useStoodPlace(
   { command, viewed }: Pick<BaseSession, 'command' | 'viewed'>,
   ran: RanBy,
-  step: number | undefined,
+  place: Place | undefined,
 ): StackPlace | undefined {
-  const stream = streamOf(ran);
-  const key = step === undefined ? undefined : `${viewed.run?.run}:${stream}:line:${step}`;
+  const key =
+    place === undefined
+      ? undefined
+      : `${viewed.run?.run}:${streamOf(ran)}:line:${place.moment}:${place.step}`;
   const at = useAsked(key, async () =>
-    step === undefined ? undefined : await lineStepAt(viewed, stream, step, stepsRead(command)),
+    place === undefined ? undefined : await lineStepOf(viewed, place, stepsRead(command)),
   );
   return at === undefined ? undefined : { at };
 }

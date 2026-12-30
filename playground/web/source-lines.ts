@@ -16,8 +16,8 @@
 
 import type { View } from '@istalang/ista/playground';
 import { fileOf } from '../kit/words/sites.ts';
-import type { CodeLooked } from '../panels/shared/code-looked.ts';
-import { marksIn } from '../panels/shared/line-marks.ts';
+import type { CodeLooked } from '../view/history/code-looked.ts';
+import { marksIn } from '../view/history/line-marks.ts';
 import type { EditorMarks, IstaEditor } from './editor/ista-editor.ts';
 import { programDocument, projectDocument, projectFile } from './session/workspace-document.ts';
 

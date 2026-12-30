@@ -14,24 +14,19 @@
  * - A pure reading of the view: the component only draws it.
  */
 
-import {
-  type RanBy,
-  sameRan,
-  streamOf,
-  type TimerNamed,
-  type Viewed,
-} from '@istalang/ista/playground';
+import { type RanBy, sameRan, type TimerNamed, type Viewed } from '@istalang/ista/playground';
 import { scopeOf } from '../../kit/session/scope.ts';
 import { clockTime, dateAndTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
-import { awaitedWords } from '../../panels/shared/awaited-words.ts';
-import { stretchWords } from '../../panels/shared/moment-words.ts';
-import { lookedAt, type Position } from '../../view/history/position.ts';
+import { awaitedWords } from '../../view/awaited/awaited-words.ts';
+import { stretchWords } from '../../view/history/moment-words.ts';
+import { lookedAt, type Position, ranOf } from '../../view/history/position.ts';
 import {
   type Moment,
   momentsOf,
   type Stretch,
   stepsOwned,
   stretchesOf,
+  stretchOf,
 } from '../../view/history/stretches.ts';
 import { type RanNode, ranTree } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';
@@ -109,17 +104,13 @@ function markKind({ stop, saved }: Stretch): Mark['kind'] {
 
 function past(viewed: Viewed, stretches: readonly Stretch[], year: number): Drawn[] {
   const awaited = awaitedWords(viewed);
-  const rans = new Map<string, RanBy>([
-    ...[...viewed.starts.keys()].map((start) => [streamOf({ start }), { start }] as const),
-    ...[...viewed.contexts.keys()].map((context) => [streamOf({ context }), { context }] as const),
-  ]);
   return stretches.map((stretch): Drawn => {
     const { stop, saved } = stretch;
     const last = momentsOf(stretch).at(-1);
     const at = last?.at ?? 0;
     const shown = saved ?? stop;
     return {
-      ran: rans.get(stretch.stream),
+      ran: ranOf(viewed, stretch.stream),
       at,
       mark:
         shown === undefined
@@ -197,10 +188,8 @@ function lineOf(
   now: number,
 ): LineAt {
   const looked = lookedAt(viewed, position);
-  const column = stretches.findIndex((each) =>
-    momentsOf(each).some((its) => its.moment === looked?.moment.moment),
-  );
-  const stretch = stretches[column];
+  const stretch = looked && stretchOf(stretches, looked.moment.moment);
+  const column = stretch === undefined ? -1 : stretches.indexOf(stretch);
   if (looked === undefined || stretch === undefined) {
     return { column: now, along: 0, stream: undefined, place: undefined };
   }

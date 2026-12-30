@@ -5,8 +5,8 @@
  *
  * - **As the program stands:** where what is selected awaits, where it failed, the line a link
  *   went to, a build's errors.
- * - **Looking at what already ran:** the line stood on, the lines its stretch ran before it with
- *   what each changed, and every other line dimmed.
+ * - **Looking at what already ran:** the line stood on, the lines its stream ran before it with
+ *   what each changed (./code-looked.ts says why the whole stream's), and every other line dimmed.
  * - **By module, all at once:** whoever shows a file reads its own (`marksIn`), so a file shown
  *   beside the one stood in is dimmed or marked by the same reading.
  */
@@ -15,7 +15,8 @@ import { type RecordedStep, streamOf, type Viewed } from '@istalang/ista/playgro
 import { scopeOf } from '../../kit/session/scope.ts';
 import type { LineMark } from '../../kit/source/line-mark.ts';
 import { type FutureWords, recordedWords } from '../../kit/words/recorded.ts';
-import { ranTree } from '../../view/ran.ts';
+import { ranTree } from '../ran.ts';
+import { linesOf } from './steps-read.ts';
 
 /** The marks of one file's lines. */
 export interface Marks {
@@ -96,11 +97,7 @@ export function standingMarks(viewed: Viewed): CodeMarks {
  */
 export function lookedMarks(steps: readonly RecordedStep[], futures: FutureWords): CodeMarks {
   const { byModule, of } = gathering();
-  const statements = steps.flatMap((step) =>
-    step.kind === 'statement' && step.site !== undefined
-      ? [{ site: step.site, changed: step.changed }]
-      : [],
-  );
+  const statements = linesOf(steps);
   for (const [at, { site, changed }] of statements.entries()) {
     const lines = of(site.module);
     lines.marked.set(site.line, at === statements.length - 1 ? 'replay' : 'ran');

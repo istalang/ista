@@ -13,12 +13,12 @@
 import { type RecordedStep, type Site, streamOf } from '@istalang/ista/playground';
 import { useAsked } from '../../kit/session/use-asked.ts';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
-import type { BaseSession } from '../../view/base-session.ts';
-import { type Looked, lookedAt, usePosition } from '../../view/history/position.ts';
-import { stepsRead } from '../../view/history/steps-read.ts';
-import { futureWords } from './awaited.ts';
+import { futureWords } from '../awaited/awaited.ts';
+import type { BaseSession } from '../base-session.ts';
 import { type CodeMarks, lookedMarks, standingMarks } from './line-marks.ts';
+import { type Looked, lookedAt, usePosition } from './position.ts';
 import { recordOf } from './record-of.ts';
+import { linesOf, stepsRead } from './steps-read.ts';
 
 export interface CodeLooked {
   readonly marks: CodeMarks;
@@ -47,10 +47,6 @@ function useLookedSteps(
   );
 }
 
-/** The site of the last statement among `steps`. */
-const lastLine = (steps: readonly RecordedStep[]): Site | undefined =>
-  steps.flatMap((step) => (step.kind === 'statement' && step.site ? [step.site] : [])).at(-1);
-
 /** The code as `session`'s page looks at it now. */
 export function useCodeLooked(session: Pick<BaseSession, 'command' | 'viewed'>): CodeLooked {
   const { viewed } = session;
@@ -64,8 +60,9 @@ export function useCodeLooked(session: Pick<BaseSession, 'command' | 'viewed'>):
   const ran = steps ?? [];
   return {
     marks: lookedMarks(ran, futureWords(viewed)),
-    // A step inside the stretch stands on its own statement; the moment itself on its line.
-    at: position?.step === undefined ? (looked.moment.site ?? lastLine(ran)) : lastLine(ran),
+    // The last line read is the one stood on; a moment whose lines the record dropped says its own.
+    at:
+      linesOf(ran).at(-1)?.site ?? (position?.step === undefined ? looked.moment.site : undefined),
     old,
   };
 }

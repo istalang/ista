@@ -7,7 +7,7 @@
 
 import { functionName } from '../../kit/words/function-name.ts';
 import type { AwaitedWords } from '../../kit/words/recorded.ts';
-import { type Moment, momentsOf, type Stretch } from '../../view/history/stretches.ts';
+import { type Moment, momentsOf, type Stretch } from './stretches.ts';
 
 const said: {
   readonly [Kind in Moment['what']['kind']]: (

@@ -129,9 +129,10 @@ function RunControls({
   const canStep = isLive && viewed.next?.step !== undefined;
   const read = stepsRead(session.command);
   /** Goes where a walk leads once its steps are read: a place, or the present past the last. */
-  const walk = (place: ReturnType<typeof placeAfter>) => {
+  /** Shows `place`; where the walk leads nowhere, `none` says what then. */
+  const walk = (place: ReturnType<typeof placeAfter>, none: () => void) => {
     place
-      .then((next) => (next === undefined ? leave() : show(next)))
+      .then((next) => (next === undefined ? none() : show(next)))
       .catch((error: unknown) => session.say(String(error)));
   };
   const play = () => {
@@ -142,7 +143,8 @@ function RunControls({
     if (position === undefined) {
       tell(session, { kind: 'step' });
     } else {
-      walk(placeAfter(viewed, position, read));
+      // Past the last moment is the present.
+      walk(placeAfter(viewed, position, read), leave);
     }
   };
   return (
@@ -152,7 +154,8 @@ function RunControls({
         icon="back"
         isDisabled={!canGoBack(viewed, position) || isBusy}
         label={BACK}
-        onPress={() => walk(placeBefore(viewed, position, read))}
+        // Before the first place is nowhere: the page stays where it looks.
+        onPress={() => walk(placeBefore(viewed, position, read), () => undefined)}
       />
       <Control
         icon={isPlaying ? 'pause' : 'play'}

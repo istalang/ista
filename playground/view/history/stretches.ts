@@ -74,17 +74,20 @@ export function stretchOf(stretches: readonly Stretch[], moment: number): Stretc
   return stretches.find((stretch) => momentsOf(stretch).some((its) => its.moment === moment));
 }
 
+/** Steps of a stream, the first and the last, both among them. */
+export interface Steps {
+  readonly from: number;
+  readonly to: number;
+}
+
 /**
- * The steps `moment` owns, the first and the last, both among them: a stop's, of its stretch.
- * None for a moment that is no stop, or a stop at the step of the one before.
+ * The steps of its stretch that lead to `moment`, its own the last: from the step after the stop
+ * of its stream before it. None for a moment at no step, or at the step of the stop before.
  */
-export function stepsOwned(
-  stretches: readonly Stretch[],
-  moment: number,
-): { readonly from: number; readonly to: number } | undefined {
+export function stepsLeadingTo(stretches: readonly Stretch[], moment: number): Steps | undefined {
   const stretch = stretchOf(stretches, moment);
-  const to = stretch?.stop?.step;
-  if (stretch === undefined || stretch.stop?.moment !== moment || to === undefined) {
+  const to = stretch && momentsOf(stretch).find((its) => its.moment === moment)?.step;
+  if (stretch === undefined || to === undefined) {
     return undefined;
   }
   // Of the stop before by order, never by step: a stop at the step of the one before owns none.
@@ -94,4 +97,11 @@ export function stepsOwned(
     ?.stop?.step;
   const from = before === undefined ? 0 : before + 1;
   return from <= to ? { from, to } : undefined;
+}
+
+/** The steps `moment` owns: those leading to it, where it is the stop of its stretch. */
+export function stepsOwned(stretches: readonly Stretch[], moment: number): Steps | undefined {
+  return stretchOf(stretches, moment)?.stop?.moment === moment
+    ? stepsLeadingTo(stretches, moment)
+    : undefined;
 }

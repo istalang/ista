@@ -17,9 +17,9 @@ import { buildOf, program } from '../../../src/playground/testing/fixture.test-k
 import { functionName } from '../../kit/words/function-name.ts';
 import { contextOwnName, contextWords } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
+import { futureWords } from '../../view/awaited/awaited.ts';
 import { isStop } from '../../view/history/steps-read.ts';
 import { outcomeWords } from '../calls/outcome-words.ts';
-import { futureWords } from '../shared/awaited.ts';
 import { askedWords } from '../shared/call-values.ts';
 import { libraryWords } from './library-words.ts';
 

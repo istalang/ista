@@ -20,8 +20,8 @@ import { emptyPageState, PageStateContext, usePageState } from '../kit/page-stat
 import type { LoadPanel } from '../kit/panel.ts';
 import { usePlayground } from '../kit/session/use-playground.ts';
 import { builtInIds } from '../panels/built-in-ids.ts';
-import type { CodeLooked } from '../panels/shared/code-looked.ts';
 import { type BaseSession, baseSessionOf, type ReadSource, tell } from '../view/base-session.ts';
+import type { CodeLooked } from '../view/history/code-looked.ts';
 import { copyText } from './clipboard.ts';
 import { CodePane } from './code-pane.tsx';
 import { Slots, Tabs } from './dock/dock.tsx';

@@ -11,8 +11,8 @@ import { useChosenUntil } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
 import { fileOf } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { useCodeLooked } from '../shared/code-looked.ts';
-import { marksIn } from '../shared/line-marks.ts';
+import { useCodeLooked } from '../../view/history/code-looked.ts';
+import { marksIn } from '../../view/history/line-marks.ts';
 import { useSource } from '../shared/use-source.ts';
 import { moduleShown } from './module-shown.ts';
 

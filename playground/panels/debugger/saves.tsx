@@ -8,11 +8,11 @@ import { type RanBy, streamOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Row } from '../../kit/blocks/row.tsx';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
+import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import type { BaseSession } from '../../view/base-session.ts';
+import { stretchWords } from '../../view/history/moment-words.ts';
 import { usePositionControl } from '../../view/history/position.ts';
-import { type Moment, momentsOf, type Stretch, stretchesOf } from '../../view/history/stretches.ts';
-import { awaitedWords } from '../shared/awaited-words.ts';
-import { stretchWords } from '../shared/moment-words.ts';
+import { type Moment, type Stretch, stretchesOf, stretchOf } from '../../view/history/stretches.ts';
 
 const NONE = 'None yet';
 
@@ -36,7 +36,9 @@ export function Stops({
   const run = viewed.run?.run;
   const year = yearOf(viewed.clock ?? 0);
   const awaited = awaitedWords(viewed);
-  const rows = stretchesOf(viewed.moments)
+  const stretches = stretchesOf(viewed.moments);
+  const stretchLooked = position && stretchOf(stretches, position.moment);
+  const rows = stretches
     .filter((stretch) => stretch.stream === streamOf(ran))
     .flatMap((stretch) => {
       const shown = shownOf(stretch, isStart);
@@ -50,8 +52,7 @@ export function Stops({
     .toReversed()
     .map(({ stretch, shown, number }) => {
       // The stretch the position stands in: the arrow of where a replay stands, on a lit row.
-      const isLooked =
-        position !== undefined && momentsOf(stretch).some((its) => its.moment === position.moment);
+      const isLooked = stretch === stretchLooked;
       return (
         <Row
           end={dayAndTime(shown.at, year)}

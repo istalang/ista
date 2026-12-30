@@ -2,36 +2,16 @@
  * Back and Forward over the run's history (../../view/history/position.ts): a step at a time through the steps a
  * stop owns, then on to the next moment or back to the one before, whatever stream it is of.
  *
- * - **A stop of the walk is a line of the person's code** (`isStop`).
- * - **A moment stands for the last line before it,** which is no place of its own: the line a
- *   stream awaited on and the await are shown as one, never the same line twice.
- * - **The steps are asked as the walk reaches them,** never kept: a record drops its oldest, and
- *   a stretch whose steps are gone is walked by its moments alone.
+ * - **A place is a moment, or a line before it that is not the one it stands for**
+ *   (../../view/history/line-stood.ts): a stretch whose steps are gone is walked by its moments.
  * - Forward past the last moment gives none, which is the present.
  */
 
 import type { Viewed } from '@istalang/ista/playground';
+import { placesBefore } from '../../view/history/line-stood.ts';
 import type { Position } from '../../view/history/position.ts';
-import { isStop, type StepsRead } from '../../view/history/steps-read.ts';
+import type { StepsRead } from '../../view/history/steps-read.ts';
 import { stepsOwned, stretchesOf } from '../../view/history/stretches.ts';
-
-/** The stops among the steps the moment `moment` owns, but the last, which the moment stands for. */
-async function stopsBefore(
-  { moments }: Pick<Viewed, 'moments'>,
-  moment: number,
-  read: StepsRead,
-): Promise<readonly number[]> {
-  const owned = stepsOwned(stretchesOf(moments), moment);
-  const stream = moments[moment]?.stream;
-  if (owned === undefined || stream === undefined) {
-    return [];
-  }
-  const steps = await read(stream, owned.from, owned.to);
-  return steps
-    .filter(isStop)
-    .map(({ step }) => step)
-    .slice(0, -1);
-}
 
 /** Whether Back leads anywhere from `position`. */
 export function canGoBack(
@@ -62,7 +42,7 @@ export async function placeBefore(
   if (position === undefined) {
     return { run, moment: last };
   }
-  const stops = await stopsBefore(viewed, position.moment, read);
+  const stops = await placesBefore(viewed, position.moment, read);
   const { step } = position;
   const before = stops.findLast((stop) => step === undefined || stop < step);
   if (before !== undefined) {
@@ -79,7 +59,7 @@ export async function placeAfter(
 ): Promise<Position | undefined> {
   const { run, moment, step } = position;
   if (step !== undefined) {
-    const stops = await stopsBefore(viewed, moment, read);
+    const stops = await placesBefore(viewed, moment, read);
     const after = stops.find((stop) => stop > step);
     return after === undefined ? { run, moment } : { run, moment, step: after };
   }
@@ -87,6 +67,6 @@ export async function placeAfter(
   if (viewed.moments[next] === undefined) {
     return undefined;
   }
-  const [first] = await stopsBefore(viewed, next, read);
+  const [first] = await placesBefore(viewed, next, read);
   return first === undefined ? { run, moment: next } : { run, moment: next, step: first };
 }

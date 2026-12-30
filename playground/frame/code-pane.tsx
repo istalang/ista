@@ -10,9 +10,9 @@
 import { counted } from '@istalang/ista/playground';
 import { type ReactNode, useEffect } from 'react';
 import { Button } from '../kit/blocks/button.tsx';
-import { useCodeLooked } from '../panels/shared/code-looked.ts';
 import type { BaseSession } from '../view/base-session.ts';
 import { errorsOf } from '../view/build.ts';
+import { useCodeLooked } from '../view/history/code-looked.ts';
 import type { EditedSource } from './frame.tsx';
 
 const NO_ERRORS = 'No errors';

@@ -25,11 +25,11 @@ import { recordedWords } from '../../kit/words/recorded.ts';
 import { fileOf, lineWords } from '../../kit/words/sites.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { errorsOf } from '../../view/build.ts';
+import { type CodeLooked, useCodeLooked } from '../../view/history/code-looked.ts';
+import { marksIn } from '../../view/history/line-marks.ts';
 import { lookedAt, usePosition } from '../../view/history/position.ts';
+import { recordOf } from '../../view/history/record-of.ts';
 import { canPace } from '../../view/pace.ts';
-import { type CodeLooked, useCodeLooked } from '../shared/code-looked.ts';
-import { marksIn } from '../shared/line-marks.ts';
-import { recordOf } from '../shared/record-of.ts';
 import { useSource } from '../shared/use-source.ts';
 import { Contexts } from './contexts.tsx';
 import { Failure } from './failure.tsx';
@@ -155,7 +155,7 @@ const NO_LINE = 'It had run no line yet at this moment';
 
 /** Why nothing is read of what stood as `then` says; undefined where a step of it is. */
 function nothingThen(then: ReturnType<typeof stoodThen> | undefined): string | undefined {
-  if (then === undefined || then.step !== undefined) {
+  if (then === undefined || then.place !== undefined) {
     return;
   }
   return then.began ? NO_LINE : NOT_BEGUN;
@@ -180,7 +180,7 @@ function Selected({
     now?.state === 'returned' && now.returned !== undefined
       ? recordedWords(now.returned)
       : undefined;
-  const stood = useStoodPlace(session, ran, then?.step);
+  const stood = useStoodPlace(session, ran, then?.place);
   const place = then === undefined ? standingPlace(standing, recordOf(viewed, ran)?.last) : stood;
   const stack = useStack(session, ran, place);
   const nothing = nothingThen(then);
