@@ -5,8 +5,8 @@
  * One reading for the panel's list and its tab's count (database-panel.tsx), so the two never differ.
  */
 
-import type { PanelSession } from '@istalang/ista/playground';
-import { decoded, scoped, scopeOf } from '@istalang/ista/playground/kit';
+import { type PanelSession, untyped } from '@istalang/ista/playground';
+import { decoded, scoped, scopeOf, writtenValue } from '@istalang/ista/playground/kit';
 import { isExecute } from './discovered.ts';
 import { type DatabaseState, type Refusal, refusalWords } from './shown.ts';
 
@@ -16,24 +16,10 @@ type Call = Session['calls'][number];
 export interface Statement {
   readonly call: Call;
   readonly sql: string;
-  /** Its parameters in words (`cellWords`), in their order. */
+  /** Its parameters as the page writes a value of no known type, in their order. */
   readonly parameters: readonly string[];
   /** How it failed, where it did: the database's refusal, or the crash of its module. */
   readonly failure: string | undefined;
-}
-
-/**
- * A parameter as the page writes a value of no known type: a text quoted as JSON quotes one (the
- * kit's writer does the same, `writtenValue`), nothing as `none`, a list by its parts.
- */
-function cellWords(cell: unknown): string {
-  if (cell === null || cell === undefined) {
-    return 'none';
-  }
-  if (Array.isArray(cell)) {
-    return `[${cell.map(cellWords).join(', ')}]`;
-  }
-  return typeof cell === 'string' ? JSON.stringify(cell) : String(cell);
 }
 
 function failureOf({ outcome }: Call): string | undefined {
@@ -55,7 +41,7 @@ function statementOf(call: Call): Statement {
   return {
     call,
     sql,
-    parameters: parameters.map(cellWords),
+    parameters: parameters.map((parameter) => writtenValue(parameter, untyped)),
     failure: failureOf(call),
   };
 }
