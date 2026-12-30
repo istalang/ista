@@ -21,28 +21,41 @@ tags: [playground, plan]
 
 ## Process
 
-- **Batches are cut by files, never by topic:** of the phases running together, no two own one
-  file. Most items share a few files (`starts-and-contexts.ts` alone has ten), so one owner takes
-  them together, in one reading.
+- **Cut by contract, then by files.** A change of a type and every reader of it is one commit of one
+  phase (P5f), alone; what is built on the types then runs in parallel, each phase with folders of
+  its own.
 - **Each batch reopens the phase that wrote the code,** so its dev pays it. Its section below is
   what it is held to now.
-- **Three waves.** The next one starts when every phase of the last is merged:
+- **A phase starts when those it needs are merged** (`task.yaml` has the same order):
 
-  | Wave | Phases, in parallel | Why there |
+  | Wave | Phases | Needs |
   |---|---|---|
-  | 0 | P5h merges | it touches 14 files the rest build on |
-  | 1 | P4a, P1c, P5e, P2b, P1e | the runtime's types move here, and the small shared units are made here; both are imported by everything after |
-  | 2 | P4b, P5a, P5b, P3 | they change shapes on top of wave 1 |
-  | 3 | P2c | the tests, once nothing moves under them |
+  | 0 | P5h | its merge |
+  | 1 | P4a, P1c, P5e, P2b, P1e in parallel | P5h |
+  | 2 | P5f, alone in `src/playground` and `playground/` | P4a, P1c, P5e, P1e |
+  | 3 | P4b, P5a, P5b, P3 in parallel | P5f; P3 also P2b |
+  | 4 | P2c | wave 3 |
   | Close | quality recheck, full test run, final QA, P6, merge review | below |
 
-- **P4a touches about 20 files of `src/playground` by an import line.** The one overlap allowed: it
-  merges first in its wave, and the others take it with `herd phase update`.
+- **Files two phases of a wave share** have one owner; the other adds what is named and no more:
+
+  | File | Owner | Who else, for what |
+  |---|---|---|
+  | import lines of `src/playground` | the folder's owner | P4a, the moved types; it merges first in wave 1 |
+  | `src/playground/entry.ts` | whoever merges first | each phase, its own export lines |
+  | `playground/build/program-builds.ts`, `kit/words/library-words.ts` (E7's `whose`) | P1e, P5e | P4a, the field's readers |
+  | `session/session.ts`, `protocol/page-events.ts` | P1c in wave 1 | P4a, import lines |
+  | `package.json` | P2b | P1e, one export |
+  | `history/stretches.ts` (one memo) | P5a | none: P5b calls it |
+  | `playground/frame/code/line-marks.ts` | P4b | none: P5b derives its marks once from outside |
+
 - **Every phase has a reviewer, then QA.** Most batches change structure alone, so QA's work there is
   that nothing a person sees changed; the behaviour changes are named in each section.
 - **No full verify in a phase:** quick tests, both typechecks, lint, and the slow or nightly tests of
-  the files touched. The lead runs the whole suite and the nightly tests once, after wave 3, since
-  waves 1 and 2 change the lowering, the code generator and the recorder.
+  the files touched. The lead runs `test:full` twice: when P4a merges, since it changes the
+  lowering, the code generator and the recorder under everything after it; and, with the nightly
+  tests, after wave 4.
+- **Each phase makes true what it changed** in `docs/arch/` and `docs/reuse/`, in its own commits.
 - **A finding refused** is said in the phase's report with its reason, and its line goes.
 - **A paid line is deleted** from `debts.md` by who pays it.
 
@@ -69,8 +82,7 @@ tags: [playground, plan]
 
 The runtime's observer, `design-observer.md`. Goes on from its branch, where D5, D6 and D14 are done.
 
-- **Observer:** E1, E2, E3, E7, D8, Q1-b; a wait on a timer tells its future's id; with an observer, a
-  log record carries its fields as the record shows values.
+- **Observer:** E1, E2, E3, E7, D8, Q1-b; a wait on a timer tells its future's id.
 - **Record in the toolchain:** a mark of its own for a recording build (`variables` is one no more);
   which entries show a frame decided once; `shown.ts` exhaustive; `readBack` clearing what it holds
   whatever was told; a start's result at its own, larger limits.
@@ -80,7 +92,7 @@ The runtime's observer, `design-observer.md`. Goes on from its branch, where D5,
 
 **Done when** lint refuses an import of `runtime/run/**` from the playground, shown by a test of the
 rule; a test runs a recording build with no observer and finds no recorder made and nothing
-collected; instructions per await, commit and native call are within noise of `main`; two timers of
+collected; instructions per await, commit and native call are at most 0.3% over `main`; two timers of
 one instant tell two ids; the recording tests and sweep pass.
 
 ## P1c · Session core
@@ -92,7 +104,8 @@ The small mechanisms, one each (`design-session.md`).
   is refused or goes on in the newest build, never lost.
 - A command sent before a server was ever reached is refused (`http-transport.ts`); the protocol's
   version (Q4-a).
-- **Owns:** `session/runner-link.ts`, `session/run/context-calls.ts`, `session/event-log.ts`,
+- **Owns:** `session/session.ts`, `protocol/page-events.ts` (`Hello`), `session/runner-link.ts`,
+  `session/run/context-calls.ts`, `session/event-log.ts`,
   `runner/connected-stand-ins.ts`, `page/http-transport.ts`, `page/held/projection.ts`,
   `playground/web/session/worker-transport.ts`, `src/foundation/structures`.
 
@@ -106,11 +119,11 @@ The panels and the kit.
 
 - One scoped list and one call row, both the kit's (D11, D12); what is in scope decided once, in the
   package, the fixture's panels too; `resultOf` and `refusalOf` with the panels' use of them (Q4-b);
-  `thrownMessage` from the package, no `String(error)`.
+  `thrownMessage` from the package, no `String(error)` in a panel or the kit.
 - The kit's nits: `draftOf` with no caller goes, a `defaulted` draft can't be misread, `second` and
   capitalising once.
 - **A person sees:** Clock's words and its button agree on whether a timer is due; a `Time` reads as a
-  date everywhere; Start names a function by the interface's name for it.
+  date everywhere, a struct with no name by its fields as a `struct{…}`; Start names a function by the interface's name for it.
 - **Owns:** `playground/kit`, `playground/panels` but for the Debugger, `src/playground/testing/fixture`
   panels, `protocol/page-commands.ts`.
 
@@ -120,9 +133,9 @@ look unchanged but for what is named above, each of which has a test.
 ## P2b · `ista dev`
 
 - The package says its modules have no import side effects, the page's bundle measured before and
-  after; class names found one way, `classes.txt` gone; `Panels` on `DiskReadings`, or why not said
-  beside it; the flaky "goes on from the last event" test waiting on what it means.
-- **Owns:** `src/cli/commands/dev`, `src/project/files/disk-files.ts`, `page/page-outputs.ts`,
+  after; class names found one way, `classes.txt` gone; the flaky "goes on from the last event" test
+  waiting on what it means.
+- **Owns:** `src/cli/commands/dev` but for P1e's two files, `src/playground/page/page-outputs.ts`,
   `playground/build`, `package.json`.
 
 **Done when** the local page's bundle is smaller by what it never used, a panel's and the page's
@@ -130,72 +143,102 @@ classes both reach the stylesheet by one reader, and the test passes fifty times
 
 ## P1e · The language server off Node
 
-- **Older than the task, and felt in it:** a file added to a linked library is found while `ista dev`
-  or an editor runs, and two projects at one root don't share a list (`layoutOf`).
-- A program is keyed by what it read of the disk, so no watcher has to remember to say; the editor's
-  language configuration has one home the web editor and the extension both read;
-  `programInterface` beside what it describes; `ista test` asks the files seam whether a path is a
-  folder.
-- **Owns:** `src/editor`, `src/project` but for `disk-files.ts`, `playground/web/editor/ista-editor.ts`,
-  `.vscode/extensions/ista`, `src/cli/commands/test.ts`, `src/playground/build`.
+- **One rule of "still as it was read".** The files seam says it: `ProjectFiles` gives, with what it
+  read, whether that still holds (`readings()`: `isCurrent()`), by the disk's stamps and settled
+  tick on disk, by the texts themselves in memory. A program, a package's list of files
+  (`layoutOf`) and a panel's bundle are each kept while their readings are current, so
+  `filesChanged` goes and no watcher has to say anything.
+- **A person sees:** a file added to a linked library, or changed outside the editor, is found while
+  `ista dev` or an editor runs; two projects at one root don't share a list; the web editor knows
+  comments and indentation, from the one configuration the extension reads.
+- `programInterface` beside `DescribedBuild`; `ista test` asks the seam whether a path is a folder.
+- **Refused:** Q2-a and Q2-b. `package-files.ts` hashes bytes and links as the disk holds them, so a
+  seam's list over other bytes would lie; a document's examples are already checked from text with
+  no files (`checkExamples`).
+- **Owns:** `src/editor`, `src/project`, `src/cli/commands/test.ts`, `dev/panels.ts` and
+  `dev/project-builds.ts` of `src/cli/commands`, `playground/web/session/page-program.ts`,
+  `playground/web/editor/ista-editor.ts`, `.vscode/extensions/ista`, `src/playground/build`, and
+  `src/compiler/program` for the one move.
 
-**Done when** tests add a file to a linked library under a running `ista dev` and an open editor and
-import it; the web editor comments a line and indents after a `:`.
+**Done when** tests, with nobody saying that a file changed: add a file to a linked library under a
+running `ista dev` and an open editor and import it, and change a file outside the editor and read
+its new diagnostics; the same rule is tested over memory; the web editor comments a line and indents
+after a `:`.
 
 ## Wave 2
 
+## P5f · The commit says what ran
+
+The types of `design-session.md`, and every reader of them, with no behaviour changed. Alone, so
+that nothing after it meets a moving type.
+
+- First commit, moves alone: the ring to `src/playground/record/` (E6), `StepWay`, `refused` and
+  `standInStatesKept` to their homes.
+- Then a commit each: `Awaited` a union; `Failure` once, the runner reading a trace and a site
+  (E5); `MomentWhat` saying a thing once; `isMain`; a wait's timer by its id; moments dense;
+  `AppRequest` from `Turn`. `ran` and `over` are declared, and told by the phases that build them.
+- `contracts.md` rewritten to these types: what the wire is now, its history gone.
+- **Owns:** `src/playground` and `playground/`, whole.
+
+**Done when** every test passes with only fixtures' shapes changed; the types refuse a timer with no
+due time and a moment saying a thing twice; the layers refuse `protocol/` importing `history/`,
+`session/` or `page/`.
+
+## Wave 3
+
 ## P4b · The record in the session
 
-The record, `design-session.md`: "Folders", "A statement, when it is over and what it changed".
+`design-session.md`: "A statement, when it is over and what it changed", "The logs' values".
 
-- The ring in `src/playground/record/` (E6), its windows owning their size and start (Q3-c, Q3-d), one
-  walk of a step (D15); a step on from the last one read is not replayed from the window's start
-  (Q3-a).
-- A statement says the step that ended it; a `case` that binds is a statement; a stack whole at every
-  step, also where the program opens its own runtime.
+- The ring's windows owning their size and start (Q3-c, Q3-d); one walk of a step (D15), one up a
+  chain of callers; a step on from the last one read not replayed from the window's start (Q3-a).
+- `over` told; a `case` that binds a statement of its own; a stack whole at every step, also where the
+  program opens its own runtime; a log's fields read off the record.
 - **A person sees:** the value a `case` binds beside that `case`, which steps and the drag stand on; no
-  step with a library's frame alone.
-- **Owns:** `protocol/record`, `session/record`, `runner/told-record.ts`,
-  `playground/frame/code/line-marks.ts`, `kit/words/recorded.ts`, `src/runtime/run/compiled/recording`,
-  and the lowering of a statement's start.
+  step with a library's frame alone; what a function's last statement wrote; a `Decimal` in Logs as
+  in Variables.
+- **Owns:** `src/playground/record`, `session/record` but for `timers-set.ts`,
+  `runner/told-record.ts`, `playground/frame/code/line-marks.ts`, `kit/words/recorded.ts`,
+  `panels/logs`, `src/runtime/run/compiled/recording`, and the lowering of a statement's start.
 
 **Done when** the page holds no rule of when a statement is over; a real run read in tests stands on
 the arm taken with its binding shown; every step of the shop's and the fixture's records has a stack
-down to its start.
+down to its start; a test each for a last statement's value and a log's `Decimal`.
 
 ## P5a · Moments, states and starts
 
-The session and the protocol, `design-session.md`: "The wire", "Standing and moments", "Who owns a
-step", "Pacing".
+`design-session.md`: "Standing and moments", "Who owns a step", "Pacing". In two parts, the first
+with no test changed.
 
-- `starts-and-contexts.ts` on one map with one way to end (D4, D10, E5), `Failure` once, `Awaited` a
-  union, a timer by its id and one rule of those that wait (D2), a moment saying a thing once,
-  moments dense, `ownerOf` (D3) and the `ran` stop, `isMain`, a job's call found by its tie and not
-  by a scan, a crash told in its order across streams, whether anything imports `StepWay` or
-  `refused` against the layers (E6's rest).
-- **A person sees:** lines `main` runs for its contexts at the time they ran; a stand-in's own plumbing
-  no stop; a `Decimal` in Logs as in Variables.
+- **Structure:** starts and contexts on one map with one way to end (D4, D10), `end` one fact; one
+  `ownerOf` (D3), one choice of the wait stood on, one rule of the timers that wait (D2); a job's
+  call found by its tie, open calls counted and not scanned at each pace; `stretchesOf` derived
+  once for its moments.
+- **Behaviour, what a person sees:** lines `main` runs for its contexts at the time they ran (`ran`);
+  a crash told in its order across streams; a stand-in's own plumbing no stop; two timers of one
+  instant each with its own line.
 - **Owns:** `session/run`, `session/session.ts`, `session/pacing`, `session/breakpoints`,
-  `session/commands`, `history`, `protocol` but for `record`, `page/held`, `runner` but for
-  `told-record.ts` and the stand-ins, `playground/view/awaited`, `view/history/moment-words.ts`,
-  `panels/debugger/frames/frame-shown.ts`, `panels/logs`, `panels/clock`.
+  `session/commands`, `session/record/timers-set.ts`, `history`, `page/held`, `runner` but for
+  `told-record.ts` and the stand-ins, `panels/debugger/frames/frame-shown.ts`, `panels/clock`.
 
-**Done when** the types refuse a timer with no due time and a moment saying a thing twice; tests read
-two timers of one instant apart, a crash's moments in order over two streams, and the steps `main`
-runs for a context at their own time.
+**Done when** `ownerOf`, the wait stood on and the waiting timers are each one function with every
+former copy gone; and a test each: the steps `main` runs for a context at their own time; a crash's
+moments in order over two streams; a paused run that passes `connect` with no step ending there;
+two timers of one instant shown with a line each and fired together.
 
 ## P5b · Time shown, timeline, debugger and code
 
 The frame, the views and the web shell.
 
-- What is derived from a view derived once for that view, no marks compared as text; one way to ask
+- What is derived from a view derived once for that view (its marks, from outside `line-marks.ts`), no
+  marks compared as text; no `String(error)`; one way to ask
   and let the latest win (D13), a stack asked once a place; `resultOf` in the frame and views (Q4-b);
   `isPlaying` (D7); a refused start worded once; a `BaseSession`'s fields read by one name;
   `retry` and `lost` both required or both optional; `outOfReach` once.
 - **A person sees:** no "Stopped" flash after picking an example; the picker named "Example" at 390 px;
   the Debugger speaks of answering calls only where one can be left for the person.
-- **Owns:** `playground/frame` but for `line-marks.ts`, `playground/view` but for P5a's files,
-  `playground/web`, `playground/local`, `panels/debugger` but for `frame-shown.ts`, `page/transport.ts`,
+- **Owns:** `playground/frame` but for `line-marks.ts`, `playground/view`, `playground/web`,
+  `playground/local`, `panels/debugger` but for `frame-shown.ts`, `page/transport.ts`,
   `page/view.ts`.
 
 **Done when** one press of a step asks the session for each thing once, counted by a test; the three
@@ -216,7 +259,7 @@ What a plug-in is given.
 **Done when** the fixture's and the ORM's host halves write no Result, no wrapper of externs and no
 temporary path of their own; the plug-in's tests run on both bases with one rule.
 
-## Wave 3
+## Wave 4
 
 ## P2c · Web shell
 
@@ -252,7 +295,6 @@ Their criteria are in `plan-built.md`, under the same headings.
 ## P2a · Page kit and built-in panels
 ## P5c · Names and values as Ista writes them
 ## P5d · Examples a person can follow
-## P5f · The commit says what ran
 ## P5g · Breakpoints
 ## P5h · Files, tabs and sizes
 
