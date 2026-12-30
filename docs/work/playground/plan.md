@@ -358,6 +358,25 @@ R8; the library's own tables hidden in Tables as in Schema.
 **Done when** each of PanelClock, PanelCalls, the Db artboards and Half matches in a browser, the
 shop's Calls shows the program's calls, and an edit in `ista dev` says a build is being made.
 
+## P5f · The commit says what ran
+
+Why: P5a's examiners named one root (`reports/p5a.md`, RISK): the runtime's commit says neither
+which call ran in a context nor how it ended, so the session infers `called` and `returned`.
+
+- The runtime tells, with a context's commit, the call that ran (its function, whoever made
+  it) and how it ended (its value, or its failure); the session's moments and standings read
+  that, and the inference from the record (`session/record/own-calls.ts`) is deleted.
+- What a stream returned has one shape, in a standing and in a moment.
+- A crash answered into a context's delegated job fails that context's stretch; a start whose
+  run stops with work open is `unsettled`.
+- The moment and standing shapes P5b reads stay as `contracts.md` §7 has them, but for the one
+  shape of a returned value, which P5f amends there and tells the lead.
+
+**Done when** tests of the session read `called` and `returned` with its value for a call the
+program itself makes into a context, a returned value where the record dropped its step, a
+failed context for a crash in its delegated job, and `unsettled` for a start stopped with work
+open; `own-calls.ts` is gone; and both "P5a review" lines of `debts.md` are ticked.
+
 ## P6 · Debts
 
 Every line of `debts.md` still open after Round 2, paid, or taken to the human as a `todo.md`
