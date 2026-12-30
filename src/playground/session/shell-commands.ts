@@ -4,7 +4,6 @@
  * whose shell has no such part refuses the command, saying so.
  */
 
-import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import type { Answered, CommandOf, Commands } from '../protocol/page-commands.ts';
 import { done, refused } from './command-answers.ts';
 
@@ -17,7 +16,7 @@ export type Shell = {
   ) => Promise<Commands[Kind]['result']> | Commands[Kind]['result'];
 };
 
-/** The command `command` done by `shell`; refused where it has no such part, or as it threw. */
+/** The command `command` done by `shell`, which may throw; refused where it has no such part. */
 export async function doneByShell<Kind extends ShellKind>(
   shell: Shell | undefined,
   command: CommandOf<Kind>,
@@ -26,9 +25,5 @@ export async function doneByShell<Kind extends ShellKind>(
   if (handler === undefined) {
     return refused(`This playground takes no '${command.kind}'.`);
   }
-  try {
-    return done(await handler(command));
-  } catch (error) {
-    return refused(thrownMessage(error));
-  }
+  return done(await handler(command));
 }

@@ -17,11 +17,10 @@ export function sessionDispatch(
   return (asked) => {
     switch (asked.kind) {
       case 'command':
-        session.send(session.id, asked.command).then(
-          (answer) => tell({ kind: 'answer', id: asked.id, answer }),
-          (error: unknown) =>
-            tell({ kind: 'answer', id: asked.id, answer: { kind: 'refused', why: String(error) } }),
-        );
+        // A command that throws is answered so by the session itself.
+        session
+          .send(session.id, asked.command)
+          .then((answer) => tell({ kind: 'answer', id: asked.id, answer }));
         return;
       case 'events': {
         const { stream } = asked;
