@@ -6,6 +6,7 @@
  */
 
 import {
+  momentsOf,
   nextOfAnother,
   type Place,
   personAwaited,
@@ -15,6 +16,7 @@ import {
   type Stepped,
   sameRan,
   streamOf,
+  stretchesOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import { useRef } from 'react';
@@ -25,6 +27,7 @@ import { lookedAt } from '../../../view/history/position.ts';
 import { stoodThen, useStack, useStoodPlace } from '../../../view/history/stack-asked.ts';
 import { standingState } from '../../../view/ran.ts';
 import { callWords } from '../../../view/run.ts';
+import type { PlacesHeld } from '../places-asked.ts';
 import { newestPlace } from '../seek.ts';
 
 type Way = StepAsked['way'];
@@ -62,9 +65,15 @@ function steppedFrom(viewed: Viewed): SteppedFrom | undefined {
 }
 
 /** The other context a step goes to next: the one that ran next, or that the next let through is of. */
-function nextContext(viewed: Viewed, { of }: SteppedFrom): RanBy | undefined {
+function nextContext(viewed: Viewed, { of }: SteppedFrom, places: PlacesHeld): RanBy | undefined {
   const { position, moments, calls, next, timers = [], run } = viewed;
-  const ran = position && nextOfAnother(moments, streamOf(of), position.moment);
+  const ran =
+    position &&
+    nextOfAnother(
+      stretchesOf(moments),
+      { stream: streamOf(of), after: position.moment },
+      (stretch) => places.get(momentsOf(stretch)[0]?.moment ?? -1)?.ran !== false,
+    );
   if (ran !== undefined) {
     return ranOf(ran.stream);
   }
@@ -92,6 +101,7 @@ function leads(
   viewed: Viewed,
   stepped: SteppedFrom | undefined,
   isCalled: boolean,
+  places: PlacesHeld,
 ): Readonly<Record<Way, boolean>> {
   if (stepped === undefined) {
     return { back: false, over: false, into: false, out: false, context: false };
@@ -107,7 +117,7 @@ function leads(
     over: goesOn,
     into: goesOn,
     out: isCalled && goesOn,
-    context: nextContext(viewed, stepped) !== undefined,
+    context: nextContext(viewed, stepped, places) !== undefined,
   };
 }
 
@@ -136,15 +146,16 @@ const isStanding = (viewed: Viewed, { moment, step }: Place): boolean => {
 };
 
 /** The steps of `session`'s page, each with whether it leads anywhere. */
-export function useStepping(session: BaseSession, libraries: boolean) {
+export function useStepping(session: BaseSession, libraries: boolean, places: PlacesHeld) {
   const { now } = session;
   // What a step ran is heard by the time it is answered: what to say of it is read then.
   const latest = useRef(now);
   latest.current = now;
   const asks = useRef(0);
   const stepped = steppedFrom(now);
-  const place = useStoodPlace(session, stepped?.of, stepped?.from);
-  const stack = useStack(session, stepped?.of, place)?.stack ?? [];
+  const { of: whose, from: begun } = stepped ?? {};
+  const place = useStoodPlace(session, whose, begun)?.at;
+  const stack = useStack(session, whose, place)?.stack ?? [];
   /** Stands where the step of `of` came to, and says why it is short of where it went. */
   const stand = (of: RanBy, came: Stepped) => {
     const { place: stood, short } = came;
@@ -190,7 +201,7 @@ export function useStepping(session: BaseSession, libraries: boolean) {
   };
   return {
     step,
-    leads: leads(now, stepped, stack[0]?.isWaitedFor === true),
-    next: stepped && nextContext(now, stepped),
+    leads: leads(now, stepped, stack[0]?.isWaitedFor === true, places),
+    next: stepped && nextContext(now, stepped, places),
   };
 }

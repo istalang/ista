@@ -93,7 +93,7 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
   // Its places: each the person's own line or a wait, a library's lines only where asked for.
   const heldPlaces = async (libraries: boolean) => {
     const { stretches } = await done({ kind: 'places', after: -1, libraries });
-    return new Map(stretches.map((stretch) => [stretch.moment, stretch.places]));
+    return new Map(stretches.map((stretch) => [stretch.moment, stretch]));
   };
   const own = await heldPlaces(false);
   const read = async (stream: string, step: number) =>
@@ -106,9 +106,9 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
         return line?.site.library === true;
       }),
     );
-  expect(await inside([...own.values()].flat())).not.toContain(true);
+  expect(await inside([...own.values()].flatMap(({ places }) => places))).not.toContain(true);
   const all = await heldPlaces(true);
-  expect([...all.values()].flat().length).toBeGreaterThan(1000);
+  expect([...all.values()].flatMap(({ places }) => places).length).toBeGreaterThan(1000);
 
   // Every place a step stands on is one a slow drag comes to, stepped over and into from the first.
   const { layout } = timelineOf(viewed, own, false);

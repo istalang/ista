@@ -4,11 +4,11 @@
  * again once a record let steps go, and only while nothing plays: a loop lets some go at every turn.
  */
 
-import type { Place, Viewed } from '@istalang/ista/playground';
+import type { StretchPlaces, Viewed } from '@istalang/ista/playground';
 import { useEffect, useRef, useState } from 'react';
 import type { BaseSession } from '../../view/base-session.ts';
 
-export type PlacesHeld = ReadonlyMap<number, readonly Place[]>;
+export type PlacesHeld = ReadonlyMap<number, StretchPlaces>;
 
 interface Held {
   /** The run and the reading they are of. */
@@ -54,7 +54,7 @@ export function usePlaces({ now, command }: BaseSession, libraries: boolean): Pl
         keep(
           new Map(
             answer.kind === 'done'
-              ? answer.result.stretches.map(({ moment, places }) => [moment, places])
+              ? answer.result.stretches.map((stretch) => [stretch.moment, stretch])
               : [],
           ),
         ),

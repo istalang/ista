@@ -68,6 +68,9 @@ describe('the steps, as the session is asked', () => {
     await waitFor(() => expect(document.body.textContent).toContain('The step stopped: '));
     expect(place()).toBeUndefined();
     expect(lit()).toMatch(contextLit);
+    // Said of that step alone: it is gone as the page moves on.
+    await movedBack(1);
+    expect(document.body.textContent).not.toContain('The step stopped: ');
   });
 
   it('name the context that goes next, from where the page looks, and go to it', async () => {

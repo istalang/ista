@@ -106,10 +106,19 @@ export function stepsOwned(stretches: readonly Stretch[], moment: number): Steps
     : undefined;
 }
 
-/** The next moment after the one numbered `after` that another stream than `stream` ran; none where none did. */
+/**
+ * The next of `stretches` past the moment numbered `after` that another stream than `stream` ran a
+ * line in, as `ran` says of each: a wait resumed on its line to wait again shows nothing new. None
+ * where none did.
+ */
 export const nextOfAnother = (
-  moments: readonly Moment[],
-  stream: string,
-  after: number,
-): Moment | undefined =>
-  moments.slice(after + 1).find((moment) => moment !== undefined && moment.stream !== stream);
+  stretches: readonly Stretch[],
+  { stream, after }: { readonly stream: string; readonly after: number },
+  ran: (stretch: Stretch) => boolean,
+): Stretch | undefined =>
+  stretches.find(
+    (stretch) =>
+      stretch.stream !== stream &&
+      momentsOf(stretch).some(({ moment }) => moment > after) &&
+      ran(stretch),
+  );

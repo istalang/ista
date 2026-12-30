@@ -26,7 +26,7 @@ import { PAUSED } from '../../view/pace.ts';
 import { hideReturnedKey, nothingShown } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
 import { RunControls } from './controls/run-controls.tsx';
-import { nextWords, paceWords } from './pace-words.ts';
+import { nextWords, paceWords, stoodWords } from './pace-words.ts';
 import { usePlaces } from './places-asked.ts';
 import { seekOver } from './seek.ts';
 import { type MarkPress, timelineOf } from './timeline-model.ts';
@@ -121,7 +121,9 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
   const places = usePlaces(session, libraries);
   const timeline = timelineOf(now, places, hideReturned);
   const replayed = lookedAt(now);
-  const { at } = useCodeLooked(session);
+  const stood = useCodeLooked(session);
+  const whose = replayed?.ran ?? now.selection;
+  const said = whose === undefined ? 'The newest' : stoodWords(now, whose, stood);
   const mode = modeOf(session, replayed !== undefined);
   const isHeldBack = now.run?.life === 'live' && now.run.paused && replayed === undefined;
   const { clock: time } = runThere(now);
@@ -130,8 +132,8 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
       aria-label="Timeline"
       className={`min-w-0 border-line2 border-t bg-bg ${replayed === undefined ? '' : 'shadow-[inset_0_2px_0_var(--color-ink)]'}`}
     >
-      <div className="flex min-h-12 min-w-0 items-center gap-3.5 border-line border-b px-3.5 py-1.5 small:flex-wrap small:gap-x-2.5 small:gap-y-1 small:px-2.5">
-        <RunControls session={session} />
+      <div className="flex min-h-12 min-w-0 items-center gap-3.5 border-line border-b px-3.5 py-1.5 mid:flex-wrap small:gap-x-2.5 small:gap-y-1 small:px-2.5">
+        <RunControls places={places} session={session} />
         <Button
           aria-label="Open Clock"
           className="flex-none cursor-pointer whitespace-nowrap border-0 bg-transparent p-0 font-medium font-mono text-[16px] text-ink tracking-[-0.03em]"
@@ -145,9 +147,9 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
           </Pill>
         )}
         <span
-          className={`min-w-0 flex-1 truncate text-[13px] mid:whitespace-normal small:basis-full ${isHeldBack ? 'text-amber' : 'text-text'}`}
+          className={`min-w-0 flex-1 truncate text-[13px] mid:order-last mid:basis-full ${isHeldBack ? 'text-amber' : 'text-text'}`}
         >
-          {paceWords(now, replayed, at)}
+          {paceWords(now, replayed, stood)}
         </span>
         <IntoLibraries session={session} />
         <HideReturned session={session} />
@@ -157,6 +159,7 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
         none={nothingShown(now, NOTHING)}
         onPress={(press) => pressed(session, press)}
         onSelect={({ node }) => session.select(node.ran)}
+        said={said}
         seek={seekOver(session, timeline.layout, libraries)}
         timeline={timeline}
       />

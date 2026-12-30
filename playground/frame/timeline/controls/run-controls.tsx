@@ -8,6 +8,7 @@ import { usePageState } from '../../../kit/page-state.ts';
 import { ranWords } from '../../../kit/words/names.ts';
 import { type BaseSession, tell } from '../../../view/base-session.ts';
 import { intoLibrariesKey } from '../../../view/history/position.ts';
+import type { PlacesHeld } from '../places-asked.ts';
 import { newestPlace } from '../seek.ts';
 import { Control, type ControlProps } from './control.tsx';
 import { useStepping } from './stepping.ts';
@@ -48,15 +49,21 @@ const NO_OTHER = 'No other context';
 const Apart = (): ReactNode => (
   <span
     aria-hidden="true"
-    className="mx-[7px] h-5 w-px flex-none bg-line3 opacity-70 small:mx-0.5"
+    className="mx-[7px] h-5 w-px flex-none bg-line3 opacity-70 small:hidden"
   />
 );
 
 /** The steps, and the next context by its name. */
-function Steps({ session }: { readonly session: BaseSession }): ReactNode {
+function Steps({
+  session,
+  places,
+}: {
+  readonly session: BaseSession;
+  readonly places: PlacesHeld;
+}): ReactNode {
   const { now } = session;
   const [libraries] = usePageState(intoLibrariesKey, false);
-  const { step, leads, next } = useStepping(session, libraries);
+  const { step, leads, next } = useStepping(session, libraries, places);
   const isBusy = now.run?.busySince !== undefined;
   const other = next === undefined ? undefined : ranWords(next, now);
   return (
@@ -84,7 +91,14 @@ function Steps({ session }: { readonly session: BaseSession }): ReactNode {
   );
 }
 
-export function RunControls({ session }: { readonly session: BaseSession }): ReactNode {
+export function RunControls({
+  session,
+  places,
+}: {
+  readonly session: BaseSession;
+  /** The places of what ran, by which the next context is named. */
+  readonly places: PlacesHeld;
+}): ReactNode {
   const { run, position, ...now } = session.now;
   const isLive = run?.life === 'live';
   // A step under way plays the program too, wherever it was taken from: a pause ends it.
@@ -110,7 +124,7 @@ export function RunControls({ session }: { readonly session: BaseSession }): Rea
         title={isPlaying ? 'Pause' : 'Play'}
       />
       <Apart />
-      <Steps session={session} />
+      <Steps places={places} session={session} />
       <Apart />
       <Control
         about="the newest place, nothing run"

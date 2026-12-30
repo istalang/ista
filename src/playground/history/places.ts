@@ -20,6 +20,8 @@ import { type Moment, momentsOf, type Stretch, stepsOwned, stretchesOf } from '.
 export interface StretchPlaces {
   readonly moment: number;
   readonly places: readonly Place[];
+  /** Whether it began a line, a library's only where its places are asked for too. */
+  readonly ran: boolean;
 }
 
 /** The last moment of `stretch`: where it is stood at, its save where it saved. */
@@ -36,6 +38,28 @@ export const placeGoing = ({ going }: Stretch): Moment | undefined =>
 export function stoodFrom(lines: readonly LineOf<StepOutline>[], stop: Moment): number {
   const other = lines.findLastIndex((line) => !isSameLine(line.site, stop.site));
   return lines[other + 1]?.step ?? Number.POSITIVE_INFINITY;
+}
+
+/** The lines `stretch`, one of `stretches`, began, by the `steps` held of its stream; a library's only with `libraries`. */
+export function linesRan(
+  { stop }: Stretch,
+  {
+    stretches,
+    steps,
+    libraries,
+  }: {
+    readonly stretches: readonly Stretch[];
+    readonly steps: readonly StepOutline[];
+    readonly libraries: boolean;
+  },
+): readonly LineOf<StepOutline>[] {
+  const owned = stop && stepsOwned(stretches, stop.moment);
+  return owned === undefined
+    ? []
+    : linesOf(steps).filter(
+        ({ step, site }) =>
+          step >= owned.from && step <= owned.to && (libraries || site.library !== true),
+      );
 }
 
 /** The frames a step out ends, of those `lines` ran in. */
@@ -92,6 +116,7 @@ export function placesOf(
     return [
       {
         moment: first.moment,
+        ran: linesRan(stretch, { stretches, steps: outline(stream), libraries }).length > 0,
         places: [
           ...(going === undefined ? [] : [{ moment: going.moment }]),
           ...(stop === undefined || owned === undefined

@@ -219,7 +219,7 @@ function lineOf(viewed: Viewed, stretches: readonly Stretch[], layout: Layout): 
 /** The places of `stretch`: those asked of the session, or until it answers where it was set going and stopped. */
 function placesOf(stretch: Stretch, places: PlacesHeld): readonly PlaceRanked[] {
   const [first] = momentsOf(stretch);
-  const held = first && places.get(first.moment);
+  const held = first && places.get(first.moment)?.places;
   const going = placeGoing(stretch);
   const last = stretch.stop && stoodAtEnd(stretch);
   const all =

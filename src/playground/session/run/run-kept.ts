@@ -144,11 +144,6 @@ export class RunKept {
     });
   }
 
-  /** How many steps every stream but that of `of` ran: another ran once it grew. */
-  ranBeside(of: RanBy): number {
-    return this.record.stepsBeside(streamOf(of));
-  }
-
   /** The turn that loads `build` into this run's runner, the real time `now`. */
   loading({ module, interface: described, hosts }: BuildHeld, now: number): LoadTurn {
     return {

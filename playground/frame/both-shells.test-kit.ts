@@ -274,8 +274,12 @@ export function bothShellsTests(shell: ShellOpened): void {
     await control(page, stepOver).hover();
     await page.locator('[data-ista-frame]').getByRole('tooltip', { name: stepOver }).waitFor();
     // `main` awaits `welcome`, which waits for the person: over has nowhere to go, and says so.
+    const panels = page.getByRole('main');
+    const before = await panels.boundingBox();
     await page.keyboard.press('F10');
     await page.getByText('The step stopped: ').waitFor();
+    // Said over the page, which stays where the eye had it.
+    expect(await panels.boundingBox()).toEqual(before);
     expect(await comesToPause(page)).toBe(true);
     expect((await lineStands(page)).isPresent).toBe(true);
     expect(await selectedTrack(page)).toBe(MAIN_WAITING);
@@ -283,6 +287,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     await steppedByKey(page, 'Shift+F10');
     await expect.poll(() => shell.codeMarked(page)).toContain('23:replay');
     expect(await selectedTrack(page)).toBe(MAIN_WAITING);
+    expect(await page.getByText('The step stopped: ').count()).toBe(0);
     await steppedByKey(page, 'F10');
     await expect.poll(() => shell.codeMarked(page)).toContain('24:replay');
 

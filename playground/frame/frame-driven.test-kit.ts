@@ -164,7 +164,11 @@ const replayPill = /^Replay(?:, step (?<step>\d+))?$/u;
 const notReplay = /^(?!Replay)/u;
 const variablesTitle = /^Variables of (?<function>.+)$/u;
 
-const NOT_READ = 'Nothing is recorded of it yet';
+/** What stands in the place of a stack until it is read. */
+const NOT_READ: readonly (string | undefined)[] = [
+  'Nothing is recorded of it yet',
+  'Reading the record',
+];
 
 /** The handle the timeline's line is moved by. */
 export const lineHandle = (page: Page): Locator => timeline(page).getByRole('slider');
@@ -206,7 +210,7 @@ async function debuggerRead(
         .map(([name = '', value = '']) => [name.slice(0, -1), value]),
     ),
     stack: (stack?.rows ?? []).map((row) => [row[0] ?? '', row.at(-1) ?? ''] as const),
-    isRead: stack !== undefined && rows.every(([title]) => title !== NOT_READ),
+    isRead: stack !== undefined && rows.every(([title]) => !NOT_READ.includes(title)),
     place: await placeLooked(page),
   };
 }

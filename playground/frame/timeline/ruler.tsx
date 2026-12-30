@@ -3,7 +3,6 @@
  * by a press on the ruler, or moved by the keys of a slider, which it is.
  */
 
-import { streamOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import type { useDragging } from './dragging.ts';
 import type { Seek, SeekKey } from './seek.ts';
@@ -11,26 +10,31 @@ import type { Timeline } from './timeline-model.ts';
 
 const slides: ReadonlyMap<string, SeekKey> = new Map([
   ['ArrowLeft', 'before'],
+  ['ArrowDown', 'before'],
   ['ArrowRight', 'after'],
+  ['ArrowUp', 'after'],
+  ['PageDown', 'farBefore'],
+  ['PageUp', 'farAfter'],
   ['Home', 'first'],
   ['End', 'newest'],
 ]);
 
 /** The ruler of times, `children` its labels, with the handle the line is moved by. */
 export function Ruler({
-  timeline: { labels, now, line, tracks },
+  timeline: { labels, now, line, layout },
+  said,
   dragging: { onPointerCancel, onPointerDown, onPointerMove, onPointerUp },
   seek,
   children,
 }: {
   readonly timeline: Timeline;
+  /** The line the page stands on, in words. */
+  readonly said: string;
   readonly dragging: ReturnType<typeof useDragging>;
   readonly seek: Seek;
   readonly children: ReactNode;
 }): ReactNode {
   const hasRun = now > 0;
-  const column = Math.min(line.column, now - 1);
-  const own = tracks.find(({ node }) => streamOf(node.ran) === line.stream);
   return (
     <div
       className={`relative min-w-0 flex-1 touch-none select-none ${hasRun ? 'cursor-pointer' : ''}`}
@@ -48,10 +52,10 @@ export function Ruler({
       {hasRun ? (
         <div
           aria-label="Where you look in the run"
-          aria-valuemax={now}
+          aria-valuemax={layout.places.length}
           aria-valuemin={1}
-          aria-valuenow={column + 1}
-          aria-valuetext={`${own === undefined ? 'The newest' : own.node.words}, ${labels[column]}`}
+          aria-valuenow={layout.places.filter(({ left }) => left <= line.left).length}
+          aria-valuetext={`${said}, ${labels[Math.min(line.column, now - 1)]}`}
           className="-ml-[7px] absolute top-0 z-1 h-6 w-3.5 cursor-grab bg-ink [clip-path:polygon(0_0,100%_0,100%_60%,50%_100%,0_60%)] focus-visible:bg-ice"
           onKeyDown={(event) => {
             const key = slides.get(event.key);

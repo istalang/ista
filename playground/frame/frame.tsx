@@ -36,6 +36,8 @@ import { TimelineBar } from './timeline/timeline.tsx';
 /** A message drawn under the header: what it says, and what can be done about it. */
 interface Message {
   readonly tone: StripShown['tone'];
+  /** Set on what a press did (strip.ts). */
+  readonly isNote?: true;
   readonly words: string;
   readonly actions: readonly {
     readonly title: string;
@@ -78,10 +80,14 @@ const stripTones: Readonly<Record<StripShown['tone'], string>> = {
   wait: 'border-ice-l bg-ice-t',
 };
 
-function Strip({ tone, words, actions }: Message): ReactNode {
+function Strip({ tone, words, actions, isNote }: Message): ReactNode {
+  // A note of a press lies over the page: pushing it down would move the code under the eye.
+  const place = isNote
+    ? 'absolute inset-x-3 bottom-full z-5 mb-2 rounded-lg border shadow-[0_8px_28px_oklch(0.1_0.01_250/0.5)]'
+    : 'border-b';
   return (
     <div
-      className={`flex flex-wrap items-center gap-3 border-b px-4 py-2 text-[13.5px] text-ink ${stripTones[tone]}`}
+      className={`flex flex-wrap items-center gap-3 px-4 py-2 text-[13.5px] text-ink ${place} ${stripTones[tone]}`}
       role="status"
     >
       <span className="min-w-[220px] flex-1">{words}</span>
@@ -125,8 +131,24 @@ const trust: Readonly<Record<Mode, string>> = {
     'Runs on this computer. A call is answered by a stand-in, by your project’s real connection, or by nobody, and then it waits for you. Reloading the page keeps this session. Restarting ista does not.',
 };
 
-/** The page-state key of what a press did, said in the strip. */
+/** The page-state key of what a press did, said in a note over the page. */
 const noteKey = 'note';
+
+/** What a press did, and where the page was as it was said. */
+interface Note {
+  readonly words: string;
+  readonly at: string;
+}
+
+/** Says a note of the page as it stands then, which a step may have moved since it was drawn. */
+function useSay(view: View): (words: string) => void {
+  const [, setNote] = usePageState<Note | undefined>(noteKey, undefined);
+  return (words) => setNote({ words, at: whereOf(view.get()) });
+}
+
+/** Where the page is: a note is of one place of one run of one program, and gone with the next. */
+const whereOf = ({ session, run, build, position }: Viewed): string =>
+  JSON.stringify([session, run?.run, build?.taken?.number, position]);
 
 const TOO_NARROW = 'The playground needs a page at least 360 pixels wide.';
 
@@ -186,7 +208,8 @@ function useMessage(
   readonly askReset: () => void;
 } {
   const { now } = session;
-  const [note, setNote] = usePageState<string | undefined>(noteKey, undefined);
+  const [noted, setNote] = usePageState<Note | undefined>(noteKey, undefined);
+  const note = noted?.at === whereOf(now) ? noted.words : undefined;
   const [resetAsked, setResetAsked] = usePageState('reset-asked', false);
   const [stayed, setStayed] = usePageState<number | undefined>('stayed-behind', undefined);
   const offered = now.build?.offered?.number;
@@ -297,9 +320,9 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
   const read = 'read' in source ? source.read : undefined;
   const [theme, setTheme] = useTheme();
   const [side, setSide] = usePageState<Side>('side', mode === 'local' ? 'panels' : 'code');
-  const [, setNote] = usePageState<string | undefined>(noteKey, undefined);
+  const say = useSay(view);
   const [open, openPanel] = useOpenPanels(mode);
-  const session = baseSessionOf(view, undefined, { read, say: setNote });
+  const session = baseSessionOf(view, undefined, { read, say });
   const panels = panelsListed(now, read !== undefined);
   const docked = {
     view,
@@ -312,7 +335,7 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
     'editor' in source ? source.question : undefined,
   );
   useAsks(view, mode, openPanel, setSide);
-  useReachedNote(now, setNote);
+  useReachedNote(now, say);
   const title =
     'editor' in source ? (
       source.examples
@@ -343,7 +366,7 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
           />
         </div>
         <div>
-          {message === undefined ? null : <Strip {...message} />}
+          {message === undefined || message.isNote ? null : <Strip {...message} />}
           {mode === 'web' ? (
             <div className="hidden border-line border-b px-3 py-2 small:block">
               <Segmented<Side>
@@ -360,8 +383,11 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
           <Tabs docked={docked} mode={mode} onOpen={openPanel} open={open} panels={panels} />
           <Slots docked={docked} open={open} panels={panels} />
         </Body>
-        <div {...outOfReach(now.lost)} className={now.lost ? OUT_OF_REACH : ''}>
-          <TimelineBar session={session} />
+        <div className="relative">
+          {message?.isNote ? <Strip {...message} /> : null}
+          <div {...outOfReach(now.lost)} className={now.lost ? OUT_OF_REACH : ''}>
+            <TimelineBar session={session} />
+          </div>
         </div>
       </div>
     </div>

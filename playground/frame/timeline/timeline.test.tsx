@@ -47,6 +47,21 @@ import {
 
 afterEach(cleanup);
 
+describe('the line, as a slider', () => {
+  it('says the line it stands on as a slider does, and goes far by its other keys', async () => {
+    looking();
+    await movedBack(toLineBefore);
+    const at = (name: string) => slider().getAttribute(`aria-${name}`);
+    await waitFor(() => expect(at('valuetext')).toContain(OF_CONTEXT));
+    expect(Number(at('valuenow'))).toBeLessThan(Number(at('valuemax')));
+    fireEvent.keyDown(slider(), { key: 'PageUp' });
+    await waitFor(() => expect(place()).toBeUndefined());
+    expect(at('valuenow')).toBe(at('valuemax'));
+    fireEvent.keyDown(slider(), { key: 'PageDown' });
+    await waitFor(() => expect(place()).toBe(FIRST));
+  });
+});
+
 describe('the position looked at', () => {
   it('has no line to move, and no step to take, while nothing has happened', () => {
     const script = scripted();

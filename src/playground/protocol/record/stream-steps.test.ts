@@ -186,7 +186,11 @@ describe("a library's steps", () => {
     expect(stream.read(0, 24).map(({ step }) => step)).toEqual([0, 1, 20, 21, 22, 23, 24]);
     expect(
       stream.stackAt(1)?.map(({ frame, at, variables }) => [frame, at, [...variables]]),
-    ).toEqual([[0, 1, [[0, 1n]]]]);
+    ).toEqual([[0, 1, []]]);
+    expect([...(stream.stackAt(24)?.[0]?.variables ?? [])]).toEqual([
+      [0, 1n],
+      [1, 2n],
+    ]);
     expect(stream.stackAt(2)).toBeUndefined();
     expect(stream.stackAt(21)?.map(({ frame, at }) => [frame, at])).toEqual([
       [1, 18],
@@ -247,9 +251,10 @@ describe('a write', () => {
     ]);
     const changed = stream.read(0, 9).map((read) => read.changed.map(({ value }) => value));
     expect(changed).toEqual([[], [7n], [], [5n], [], []]);
-    // Stepping through the call, the caller's variable is not written yet.
-    expect(stream.stackAt(3)?.map(({ variables }) => [...variables])).toEqual([[[0, 5n]], []]);
-    expect(stream.stackAt(4)?.at(-1)?.variables.get(0)).toBe(7n);
+    // A line's own writes are not there as it begins, nor is its caller's before the next.
+    expect(stream.stackAt(3)?.map(({ variables }) => [...variables])).toEqual([[], []]);
+    expect(stream.stackAt(4)?.map(({ variables }) => [...variables])).toEqual([[[0, 5n]], []]);
+    expect(stream.stackAt(5)?.at(-1)?.variables.get(0)).toBe(7n);
   });
 });
 
@@ -259,7 +264,12 @@ describe('a stream restored', () => {
   it('drops the steps told since, and what followed the last one standing', () => {
     const stream = streamOf(10, [...told, { kind: 'restored', kept: 3 }]);
     expect(stream.span).toEqual({ first: 0, last: 1, authorsFrom: 0, othersFrom: 0 });
-    expect(stream.stackAt(1)?.[0]?.variables.get(0)).toBe(1n);
+    expect(
+      stream
+        .read(0, 9)
+        .at(-1)
+        ?.changed.map(({ value }) => value),
+    ).toEqual([1n]);
     // The next event is numbered after the restore's own.
     stream.heard(statement(0, 3));
     stream.heard({ kind: 'restored', kept: 4 });
@@ -354,9 +364,10 @@ describe('what a future is of', () => {
       { kind: 'of', frame: 1, of },
       statement(0, 1),
       { kind: 'set', frame: 0, variable: 0, value: future },
+      statement(0, 2),
     ]);
-    expect(stream.stackAt(2)?.[0]?.variables.get(0)).toEqual(future);
-    expect(stream.stackKept(2)?.[0]?.variables.get(0)).toEqual({ ...future, of });
+    expect(stream.stackAt(3)?.[0]?.variables.get(0)).toEqual(future);
+    expect(stream.stackKept(3)?.[0]?.variables.get(0)).toEqual({ ...future, of });
     expect(stream.stackKept(9)).toBeUndefined();
   });
 
@@ -371,7 +382,7 @@ describe('what a future is of', () => {
       ...later,
     ]);
     // The author's line holds the future as told, with no cause on it: a page reads it here.
-    expect(stream.stackAt(2)?.[0]?.variables.get(0)).toEqual(future);
+    expect(stream.read(2, 2)[0]?.changed.map(({ value }) => value)).toEqual([future]);
     expect(stream.causeOf(1)).toEqual(of);
   });
 });

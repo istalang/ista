@@ -13,6 +13,7 @@
 import {
   lineStoodOn,
   type RecordedStep,
+  runThere,
   type Site,
   standingLine,
   streamOf,
@@ -29,6 +30,8 @@ export interface CodeLooked {
   readonly marks: CodeMarks;
   /** The line stood on: at the place looked at, or as the program stands at the present. */
   readonly at: Site | undefined;
+  /** Whether that line is known, or still asked of the record. */
+  readonly isRead: boolean;
   /** Whether the lines are of a build older than the code, so they may have moved. */
   readonly old: boolean;
 }
@@ -59,12 +62,13 @@ export function useCodeLooked(session: Pick<BaseSession, 'command' | 'now'>): Co
   const old = mayHaveMoved(now);
   if (looked === undefined) {
     const at = standingLine(now);
-    return { marks: standingMarks(now, at), at, old };
+    return { marks: standingMarks(now, at), at, isRead: true, old };
   }
   const ran = steps ?? [];
   // A step stands on its line, or where it ended a call on its caller's; a moment says its own, whatever its record still holds.
   const said = position?.step === undefined ? looked.moment.site : undefined;
   const at = said ?? lineStoodOn(ran)?.site;
-  const marks = lookedMarks(ran, at, futureWords(now));
-  return { marks: withLink(marks, now.source), at, old };
+  const marks = lookedMarks(ran, at, futureWords(runThere(now)));
+  const isRead = position?.step === undefined || steps !== undefined;
+  return { marks: withLink(marks, now.source), at, isRead, old };
 }

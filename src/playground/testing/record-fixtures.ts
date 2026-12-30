@@ -70,5 +70,5 @@ export const variablesFixture: VariablesAnswer = {
 
 /** The places of the context `welcome` awaiting, its first moment numbered 1: its first line, and its stop. */
 export const placesFixture: readonly StretchPlaces[] = [
-  { moment: 1, places: [{ moment: 2, step: 1 }, { moment: 3 }] },
+  { moment: 1, places: [{ moment: 2, step: 1 }, { moment: 3 }], ran: true },
 ];

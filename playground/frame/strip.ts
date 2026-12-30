@@ -30,6 +30,8 @@ export interface StripShown {
     readonly tone: ButtonTone;
     readonly does: StripDo;
   }[];
+  /** Set on what a press did, which asks for nothing: drawn over the page, moving none of it. */
+  readonly isNote?: true;
   /** What `copy` copies. */
   readonly copied?: string;
 }
@@ -118,6 +120,7 @@ export function stripOf(
       ? undefined
       : {
           tone: 'plain',
+          isNote: true,
           words: note,
           actions: [{ title: 'Dismiss', tone: 'ghost', does: 'dismiss' }],
         })

@@ -215,8 +215,11 @@ export function Tracks({
   onSelect,
   onPress,
   seek,
+  said,
 }: {
   readonly timeline: Timeline;
+  /** The line the page stands on, in words. */
+  readonly said: string;
   /** What to say with no track to draw. */
   readonly none: string;
   /** How the run ended, if it has. */
@@ -246,7 +249,7 @@ export function Tracks({
       >
         <div className="sticky top-0 z-3 flex h-6 border-line border-b bg-pane">
           <div className={head} data-head="" />
-          <Ruler dragging={dragging} seek={seek} timeline={timeline}>
+          <Ruler dragging={dragging} said={said} seek={seek} timeline={timeline}>
             {labels.map((label, column) => (
               <span
                 className="absolute top-1 overflow-hidden whitespace-nowrap text-center text-mute text-xs leading-4"

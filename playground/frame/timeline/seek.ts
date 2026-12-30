@@ -23,7 +23,10 @@ import { lookBack } from '../../view/history/position.ts';
 import { type Layout, type PlaceDrawn, placeNear } from './columns.ts';
 
 /** Where a key of a slider moves the line. */
-export type SeekKey = 'before' | 'after' | 'first' | 'newest';
+export type SeekKey = 'before' | 'after' | 'farBefore' | 'farAfter' | 'first' | 'newest';
+
+/** How many places a key that goes far goes. */
+const far = 10;
 
 /** What moves the line by hand. */
 export interface Seek {
@@ -85,7 +88,12 @@ export function placeBy(
     each.column < column || (each.column === column && each.rank < rank);
   const isAfter = (each: PlaceDrawn) =>
     each.column > column || (each.column === column && each.rank > rank);
-  return (key === 'before' ? places.findLast(isBefore) : places.find(isAfter))?.place;
+  if (key === 'before' || key === 'farBefore') {
+    const before = places.filter(isBefore);
+    return (before.at(key === 'before' ? -1 : -far) ?? before[0])?.place;
+  }
+  const after = places.filter(isAfter);
+  return (after[key === 'after' ? 0 : far - 1] ?? after.at(-1))?.place;
 }
 
 /** What moves the line of `session`'s page over the places of `layout`. */

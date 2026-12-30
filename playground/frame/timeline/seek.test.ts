@@ -64,7 +64,7 @@ async function ranToItsEnd() {
   /** The places held as the page holds them, a library's lines among them with `libraries`. */
   const held = async (libraries: boolean): Promise<PlacesHeld> => {
     const { stretches } = await session.done({ kind: 'places', after: -1, libraries });
-    return new Map(stretches.map(({ moment, places }) => [moment, places]));
+    return new Map(stretches.map((stretch) => [stretch.moment, stretch]));
   };
   return { viewed, siteAt, stackAt, held };
 }
@@ -85,7 +85,7 @@ describe('a drag of the line', () => {
           met.add(named(near.place));
         }
       }
-      const all = [...places.values()].flat().map(named);
+      const all = [...places.values()].flatMap((stretch) => stretch.places).map(named);
       expect(all.length).toBeGreaterThan(libraries ? 25 : 10);
       expect(all.filter((place) => !met.has(place))).toEqual([]);
     },
@@ -156,7 +156,9 @@ it('reads the stack at the line shown, wherever the page stands, a library’s l
   const { viewed, held, siteAt, stackAt } = await ranToItsEnd();
   const run = viewed.run?.run ?? 0;
   const everyMoment = viewed.moments.map(({ moment }) => ({ run, moment }));
-  const gone = [...(await held(true)).values()].flat().map((place) => ({ ...place, run }));
+  const gone = [...(await held(true)).values()]
+    .flatMap((stretch) => stretch.places)
+    .map((place) => ({ ...place, run }));
   const places = [...gone, ...everyMoment];
   const stood = places.filter(({ moment }) => viewed.moments[moment]?.step !== undefined);
   expect(viewed.moments.some(({ site }) => site?.library === true)).toBe(true);

@@ -52,7 +52,7 @@ export function Variables({
   if (frame === undefined) {
     return <Row title={none} tone="mute" />;
   }
-  const variables = variablesOf(frame, futureWords(session.now));
+  const variables = variablesOf(frame, futureWords(session.there));
   if (variables.length === 0) {
     return <Row title={NONE} tone="mute" />;
   }

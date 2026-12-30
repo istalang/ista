@@ -1,6 +1,6 @@
 /**
  * A future held in a variable, in the run's words, for the panels that write values (the canvas,
- * Words): how what it is of stands now, `no answer yet`, `timer, due Thu 31 Dec, 10:00`.
+ * Words): how what it is of stands at the place looked at, `no answer yet`, `timer, due Thu 31 Dec, 10:00`.
  */
 
 import type { EventOf, Viewed } from '@istalang/ista/playground';
@@ -17,7 +17,7 @@ const ANSWERED = 'answered';
 const RETURNED = 'returned';
 
 /**
- * A future held in a variable, as the run stands now: a call's by whether it was answered, a
+ * A future held in a variable, as the run given stands, there or now: a call's by whether it was answered, a
  * context's by what it returned, a timer's by when it is due.
  */
 export const futureWords =
