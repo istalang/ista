@@ -67,6 +67,10 @@ phases:
     title: The commit says what ran
     needs: [p5a]
     worktree: own
+  - id: p5g
+    title: Library lines
+    needs: [p5b, p5f]
+    worktree: own
   - id: p6
     title: Debts
-    needs: [p5b, p5c, p5d, p5e, p5f]
+    needs: [p5b, p5c, p5d, p5e, p5f, p5g]
