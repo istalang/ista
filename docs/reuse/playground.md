@@ -10,7 +10,7 @@ tags: [reuse, playground, session, testing]
 
 # Playground
 
-How the parts fit: `docs/arch/playground.md`.
+How the parts fit: `docs/arch/playground.md`; a plug-in's contract: `docs/arch/playground-plugins.md`.
 
 ## Units
 
@@ -27,7 +27,7 @@ How the parts fit: `docs/arch/playground.md`.
 - index the protocol's tables → `EventOf` (`src/playground/protocol/page-events.ts`), `CommandOf` (`src/playground/protocol/page-commands.ts`); never `Extract` spelled again
 - check a value against a schema of a program's interface → `schemaCheck` (`src/definition/formats/schema-check.ts`), the one reader; an answer to an extern, or the arguments of a call into a context, before the program gets them → `inputChecksOf` (`src/playground/build/input-check.ts`): the session checks answers, the runner a call's arguments as it takes the turn; a start's the runtime refuses itself, which fails that start
 - turn the runtime's values, times, timers and names into the protocol's → `src/playground/runner/told.ts` (`forPage`, `timerTold`, `callerOf`; a run's name, `RunNamed`, as a `RanBy` → `ranBy`, the one converter); a wait's time, or a recorded future's cause's, in milliseconds → `timeTold` (`src/playground/protocol/time-told.ts`), the one function for both; nothing above the runner converts, but for the statement record, whose events cross as the run told them and are read by the session (`src/playground/session/record/`), since a run tells millions and a page reads a screen
-- put a playground in a page → `createPlayground` (`playground/web/create-playground.tsx`), its two workers' bodies `serveSession` (`playground/web/session/session-host.ts`) and `serveRunner` (`playground/web/runner-host.ts`); hold one with no frame → `webShell` (`playground/web/web-shell.ts`)
+- put a playground in a page → `createPlayground` with `Frame` (`playground/web/create-playground.tsx`), its two workers' bodies `serveSession` (`playground/web/session/session-host.ts`) and `serveRunner` (`playground/web/runner-host.ts`); hold one with no frame → `webShell` (`playground/web/web-shell.ts`)
 - reach a session in a worker → `workerTransport` (`playground/web/session/worker-transport.ts`); answer one in a worker, or pair the two sides in a test → `sessionDispatch` (`playground/web/session/session-dispatch.ts`)
 - hold a runner wherever it runs (a thread, a worker, a pair), a killed one saying nothing → `runnerAt` (`src/playground/runner/runner-handle.ts`); never the killed flag again
 - build one program of a workspace holding several, its starts, externs and constants its own → `programRootedAt` (`src/playground/build/rooted-program.ts`), the same program back where it already is the whole
@@ -50,8 +50,6 @@ How the parts fit: `docs/arch/playground.md`.
 - make a workspace read its files anew → `Workspace.filesChanged` (`src/editor/language-service/workspace.ts`)
 - write or read what the page's build tells `ista dev` → `writtenPageOutputs`, `readPageOutputs`, `pageFiles` (`src/playground/page/page-outputs.ts`)
 - test a host half with no run → `recordingBase`, `recordingCall` (`src/playground/testing/recording-base.ts`); a panel or its `report` with no page → `recordingSession` (`src/playground/testing/recording-session.ts`)
-- render the record's answers before a session keeps a record → `stepsFixture`, `variablesFixture` (`src/playground/testing/record-fixtures.ts`)
-- name the stream of a start's or a context's statement record → `streamOf` (`src/playground/protocol/ran-by.ts`)
 - read the two sides of a `Result` in a program's interface, or build its JSON → `resultSidesOf`, `successOf`, `failureOf` (`src/playground/page/result-sides.ts`)
 - bind a session to React → `usePlayground`, over a view its page's entry made (`playground/kit/session/use-playground.ts`)
 - draw a page around a session → `Frame` (`playground/frame/frame.tsx`); the page `ista dev` serves → `LocalPage` (`playground/local/local-page.tsx`)
@@ -60,7 +58,7 @@ How the parts fit: `docs/arch/playground.md`.
 - read an interface's schema as its shape → `shapeOf` (`src/definition/formats/interface-shape.ts`), the one reader of the dialect, for the package and a page alike; of a shape read, a variant's fields → `variantFields`, the schema of a list's item at a place → `itemSchema`, there too; never a search of `variants` or a test of `tuple` of your own
 - write a value as Ista writes it → `written`, `writtenValue` (`playground/kit/words/values.ts`), or read a call's JSON with every whole number exact → `decoded` (same file); a value of the statement record → `recordedWords` (`playground/kit/words/recorded.ts`), with `awaitedWords` (`playground/panels/shared/awaited.ts`) for what a future is of; a time, a span → `playground/kit/words/times.ts`; who ran something → `ranWords` (`playground/kit/words/names.ts`); a function or a type by its own name → `functionName` (`playground/kit/words/function-name.ts`)
 - show source read only, with marked lines → `SourceView` (`playground/kit/source/source-view.tsx`); colour a kind of token as the design does → `codeTones` (`playground/kit/source/code-tones.ts`), never a second table
-- put a playground in a page → `createPlayground` with `Frame` (`playground/web/create-playground.tsx`); read the frame's theme inside it → `useTheme` (`playground/frame/layout.ts`)
+- read the frame's theme in what stands inside it → `useTheme` (`playground/frame/layout.ts`)
 - keep what a person set on the page across a panel's unmounting → `usePageState` (`playground/kit/page-state.ts`), set from what is held (`(held) => …`) once an answer comes back; never component state for it. A part of it for code of another author → `PageStateScope`
 - ask the session something by a key and hold the answer → `useAsked` (`playground/kit/session/use-asked.ts`)
 - link a row to its source line and to what ran it, and say how many more the selection leaves out → `SiteLink`, `RanLink`, `Elsewhere` (`playground/kit/blocks/links.tsx`), over `Linked`, which every panel's session is (`PageSession`), a plug-in's and a built-in's alike; never a link or a count written in a panel
@@ -71,7 +69,7 @@ How the parts fit: `docs/arch/playground.md`.
 - say how a call stands while nobody's answer reached the program (crashed, let go, answered and held, never answered, nobody yet), a timer due and held, a paused run, a replay → `callStanding`, `DUE_HELD` (`playground/panels/shared/standing-words.ts`), a wait's own timer → `timerOf` (`playground/view/timers.ts`), `PAUSED` (`playground/view/run.ts`), `REPLAY` (`playground/view/replay.ts`); never the words again in a panel
 - read the timers waiting, the calls left for the person, a replay → `timersOf` (`playground/view/timers.ts`), `openCalls` (`playground/view/calls.ts`), `useReplay`, `recordOf` (`playground/view/replay.ts`); enter, walk or leave one → `useReplayControl` there, which pauses a playing program as it is entered
 - say what is awaited, a wait's or a future's → `Awaited` (`src/playground/protocol/awaited.ts`), made by `StartsAndContexts.awaited` (`src/playground/session/run/starts-and-contexts.ts`); never a second shape or conversion
-- name a stream of the statement record → `streamOf` (`src/playground/protocol/ran-by.ts`); never the string spelled again
+- name the stream of a start's or a context's statement record → `streamOf` (`src/playground/protocol/ran-by.ts`); never the string spelled again
 - read a build's numbers in the record as names and places → `recordNamesOf` (`src/playground/build/record-names.ts`), `functionName`, `variableName`, `statementSite` (`src/playground/session/record/named.ts`); a run's value as a page reads it → `readValue` (`src/playground/session/record/shown-values.ts`)
 - keep the last steps of a stream with the calls' state before them → `StreamSteps` (`src/playground/protocol/record/stream-steps.ts`), told whole and taken by another → `state`, `stands`; tell a runner's record to its session, bounded however fast the run tells → `toldRecord` (`src/playground/runner/told-record.ts`), never a `send` per event or per stretch; a session's streams, read as `steps` and `variables` answer → `StatementRecord` (`src/playground/session/record/statement-record.ts`)
 - render the statement record's answers with no run → `stepsFixture`, `variablesFixture` (`src/playground/testing/record-fixtures.ts`)
@@ -105,7 +103,7 @@ How the parts fit: `docs/arch/playground.md`.
 - Run state is the session's; what a person set on the page is page state (`usePageState`); a component's own state is only what dies with it.
 
 - In a page, the editor alone writes the program's text: the session builds what the language server's workspace holds and never writes it (`playground/web/session/session-host.ts`).
-- A plug-in's panel takes values from `@istalang/ista/playground/kit` and React alone, both shared with the page; from `@istalang/ista/playground` it takes types only, since a value import bundles the whole entry into the panel (`docs/work/playground/contracts.md` §6). What its two halves share (the published state's shape, a page size) sits in a module that imports nothing of the host half, as `examples/orm/library/host/playground/shown.ts`.
+- A plug-in's panel takes values from `@istalang/ista/playground/kit` and React alone, both shared with the page; from `@istalang/ista/playground` it takes types only, since a value import bundles the whole entry into the panel (`docs/arch/playground-plugins.md`). What its two halves share (the published state's shape, a page size) sits in a module that imports nothing of the host half, as `examples/orm/library/host/playground/shown.ts`.
 
 ## Recipes
 
