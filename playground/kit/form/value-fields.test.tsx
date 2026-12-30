@@ -11,7 +11,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it } from 'vitest';
 import fc from '../../../test/fast-check.ts';
 import { typedValues } from '../schema/typed.test-kit.ts';
-import { type Draft, draftOf } from './draft.ts';
+import { draftOf } from './draft.test-kit.ts';
+import type { Draft } from './draft.ts';
 import { Form } from './form.tsx';
 
 afterEach(cleanup);

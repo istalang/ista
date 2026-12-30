@@ -55,7 +55,6 @@ export { ScopedList } from './blocks/scoped-list.tsx';
 export { type Choice, Segmented } from './blocks/segmented.tsx';
 export {
   type Draft,
-  draftOf,
   emptyDraft,
   type Filled,
   filled,

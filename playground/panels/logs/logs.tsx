@@ -18,6 +18,7 @@ import { Actions } from '../../kit/blocks/layout.tsx';
 import { ScopedList } from '../../kit/blocks/scoped-list.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
+import { capital } from '../../kit/words/capital.ts';
 import { ranWords } from '../../kit/words/names.ts';
 import { mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
@@ -141,8 +142,6 @@ function Lines({
 }
 
 const EARLIER = 'Show earlier lines';
-const titled = (title: string) => `${title[0]?.toUpperCase() ?? ''}${title.slice(1)}`;
-
 export function Logs({ session }: { readonly session: BaseSession }): ReactNode {
   const { there } = session;
   const { inside, elsewhere } = linesLogged(there);
@@ -160,7 +159,7 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
       <Segmented<Shown>
         choices={[
           { id: 'all', title: `All ${inside.length}` },
-          ...levels.map((id) => ({ id, title: `${titled(id)} ${count(id)}` })),
+          ...levels.map((id) => ({ id, title: `${capital(id)} ${count(id)}` })),
         ]}
         chosen={filter.level}
         label="Level"
