@@ -42,6 +42,10 @@ function StartForm({
   const types = session.manifest?.types.read ?? {};
   const begin = async (values: readonly JsonValue[]) => {
     const answer = await session.start(start.key, values);
+    if (answer.kind === 'done') {
+      // What the person began is what they look at next (the canvas, PanelStart).
+      session.select({ start: answer.result.name });
+    }
     return answer.kind === 'refused' ? answer.why : undefined;
   };
   return (

@@ -5,7 +5,9 @@
 
 import type { RecordedValue } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
-import { recordedWords } from './recorded.ts';
+import { recordedTree, recordedWords } from './recorded.ts';
+import { dayAndTime } from './times.ts';
+import { shortWords } from './written.ts';
 
 const leave: RecordedValue = {
   kind: 'struct',
@@ -69,9 +71,48 @@ describe('a recorded value', () => {
     ],
     ['a function', { kind: 'function', name: '/pkg/main.welcome' }, 'fn welcome'],
     [
-      'a shared struct',
+      'a shared struct, as the struct it holds',
       { kind: 'shared', id: 4, type: '/pkg/main.Leave', value: leave },
-      'shared Leave{employee: "ada", days: 3}',
+      'Leave{employee: "ada", days: 3}',
+    ],
+    [
+      'a struct of a library by its name alone, its own fields left out',
+      {
+        kind: 'shared',
+        id: 5,
+        type: '/std/runtime.Runtime',
+        value: {
+          kind: 'struct',
+          type: '/std/runtime.Runtime',
+          fields: [{ name: '_host', value: { kind: 'object', id: 2, type: undefined } }],
+        },
+      },
+      'Runtime',
+    ],
+    [
+      'a struct of type arguments by its name with them',
+      { kind: 'struct', type: '/pkg/main.Box<#/pkg/main.Leave<>>', fields: [] },
+      'Box<Leave>{}',
+    ],
+    [
+      'an optional left empty',
+      { kind: 'variant', type: '|<None,String>', variant: 'None', fields: [] },
+      'none',
+    ],
+    [
+      'an optional holding a value, as the value',
+      {
+        kind: 'variant',
+        type: '|<None,String>',
+        variant: 'String',
+        fields: [{ name: '0', value: 'late' }],
+      },
+      '"late"',
+    ],
+    [
+      'a Decimal by its digits',
+      { kind: 'object', id: undefined, type: '/std/decimal.Decimal', text: '84.8' },
+      '84.8',
     ],
     [
       'a handle to a context',
@@ -81,19 +122,19 @@ describe('a recorded value', () => {
     ['an object of the host', { kind: 'object', id: 1, type: '/pkg/mail.Outbox' }, 'Outbox'],
     ['a future of nothing known', { kind: 'future', id: 1, of: undefined }, 'a future'],
     [
-      'a future of a timer',
-      { kind: 'future', id: 1, of: { kind: 'timer', until: 5 } },
-      'future of a timer',
+      'a future of a timer, by when it is due',
+      { kind: 'future', id: 1, of: { kind: 'timer', until: Date.UTC(2026, 11, 31, 10) } },
+      `timer, due ${dayAndTime(Date.UTC(2026, 11, 31, 10))}`,
     ],
     [
       'a future of a call',
       { kind: 'future', id: 1, of: { kind: 'call', call: 7 } },
-      'future of call 7',
+      'no answer yet',
     ],
     [
       'a future of a context',
       { kind: 'future', id: 1, of: { kind: 'instance', instance: 'welcome' } },
-      'future of context welcome',
+      'context welcome, no answer yet',
     ],
   ])('writes %s', (_kind, value, words) => {
     expect(recordedWords(value)).toBe(words);
@@ -105,8 +146,22 @@ describe('a recorded value', () => {
       items: [{ kind: 'future', id: 1, of: { kind: 'call', call: 7 } }],
       length: 1,
     };
-    expect(recordedWords(held, ({ call }) => `the call numbered ${call}`)).toBe(
-      '[future of the call numbered 7]',
+    expect(recordedWords(held, (of) => `the call numbered ${of?.call}`)).toBe(
+      '[the call numbered 7]',
     );
+  });
+});
+
+describe('a recorded value in a few words', () => {
+  it('is a text bare, a number as it is, and a struct by the first field that has such words', () => {
+    expect(shortWords(recordedTree('sara'))).toBe('sara');
+    expect(shortWords(recordedTree({ kind: 'int', text: '42' }))).toBe('42');
+    expect(shortWords(recordedTree(leave))).toBe('ada');
+    expect(shortWords(recordedTree({ kind: 'tuple', items: [null, leave] }))).toBe('ada');
+  });
+
+  it('is nothing for what has no such words', () => {
+    expect(shortWords(recordedTree(null))).toBeUndefined();
+    expect(shortWords(recordedTree({ kind: 'future', id: 1, of: undefined }))).toBeUndefined();
   });
 });

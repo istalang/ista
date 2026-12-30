@@ -9,6 +9,12 @@
  *   of our own for every integer; both bring a validator (ajv) for a check the session already
  *   makes; and every widget and template would be replaced to draw the canvas's form.
  * - **Each field says its name and its type,** and its problem beside it once the form was sent.
+ * - **An optional is one field where its value is typed as text** (the canvas, PanelAnswer:
+ *   `note`, "String, optional"): left empty it is none. Any other optional is chosen, none or a
+ *   value. A field the type lets be left out is asked once, never as "its default" and then as an
+ *   optional: left out, an optional holds none unless its declaration says otherwise.
+ * - **A value that is all its form asks for stands as the form's own fields** (`isWhole`): a
+ *   struct's fields are not put under a name the person never wrote.
  * - A part that repeats (an array's items, a map's entries) is added and removed one by one.
  */
 
@@ -25,79 +31,9 @@ import {
 import type { ReactNode } from 'react';
 import { Button } from '../blocks/button.tsx';
 import { Labelled, TextInput } from '../blocks/field.tsx';
-import { Segmented } from '../blocks/segmented.tsx';
 import { typeWords } from '../schema/type-words.ts';
-import {
-  chosenVariant,
-  type Draft,
-  emptyDraft,
-  fieldDraft,
-  type Problems,
-  under,
-} from './draft.ts';
-
-interface FieldProps {
-  /** What it is called: a parameter's or a field's name. */
-  readonly label: string;
-  /** Where it is in the whole draft, which its problem is said by. */
-  readonly path: string;
-  readonly typed: Typed;
-  readonly draft: Draft;
-  readonly onChange: (draft: Draft) => void;
-  readonly problems: Problems;
-}
-
-const JSON_LINES = 3;
-
-function TextValue({ label, path, typed, draft, onChange, problems }: FieldProps): ReactNode {
-  return (
-    <TextInput
-      hint={typeWords(typed)}
-      label={label}
-      // A type the dialect has no spelling for is typed in as JSON, which takes room.
-      lines={shapeOf(typed).kind === 'any' ? JSON_LINES : 1}
-      onChange={(text) => onChange({ kind: 'text', text })}
-      problem={problems.get(path)}
-      value={draft.kind === 'text' ? draft.text : ''}
-    />
-  );
-}
-
-/** One of a few, all in sight: a bool's two, an enum's variants, a literal's values. */
-function Chosen({
-  label,
-  path,
-  typed,
-  problems,
-  choices,
-  chosen,
-  onChoose,
-  children,
-}: Pick<FieldProps, 'label' | 'path' | 'typed' | 'problems'> & {
-  readonly choices: readonly string[];
-  readonly chosen: string | undefined;
-  readonly onChoose: (choice: string) => void;
-  readonly children?: ReactNode;
-}): ReactNode {
-  return (
-    <Labelled hint={typeWords(typed)} label={label} problem={problems.get(path)}>
-      <div>
-        <Segmented
-          choices={choices.map((id) => ({ id, title: id }))}
-          chosen={chosen}
-          label={label}
-          onChoose={onChoose}
-        />
-      </div>
-      {children}
-    </Labelled>
-  );
-}
-
-/** The fields under a name: a struct's, a variant's, an item's. */
-function Nested({ children }: { readonly children: ReactNode }): ReactNode {
-  return <div className="flex flex-col gap-3 border-line2 border-l-2 pl-3">{children}</div>;
-}
+import { chosenVariant, type Draft, emptyDraft, fieldDraft, under } from './draft.ts';
+import { Chosen, type FieldProps, Nested, TextValue } from './field-parts.tsx';
 
 function FieldsOf({
   fields,
@@ -121,8 +57,12 @@ function FieldsOf({
       typed: within(typed, schema),
     };
     const draft = drafts[name] ?? fieldDraft(shape, typed);
-    return required ? (
-      <ValueFields {...field} draft={draft} key={name} />
+    if (required) {
+      return <ValueFields {...field} draft={draft} key={name} />;
+    }
+    const of = shapeOf(field.typed);
+    return of.kind === 'optional' ? (
+      <LeftOutOptional {...field} draft={draft} key={name} of={within(typed, of.of)} />
     ) : (
       <Settable
         {...field}
@@ -136,18 +76,82 @@ function FieldsOf({
   });
 }
 
+/** Whether a value of `typed` is typed as one line of text. */
+function isTyped(typed: Typed): boolean {
+  const { kind } = shapeOf(typed);
+  return kind === 'string' || kind === 'int' || kind === 'float';
+}
+
+const OPTIONAL = 'optional';
+
+/**
+ * An optional of the type `of`, given as `inner` or left empty: one line of text where its value
+ * is typed as text, empty being none, else the choice of none or a value.
+ */
+function Optional(
+  props: Omit<FieldProps, 'draft' | 'onChange'> & {
+    readonly of: Typed;
+    readonly inner: Draft | undefined;
+    readonly onSet: (inner: Draft | undefined) => void;
+  },
+): ReactNode {
+  const { label, path, problems, of, inner, onSet } = props;
+  // An empty text that is held is no none: one field cannot say it, so it is drawn as a choice.
+  const isEmptyText = inner?.kind === 'text' && inner.text === '';
+  if (isTyped(of) && !isEmptyText) {
+    return (
+      <TextInput
+        hint={`${typeWords(of)}, ${OPTIONAL}`}
+        label={label}
+        onChange={(text) => onSet(text === '' ? undefined : { kind: 'text', text })}
+        problem={problems.get(path)}
+        value={inner?.kind === 'text' ? inner.text : ''}
+      />
+    );
+  }
+  return (
+    <Chosen
+      {...props}
+      choices={[NONE, SET]}
+      chosen={inner === undefined ? NONE : SET}
+      onChoose={(choice) => onSet(choice === NONE ? undefined : emptyDraft(of))}
+    >
+      {inner === undefined ? null : (
+        <Nested>
+          <ValueFields {...props} draft={inner} onChange={onSet} typed={of} />
+        </Nested>
+      )}
+    </Chosen>
+  );
+}
+
+/** An optional field the type lets be left out: left empty, its key is not sent. */
+function LeftOutOptional(props: FieldProps & { readonly of: Typed }): ReactNode {
+  const { draft, onChange } = props;
+  const given = draft.kind === 'defaulted' ? draft.of : undefined;
+  return (
+    <Optional
+      {...props}
+      inner={given?.kind === 'optional' ? given.of : undefined}
+      onSet={(inner) =>
+        onChange({
+          kind: 'defaulted',
+          of: inner === undefined ? undefined : { kind: 'optional', of: inner },
+        })
+      }
+    />
+  );
+}
+
 const NONE = 'none';
 const DEFAULT = 'its default';
 const SET = 'a value';
 const REMOVE = 'Remove';
 
-/**
- * A value that is either left unset, in the word `unset`, or typed in as a value of `of`: an
- * optional's none, and the default of a field that has one.
- */
+/** A field with a default: left to it, or typed in as a value of `of`. */
 function Settable(
   props: FieldProps & {
-    readonly kind: 'optional' | 'defaulted';
+    readonly kind: 'defaulted';
     readonly of: Typed;
     readonly unset: string;
   },
@@ -298,9 +302,31 @@ function Variants(props: FieldProps & { readonly shape: Shape & { kind: 'enum' }
   );
 }
 
+/** A struct's fields: under its name, or as the form's own where the struct is all it asks for. */
+function StructFields(props: FieldProps & { readonly fields: readonly FieldShape[] }): ReactNode {
+  const { label, path, typed, draft, onChange, problems } = props;
+  const fields = (
+    <FieldsOf
+      drafts={draft.kind === 'fields' ? draft.fields : {}}
+      fields={props.fields}
+      onChange={(next) => onChange({ kind: 'fields', fields: next })}
+      path={path}
+      problems={problems}
+      typed={typed}
+    />
+  );
+  return props.isWhole === true ? (
+    fields
+  ) : (
+    <Labelled hint={typeWords(typed)} label={label} problem={problems.get(path)}>
+      <Nested>{fields}</Nested>
+    </Labelled>
+  );
+}
+
 /** The fields of the value `draft` holds, of the type `typed`. */
 export function ValueFields(props: FieldProps): ReactNode {
-  const { label, path, typed, draft, onChange, problems } = props;
+  const { label, typed, draft, onChange } = props;
   const shape = shapeOf(typed);
   switch (shape.kind) {
     case 'bool':
@@ -330,27 +356,21 @@ export function ValueFields(props: FieldProps): ReactNode {
         </Labelled>
       );
     case 'optional':
-      return <Settable {...props} kind="optional" of={within(typed, shape.of)} unset={NONE} />;
+      return (
+        <Optional
+          {...props}
+          inner={draft.kind === 'optional' ? draft.of : undefined}
+          of={within(typed, shape.of)}
+          onSet={(of) => onChange({ kind: 'optional', of })}
+        />
+      );
     case 'array':
     case 'tuple':
       return <Items {...props} shape={shape} />;
     case 'map':
       return <Entries {...props} shape={shape} />;
     case 'struct':
-      return (
-        <Labelled hint={typeWords(typed)} label={label} problem={problems.get(path)}>
-          <Nested>
-            <FieldsOf
-              drafts={draft.kind === 'fields' ? draft.fields : {}}
-              fields={shape.fields}
-              onChange={(fields) => onChange({ kind: 'fields', fields })}
-              path={path}
-              problems={problems}
-              typed={typed}
-            />
-          </Nested>
-        </Labelled>
-      );
+      return <StructFields {...props} fields={shape.fields} />;
     case 'enum':
       return <Variants {...props} shape={shape} />;
     default:

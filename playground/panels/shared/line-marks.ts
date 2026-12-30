@@ -7,7 +7,7 @@
 import type { RecordedStep, Viewed } from '@istalang/ista/playground';
 import { scopeOf } from '../../kit/session/scope.ts';
 import type { LineMark } from '../../kit/source/source-view.tsx';
-import { type AwaitedWords, recordedWords } from '../../kit/words/recorded.ts';
+import { type FutureWords, recordedWords } from '../../kit/words/recorded.ts';
 import { ranTree } from '../../view/ran.ts';
 
 export interface Marks {
@@ -46,7 +46,7 @@ export function standingMarks(viewed: Viewed, module: string): Marks {
 export function replayMarks(
   steps: readonly RecordedStep[],
   module: string,
-  awaited: AwaitedWords,
+  futures: FutureWords,
 ): Marks {
   const marked = new Map<number, LineMark>();
   const values = new Map<number, readonly string[]>();
@@ -59,7 +59,7 @@ export function replayMarks(
     marked.set(line, at === statements.length - 1 ? 'replay' : 'ran');
     values.set(
       line,
-      changed.map(({ name, value }) => `${name} = ${recordedWords(value, awaited)}`),
+      changed.map(({ name, value }) => `${name} = ${recordedWords(value, futures)}`),
     );
   }
   return { marked, values, rest: 'dim' };

@@ -22,7 +22,7 @@ import type { PillTone } from '../../kit/blocks/badge.tsx';
 import { ranWords } from '../../kit/words/names.ts';
 import { elapsed } from '../../kit/words/times.ts';
 import { buildStanding, compilingWords, NO_BUILD } from '../../view/build.ts';
-import { hasRan, ranTree, type StandingState, stateWord } from '../../view/ran.ts';
+import { hasRan, type RanNode, ranTree, stateWord } from '../../view/ran.ts';
 import { REPLAY, type Replay, recordOf } from '../../view/replay.ts';
 import {
   BEGINS_CLEAN,
@@ -137,12 +137,11 @@ function paused(viewed: Viewed): Status {
 
 const capital = (word: string): string => `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
 
-const tones: Readonly<Record<StandingState, PillTone>> = {
+const tones: Readonly<Record<RanNode['standing']['state'], PillTone>> = {
   running: 'plain',
   waiting: 'wait',
   finished: 'plain',
   failed: 'fail',
-  ended: 'plain',
 };
 
 function selected(viewed: Viewed): Status | undefined {
@@ -174,7 +173,7 @@ function live(viewed: Viewed, now: number): Status | undefined {
 function standing(viewed: Viewed, hasEditor: boolean): Status {
   const waiting = ranTree(viewed).filter((node) => node.standing.state === 'waiting').length;
   if (hasRan(viewed)) {
-    return { pill: { words: `${waiting} waiting`, tone: 'wait' } };
+    return { pill: { words: `${waiting} awaiting`, tone: 'wait' } };
   }
   return {
     message: hasEditor

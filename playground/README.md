@@ -52,10 +52,24 @@ session's events (`viewOf`).
 
 What the page says and does whatever the panel, each read once (`view/`, `kit/words/`):
 
-- **Values are written as Ista writes them:** `Ok("sent")`, `Err("no address")`, a struct with
-  its name wherever its type is known, the unit as `()`.
-- **What ran is named by its function:** a start with its number when started beside others, a
-  context by its function and first input where its record told them.
+- **Values are written as Ista writes them,** by one writer whatever they are read from
+  (`kit/words/written.ts`): `Ok("sent")`, `Err("no address")`, a struct with its name wherever
+  its type is known and its fields in the order declared, an optional as `none` or its value, a
+  `Decimal` by its digits, the unit as `()`. A library's own fields (`_host`) are not the
+  person's: a struct of them alone is its name, `Runtime`. A future says how it stands: `no answer
+  yet`, `timer, due Thu 31 Dec, 10:00`, `context leave-sara, no answer yet`.
+- **What ran is named by its function:** `main`; any other start with its number among the starts
+  of that function, `requestLeave 1`; a context by its function and its first input in a few
+  words, `requestLeave, sara`, the name its program gave it beside, muted. A function is named as
+  its author wrote it, a block as `block in main`; a library's frame says whose it is, `library
+  orm 0.3.1`, `library std`.
+- **What is awaited is named bare:** `askManager`, `timer`, a context's name. What stands is
+  `awaiting`, `running`, `returned`, `failed`; once the run is over, `awaiting, ended`, and a
+  context of a run that failed is `at its last save`.
+- **A replay stands on lines of the person's code,** one press a line: the record's other steps
+  (a call beginning, a frame ending, a library's) are passed over.
+- **A form asks once:** an optional typed as text is one field, empty for none; a struct that is
+  all a form asks for is the form's own fields.
 - **The selection** is one start or context with every context it started, or everything; a tab
   counts what the selection leaves out apart.
 - **Start and the header offer `main`** wherever the program has one, locally too.

@@ -93,6 +93,7 @@ export function Form({
       {read.map(({ name: field, typed, draft, problems }) => (
         <ValueFields
           draft={draft}
+          isWhole={fields.length === 1}
           key={field}
           label={field}
           onChange={(next) =>

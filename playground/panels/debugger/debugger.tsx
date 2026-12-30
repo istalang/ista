@@ -25,13 +25,13 @@ import { type BaseSession, tell } from '../../view/base-session.ts';
 import { errorsOf } from '../../view/build.ts';
 import { recordOf, useReplay } from '../../view/replay.ts';
 import { isEnded } from '../../view/run.ts';
-import { awaitedWords } from '../shared/awaited.ts';
+import { futureWords } from '../shared/awaited.ts';
 import { type Marks, replayMarks, standingMarks } from '../shared/line-marks.ts';
 import { useSteps } from '../shared/record-asked.ts';
 import { useSource } from '../shared/use-source.ts';
 import { Contexts } from './contexts.tsx';
 import { CallStack, Variables } from './frames.tsx';
-import { returnedWords } from './returned-words.ts';
+import { useReturned } from './returned-words.ts';
 import { shownFrame, standingPlace, useStack } from './stack-asked.ts';
 import { statusOf } from './status.ts';
 import { useNow } from './use-now.ts';
@@ -194,10 +194,7 @@ function Selected({
   const replayed = replay !== undefined && sameRan(replay.ran, ran) ? replay : undefined;
   const standing = standingOf(ran, viewed);
   // What a replay stands on has not returned yet.
-  const returned =
-    replayed === undefined && standing !== undefined
-      ? returnedWords(standing, session.manifest)
-      : undefined;
+  const returned = useReturned(session, ran, replayed === undefined ? standing : undefined);
   const place =
     replayed === undefined
       ? standingPlace(standing, recordOf(viewed, ran)?.last)
@@ -215,7 +212,7 @@ function Selected({
           marks={
             replayed === undefined
               ? standingMarks(viewed, site.module)
-              : replayMarks(steps ?? [], site.module, awaitedWords(viewed))
+              : replayMarks(steps ?? [], site.module, futureWords(viewed))
           }
           module={site.module}
           session={session}

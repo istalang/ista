@@ -1,19 +1,36 @@
 /**
- * What is awaited, in the run's words, for the panels that say it: a wait's row and a future held
- * in a variable read alike.
+ * A future held in a variable, in the run's words, for the panels that write values (the canvas,
+ * Words): how what it is of stands now, `no answer yet`, `timer, due Thu 31 Dec, 10:00`.
  */
 
 import type { Viewed } from '@istalang/ista/playground';
-import { type AwaitedWords, awaitedPlainly } from '../../kit/words/recorded.ts';
-import { callWords } from '../../view/run.ts';
+import {
+  type FutureWords,
+  futurePlainly,
+  NO_ANSWER,
+  timerWords,
+} from '../../kit/words/recorded.ts';
+import { yearOf } from '../../kit/words/times.ts';
+
+const ANSWERED = 'answered';
+const RETURNED = 'returned';
 
 /**
- * What is awaited, in the run's words: an external call by its name where the run holds it, and
- * anything else as its event alone says it. A wait and a future of the same thing read alike.
+ * A future held in a variable, as the run stands now: a call's by whether it was answered, a
+ * context's by whether it returned, a timer's by when it is due.
  */
-export const awaitedWords =
-  ({ calls }: Pick<Viewed, 'calls'>): AwaitedWords =>
+export const futureWords =
+  ({ calls, contexts, clock }: Pick<Viewed, 'calls' | 'contexts' | 'clock'>): FutureWords =>
   (of) => {
-    const call = of.call === undefined ? undefined : calls.get(of.call);
-    return call === undefined ? awaitedPlainly(of) : `call ${callWords(call)}`;
+    if (of?.kind === 'timer') {
+      return timerWords(of.until, clock === undefined ? undefined : yearOf(clock));
+    }
+    if (of?.call !== undefined) {
+      return calls.get(of.call)?.state === 'done' ? ANSWERED : NO_ANSWER;
+    }
+    if (of?.instance !== undefined) {
+      const returned = contexts.get(of.instance)?.result !== undefined;
+      return `context ${of.instance}, ${returned ? RETURNED : NO_ANSWER}`;
+    }
+    return futurePlainly(of);
   };
