@@ -73,7 +73,7 @@ export interface Track {
 }
 
 /** Where the line stands. */
-export interface LineAt {
+interface LineAt {
   /** The column of the place looked at; of the present, the first of what is to come. */
   readonly column: number;
   /** From the left of the tracks, in pixels. */

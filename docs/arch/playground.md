@@ -192,8 +192,15 @@ stands, for what already ran and for what the step lets run alike.
   timer, or a context reminded for ever would run the clock on for ever. The page names that call,
   and Next context goes to whose it is, nothing run. It stops short too where nothing is left to
   let through, or as the person does something else to the pace, a pause among it.
+- **Every place a step can stand on is one place of the run** (`placesOf`,
+  `src/playground/history/places.ts`), which the page asks for as the run goes on (`places`) and
+  drags its line over: held to the steps by a test that explores each from each.
+- **Next context** goes to the next stretch of another's that ran a line. A wait resumed on the line
+  it stood on, to wait again, shows nothing new and is passed; so is a library's own work, unless
+  its lines are stepped into.
 - **The page stands where the answer says** (`playground/frame/timeline/controls/stepping.ts`),
-  that context selected. A step stopped short leaves it at the present, saying why.
+  that context selected. A step stopped short leaves it at the present, saying why in a note over the
+  page, which moves nothing under it and is gone once the page is of another place, run or build.
 - `step`, exactly one thing let through, is a press on a held mark.
 
 ## The record
@@ -221,7 +228,7 @@ build that does not record emits the code it did before.
   fields in the order declared (`compiler/program/declared-fields.ts`, the interface's too), a
   union of types as its member or `none`, a `Decimal` by its digits. So a page reads no key for
   what it says, and a value read from the record and from its JSON is written the same. A value is cut past a size and says so; a context, a call or a timer is a
-  reference, shown as it is now.
+  reference, shown as it stood at the place looked at.
 - **Tied by identity:** a future of an external call names the session's call by the run and the
   future's id, which `called` and a wait on it both carry; a wait names the frame it stands in,
   never a step, which leaves the window while the wait stands. The one tie made by searching is a
@@ -259,10 +266,17 @@ build that does not record emits the code it did before.
   stream stops some steps after it, its calls returned and what they ran recorded after it, so
   its stack and values are read where that line began.
 - **The timeline's line is moved over every context's places** (`playground/frame/timeline/seek.ts`),
-  dragged by its handle or by the keys of a slider, running nothing: the person's lines and where
-  each stretch stopped. A library's places are passed over, as is that something began; a place
-  come to by a row or a mark shows a library's file and line, said to be a library's. One line is
-  never a place twice running, however often it ran.
+  dragged by its handle or by the keys of a slider, running nothing. One layout
+  (`playground/frame/timeline/columns.ts`) says where a place is drawn and which one a drag finds, so
+  the line stands where the drag left it: a stretch's places lie evenly in its column, 10 px apart up
+  to 640 px; one with more places than that gives a drag one a pixel, and the keys reach the rest. By
+  their steps they lay on top of each other, a library running thousands between two of the person's
+  lines. The keys pass over a stop in a library unless its lines are stepped into; a drag comes to
+  every mark. While it is dragged the drag alone scrolls the tracks (`dragging.ts`).
+- **A place looked at is as its line begins:** what the line writes is there from the next one on, in
+  the variables as in the logs (`StreamSteps.stackAt`).
+- **The page reads a stream's record whole and once** for as long as it stands so
+  (`playground/view/history/steps-read.ts`): each place of a drag asking its own took a third of its time.
 - **The code follows the line stood on, read once for every shell**
   (`playground/view/history/code-looked.ts`): looking back, the place's line, the lines its stream ran
   before with what each wrote, every other line dimmed; at the present, where what is selected

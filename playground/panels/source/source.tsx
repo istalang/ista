@@ -18,16 +18,34 @@ import { marksIn } from '../../view/history/line-marks.ts';
 import { useSource } from '../shared/use-source.ts';
 import { moduleShown } from './module-shown.ts';
 
-/** A box whose line `line` is brought into sight once `isDrawn`. */
+/**
+ * A box whose line `line` is brought into sight once `isDrawn`, and stays there as the box takes
+ * another size, unless it was scrolled away from.
+ */
 function useLineInSight(
   line: number | undefined,
   isDrawn: boolean,
 ): RefObject<HTMLDivElement | null> {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (line !== undefined && isDrawn) {
-      box.current?.querySelector(`[data-line="${line}"]`)?.scrollIntoView?.({ block: 'center' });
+    const { current: scrolled } = box;
+    const drawn = scrolled?.querySelector(`[data-line="${line}"]`);
+    if (!(scrolled && drawn && isDrawn)) {
+      return;
     }
+    const reveal = () => drawn.scrollIntoView?.({ block: 'center' });
+    reveal();
+    let height = scrolled.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const top = drawn.getBoundingClientRect().top - scrolled.getBoundingClientRect().top;
+      const wasSeen = top >= 0 && top < height;
+      height = scrolled.clientHeight;
+      if (wasSeen && top + drawn.clientHeight > height) {
+        reveal();
+      }
+    });
+    observer.observe(scrolled);
+    return () => observer.disconnect();
   }, [line, isDrawn]);
   return box;
 }

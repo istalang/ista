@@ -76,6 +76,9 @@ async function mailHeld(page: Page): Promise<void> {
 const play = /^Play: /u;
 const toTheEnd = /^To the end: /u;
 const stepOver = /^Step over: /u;
+const phone = { width: 390, height: 700 };
+/** How long a page takes to draw itself at another size, in milliseconds. */
+const settled = 500;
 const replay = /^Replay/u;
 const MAIN_RETURNED = 'main, not saved, returned';
 const MAIN_WAITING = 'main, not saved, awaiting';
@@ -288,6 +291,12 @@ export function bothShellsTests(shell: ShellOpened): void {
     await expect.poll(() => shell.codeMarked(page)).toContain('23:replay');
     expect(await selectedTrack(page)).toBe(MAIN_WAITING);
     expect(await page.getByText('The step stopped: ').count()).toBe(0);
+    // The line stood on stays in sight as the page gets as small as a phone.
+    const size = page.viewportSize();
+    await page.setViewportSize(phone);
+    await page.waitForTimeout(settled);
+    expect(await shell.codeMarked(page)).toContain('23:replay');
+    await page.setViewportSize(size ?? phone);
     await steppedByKey(page, 'F10');
     await expect.poll(() => shell.codeMarked(page)).toContain('24:replay');
 

@@ -261,3 +261,38 @@ Verdicts at f6a262a5a8. REVIEW (gima): approve; "One rule, `personAwaited`, read
 step and by the page to name Next context: what is named is where it goes." QA (nuka): approve; "Green:
 quick playground + src/playground + orm playground 664, web end-to-end + site page + shop page 21/21,
 playground typecheck. Not rerun: local ista dev nightly." This dev ran it at c21778d2ad: 13/13 with the shop's.
+
+## The drag over every place (reopened a third time), and the third QA's findings
+
+SHIPPED:
+- **The drag reaches every place a step can stand on.** The places are the session's to say (`places`),
+  by the rule the steps land by; a test explores every place over, into and out reach from each, and
+  each is one. Over the whole shop too, and by a slow drag in a real browser, on Leave and the shop.
+- **Drawn and dragged by one layout:** places lie evenly, 10 px apart, in a column that grows up to
+  640 px; the line stands where the drag left it. A column with more places than that (a library's
+  loop, stepped into) gives a drag one a pixel, the arrow keys the rest.
+- With "Step into libraries" on, a library's lines are places of the drag too.
+- Causes: places lay by step number, on top of each other (as you read it); a line repeated was held
+  where it was last begun, while a step stands where it was first; step out stood on returns the drag
+  had no place for; and the box re-centred under the pointer near an edge (W4).
+- **Smooth on the shop:** about 14 ms of work a move in a dev build. Three parts of the page each read
+  the stream's whole record at every place, up to 1.4 MB; it is read once now.
+- Third QA: B1, B4, W1, W4, W5, W6, R1, R2, R3, R5, R6, and Next context as ruled.
+
+DEVIATED:
+- W1 is fixed in the record's own reading (`stackAt`): a line's writes are there from the next line on.
+- R6 is in the compiler: a start's entry is `untraced`, so every trace of a run ends at the function
+  started, in `ista run` too, not in the playground alone.
+- A step's message lies over the page, above the timeline, not under the header.
+- The arrow keys pass over a stop in a library while its lines are not stepped into; a drag comes to it.
+
+PLAN IMPACT:
+- For P5g and P5h: a column's width is its places'; `RunControls` and `timelineOf` take the places held.
+  A hit of a breakpoint is a place already, being a line begun.
+
+DEBT PAID: a save a place beside its await; the record read once per consumer; the site's test of a
+run paused before its first start (P5g's find); a random failure of P5c's form test, its generator's.
+DEBT FILED: what is left of that second one (deriving again at each call).
+
+RISK:
+- The human's own look at the drag, in both shells, is still owed.

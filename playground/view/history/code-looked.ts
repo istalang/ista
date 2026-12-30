@@ -3,7 +3,7 @@
  * and the line stood on, following the position (view/history/position.ts). One reading for the page's
  * editor, the files read only and the debugger's lines, so all three show the same place.
  *
- * The steps leading to the place are asked of the record as it moves, never kept by the page:
+ * The steps leading to the place are asked of the record, held no longer than it stands so:
  * every one its stream's record still holds, so the lines marked as run, and the values written
  * beside them, are all of what that stream did up to there, across its waits.
  * Rejected: the steps of the place's own stretch alone, which asks less: a value is recorded on
@@ -24,7 +24,7 @@ import { futureWords } from '../awaited/awaited.ts';
 import type { BaseSession } from '../base-session.ts';
 import { type CodeMarks, lookedMarks, standingMarks, withLink } from './line-marks.ts';
 import { type Looked, lookedAt } from './position.ts';
-import { stepsRead } from './steps-read.ts';
+import { stepsLooked } from './steps-read.ts';
 
 export interface CodeLooked {
   readonly marks: CodeMarks;
@@ -38,18 +38,20 @@ export interface CodeLooked {
 
 /** The steps of its stream leading to what `looked` stands on, that one the last; none at the present. */
 function useLookedSteps(
-  { command, now }: Pick<BaseSession, 'command' | 'now'>,
+  session: Pick<BaseSession, 'command' | 'now'>,
   looked: Looked | undefined,
 ): readonly RecordedStep[] | undefined {
   const { step } = looked ?? {};
   const stream = looked && streamOf(looked.ran);
   const key =
-    stream === undefined || step === undefined ? undefined : `${now.run?.run}:${stream}:${step}`;
+    stream === undefined || step === undefined
+      ? undefined
+      : `${session.now.run?.run}:${stream}:${step}`;
   // From the first step there ever was: the record gives those it holds, which may have gaps.
   return useAsked(key, async () =>
     stream === undefined || step === undefined
       ? undefined
-      : await stepsRead(command)(stream, 0, step),
+      : await stepsLooked(session)(stream, 0, step),
   );
 }
 

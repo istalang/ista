@@ -101,7 +101,8 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   person. A press on a held mark lets the next in order through, and says which went.
 - **A failed context** is drawn as `main`'s failure is.
 - **One position for the whole page:** the timeline's line, dragged by its handle or moved by the
-  arrow keys, goes over every line and stop of the run, whatever ran it; its clock, the debugger
+  arrow keys (ten places by Page Up and Page Down), goes over every line and stop of the run,
+  whatever ran it, each apart from the next; its clock, the debugger
   and the code all show that place. At the newest place it is the present: the pace says Paused.
   A mark of the past or a save pressed looks at its moment. Wherever it moves, its context is the
   one selected. Another selected by hand (the debugger's tree, the timeline's tracks; the header

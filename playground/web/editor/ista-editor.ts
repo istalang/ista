@@ -156,6 +156,45 @@ function goneTo(
   editor.revealLineInCenterIfOutsideViewport(at.lineNumber);
 }
 
+/**
+ * Keeps the line last brought into sight there as `editor` takes another size, unless it was
+ * scrolled away from.
+ */
+function keepingInSight(editor: monacoEditor.ICodeEditor): (line: number | undefined) => void {
+  let kept: number | undefined;
+  let { height } = editor.getLayoutInfo();
+  editor.onDidLayoutChange((now) => {
+    // Hidden, it has no size: what was in sight is, once it is shown again.
+    if (now.height === 0) {
+      return;
+    }
+    const top = kept === undefined ? -1 : editor.getTopForLineNumber(kept) - editor.getScrollTop();
+    const wasSeen = top >= 0 && top < height;
+    ({ height } = now);
+    if (kept !== undefined && wasSeen) {
+      editor.revealLineInCenterIfOutsideViewport(kept);
+    }
+  });
+  editor.onDidChangeModel(() => {
+    kept = undefined;
+  });
+  return (line) => {
+    kept = line;
+  };
+}
+
+/** Goes to a line of the program `model` or of another document, and keeps it in sight. */
+function goingIn(
+  editor: monacoEditor.ICodeEditor,
+  model: monacoEditor.ITextModel,
+): IstaEditor['goTo'] {
+  const keepInSight = keepingInSight(editor);
+  return (at, other, focus) => {
+    goneTo(editor, other === undefined ? model : modelOf(other), at, focus);
+    keepInSight(at.lineNumber);
+  };
+}
+
 let isSetUp = false;
 
 /** What Monaco is told once per page: its worker and the language. */
@@ -250,8 +289,7 @@ export function istaEditor(
     },
     isTypedIn: () => editor.hasTextFocus(),
     showProgram: () => editor.setModel(model),
-    goTo: (at, other, focus) =>
-      goneTo(editor, other === undefined ? model : modelOf(other), at, focus),
+    goTo: goingIn(editor, model),
     mark: (given) => {
       const shown = editor.getModel();
       marks.set(given === undefined || shown === null ? [] : decorationsOf(shown, given));

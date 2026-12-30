@@ -55,7 +55,11 @@ const { sample: samples } = fc.letrec<{ sample: Sample }>((tie) => ({
     { maxDepth: 3 },
     leaves,
     tie('sample').map(({ schema, value }) =>
-      sample({ anyOf: [schema, { type: 'null' }] }, fc.option(value, { nil: null })),
+      // An optional text left empty is none (../form/value-fields.tsx), so none holds the empty one.
+      sample(
+        { anyOf: [schema, { type: 'null' }] },
+        fc.option(value, { nil: null }).map((each) => (each === '' ? null : each)),
+      ),
     ),
     tie('sample').map(({ schema, value }) =>
       sample({ type: 'array', items: schema }, fc.array(value, { maxLength: 3 })),
