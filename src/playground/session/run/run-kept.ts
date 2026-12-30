@@ -20,6 +20,7 @@ import type { StepsKept } from '../../protocol/record/stream-steps.ts';
 import type { StandInLoaded, Told } from '../../protocol/runner-told.ts';
 import type { Turn } from '../../protocol/runner-turns.ts';
 import type { BuildHeld } from '../builds.ts';
+import { hangs } from '../pacing/hangs.ts';
 import { StatementRecord } from '../record/statement-record.ts';
 import { Calls } from './calls.ts';
 import { Moments } from './moments.ts';
@@ -115,6 +116,7 @@ export class RunKept {
       now,
       momentAt: (of) => this.record.momentAt(of),
       awaited: (of, wait) => this.standing.awaited(of, wait),
+      shown: (of, heard) => this.standing.shown(of, heard),
       passed: (call) => this.calls.passed(call),
       isAtRest: (name) => this.standing.isAtRest(name),
     });
@@ -191,8 +193,12 @@ export class RunKept {
 
   /** Whether `of` waits for the person alone, by itself or through the contexts it awaits. */
   hangsOnPerson(of: RanBy): boolean {
-    const { answering, calls } = this;
-    return this.standing.hangs(of, (call) => answering.includes(call) || !calls.isOpen(call));
+    const { answering, calls, standing } = this;
+    return hangs(of, {
+      awaitedBy: (each) => standing.awaitedBy(each),
+      isDone: (each) => standing.isDone(each),
+      canCome: (call) => answering.includes(call) || !calls.isOpen(call),
+    });
   }
 
   /** Whether nothing of the run goes on, or waits for the person. */

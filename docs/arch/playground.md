@@ -104,8 +104,9 @@ build always records and exports every start and every exportable public constan
   when its runner fails, or by itself once everything started is over and nothing of a stand-in's
   holds it open. An ended run is kept, read only, until the next clean start.
 - **A start is answered with what it began** (`Commands.start`): a start, or the context an
-  `ista` function runs in, which the session alone knows. A context a person began has no
-  `parent`, and its name is the session's key, so a page names it by its function and its number.
+  `ista` function runs in, which the session alone knows. Such a context says who asked its
+  start (`startedBy`, a person or a stand-in), and its name is the session's key, so a page names
+  it by its function and its number.
 - **Contexts go on after the starts return:** the runner is asked to serve them. A context that
   panics is failed, with its error; the run goes on unless `main` panics with it.
 - **What is kept of it** (`session/run/`): every external call (open; answered, held; done; never
@@ -240,8 +241,9 @@ build that does not record emits the code it did before.
   `page/held/run-there.ts`), never a panel's own filter. The session holds no place, so each log,
   each call asked and ended and each state a stand-in published says where it happened (`Where`:
   before which moment, and at which step of the stream whose code did it), and the page reads off
-  what it holds how the logs, calls, starts, contexts, timers, clock and stand-ins stood there. A
-  context's logs are told at its commit, so the runtime says where its record stood as each was
+  what it holds how the logs, calls, starts, contexts, timers, clock and stand-ins stood there.
+  How a start or a context stood is the session's telling too: each moment says how it left its
+  stream (`stood`), so a standing has one derivation, the session's. A context's logs are told at its commit, so the runtime says where its record stood as each was
   written. A panel's session reads it, a plug-in's too; the moments are of no place.
 - **The selection is derived from the position:** wherever the place looked at moves, its context is
   the one selected, for every panel. Another selected by hand is read as it stood there, never

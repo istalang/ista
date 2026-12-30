@@ -294,6 +294,7 @@ describe('the timeline, by what happened', () => {
         at: (last?.at ?? 0) + 1,
         site: undefined,
         what: { kind: 'answered', on: { kind: 'timer' } },
+        stood: { state: 'running', waits: [] },
       },
       {
         kind: 'moment',
@@ -303,6 +304,7 @@ describe('the timeline, by what happened', () => {
         at: (last?.at ?? 0) + 1,
         site: undefined,
         what: { kind: 'returned', value: null },
+        stood: { state: 'returned', waits: [] },
       },
     );
     expect(screen.getByRole('button', { name: savedMark })).toBeDefined();

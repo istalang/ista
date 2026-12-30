@@ -19,6 +19,8 @@
  *   on the job, the start whose live code served the job at its wait on that context. Each is
  *   told failed at that wait's line, its error naming the wait's frame, as a wait names its own:
  *   a start's stream holds its contexts' jobs too, so its last step is whichever ran last.
+ * - **How each stands is derived here and nowhere else:** every change tells the moments how it
+ *   left its stream (`Stood.as`), which they tell a page looking back (moments.ts).
  * - **A wait carries no time** as the runtime tells it, so it is stamped when first heard, and
  *   keeps that time while the same wait is told again.
  * - **A wait told `other` and then with its cause, from the same frame at the same line, is one
@@ -33,12 +35,12 @@ import { traceLines } from '../../../runtime/run/compiled/traces/trace-lines.ts'
 import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
 import type { Awaited, WaitShown } from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing } from '../../protocol/page-events.ts';
-import { type RanBy, streamOf, type TimerNamed } from '../../protocol/ran-by.ts';
+import type { RanBy, StartedBy, TimerNamed } from '../../protocol/ran-by.ts';
 import type { RecordedValue } from '../../protocol/record/record-protocol.ts';
 import type { ContextState, StartEnd, Told, WaitTold } from '../../protocol/runner-told.ts';
 import type { TimeTold } from '../../protocol/time-told.ts';
 import type { Calls, Crashed } from './calls.ts';
-import type { Moments, Ran, Stood, WaitHeard } from './moments.ts';
+import type { Moments, Ran, Stood, StoodAs, WaitHeard } from './moments.ts';
 
 type Committed = Extract<Told, { kind: 'committed' }>;
 
@@ -59,8 +61,6 @@ interface Seams {
 type Kept<Kind extends 'start' | 'context'> = Omit<EventOf<Kind>, 'waits'> & {
   readonly heard: readonly WaitHeard[];
 };
-
-type Ended = Pick<Standing, 'state' | 'returned' | 'error'>;
 
 const sameCause = (first: WaitTold, second: WaitTold) =>
   JSON.stringify(first) === JSON.stringify(second);
@@ -83,6 +83,8 @@ export class StartsAndContexts {
   readonly #contexts = new Map<string, Kept<'context'>>();
   /** What each context runs, as its record said (../record/statement-record.ts). */
   readonly #running = new Map<string, Pick<EventOf<'context'>, 'function' | 'input'>>();
+  /** Who asked the start that makes each context a start of the session's makes. */
+  readonly #startedBy = new Map<string, StartedBy>();
 
   constructor(seams: Seams) {
     this.#seams = seams;
@@ -116,37 +118,21 @@ export class StartsAndContexts {
     return (known?.heard ?? []).some(({ wait }) => wait.kind === 'timer' && wait.until <= at);
   }
 
-  /**
-   * Whether `of` waits for nothing that can come of itself: only for calls among those `canCome`
-   * says no of, or for contexts that wait so in their turn.
-   */
-  hangs(of: RanBy, canCome: (call: number) => boolean, within: readonly string[] = []): boolean {
+  /** What `of` waits for now. */
+  awaitedBy(of: RanBy): readonly Awaited[] {
     const known = 'start' in of ? this.#starts.get(of.start) : this.#contexts.get(of.context);
-    const heard = known?.heard ?? [];
-    const name = streamOf(of);
-    // Contexts that wait for each other wait for ever: what one of them hangs on is all there is.
-    if (within.includes(name)) {
-      return true;
-    }
-    return (
-      heard.length > 0 &&
-      heard.every(({ wait }) => {
-        if (wait.kind === 'instance') {
-          const awaited = { context: wait.instance };
-          return !this.isDone(awaited) && this.hangs(awaited, canCome, [...within, name]);
-        }
-        const { call } = this.awaited(of, wait);
-        return call !== undefined && !canCome(call);
-      })
-    );
+    return (known?.heard ?? []).map(({ wait }) => this.awaited(of, wait));
   }
 
   started(name: string, function_: string): void {
     this.#set({ kind: 'start', name, function: function_, state: 'running', heard: [] });
-    this.#seams.moments.stood(
-      { start: name },
-      { ...unmoved, ran: [{ kind: 'began' }], runs: true },
-    );
+    const stood: Stood = { ...begun, runs: true, as: { state: 'running' } };
+    this.#seams.moments.stood({ start: name }, stood);
+  }
+
+  /** A start `by` asked is to make the context `name`: said of it once it is known. */
+  contextStartedBy(name: string, by: StartedBy): void {
+    this.#startedBy.set(name, by);
   }
 
   ended(name: string, end: StartEnd): void {
@@ -159,13 +145,15 @@ export class StartsAndContexts {
     const crashed = end.kind === 'failed' ? this.#seams.calls.crashed : undefined;
     const failedAt = crashed && this.#failedAt(by, known.heard, crashed);
     const { returned: _, error: __, ...standing } = known;
-    this.#set({ ...standing, ...failedIn(startEnded(end, returned), failedAt), heard: [] });
+    const as = failedIn(startEnded(end, returned), failedAt);
+    this.#set({ ...standing, ...as, heard: [] });
     this.#seams.moments.stood(by, {
       ...moved(known.heard, []),
       ...startEndStood(end, returned),
       ...(failedAt === undefined ? {} : { failedAt }),
       runs: false,
       saved: false,
+      as,
     });
   }
 
@@ -174,10 +162,10 @@ export class StartsAndContexts {
     if (this.#contexts.has(name)) {
       return;
     }
-    const error = { message, trace: [] };
-    this.#set({ kind: 'context', name, parent: undefined, state: 'failed', error, heard: [] });
+    const as = { state: 'failed', error: { message, trace: [] } } as const;
+    this.#set({ kind: 'context', name, parent: undefined, ...as, heard: [] });
     const end = { kind: 'failed', message } as const;
-    this.#seams.moments.stood({ context: name }, { ...unmoved, ran: [{ kind: 'began' }], end });
+    this.#seams.moments.stood({ context: name }, { ...begun, end, as });
   }
 
   /** A context committed: where it stands and waits, and the moments that took it there. */
@@ -210,6 +198,7 @@ export class StartsAndContexts {
         ? { end: { kind: 'failed', message: standing.error?.message ?? '' } }
         : {}),
       saved: own,
+      as: standing,
     });
   }
 
@@ -225,8 +214,8 @@ export class StartsAndContexts {
       const { message } = crashed;
       const failedAt = this.#failedAt(crashed.by, known.heard, crashed);
       const { returned: _, ...standing } = known;
-      const ended = failedIn({ state: 'failed', error: { message, trace: [] } }, failedAt);
-      this.#set({ ...standing, ...ended, heard: [] });
+      const as = failedIn({ state: 'failed', error: { message, trace: [] } }, failedAt);
+      this.#set({ ...standing, ...as, heard: [] });
       const end = { kind: 'failed', message } as const;
       this.#seams.moments.stood(crashed.by, {
         ran: [],
@@ -235,6 +224,7 @@ export class StartsAndContexts {
         end,
         ...(failedAt === undefined ? {} : { failedAt }),
         saved: false,
+        as,
       });
     }
     for (const start of [...this.#starts.values()].filter((each) => !isOver(each))) {
@@ -249,10 +239,11 @@ export class StartsAndContexts {
       return;
     }
     const heard = this.#heard(known.heard, waits);
-    this.#set({ ...known, state: waits.length === 0 ? 'running' : 'waiting', heard });
+    const as = { state: waits.length === 0 ? 'running' : 'waiting' } as const;
+    this.#set({ ...known, ...as, heard });
     this.#seams.moments.stood(
       { start: name },
-      { ran: [], runs: waits.length === 0, ...moved(known.heard, heard), saved: false },
+      { ran: [], runs: waits.length === 0, ...moved(known.heard, heard), saved: false, as },
     );
   }
 
@@ -317,9 +308,11 @@ export class StartsAndContexts {
     } else {
       this.#contexts.set(kept.name, kept);
     }
-    const waits = heard.map(({ wait, since }) => this.#shown(by, wait, since));
+    const waits = heard.map((each) => this.shown(by, each));
     const runs = kept.kind === 'context' ? this.#running.get(kept.name) : undefined;
-    this.#seams.emit({ ...standing, ...runs, waits } as EventOf<'start'> | EventOf<'context'>);
+    const startedBy = kept.kind === 'context' ? this.#startedBy.get(kept.name) : undefined;
+    const said = { ...runs, ...(startedBy === undefined ? {} : { startedBy }) };
+    this.#seams.emit({ ...standing, ...said, waits } as EventOf<'start'> | EventOf<'context'>);
   }
 
   /**
@@ -349,7 +342,8 @@ export class StartsAndContexts {
     }
   }
 
-  #shown(by: RanBy, wait: WaitTold, since: number): WaitShown {
+  /** The wait `heard` of `by`, as a page is told it. */
+  shown(by: RanBy, { wait, since }: WaitHeard): WaitShown {
     return {
       ...this.awaited(by, wait),
       since,
@@ -367,13 +361,13 @@ const failed = ({
 }: {
   readonly message: string;
   readonly trace: string;
-}): Ended => ({
+}): StoodAs => ({
   state: 'failed',
   error: { message, trace: traceLines(trace) },
 });
 
 /** `ended`, a failure naming the frame of the wait it came in at, where it did at one. */
-const failedIn = (ended: Ended, at: WaitHeard | undefined): Ended =>
+const failedIn = (ended: StoodAs, at: WaitHeard | undefined): StoodAs =>
   ended.error === undefined || at?.wait.frame === undefined
     ? ended
     : { ...ended, error: { ...ended.error, frame: at.wait.frame } };
@@ -387,8 +381,8 @@ const moved = (before: readonly WaitHeard[], now: readonly WaitHeard[]): Moved =
   awaitsMore: now.some((heard) => !before.includes(heard)),
 });
 
-/** A stream standing on no wait, before and now, nothing having run in it. */
-const unmoved = { ran: [], runs: false, ...moved([], []), saved: false };
+/** A stream that began, standing on no wait before or now. */
+const begun = { ran: [{ kind: 'began' }], runs: false, ...moved([], []), saved: false } as const;
 
 /** How a start's end reads as what ended its last stretch: a return of `returned`, or its end. */
 function startEndStood(
@@ -405,7 +399,7 @@ function startEndStood(
   }
 }
 
-function startEnded(end: StartEnd, returned: RecordedValue | undefined): Ended {
+function startEnded(end: StartEnd, returned: RecordedValue | undefined): StoodAs {
   switch (end.kind) {
     case 'failed':
       return failed(end);
@@ -426,8 +420,8 @@ function contextStanding(
   state: ContextState,
   { waits, open }: { readonly waits: boolean; readonly open: boolean },
   ran: readonly Ran[],
-  stood: Ended | undefined,
-): Ended {
+  stood: StoodAs | undefined,
+): StoodAs {
   if (state.kind === 'panicked' || state.kind === 'terminated') {
     return failed(state);
   }

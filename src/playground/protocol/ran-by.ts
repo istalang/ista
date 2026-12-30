@@ -56,3 +56,6 @@ export interface Where {
   readonly before: number;
   readonly ran?: { readonly stream: string; readonly step: number };
 }
+
+/** Who asked a start the session made: the person at a page, or a stand-in's host half. */
+export type StartedBy = 'person' | { readonly standIn: string };

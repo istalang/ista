@@ -35,6 +35,7 @@ const history = (
     at: moment,
     site: undefined,
     what,
+    stood: { state: 'running', waits: [] },
   }));
 
 /** A stretch in brief: its stream and the kinds of its moments. */
