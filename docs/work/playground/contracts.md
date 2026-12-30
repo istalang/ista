@@ -231,6 +231,10 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
 
 - Default export `Panel({ session })`; optional `report(session)`; `design.md` §4.2 is the
   `session`. `session.send(command)` returns a promise of the answer.
+- `PanelSession` holds `starts`, `contexts` and `build` as `Viewed` does (maps by name; the builds
+  shown), one shape for the frame's panels and a plug-in's: the kit's `ranWords`, `scopeOf` and
+  links (`SiteLink`, `RanLink`, `Elsewhere`, over `Linked`) read either, so a plug-in's rows lead
+  and count as the built-in ones do.
 - A panel takes values from the kit and React only; of `@istalang/ista/playground` it imports
   types alone. A value imported from that entry is bundled into the panel whole (the session, the
   runner, the build), which a page cannot run. What a panel needs of the package's logic is the

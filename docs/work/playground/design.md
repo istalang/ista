@@ -218,7 +218,8 @@ designer's blocks) and anything else it needs.
 | `session.run` | the run: none, playing, paused or ended, and its build |
 | `session.calls` | the recorded calls of its own external calls, each with context, line, state, arguments, answer and duration |
 | `session.selection` | the selected context, read and set |
-| `session.contexts` | the contexts, each with its parent, state and waits |
+| `session.starts`, `session.contexts` | the starts and the contexts by name, each with its state and waits, a context with its parent: the maps the page's view holds, which the kit's words, scope and links read |
+| `session.build` | the builds as the page shows them: the one that runs with its files, a newer one offered, whether it is behind the code; a source link names its file and says its line may have moved by it |
 | `session.open(panel, item)` | open another panel at one of its items; a panel receives its own as `item` |
 | `session.start`, `session.call` | as the host half's; after the run ended, a start begins clean and a call is refused |
 | `session.openSource(location)` | go to a source line, in the page |
