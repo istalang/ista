@@ -13,11 +13,14 @@ import type { BasePanel } from '../built-in.ts';
 /** The panel over the script, with the page state a frame gives it. */
 export function Alone({
   panel,
+  id,
   script,
   read,
   say,
 }: {
   readonly panel: BasePanel;
+  /** The id the frame lists it under: what it is opened at. */
+  readonly id: string | undefined;
   readonly script: Scripted;
   readonly read: ReadSource | undefined;
   readonly say: (note: string) => void;
@@ -27,7 +30,7 @@ export function Alone({
   const Panel = panel.default;
   return (
     <PageStateContext value={state}>
-      <Panel session={baseSessionOf(script.view, read, say)} />
+      <Panel session={baseSessionOf(script.view, id, { read, say })} />
     </PageStateContext>
   );
 }

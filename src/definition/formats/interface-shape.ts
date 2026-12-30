@@ -158,6 +158,20 @@ export function shapeOf({ schema, types }: Typed, name?: string): Shape {
   return typedShape(schema, name);
 }
 
+/** The fields of the variant `name` of `shape`; none where it is no enum, or has no such variant. */
+export function variantFields(shape: Shape, name: string | undefined): readonly FieldShape[] {
+  const variants = shape.kind === 'enum' ? shape.variants : [];
+  return variants.find((variant) => variant.name === name)?.fields ?? [];
+}
+
+/** The schema of the item at `at` of a list of `shape`: a tuple's by its place, an array's one. */
+export function itemSchema(shape: Shape, at: number): JsonValue {
+  if (shape.kind === 'tuple') {
+    return shape.items[at] ?? {};
+  }
+  return shape.kind === 'array' ? shape.items : {};
+}
+
 const unknownTypes: Typed['types'] = {};
 
 /** A value of no known type: it prints, and is filled in, as its JSON alone says. */

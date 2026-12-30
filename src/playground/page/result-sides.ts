@@ -8,7 +8,7 @@
  */
 
 import type { JsonValue, ProgramInterface } from '../../definition/formats/interface.ts';
-import { shapeOf } from '../../definition/formats/interface-shape.ts';
+import { shapeOf, variantFields } from '../../definition/formats/interface-shape.ts';
 import type { KeyType } from '../../definition/keys/extern-key.ts';
 import { keyTypeText } from '../../definition/keys/extern-key.ts';
 import { qualifiedName, wellKnown } from '../../foundation/language/well-known/index.ts';
@@ -39,9 +39,7 @@ export function resultSidesOf(
   }
   const shape = shapeOf({ schema: types[keyTypeText(type)] ?? {}, types });
   const side = (variant: string, field: string): JsonValue =>
-    (shape.kind === 'enum' ? shape.variants : [])
-      .find(({ name }) => name === variant)
-      ?.fields.find(({ name }) => name === field)?.schema ?? {};
+    variantFields(shape, variant).find(({ name }) => name === field)?.schema ?? {};
   return { value: side(resultVariants.ok, 'value'), error: side(resultVariants.err, 'error') };
 }
 

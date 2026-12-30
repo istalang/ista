@@ -41,6 +41,23 @@ function StubPanel({
   return <Panel session={session} />;
 }
 
+/** What goes to `line` of the file at `path`. */
+function GoTo({
+  path,
+  line,
+  to,
+}: {
+  readonly path: string;
+  readonly line: number;
+  readonly to: () => void;
+}) {
+  return (
+    <button type="button" onClick={to}>
+      {`Go to ${path}:${line}`}
+    </button>
+  );
+}
+
 /** A named list of lines. */
 function Lines({ label, lines }: { readonly label: string; readonly lines: readonly string[] }) {
   return (
@@ -102,6 +119,17 @@ export function StubFrame({ view, loadPanel, source }: WebFrameProps) {
             ({ message, at }) => `${at?.line}:${at?.column} ${message}`,
           )}
         />
+        <ul aria-label="Files">
+          {(viewed.build?.taken?.files ?? []).map(({ path, module }) => (
+            <li key={path}>
+              <GoTo
+                path={path}
+                line={2}
+                to={() => view.openSource({ module, line: 2, column: 1 })}
+              />
+            </li>
+          ))}
+        </ul>
         <Lines
           label="Starts"
           lines={[...viewed.starts.values()].map(

@@ -55,7 +55,7 @@ export interface Commands {
   readonly build: { readonly command: { readonly version: number }; readonly result: undefined };
   /** In the web: switch to an example's text and host modules, a clean start. */
   readonly example: { readonly command: { readonly id: string }; readonly result: undefined };
-  /** Locally: a source file's text and its highlighted spans. */
+  /** A source file of the build's, by the path the build names it: its text and its highlighted spans. */
   readonly source: {
     readonly command: { readonly file: string };
     readonly result: { readonly text: string; readonly spans: readonly SourceSpan[] };

@@ -12,7 +12,7 @@ import type { ReactNode } from 'react';
 import { Badge } from '../kit/blocks/badge.tsx';
 import { Button } from '../kit/blocks/button.tsx';
 import { builtInIds } from '../panels/built-in-ids.ts';
-import { type BaseSession, tell } from '../view/base-session.ts';
+import { type BaseSession, saying, tell } from '../view/base-session.ts';
 import { EVERYTHING, hasRan, ranTree, standingState, stateWord } from '../view/ran.ts';
 import { isEnded, mainRuns } from '../view/run.ts';
 import { refusalWords } from '../view/start-refusal.ts';
@@ -62,7 +62,7 @@ function runMain(session: BaseSession): void {
   if (main.parameters.length > 0) {
     session.open(builtInIds.start);
   } else {
-    tell(session, { kind: 'start', function: main.key, arguments: '[]' });
+    saying(session.say, session.start(main.key));
   }
 }
 

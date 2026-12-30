@@ -14,11 +14,11 @@ import { Item, List } from '../../kit/blocks/list.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { dayAndTime, durations, span, yearOf } from '../../kit/words/times.ts';
-import { type BaseSession, linkedOf, openedItem } from '../../view/base-session.ts';
+import type { BaseSession } from '../../view/base-session.ts';
 import { openCalls } from '../../view/calls.ts';
 import { callWords, endedWords, isEnded } from '../../view/run.ts';
-import { builtInIds } from '../built-in-ids.ts';
-import { askedWords, describedOf, externOf, NOBODY_YET } from '../shared/call-values.ts';
+import { askedWords, externOf } from '../shared/call-values.ts';
+import { callStanding } from '../shared/standing-words.ts';
 import { AnswerForm } from './answer-form.tsx';
 
 /** Why there is nothing to answer, as the run stands. */
@@ -35,7 +35,6 @@ function emptyWhy({ viewed }: BaseSession, elsewhere: number): string {
 }
 
 const ANSWER = 'Answer';
-const NEVER = 'Never answered';
 const ANSWERING = 'You are answering';
 
 export function ToAnswer({ session }: { readonly session: BaseSession }): ReactNode {
@@ -43,7 +42,7 @@ export function ToAnswer({ session }: { readonly session: BaseSession }): ReactN
   const { inside, elsewhere } = openCalls(viewed);
   const [answering, setAnswering] = usePageState<number | undefined>('answer:open', undefined);
   const ended = isEnded(viewed);
-  const described = describedOf(viewed);
+  const described = session.manifest;
   const now = viewed.clock ?? 0;
   return (
     <Panel
@@ -56,7 +55,10 @@ export function ToAnswer({ session }: { readonly session: BaseSession }): ReactN
         const mine = !ended && answering === call.call;
         const waited = now - call.asked;
         const canAnswer = !(mine || ended);
-        const standing = mine ? ANSWERING : NOBODY_YET;
+        const standing = callStanding(call, ended);
+        // Listed here only while nobody answered: open, or never answered once the run is over.
+        const unanswered = standing.how === 'answered' ? undefined : standing.words;
+        const words = mine ? ANSWERING : unanswered;
         return (
           <div className="flex flex-col gap-3.5" key={call.call}>
             <Card>
@@ -69,23 +71,17 @@ export function ToAnswer({ session }: { readonly session: BaseSession }): ReactN
                       </Button>
                     ) : undefined
                   }
-                  badge={
-                    ended ? (
-                      <Badge tone="off">{NEVER}</Badge>
-                    ) : (
-                      <Badge tone="held">{standing}</Badge>
-                    )
-                  }
+                  badge={<Badge tone={ended ? 'off' : 'held'}>{words}</Badge>}
                   code={askedWords(call, described)}
                   links={
                     <>
-                      <SiteLink session={linkedOf(session)} site={call.site} />
-                      <RanLink ran={call.by} session={linkedOf(session)} />
+                      <SiteLink session={session} site={call.site} />
+                      <RanLink ran={call.by} session={session} />
                     </>
                   }
                   mono={true}
                   number={String(call.call)}
-                  on={openedItem(viewed, builtInIds.answer) === call.call}
+                  on={session.item === call.call}
                   sub={`Since ${dayAndTime(call.asked, yearOf(now))}${waited >= durations.minutes ? `, ${span(waited)} ago` : ''}`}
                   title={callWords(call)}
                 />

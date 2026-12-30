@@ -278,3 +278,45 @@ REVIEW (moto, r32), at e25f7d7e41:
 RISK:
 - Not re-run after e25f7d7e41: the browser tests and the slow tier (green at 49f75f88b7 but for the endless-loop test); the whole package's quick suite was not run in the reopen, only `playground` and `src/playground`.
 - The endless-loop failure is unexplained.
+
+---
+
+PHASE p2a, reopened for merge review 1 — done
+
+SHIPPED (71352cc9ee..ebbe6c5f7e), each finding of `research/merge-review-1.md` that is this phase's:
+- Must-fix 2: `PageSession` (what any panel of the page gets) declared once in `src/playground/page/panel-session.ts`, made by `pageSessionOf(view, panel)`; `PanelSession<State> extends PageSession` adds `state`, `send`, `calls`, member for member as before. `BaseSession extends PageSession` with `viewed`, `command` (any command; it was `send`), `read`, `say`, made per panel by `baseSessionOf(view, panel, { read, say })`. `openedItem`, `describedOf`, `linkedOf` are gone; a start goes through `session.start`; no interface is read off the view.
+- Must-fix 8: `variantFields`, `itemSchema` beside `shapeOf` (exported by `@istalang/ista/playground`), one `fieldDraft` in `playground/kit/form/draft.ts`.
+- Must-fix 9: `callStanding`, `DUE_HELD` in `playground/panels/shared/standing-words.ts`; `PAUSED` (`view/run.ts`), `REPLAY` (`view/replay.ts`); `counted`, `countedInWords` in `src/foundation/text/counted.ts`, exported by `@istalang/ista/playground`; the ORM's own `counted` deleted.
+- Of 10: the page's own state is kept in `stored`.
+- Correctness 1: a wait is due by its own run's timer (`timerOf`, `view/timers.ts`). Correctness 2: a Float is read only as one is written. Each with a test seen red first.
+
+DEVIATED, against the review's wording, each for a reason in the code:
+- Must-fix 2: `BaseSession` is not a `PanelSession`: a built-in has no host half, so `state`, `send`, `calls` would be members that only refuse or are empty. The split was asked of the lead first and approved (#224874).
+- `PageSession.openSource` takes what the view's does (`SourceLine`), not `Site`: a diagnostic's place has no function. A widening, so every `Site` still passes; `recording-session.ts` records a `SourceLine`. Not asked of the lead separately; in `contracts.md`.
+- Must-fix 9: a call's and a timer's standing are in `panels/shared/`, not `view/`: only panels read them, and the cohesion check places such an export there. `counted` is the package's, not the kit's: the ORM's host half counts too and cannot import the kit (React).
+- Two forms of counting stay (`1 call`, `one error`), as the canvas has both; one home, one plural.
+
+PLAN IMPACT:
+- A built-in panel reads `session.manifest`, `.item`, `.start`, `.select`, `.openSource`; any other command goes by `session.command` or `tell`.
+- `design.md` §2.6 and §4.2, `contracts.md`, `docs/reuse/playground.md` and `text-and-positions.md` say so.
+- The architecture docs of the review are the lead's, untouched.
+
+DEFERRED: none
+
+DEBT FILED (debts.md):
+- The plural is still spelled by hand outside the playground (`src/cli/report.ts`, the vendoring commands, the checker's diagnostics).
+- `src/cli/commands/dev/playground-server.test.ts` "goes on from the last event a page heard when its stream is lost" failed once in a run of the workspace's quick tier under load, and passes alone, three of three.
+- By the reviewer (78dc54698c): `BaseSession` holds selection, starts, contexts and build both by the contract's name and under `viewed`.
+
+REVIEW (moto, r32):
+
+    RE-REVIEW p2a (71352cc9ee..ebbe6c5f7e): approve, recorded. Source diffs read and leftovers grepped; nothing run. Each rule has one home now, no second spelling left in playground/, examples/ or src/playground: variantFields/itemSchema/fieldDraft, counted/countedInWords, callStanding/DUE_HELD/PAUSED/REPLAY, PageSession under both kinds of panel (no linkedOf/openedItem/describedOf, no interface read off the view), page state on stored, timerOf by run. One debt filed (78dc54698c, debts.md), not blocking: BaseSession holds selection/starts/contexts/build both by the contract name and under viewed, and a dozen places still read viewed.selection, against the banner of base-session.ts; same snapshot, so no drift. Nit: the comment on the Float pattern in draft.ts says "with a point or an exponent" while the pattern takes plain digits too. A second witness: validate and decide yourself.
+
+QA (lufa, r33):
+
+    P2a recheck of 71352cc9ee..78dc54698c: pass, verdict approve recorded. Earlier findings stay fixed (defaults, Json text, lost session, busy since, a start result by its type). The two behaviour fixes hold: a wait is due only by its own run timer, a Float is read only as written; both have tests. Ran quick tests of playground, src/playground, src/definition/formats, src/foundation/text, examples/orm (74 files, 715 pass), biome on those, both typechecks: clean. Not run: slow tier, nightly, build, verify. I added no tests this round.
+
+RISK:
+- Run by me at the last code commit: build, typecheck of every project, 1086 quick tests (playground, `src/playground`, `src/definition`, `src/foundation`, the ORM), 32 browser tests, the slow tier (33), the local end-to-end tests (7, the endless-loop one passing this time), lint, cohesion, knip, citations, layers. Not run: the whole package's quick suite, `verify`.
+- The reviewer's nit on the Float comment is not fixed (a code commit would stale both approvals).
+- P2c and P4b are reopened beside this: `src/playground/entry.ts` gained export names here, and `BaseSession.send` is now `command`, which a sibling's change to a built-in panel would meet at the merge.

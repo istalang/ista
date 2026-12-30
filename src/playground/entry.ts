@@ -12,16 +12,20 @@
 
 export {
   type FieldShape,
+  itemSchema,
   type Shape,
   shapeOf,
   type Typed,
   untyped,
+  variantFields,
   within,
 } from '../definition/formats/interface-shape.ts';
 export { variantTagKey } from '../foundation/language/well-known/variants.ts';
+export { counted, countedInWords } from '../foundation/text/counted.ts';
 export { type HostAddress, packageHost, rootHost } from '../runtime/host/boundary/host-modules.ts';
 export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
 export type { Site } from '../runtime/instance-state.ts';
+export { type BuildMade, type ProgramAsked, ProgramBuilds } from './build/program-builds.ts';
 export { programName } from './build/program-name.ts';
 export {
   type BuildDiagnostic,
@@ -36,7 +40,13 @@ export {
   readPageOutputs,
   writtenPageOutputs,
 } from './page/page-outputs.ts';
-export { type PanelReport, type PanelSession, panelSessionOf } from './page/panel-session.ts';
+export {
+  type PageSession,
+  type PanelReport,
+  type PanelSession,
+  pageSessionOf,
+  panelSessionOf,
+} from './page/panel-session.ts';
 export { nothingProjected, type Projected, projected } from './page/projection.ts';
 export {
   failureOf,
@@ -84,7 +94,6 @@ export type { Ask } from './protocol/runner-turns.ts';
 export { runner } from './runner/runner.ts';
 export { type RunnerPlace, runnerAt } from './runner/runner-handle.ts';
 export type { Base, PlaygroundPart } from './runner/stand-in.ts';
-export type { BuildMade } from './session/builds.ts';
 export type { Watching } from './session/runner-link.ts';
 export { Session, type SessionSeams } from './session/session.ts';
 export type { Shell } from './session/shell-commands.ts';

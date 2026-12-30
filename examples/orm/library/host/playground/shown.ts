@@ -54,10 +54,6 @@ export interface RowsPage {
   readonly total: number;
 }
 
-/** `count` things, in words: `1 row`, `2 rows`. */
-export const counted = (count: number, thing: string) =>
-  `${count} ${thing}${count === 1 ? '' : 's'}`;
-
 /** A statement's refusal as the library gives it (sql/errors.ista `DbError`), as far as it is worded. */
 export interface Refusal {
   readonly _type: string;

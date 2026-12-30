@@ -231,7 +231,17 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
 
 - Default export `Panel({ session })`; optional `report(session)`; `design.md` §4.2 is the
   `session`. `session.send(command)` returns a promise of the answer.
-- `PanelSession` holds `starts`, `contexts` and `build` as `Viewed` does (maps by name; the builds
+- A panel's session is declared in two parts (`src/playground/page/panel-session.ts`):
+  `PageSession`, what any panel of the page reads and does (`manifest`, `run`, `selection`,
+  `select`, `starts`, `contexts`, `build`, `item`, `open`, `start`, `call`, `openSource`), made by
+  `pageSessionOf(view, panel)`; and `PanelSession<State> extends PageSession`, one stand-in's part
+  beside it (`state`, `send`, `calls`), made by `panelSessionOf`. A plug-in's panel gets a
+  `PanelSession`, member for member as §4.2 lists it. The frame's own panels have no host half:
+  they get a `PageSession` with the whole view beside it (`BaseSession`: `viewed`, `command`, and
+  the frame's `read` and `say`), so nothing the contract names is spelled a second way for them.
+- `openSource` takes what the view's does (`SourceLine`: a `Site`, or as much of one as names a
+  line), so a diagnostic's place opens as a call's site does.
+- `PageSession` holds `starts`, `contexts` and `build` as `Viewed` does (maps by name; the builds
   shown), one shape for the frame's panels and a plug-in's: the kit's `ranWords`, `scopeOf` and
   links (`SiteLink`, `RanLink`, `Elsewhere`, over `Linked`) read either, so a plug-in's rows lead
   and count as the built-in ones do.

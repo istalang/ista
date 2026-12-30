@@ -5,8 +5,8 @@
  */
 
 import { encodeJson } from '../../definition/formats/codec.ts';
-import type { Site } from '../../runtime/instance-state.ts';
 import type { PanelSession } from '../page/panel-session.ts';
+import type { SourceLine } from '../page/view.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
 import { forPage } from '../runner/told.ts';
 
@@ -22,7 +22,7 @@ export type PanelDid =
       readonly function: string;
       readonly arguments: readonly unknown[];
     }
-  | { readonly kind: 'openSource'; readonly location: Site };
+  | { readonly kind: 'openSource'; readonly location: SourceLine };
 
 /** What a panel reads of its session, each part as a test states it. */
 export type PanelReads<State> = Partial<

@@ -18,8 +18,8 @@ import { dayAndTime } from '../../kit/words/times.ts';
 import { builtInIds } from '../../panels/built-in-ids.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { hideReturnedKey } from '../../view/ran.ts';
-import { useReplayControl } from '../../view/replay.ts';
-import { isEnded } from '../../view/run.ts';
+import { REPLAY, useReplayControl } from '../../view/replay.ts';
+import { isEnded, PAUSED } from '../../view/run.ts';
 import { nextWords, paceWords } from './pace-words.ts';
 import { stepBack, stepForward } from './replay-steps.ts';
 import { type MarkPress, timelineOf } from './timeline-model.ts';
@@ -77,12 +77,12 @@ function modeOf(
 ): { readonly words: string; readonly tone: PillTone } | undefined {
   const { run } = session.viewed;
   if (isReplay) {
-    return { words: 'Replay', tone: 'replay' };
+    return { words: REPLAY, tone: 'replay' };
   }
   if (run?.life !== 'live' || run.busySince !== undefined) {
     return undefined;
   }
-  return run.paused ? { words: 'Paused', tone: 'you' } : { words: 'Playing', tone: 'wait' };
+  return run.paused ? { words: PAUSED, tone: 'you' } : { words: 'Playing', tone: 'wait' };
 }
 
 /** What a press on a mark does: goes to it, moves the clock to it, or lets the next held through. */

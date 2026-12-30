@@ -4,18 +4,21 @@
  * lists the starts alone, so a context's result is written as its JSON alone says.
  */
 
-import type { EventOf, Viewed } from '@istalang/ista/playground';
+import type { ProgramInterface } from '@istalang/ista/interface';
+import type { EventOf } from '@istalang/ista/playground';
 import { untyped } from '@istalang/ista/playground';
 import { written } from '../../kit/words/values.ts';
 
 type Returned = EventOf<'start'> | EventOf<'context'>;
 
 /** What `ran` returned; undefined while it has not, or returned in a replay's past. */
-export function returnedWords(ran: Returned, { build }: Pick<Viewed, 'build'>): string | undefined {
+export function returnedWords(
+  ran: Returned,
+  described: ProgramInterface | undefined,
+): string | undefined {
   if (ran.state !== 'finished' || ran.result === undefined) {
     return;
   }
-  const described = build?.taken?.interface;
   const start =
     ran.kind === 'start' ? described?.starts.find(({ key }) => key === ran.function) : undefined;
   // The program wrote it: its types as written.

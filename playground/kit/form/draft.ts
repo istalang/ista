@@ -17,13 +17,14 @@
  * - A type the dialect has no spelling for is typed in as JSON.
  */
 
-import type { JsonValue } from '@istalang/ista/interface';
 import { decodeJson, encodeJson } from '@istalang/ista/json';
 import {
   type FieldShape,
+  itemSchema,
   type Shape,
   shapeOf,
   type Typed,
+  variantFields,
   variantTagKey,
   within,
 } from '@istalang/ista/playground';
@@ -47,16 +48,19 @@ export type Draft =
       readonly fields: Readonly<Record<string, Draft>>;
     };
 
-/** A field left to its default. */
-const leftToDefault: Draft = { kind: 'defaulted', of: undefined };
+/**
+ * The draft of a field of a value of `typed` holding `given`: one with a default is left to it
+ * where nothing is given, any other begins empty.
+ */
+export function fieldDraft({ schema, required }: FieldShape, typed: Typed, given?: Draft): Draft {
+  if (!required) {
+    return { kind: 'defaulted', of: given };
+  }
+  return given ?? emptyDraft(within(typed, schema));
+}
 
 const fieldDrafts = (fields: readonly FieldShape[], typed: Typed): Record<string, Draft> =>
-  Object.fromEntries(
-    fields.map(({ name, schema, required }) => [
-      name,
-      required ? emptyDraft(within(typed, schema)) : leftToDefault,
-    ]),
-  );
+  Object.fromEntries(fields.map((field) => [field.name, fieldDraft(field, typed)]));
 
 const emptyOf: {
   readonly [Kind in Shape['kind']]: (shape: Shape & { kind: Kind }, typed: Typed) => Draft;
@@ -87,10 +91,11 @@ export function emptyDraft(typed: Typed): Draft {
 
 /** The draft of the variant `name` of `typed` once chosen: its fields empty. */
 export function chosenVariant(typed: Typed, name: string): Draft {
-  const shape = shapeOf(typed);
-  const fields =
-    shape.kind === 'enum' ? shape.variants.find((variant) => variant.name === name)?.fields : [];
-  return { kind: 'variant', chosen: name, fields: fieldDrafts(fields ?? [], typed) };
+  return {
+    kind: 'variant',
+    chosen: name,
+    fields: fieldDrafts(variantFields(shapeOf(typed), name), typed),
+  };
 }
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -107,14 +112,12 @@ function fieldDraftsOf(
 ): Record<string, Draft> {
   const given = fieldsOfValue(value);
   return Object.fromEntries(
-    fields.map(({ name, schema, required }) => {
+    fields.map((field) => {
+      const { name, schema } = field;
       const of = Object.hasOwn(given, name)
         ? draftOf(given[name], within(typed, schema))
         : undefined;
-      return [
-        name,
-        required ? (of ?? emptyDraft(within(typed, schema))) : { kind: 'defaulted', of },
-      ];
+      return [name, fieldDraft(field, typed, of)];
     }),
   );
 }
@@ -162,8 +165,11 @@ export function draftOf(value: unknown, typed: Typed): Draft {
       return { kind: 'fields', fields: fieldDraftsOf(value, shape.fields, typed) };
     default: {
       const chosen = String(fieldsOfValue(value)[variantTagKey]);
-      const fields = shape.variants.find(({ name }) => name === chosen)?.fields ?? [];
-      return { kind: 'variant', chosen, fields: fieldDraftsOf(value, fields, typed) };
+      return {
+        kind: 'variant',
+        chosen,
+        fields: fieldDraftsOf(value, variantFields(shape, chosen), typed),
+      };
     }
   }
 }
@@ -183,15 +189,10 @@ export const under = (path: string, part: string | number): string =>
   path === '' ? String(part) : `${path}.${part}`;
 
 const whole = /^-?\d+$/u;
+// Digits with a point or an exponent, as a Float is written. Never `Number` alone as the test:
+// it reads `0x10`, `0b1` and `Infinity` too.
+const decimal = /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu;
 const missing = Symbol('missing');
-
-/** The schema of the item at `at` of a list of `shape`. */
-function itemSchema(shape: Shape, at: number): JsonValue {
-  if (shape.kind === 'tuple') {
-    return shape.items[at] ?? {};
-  }
-  return shape.kind === 'array' ? shape.items : {};
-}
 
 /** The parts read, or `missing` where one of them is. */
 const allRead = <Made extends readonly unknown[] | Readonly<Record<string, unknown>>>(
@@ -212,7 +213,7 @@ class Reading {
       case 'int':
         return whole.test(typed) ? BigInt(typed) : this.#problem(path, 'An Int, like 3');
       case 'float':
-        return typed !== '' && Number.isFinite(Number(typed))
+        return decimal.test(typed) && Number.isFinite(Number(typed))
           ? Number(typed)
           : this.#problem(path, 'A Float, like 2.5');
       case 'string':
@@ -239,9 +240,9 @@ class Reading {
   ): unknown {
     return allRead(
       Object.fromEntries(
-        fields.flatMap(({ name, schema, required }) => {
-          const draft =
-            drafts[name] ?? (required ? emptyDraft(within(typed, schema)) : leftToDefault);
+        fields.flatMap((field) => {
+          const { name, schema } = field;
+          const draft = drafts[name] ?? fieldDraft(field, typed);
           const given = draft.kind === 'defaulted' ? draft.of : draft;
           // A field left to its default is not sent: the program's default stands.
           return given === undefined
@@ -268,13 +269,12 @@ class Reading {
   }
 
   #variant(draft: Draft & { kind: 'variant' }, shape: Shape, typed: Typed, path: string): unknown {
-    const variants = shape.kind === 'enum' ? shape.variants : [];
-    const variant = variants.find(({ name }) => name === draft.chosen);
-    if (variant === undefined) {
+    const { chosen } = draft;
+    if (shape.kind !== 'enum' || !shape.variants.some(({ name }) => name === chosen)) {
       return this.#problem(path, 'Choose one');
     }
-    const fields = this.#fields(draft.fields, variant.fields, typed, path);
-    return fields === missing ? missing : { [variantTagKey]: variant.name, ...(fields as Fields) };
+    const fields = this.#fields(draft.fields, variantFields(shape, chosen), typed, path);
+    return fields === missing ? missing : { [variantTagKey]: chosen, ...(fields as Fields) };
   }
 
   /** The value of `draft` as a value of `typed`, or `missing` with its problems noted. */

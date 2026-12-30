@@ -12,8 +12,8 @@ import { memoryWorkspace } from '../../editor/lsp/memory-workspace.test-kit.ts';
 import { textModuleAddress } from '../../foundation/language/names/module-addresses.ts';
 import { type HostAddress, rootHost } from '../../runtime/host/boundary/host-modules.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
+import type { BuildMade } from '../build/program-builds.ts';
 import { builtFromWorkspace } from '../build/workspace-build.ts';
-import type { BuildMade } from '../session/builds.ts';
 
 const fixture = new URL('./fixture/', import.meta.url);
 

@@ -7,6 +7,8 @@
  * - Never rounded to "about": a span says its days and hours, or its hours and minutes.
  */
 
+import { counted } from '@istalang/ista/playground';
+
 const second = 1000;
 const minute = 60_000;
 const minutesPerHour = 60;
@@ -51,8 +53,6 @@ export function dayAndTime(time: number, year?: number): string {
 
 /** The year of `time`. */
 export const yearOf = (time: number): number => new Date(time).getUTCFullYear();
-
-const counted = (count: number, unit: string) => `${count} ${unit}${count === 1 ? '' : 's'}`;
 
 /** A span of `milliseconds` in its two largest units: `2 days 3 hours`, `35 minutes`. */
 export function span(milliseconds: number): string {

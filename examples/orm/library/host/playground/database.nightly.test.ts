@@ -7,7 +7,7 @@
 
 import { recordingBase, recordingCall } from '@istalang/ista/playground/testing';
 import { expect, it, vi } from 'vitest';
-import { pageProgram } from '../../../../../playground/web/session/page-program.ts';
+import { exampleBuild } from '../../../../../playground/web/session/page-program.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { shop } from '../../../page/shop-example.ts';
 import { postgresServer } from '../postgres/server.test-kit.ts';
@@ -20,7 +20,7 @@ const wroteThirty = /^30 rows changed, [\d.]+ ms$/u;
 
 /** The interface of the shop's playground program, built as a page builds it. */
 function shopInterface() {
-  const { build } = pageProgram(shop.text, shop.files).built();
+  const build = exampleBuild(shop);
   if (build.kind !== 'built') {
     throw new Error('The shop did not build.');
   }

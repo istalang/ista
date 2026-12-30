@@ -15,9 +15,11 @@
 import { encodeJson } from '@istalang/ista/json';
 import {
   type FieldShape,
+  itemSchema,
   type Shape,
   shapeOf,
   type Typed,
+  variantFields,
   within,
 } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
@@ -25,7 +27,14 @@ import { Button } from '../blocks/button.tsx';
 import { Labelled, TextInput } from '../blocks/field.tsx';
 import { Segmented } from '../blocks/segmented.tsx';
 import { typeWords } from '../schema/type-words.ts';
-import { chosenVariant, type Draft, emptyDraft, type Problems, under } from './draft.ts';
+import {
+  chosenVariant,
+  type Draft,
+  emptyDraft,
+  fieldDraft,
+  type Problems,
+  under,
+} from './draft.ts';
 
 interface FieldProps {
   /** What it is called: a parameter's or a field's name. */
@@ -102,7 +111,8 @@ function FieldsOf({
   readonly drafts: Readonly<Record<string, Draft>>;
   readonly onChange: (drafts: Readonly<Record<string, Draft>>) => void;
 }): ReactNode {
-  return fields.map(({ name, schema, required }) => {
+  return fields.map((shape) => {
+    const { name, schema, required } = shape;
     const field = {
       label: name,
       onChange: (next: Draft) => onChange({ ...drafts, [name]: next }),
@@ -110,13 +120,13 @@ function FieldsOf({
       problems,
       typed: within(typed, schema),
     };
-    const held = drafts[name];
+    const draft = drafts[name] ?? fieldDraft(shape, typed);
     return required ? (
-      <ValueFields {...field} draft={held ?? emptyDraft(field.typed)} key={name} />
+      <ValueFields {...field} draft={draft} key={name} />
     ) : (
       <Settable
         {...field}
-        draft={held ?? { kind: 'defaulted', of: undefined }}
+        draft={draft}
         key={name}
         kind="defaulted"
         of={field.typed}
@@ -172,7 +182,6 @@ function Items(
   const { label, path, typed, draft, onChange, problems, shape } = props;
   const items = draft.kind === 'items' ? draft.items : [];
   const fixed = shape.kind === 'tuple';
-  const schemaAt = (at: number) => (shape.kind === 'tuple' ? (shape.items[at] ?? {}) : shape.items);
   const changed = (next: readonly Draft[]) => onChange({ kind: 'items', items: next });
   return (
     <Labelled hint={typeWords(typed)} label={label} problem={problems.get(path)}>
@@ -187,7 +196,7 @@ function Items(
                 onChange={(next) => changed(items.with(at, next))}
                 path={under(path, at)}
                 problems={problems}
-                typed={within(typed, schemaAt(at))}
+                typed={within(typed, itemSchema(shape, at))}
               />
             </div>
             {fixed ? null : (
@@ -204,7 +213,9 @@ function Items(
         {fixed ? null : (
           <div>
             <Button
-              onPress={() => changed([...items, emptyDraft(within(typed, schemaAt(items.length)))])}
+              onPress={() =>
+                changed([...items, emptyDraft(within(typed, itemSchema(shape, items.length)))])
+              }
             >
               {`Add to ${label}`}
             </Button>
@@ -263,7 +274,7 @@ function Entries(props: FieldProps & { readonly shape: Shape & { kind: 'map' } }
 function Variants(props: FieldProps & { readonly shape: Shape & { kind: 'enum' } }): ReactNode {
   const { path, typed, draft, onChange, problems, shape } = props;
   const chosen = draft.kind === 'variant' ? draft.chosen : undefined;
-  const fields = shape.variants.find(({ name }) => name === chosen)?.fields ?? [];
+  const fields = variantFields(shape, chosen);
   return (
     <Chosen
       {...props}

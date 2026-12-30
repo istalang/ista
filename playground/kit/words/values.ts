@@ -13,9 +13,11 @@ import { decodeJson } from '@istalang/ista/json';
 import type { JsonText } from '@istalang/ista/playground';
 import {
   type FieldShape,
+  itemSchema,
   type Shape,
   shapeOf,
   type Typed,
+  variantFields,
   variantTagKey,
   within,
 } from '@istalang/ista/playground';
@@ -65,21 +67,15 @@ function object(fields: Fields, shape: Shape, typed: Typed): string {
     return entries.length === 0 ? '[:]' : `[${entries.join(', ')}]`;
   }
   if (typeof fields[variantTagKey] === 'string') {
-    const variants = shape.kind === 'enum' ? shape.variants : [];
-    const shapes = variants.find(({ name }) => name === fields[variantTagKey])?.fields ?? [];
-    return variant(fields, shapes, typed);
+    return variant(fields, variantFields(shape, fields[variantTagKey]), typed);
   }
   const struct = shape.kind === 'struct' ? shape : undefined;
   return `${struct?.name ?? ''}{${named(fields, struct?.fields ?? [], typed).join(', ')}}`;
 }
 
 function list(items: readonly unknown[], shape: Shape, typed: Typed): string {
-  if (shape.kind === 'tuple') {
-    const parts = items.map((item, at) => writtenValue(item, within(typed, shape.items[at] ?? {})));
-    return `(${parts.join(', ')})`;
-  }
-  const of = shape.kind === 'array' ? shape.items : {};
-  return `[${items.map((item) => writtenValue(item, within(typed, of))).join(', ')}]`;
+  const parts = items.map((item, at) => writtenValue(item, within(typed, itemSchema(shape, at))));
+  return shape.kind === 'tuple' ? `(${parts.join(', ')})` : `[${parts.join(', ')}]`;
 }
 
 /** A float is written with its point, so it never reads as an `Int`. */

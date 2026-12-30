@@ -14,9 +14,12 @@ export const workspaceRoot = '/play';
 /** The program's file. */
 export const programFile = `${workspaceRoot}/main.ista`;
 
-/** The program's document, as the editor and the language server name it. */
-export const programDocument = `file://${programFile}`;
-
 /** Where a file of the project lies, given by its path from the project's root: `../library/a.ista`. */
 export const projectFile = (path: string): string =>
   new URL(path, `file://${workspaceRoot}/`).pathname;
+
+/** A file of the project as a document, as the editor and the language server name it. */
+export const projectDocument = (path: string): string => `file://${projectFile(path)}`;
+
+/** The program's document. */
+export const programDocument = `file://${programFile}`;

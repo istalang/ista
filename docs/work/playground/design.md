@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: playground base
 last_verified: 2026-12-29
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 tags: [playground, design, plug-ins, hosts]
 ---
 
@@ -105,7 +105,9 @@ states for the whole program.
 
 - The frame: the panels' places, grouped as built in or by the package they come from; the
   selection (one context with everything it started, or everything); going to a source line.
-- Built-in panels, written on the plug-in contract of §4 so the base exercises it: the debugger
+- Built-in panels, written on the plug-in contract of §4 so the base exercises it (the session
+  every panel gets, §4.2; having no host half, they read the whole view where a plug-in's panel
+  reads its stand-in's state, commands and calls): the debugger
   (timeline, replay, variables, call stack), to answer (held calls), start (call forms), clock,
   calls, logs.
 
@@ -225,6 +227,8 @@ designer's blocks) and anything else it needs.
 | `session.openSource(location)` | go to a source line, in the page |
 | `<Form schema>` | the kit's form for a value of a type |
 
+- All but `state`, `send` and `calls` is what any panel of the page gets, the frame's own
+  included (`PageSession`); those three are one stand-in's part (`PanelSession`).
 - The module may also export `report(session)`, a pure function giving `{ count, elsewhere,
   attention }` for the panel's tab (`elsewhere` counts items outside the selection); the frame
   calls it, so a tab is right without its panel mounted.

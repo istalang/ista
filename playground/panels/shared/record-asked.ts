@@ -14,7 +14,7 @@ const stretch = 200;
 
 /** The steps leading to `replay`'s, its own the last; undefined with no replay, or while asked. */
 export function useSteps(
-  { send }: Pick<BaseSession, 'send'>,
+  { command }: Pick<BaseSession, 'command'>,
   replay: Replay | undefined,
 ): readonly RecordedStep[] | undefined {
   const key = replay && `${replay.run}:${streamOf(replay.ran)}:${replay.step}`;
@@ -23,7 +23,7 @@ export function useSteps(
       return;
     }
     const from = Math.max(0, replay.step - stretch);
-    const answer = await send({
+    const answer = await command({
       kind: 'steps',
       stream: streamOf(replay.ran),
       from,

@@ -283,10 +283,9 @@
       // The statement record is a part of the session beside run/ (docs/work/playground/contracts.md
       // §1), though one run's keeper alone holds it, since it lives and ends with that run.
       "src/playground/session/record/statement-record.ts",
-      // What every shell of a playground builds and shows a program with (`ista dev`, a page's
-      // worker): a workspace's build, and a source as a page shows it.
-      "src/playground/build/workspace-build.ts",
-      "src/playground/build/source-shown.ts",
+      // What every shell of a playground builds and shows a program with (`ista dev`, and a
+      // page's worker through the package's entry): its builds as its workspace's texts change.
+      "src/playground/build/program-builds.ts",
       // What `ista dev`'s server and its page say to each other: the addresses, written by the
       // one and read by the other, and what a page's build tells whoever serves it, written by
       // the page's build in playground/ and read by the server.

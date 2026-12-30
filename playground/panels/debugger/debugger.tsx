@@ -195,7 +195,9 @@ function Selected({
   const standing = standingOf(ran, viewed);
   // What a replay stands on has not returned yet.
   const returned =
-    replayed === undefined && standing !== undefined ? returnedWords(standing, viewed) : undefined;
+    replayed === undefined && standing !== undefined
+      ? returnedWords(standing, session.manifest)
+      : undefined;
   const place =
     replayed === undefined
       ? standingPlace(standing, recordOf(viewed, ran)?.last)

@@ -4,7 +4,13 @@
  * row leads to where it is answered: the clock, the calls to answer, the context waited for.
  */
 
-import { type EventOf, sameRan, streamOf, type WaitShown } from '@istalang/ista/playground';
+import {
+  type EventOf,
+  type RanBy,
+  sameRan,
+  streamOf,
+  type WaitShown,
+} from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Glyph } from '../../kit/blocks/badge.tsx';
 import { Row, type RowTone } from '../../kit/blocks/row.tsx';
@@ -20,8 +26,10 @@ import {
   stateWord,
 } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';
+import { timerOf } from '../../view/timers.ts';
 import { builtInIds } from '../built-in-ids.ts';
 import { awaitedWords } from '../shared/awaited.ts';
+import { callStanding, DUE_HELD } from '../shared/standing-words.ts';
 
 interface WaitRow {
   readonly title: string;
@@ -30,10 +38,10 @@ interface WaitRow {
   readonly onPress: (() => void) | undefined;
 }
 
-function timerRow(session: BaseSession, wait: WaitShown): Omit<WaitRow, 'title'> {
-  const isHeld = session.viewed.timers.some(({ at, due }) => due && at === wait.until);
+function timerRow(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitRow, 'title'> {
+  const isHeld = timerOf(session.viewed, ran, wait)?.due === true;
   return {
-    end: isHeld ? 'Due, held' : 'Clock',
+    end: isHeld ? DUE_HELD : 'Clock',
     endTone: isHeld ? 'you' : 'wait',
     onPress: () => session.open(builtInIds.clock),
   };
@@ -41,8 +49,9 @@ function timerRow(session: BaseSession, wait: WaitShown): Omit<WaitRow, 'title'>
 
 /** Where an open call is answered, in a word: its stand-in, the person's panel, or the calls. */
 function answeredIn(call: EventOf<'call'>): string {
-  if (call.state === 'held') {
-    return 'Answered, held';
+  const standing = callStanding(call, false);
+  if (standing.how === 'held') {
+    return standing.words;
   }
   if (call.answerer?.kind === 'standIn') {
     return call.answerer.standIn;
@@ -59,10 +68,10 @@ function callRow(session: BaseSession, call: EventOf<'call'>): Omit<WaitRow, 'ti
 }
 
 /** Where a wait's row leads, and what stands at its end. */
-function waitEnd(session: BaseSession, wait: WaitShown): Omit<WaitRow, 'title'> {
+function waitEnd(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitRow, 'title'> {
   const call = wait.call === undefined ? undefined : session.viewed.calls.get(wait.call);
   if (wait.kind === 'timer') {
-    return timerRow(session, wait);
+    return timerRow(session, ran, wait);
   }
   if (call !== undefined) {
     return callRow(session, call);
@@ -78,8 +87,8 @@ function waitEnd(session: BaseSession, wait: WaitShown): Omit<WaitRow, 'title'> 
   };
 }
 
-function waitRow(session: BaseSession, wait: WaitShown): WaitRow {
-  return { title: awaitedWords(session.viewed)(wait), ...waitEnd(session, wait) };
+function waitRow(session: BaseSession, ran: RanBy, wait: WaitShown): WaitRow {
+  return { title: awaitedWords(session.viewed)(wait), ...waitEnd(session, ran, wait) };
 }
 
 /** When a wait began and, for a timer, when it ends: the day left out where it is today's. */
@@ -131,7 +140,7 @@ export function Contexts({
               value={node.isStart ? NOT_SAVED : undefined}
             />
             {node.standing.waits.map((wait) => {
-              const row = waitRow(session, wait);
+              const row = waitRow(session, node.ran, wait);
               return (
                 <Row
                   depth={node.depth + 1}
