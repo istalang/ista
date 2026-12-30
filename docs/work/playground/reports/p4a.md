@@ -203,3 +203,102 @@ AFTER THE REPORT — the task branch merged in (p1a, p1b, p1d, p1e), the debt pa
     `run/capabilities.ts` (run.ts was over 400 lines merged).
   - Not this phase's: `npm run knip` reports `@fontsource-variable/inter` unused in
     `examples/package.json`, from a merged phase.
+
+REOPENED — plan.md "Library lines", the record half:
+
+SHIPPED:
+  - A recording build tells a library's statements and variables as the person's; the std's stay
+    untold. A step's, a moment's and a frame's site is the line that really ran, library or not,
+    and says whose it is. A library's files reach the page read only in both modes.
+  - One mark, `written`, on a code entry (Definition v33, run tables v12) in place of P1b's
+    `authored`: written from a body in the program's own packages, never code lowering built.
+    Whose it is comes from its module alone (`ownerOf`, `foundation/language/names/code-owner.ts`).
+  - Tests: `playground/session/record/library-lines.test.ts` (a library's statement in the record
+    with its own site; a wait made in a library with that library's site),
+    `run/compiled/recording/library-code.test.ts`, `host/boundary/sites*.test.ts`.
+
+DEVIATED (lead's ruling, hcom #228328): `whose: 'author' | 'library' | 'std'` on FrameShown, the call
+  step and the call event, in place of `library: boolean`; Site and files keep `library?: true`.
+
+PLAN IMPACT (P5b; contracts.md §7.1a is exact):
+  - `Site.library?: true` and `BuildMade.files[].library?: true`, `BuildShown.files[]` alike.
+  - `whose` on `FrameShown`, a `call` step and a `call` event.
+  - The page works as it did: `isStop` and `linesOf` (`playground/view/history/steps-read.ts`) skip a
+    library's statements. That is what P5b's walk and toggle change.
+  - Already visible: a library's frame shows in the call stack and links to its line.
+  - Superseded above: "library code as frames only", and P1b's authored mark.
+
+DEBT FILED (debts.md, older than this task, the lead's to place): a linked package's file list is kept
+  until the root's manifest or lockfile changes (`layoutOf`, `src/editor/lsp/project-loader.ts`).
+
+CHECKED: root typecheck, biome, cohesion, citations, the tests of what it touches; QA ran `recordedRun`
+  on all six sweep slices after the rework.
+  Not run after the rework, by the lead's order: the rest of the slow tier, a full verify.
+
+QA (fima, r17), recheck at b24519b3be:
+    p4a recheck (library lines): PASS, approve recorded. No production defect found.
+
+    Judged against plan "Library lines" (P4a's part) and contracts §4, §7.1a: a library's statements, variables, waits, logs, delegations and extern calls stand on the library's own line with `library: true`; the std tells no line; frames say `whose`; library files are listed in both modes.
+
+    Fixed, a test of yours these commits made flaky: trace-lines.test.ts "reads back each frame it wrote" failed whenever a random module name began with `/`, since the site now says `library: true` (counterexample module "/", seed -1353388530). The product is right; the property now states whose each module is.
+
+    Added: recording/library-code.test.ts, which nothing covered: a library calling the person's block back, a library struct's default told as a frame alone, a library stretch that failed after a save and ran again told once.
+
+    Checked: typecheck, layers, biome on src/runtime/run/compiled; quick tests of runtime, definition, playground (both), ista dev, goldens (1,444 passed, the one failure is the property above, fixed since); recordedRun on all 6 slices.
+
+    Plain builds, 295 programs, 2b39dd732c vs HEAD: emitted code identical; built and release modules and the hash differ in all. In the one build I diffed, the only causes are the mark's rename and run tables v11 -> v12.
+
+    For you, wording only: contracts §4 ends "a plain build's emitted code, run tables and program hash are what they were", while the same section says run tables v12. Only the emitted code is unchanged now.
+
+    Not checked: P5b's part (walk, toggle, rows, browser test), and the slow tier beyond the recordedRun row.
+
+
+REVIEW (suno, r16):
+  First (24c7c36fe1):
+    REVIEW: phase P4a, reopened for Library lines (a79e1e5293, 24c7c36fe1)
+    VERDICT: changes required
+
+    A second witness, not an instruction: validate each point and decide yourself.
+
+    QUALITY — must fix
+    1. Derive, never mirror / illegal states unrepresentable — `library` on a Definition entry and a run-table entry is a second mark for what the entry's `module` already says. `authored` = written from a body + root module; `library` = written from a body + linked module. Run tables keep module ids in every build (`isProgramCode` and `sites.ts` already read them), so one mark, `written`, plus `isLibraryModule(module id)` says all of it.
+       Goes away: the never-both validation rule and its test, the two-way OR in `isRecorded` and `isWrittenEntry`, the second field in both formats, two spellings of "whose" (a mark for frames, the module's name for sites).
+       The rejection noted in functions.ts (a name on every author's entry in a release) does not apply: `written: true` replaces `authored: true` one for one. Cheapest now, while v33 / v12 are unmerged.
+    2. No punning — `library` means two things, on one object. `Site.library`, `files[].library`, the entry mark: a linked package's. `FrameShown.library`, `RecordedStep` call, `RecordEvent` call: "not the person's", the std included. So `FrameShown { library: true, site: undefined }` is a std frame, or a library's before its first statement or after the ring dropped its line (`stream-steps.ts` sets `at` undefined), and a reader can't tell. Say `authored` on the frame and the call event (the word `isAuthored` already uses), or whose it is in three values. contracts.md §7.1a blesses the two meanings, so this is the lead's to agree; P5b is about to build on it.
+
+    CORRECTNESS — must fix
+    3. A wait made in a library is still dropped when a context runs the library's function directly: `waitsOf` (executions/waits.ts) requires an authored frame in the chain (`led`). Reproduced through a session: `await runtime.once("job") work(4)`, `work` an `ista async fn` of `/lib/kit/api` awaiting `time.delay(1s)`. The context stays `running` with `waits: []` and never returns; the same program with `work` in `/pkg/main` returns. With `led` removed (patched in memory only) the library's returns too. The gap predates this commit, but "a wait made in a library with that library's site" is this change's done-when. `own` already excludes the job loop as long as that loop is all std code, so the fix looks like deleting `led`; I did not run the suites with it removed. Add this case to library-lines.test.ts.
+    4. That same context is never named: `StatementRecord.#names` returns early on `event.library`, so `contexts.get("job")` has no `function` and no `input` (person's own `work`: `/pkg/main.work`, input 4). Reproduced, with and without fix 3. `soleCalls` does find the library's function; only the early return drops it. It is the punning of 2 in practice: the test wants "the std's", not "not the person's".
+
+    NITS (same pass)
+    - recorder.ts banner is garbled: "when its call was written (`calls` (`calls`, said by…".
+    - Stale words: `Wait.. at the author's nearest line` in docs/reuse/runtime-and-persistence.md; "A statement of the person's code began" in record-protocol.ts; "library frames… each with no line of its own" in statement-record.test.ts (they are the std's).
+
+    QUALITY — filed as debt
+    none
+
+    ARCHITECTURE DOC
+    Accurate for what is built; definition.md's "two marks, never both" goes with 1.
+
+    ROOT CAUSE
+    Whose code something is has three answers (the person's, a library's, the std's), and the code still asks it as yes/no questions, each site choosing which two to merge: `library` merges two one way on a frame and another on a site, `led` and `#names` kept the old "authored or not". One mark plus the module, read as three values in one place (code-owners.ts), makes each reader say which it means.
+
+    Checked: the focused tests (library-lines, sites-through-libraries, references, recording) pass, 52 of 52. Not run: the sweep, the slow tier, verify.
+
+
+  Recheck 8 (71f6bafb5c):
+    REVIEW: phase P4a recheck 8 (101cb431cc, 71f6bafb5c) — VERDICT: approve. A second witness: validate and decide yourself.
+    All four findings are fixed at the root: one `written` mark, its module saying whose (the never-both rule is gone); `whose` in three values on the call event, step and frame; `led` deleted; `#names` skips the std alone. My own reproduction now returns, named `/lib/kit/jobs.work`-style with its input, and library-lines.test.ts holds the case. contracts.md §7.1a says why a site keeps `library?: true` and a frame `whose`; I agree with that.
+    NITS, not blocking
+    1. compiler/program/module-ids.ts `isStdModuleId` tests the `/std/` prefix itself, beside `ownerOf`, now "the one reading": it can be `ownerOf(id) === "std"`.
+    2. Five files import from definition/tables/functions.ts twice, a type and a value (recording.ts, program-debug.ts, optimizer, record-names.ts, validation/index.ts), where one import stood before.
+    3. docs/work/playground/contracts.md §1 still says "the authored mark (§5)".
+    Checked by me: runtime/run, boundary, record, protocol, runner and validation tests (393), the playground suite from the root (561), biome on the changed files: all pass. Not run: the corpus sweep, typecheck, the slow tier. The sweep matters here, since it alone checks `whose` and library statements over every program.
+
+  Recheck 9 (70a80431be):
+    REVIEW: phase P4a recheck 9 (b24519b3be, 42117bd4f4, 70a80431be). VERDICT: approve. A second witness: validate and decide yourself.
+    All three nits are fixed: isStdModuleId reads ownerOf (the same prefix test, so no change in behaviour), the split imports are one, contracts.md §1 names the mark of written code. The §4 line is now true: emitted code as it was, formats and hash new. The new tests cover what was thin: a library around a block of the person`s, a struct`s default, a library stretch failing after a save and run again. No new findings.
+    Checked by me: runtime/run/compiled, session/record, playground/build, compiler/program, recording, validation and codegen tests (313 pass), biome on the 8 changed TypeScript files. Not run: typecheck, the slow tier, the corpus sweep; the sweep should run before merge.
+
+RISK:
+  - The full verify before the merge is the first run of the other slow tests over the reworked mark.
