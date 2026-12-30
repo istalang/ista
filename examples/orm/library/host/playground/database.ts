@@ -4,7 +4,8 @@
  * page (../sqlite-wasm/playground.ts). It names no database: what differs is the driver its host file gives.
  *
  * - **The externs are the library's own** (../database.ts), heard as they settle: a statement is described by its SQL
- *   and what it gave, and the state is read again. Nothing is added to a driver for it.
+ *   and what it gave, and the state is read again. Nothing is added to a driver for it. Every other extern (a
+ *   connection, a transaction's bounds) is the library's plumbing, described as quiet: a program wrote none of them.
  * - **Tables are read from the database's catalog,** by the SQL the library itself asks it with
  *   (sql/catalogs.ista, a constant of the build's interface), and rows by plain `select`s every dialect reads; the
  *   schema is the program's own `Schema` constant. So the part holds no SQL of one database.
@@ -25,10 +26,8 @@ import {
   type ColumnShown,
   type DatabaseState,
   pageSize,
-  type Refusal,
   type RowsAsked,
   type RowsPage,
-  refusalWords,
   type TableShown,
 } from './shown.ts';
 
@@ -59,9 +58,12 @@ export function playgroundDatabase(driver: Driver): {
   return {
     externs: heard(databaseExterns(databases), {
       asked: (key, arguments_, call) => {
-        if (isExecute(key)) {
-          connected?.base.describe(call, { title: String(arguments_[1]) });
-        }
+        connected?.base.describe(
+          call,
+          isExecute(key)
+            ? { title: String(arguments_[1]), noun: 'statement', panel: panelId }
+            : { quiet: true },
+        );
       },
       settled: (key, call, outcome, took) => {
         if (isExecute(key)) {
@@ -72,30 +74,36 @@ export function playgroundDatabase(driver: Driver): {
     }),
     playground: {
       id: 'database',
-      summary: 'A scratch database, emptied at every clean start.',
+      summary: 'A scratch database: it starts empty and holds only what the program wrote.',
       connect: (base) => {
         connected = { base, catalog: catalogOf(base.manifest, driver.dialect) };
         base.commands((command) => rowsPage(driver, connected?.catalog, command as RowsAsked));
         reading.again();
       },
-      panels: [{ id: 'database', title: 'Database', page: '../playground/database-panel.tsx' }],
+      panels: [{ id: panelId, title: 'Database', page: '../playground/database-panel.tsx' }],
     },
   };
 }
 
-/** What a statement gave, in words: its rows, those it changed, or its refusal. */
+const panelId = 'database';
+
+/** What a statement gave, in words: the rows it read or wrote; a refusal wrote none, and is said by its call. */
 function resultWords(outcome: unknown): string {
-  const { _type, value, error } = outcome as {
+  const { _type, value } = outcome as {
     readonly _type: string;
     readonly value?: { readonly rows: readonly unknown[]; readonly changed: number };
-    readonly error?: Refusal;
   };
   if (_type !== 'Ok' || value === undefined) {
-    return error === undefined ? 'failed' : refusalWords(error);
+    return NOTHING_WRITTEN;
   }
   const { rows, changed } = value;
-  return rows.length > 0 ? counted(rows.length, 'row') : `${counted(changed, 'row')} changed`;
+  if (rows.length > 0) {
+    return `${counted(rows.length, 'row')} read`;
+  }
+  return changed > 0 ? `${counted(changed, 'row')} written` : NOTHING_WRITTEN;
 }
+
+const NOTHING_WRITTEN = 'nothing written';
 
 /** How long a statement took, to a tenth of a millisecond: the machine's time, where the run's clock is the page's. */
 const tookWords = (milliseconds: number) => `${Math.round(milliseconds * tenth) / tenth} ms`;

@@ -81,6 +81,7 @@ export class Session {
       isAwaited: (timer) => this.#kept.standing.awaitsTimer(timer),
       fired: (timer) => this.#kept.moments.fired(timer),
       watching: seams,
+      timerSet: ({ of, at }) => this.#kept.record.timersSet.of(of, at),
     });
     this.#kept = this.#newKept();
     this.#clean();
@@ -88,6 +89,16 @@ export class Session {
 
   get id(): string {
     return this.#seams.id;
+  }
+
+  /**
+   * A shell makes a build, as `make` does: the pages say one is under way until the making ends,
+   * however it ends, and `made` hears what it gave, which is given back.
+   */
+  async building(make: () => BuildMade | Promise<BuildMade>): Promise<BuildMade> {
+    const build = await this.#builds.making(make, () => this.#tell(this.#builds.shown()));
+    this.made(build);
+    return build;
   }
 
   /** A build was made: taken at once while nothing has run, else offered, or only told. */

@@ -5,8 +5,12 @@
  * host modules are, which each gives.
  *
  * - **A build is made only of what moved:** each is told by its source files' digests, its host
- *   modules and what its shell names it by, and one alike the last is not made again. A shell may
- *   therefore ask at any change it hears of, a change of no module's among them.
+ *   modules and what its shell names it by (`told`, which a session tells it from the one in use
+ *   by too), and one alike the last is not made again. A shell may therefore ask at any change it
+ *   hears of, a change of no module's among them.
+ * - **A build is given as one to make** (`BuildToMake`): whether one will be made is known at
+ *   once, the making takes seconds. So a shell says a build is under way only when one is, before
+ *   the seconds are spent (session.ts `building`).
  * - **Every module of the program is a file of the build,** the std's left out: a page goes to a
  *   line of any of them, and tells a change of one by its digest.
  * - A source is shown by the path the build names it, and only a file of the last build's is:
@@ -35,7 +39,12 @@ export type BuildMade = WorkspaceBuild & {
     readonly module: string;
     readonly digest: string;
   }[];
+  /** What tells it from another build: all it was made of, as its maker keys it. */
+  readonly told?: string;
 };
+
+/** A build still to make: something it is told by moved. */
+export type BuildToMake = () => BuildMade;
 
 /** A program a shell asks a build of. */
 export interface ProgramAsked {
@@ -84,8 +93,15 @@ export class ProgramBuilds {
     return [...(this.#shown?.modules.values() ?? [])];
   }
 
-  /** `asked` built as its workspace stands; undefined where nothing a build is told by moved. */
-  build({ workspace, entry, hosts, named, unfit, instead }: ProgramAsked): BuildMade | undefined {
+  /** The build of `asked` as its workspace stands; undefined where nothing a build is told by moved. */
+  pending({
+    workspace,
+    entry,
+    hosts,
+    named,
+    unfit,
+    instead,
+  }: ProgramAsked): BuildToMake | undefined {
     const sources = [...workspace.program.modules.values()].filter(({ isStd }) => !isStd);
     this.#shown = {
       workspace,
@@ -104,7 +120,7 @@ export class ProgramBuilds {
   }
 
   /** No build, where no program is found to make one of, for `why`; undefined once said. */
-  none(why: string): BuildMade | undefined {
+  none(why: string): BuildToMake | undefined {
     return this.#unlessAlike(why, () => failed(why));
   }
 
@@ -119,12 +135,12 @@ export class ProgramBuilds {
     return shown;
   };
 
-  /** What `make` gives, where `told` is another than the last build's; undefined otherwise. */
-  #unlessAlike(told: string, make: () => BuildMade): BuildMade | undefined {
+  /** `make`, its build told by `told`, where that is another than the last build's; undefined otherwise. */
+  #unlessAlike(told: string, make: () => BuildMade): BuildToMake | undefined {
     if (told === this.#last) {
       return undefined;
     }
     this.#last = told;
-    return make();
+    return () => ({ ...make(), told });
   }
 }

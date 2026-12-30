@@ -131,6 +131,10 @@ const badges: {
 } = {
   compiling: ({ number }) => ({ words: compilingWords(number), tone: 'wait' }),
   broken: () => ({ words: NO_BUILD, tone: 'fail' }),
+  making: ({ using, number }) => ({
+    words: `Build ${using}, ${compilingWords(number).toLowerCase()}`,
+    tone: 'wait',
+  }),
   behind: ({ using }) => ({ words: `Build ${using}, behind your code`, tone: 'held' }),
   offered: ({ using, offered }) => ({
     words: `Build ${using}, build ${offered} is ready`,

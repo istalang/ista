@@ -18,6 +18,7 @@
 
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { LogLevel, Site } from '../../runtime/instance-state.ts';
+import type { TraceLine } from '../../runtime/run/compiled/traces/trace-lines.ts';
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
 import type { Awaited, WaitShown } from './awaited.ts';
 import type { JsonText } from './json-text.ts';
@@ -89,7 +90,8 @@ export interface Standing {
   /** Every wait of it, as they stand. */
   readonly waits: readonly WaitShown[];
   readonly returned?: RecordedValue;
-  readonly error?: { readonly message: string; readonly trace: string };
+  /** Why it failed, and the lines of its trace, innermost first, each a source line where it names one. */
+  readonly error?: { readonly message: string; readonly trace: readonly TraceLine[] };
 }
 
 /**
@@ -121,7 +123,8 @@ export type EventOf<Kind extends EventBody['kind']> = Extract<EventBody, { reado
 export type EventBody =
   /**
    * The builds: the one in use, the one offered beside it, and the last one made, whose
-   * diagnostics these are. `stale` says the last one failed, so `taken` is of older texts.
+   * diagnostics these are. `stale` says the last one failed, so `taken` is of older texts;
+   * `making` that a build of newer texts is under way.
    */
   | {
       readonly kind: 'build';
@@ -129,6 +132,7 @@ export type EventBody =
       readonly offered: BuildShown | undefined;
       readonly latest: number;
       readonly stale: boolean;
+      readonly making: boolean;
       readonly diagnostics: readonly BuildDiagnostic[];
     }
   /**
@@ -227,11 +231,19 @@ export type EventBody =
       readonly by: RanBy;
       readonly site: Site | undefined;
     }
-  | { readonly kind: 'clock'; readonly now: number }
-  /** Every run awaiting a timer, in firing order; `due` ones are held. One nothing awaits is not told. */
+  /** The clock: where it is, and where the run's clean start set it. */
+  | { readonly kind: 'clock'; readonly now: number; readonly started: number }
+  /**
+   * Every run awaiting a timer, in firing order; `due` ones are held. One nothing awaits is not
+   * told. `set` is when and at which statement of the person's the timer was made, where the
+   * statement record told.
+   */
   | {
       readonly kind: 'timer';
-      readonly timers: readonly (TimerNamed & { readonly due: boolean })[];
+      readonly timers: readonly (TimerNamed & {
+        readonly due: boolean;
+        readonly set?: { readonly at: number; readonly site: Site | undefined };
+      })[];
     }
   | {
       readonly kind: 'log';

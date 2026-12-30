@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { type Example, hostsOf } from '../examples/examples.ts';
 import { exampleBuild, pageProgram } from './page-program.ts';
 
-const built = (build: ReturnType<ReturnType<typeof pageProgram>['built']>) => {
+const built = (build: ReturnType<typeof exampleBuild> | undefined) => {
   if (build?.kind !== 'built') {
     throw new Error(JSON.stringify(build?.diagnostics));
   }
@@ -71,7 +71,7 @@ const sha256Hex = /^[0-9a-f]{64}$/u;
 
 describe("a page's program", () => {
   it('builds its one text alone, where its example gives no other file', () => {
-    const build = built(pageProgram('live async fn main() -> Int: 1\n').built([]));
+    const build = built(pageProgram('live async fn main() -> Int: 1\n').pending([])?.());
     expect(build.main).toBe('/pkg/main.main()');
     expect(build.diagnostics).toEqual([]);
   });
@@ -96,19 +96,19 @@ describe("a page's program", () => {
 
   it("lays another example's files in place of those that were, the text the editor's still", () => {
     const page = pageProgram(shop.text, shop.files);
-    built(page.built([]));
+    built(page.pending([])?.());
     page.lay({});
-    const build = page.built([]);
+    const build = page.pending([])?.();
     // The same text, its imports now leading nowhere.
     expect(build?.kind).toBe('failed');
     expect(build?.diagnostics.every(({ at }) => at?.path === 'main.ista')).toBe(true);
     page.lay(shop.files ?? {});
-    expect(built(page.built([])).interface.externs).toHaveLength(1);
+    expect(built(page.pending([])?.()).interface.externs).toHaveLength(1);
   });
 
   it('lists every module of the project as a file of the build, and shows the source of each', () => {
     const page = pageProgram(shop.text, shop.files);
-    const build = built(page.built(hostsOf(shop), shop.id));
+    const build = built(page.pending(hostsOf(shop), shop.id)?.());
     const paths = build.files?.map(({ path }) => path) ?? [];
     // Its manifests among them: one changed is another build.
     expect(paths.toSorted()).toEqual([
@@ -128,11 +128,11 @@ describe("a page's program", () => {
 
   it('makes no build alike the last, and one again for another example or other files', () => {
     const page = pageProgram(shop.text, shop.files);
-    const first = built(page.built(hostsOf(shop), shop.id));
-    expect(page.built(hostsOf(shop), shop.id)).toBeUndefined();
-    expect(page.built(hostsOf(shop), 'another')?.files).toEqual(first.files);
+    const first = built(page.pending(hostsOf(shop), shop.id)?.());
+    expect(page.pending(hostsOf(shop), shop.id)).toBeUndefined();
+    expect(page.pending(hostsOf(shop), 'another')?.()?.files).toEqual(first.files);
     page.lay({ ...shop.files, 'prices.ista': 'const price = 41\n' });
-    const second = built(page.built(hostsOf(shop), 'another'));
+    const second = built(page.pending(hostsOf(shop), 'another')?.());
     const digests = (build: typeof first) => build.files?.map(({ digest }) => digest) ?? [];
     expect(digests(second).filter((digest, at) => digest !== digests(first)[at])).toHaveLength(1);
   });

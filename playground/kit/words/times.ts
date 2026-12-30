@@ -53,6 +53,13 @@ export function dayAndTime(time: number, year?: number): string {
   return `${dayOf(time, year)}, ${clockTime(time)}`;
 }
 
+/** A time as a database or a log writes one, to the minute: `2026-12-29 10:00`. */
+export function stamp(time: number): string {
+  const date = new Date(time);
+  const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()];
+  return `${day.map(twoDigits).join('-')} ${clockTime(time)}`;
+}
+
 /** The year of `time`. */
 export const yearOf = (time: number): number => new Date(time).getFullYear();
 

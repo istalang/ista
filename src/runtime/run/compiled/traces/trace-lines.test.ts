@@ -1,0 +1,49 @@
+/** A trace's lines, read back as they were written. */
+
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { locationText } from '../../../../foundation/text/locations.ts';
+import { frameLine, traceLines } from './trace-lines.ts';
+
+/** A name as a build gives a function or a module: one line, no ` (` in it, no space at its ends. */
+const named = fc
+  .string({ minLength: 1, unit: 'grapheme' })
+  .map((text) => text.replaceAll('\n', ' ').replaceAll(' (', '(').trim())
+  .filter((text) => text !== '');
+
+const frame = fc.record({
+  function: named,
+  module: named,
+  line: fc.nat(),
+  column: fc.nat(),
+});
+
+describe('a trace', () => {
+  it('reads back each frame it wrote, innermost first, whatever its names hold', () => {
+    fc.assert(
+      fc.property(fc.array(frame), (frames) => {
+        const trace = frames
+          .map((site) =>
+            frameLine(
+              site.function,
+              locationText(site.module, { line: site.line, column: site.column }),
+            ),
+          )
+          .join('\n');
+        expect(traceLines(trace)).toEqual(
+          frames.map((site) => ({
+            kind: 'frame',
+            site: { ...site, line: site.line + 1, column: site.column + 1 },
+          })),
+        );
+      }),
+    );
+  });
+
+  it('keeps as its text a line that names no source line', () => {
+    expect(traceLines(`${frameLine('main', '/pkg/main')}\nat a host's own`)).toEqual([
+      { kind: 'text', text: 'at main (/pkg/main)' },
+      { kind: 'text', text: "at a host's own" },
+    ]);
+  });
+});

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { EventBody, Hello, SessionEvent } from '../protocol/page-events.ts';
 import { EventLog } from './event-log.ts';
 
-const clock = (now: number): EventBody => ({ kind: 'clock', now });
+const clock = (now: number): EventBody => ({ kind: 'clock', now, started: 0 });
 
 const log = (text: string): EventBody => ({
   kind: 'log',

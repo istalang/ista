@@ -16,6 +16,8 @@ import type { EventOf, Hello, SessionEvent } from '../protocol/page-events.ts';
 interface RunHeld {
   readonly next: EventOf<'next'> | undefined;
   readonly clock: number | undefined;
+  /** Where the run's clean start set the clock. */
+  readonly clockStarted: number | undefined;
   readonly timers: EventOf<'timer'>['timers'];
   /** The starts, by name, in the order first heard. */
   readonly starts: ReadonlyMap<string, EventOf<'start'>>;
@@ -45,6 +47,7 @@ export interface Projected extends RunHeld {
 const noRun: RunHeld = {
   next: undefined,
   clock: undefined,
+  clockStarted: undefined,
   timers: [],
   starts: new Map(),
   contexts: new Map(),
@@ -94,7 +97,7 @@ function folded(held: Projected, event: SessionEvent): Projected {
     case 'next':
       return { ...held, next: event };
     case 'clock':
-      return { ...held, clock: event.now };
+      return { ...held, clock: event.now, clockStarted: event.started };
     case 'timer':
       return { ...held, timers: event.timers };
     case 'start':

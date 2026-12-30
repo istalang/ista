@@ -50,6 +50,7 @@ import { OutOfFuel } from '../../executions/out-of-fuel.ts';
 import { CallRefused } from '../../executions/refused-calls.ts';
 import { isAuthored } from './code-owners.ts';
 import { siteAt } from './sites.ts';
+import { frameLine } from './trace-lines.ts';
 
 /**
  * A stack frame's location: where it is, then its line and column. It starts where a word does:
@@ -292,7 +293,7 @@ export interface TracedFrame {
 /** The trace of `frames`, innermost first. */
 export function traceText(program: Traced, frames: readonly TracedFrame[]): string {
   return frames
-    .map((frame) => `at ${frame.name} (${locationOf(program, frame.module, frame.offset)})`)
+    .map((frame) => frameLine(frame.name, locationOf(program, frame.module, frame.offset)))
     .join('\n');
 }
 

@@ -72,6 +72,9 @@
       // Whose code an entry is, both readings in one home though one reader asks the second
       // (`isProgramCode`, a commit's): apart, the question had two homes.
       "src/runtime/run/compiled/traces/code-owners.ts",
+      // A trace's reader beside its writer, held to it by one property, though one reader asks
+      // (a playground's session): apart, the format had two homes and nothing bound them.
+      "src/runtime/run/compiled/traces/trace-lines.ts",
       // What a `ResultSource`'s relation means, each question beside the type though one reader
       // asks it: read apart in four files, "the argument's own value" was told three ways (Q256).
       "src/compiler/checker/rules/lifetimes/summaries/value-sources.ts",
@@ -666,6 +669,9 @@
     "max-exports-for": [
       // The names and modules the language knows by role, one constant each, every phase's one home.
       "src/foundation/language/well-known/index.ts=11",
+      // Every time and span the page writes, one function a form, the one home of the person's
+      // zone: a form split off would read the zone a second way.
+      "playground/kit/words/times.ts=11",
       // The tree a served form shows: one type per node kind and event, the renderer's contract.
       "examples/FormBuilder/form-builder/renderer/tree.ts=18",
       // The renderer's class recipes, one per kind of surface, so every view draws from one table.

@@ -25,6 +25,7 @@
  */
 
 import type { Shown } from '../../../runtime/run/compiled/recording/events.ts';
+import { traceLines } from '../../../runtime/run/compiled/traces/trace-lines.ts';
 import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
 import type { Awaited, WaitShown } from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing } from '../../protocol/page-events.ts';
@@ -135,7 +136,7 @@ export class StartsAndContexts {
     if (this.#contexts.has(name)) {
       return;
     }
-    const error = { message, trace: '' };
+    const error = { message, trace: [] };
     this.#set({ kind: 'context', name, parent: undefined, state: 'failed', error, heard: [] });
     const end = { kind: 'failed', message } as const;
     this.#seams.moments.stood({ context: name }, { ...unmoved, ran: [{ kind: 'began' }], end });
@@ -185,7 +186,7 @@ export class StartsAndContexts {
     if (known !== undefined && crashed !== undefined && !isOver(known)) {
       const { message } = crashed;
       const { returned: _, ...standing } = known;
-      this.#set({ ...standing, state: 'failed', error: { message, trace: '' }, heard: [] });
+      this.#set({ ...standing, state: 'failed', error: { message, trace: [] }, heard: [] });
       const end = { kind: 'failed', message } as const;
       this.#seams.moments.stood(crashed.by, {
         ran: [],
@@ -300,6 +301,18 @@ export class StartsAndContexts {
   }
 }
 
+/** A failure as a page shows it: its trace read once, here, into the lines it names. */
+const failed = ({
+  message,
+  trace,
+}: {
+  readonly message: string;
+  readonly trace: string;
+}): Ended => ({
+  state: 'failed',
+  error: { message, trace: traceLines(trace) },
+});
+
 type Moved = Pick<Stood, 'gone' | 'waits' | 'awaitsMore'>;
 
 /** How a stream's waits moved from `before` to `now`, each wait that stood the one it was. */
@@ -330,7 +343,7 @@ function startEndStood(
 function startEnded(end: StartEnd, returned: RecordedValue | undefined): Ended {
   switch (end.kind) {
     case 'failed':
-      return { state: 'failed', error: { message: end.message, trace: end.trace } };
+      return failed(end);
     case 'unsettled':
       return { state: 'unsettled' };
     default:
@@ -351,7 +364,7 @@ function contextStanding(
   stood: Ended | undefined,
 ): Ended {
   if (state.kind === 'panicked' || state.kind === 'terminated') {
-    return { state: 'failed', error: { message: state.message, trace: state.trace } };
+    return failed(state);
   }
   if (state.kind === 'waiting' && waits) {
     return { state: 'waiting' };
