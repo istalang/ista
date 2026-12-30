@@ -98,7 +98,7 @@ function list(items: readonly unknown[], shape: Shape, typed: Typed): Written {
  * is always said, `untyped` where there is none: one left out by oversight would still print,
  * wrongly.
  */
-export function writtenTree(value: unknown, typed: Typed): Written {
+function writtenTree(value: unknown, typed: Typed): Written {
   const shape = shapeOf(typed);
   if (shape.kind === 'optional' && value !== null && value !== undefined) {
     return writtenTree(value, within(typed, shape.of));

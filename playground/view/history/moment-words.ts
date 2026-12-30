@@ -26,7 +26,7 @@ const said: {
 };
 
 /** What `moment` was, in a few words. */
-export function momentWords({ what }: Moment, awaited: AwaitedWords): string {
+function momentWords({ what }: Moment, awaited: AwaitedWords): string {
   return (said[what.kind] as (what: Moment['what'], awaited: AwaitedWords) => string)(
     what,
     awaited,

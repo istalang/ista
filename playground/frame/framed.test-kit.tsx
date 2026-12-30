@@ -12,7 +12,7 @@ import { Frame, type FrameSource } from './frame.tsx';
 const noPanels: LoadPanel = () => Promise.reject(new Error('no panel is listed'));
 
 /** A page reading the project's files, every file empty. */
-export const local: FrameSource = { read: () => Promise.resolve({ text: '', spans: [] }) };
+const local: FrameSource = { read: () => Promise.resolve({ text: '', spans: [] }) };
 
 /** The frame rendered over a script told `events`, its commands answered as `answered` says. */
 export function framed(
