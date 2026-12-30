@@ -318,6 +318,42 @@ run changing the line or the moment shown, none standing in a library; with it o
 stopping on the library's lines; a row of a wait made in a library opening the library's file at
 its line; and a browser test walking the shop both ways.
 
+### Stepping (P5b reopened)
+
+Why: Forward was two buttons in one (the next line of any context in the past; one answer or
+timer let through at the end, with no context selected), so nobody could say what it does. The
+human approved these buttons, in this order in the timeline's toolbar:
+
+| Button | Key | Does |
+|---|---|---|
+| Play / Pause | F8 | the program runs on; from a replay, back to the end first |
+| Step back | ⇧F10 | the line before in this context, entering no call |
+| Step over | F10 | the next line in this context, calls on the line run whole |
+| Step into | F11 | the first line of the function called here; with none to enter, as over |
+| Step out | ⇧F11 | back to the line that called this function |
+| Next context | F9 | the next line another context runs, which is selected; it names that context |
+| To the end | | the last place of the timeline, running nothing; the old Forward icon |
+| Stop | | ends the program |
+
+- **Stepping stays in the selected context;** only Next context leaves it. Every step selects the
+  context it stands in.
+- **The same in the past and at the end.** Where the record ends, over, into and out let answers
+  and timers through in order until this context reaches its next stop, others running meanwhile,
+  and stand there. What waits for the person ends the step, and the page says so. Next context at
+  the end lets through what is next, and stands where that ran.
+- **At the newest place the pace says Paused,** never Replay.
+- **The library toggle is "Step into libraries"** and changes Step into alone: off, into passes a
+  library's code and still enters the person's block a library calls. Over, out and back work in
+  the frame stood in, a library's too.
+- **The timeline's line is dragged by a handle:** it snaps to the lines, selects the context it is
+  over and runs nothing; a press on the ruler of times goes there, the right end is the end. It
+  works by keyboard as a slider does.
+
+**Done when** tests show each button's place over a run of nested calls, a library's call with a
+block of the person's, and two contexts, in the past and at the end; a step at the end stopping
+at a call waiting for the person; To the end running nothing; and browser tests of the drag, the
+keys, and the shop and the leave example stepped through.
+
 ## P5a · Moments, states and starts
 
 - The session tells a history of moments, one order over every stream: awaited, answered,
