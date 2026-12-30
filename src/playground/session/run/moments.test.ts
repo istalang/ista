@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { buildOf, fixtureBuild, program } from '../../testing/fixture.test-kit.ts';
+import { int } from '../record/statement-record.test-kit.ts';
 import { sessionTest, startedAt } from '../session.test-kit.ts';
 
 type Moment = EventOf<'moment'>;
@@ -157,7 +158,6 @@ describe('the moments of a run', () => {
       returned: { kind: 'int', text: '2' },
       waits: [],
     });
-    expect(contexts.get('a')?.result).toBeUndefined();
     expect(starts.get('main')).toMatchObject({ state: 'waiting', waits: [{ instance: 'b' }] });
   });
 
@@ -332,7 +332,7 @@ describe('a call into a context at rest', () => {
       'context:a saved',
     ]);
     expect(of(moments, 'context:a')[3]).toMatchObject({
-      what: { kind: 'called', function: '/pkg/main.twice(Int)' },
+      what: { kind: 'called', function: '/pkg/main.twice' },
       step: of(moments, 'context:a')[1]?.step,
     });
     expect(contexts.get('a')).toMatchObject({ state: 'returned', returned: { text: '10' } });
@@ -387,7 +387,7 @@ describe('a call into a context that waits', () => {
     ]);
     expect(of(moments, 'context:a')[3]?.what).toEqual({
       kind: 'called',
-      function: '/pkg/main.twice(Int)',
+      function: '/pkg/main.twice',
     });
     expect(of(moments, 'context:a')[4]?.what).toMatchObject({ value: { kind: 'int', text: '10' } });
     // The wait it stood on is answered after, and its first call returns its own value.
@@ -399,6 +399,6 @@ describe('a call into a context that waits', () => {
       'context:a returned',
       'context:a saved',
     ]);
-    expect(over.starts.get('main')).toMatchObject({ state: 'returned', result: '1' });
+    expect(over.starts.get('main')).toMatchObject({ state: 'returned', returned: int(1) });
   });
 });

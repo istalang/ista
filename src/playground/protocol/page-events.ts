@@ -79,16 +79,16 @@ export type Answerer =
  *
  * - `waiting` always has a wait. `resting` is a context alive with none, nothing told of a call
  *   of it returning: it stays so until a call comes.
- * - `returned`: its function gave a value. Exactly one of two says which, never both: `result`
- *   where it ended and its host is given its JSON (a start, a context that ended), `returned`
- *   where it is a context at rest, whose call's value only its statement record tells.
- * - `unsettled` is a start that ended with what it began still open: nothing it waits on can come.
+ * - `returned`: its function gave `returned`, as its record shows a value: a start's, or the last
+ *   call into a context that returned, the context at rest since or over; none where its run
+ *   tells no record.
+ * - `unsettled` is a start that ended with what it began still open: nothing it waits on can
+ *   come, or its run ended first.
  */
 export interface Standing {
   readonly state: 'running' | 'waiting' | 'resting' | 'returned' | 'unsettled' | 'failed';
   /** Every wait of it, as they stand. */
   readonly waits: readonly WaitShown[];
-  readonly result?: JsonText;
   readonly returned?: RecordedValue;
   /** Why it failed, and the lines of its trace, innermost first, each a source line where it names one. */
   readonly error?: { readonly message: string; readonly trace: readonly TraceLine[] };
@@ -102,7 +102,7 @@ export interface Standing {
 export type MomentWhat =
   /** The stream began running: a start begun, a context made. */
   | { readonly kind: 'began' }
-  /** A call into a context that stood at rest began running in it, by its start key. */
+  /** A call into a context that already stood began running in it: the function called, as its record names it. */
   | { readonly kind: 'called'; readonly function: string }
   /** It stopped, awaiting all of `on`: one moment per stop, a `select` awaiting several. */
   | { readonly kind: 'awaited'; readonly on: readonly Awaited[] }
@@ -110,7 +110,7 @@ export type MomentWhat =
   | { readonly kind: 'answered'; readonly on: Awaited; readonly outcome?: Outcome }
   /** A context's commit: what the stretch saved had awaited, where an answer began it. */
   | { readonly kind: 'saved'; readonly awaited: Awaited | undefined; readonly outcome?: Outcome }
-  /** Its function returned `value`, as its record tells it; none where nothing was recorded. */
+  /** A call of it returned `value`, as its record shows one; none where its run tells no record. */
   | { readonly kind: 'returned'; readonly value: RecordedValue | undefined }
   /** The stretch failed: a panic, or a crash answered into it. Never also a `saved`. */
   | { readonly kind: 'failed'; readonly message: string }

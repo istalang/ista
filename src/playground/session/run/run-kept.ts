@@ -103,7 +103,8 @@ export class RunKept {
       calls: this.calls,
       moments: this.moments,
       standInOf: (key) => this.#implementer(key)?.standIn,
-      ownSince: (of) => this.record.ownSince(of),
+      shown: (of, value) => this.record.shown(of, value),
+      functionCalled: (started) => this.record.functionCalled(started),
     });
     this.record = new StatementRecord({
       emit,
@@ -156,6 +157,7 @@ export class RunKept {
 
   /** The run ended: what happened is told, and what was open was never answered. */
   ended(): void {
+    this.standing.runEnded(this.calls.crashed);
     this.moments.tell();
     this.calls.runEnded();
   }

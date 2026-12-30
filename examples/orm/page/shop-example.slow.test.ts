@@ -54,7 +54,10 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
   await startMain();
   const { starts, standIns } = await ended(view);
   expect(starts.get('main')).toMatchObject({ state: 'returned' });
-  expect(starts.get('main')?.result).toContain('84.8');
+  // The receipt `main` gives: its order, and a total the record shows by its type.
+  const receipt = JSON.stringify(starts.get('main')?.returned);
+  expect(receipt).toContain('{"name":"order","value":{"kind":"int","text":"1"}}');
+  expect(receipt).toContain('/std/decimal.Decimal');
   const state = standIns.get('database')?.state as DatabaseState | undefined;
   expect(state?.declared.map(({ name }) => name)).toEqual([
     'customers',

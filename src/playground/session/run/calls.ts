@@ -61,6 +61,17 @@ export class Calls {
     return this.#crashedBy;
   }
 
+  /** The call a crash was let through to, by who made it, with the crash's words. */
+  get crashed(): { readonly by: RanBy; readonly message: string } | undefined {
+    if (this.#crashedBy === undefined) {
+      return undefined;
+    }
+    const { by, outcome } = this.#calls.get(this.#crashedBy) ?? {};
+    return by === undefined || outcome?.kind !== 'crash'
+      ? undefined
+      : { by, message: outcome.message };
+  }
+
   /** The calls answered and held, in the order they will pass. */
   get held(): readonly number[] {
     return this.#held;

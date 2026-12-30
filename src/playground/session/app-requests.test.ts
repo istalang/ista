@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { buildOf, program, writtenHost } from '../testing/fixture.test-kit.ts';
+import { int } from './record/statement-record.test-kit.ts';
 import { sessionTest } from './session.test-kit.ts';
 
 /** A context waiting for a number given by a call into it, which is what `main` gives. */
@@ -61,7 +62,7 @@ describe('a call into a running context', () => {
     });
     expect(called).toEqual({ json: '42' });
     const { starts } = await ended();
-    expect(starts.get('main')?.result).toBe('41');
+    expect(starts.get('main')?.returned).toEqual(int(41));
   });
 
   it('is refused for a context that is not running, and after the run ended', async () => {
@@ -83,7 +84,7 @@ describe('a call into a running context', () => {
     await contextIs('taker', 'waiting');
     const command = { kind: 'call', context: 'taker', function: give, arguments: [9] };
     expect(await done({ kind: 'standIn', id: 'asking', command })).toBe(10);
-    expect((await ended()).starts.get('main')?.result).toBe('9');
+    expect((await ended()).starts.get('main')?.returned).toEqual(int(9));
   });
 });
 
@@ -136,8 +137,8 @@ describe("a start asked by a stand-in's host half", () => {
       ),
     );
     expect(
-      [...started.starts.values()].find((each) => each.function === '/pkg/main.other()')?.result,
-    ).toBe('7');
+      [...started.starts.values()].find((each) => each.function === '/pkg/main.other()')?.returned,
+    ).toEqual(int(7));
     expect(started.run?.life).toBe('live');
   });
 

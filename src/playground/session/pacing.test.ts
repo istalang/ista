@@ -6,6 +6,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildOf, fixtureBuild, program } from '../testing/fixture.test-kit.ts';
+import { int } from './record/statement-record.test-kit.ts';
 import { sessionTest, startedAt } from './session.test-kit.ts';
 
 /** Two timers logging as they fire, and a question nobody answers, which holds the clock. */
@@ -209,7 +210,7 @@ describe('playing, with a person watching', () => {
     waits[0]?.end();
     const over = await ended();
     expect(over.clock).toBe(startedAt + 3_600_000);
-    expect(over.starts.get('main')?.result).toBe('7');
+    expect(over.starts.get('main')?.returned).toEqual(int(7));
     expect(waits).toHaveLength(1);
   });
 

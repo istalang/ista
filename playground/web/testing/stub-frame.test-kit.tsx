@@ -8,6 +8,7 @@ import {
   type PanelSession,
   panelKey,
   panelSessionOf,
+  type RecordedValue,
   type Viewed,
 } from '@istalang/ista/playground';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
@@ -15,6 +16,16 @@ import type { LoadPanel, PanelModule } from '../../kit/panel.ts';
 import type { WebFrameProps } from '../framed-shell.tsx';
 
 const words = { start: 'Start main', stop: 'Stop' } as const;
+
+/** What a start or a context returned, in brief: a whole number by its digits, else as JSON. */
+function written(value: RecordedValue | undefined): string {
+  if (value === undefined) {
+    return '';
+  }
+  return value !== null && typeof value === 'object' && value.kind === 'int'
+    ? value.text
+    : JSON.stringify(value);
+}
 
 /** A panel's module loaded and rendered with its session. */
 function StubPanel({
@@ -148,14 +159,14 @@ export function StubFrame({ view, loadPanel, source }: WebFrameProps) {
         <Lines
           label="Starts"
           lines={[...viewed.starts.values()].map(
-            ({ name, state, result, error }) =>
-              `${name} ${state} ${result ?? ''} ${error?.message ?? ''}`,
+            ({ name, state, returned, error }) =>
+              `${name} ${state} ${written(returned)} ${error?.message ?? ''}`,
           )}
         />
         <Lines
           label="Contexts"
           lines={[...viewed.contexts.values()].map(
-            ({ name, state, result }) => `${name} ${state} ${result ?? ''}`,
+            ({ name, state, returned }) => `${name} ${state} ${written(returned)}`,
           )}
         />
         <Lines

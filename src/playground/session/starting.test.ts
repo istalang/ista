@@ -6,6 +6,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildOf, fixtureBuild, program } from '../testing/fixture.test-kit.ts';
+import { int } from './record/statement-record.test-kit.ts';
 import { sessionTest } from './session.test-kit.ts';
 
 let tested: ReturnType<typeof sessionTest> | undefined;
@@ -138,12 +139,12 @@ describe('starting with no run alive', () => {
   it('takes the newest build, where a run alive keeps its own', async () => {
     const { session, startMain, ended, view } = testing(buildOf(counting(1)));
     await startMain();
-    expect((await ended()).starts.get('main')?.result).toBe('1');
+    expect((await ended()).starts.get('main')?.returned).toEqual(int(1));
     session.made(buildOf(counting(2)));
     expect(view.get().build).toMatchObject({ taken: { number: 1 }, offered: { number: 2 } });
     await startMain();
     const second = await ended();
-    expect(second.starts.get('main')?.result).toBe('2');
+    expect(second.starts.get('main')?.returned).toEqual(int(2));
     expect(second.build).toMatchObject({ taken: { number: 2 }, offered: undefined });
     expect(second.run).toMatchObject({ build: 2 });
   });

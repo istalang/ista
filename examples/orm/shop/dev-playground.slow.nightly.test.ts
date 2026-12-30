@@ -126,8 +126,10 @@ describe("ista dev on the shop's playground program", { timeout: 2 * longTestTim
 
     const first = await ranMain();
     expect(first.run?.end).toEqual({ how: 'finished' });
-    expect(first.starts.get('main')?.result).toContain('"order":1');
-    expect(first.starts.get('main')?.result).toContain('84.8');
+    // The receipt `main` gives: its order, and a total the record shows by its type.
+    const receipt = JSON.stringify(first.starts.get('main')?.returned);
+    expect(receipt).toContain('{"name":"order","value":{"kind":"int","text":"1"}}');
+    expect(receipt).toContain('/std/decimal.Decimal');
 
     // Tables: what the database holds, with rows of a first page.
     expect(totals(session().state)).toEqual(sold);
@@ -166,7 +168,9 @@ describe("ista dev on the shop's playground program", { timeout: 2 * longTestTim
     const second = await ranMain();
     expect(second.run?.run).not.toBe(first.run?.run);
     expect(second.run?.end).toEqual({ how: 'finished' });
-    expect(second.starts.get('main')?.result).toContain('"order":1');
+    expect(JSON.stringify(second.starts.get('main')?.returned)).toContain(
+      '{"name":"order","value":{"kind":"int","text":"1"}}',
+    );
     expect(second.logs.map(({ text }) => text)).toContain('Applied 0001_initial');
     expect(totals(session().state)).toEqual(sold);
     expect(statementsShown(session()).inside).toHaveLength(inside.length);

@@ -161,7 +161,6 @@ export class Session {
       if (this.#run.life !== 'live') {
         return refused('No run lives to call into.');
       }
-      this.#kept.standing.calledInto(command.context, command.function);
       return this.#contextCalls.ask(this.#run.runner.link, command);
     },
     answer: ({ call, outcome }) => {
@@ -338,7 +337,6 @@ export class Session {
         if (told.request.kind === 'start') {
           this.#startedFor(told.standIn, told.request.function, told.request.arguments);
         } else {
-          this.#kept.standing.calledInto(told.request.context, told.request.function);
           runner.link.turn(told.request);
         }
         return;
