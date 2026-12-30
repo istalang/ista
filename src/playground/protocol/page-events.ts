@@ -22,7 +22,7 @@ import type { TraceLine } from '../../runtime/run/compiled/traces/trace-lines.ts
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
 import type { Awaited, WaitShown } from './awaited.ts';
 import type { JsonText } from './json-text.ts';
-import type { RanBy, TimerNamed, Where } from './ran-by.ts';
+import type { RanBy, StartedBy, TimerNamed, Where } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
 import type { CallWords, Outcome, PanelListed } from './runner-told.ts';
 
@@ -178,15 +178,17 @@ export type EventBody =
       readonly function: string;
     } & Standing)
   /**
-   * A context, as it stands by its last commit. `parent` is what made it, where the program did,
-   * none for one a start of the page's made;
-   * `function` and `input` are the function of the person's it runs and what that was given
-   * first, once its statement record told them.
+   * A context, as it stands by its last commit. `parent` is what of the program made it.
+   * `startedBy` is who asked the start that made it, where a start of the session's did and no
+   * code of the program's: its name is then the session's own for it, no program's. `function`
+   * and `input` are the function of the person's it runs and what that was given first, once its
+   * statement record told them.
    */
   | ({
       readonly kind: 'context';
       readonly name: string;
       readonly parent: RanBy | undefined;
+      readonly startedBy?: StartedBy;
       readonly function?: string;
       readonly input?: RecordedValue;
     } & Standing)
@@ -195,7 +197,8 @@ export type EventBody =
    * the one order over every stream (`moment`), as the runner next goes quiet, and never changed:
    * `step` and `at` are of when it happened. Every moment of a run is kept until the next clean
    * start, whatever steps a record drops. A save is a moment: a context's own commit, never the
-   * runtime's bookkeeping.
+   * runtime's bookkeeping. `stood` is how its stream stood from it, until its next moment: the
+   * one telling of how a start or a context stood at a moment that is not its last.
    */
   | {
       readonly kind: 'moment';
@@ -214,15 +217,17 @@ export type EventBody =
       /** Where its code stood: the wait's line, and of a save with no wait its commit's. */
       readonly site: Site | undefined;
       readonly what: MomentWhat;
+      readonly stood: Standing;
     }
   /**
    * An external call as it stands: open, answered and held, or done; `withdrawn` where the
    * program let go of it; `unanswered` where it was open or held as the run ended, by a crash or
    * a stop, keeping `asked`. `toAnswer` says an open one is left for the person, and an unanswered
-   * one was as its run ended. `askedWhere`,
-   * `answeredWhere` and `endedWhere` say where in the run it was asked, where its module or the
-   * person answered it, and where it stopped being open or held: its answer passed to the program,
-   * the program let go of it, or the run ended.
+   * one was as its run ended. `asked` and `answered` are the clock's time then, to show and no
+   * more: two calls of one instant share one. `askedWhere`, `answeredWhere` and `endedWhere` are
+   * what orders it among all that ran: where in the run it was asked, where its module or the
+   * person answered it, and where it stopped being open or held: its answer passed to the
+   * program, the program let go of it, or the run ended.
    */
   | {
       readonly kind: 'call';

@@ -6,9 +6,11 @@
  */
 
 import type { Answered, CommandOf } from '../../protocol/page-commands.ts';
+import type { StartedBy } from '../../protocol/ran-by.ts';
 import type { Told } from '../../protocol/runner-told.ts';
 import { done, refused } from '../command-answers.ts';
 import type { RunnerLink } from '../runner-link.ts';
+import type { StartsAndContexts } from './starts-and-contexts.ts';
 
 type CallEnd = Extract<Told, { kind: 'returned' }>['end'];
 
@@ -36,19 +38,22 @@ export class ContextCalls {
   }
 
   /**
-   * Calls `call` on the runner `link` holds, making its context; `neverBegan` is told what it
-   * panicked with, which is the context's failure where the runtime told nothing of it.
+   * Calls `call` on the runner `link` holds, making its context for the start `by` asked.
+   * `standing` is told who asked, and what the call panicked with, which is the context's
+   * failure where the runtime told nothing of it.
    */
   make(
     link: RunnerLink,
     call: Omit<CommandOf<'call'>, 'kind'>,
-    neverBegan: (message: string) => void,
+    by: StartedBy,
+    standing: Pick<StartsAndContexts, 'contextStartedBy' | 'neverBegan'>,
   ): void {
     this.#count += 1;
     const id = `start#${this.#count}`;
+    standing.contextStartedBy(call.context, by);
     this.#asked.set(id, (end) => {
       if (end.kind === 'panicked') {
-        neverBegan(end.message);
+        standing.neverBegan(call.context, end.message);
       }
     });
     link.turn({ kind: 'call', id, ...call, makes: true });

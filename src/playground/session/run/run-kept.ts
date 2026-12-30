@@ -112,6 +112,7 @@ export class RunKept {
       now,
       momentAt: (of) => this.record.momentAt(of),
       awaited: (of, wait) => this.standing.awaited(of, wait),
+      shown: (of, heard) => this.standing.shown(of, heard),
       passed: (call) => this.calls.passed(call),
       isAtRest: (name) => this.standing.isAtRest(name),
     });

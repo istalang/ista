@@ -145,7 +145,7 @@ describe("a host's live resolver", () => {
     await collectWhile(() => run.ended === undefined, 100);
     expect(run.ended?.state).toMatchObject({
       kind: 'panicked',
-      message: "The host's /pkg/main.fetch dropped its resolver unresolved.",
+      message: "The host's fetch dropped its resolver unresolved.",
     });
     expect(run.ended?.state.kind === 'panicked' ? run.ended.state.trace : '').toContain(
       '/pkg/main.fetched',
@@ -205,7 +205,7 @@ describe("a host's live resolver", () => {
     }
     expect((await run).state).toMatchObject({
       kind: 'panicked',
-      message: "The host's /pkg/main.fetch resolved its future twice.",
+      message: "The host's fetch resolved its future twice.",
     });
   });
 });

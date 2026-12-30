@@ -37,6 +37,7 @@
  *   how hosts are written, can't take.
  */
 
+import { functionName } from '../../../definition/keys/function-names.ts';
 import { hasRole } from '../../../definition/tables/type-facts.ts';
 import {
   JsonError,
@@ -148,6 +149,12 @@ export function withHost(natives: Natives, host: HostExterns): Natives {
   return { ...natives, ...hostNatives(host) };
 }
 
+/**
+ * The host's implementation of the extern `name`, as a panic names it: by the name its author
+ * wrote, which is what a person reads, in a terminal and in a page. Its module is in the trace.
+ */
+const hostsOwn = (name: string): string => `The host's ${functionName(name)}`;
+
 /** `host` as natives, by the same keys. */
 function hostNatives(host: HostExterns): Natives<HostContext> {
   return Object.fromEntries(
@@ -176,7 +183,7 @@ function hostNative(key: string, extern: HostExtern): Native<HostContext> {
       future: filled?.future,
       resolver: () => {
         if (!running || filled === undefined) {
-          throw new Panic(`The host's ${context.name} took a resolver for no future of its call.`);
+          throw new Panic(`${hostsOwn(context.name)} took a resolver for no future of its call.`);
         }
         taken ??= hostResolverOf(filled, read, context.name);
         return taken;
@@ -204,12 +211,12 @@ function hostNative(key: string, extern: HostExtern): Native<HostContext> {
         },
         (reason: unknown) => {
           const why = thrownMessage(reason);
-          filled.fail(new Panic(`The host's ${context.name} rejected: ${why}`, { cause: reason }));
+          filled.fail(new Panic(`${hostsOwn(context.name)} rejected: ${why}`, { cause: reason }));
         },
       );
     } else if (taken === undefined) {
       throw new Panic(
-        `The host's ${context.name} gave no promise and took no resolver, though it returns a Future.`,
+        `${hostsOwn(context.name)} gave no promise and took no resolver, though it returns a Future.`,
       );
     }
     return null;
@@ -253,7 +260,7 @@ class JsonResolver implements HostResolver {
 
   readonly resolve = (value: unknown): void => {
     if (this.#filled.state() === 'resolved') {
-      this.#filled.misused(new Panic(`The host's ${this.#name} resolved its future twice.`));
+      this.#filled.misused(new Panic(`${hostsOwn(this.#name)} resolved its future twice.`));
       return;
     }
     fillWith(this.#filled, value, this.#read);
@@ -272,7 +279,7 @@ class JsonResolver implements HostResolver {
  */
 function failWhenDropped(filled: HostFilling, name: string): () => void {
   return () => {
-    filled.fail(new Panic(`The host's ${name} dropped its resolver unresolved.`));
+    filled.fail(new Panic(`${hostsOwn(name)} dropped its resolver unresolved.`));
   };
 }
 

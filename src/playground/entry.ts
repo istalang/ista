@@ -20,6 +20,7 @@ export {
   variantFields,
   within,
 } from '../definition/formats/interface-shape.ts';
+export { functionName, modulePath } from '../definition/keys/function-names.ts';
 export { variantTagKey } from '../foundation/language/well-known/variants.ts';
 export { counted, countedInWords, things } from '../foundation/text/counted.ts';
 export { type HostAddress, packageHost, rootHost } from '../runtime/host/boundary/host-modules.ts';
@@ -40,7 +41,7 @@ export {
   type WorkspaceBuild,
 } from './build/workspace-build.ts';
 export { nothingProjected, type Projected, projected } from './page/held/projection.ts';
-export { type RunThere, runThere, viewedThere } from './page/held/run-there.ts';
+export { type Position, type RunThere, runThere, viewedThere } from './page/held/run-there.ts';
 export { type HttpSeams, httpTransport } from './page/http-transport.ts';
 export { localAddresses, panelKey } from './page/local-addresses.ts';
 export {
@@ -67,7 +68,6 @@ export { type Store, type Stored, stored } from './page/store.ts';
 export type { Transport } from './page/transport.ts';
 export {
   type OpenedPanel,
-  type Position,
   type SourceLine,
   type View,
   type Viewed,
