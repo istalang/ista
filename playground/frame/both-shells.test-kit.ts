@@ -33,6 +33,7 @@ import {
   paceLine,
   panel,
   placeLooked,
+  ready,
   replayLeft,
   runMain,
   saysPaused,
@@ -330,10 +331,15 @@ export function bothShellsTests(shell: ShellOpened): void {
     const debugging = await panel(page, 'Debugger');
     await debugging.getByRole('button', { name: 'Remove the breakpoint at main.ista:17' }).click();
     await expect.poll(() => shell.breakpoints(page)).toEqual(['25']);
-    await debugging.getByRole('button', { name: 'Stop at main.ista:25' }).click();
+    const switchOf25 = debugging.getByRole('button', { name: 'Stop at main.ista:25' });
+    await switchOf25.click();
+    await expect.poll(() => switchOf25.getAttribute('aria-pressed')).toBe('false');
     await page.reload();
+    await ready(page);
     await expect.poll(() => shell.breakpoints(page)).toEqual(['25']);
     await runMain(page).click();
+    // The local shell's page stands where the run before stopped until this one begins.
+    await expect.poll(() => paceLine(page), { timeout: 20_000 }).not.toContain('At a breakpoint');
     await contextStands(page, MAIN_RETURNED);
     expect(await paceLine(page)).not.toContain('At a breakpoint');
   });

@@ -79,15 +79,15 @@ function Margin({
   readonly onMargin: ((line: number) => void) | undefined;
 }): ReactNode {
   const tone = isStrong ? 'text-ink' : 'text-mute opacity-75';
-  const shape = 'w-[46px] flex-none select-none pr-4 text-right small:w-[34px] small:pr-2.5';
+  const shape = 'flex-none select-none pr-4 text-right small:pr-2.5';
   if (onMargin === undefined) {
-    return <span className={`${shape} ${tone}`}>{number}</span>;
+    return <span className={`${shape} w-[46px] small:w-[34px] ${tone}`}>{number}</span>;
   }
   return (
     <button
       aria-label={`Breakpoint on line ${number}`}
       aria-pressed={dot !== undefined}
-      className={`${shape} group relative cursor-pointer border-0 bg-transparent py-0 pl-0 text-inherit`}
+      className={`${shape} group relative w-[60px] cursor-pointer border-0 bg-transparent py-0 pl-0 text-inherit small:w-[50px]`}
       onClick={() => onMargin(number)}
       tabIndex={dot !== undefined || isStrong ? 0 : -1}
       type="button"

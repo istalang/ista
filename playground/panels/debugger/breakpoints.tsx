@@ -14,7 +14,7 @@ import { allSwitched, switched, toggled } from '../../view/pace/breakpoints.ts';
 
 const NONE = 'Press beside a line’s number in the code to have the run stop there.';
 const RAN_ON =
-  'Code runs whole up to its next await, so by a breakpoint what follows it there has run, its calls made.';
+  'Code runs whole up to its next await, so what follows a breakpoint there has already run, its calls made.';
 const REMOVE = '×';
 /** Whether a statement begins on its line, where that is to be said. */
 const NOTES = { some: '', none: 'no statement here' } as const;

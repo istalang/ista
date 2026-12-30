@@ -64,9 +64,13 @@ export class PlacesStepped {
     return step === undefined ? undefined : this.#placeAt(stream, steps, step);
   }
 
-  /** The place of the step `step` of `stream`, a line's; none with nothing told of it. */
+  /**
+   * The very step `step` of `stream`, a line's as it begins, where its stream stops on it too: the
+   * moment beside it is of the line done. None where the moments told have not come to it.
+   */
   ofStep(stream: string, step: number): Place | undefined {
-    return this.#placeAt(stream, this.#seams.outline(stream), step);
+    const owner = this.#owner(stream, step);
+    return owner && { moment: owner.moment, step };
   }
 
   /** The newest place of `stream`; none with nothing told of it. */
@@ -92,12 +96,18 @@ export class PlacesStepped {
     };
   }
 
+  /** The moment whose stretch the step `step` of `stream` is in. */
+  #owner(stream: string, step: number): Moment | undefined {
+    return this.#seams
+      .moments()
+      .find(
+        (moment) => moment.stream === stream && moment.step !== undefined && moment.step >= step,
+      );
+  }
+
   /** The place of the step `step` of `stream` (the banner). */
   #placeAt(stream: string, steps: readonly StepOutline[], step: number): Place | undefined {
-    const moments = this.#seams.moments();
-    const owner = moments.find(
-      (moment) => moment.stream === stream && moment.step !== undefined && moment.step >= step,
-    );
+    const owner = this.#owner(stream, step);
     if (owner?.step === undefined) {
       return this.newest(stream);
     }

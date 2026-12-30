@@ -77,8 +77,8 @@ export class Hits {
     return [...record.lastSteps].flatMap(([stream, last]) =>
       last <= since(stream)
         ? []
-        : linesOf(record.outline(stream))
-            .filter(({ step, site }) => step > since(stream) && stopsAt(site))
+        : linesOf(record.outline(stream, since(stream) + 1))
+            .filter(({ site }) => stopsAt(site))
             .map(({ step }) => ({ stream, step })),
     );
   }

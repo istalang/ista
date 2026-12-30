@@ -257,11 +257,11 @@ export class StatementRecord {
     };
   }
 
-  /** The steps held of the stream `stream`, their values left out: what a step goes by. */
-  outline(stream: string): readonly StepOutline[] {
+  /** The steps held of the stream `stream` from `from` on, their values left out: what a step goes by. */
+  outline(stream: string, from = 0): readonly StepOutline[] {
     const { names } = this.#seams;
     const { stream: kept } = this.#streams.get(stream) ?? {};
-    return (kept?.read(0, kept.span.last) ?? []).map(({ step, event, function: called }) => {
+    return (kept?.read(from, kept.span.last) ?? []).map(({ step, event, function: called }) => {
       const { kind, frame } = event;
       if (kind === 'call') {
         return { step, frame, kind, parent: event.parent, whose: event.whose };

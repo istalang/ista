@@ -57,7 +57,7 @@ describe('a run with breakpoints', () => {
     const place = await hitOf(tested, () => true);
     expect(tested.view.get().run).toMatchObject({ life: 'live', paused: true });
     expect(tested.view.get().moments[place?.moment ?? -1]?.stream).toBe('context:a');
-    expect(await stops(tested)).toEqual(['context:a 13.', 'context:b 13.']);
+    expect(await stops(tested)).toEqual(['context:a 13', 'context:b 13']);
     expect(tested.view.get().run?.end).toEqual({ how: 'finished' });
   });
 
@@ -117,7 +117,7 @@ describe('a run with breakpoints', () => {
     ];
     await tested.done({ kind: 'breakpoints', at, on: true });
     await tested.startMain();
-    expect(await stops(tested)).toEqual(['start:main 5.']);
+    expect(await stops(tested)).toEqual(['start:main 5']);
     await tested.done({ kind: 'breakpoints', at, on: false });
     await tested.startMain();
     const { hit } = await tested.until('the second run to end', ({ run }) => run?.life === 'ended');
@@ -172,7 +172,7 @@ describe('the lines stopped at', () => {
     );
     expect(lines(tested)).toEqual([6]);
     await tested.startMain();
-    expect(await stops(tested)).toEqual(['start:main 6.']);
+    expect(await stops(tested)).toEqual(['start:main 6']);
   });
 
   it('are stopped at where they are in the older build that still runs', async () => {

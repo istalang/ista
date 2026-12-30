@@ -632,3 +632,19 @@ as waiting. Whether a call can be answered is asked of the present alone (`waits
   the reader the page had, exported from `@istalang/ista/playground`). A failure's `message` is
   shown as told: it carries no field for its function, and the page reads none out of its text.
   The module is not in the message; the trace under it has it.
+
+### 7.8 Breakpoints (P5g)
+
+- **Command `breakpoints { at: Breakpoint[], on }`** replaces them all; `Breakpoint` is
+  `{ module, line, on }`, the line of the newest build's text. Outlives a run.
+- **Event `breakpoints { at: (Breakpoint & { stands })[], on }`:** each on the line it came to;
+  `stands` false where no statement begins there. `Viewed.breakpoints` holds it.
+- **Event `hit { place, hits }`:** the run stopped at `place`, the very step its line begins at; the
+  view looks at it as it hears it. `place` is none once the run goes on; `hits` tells one stopped at
+  again apart. `Viewed.hit` holds the place.
+- **Command `play { from? }`:** from a place looked at, to the next hit after it in what ran, nothing
+  run, a run that is over too; else the program plays.
+- **`stepTo`** answers with a hit's place where one is on its way.
+- **Command `built { module }`** gives the text of a file in the newest build that can run, which a
+  breakpoint's line is of. `BuildMade.files` carry `text`, never told to a page otherwise.
+- `lineMoved(from, to, line)` is exported for an editor's text that went on since.

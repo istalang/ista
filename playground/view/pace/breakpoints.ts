@@ -56,15 +56,7 @@ export const allSwitched = ({ breakpoints: { at, on } }: Held): CommandOf<'break
 /** The run standing at a breakpoint, in the word every place says it by. */
 export const AT_BREAKPOINT = 'At a breakpoint';
 
-/** Whether the page stands where a breakpoint stopped the run: at `looked`, or at the present. */
-export function isAtHit(
-  { hit, moments, run }: Pick<Viewed, 'hit' | 'moments' | 'run'>,
-  looked: Looked | undefined,
-): boolean {
-  if (hit === undefined) {
-    return false;
-  }
-  return looked === undefined
-    ? run?.life === 'live' && run.paused && hit.moment === moments.length - 1
-    : looked.place.moment === hit.moment && looked.place.step === hit.step;
+/** Whether `looked` is where a breakpoint stopped the run. */
+export function isAtHit({ hit }: Pick<Viewed, 'hit'>, looked: Looked | undefined): boolean {
+  return hit !== undefined && looked?.place.moment === hit.moment && looked.place.step === hit.step;
 }
