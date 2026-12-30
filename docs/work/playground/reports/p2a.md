@@ -222,3 +222,59 @@ RISK:
 - The lost strip appears at the first lost stream (300 ms before the first retry): a brief hiccup shows it briefly.
 - The site's page with the real frame is untested outside the workspace's own test page.
 - Not re-run after the last commits: the full quick suite of the whole package, the slow tier (both green one commit earlier, before a file move).
+
+---
+
+PHASE p2a, reopened — done
+
+SHIPPED (49f75f88b7, e25f7d7e41):
+- Entering a replay pauses a program that plays (once, and only a live run that is not paused); Play leaves it; any selection through the frame's session leaves it (`useReplayControl`, `useSelectionLeavingReplay` in `playground/view/replay.ts`). The banner and the component tests say so; QA's red end-to-end test passes in both shells.
+- The local header names the project by its package (`programName`, `src/playground/build/program-name.ts`, exported by `@istalang/ista/playground`), never by the build's hash.
+- The timeline says a stand-in leaves the next to the person where one `needsPerson` with no call open.
+- The debugger shows what a start or a context returned ("What it returned"), above its last values; a start's by the type it returns (`playground/panels/debugger/returned-words.ts`). `written` and `writtenValue` take their type as a required argument.
+
+DEVIATED:
+- QA's end-to-end test edited (`playground/frame/both-shells.test-kit.ts`, the stepping test): after a replay is left by Forward the pill is `Paused`, not `Returned`, since entering the replay paused the program. QA rechecked with it.
+- The result is shown beside the last values, not in their place as the canvas draws it: the end-to-end tests read a returned start's variables and stack.
+
+PLAN IMPACT:
+- Every caller of `written`/`writtenValue` names a type, `untyped` where it has none.
+- The reopened worktree needed `npm install` beyond `own-install` (dependencies added since the outer install).
+
+DEFERRED: none
+
+DEBT FILED (debts.md), three of QA's lines ticked:
+- "stops an endless loop while the page stays alive" fails in both shells, the same on the untouched task branch (ca6842afb0): the web page crashes; locally Stop is not followed by "Stopped" within 20 s. For the lead to place.
+- A selection made from a plug-in's panel keeps the replay (`panelSessionOf` selects through `view.select`).
+- What a context returned is written untyped: the interface lists the result type of the starts alone.
+- Not paid, the session record's: a library frame shown alone after its caller unwound.
+
+REVIEW (moto, r32), at 49f75f88b7:
+
+    RE-REVIEW p2a (49f75f88b7): approve. Source diff read, nothing run; a second witness, decide yourself.
+    Good: the replay has one owner (view/replay.ts): entering pauses in one place, and select leaves it in one wrapper instead of each caller remembering; programName has its home in the package.
+    Two notes, not blocking:
+    1. Gap in "any selection leaves it": a plug-in panel selects through panelSessionOf(view, …) (src/playground/page/panel-session.ts: select: view.select), which the wrapper in frame.tsx does not cover, so a selection made from a plug-in panel keeps the replay. Owning it where the selection changes (the replay is no replay once viewed.selection differs from the one it was entered with, as it already is for a run that is gone) would cover every caller and delete useSelectionLeavingReplay.
+    2. debugger.tsx writes what a start returned untyped (written(returned)), while calls write values with their schema: a struct result shows without its name. The start`s result schema is in the interface.
+
+QA (lufa, r33), at 49f75f88b7:
+
+    P2a recheck of 49f75f88b7: fail, verdict changes recorded. One violation, reproduced by a failing test I committed (see git log -1, playground/panels/debugger/debugger.test.tsx "writes what a start returned as a value of the type it returns").
+    VIOLATION design.md §10 "values are written as Ista writes them, a struct with its name everywhere": the new "What it returned" section writes the result with no type (debugger.tsx: written(returned)), so a start returning the unit reads "returned:none" where Calls writes "()", and a struct result would be written {…} without its name.
+    repro: npx vitest run --project quick playground/panels/debugger
+    observed: returned:none   expected: returned:()
+    The type is at hand: interface.starts[].result.schema with types.write for a start.
+    ROOT CAUSE: written() defaults its type to untyped, so a caller that forgets the type still compiles and prints; a second writer of a result beside outcome-words.ts.
+    The rest of the commit holds: entering a replay pauses once and only a live playing run, a selection leaves it, the project is named by its package, a stand-in needing the person is said. Ran: quick tests of playground and src/playground (all pass but this one), biome, workspace typecheck.
+
+QA (lufa, r33), at e25f7d7e41:
+
+    P2a recheck of e25f7d7e41: pass, verdict approve recorded. A start result is written by its type (my reproduction passes), and written/writtenValue now take the type as a required argument, which removes the root cause. Ran: quick tests of playground and src/playground (335 pass), biome, workspace typecheck. Left as filed debts, not blocking: a context result is still written untyped (the interface lists only the starts), and a selection made from a plug-in panel keeps the replay.
+
+REVIEW (moto, r32), at e25f7d7e41:
+
+    RE-REVIEW p2a (e25f7d7e41, 92d13dc2c8): approve. Source diff read, nothing run. The start result is written by its schema, and the default `untyped` argument is gone, so no writer can leave the type out by oversight. Both my notes are handled: one fixed, one filed in debts.md with the context-result gap beside it. Nothing new.
+
+RISK:
+- Not re-run after e25f7d7e41: the browser tests and the slow tier (green at 49f75f88b7 but for the endless-loop test); the whole package's quick suite was not run in the reopen, only `playground` and `src/playground`.
+- The endless-loop failure is unexplained.
