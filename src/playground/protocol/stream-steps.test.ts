@@ -5,7 +5,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { RecordEvent } from '../../../runtime/run/compiled/recording/events.ts';
+import type { RecordEvent } from '../../runtime/run/compiled/recording/events.ts';
 import { StreamSteps } from './stream-steps.ts';
 
 const call = (frame: number, parent?: number, library = false): RecordEvent => ({
@@ -88,6 +88,35 @@ describe('a stream past its size', () => {
     expect(stream.stackAt(0)).toBeUndefined();
     expect(stream.stackAt(3)).toBeUndefined();
     expect(stream.stackAt(2)?.map(({ frame, at }) => [frame, at])).toEqual([[0, 2]]);
+  });
+});
+
+describe('a stream standing as another said', () => {
+  // The runner tells a stream whole where its run outran it (runner/told-record.ts): the session's
+  // must then go on exactly as one that heard every event.
+  it('reads, and goes on, as the stream that heard every event', () => {
+    fc.assert(
+      fc.property(runs, fc.integer({ min: 1, max: 12 }), fc.nat(120), (events, size, cut) => {
+        const at = Math.min(cut, events.length);
+        const heard = streamOf(size, events.slice(0, at));
+        const stood = new StreamSteps(size);
+        // What it held before is dropped, whatever it was.
+        stood.heard(call(99));
+        stood.stands(structuredClone(heard.state));
+        for (const event of events.slice(at)) {
+          heard.heard(event);
+          stood.heard(event);
+        }
+        const { first, last } = heard.span;
+        expect(stood.span).toEqual(heard.span);
+        expect(stood.read(first, last)).toEqual(heard.read(first, last));
+        for (let step = first; step <= last; step += 1) {
+          expect(stood.stackAt(step)).toEqual(heard.stackAt(step));
+        }
+        expect(stood.state).toEqual(heard.state);
+      }),
+      { numRuns: 300 },
+    );
   });
 });
 

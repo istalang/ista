@@ -1,8 +1,12 @@
 /**
- * One stream of the statement record, as a session keeps it (docs/work/playground/contracts.md §4;
- * design.md §2.4): the last steps a start's or a context's runs told, up to a size, and how its
- * calls stood before the first of them.
+ * One stream of the statement record, as kept (docs/work/playground/contracts.md §4; design.md
+ * §2.4): the last steps a start's or a context's runs told, up to a size, and how its calls stood
+ * before the first of them.
  *
+ * - **Kept on both sides of the runner's channel:** by a session, which its pages read, and by
+ *   the runner beside what it has yet to tell (runner/told-record.ts), so that a run telling
+ *   faster than it is heard is told as it stands (`state`, `stands`) and never event by event.
+ *   Hence its home here, in what the two say to each other.
  * - **A step is a call beginning, a statement, or a frame ending,** numbered from 0 for the
  *   stream's life. What follows a step until the next (a variable written, what a future is of) is
  *   kept with it, in the order told: a call's result is written after the call returned, so a
@@ -24,12 +28,13 @@
  *   the window, which it is before that end, and one told after the call ended takes it as it is
  *   heard, the cause being final then. Rejected: every cause kept for the stream's life, which
  *   grows with the run where the window was to bound it.
- * - Events as the run tells them: turning them into what a page reads is shown-values.ts's.
+ * - Events as the run tells them: turning them into what a page reads is
+ *   session/record/shown-values.ts's.
  */
 
-import type { RecordEvent, Shown } from '../../../runtime/run/compiled/recording/events.ts';
-import { withParts } from '../../../runtime/run/compiled/recording/shown-parts.ts';
-import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
+import type { RecordEvent, Shown } from '../../runtime/run/compiled/recording/events.ts';
+import { withParts } from '../../runtime/run/compiled/recording/shown-parts.ts';
+import type { WaitCause } from '../../runtime/run/executions/waits.ts';
 
 type RecordEventOf<Kind extends RecordEvent['kind']> = Extract<
   RecordEvent,
@@ -50,6 +55,19 @@ interface Told<Event> {
 
 interface Step extends Told<StepEvent> {
   readonly following: Told<Following>[];
+}
+
+/**
+ * A stream as it stands, whole: what another stream of its size takes to stand the same
+ * (`StreamSteps.stands`). Its holder's own, sharing nothing with the stream it is of.
+ */
+export interface StreamState {
+  readonly steps: readonly Step[];
+  readonly first: number;
+  readonly told: number;
+  readonly before: Frames;
+  readonly dropped: boolean;
+  readonly causes: ReadonlyMap<number, Cause>;
 }
 
 /** What a frame's future is of, where that was told, and where the frame's end was, once it ended. */
@@ -139,10 +157,10 @@ export class StreamSteps {
   /** How many events were told, `restored` ones among them. */
   #told = 0;
   /** How the calls stood before the window's first step. */
-  readonly #before: Frames = new Map();
+  #before: Frames = new Map();
   /** Whether a step ever left the window. */
   #dropped = false;
-  readonly #causes = new Map<number, Cause>();
+  #causes = new Map<number, Cause>();
   /** How many of them are of a frame that ended. */
   #endedCauses = 0;
 
@@ -154,6 +172,30 @@ export class StreamSteps {
   /** The numbers of the steps held, `last` below `first` with none; whether earlier ones were dropped. */
   get span(): { readonly first: number; readonly last: number; readonly dropped: boolean } {
     return { first: this.#first, last: this.#first + this.#held - 1, dropped: this.#dropped };
+  }
+
+  /** The stream as it stands, whole. */
+  get state(): StreamState {
+    return {
+      steps: this.#window().map((step) => ({ ...step, following: [...step.following] })),
+      first: this.#first,
+      told: this.#told,
+      before: copied(this.#before),
+      dropped: this.#dropped,
+      causes: new Map([...this.#causes].map(([frame, cause]) => [frame, { ...cause }])),
+    };
+  }
+
+  /** Stands as `state` says, a stream of its size's: whatever it held is dropped. */
+  stands({ steps, first, told, before, dropped, causes }: StreamState): void {
+    this.#steps = steps.map((step) => ({ ...step, following: [...step.following] }));
+    this.#head = 0;
+    this.#first = first;
+    this.#told = told;
+    this.#before = copied(before);
+    this.#dropped = dropped;
+    this.#causes = new Map([...causes].map(([frame, cause]) => [frame, { ...cause }]));
+    this.#endedCauses = [...causes.values()].filter((cause) => cause.endedAt !== undefined).length;
   }
 
   /** How many steps the window holds. */

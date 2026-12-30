@@ -72,6 +72,9 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
   the frame it stands in, as the runtime names it, whose stack is read as it stands now; a context says the function it
   runs where its build says its block is one call. What is awaited has one shape (`Awaited`),
   a wait's and a recorded future's alike.
+  A run cannot outrun its session: the runner tells a stream at a bounded rate and size, and one
+  that told more than is kept meanwhile as it stands, whole (`runner/told-record.ts`), since an
+  endless loop never hears its session and a flood starved its stop.
 - `runner/`: `runner(channel)` is the same in a thread and a worker. It reads each host module's
   `playground` export, connects the stand-ins, watches the externs and drives the paced run.
   `thread-runner.ts` is its Node host; a page's worker is `playground/web/runner-host.ts`, which

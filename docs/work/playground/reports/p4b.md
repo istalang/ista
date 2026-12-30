@@ -94,3 +94,52 @@ RISK:
   back (contracts §4).
 - Floor at b7a444b789: typecheck, lint, layers, knip, cohesion, citations clean; quick tests of
   `src/playground src/runtime test` pass but `test/exported-names.test.ts` (above). No full verify.
+
+---
+
+PHASE p4b, reopened — done
+
+ISSUE: an endless loop could not be stopped in either shell: the runner posted the record a
+stretch per 512 events as fast as the loop span, and the session told a page event per stretch.
+
+SHIPPED: The runner tells a stream by itself at most once per 250 ms (its first stretch at once,
+and always before anything else it tells), and what gathers meanwhile is bounded: past
+`stepsKept` events they are let go and the stream is told whole, as it stands (`recordStands`,
+`StreamSteps.state` / `stands`), which the runner keeps beside for that. So what is posted is
+bounded in size and rate whatever the run does, a stop is answered, and a page gets a `record`
+event a few times a second. Both red tests are green ("stops an endless loop while the page
+stays alive": `playground/web/end-to-end.nightly.test.ts`, `playground/local/dev-page.slow.nightly.test.ts`).
+No-page tests: `src/playground/runner/thread-runner.slow.test.ts` (a real thread, an endless
+loop: tellings bounded, the loop's count read after the stop; red with the bound off, 10,787
+tellings against 14) and `told-record.test.ts` under a forced clock.
+
+DEVIATED (contracts.md amended, told to the lead):
+- §2: `load` gains `stepsKept`; new told `recordStands { of, state }`.
+- §4: the rate and size rule above.
+- `StreamSteps` moved to `src/playground/protocol/stream-steps.ts`: kept on both sides.
+
+PLAN IMPACT: a custom runner host (a shell's own) need change nothing; a session's `load` now
+carries `stepsKept`. What a killed runner had not told yet is lost: up to 250 ms of a loop's
+last steps.
+
+DEFERRED: none.
+DEBT FILED: none.
+
+REVIEW (lida, r28), recheck 4, verbatim:
+> REVIEW: phase P4b recheck 4 (d6c6fde28b). VERDICT: approve.
+> The fix is at the owner (the runner bounds what it posts in rate and size), reuses StreamSteps for the state instead of a second fold, and the rejected alternatives are written beside it. Contracts, arch and reuse docs follow. told-record, stream-steps and the session record tests pass (4 files, 26 tests); nothing wider run.
+> Worth a look, not blocking (validate yourself, a second witness only):
+> 1. Cohesion: `StreamSteps`, a stateful class of ~430 lines, now lives in `protocol/`, a folder whose other files are types or one-line helpers. The banner says why (both sides keep one), but a neutral home beside the protocol (e.g. a `record/` folder both may import) keeps protocol/ as "what is said", if the layers allow it.
+> 2. Cost: every event now goes through a second `StreamSteps.heard` in the runner, always, to serve the overrun case. Bounded and argued, but worth one measurement of a tight loop before and after.
+> 3. A stream told by `recordStands` skips `#names` for the events let go; the banner relies on the first stretch (512 events, told at once) holding the calls that name a context. True for the shapes tested; a context whose block does much library work first would stay unnamed.
+
+QA (rani, r30), verbatim:
+> p4b re-examined at d6c6fde28b: VERDICT pass (herd verdict p4b approve). The bounded telling keeps P4b: a stream told as it stands leaves the session as one that heard every event (steps, numbers, stacks, variables written by dropped steps), and the read by frame still holds. Added 743e7b8b1a: a property over random runs, rings and cut points that a stream standing as told then goes on exactly as one that heard everything (passes). Checked: src/playground quick 125/125, thread-runner.slow 3/3, typecheck and lint clean. One accepted edge, not a violation: what a context runs is named from events only, so a context whose first authored call came after its first 512 events AND inside an overrun stretch would go unnamed; its block is its stream first call, so not reachable today. Uncovered as before: restored through a session.
+
+RISK:
+- The reviewer's three notes are not acted on: the home of `StreamSteps`, the runner's second
+  fold per event (not measured), and context naming outside the first stretch (not reachable
+  today, per QA).
+- Floor at d6c6fde28b: typecheck, lint, layers, knip, cohesion, citations clean; quick tests of
+  `src/playground src/runtime src/cli test playground website` pass (741 files). The other
+  nightly and slow tests were not run.

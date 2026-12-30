@@ -13,6 +13,7 @@
 import { inputChecksOf } from '../../build/input-check.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
 import type { StandInLoaded, Told } from '../../protocol/runner-told.ts';
+import type { Turn } from '../../protocol/runner-turns.ts';
 import type { BuildHeld } from '../builds.ts';
 import { StatementRecord } from '../record/statement-record.ts';
 import { Calls } from './calls.ts';
@@ -37,6 +38,7 @@ export type ToldOfRun = Extract<
       | 'waiting'
       | 'logged'
       | 'recorded'
+      | 'recordStands'
       | 'ended';
   }
 >;
@@ -58,17 +60,24 @@ interface StandIn {
   needsPerson: boolean;
 }
 
+/** How many steps of each stream of the statement record are kept, unless the session says. */
+const stepsKeptUnlessSaid = 10_000;
+
+type LoadTurn = Extract<Turn, { kind: 'load' }>;
+
 export class RunKept {
   readonly calls: Calls;
   readonly standing: StartsAndContexts;
   readonly record: StatementRecord;
   readonly #seams: KeptSeams;
+  readonly #stepsKept: number;
   readonly #standIns = new Map<string, StandIn>();
   #loaded: Loaded | undefined;
 
   constructor(seams: KeptSeams) {
     this.#seams = seams;
     const { emit, now, build } = seams;
+    this.#stepsKept = seams.stepsKept ?? stepsKeptUnlessSaid;
     this.calls = new Calls({
       emit,
       now,
@@ -84,10 +93,22 @@ export class RunKept {
     this.record = new StatementRecord({
       emit,
       names: build?.record,
-      size: seams.stepsKept,
+      size: this.#stepsKept,
       awaited: (of, cause) => this.standing.awaited(of, cause),
       contextRuns: (name, called, input) => this.standing.contextRuns(name, called, input),
     });
+  }
+
+  /** The turn that loads `build` into this run's runner, the real time `now`. */
+  loading({ module, interface: described, hosts }: BuildHeld, now: number): LoadTurn {
+    return {
+      kind: 'load',
+      program: module,
+      interface: described,
+      hosts,
+      now,
+      stepsKept: this.#stepsKept,
+    };
   }
 
   /** What the runner loaded; none until it has. */
@@ -169,6 +190,9 @@ export class RunKept {
         return;
       case 'recorded':
         this.record.heard(told.of, told.events);
+        return;
+      case 'recordStands':
+        this.record.stands(told.of, told.state);
         return;
       default:
         this.standing.ended(told.start, told.end);
