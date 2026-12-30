@@ -65,3 +65,26 @@ RISK:
   transport could still deliver it late.
 - Full verify not run (lead's); lint, cohesion, citations, tsc ×3, quick tests of touched folders
   and the nightly page tests (dev-page, dev-playground, database, web-shell) passed on my branch.
+
+---
+
+PHASE p5e, reopened (plan.md "Panels at the place looked at", P5e's half) — done
+SHIPPED:      Logs, Calls, To answer, Clock, the Debugger's tree of contexts and the Database panel show the run as it stood at the place looked at, each tab counting the same; at the present, all of it. To answer keeps under what waits the calls the person answered, up to the place. Tabs in the order Start, Debugger, Logs, Calls, To answer, Clock, then plug-ins'. Final QA: B5, W4, W6, R4, R6, R11 and R5's first half (the filter under the levels) fixed.
+DEVIATED:     - `BaseSession.viewed` is gone: `there` (the view at the place, `viewedThere` beside `runThere`, exported) and `now` (the present). Files p5b has open got one-line renames (`const { now: viewed } = session`).
+              - `PageSession.looksBack` added (contract §7.4, playground-plugins.md).
+              - P5a's files: the session keeps `toAnswer` on a call `unanswered` as its run ended (`session/run/calls.ts`, `run-there.ts`, contract amended), which is B5's cause; P5a's walked-run fixture extracted to `run-walked.test-kit.ts`.
+              - Database panel, by komu's ruling (#230444): rows as published then, no other page asked while looking back; "No longer kept" where the state of then is not held. In design.md §4.2.
+              - W6 touched `frame/code-pane.tsx` ("Checking…") and `debugger.tsx` (the empty words).
+PLAN IMPACT:  p5b: read `session.now` where it read `session.viewed`; the tree of contexts is of the place (`there`), status.ts and the timeline are unchanged in behaviour. W8 is p5b's (ruled).
+DEFERRED:     none
+DEBT FILED:   - R5's second half: a `Decimal` among a log's fields reads quoted; the fields reach the page untyped (debts.md).
+              - `Row` told how to fit by three booleans; the bare `<div>` around `Segmented` in Clock and the answer form (reviewer, 5f1ede078a).
+QA:           "P5e recheck (reopened: every panel of the place looked at): pass, approved. Quick tests of src/playground, playground, the Db panel and dev pass (630), typecheck clean. In Chromium on the shop, rebuilt: tabs in the order Start, Debugger, Logs, Calls, To answer, Clock, Source, Database; at a place mid-run Logs 1 of 3, Calls and Database 12 of 28, the call open there reads "Answered, held", Clock reads "Due next" with no move forms and "Looking back: this is how it stood then", Database lists the statements up to the place. Not seen in a browser: To answer keeping answered calls and the Db paging note (the shop has neither; scripted tests hold them), the web shell. One note, not blocking: a panel head still badges "Ended" while its content is of a place where the run was live."
+REVIEW:       Round 1 (ca00fbc6d0): "VERDICT: changes required" — two same-typed views picked by prose; answering a call decided three ways (Calls offering "Open in To answer" for a call answered since); a second cache beside `runThere`'s; `pages` misnamed.
+              Round 2: "REVIEW: phase P5e reopened, re-examined b516558eb8. VERDICT: approve. The four findings are paid at the root: a panel`s session has `there` and `now` and no third name, so every read says its time and the Debugger`s tree is of the place; `waitsNow` is the one rule for answering a call, read by To answer, its tab and Calls; `viewedThere` sits beside `runThere` on `memo`; `canAskPage` says what it answers. One note, not blocking, yours to judge: a few hooks take `{ now: viewed }` and go on under the old name (`use-source.ts`, `history/code-looked.ts`), which keeps the neutral word the rename set out to remove; worth the rename when those files are next touched. Not run by me: verify, tests, browser."
+RISK:         - Not merged with p5a's second merge (`moment.stood`, `startedBy`): `herd phase update p5e` may conflict in `run-there.ts` and the fixtures.
+              - `dev-page.slow.nightly` "answers a held call" failed twice on ca00fbc6d0 (main's variables: "Earlier steps are no longer kept"), passed on b516558eb8 in the full file: flaky or order-dependent, not traced.
+              - `web-shell.nightly` "opens the example picked last" and `library-lines.test.ts` each failed once in a full run and passed alone.
+              - `npm run cohesion` fails on the branch: `playground/panels/debugger` holds 11 entries (none added here).
+              - QA's note: a panel's head badges the run's end while its content is of a place where it ran.
+              - Seen in a browser by me: the panels following the place in both shells; W4, the Logs layout and B5 in the web shell. W6, R4, R6, R11 and the Database panel looking back are held by tests only (QA saw the Database panel on the shop).
