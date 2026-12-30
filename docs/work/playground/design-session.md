@@ -11,8 +11,9 @@ tags: [playground, session, protocol, record]
 # The session's record, moments and protocol
 
 Settles, of `research/quality-review.md`, E5, E6, Q3-c, Q3-d, Q4-a, D2 to D4, D9, D10, D15 and D16,
-and the session lines of `debts.md`. `contracts.md` §2 to §4 and §7 are amended by the batch that
-builds each part.
+and the session lines of `debts.md`. The types below
+are the contract: P5f writes them, in the code and in `contracts.md`, before any phase builds on them.
+A phase that needs one changed asks the lead, who decides, amends and tells the others.
 
 ## Folders
 
@@ -31,6 +32,7 @@ beside `Answered`, `standInStatesKept` moves beside the log that keeps them.
 - **`Pending<Id, Answer>`**: asks waiting for their answer by id; settled by id, all of them when
   the other side is lost. Four users: the runner's link, calls into contexts, connected stand-ins,
   the page's worker transport.
+  It is exported by `@istalang/ista/playground` beside the transports, for the last of them.
 - **`LastKept<Item>`**: the newest N in order, dropping without moving the rest. Users: the event
   log's passing events, the page's logs, the stands kept by step, the ended futures.
 - **`resultOf(answered)` and `refusalOf(answered)`**, beside `Answered`: the one reading of a
@@ -50,15 +52,29 @@ beside `Answered`, `standInStatesKept` moves beside the log that keeps them.
     | { kind: 'other' };
   ```
 
-- **A timer has an identity:** the future it fills, by its id in the run that made it, as an
-  external call's. The runtime's wait on a timer tells it, `TimerNamed` is `{ of, timer }`, and
-  where it was made is keyed by it. Two timers of one instant are two.
+- **A wait on a timer has an identity,** to be shown by: the future it fills, by its id in the run
+  that made it, as an external call's. The runtime's wait tells it, Clock's rows and where a timer
+  was made are keyed by it, and two timers of one instant are two.
+- **What fires is an instant, not a timer:** the runtime fires all of a run's timers of one instant
+  together, or a `select` would decide as no clock could. What the session asks the runner to fire
+  stays `TimerNamed`, `{ of, at }`.
 - **One rule of the timers that wait:** those some start or context awaits, read off the standing
   waits by one function of `history/`, for the pace, the Clock at the present and the Clock in the past.
 - **A failure** is `Failure { message; trace: TraceLine[] }`, once. The runner reads a trace's text;
   a run that panicked names its start and message, its trace being that start's.
+
+  ```ts
+  interface Failure { message: string; trace: readonly TraceLine[] }
+
+  type RunEnd =
+    | { how: 'stopped' } | { how: 'finished' }
+    | { how: 'crashed'; call: number }
+    | { how: 'panicked'; start: string; message: string }
+    | { how: 'failed'; message: string };
+  ```
+
 - **`AppRequest`** is derived from `Turn`.
-- **A start says `isMain`,** so no reader compares a name with `'main'`.
+- **A start says `isMain: boolean`,** so no reader compares a name with `'main'`.
 
 ## Standing and moments
 
@@ -69,6 +85,23 @@ beside `Answered`, `standInStatesKept` moves beside the log that keeps them.
 - **A moment says a thing once.** `stood` holds the waits, the value returned and the error; `what`
   keeps its kind and only what `stood` cannot say (the function called, what was answered or saved,
   and its outcome).
+
+  ```ts
+  type MomentWhat =
+    | { kind: 'began' | 'awaited' | 'returned' | 'failed' | 'unsettled' | 'ran' }
+    | { kind: 'called'; function: string }
+    | { kind: 'answered'; on: Awaited; outcome?: Outcome }
+    | { kind: 'saved'; awaited?: Awaited; outcome?: Outcome };
+
+  interface Standing {
+    state: 'running' | 'waiting' | 'resting' | 'returned' | 'unsettled' | 'failed';
+    waits: readonly WaitShown[];
+    returned?: RecordedValue;
+    error?: Failure & { frame?: number };
+  }
+  ```
+
+- **Inside the session, how a stream ended is one fact:** `end?: { what, at? }`, no `endedAt` beside it.
 - **Moments are dense.** The page's projection holds them in order and gives out no hole.
 - **A crash across streams** is told in the order it happened: the context's `answered` and
   `failed`, then the start that awaited it.
@@ -84,13 +117,14 @@ beside `Answered`, `standInStatesKept` moves beside the log that keeps them.
 
 ## A statement, when it is over and what it changed
 
-- **The session says it:** a statement's step carries `over`, the step that ended it: the next of
-  its frame that is no call, the frame's return or its unwinding. A place shows what a statement
+- **The session says it:** a statement's step carries `over?: number`, the step that ended it: the
+  next of its frame that is no call, the frame's return or its unwinding; none while it is open. A place shows what a statement
   wrote only from `over` on. The page infers nothing from the shape of the steps.
 - **A `case` that binds is a statement,** at its own line: the lowering begins one there, so what it
   binds is shown there and a step stands on the arm taken.
 - **The unwinding of a stack** is told a callee before its caller, so a stack at any step is whole
   down to the start's own frame. The runtime opened by the program itself is no exception.
+- **One walk up a chain of callers,** `callersOf`, for the ring, the steps and the calls told.
 - **One walk** of a step to what is told, for the outline and the whole step alike.
 
 ## Pacing
@@ -100,9 +134,11 @@ beside `Answered`, `standInStatesKept` moves beside the log that keeps them.
 
 ## The logs' values
 
-With an observer (`design-observer.md`), a log record carries its fields as the record shows
-values, so a `Decimal` or a time reads in Logs as in Variables. A host with no observer has the JSON
-it has today.
+A log's fields are read off the record where it holds them: the inputs of the call of `std:log`
+the program wrote, the outermost of that module's still running (the `write` inside it has JSON
+already), that had begun as the line was written (`LogTold.recorded` says where that was). So a
+`Decimal` or a time reads in Logs as in Variables, with no change to `std:log`. A log whose call the
+record dropped, or one wrapped by a library's own function, is shown from its JSON as today.
 
 ## Rejected
 

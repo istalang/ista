@@ -86,6 +86,12 @@ build emits writes `rec?.` as well.
 - A statement's start and a written call in the checker's flow: the checker doesn't know which build
   it checks for.
 
+## What a log record's fields are
+
+The JSON they are today: `log.write` takes JSON, so no value reaches the runtime, and a test may
+mock it. The playground reads the values themselves off the record instead: the person's
+`log.info(…)` is a call the record tells with its inputs (`design-session.md`, "The logs' values").
+
 ## What the playground may import
 
 `dependency-layers.mjs` lists, in place of `runtime`:
@@ -113,9 +119,12 @@ The runner converts what the runtime says as text or as values: a failure's trac
 
 Instructions retired per unit, against `main` (`0960a86ece`), median of five:
 
-| | Before | Wanted |
+| | Before | At most |
 |---|---|---|
-| await on a timer | +1.3% | within noise |
-| await of a plain async call | +1.3% | within noise |
-| commit | +1.3% | within noise |
-| native call | +0.8% | within noise |
+| await on a timer | +1.3% | +0.3% |
+| await of a plain async call | +1.3% | +0.3% |
+| commit | +1.3% | +0.3% |
+| native call | +0.8% | +0.3% |
+
+P4a's script measures it, both builds in one run; a row still over its limit names the line that
+costs it, and the lead rules.
