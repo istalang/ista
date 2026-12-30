@@ -512,15 +512,15 @@ interface Where {
 
 - `before` orders among every stream, `ran.step` within its own, a line's order: a stream's
   moments are told as it stops, so `before` alone is the same for all a stretch did.
-- No `ran`: an answer let through, a delegated job's live code (its log, its call), a stand-in's
-  publishing, a stream with no record.
+- No `ran`: an answer let through, a delegated job's live code (its log, its call's end), a
+  stand-in's publishing, a stream with no record.
 
 **Events that say it** (`page-events.ts`):
 
 | Event | Field | Says |
 |---|---|---|
 | `log` | `where` | where it was written; a context's, told at its commit, by what its run said of its record then (runtime `LogRecord.recorded`) |
-| `call` | `askedWhere` | where it was asked |
+| `call` | `askedWhere` | where it was asked; a delegated job's, where its `delegate` stood, so it is there from the wait on that job |
 | `call` | `answeredWhere?` | where its module or the person answered it |
 | `call` | `endedWhere?` | where it stopped being open or held: its answer passed to the program, the program let go of it, the run ended |
 | `standIn` | `where` | where it published `state` |

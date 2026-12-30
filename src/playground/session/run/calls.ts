@@ -17,7 +17,8 @@
  *   that had it delegated is up the stack of the `delegate`.
  * - **Where in the run it was asked, and ended** (protocol/ran-by.ts `Where`): at the step its
  *   stream stood at as the runner told of it, which it tells at once. A job's live code is no
- *   stream's, and an answer is let through with nothing running, so those say no stream.
+ *   stream's: its call was asked where its `delegate` stood, as the wait on the job says it was,
+ *   and ends by no stream's code. An answer is let through with nothing running.
  */
 
 import type { Delegation, JobLink } from '../../../runtime/natives/instance-capabilities.ts';
@@ -50,8 +51,8 @@ export class Calls {
   readonly #calls = new Map<number, CallShown>();
   /** The calls answered and held, in the order they were. */
   readonly #held: number[] = [];
-  /** Where each delegated job's `delegate` stood. */
-  readonly #delegations = new Map<string, Delegation>();
+  /** Where each delegated job's `delegate` stood, its lines and its place in the run. */
+  readonly #delegations = new Map<string, Delegation & { readonly where: Where }>();
   /** The job each call's live code ran, for who asks which call a job made. */
   readonly #jobs = new Map<number, string>();
   /** The call filling each future, by the runs it is of and its id there. */
@@ -130,7 +131,8 @@ export class Calls {
   }
 
   delegated(delegation: Delegation): void {
-    this.#delegations.set(jobKey(delegation), delegation);
+    const where = this.#seams.where({ context: delegation.instance });
+    this.#delegations.set(jobKey(delegation), { ...delegation, where });
   }
 
   called({ call, key, arguments: passed, by, job, waits, fills, ...stood }: Called): void {
@@ -151,7 +153,7 @@ export class Calls {
       waits,
       arguments: passed,
       asked: this.#seams.now(),
-      askedWhere: this.#seams.where(job === undefined ? by : undefined),
+      askedWhere: delegation?.where ?? this.#seams.where(job === undefined ? by : undefined),
       host: this.#seams.implementer(key)?.host,
       by,
       site: stood.site ?? delegation?.site,
