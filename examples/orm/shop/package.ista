@@ -11,6 +11,9 @@ const package = Package:
     "main": Program:
       main: "/pkg/main"
       hosts: ["/lib/orm/host/environment.ts"]
+    "playground": Program:
+      main: "/pkg/playground"
+      hosts: ["/lib/orm/host/sqlite/playground.ts"]
     "migrate": Program:
       main: "/pkg/migrate"
       hosts: ["/lib/orm/host/environment.ts", "/lib/orm/host/files.ts"]

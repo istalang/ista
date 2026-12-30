@@ -1,0 +1,20 @@
+# The shop in a playground: `ista dev playground` runs it on a scratch database, empty at every clean start, with the
+# library's Database panel beside it. Its host is the library's playground one, so it reads no `DATABASE_URL`.
+
+from '/std/log' import * as log
+from '/std/runtime' import * as runtime
+from '/lib/orm/migrations/apply' import apply
+from '/lib/orm/migrations/plan' import withLibrary
+from '/lib/orm/running/database' import db
+from '/lib/orm/sql/errors' import DbError
+from './migrations/all' import migrations
+from './purchase' import demo, Receipt
+
+live async fn main() -> Result<Receipt?, DbError>:
+  # A scratch database has no table yet: `ista run migrate -- apply` is this, for a database that is kept.
+  const all = match withLibrary(migrations):
+    case Err(why): panic(`${why}.`)
+    case Ok(all): all
+  if await apply(db, all, fn name: log.info(`Applied ${name}`)) is Err(why):
+    panic(`${why}.`)
+  await runtime.once("purchase") demo()

@@ -1,0 +1,112 @@
+/**
+ * What the playground part's tests share: an interface as a build of an ORM program gives it, as far as the part reads
+ * it (discovered.ts), and a statement's recorded call as a session holds it.
+ */
+
+import type { Base, EventOf } from '@istalang/ista/playground';
+
+type Manifest = Base['manifest'];
+
+/** The library as a program mounts it. */
+export const library = '/lib/orm';
+
+export const executeKey = `${library}/running/externs.execute(${library}/running/externs.Session, String, /std/prelude.Array</std/json.Json>)`;
+
+/** The columns of every table, in the order sql/catalogs.ista names them, as SQLite answers. */
+const columns =
+  'select 0, c.pk, c.name, c."notnull" = 0 and c.pk = 0, 0, m.name, lower(c.type) from sqlite_schema m join pragma_table_info(m.name) c where m.type = \'table\' order by m.name, c.name';
+
+const typed = (name: string) => ({ type: { kind: 'named', name, arguments: [] }, schema: {} });
+
+const column = (
+  name: string,
+  type: string,
+  references: { table: string; column: string } | null = null,
+) => ({
+  column: { name, optional: false, type: { _type: type } },
+  default: null,
+  generated: false,
+  references,
+});
+
+/** A schema of two tables, `notes` referring to `authors`, and the library's own, which no program declares. */
+const constants = {
+  [`${library}/sql/catalogs.sqliteCatalog`]: {
+    ...typed(`${library}/sql/catalogs.Catalog`),
+    value: { columns },
+  },
+  '/pkg/schema.schema': {
+    ...typed(`${library}/schema/table.Schema`),
+    value: {
+      tables: [
+        {
+          shape: {
+            name: 'notes',
+            primaryKey: ['id'],
+            columns: [
+              column('author', 'Integer', { table: 'authors', column: 'id' }),
+              column('id', 'Integer'),
+              column('text', 'Text'),
+            ],
+          },
+        },
+        {
+          shape: { name: 'authors', primaryKey: ['id'], columns: [column('id', 'Integer')] },
+        },
+      ],
+    },
+  },
+  [`${library}/running/done.librarySchema`]: {
+    ...typed(`${library}/schema/table.Schema`),
+    value: {
+      tables: [{ shape: { name: '_orm_done', primaryKey: ['key'], columns: [] } }],
+    },
+  },
+};
+
+/** The interface of a program on the library; with `catalog: false`, of a build that exports no catalog. */
+export function manifestOf({ catalog = true } = {}): Manifest {
+  const kept = Object.entries(constants).filter(([key]) => catalog || !key.includes('/catalogs.'));
+  return {
+    program: 'test',
+    packages: {},
+    types: { read: {}, write: {} },
+    starts: [],
+    externs: [{ key: `${library}/running/externs.connect(String)` }],
+    constants: Object.fromEntries(kept),
+    annotations: {},
+    // The part reads keys, types and values alone: the rest of an interface is none of a test's.
+  } as unknown as Manifest;
+}
+
+/** A recorded call of `execute`, numbered `call`, as a session holds it once answered with `outcome`. */
+export function statementCall(
+  call: number,
+  { sql, parameters = [], outcome, by = { start: 'main' }, result }: StatementMade,
+): EventOf<'call'> {
+  return {
+    kind: 'call',
+    id: String(call),
+    call,
+    state: 'done',
+    toAnswer: false,
+    key: executeKey,
+    waits: true,
+    arguments: JSON.stringify(['1', sql, parameters]),
+    outcome: { kind: 'value', json: JSON.stringify(outcome ?? { _type: 'Ok', value: null }) },
+    asked: 0,
+    answered: 0,
+    words: { title: sql, ...(result === undefined ? {} : { result }) },
+    host: `${library}/host/sqlite/playground.ts`,
+    by,
+    site: { function: '/pkg/main.main', module: '/pkg/main', line: 10 + call, column: 3 },
+  } as EventOf<'call'>;
+}
+
+interface StatementMade {
+  readonly sql: string;
+  readonly parameters?: readonly unknown[];
+  readonly outcome?: unknown;
+  readonly by?: EventOf<'call'>['by'];
+  readonly result?: string;
+}
