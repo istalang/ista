@@ -108,11 +108,11 @@ function LogRow({
 }
 
 /** Why no line is drawn, as the run and the filter stand. */
-function emptyWhy({ viewed }: BaseSession, mine: number): string {
+function emptyWhy({ viewed, there }: BaseSession, mine: number): string {
   if (mine > 0) {
     return 'No line matches this filter.';
   }
-  if (viewed.logs.length > 0) {
+  if (there.logs.length > 0) {
     return 'This context has not logged anything.';
   }
   return hasRan(viewed) ? 'The code has not called log yet.' : 'Nothing has run yet.';
@@ -130,7 +130,7 @@ function Lines({
   readonly first: number;
   readonly why: string;
 }): ReactNode {
-  const year = yearOf(session.viewed.clock ?? 0);
+  const year = yearOf(session.there.clock ?? 0);
   if (drawn.length === 0) {
     return <Empty title="Nothing logged" why={why} />;
   }
@@ -149,8 +149,8 @@ const EARLIER = 'Show earlier lines';
 const titled = (title: string) => `${title[0]?.toUpperCase() ?? ''}${title.slice(1)}`;
 
 export function Logs({ session }: { readonly session: BaseSession }): ReactNode {
-  const { viewed } = session;
-  const { inside, elsewhere } = linesLogged(viewed);
+  const { viewed, there } = session;
+  const { inside, elsewhere } = linesLogged(there);
   const [filter, setFilter] = usePageState<Filter>('logs:filter', fresh);
   const sought = filter.text.toLowerCase();
   const matching = inside.filter(
@@ -167,6 +167,15 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
       moved={mayHaveMoved(viewed)}
       title="Logs"
     >
+      <Segmented<Shown>
+        choices={[
+          { id: 'all', title: `All ${inside.length}` },
+          ...levels.map((id) => ({ id, title: `${titled(id)} ${count(id)}` })),
+        ]}
+        chosen={filter.level}
+        label="Level"
+        onChoose={(level) => setFilter({ ...filter, level })}
+      />
       <TextInput
         isLabelShown={false}
         label="Filter the lines"
@@ -174,17 +183,6 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
         placeholder="Filter"
         value={filter.text}
       />
-      <div>
-        <Segmented<Shown>
-          choices={[
-            { id: 'all', title: `All ${inside.length}` },
-            ...levels.map((id) => ({ id, title: `${titled(id)} ${count(id)}` })),
-          ]}
-          chosen={filter.level}
-          label="Level"
-          onChoose={(level) => setFilter({ ...filter, level })}
-        />
-      </div>
       {matching.length > drawn.length ? (
         <Actions note={`${matching.length - drawn.length} earlier lines`}>
           <Button

@@ -13,5 +13,6 @@ import { useSyncExternalStore } from 'react';
 
 /** What `view` shows now, read again at each change. */
 export function usePlayground(view: View): Viewed {
-  return useSyncExternalStore(view.subscribe, view.get);
+  // The same reading where a page is rendered to markup, which subscribes to nothing.
+  return useSyncExternalStore(view.subscribe, view.get, view.get);
 }

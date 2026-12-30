@@ -549,7 +549,9 @@ is `viewed` itself. Memoized on `viewed`.
   value, `failed`, `unsettled`); in its own stretch looked at by a step, `running`. Where that is
   its last moment of all and the session tells it so, the event as told (its whole waits, trace).
 - **A call** is there once asked; one answered later is `open`, with no outcome, `toAnswer`
-  where the person answered it; one answered whose answer passed later is `held`.
+  where the person answered it or it was never answered; one answered whose answer passed later
+  is `held`. A call `unanswered` as its run ended keeps `toAnswer` (P5e reopened): it was the
+  person's, which To answer still lists; only one the program let go of is nobody's.
 - **Timers:** what the streams waiting there await, each run's earliest, `due` by the clock there.
 - **A stand-in:** the last event it told by the place, of those held. It tells first as it is
   loaded, so one with none by the place had its telling of then let go of: it is absent from
@@ -561,8 +563,15 @@ is `viewed` itself. Memoized on `viewed`.
 `PanelSession.state`, `calls` are read from `runThere`, so a plug-in's panel follows the place
 with no code of its own. What it does (`start`, `call`, `send`) is done now.
 
-**Left to P5e:** the frame's own panels read `session.viewed` (now, whatever is looked at); they
-take `runThere(session.viewed)` for the logs, calls, timers and clock. `BaseSession` is unchanged.
+`PageSession.looksBack` (P5e reopened) says the page looks at a place gone by: what a panel
+reads is of then, and anything it asks of its host half is answered of now, so it asks nothing it
+would show as of then (the Database panel asks for no other page, and says so).
+
+**The frame's own panels** (P5e reopened) list and count off `BaseSession.there`: `viewed` with
+`runThere(viewed)` over it (`viewedThere`, `playground/view/base-session.ts`), the logs, calls, timers,
+clock, starts and contexts of the place. `viewed` stays for what is of no place and for what is
+done now. The run was not over at a place gone by (`isOverThere`, `panels/shared/standing-words.ts`): a call open there reads as
+open, a timer as waiting, with nothing offered to be done to them there.
 
 ### 7.5 What the final QA changed (P5a reopened; `research/exploratory-qa-2.md` B4, B10, W3, W7)
 

@@ -217,7 +217,8 @@ describe('a call open when its run crashed', () => {
     const { calls, run } = await ended();
     expect(run?.end).toEqual({ how: 'crashed', call: 1 });
     expect(calls.get(1)).toMatchObject({ state: 'done', outcome: { kind: 'crash' } });
-    expect(calls.get(2)).toMatchObject({ state: 'unanswered', toAnswer: false });
+    // Never answered, and still the person's: what To answer lists once the run is over.
+    expect(calls.get(2)).toMatchObject({ state: 'unanswered', toAnswer: true });
     expect(calls.get(2)?.outcome).toBeUndefined();
     const late = await send({ kind: 'answer', call: 2, outcome: { kind: 'value', json: '1' } });
     expect(late).toMatchObject({ kind: 'refused' });

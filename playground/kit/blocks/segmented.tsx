@@ -33,7 +33,7 @@ export function Segmented<Id extends string>({
   return (
     <ToggleButtonGroup
       aria-label={label}
-      className={`${wide ? 'flex w-full' : 'inline-flex'} max-w-full gap-0.5 overflow-x-auto rounded-[9px] border border-line bg-bg p-[3px]`}
+      className={`${wide ? 'flex w-full' : 'inline-flex self-start'} max-w-full gap-0.5 overflow-x-auto rounded-[9px] border border-line bg-bg p-[3px]`}
       disallowEmptySelection={true}
       onSelectionChange={(keys) => {
         const [next] = keys;

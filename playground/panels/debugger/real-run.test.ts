@@ -20,8 +20,8 @@ import { contextOwnName, contextWords } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
 import { futureWords } from '../../view/awaited/awaited.ts';
 import { linesOf } from '../../view/history/steps-read.ts';
-import { outcomeWords } from '../calls/outcome-words.ts';
 import { askedWords } from '../shared/call-values.ts';
+import { outcomeWords } from '../shared/outcome-words.ts';
 import { shownFrame, standingPlace } from './stack-asked.ts';
 
 const testing = closedAfterEach();

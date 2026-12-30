@@ -4,12 +4,12 @@
  */
 
 export const builtInIds = {
-  debugger: 'debugger',
-  answer: 'answer',
   start: 'start',
-  clock: 'clock',
-  calls: 'calls',
+  debugger: 'debugger',
   logs: 'logs',
+  calls: 'calls',
+  answer: 'answer',
+  clock: 'clock',
   source: 'source',
 } as const;
 

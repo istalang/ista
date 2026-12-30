@@ -25,7 +25,7 @@ import { standingOf } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
 import { fileOf, lineWords } from '../../kit/words/sites.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
-import { errorsOf } from '../../view/build.ts';
+import { buildStanding, errorsOf } from '../../view/build.ts';
 import { type CodeLooked, useCodeLooked } from '../../view/history/code-looked.ts';
 import { marksIn } from '../../view/history/line-marks.ts';
 import { lookedAt, throughLibrariesKey } from '../../view/history/position.ts';
@@ -143,10 +143,11 @@ function Pause({ session }: { readonly session: BaseSession }): ReactNode {
 
 /** What the tree says while nothing has run, as the build and the run stand. */
 function noneWords({ viewed }: BaseSession): string {
-  if (viewed.build === undefined) {
+  const { kind } = buildStanding(viewed.build);
+  if (kind === 'compiling') {
     return 'Waiting for the first build';
   }
-  if (viewed.build.taken === undefined) {
+  if (kind === 'broken') {
     return 'No build has worked yet';
   }
   return viewed.run?.refused === undefined ? 'Nothing has run yet' : 'Nothing could start';

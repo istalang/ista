@@ -1,0 +1,99 @@
+/**
+ * One real run walked back, for the tests of what stood at a place (run-there.ts) and of the
+ * panels that show it (playground/panels): a program that logs, leaves a call for a person, begins
+ * contexts and awaits a timer, run to its end, with the places of its lines and moments.
+ */
+
+import { afterEach } from 'vitest';
+import type { EventOf } from '../../protocol/page-events.ts';
+import { sessionTest } from '../../session/session.test-kit.ts';
+import type { MailState } from '../../testing/fixture/host/mail.ts';
+import { buildOf, mailHost, program } from '../../testing/fixture.test-kit.ts';
+import { type PanelSession, panelSessionOf } from '../panel-session.ts';
+import { runThere } from './run-there.ts';
+
+let walked: ReturnType<typeof sessionTest> | undefined;
+
+afterEach(() => walked?.close());
+
+export const hour = 3_600_000;
+
+/**
+ * `main` asks for leave in a context, which sets a reminder going in another, waits for a person
+ * to approve, then mails. The reminder's hour passes before the person answers.
+ */
+const leave = program(
+  "from '/std/log' import * as log",
+  "from '/std/runtime' import * as runtime",
+  "from '/std/time' import * as time",
+  '',
+  'struct Receipt { id: Int }',
+  'extern live async fn send(to: String, body: String) -> Result<Receipt, String>',
+  'extern live async fn approve(days: Int) -> Int',
+  '',
+  'ista async fn reminder() -> Int:',
+  '  await time.delay(1h)',
+  '  log.info("reminding")',
+  '  1',
+  '',
+  'ista async fn leave(days: Int) -> Int:',
+  '  log.info("asking")',
+  '  _ = spawn reminder()',
+  '  const approved = await runtime.delegate approve(days)',
+  '  log.info("approved")',
+  '  match await runtime.delegate send("ada@example.com", "Approved"):',
+  '    case Ok(receipt): approved + receipt.id',
+  '    case Err(_): 0',
+  '',
+  'live async fn main() -> Int:',
+  '  log.info("starting")',
+  '  await runtime.once("leave") leave(3)',
+);
+
+export const lines = { reminding: 11, asking: 15, approved: 18, mailing: 19, starting: 24 };
+export const [main, asker] = ['start:main', 'context:leave'];
+
+/** The run to its end: the reminder's hour passed, then the person approved. */
+export async function ran() {
+  walked = sessionTest(buildOf(leave, [mailHost()]));
+  const { startMain, leftToPerson, until, done, ended, view } = walked;
+  await startMain();
+  await leftToPerson(1);
+  await until('the reminder to await its hour', ({ timers }) => timers.length === 1);
+  await done({ kind: 'clock', move: { by: hour } });
+  await until('the reminder to return', ({ logs }) =>
+    logs.some(({ text }) => text === 'reminding'),
+  );
+  await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '2' } });
+  const { moments, run } = await ended();
+  const of = (stream: string) => moments.filter((moment) => moment.stream === stream);
+  const reminder = moments.find(({ stream }) => stream !== main && stream !== asker)?.stream ?? '';
+  /** Looks at `place`: the run as it stood there, and the mail's panel there. */
+  const lookAt = (place: { readonly moment: number; readonly step?: number } | undefined) => {
+    view.look(place && { run: run?.run ?? 0, ...place });
+    // A place the view ignored would leave the last one looked at, and its run read as this one's.
+    if (view.get().position?.moment !== place?.moment) {
+      throw new Error(`No such place: ${JSON.stringify(place)}.`);
+    }
+    const there = runThere(view.get());
+    return {
+      there,
+      texts: there.logs.map(({ text }) => text),
+      mail: panelSessionOf(view, 'mail', 'outbox') as PanelSession<MailState>,
+    };
+  };
+  /** The place of the line `line` of `stream`: where it last began, in the stretch that ran it. */
+  const lineOf = async (stream: string, line: number) => {
+    const { steps } = await done({ kind: 'steps', stream, from: 0, to: 9999 });
+    const { step = -1 } =
+      steps.findLast((told) => told.kind === 'statement' && told.site?.line === line) ?? {};
+    const owner = of(stream).find((moment) => (moment.step ?? -1) >= step);
+    if (step < 0 || owner === undefined) {
+      throw new Error(`Line ${line} of ${stream} is no place.`);
+    }
+    return { moment: owner.moment, step };
+  };
+  const first = (stream: string, kind: EventOf<'moment'>['what']['kind']) =>
+    of(stream).find(({ what }) => what.kind === kind)?.moment ?? -1;
+  return { view, lookAt, lineOf, first, reminder, reminderName: reminder.slice('context:'.length) };
+}

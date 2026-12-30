@@ -4,9 +4,18 @@
  * own tone and place, never words of its own.
  */
 
-import type { EventOf } from '@istalang/ista/playground';
+import type { EventOf, Viewed } from '@istalang/ista/playground';
+import { isEnded } from '../../view/run.ts';
 
 type Call = EventOf<'call'>;
+
+/**
+ * Whether the run was over at the place looked at: at the present alone, once it ended. At a
+ * place gone by it still ran, so a call open there reads as open and a timer as waiting, whatever
+ * became of them.
+ */
+export const isOverThere = (viewed: Pick<Viewed, 'position' | 'run'>): boolean =>
+  isEnded(viewed) && viewed.position === undefined;
 
 /** How a call stands while no answer has reached the program. */
 export type Unanswered = 'crashed' | 'withdrawn' | 'held' | 'never' | 'open';

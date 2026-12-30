@@ -152,6 +152,7 @@ export function Contexts({
                   mono={true}
                   onPress={row.onPress}
                   title={row.title}
+                  titleCuts={true}
                   tone="mute"
                   value={sinceWords(wait, now)}
                 />

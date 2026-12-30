@@ -21,6 +21,9 @@ const type = (label: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 const requestLeave = /requestLeave/u;
+/** A fold's own words: its mark, the function's name, then its signature. */
+const declared = /^.(?:main|requestLeave)\(/u;
+const mainFold = /^.main\(/u;
 const days = /^days/u;
 const reason = /^reason/u;
 const by = /^by/u;
@@ -29,6 +32,17 @@ describe('Start', () => {
   it('waits for a build that works', () => {
     paneled(panel, [builds.compiling]);
     expect(text()).toContain('Waiting for a build that works');
+  });
+
+  it('lists main first, wherever the program declares it', () => {
+    const { taken } = builds.ready;
+    const starts = taken.interface.starts.toReversed();
+    paneled(panel, [
+      { ...builds.ready, taken: { ...taken, interface: { ...taken.interface, starts } } },
+    ]);
+    expect(starts[0]?.key).not.toBe(keys.main);
+    const folds = screen.getAllByRole('button').map((button) => button.textContent ?? '');
+    expect(folds.find((words) => declared.test(words))).toMatch(mainFold);
   });
 
   it('runs main, which takes no inputs', () => {

@@ -113,7 +113,8 @@ function callThere(call: Call, had: (where: Where) => boolean): Call {
     const { endedWhere: ___, ...held } = call;
     return { ...held, state: 'held' };
   }
-  return { ...asked, state: 'open', toAnswer: answerer?.kind === 'person' };
+  // The person's where the person answered it later, or never did.
+  return { ...asked, state: 'open', toAnswer: answerer?.kind === 'person' || call.toAnswer };
 }
 
 /** The moments that say how each stream stands, by stream, in order: a save changes nothing of it. */

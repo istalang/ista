@@ -187,6 +187,27 @@ describe('the Database panel, by the rows of a table', () => {
   });
 });
 
+describe('the Database panel, looking back', () => {
+  it('shows the rows published then and asks for no page of now', () => {
+    const { did } = drawn({ state: stateOf(notesOf(60)), run: live, looksBack: true });
+    view('notes 60');
+    expect(text()).toContain('Rows 1 to 25 of 60');
+    expect(text()).toContain('Looking back: the first page is shown as it was then.');
+    expect(screen.getByRole('button', { name: 'Next' }).hasAttribute('disabled')).toBe(true);
+    expect(did).toEqual([]);
+  });
+
+  it('says so where what it held then is no longer kept, its statements still of the place', () => {
+    drawn({ state: undefined, isStateLost: true, run: live, looksBack: true, calls });
+    expect(text()).toContain('No longer kept');
+    expect(text()).not.toContain('Nothing to show yet');
+    view('Schema');
+    expect(text()).toContain('No longer kept');
+    view(statements);
+    expect(text()).toContain('create table notes (id integer)');
+  });
+});
+
 describe("the Database panel's statements", () => {
   it('lists the statements newest first: SQL, when, what each gave, its parameters by placeholder, how it failed, its line and who ran it', () => {
     const { did } = drawn({ state: stateOf(), run: live, calls, contexts });

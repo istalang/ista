@@ -68,6 +68,15 @@ function StartForm({
   );
 }
 
+/** `starts` with the program's `main` first, where it has one: what a person runs first. */
+const mainFirst = <Start extends { readonly key: string }>(
+  starts: readonly Start[],
+  main: string | undefined,
+): readonly Start[] => [
+  ...starts.filter(({ key }) => key === main),
+  ...starts.filter(({ key }) => key !== main),
+];
+
 export function Start({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
   const build = viewed.build?.taken;
@@ -83,7 +92,7 @@ export function Start({ session }: { readonly session: BaseSession }): ReactNode
         />
       ) : (
         <Card>
-          {ownStarts(build.interface).map((start) => (
+          {mainFirst(ownStarts(build.interface), build.main).map((start) => (
             <Fold
               detail={signature(start, build.interface.types.read)}
               isOpen={open === start.key}

@@ -180,10 +180,10 @@ export class Calls {
   withdrawn(call: number): void {
     this.#unhold(call);
     const state = this.#crashedBy === undefined ? 'withdrawn' : 'unanswered';
+    // One never answered stays the person's, as it was left: only one let go of is nobody's.
+    const whose = state === 'withdrawn' ? { toAnswer: false } : {};
     this.#change(call, (known) =>
-      known.endedWhere === undefined
-        ? { state, toAnswer: false, endedWhere: this.#whereNow(known) }
-        : {},
+      known.endedWhere === undefined ? { state, ...whose, endedWhere: this.#whereNow(known) } : {},
     );
   }
 
@@ -193,7 +193,6 @@ export class Calls {
       if (state === 'open') {
         this.#change(call, () => ({
           state: 'unanswered',
-          toAnswer: false,
           endedWhere: this.#seams.where(undefined),
         }));
       }

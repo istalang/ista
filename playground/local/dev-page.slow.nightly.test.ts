@@ -86,12 +86,12 @@ it('takes the build of an edited file: by itself while nothing ran, then once th
   const { page, rewrite } = await running();
   // The fixture plug-in's panels are listed under the frame's own.
   expect(await tabTitles(page)).toEqual([
-    'Debugger',
-    'To answer',
     'Start',
-    'Clock',
-    'Calls',
+    'Debugger',
     'Logs',
+    'Calls',
+    'To answer',
+    'Clock',
     'Source',
     'Outbox',
     'Held mail',

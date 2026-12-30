@@ -17,6 +17,12 @@ const tones: Readonly<Record<RowTone, string>> = {
   mute: 'text-mute',
 };
 
+/**
+ * How a part of a row gives way where the row is too narrow: the one cut first takes all of the
+ * shortage before the other gives any, so neither ever runs under the row's end.
+ */
+const cutFirst = (isFirst: boolean): string => (isFirst ? 'shrink-[9999]' : 'shrink');
+
 export function Row({
   title,
   tone = 'plain',
@@ -30,6 +36,7 @@ export function Row({
   isOn = false,
   wraps = false,
   valueWraps = false,
+  titleCuts = false,
   onPress,
 }: {
   readonly title: string;
@@ -50,6 +57,11 @@ export function Row({
   readonly wraps?: boolean;
   /** The value is shown whole, on as many lines as it takes, where it is cut to one otherwise. */
   readonly valueWraps?: boolean;
+  /**
+   * Where both do not fit, the title is cut and the value kept whole (a wait's long name before
+   * its short `since`), where the value is the one cut otherwise (a variable's).
+   */
+  readonly titleCuts?: boolean;
   readonly onPress?: (() => void) | undefined;
 }): ReactNode {
   const indent = 14;
@@ -64,13 +76,13 @@ export function Row({
       <span className="flex min-w-0 items-center gap-2" style={{ paddingLeft: depth * indent }}>
         {glyph}
         <span
-          className={`${wraps ? 'flex-1 text-pretty' : 'max-w-full flex-none truncate'} ${mono ? 'font-mono text-[12.5px]' : ''} ${tones[tone]}`}
+          className={`${wraps ? 'flex-1 text-pretty' : `min-w-0 truncate ${cutFirst(titleCuts)}`} ${mono ? 'font-mono text-[12.5px]' : ''} ${tones[tone]}`}
         >
           {title}
         </span>
         {value === undefined ? null : (
           <span
-            className={`min-w-0 ${valueWraps ? 'wrap-anywhere whitespace-pre-wrap' : 'truncate small:whitespace-normal'} ${mono ? 'font-mono text-[12.5px] text-text' : 'text-mute'}`}
+            className={`min-w-0 ${valueWraps ? 'wrap-anywhere whitespace-pre-wrap' : `truncate small:whitespace-normal ${cutFirst(!titleCuts)}`} ${mono ? 'font-mono text-[12.5px] text-text' : 'text-mute'}`}
           >
             {value}
           </span>

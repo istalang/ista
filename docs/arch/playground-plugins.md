@@ -105,11 +105,13 @@ the page reads and does, the frame's own included:
 | `item`, `open(panel, item)` | the item it was opened at; opens another panel, by its key, at one of its items |
 | `start`, `call` | as the host half's, each answered |
 | `openSource(line)` | goes to a source line, in the page |
+| `looksBack` | whether the page looks at a place gone by: what is read is of then, what is done is done now |
 
 `PanelSession<State>` adds one stand-in's part: `state` (what its host half last published by the
 place the page looks at; `isStateLost` where that one is held no more, only its last few being),
 `send(command)` (answered with what the handler gave) and `calls` (the recorded calls of the
-externs its host module implements, whoever answered them).
+externs its host module implements, whoever answered them). A command is answered of now: while
+`looksBack`, a panel asks for nothing it would show as of then, and says why.
 
 - After the run ended a panel has what was last published: `send` and `call` are refused and a
   start begins clean. What must show then is published, never only a command's answer.

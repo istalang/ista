@@ -32,9 +32,9 @@ import {
 } from '../../kit/words/times.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
-import { endedWords, isEnded } from '../../view/run.ts';
+import { endedWords } from '../../view/run.ts';
 import type { TimerDue } from '../../view/timers.ts';
-import { DUE_HELD } from '../shared/standing-words.ts';
+import { DUE_HELD, isOverThere } from '../shared/standing-words.ts';
 import { timersDue } from './timers-due.ts';
 
 type Unit = keyof typeof durations;
@@ -178,23 +178,25 @@ function TimerRow({
   timer,
   now,
   ended,
+  canMove,
 }: {
   readonly session: BaseSession;
   readonly timer: TimerDue;
   readonly now: number;
   readonly ended: boolean;
+  /** Whether the clock can be moved to it: now, while the run lives. */
+  readonly canMove: boolean;
 }): ReactNode {
   const year = yearOf(now);
   // Where and when it was made, as the record told; else where and since when it is waited for.
   const made = timer.set ?? (timer.wait && { at: timer.wait.since, site: timer.wait.site });
   const set = made === undefined ? '' : `set ${dayAndTime(made.at, year)}`;
   const until = ended ? '' : untilWords(timer.at - now);
-  const canMove = !ended && timer.at > now;
   const { of, at } = timer;
   return (
     <Item
       actions={
-        canMove ? (
+        canMove && timer.at > now ? (
           <Button onPress={() => tell(session, { kind: 'clock', move: { timer: { of, at } } })}>
             {MOVE_TO_IT}
           </Button>
@@ -220,9 +222,17 @@ function badgeOf(timer: TimerDue, ended: boolean): ReactNode {
   return timer.due ? <Badge tone="held">{DUE_HELD}</Badge> : undefined;
 }
 
+/** What stands in place of what would move the clock, while the panel shows a place gone by. */
+const LOOKING_BACK = 'Looking back: this is how it stood then.';
+
+const movingWords = (paused: boolean): string =>
+  paused
+    ? 'Paused: timers you move past are due, and held until you press Forward.'
+    : 'Moving past several timers sets them off in order, in every context.';
+
 /** Why no timer is listed, as the run stands. */
 function emptyWhy({ viewed }: BaseSession, elsewhere: number): string {
-  if (isEnded(viewed)) {
+  if (isOverThere(viewed)) {
     return 'No timer was waiting when the program ended.';
   }
   if (elsewhere > 0) {
@@ -234,10 +244,12 @@ function emptyWhy({ viewed }: BaseSession, elsewhere: number): string {
 }
 
 export function Clock({ session }: { readonly session: BaseSession }): ReactNode {
-  const { viewed } = session;
-  const { inside, elsewhere } = timersDue(viewed);
-  const ended = isEnded(viewed);
-  const now = viewed.clock;
+  const { viewed, there } = session;
+  const { inside, elsewhere } = timersDue(there);
+  const ended = isOverThere(viewed);
+  // The clock is moved now: a place gone by shows its time and its timers, to be read.
+  const past = session.looksBack;
+  const now = there.clock;
   const paused = viewed.run?.paused === true;
   return (
     <Panel
@@ -256,7 +268,7 @@ export function Clock({ session }: { readonly session: BaseSession }): ReactNode
           )}
         </div>
       </Card>
-      {ended || now === undefined ? null : <MoveForms now={now} session={session} />}
+      {ended || past || now === undefined ? null : <MoveForms now={now} session={session} />}
       <Heading>{ended ? 'Was due' : 'Due next'}</Heading>
       {inside.length === 0 ? (
         <Empty title="Nothing is due" why={emptyWhy(session, elsewhere)} />
@@ -265,6 +277,7 @@ export function Clock({ session }: { readonly session: BaseSession }): ReactNode
           <List>
             {inside.map((timer) => (
               <TimerRow
+                canMove={!(ended || past)}
                 ended={ended}
                 key={`${streamOf(timer.of)}:${timer.at}`}
                 now={now ?? 0}
@@ -276,13 +289,7 @@ export function Clock({ session }: { readonly session: BaseSession }): ReactNode
         </Card>
       )}
       <Elsewhere count={elsewhere} session={session} what="due" />
-      {ended ? null : (
-        <Text muted={true}>
-          {paused
-            ? 'Paused: timers you move past are due, and held until you press Forward.'
-            : 'Moving past several timers sets them off in order, in every context.'}
-        </Text>
-      )}
+      {ended ? null : <Text muted={true}>{past ? LOOKING_BACK : movingWords(paused)}</Text>}
     </Panel>
   );
 }

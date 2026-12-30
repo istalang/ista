@@ -162,7 +162,7 @@ export function Tabs({
         <div className="contents" key={panel.key}>
           {isList && panel.group !== panels[at - 1]?.group ? (
             <div className="wrap-anywhere px-[9px] pt-3 pb-1 text-mute text-xs mid:hidden">
-              {panel.group}
+              {byParts(panel.group)}
             </div>
           ) : null}
           <Button
@@ -229,6 +229,22 @@ function Plugged({
       </div>
     </>
   );
+}
+
+const afterSlash = /(?<=\/)/u;
+
+/**
+ * A package's address, broken between its parts where it is too long for the list: after a
+ * slash, and inside a part only where the part alone is too long.
+ */
+function byParts(address: string): ReactNode {
+  return address.split(afterSlash).map((part, at) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: an address's parts never move, and two may be alike.
+    <span key={at}>
+      {at === 0 ? null : <wbr />}
+      {part}
+    </span>
+  ));
 }
 
 /** The open panels, side by side; under 1100px the first alone. */

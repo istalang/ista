@@ -113,7 +113,13 @@ states for the whole program.
   every panel gets, §4.2; having no host half, they read the whole view where a plug-in's panel
   reads its stand-in's state, commands and calls): the debugger
   (timeline, replay, variables, call stack), to answer (held calls), start (call forms), clock,
-  calls, logs.
+  calls, logs. Their tabs stand in the order a run is read in: Start, Debugger, Logs, Calls, To
+  answer, Clock, then the plug-ins'; the Debugger is the one open at first.
+- **One place is looked at, and every panel is of it:** the logs written, the calls asked, the
+  timers waiting and the clock as they stood there, each tab counting the same. To answer keeps
+  under what waits the calls the person answered, each with its answer and when it was given, up
+  to the place; a call that waited at a place gone by has no form unless it still waits now, and
+  the Clock of a place gone by is read, not moved.
 
 Platform features (inboxes, views, roles, a database) are never in the base: their plug-ins are
 host modules of the platform, or of the library they belong to.
@@ -237,6 +243,15 @@ designer's blocks) and anything else it needs.
   attention }` for the panel's tab (`elsewhere` counts items outside the selection); the frame
   calls it, so a tab is right without its panel mounted.
 - After the run ended a panel has only what was last published; `send` is refused.
+- **Of the place looked at:** `state`, `calls`, `starts` and `contexts` are as they stood at the
+  place the page looks at, so every panel follows it with no code of its own; `session.looksBack`
+  says the page looks back. What a panel does is done now. So while it looks back a panel asks
+  its host half for nothing it would show as of then: the Database panel shows the first page of
+  rows as published then and asks for no other, which would be the database's of now; where what
+  was published then is held no more (`session.isStateLost`: only a stand-in's last few states
+  are kept), its tables and schema say so, and its statements are still those of the place.
+  Rejected: the rows of now with a note beside them. They would read as the rows of then to
+  anyone who missed the note, on the one panel whose point is what the data was.
 - A panel that throws is replaced by its error in its own place, with a way to load it again.
 - The kit names a context by its function and first input, or the function and a number when
   started by hand.
