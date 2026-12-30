@@ -384,7 +384,7 @@ export interface Site {
   `site`): the person's own line that led to it. It is `site` again where the person's code made
   the call, else the nearest line of theirs up its stack; a call a delegated job made takes the
   `delegate`'s, up the stack of the context that delegated it. Undefined where no code of theirs
-  led to it (a context running a library's function alone) and in a release build. The runtime says
+  is up its stack, and in a release build. The runtime says
   the same: `HostCall.authorSite()`, `Delegation.authorSite`.
   - Why: a library makes all its calls at one line of its own, so a list of them by `site` says
     nothing. A row of calls shows and links `authorSite ?? site`, by the kit's one `CallLink`
@@ -392,7 +392,9 @@ export interface Site {
   - Always told, never left out where it equals `site`: absent then has one meaning, no line of
     the person's, and no reader compares two sites.
   - Up its stack as a trace reads one: of a library's future made on one line and awaited on
-    another, a call it makes after a wait of its own is led to by the line of the `await`.
+    another, a call it makes after a wait of its own is led to by the line of the `await`; and in
+    a context running a library's function alone (`once("job") work()`), by the person's line of
+    the `once` until the library first waits, by none after: their block has returned by then.
   - Of a call alone: a wait, a save, a log, a step and a frame stay at the line that really ran.
 - **A statement step** (`RecordedStep`, `statement.site`) of a library's frame is a step like
   any other, its site saying `library`. The std tells no statement.
