@@ -27,33 +27,52 @@ import type { EventBody, EventOf, Hello, SessionEvent } from '../protocol/page-e
 type Heard = (event: Hello | SessionEvent) => void;
 
 /**
- * What an event tells the standing of, for the kinds that tell how something stands now: a later
- * one of the same replaces it. The others (a log line, a save) each tell of a moment.
+ * How the events of one kind are held (the banner): each telling of a moment, or how one thing
+ * stands, which a later one of the same thing replaces.
  */
-const standingOf: { readonly [Kind in EventBody['kind']]?: (event: never) => string } = {
-  build: () => '',
-  run: () => '',
-  next: () => '',
-  clock: () => '',
-  timer: () => '',
-  start: ({ name }: EventOf<'start'>) => name,
-  context: ({ name }: EventOf<'context'>) => name,
-  call: ({ call }: EventOf<'call'>) => String(call),
-  standIn: ({ standIn }: EventOf<'standIn'>) => standIn,
-  record: ({ stream }: EventOf<'record'>) => stream,
-  panel: ({ panel }: EventOf<'panel'>) => panel,
-};
+type Held<Kind extends EventBody['kind']> =
+  | 'moment'
+  | {
+      /** Which thing of its kind `event` tells the standing of; the one there is, where unsaid. */
+      readonly of?: (event: EventOf<Kind>) => string;
+      /** Whether its standing outlives a run; a run's own is dropped with it. */
+      readonly outlivesRun?: true;
+      /** Whether every event of it is held, not the latest alone. */
+      readonly whole?: true;
+    };
 
-/** The kinds whose standing outlives a run. */
-const outlivingRun: ReadonlySet<EventBody['kind']> = new Set(['build', 'panel']);
+/** How each kind is held: a kind added to the protocol says here which, or does not compile. */
+const held = {
+  build: { outlivesRun: true },
+  run: { whole: true },
+  next: {},
+  clock: {},
+  timer: {},
+  start: { of: ({ name }) => name },
+  context: { of: ({ name }) => name },
+  call: { of: ({ call }) => String(call) },
+  standIn: { of: ({ standIn }) => standIn },
+  record: { of: ({ stream }) => stream },
+  panel: { of: ({ panel }) => panel, outlivesRun: true },
+  save: 'moment',
+  log: 'moment',
+} satisfies { readonly [Kind in EventBody['kind']]: Held<Kind> };
 
-/** The standing kinds of which every event is held, not the latest alone (the banner). */
-const heldWhole: ReadonlySet<EventBody['kind']> = new Set(['run']);
+/** How the events of `kind` are held, as one of any kind is read. */
+const heldAs = (kind: EventBody['kind']): Held<EventBody['kind']> =>
+  held[kind] as Held<EventBody['kind']>;
 
+/** The standing thing `event` tells of; none for one telling a moment. */
 function standingKey(event: EventBody): string | undefined {
-  const of = standingOf[event.kind] as ((event: EventBody) => string) | undefined;
-  return of && `${event.kind} ${of(event)}`;
+  const how = heldAs(event.kind);
+  return how === 'moment' ? undefined : `${event.kind} ${how.of?.(event) ?? ''}`;
 }
+
+/** Whether the standing of the events of `kind` has the mark `mark`. */
+const isHeld = (kind: EventBody['kind'], mark: 'outlivesRun' | 'whole'): boolean => {
+  const how = heldAs(kind);
+  return how !== 'moment' && how[mark] === true;
+};
 
 /** How many of the events telling a moment a log holds, the oldest dropped first. */
 const momentsKeptByDefault = 10_000;
@@ -93,7 +112,7 @@ export class EventLog {
       this.#lostThrough = dropped === undefined ? this.#lostThrough : numberOf(dropped);
     } else {
       this.#told.set(key, text);
-      if (heldWhole.has(body.kind)) {
+      if (isHeld(body.kind, 'whole')) {
         this.#whole.push(event);
       } else {
         this.#latest.set(key, event);
@@ -122,7 +141,7 @@ export class EventLog {
   /** Drops what was told of a run, keeping how each thing that outlives one stands. */
   dropRun(): void {
     for (const [key, { kind }] of [...this.#latest]) {
-      if (!outlivingRun.has(kind)) {
+      if (!isHeld(kind, 'outlivesRun')) {
         this.#latest.delete(key);
       }
     }
