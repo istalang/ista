@@ -16,12 +16,12 @@ import type { ReactNode } from 'react';
 import { Badge } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
 import { Labelled, TextInput } from '../../kit/blocks/field.tsx';
-import { Actions, Card, Empty, Heading, Panel, Text } from '../../kit/blocks/layout.tsx';
-import { Elsewhere, RanLink, SiteLink } from '../../kit/blocks/links.tsx';
+import { Actions, Card, Heading, Text } from '../../kit/blocks/layout.tsx';
+import { RanLink, SiteLink } from '../../kit/blocks/links.tsx';
 import { Item, List } from '../../kit/blocks/list.tsx';
+import { ScopedList } from '../../kit/blocks/scoped-list.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
-import { mayHaveMoved } from '../../kit/words/sites.ts';
 import {
   dayAndTime,
   durations,
@@ -30,9 +30,10 @@ import {
   untilWords,
   yearOf,
 } from '../../kit/words/times.ts';
-import { type BaseSession, endedThere, isOverThere, tell } from '../../view/base-session.ts';
+import { type BaseSession, isOverThere, tell } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
 import type { TimerDue } from '../../view/timers.ts';
+import { PlacePanel } from '../shared/place-panel.tsx';
 import { DUE_HELD } from '../shared/standing-words.ts';
 import { timersDue } from './timers-due.ts';
 
@@ -238,17 +239,16 @@ function emptyWhy(session: BaseSession, elsewhere: number): string {
 
 export function Clock({ session }: { readonly session: BaseSession }): ReactNode {
   const { there } = session;
-  const { inside, elsewhere } = timersDue(there);
+  const due = timersDue(there);
   const ended = isOverThere(session);
   // The clock is moved now: a place gone by shows its time and its timers, to be read.
   const past = session.looksBack;
   const now = there.clock;
   const paused = there.run?.paused === true;
   return (
-    <Panel
+    <PlacePanel
       about="It started at the real time. It moves when you move it, or by itself while playing."
-      ended={endedThere(session)}
-      moved={mayHaveMoved(there)}
+      session={session}
       title="Clock"
     >
       <Card>
@@ -263,26 +263,30 @@ export function Clock({ session }: { readonly session: BaseSession }): ReactNode
       </Card>
       {ended || past || now === undefined ? null : <MoveForms now={now} session={session} />}
       <Heading>{ended ? 'Was due' : 'Due next'}</Heading>
-      {inside.length === 0 ? (
-        <Empty title="Nothing is due" why={emptyWhy(session, elsewhere)} />
-      ) : (
-        <Card>
-          <List>
-            {inside.map((timer) => (
-              <TimerRow
-                canMove={!(ended || past)}
-                ended={ended}
-                key={`${streamOf(timer.of)}:${timer.at}`}
-                now={now ?? 0}
-                session={session}
-                timer={timer}
-              />
-            ))}
-          </List>
-        </Card>
-      )}
-      <Elsewhere count={elsewhere} session={session} what="due" />
+      <ScopedList
+        empty={{ title: 'Nothing is due', why: emptyWhy(session, due.elsewhere) }}
+        left={() => 'due'}
+        list={due}
+        session={session}
+      >
+        {(inside) => (
+          <Card>
+            <List>
+              {inside.map((timer) => (
+                <TimerRow
+                  canMove={!(ended || past)}
+                  ended={ended}
+                  key={`${streamOf(timer.of)}:${timer.at}`}
+                  now={now ?? 0}
+                  session={session}
+                  timer={timer}
+                />
+              ))}
+            </List>
+          </Card>
+        )}
+      </ScopedList>
       {ended ? null : <Text muted={true}>{past ? LOOKING_BACK : movingWords(paused)}</Text>}
-    </Panel>
+    </PlacePanel>
   );
 }

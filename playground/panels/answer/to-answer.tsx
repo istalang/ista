@@ -12,17 +12,18 @@ import { counted, type EventOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
-import { Card, Empty, Heading, Panel } from '../../kit/blocks/layout.tsx';
-import { CallLink, Elsewhere, RanLink } from '../../kit/blocks/links.tsx';
-import { Item, List } from '../../kit/blocks/list.tsx';
+import { CallItem } from '../../kit/blocks/call-item.tsx';
+import { Card, Heading } from '../../kit/blocks/layout.tsx';
+import { List } from '../../kit/blocks/list.tsx';
+import { ScopedList } from '../../kit/blocks/scoped-list.tsx';
 import { usePageState } from '../../kit/page-state.ts';
-import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { dayAndTime, durations, span, yearOf } from '../../kit/words/times.ts';
-import { type BaseSession, endedThere, isOverThere } from '../../view/base-session.ts';
+import { type BaseSession, isOverThere } from '../../view/base-session.ts';
 import { answeredCalls, openCalls, waitsNow } from '../../view/calls.ts';
 import { callWords } from '../../view/run.ts';
 import { CallRow } from '../shared/call-row.tsx';
 import { askedWords, externOf } from '../shared/call-values.ts';
+import { PlacePanel } from '../shared/place-panel.tsx';
 import { callStanding } from '../shared/standing-words.ts';
 import { AnswerForm } from './answer-form.tsx';
 
@@ -77,7 +78,7 @@ function Waiting({
     <div className="flex flex-col gap-3.5">
       <Card>
         <List>
-          <Item
+          <CallItem
             actions={
               isOpenNow && !mine ? (
                 <Button onPress={() => setAnswering(call.call)} tone="you">
@@ -86,16 +87,9 @@ function Waiting({
               ) : undefined
             }
             badge={<Badge tone={over ? 'off' : 'held'}>{words}</Badge>}
+            call={call}
             code={askedWords(call, session.manifest)}
-            links={
-              <>
-                <CallLink call={call} session={session} />
-                <RanLink ran={call.by} session={session} />
-              </>
-            }
-            mono={true}
-            number={String(call.call)}
-            on={session.item === call.call}
+            session={session}
             sub={`Since ${dayAndTime(call.asked, yearOf(now))}${waited >= durations.minutes ? `, ${span(waited)} ago` : ''}`}
             title={callWords(call)}
           />
@@ -115,37 +109,43 @@ function Waiting({
 
 export function ToAnswer({ session }: { readonly session: BaseSession }): ReactNode {
   const { there } = session;
-  const { inside, elsewhere } = openCalls(there);
+  const open = openCalls(there);
   const answered = answeredCalls(there);
   const answering = usePageState<number | undefined>('answer:open', undefined);
   return (
-    <Panel
+    <PlacePanel
       about="Calls that can wait, and that nothing answers."
-      ended={endedThere(session)}
-      moved={mayHaveMoved(there)}
+      session={session}
       title="To answer"
     >
-      {inside.map((call) => (
-        <Waiting answering={answering} call={call} key={call.call} session={session} />
-      ))}
-      {inside.length === 0 ? (
-        <Empty title="Nothing to answer" why={emptyWhy(session, elsewhere)} />
-      ) : null}
-      {answered.length === 0 ? null : (
-        <>
-          <Heading badge={<Badge tone="off">{counted(answered.length, 'call')}</Badge>}>
-            {ANSWERED}
-          </Heading>
-          <Card>
-            <List>
-              {answered.map((call) => (
-                <CallRow call={call} key={call.call} session={session} />
-              ))}
-            </List>
-          </Card>
-        </>
-      )}
-      <Elsewhere count={elsewhere} session={session} what="to answer" />
-    </Panel>
+      <ScopedList
+        below={
+          answered.length === 0 ? null : (
+            <>
+              <Heading badge={<Badge tone="off">{counted(answered.length, 'call')}</Badge>}>
+                {ANSWERED}
+              </Heading>
+              <Card>
+                <List>
+                  {answered.map((call) => (
+                    <CallRow call={call} key={call.call} session={session} />
+                  ))}
+                </List>
+              </Card>
+            </>
+          )
+        }
+        empty={{ title: 'Nothing to answer', why: emptyWhy(session, open.elsewhere) }}
+        left={() => 'to answer'}
+        list={open}
+        session={session}
+      >
+        {(inside) =>
+          inside.map((call) => (
+            <Waiting answering={answering} call={call} key={call.call} session={session} />
+          ))
+        }
+      </ScopedList>
+    </PlacePanel>
   );
 }

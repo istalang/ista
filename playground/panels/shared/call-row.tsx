@@ -10,8 +10,7 @@
 import type { EventOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge, type BadgeTone } from '../../kit/blocks/badge.tsx';
-import { CallLink, RanLink } from '../../kit/blocks/links.tsx';
-import { Item } from '../../kit/blocks/list.tsx';
+import { CallItem } from '../../kit/blocks/call-item.tsx';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { type BaseSession, isOverThere } from '../../view/base-session.ts';
 import { callWords } from '../../view/run.ts';
@@ -84,19 +83,12 @@ export function CallRow({
   const { there } = session;
   const who = whoOf(call, isOverThere(session));
   return (
-    <Item
+    <CallItem
       actions={actions}
       badge={<Badge tone={who.tone}>{who.words}</Badge>}
+      call={call}
       code={codeOf(call, session)}
-      links={
-        <>
-          <CallLink call={call} session={session} />
-          <RanLink ran={call.by} session={session} />
-        </>
-      }
-      mono={true}
-      number={String(call.call)}
-      on={session.item === call.call}
+      session={session}
       sub={whenWords(call, yearOf(there.clock ?? call.asked))}
       title={callWords(call)}
     />
