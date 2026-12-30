@@ -20,7 +20,7 @@ import type { LoadPanel } from '../kit/panel.ts';
 import { usePlayground } from '../kit/use-playground.ts';
 import { builtInIds } from '../panels/built-in-ids.ts';
 import { type BaseSession, baseSessionOf, type ReadSource, tell } from '../view/base-session.ts';
-import { useSelectionLeavingReplay } from '../view/replay.ts';
+import { useViewLeavingReplay } from '../view/replay.ts';
 import { copyText } from './clipboard.ts';
 import { Slots, Tabs } from './dock/dock.tsx';
 import { type PanelModules, usePanelModules } from './dock/panel-modules.ts';
@@ -248,9 +248,14 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
   const [side, setSide] = usePageState<Side>('side', mode === 'local' ? 'panels' : 'code');
   const [, setNote] = usePageState<string | undefined>(noteKey, undefined);
   const [open, openPanel] = useOpenPanels(mode);
-  const session = useSelectionLeavingReplay(baseSessionOf(view, read, setNote));
+  const selecting = useViewLeavingReplay(view);
+  const session = baseSessionOf(selecting, read, setNote);
   const panels = panelsListed(viewed, read !== undefined);
-  const docked = { view, session, modules: usePlugged(panels, loadPanel, viewed.panels) };
+  const docked = {
+    view: selecting,
+    session,
+    modules: usePlugged(panels, loadPanel, viewed.panels),
+  };
   const { strip, stayedBehind, does, askReset } = useStrip(view, session);
   useAsks(view, mode, openPanel, setSide);
   useReachedNote(viewed, setNote);

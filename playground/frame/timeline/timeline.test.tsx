@@ -7,21 +7,17 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import type { LoadPanel, PanelModule } from '../../kit/panel.ts';
 import { scripted } from '../../kit/scripted.test-kit.ts';
 import { ended, waiting } from '../../panels/testing/leave.test-kit.ts';
+import { Selecting } from '../dock/outbox.test-kit.tsx';
 import { Frame } from '../frame.tsx';
 
 afterEach(cleanup);
 
-function replaying() {
+function replaying(loadPanel: LoadPanel = () => Promise.reject(new Error('none'))) {
   const script = scripted();
-  render(
-    <Frame
-      loadPanel={() => Promise.reject(new Error('none'))}
-      source={{ read: script.read }}
-      view={script.view}
-    />,
-  );
+  render(<Frame loadPanel={loadPanel} source={{ read: script.read }} view={script.view} />);
   script.tell(...waiting);
   act(() => script.view.select({ context: 'welcome' }));
   return script;
@@ -31,6 +27,8 @@ const lastStep = 4;
 const back = /^Step back through welcome/u;
 const forward = /^Forward/u;
 const play = /^Play/u;
+const outboxTab = /^Outbox/u;
+const SELECT_MAIN = 'Whole of main';
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const timeline = () => screen.getByRole('region', { name: 'Timeline' }).textContent ?? '';
 const marksOf = (mark: string) =>
@@ -119,6 +117,16 @@ describe('a replay, entered and left', () => {
     replaying();
     press(back);
     fireEvent.change(screen.getByRole('combobox', { name: 'Context' }), { target: { value: '0' } });
+    expect(timeline()).not.toContain('Replay of');
+  });
+
+  it("is left by a selection made from a plug-in's panel", async () => {
+    const script = replaying(() => Promise.resolve({ default: Selecting } as PanelModule<never>));
+    press(back);
+    expect(timeline()).toContain('Replay of');
+    press(outboxTab);
+    fireEvent.click(await screen.findByRole('button', { name: SELECT_MAIN }));
+    expect(script.view.get().selection).toEqual({ start: 'main' });
     expect(timeline()).not.toContain('Replay of');
   });
 });

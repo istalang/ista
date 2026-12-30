@@ -11,7 +11,13 @@
  *   is selected. Forward past the last step leaves the replay.
  */
 
-import { type EventOf, type RanBy, streamOf, type Viewed } from '@istalang/ista/playground';
+import {
+  type EventOf,
+  type RanBy,
+  streamOf,
+  type View,
+  type Viewed,
+} from '@istalang/ista/playground';
 import { usePageState } from '../kit/page-state.ts';
 import { type BaseSession, tell } from './base-session.ts';
 
@@ -66,17 +72,20 @@ export function useReplayControl(session: Pick<BaseSession, 'viewed' | 'send' | 
 }
 
 /**
- * `session` with a selection that leaves the replay: a replay is of what was selected as it was
- * entered, so whoever selects, in the header, a tree or a track, looks at the program as it
- * stands again.
+ * `view` with a selection that leaves the replay: a replay is of what was selected as it was
+ * entered, so whoever selects, in the header, a tree, a track or a plug-in's panel, looks at the
+ * program as it stands again. The frame reads and selects through this one alone.
+ *
+ * Rejected: no replay wherever the selection differs from the one it was entered with, derived at
+ * the read. The replay would come back as its start is selected again.
  */
-export function useSelectionLeavingReplay(session: BaseSession): BaseSession {
-  const [, setReplay] = useHeldReplay(session.viewed);
+export function useViewLeavingReplay(view: View): View {
+  const [, setReplay] = useHeldReplay(view.get());
   return {
-    ...session,
+    ...view,
     select: (selection) => {
       setReplay(undefined);
-      session.select(selection);
+      view.select(selection);
     },
   };
 }
