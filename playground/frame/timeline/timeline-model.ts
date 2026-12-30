@@ -5,7 +5,7 @@
  *
  * - **Order, not scale:** a run waits for days between events a second apart, so a column is a
  *   stretch some stream ran, labelled with its time, never a span of time drawn to scale.
- * - **Everything that happened stays:** the columns are the run's moments (view/history/stretches.ts),
+ * - **Everything that happened stays:** the columns are the run's moments (src/playground/history/stretches.ts),
  *   which the session keeps whole, so a wait answered long ago is still on its track.
  * - **A column holds one mark:** how its stretch stopped (it awaited, returned, failed), drawn as
  *   a save where the context committed there. What set the stretch going is where its bar starts.
@@ -15,26 +15,25 @@
  */
 
 import {
+  type Moment,
+  momentsOf,
+  type Place,
   type RanBy,
   ranOf,
+  type Steps,
+  type Stretch,
   sameRan,
+  stepsOwned,
+  stretchesOf,
+  stretchOf,
   type TimerNamed,
   type Viewed,
 } from '@istalang/ista/playground';
 import { scopeOf } from '../../kit/session/scope.ts';
 import { clockTime, dayAndTime, dayOf, monthDayAndTime, yearOf } from '../../kit/words/times.ts';
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
-import type { Place } from '../../view/history/line-stood.ts';
 import { stretchWords } from '../../view/history/moment-words.ts';
 import { lookedAt } from '../../view/history/position.ts';
-import {
-  type Moment,
-  momentsOf,
-  type Stretch,
-  stepsOwned,
-  stretchesOf,
-  stretchOf,
-} from '../../view/history/stretches.ts';
 import { type RanNode, ranTree } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';
 import { timersOf } from '../../view/timers.ts';
@@ -202,10 +201,15 @@ function lineOf(viewed: Viewed, stretches: readonly Stretch[], now: number): Lin
     return { ...at, along: 0 };
   }
   const owned = stepsOwned(stretches, moment);
-  return owned === undefined || step === undefined
-    ? { ...at, along: 1 }
-    : { ...at, along: (step - owned.from + 1) / (owned.to - owned.from + 2) };
+  return {
+    ...at,
+    along: owned === undefined || step === undefined ? 1 : alongOf(owned, step),
+  };
 }
+
+/** How far into its column the step `step` of the steps `owned` is drawn, from 0 to 1. */
+export const alongOf = ({ from, to }: Steps, step: number): number =>
+  (step - from + 1) / (to - from + 2);
 
 /**
  * The timeline of `viewed`, as it is looked at; `hideReturned` leaves out the tracks of what

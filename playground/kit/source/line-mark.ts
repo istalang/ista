@@ -5,10 +5,10 @@
  *
  * Where a context waits (`at`), where the program failed (`fail`), an error of the code as it is
  * typed (`error`), the line a replay stands on (`replay`), a line it already ran (`ran`), a line
- * it did not (`dim`).
+ * it did not (`dim`), the line a link went to (`link`).
  */
 
-export type LineMark = 'at' | 'fail' | 'error' | 'replay' | 'ran' | 'dim';
+export type LineMark = 'at' | 'fail' | 'error' | 'replay' | 'ran' | 'dim' | 'link';
 
 export const markClasses: Readonly<Record<LineMark, string>> = {
   at: 'ista-line-at',
@@ -19,6 +19,7 @@ export const markClasses: Readonly<Record<LineMark, string>> = {
   // Drawn by its bright number alone: the class only names the line as run.
   ran: 'ista-line-ran',
   dim: 'ista-line-dim',
+  link: 'ista-line-link',
 };
 
 /** A marked line of a build older than the code: its line may have moved. */
@@ -37,4 +38,11 @@ export const VALUE_MARK = 'ista-line-value';
 export const STRONG_NUMBER = 'ista-line-number';
 
 /** The marks said out: the line's number is bright beside each. */
-export const strong: ReadonlySet<LineMark> = new Set(['at', 'fail', 'error', 'replay', 'ran']);
+export const strong: ReadonlySet<LineMark> = new Set([
+  'at',
+  'fail',
+  'error',
+  'replay',
+  'ran',
+  'link',
+]);

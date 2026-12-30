@@ -28,15 +28,16 @@ import { type BaseSession, tell } from '../../view/base-session.ts';
 import { buildStanding, errorsOf } from '../../view/build.ts';
 import { type CodeLooked, useCodeLooked } from '../../view/history/code-looked.ts';
 import { marksIn } from '../../view/history/line-marks.ts';
-import { lookedAt, throughLibrariesKey } from '../../view/history/position.ts';
+import { intoLibrariesKey, lookedAt } from '../../view/history/position.ts';
+import { stoodThen, useStack, useStoodPlace } from '../../view/history/stack-asked.ts';
 import { canPace } from '../../view/pace.ts';
 import { useSource } from '../shared/use-source.ts';
 import { Contexts } from './contexts.tsx';
 import { Failure } from './failure.tsx';
-import { CallStack, Variables } from './frames.tsx';
+import { shownFrame, standingPlace } from './frames/frame-shown.ts';
+import { CallStack, Variables } from './frames/frames.tsx';
 import { NO_RECORD, recordOf, STEPS_GONE, wasTold } from './record-of.ts';
 import { Stops } from './saves.tsx';
-import { shownFrame, standingPlace, stoodThen, useStack, useStoodPlace } from './stack-asked.ts';
 import { statusOf } from './status.ts';
 import { useNow } from './use-now.ts';
 
@@ -118,7 +119,7 @@ function SourceAround({
 }
 
 const PACE = {
-  paused: 'Nothing passes. Forward lets one answer or timer through.',
+  paused: 'Nothing passes until you step or play.',
   playing:
     'Answers pass as they come. The clock moves to the next timer when nothing waits for you.',
 } as const;
@@ -188,10 +189,13 @@ function Selected({
       : undefined;
   const stood = useStoodPlace(session, ran, then?.place);
   const place = then === undefined ? standingPlace(standing, recordOf(viewed, ran)?.last) : stood;
-  const { stack, isAnswered } = useStack(session, ran, place);
+  const stack = useStack(session, ran, place);
   // A step the record passed and holds no stack of was dropped; one it has not reached is to come.
   const gone =
-    isAnswered && place !== undefined && 'at' in place && wasTold(recordOf(viewed, ran), place.at);
+    place !== undefined &&
+    'at' in place &&
+    stack?.stack.length === 0 &&
+    wasTold(recordOf(viewed, ran), place.at);
   const none = gone ? STEPS_GONE : NO_RECORD;
   const nothing = nothingThen(then);
   const frame = shownFrame(stack);
@@ -240,12 +244,12 @@ export function Debugger({ session }: { readonly session: BaseSession }): ReactN
   const { now: viewed } = session;
   const looked = lookedAt(viewed);
   const now = useNow(viewed.run?.busySince !== undefined);
-  const [throughLibraries] = usePageState(throughLibrariesKey, false);
+  const [intoLibraries] = usePageState(intoLibrariesKey, false);
   const status = statusOf(viewed, {
     looked,
     hasEditor: session.read === undefined,
     now,
-    throughLibraries,
+    intoLibraries,
   });
   const ran = viewed.selection ?? looked?.ran;
   return (

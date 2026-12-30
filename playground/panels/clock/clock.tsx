@@ -224,7 +224,7 @@ const LOOKING_BACK = 'Looking back: this is how it stood then.';
 
 const movingWords = (paused: boolean): string =>
   paused
-    ? 'Paused: timers you move past are due, and held until you press Forward.'
+    ? 'Paused: timers you move past are due, and held until you step or play.'
     : 'Moving past several timers sets them off in order, in every context.';
 
 /** Why no timer is listed, as the run stands. */

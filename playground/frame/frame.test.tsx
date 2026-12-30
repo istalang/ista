@@ -30,7 +30,8 @@ afterEach(cleanup);
 
 const play = /^Play/u;
 const pause = /^Pause: /u;
-const forward = /^Forward/u;
+const over = /^Step over/u;
+const stop = /^Stop: /u;
 const heldAnswer = /An answer, held/u;
 const timerToCome = /Timer due .* Move to it/u;
 const requestTrack = /^requestLeave 1, not saved, /u;
@@ -75,11 +76,11 @@ describe('the frame, before a first start', () => {
   it('says a pace set before a first start, its own controls waiting for a run', () => {
     const script = framed(ready);
     expect(button(play)).toHaveProperty('disabled', true);
-    expect(button(forward)).toHaveProperty('disabled', true);
+    expect(button(over)).toHaveProperty('disabled', true);
     expect(timeline().textContent).toContain('Nothing is running.');
     script.tell({ kind: 'run', run: 1, life: 'none', paused: true, build: 1 });
     expect(timeline().textContent).toContain(
-      'Nothing is running. The next run starts paused: Forward lets one answer or timer through.',
+      'Nothing is running. The next run starts paused, until you step or play.',
     );
   });
 });
@@ -146,13 +147,16 @@ describe('the frame, by how the run stands', () => {
     expect(tab('Calls').textContent).toBe('Calls1');
   });
 
-  it('paused, says what Forward lets through, and lets it through', () => {
+  it('paused, says what is next, and a step goes from the context that ran last', () => {
     const script = framed(held);
     expect(screen.getByRole('region', { name: 'Timeline' }).textContent).toContain(
-      'Forward lets through the answer to approve for requestLeave 1',
+      'Next is the answer to approve for requestLeave 1',
     );
-    fireEvent.click(button(forward));
-    expect(script.sentOf('step')).toHaveLength(1);
+    fireEvent.click(button(over));
+    expect(script.sentOf('stepTo')).toMatchObject([
+      { way: 'over', of: { start: 'requestLeave#1' }, libraries: false },
+    ]);
+    expect(script.sentOf('step')).toEqual([]);
   });
 });
 
@@ -162,13 +166,13 @@ describe('the frame, by what holds the run up', () => {
     expect(timeline().textContent).toContain('Time stands still while a line runs.');
     // Nothing can be paced while a line runs: the pace's control is off, Stop is not.
     expect(button(pause)).toHaveProperty('disabled', true);
-    fireEvent.click(button('Stop the program'));
+    fireEvent.click(button(stop));
     expect(script.sentOf('stop')).toHaveLength(1);
   });
 
-  it('paused past a timer, says Forward lets it through, and a press on its held mark does', () => {
+  it('paused past a timer, says it is next, and a press on its held mark lets it through', () => {
     const script = framed(dueHeld);
-    expect(timeline().textContent).toContain('Forward lets through the timer for welcome');
+    expect(timeline().textContent).toContain('Next is the timer for welcome');
     fireEvent.click(within(timeline()).getByRole('button', { name: heldTimer }));
     expect(script.sentOf('step')).toHaveLength(1);
     expect(script.sentOf('clock')).toEqual([]);
@@ -176,7 +180,7 @@ describe('the frame, by what holds the run up', () => {
 
   it('goes on while a context that panicked on its own is drawn as failed', () => {
     framed(contextFailed);
-    expect(button('Stop the program')).toHaveProperty('disabled', false);
+    expect(button(stop)).toHaveProperty('disabled', false);
     expect(timeline().textContent).not.toContain('The next start begins clean.');
     expect(screen.getByRole('article', { name: 'Debugger' }).textContent).toContain(
       'welcomefailed',
@@ -231,7 +235,7 @@ describe('the frame, by what a press does to the run', () => {
   it('plays and pauses, and stops', () => {
     const script = framed(waiting);
     fireEvent.click(button(pause));
-    fireEvent.click(button('Stop the program'));
+    fireEvent.click(button(stop));
     expect(script.sent.map(({ kind }) => kind)).toEqual(['pause', 'stop']);
   });
 
@@ -240,7 +244,7 @@ describe('the frame, by what a press does to the run', () => {
     (_how, events) => {
       framed(events);
       expect(button(play)).toHaveProperty('disabled', true);
-      expect(button('Stop the program')).toHaveProperty('disabled', true);
+      expect(button(stop)).toHaveProperty('disabled', true);
       expect(screen.getByRole('region', { name: 'Timeline' }).textContent).toContain(
         'The next start begins clean.',
       );
@@ -270,7 +274,7 @@ describe('the frame, by what a press does to the run', () => {
 
   it('says a refusal in its one message', async () => {
     framed(waiting, undefined, undefined, () => ({ refused: 'Nothing is running' }));
-    fireEvent.click(button('Stop the program'));
+    fireEvent.click(button(stop));
     await waitFor(() => expect(message()).toContain('Nothing is running'));
   });
 

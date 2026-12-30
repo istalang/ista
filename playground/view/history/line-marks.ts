@@ -3,20 +3,28 @@
  * code is shown: the page's editor, the files read only, the lines around where the debugger
  * stands.
  *
- * - **As the program stands:** where what is selected awaits, where it failed, the line a link
- *   went to, a build's errors.
+ * - **As the program stands:** where what is selected awaits, the line stood on, where it failed,
+ *   a build's errors.
+ * - **The line a link went to has a mark of its own,** whatever else it is, for as long as the
+ *   view holds it (`Viewed.source`): it says where the person looks, not where the program is.
  * - **Looking at what already ran:** the line stood on, the lines its stream ran before it with
  *   what each changed (./code-looked.ts says why the whole stream's), and every other line dimmed.
  * - **By module, all at once:** whoever shows a file reads its own (`marksIn`), so a file shown
  *   beside the one stood in is dimmed or marked by the same reading.
  */
 
-import { type RecordedStep, type Site, streamOf, type Viewed } from '@istalang/ista/playground';
+import {
+  linesOf,
+  type RecordedStep,
+  type Site,
+  type SourceLine,
+  streamOf,
+  type Viewed,
+} from '@istalang/ista/playground';
 import { scopeOf } from '../../kit/session/scope.ts';
 import type { LineMark } from '../../kit/source/line-mark.ts';
 import { type FutureWords, recordedWords } from '../../kit/words/recorded.ts';
 import { ranTree } from '../ran.ts';
-import { linesOf } from './steps-read.ts';
 
 /** The marks of one file's lines. */
 export interface Marks {
@@ -37,6 +45,14 @@ export function marksIn({ byModule, rest }: CodeMarks, module: string): Marks {
   const { marked = new Map(), values = new Map() } = byModule.get(module) ?? {};
   return { marked, values, ...(rest === undefined ? {} : { rest }) };
 }
+
+/**
+ * As much of a value as is written beside its line; the debugger's Variables say it whole. No
+ * more than Monaco draws in one piece: it cuts a longer one in two boxes, inside a word.
+ */
+const longest = 48;
+const shortened = (words: string): string =>
+  words.length <= longest ? words : `${words.slice(0, longest - 1).trimEnd()}…`;
 
 /** Marks being gathered, a module at a time. */
 function gathering() {
@@ -75,20 +91,34 @@ function markStanding(viewed: Viewed, { of }: Gathering) {
   }
 }
 
-/** The marks while the program is looked at as it stands. */
-export function standingMarks(viewed: Viewed): CodeMarks {
+/** `marks` with the line `link` went to marked, where the run says nothing of it. */
+export function withLink(marks: CodeMarks, link: SourceLine | undefined): CodeMarks {
+  if (link === undefined) {
+    return marks;
+  }
+  const { marked = new Map(), values = new Map() } = marks.byModule.get(link.module) ?? {};
+  const said = marked.get(link.line);
+  if (said !== undefined && said !== 'ran') {
+    return marks;
+  }
+  const its = { marked: new Map([...marked, [link.line, 'link' as const]]), values };
+  return { ...marks, byModule: new Map([...marks.byModule, [link.module, its]]) };
+}
+
+/** The marks while the program is looked at as it stands, on the line `stood`. */
+export function standingMarks(viewed: Viewed, stood: Site | undefined): CodeMarks {
   const gathered = gathering();
   const { byModule, of } = gathered;
-  markStanding(viewed, gathered);
-  if (viewed.source !== undefined) {
-    of(viewed.source.module).marked.set(viewed.source.line, 'at');
+  if (stood !== undefined) {
+    of(stood.module).marked.set(stood.line, 'at');
   }
+  markStanding(viewed, gathered);
   for (const { at, severity } of viewed.build?.diagnostics ?? []) {
     if (at !== undefined && severity === 'error') {
       of(at.module).marked.set(at.line, 'error');
     }
   }
-  return { byModule };
+  return withLink({ byModule }, viewed.source);
 }
 
 /**
@@ -130,7 +160,7 @@ export function lookedMarks(
     lines.values.set(
       site.line,
       over.has(step)
-        ? changed.map(({ name, value }) => `${name} = ${recordedWords(value, futures)}`)
+        ? changed.map(({ name, value }) => shortened(`${name} = ${recordedWords(value, futures)}`))
         : [],
     );
   }

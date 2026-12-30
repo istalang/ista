@@ -10,10 +10,43 @@
  * - Types alone.
  */
 
+import type { StepWay } from '../history/stepping.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
 import type { StepsAnswer, VariablesAnswer } from './record/record-protocol.ts';
 import type { Outcome } from './runner-told.ts';
+
+/** A place in what a run did: a moment, or a step its moment owns, before it. */
+export interface Place {
+  readonly moment: number;
+  readonly step?: number;
+}
+
+/** A step a person asks for. */
+export interface StepAsked {
+  /** Within the stream of `of`, or to the next line another context runs. */
+  readonly way: StepWay | 'context';
+  /** Whose line it steps from. */
+  readonly of: RanBy;
+  /** Where in what ran; none before its first line. */
+  readonly from?: Place;
+  /** Whether a step into stops at a library's lines. */
+  readonly libraries: boolean;
+}
+
+/** Where a step stands. */
+export interface Stepped {
+  /** None where nothing of what was stepped ran at all. */
+  readonly place: Place | undefined;
+  /**
+   * Why it stopped short of where it was going, standing at the newest place of what it stepped:
+   * something waits for the person, nothing is left to let through, or the person did something
+   * else meanwhile.
+   */
+  readonly short?: 'person' | 'nothing' | 'left';
+  /** The person's call that held it back, its own or one of a context it awaits. */
+  readonly call?: number;
+}
 
 /** A highlighted span of a source text, as the language service colours it. */
 export interface SourceSpan {
@@ -50,6 +83,12 @@ export interface Commands {
   readonly pause: { readonly command: object; readonly result: undefined };
   /** Lets exactly one held answer or one run's timers of one instant through; pauses first. */
   readonly step: { readonly command: object; readonly result: undefined };
+  /**
+   * Steps as a debugger does, from a place in the run (docs/arch/playground.md, Stepping): where
+   * what already ran holds the place it leads to, that place, nothing run; else answers and timers
+   * are let through in order until it does, the program paused again there.
+   */
+  readonly stepTo: { readonly command: StepAsked; readonly result: Stepped };
   /** Moves the clock by hand, never back: by an amount, to a time, or to a timer. */
   readonly clock: {
     readonly command: {

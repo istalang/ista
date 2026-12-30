@@ -10,14 +10,16 @@
  *   it (`source`), so what is shown is what was built.
  * - A site in no file of the build (the std's) is gone to nowhere: the editor stays as it is.
  * - **A link takes the caret, the position does not:** a line a person asked for is theirs to
- *   type at; a line the page follows as Forward is pressed leaves the focus on Forward.
- * - **Back at the present, the program is shown again** where the position led to another file: a
- *   library's line is come to by walking, and left by it. A file a link opened stays.
+ *   type at; a line the page follows as a step is pressed leaves the focus on that button.
+ * - **Where the program stands nowhere, it is shown again** if the line stood on led to another
+ *   file: a library's line is come to by walking, and left by it. A file a link opened stays.
+ * - **The later wins,** a link or the line stood on moving; but a program that plays takes nobody
+ *   from the code they type at.
  * - **The marks are of the file shown,** drawn again as another is, or as they change.
  */
 
 import type { View } from '@istalang/ista/playground';
-import { fileOf } from '../kit/words/sites.ts';
+import { filesNamed } from '../kit/words/sites.ts';
 import type { CodeLooked } from '../view/history/code-looked.ts';
 import { marksIn } from '../view/history/line-marks.ts';
 import type { EditorMarks, IstaEditor } from './editor/ista-editor.ts';
@@ -41,8 +43,7 @@ const written = ({ marked, values, rest, old }: EditorMarks): string =>
 /** The module of the document `editor` shows, as the build in use names its file. */
 function moduleShown(view: View, editor: IstaEditor): string | undefined {
   const path = editor.reading() ?? projectFile(programDocument);
-  const files = view.get().build?.taken?.files ?? [];
-  return files.find((file) => projectFile(file.path) === path)?.module;
+  return filesNamed(view.get()).find((file) => projectFile(file.path) === path)?.module;
 }
 
 /** What draws on the file `editor` shows the marks `code` has for it, again only as they change. */
@@ -78,8 +79,8 @@ function linesOpened(view: View, editor: IstaEditor) {
     /** Goes to `line`, a link's (`focus`) or the position's. */
     goTo: (line: Line, focus: boolean) => {
       asked = line;
-      // A site is of what runs: the build in use names its file.
-      const file = fileOf(line.module, view.get().build?.taken);
+      // A site is of what runs: the build in use names its file, or an error of the code its own.
+      const file = filesNamed(view.get()).find(({ module }) => module === line.module)?.path;
       if (file === undefined) {
         return;
       }
@@ -137,7 +138,11 @@ export function runInEditor(view: View, editor: IstaEditor): RunInEditor {
       const on = code.at && `${code.at.module}:${code.at.line}`;
       if (on !== stoodOn) {
         stoodOn = on;
-        if (code.at === undefined) {
+        const { run, position } = view.get();
+        const isPlaying = run?.life === 'live' && !run.paused && position === undefined;
+        if (isPlaying && editor.isTypedIn()) {
+          stoodOn = undefined;
+        } else if (code.at === undefined) {
           lines.back();
         } else {
           lines.goTo(code.at, false);

@@ -4,8 +4,9 @@
  * next, never guessed.
  */
 
-import type { EventOf, Viewed } from '@istalang/ista/playground';
+import type { EventOf, RanBy, Site, Viewed } from '@istalang/ista/playground';
 import { ranWords } from '../../kit/words/names.ts';
+import { siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { openCalls } from '../../view/calls.ts';
 import type { Looked } from '../../view/history/position.ts';
@@ -47,7 +48,7 @@ function liveWords(viewed: Viewed): string {
   if (viewed.run?.paused === true) {
     return next === undefined
       ? 'Nothing to let through. An answer from you is next.'
-      : `Forward lets through ${next}`;
+      : `Next is ${next}`;
   }
   // Everything waiting for the person, whatever is selected: the clock waits for all of it.
   const { inside } = openCalls({ ...viewed, selection: undefined });
@@ -64,10 +65,26 @@ function liveWords(viewed: Viewed): string {
   return next === undefined ? 'Nothing is due.' : `Moving to ${next}`;
 }
 
-/** The timeline's line, as the run and the pace stand, or as the page looks at what ran. */
-export function paceWords(viewed: Viewed, looked: Looked | undefined): string {
-  if (looked !== undefined) {
-    return `Replay of ${ranWords(looked.ran, viewed)}. Forward goes to the next line, whatever context ran it.`;
+/** The line `at` of what `ran` ran, as the page stands on it: `requestLeave, reza, line 9`. */
+function stoodWords(viewed: Viewed, ran: RanBy, at: Site | undefined): string {
+  const who = ranWords(ran, viewed);
+  if (at === undefined) {
+    return `${who}, before its first line`;
+  }
+  return `${who}, ${at.library === true ? siteWords(at, viewed.build?.taken) : `line ${at.line}`}`;
+}
+
+/**
+ * The timeline's line: where the page stands, `at` the line it is on, in what already ran, or how
+ * the run and its pace stand.
+ */
+export function paceWords(
+  viewed: Viewed,
+  replayed: Looked | undefined,
+  at: Site | undefined,
+): string {
+  if (replayed !== undefined) {
+    return stoodWords(viewed, replayed.ran, at);
   }
   const over = overWords(viewed);
   if (over !== undefined) {
@@ -75,10 +92,14 @@ export function paceWords(viewed: Viewed, looked: Looked | undefined): string {
   }
   if (viewed.run?.life !== 'live') {
     return viewed.run?.paused === true && canPace(viewed)
-      ? 'Nothing is running. The next run starts paused: Forward lets one answer or timer through.'
+      ? 'Nothing is running. The next run starts paused, until you step or play.'
       : 'Nothing is running.';
   }
-  return viewed.run.busySince === undefined
-    ? liveWords(viewed)
-    : 'Time stands still while a line runs.';
+  if (viewed.run.busySince !== undefined) {
+    return 'Time stands still while a line runs.';
+  }
+  const { selection, run } = viewed;
+  return run.paused && selection !== undefined && at !== undefined
+    ? `${stoodWords(viewed, selection, at)}. ${liveWords(viewed)}`
+    : liveWords(viewed);
 }

@@ -11,7 +11,7 @@ import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { useChosenUntil } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
 import { libraryOfFile } from '../../kit/words/library-words.ts';
-import { fileOf } from '../../kit/words/sites.ts';
+import { filesNamed } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { useCodeLooked } from '../../view/history/code-looked.ts';
 import { marksIn } from '../../view/history/line-marks.ts';
@@ -98,16 +98,15 @@ export function Source({ session }: { readonly session: BaseSession }): ReactNod
   const { now: viewed } = session;
   const build = viewed.build?.taken;
   const code = useCodeLooked(session);
-  // The line the position stands on is followed before a line a link went to.
-  const gone = code.at ?? viewed.source;
+  // A link's line goes as the page moves on, so while there is one it is the later.
+  const gone = viewed.source ?? code.at;
   // The file picked by hand holds until the page goes to another line.
   const [picked, pick] = useChosenUntil<string>(
     'source:picked',
     gone && `${gone.module}:${gone.line}`,
   );
-  const stoodIn = code.at !== undefined && fileOf(code.at.module, build) !== undefined;
-  const module = picked ?? (stoodIn ? code.at?.module : moduleShown(viewed, build));
-  const file = module === undefined ? undefined : fileOf(module, build);
+  const module = picked ?? moduleShown(viewed, gone?.module);
+  const file = filesNamed(viewed).find((each) => each.module === module)?.path;
   const source = useSource(session, file);
   const box = useLineInSight(
     gone?.module === module ? gone?.line : undefined,

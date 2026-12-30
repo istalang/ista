@@ -8,7 +8,12 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { builds, ready, waiting } from '../testing/leave.test-kit.ts';
-import { jobs, KIT, savedInLibrary, waitingInLibrary } from '../testing/leave-library.test-kit.ts';
+import {
+  awaitedInLibrary,
+  jobs,
+  KIT,
+  waitingInLibrary,
+} from '../testing/leave-library.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
 import { Source } from './source.tsx';
 
@@ -85,7 +90,7 @@ describe('Source, by a library the program links', () => {
   it('follows the line stood on into its file, and says whose that is', async () => {
     const { sentOf, view } = paneled(panel, waitingInLibrary);
     expect(text()).not.toContain(KIT);
-    act(() => view.look({ run: 1, moment: savedInLibrary }));
+    act(() => view.look({ run: 1, moment: awaitedInLibrary }));
     await waitFor(() =>
       expect(sentOf('source').at(-1)).toEqual({ kind: 'source', file: jobs.path }),
     );

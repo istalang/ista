@@ -20,7 +20,7 @@ export function editorMarked(page: Page): Promise<readonly string[]> {
           line.querySelector('.line-numbers')?.textContent ?? '',
         ]),
       );
-      const marks = ['at', 'fail', 'replay', 'ran'];
+      const marks = ['at', 'fail', 'replay', 'ran', 'link'];
       return [...editor.querySelectorAll<HTMLElement>('.view-overlays > div')].flatMap((line) => {
         const mark = marks.find((each) => line.querySelector(`.ista-line-${each}`) !== null);
         return mark === undefined ? [] : [`${numbers.get(line.style.top)}:${mark}`];

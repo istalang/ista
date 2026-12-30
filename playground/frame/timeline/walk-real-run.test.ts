@@ -9,13 +9,13 @@
  * what it wrote steps later, once the wait on its line was answered.
  */
 
-import type { Position, RecordedStep, Viewed } from '@istalang/ista/playground';
+import { linesOf, type Position, type RecordedStep, type Viewed } from '@istalang/ista/playground';
 import { expect, it } from 'vitest';
 import { closedAfterEach } from '../../../src/playground/session/record/statement-record.test-kit.ts';
 import { buildOf, program } from '../../../src/playground/testing/fixture.test-kit.ts';
 import { lookedMarks } from '../../view/history/line-marks.ts';
 import { lineStepOf } from '../../view/history/line-stood.ts';
-import { linesOf, type StepsRead } from '../../view/history/steps-read.ts';
+import type { StepsRead } from '../../view/history/steps-read.ts';
 import { placeBefore } from './position-walk.ts';
 
 const testing = closedAfterEach();
@@ -57,12 +57,11 @@ async function ranToItsEnd() {
 /** Every place from the present back to the first thing that happened, the latest first. */
 async function placesBack(viewed: Viewed, read: StepsRead): Promise<readonly Position[]> {
   const places: Position[] = [];
-  const walk = { read, throughLibraries: false };
-  let place = await placeBefore(viewed, undefined, walk);
+  let place = await placeBefore(viewed, undefined, read);
   while (place !== undefined) {
     places.push(place);
     // biome-ignore lint/performance/noAwaitInLoops: each place is found from the one after it.
-    place = await placeBefore(viewed, place, walk);
+    place = await placeBefore(viewed, place, read);
   }
   return places;
 }

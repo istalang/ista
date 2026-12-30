@@ -46,7 +46,7 @@ export const strip = (page: Page): Locator => page.locator('[data-ista-frame] [r
 
 export const timeline = (page: Page): Locator => page.getByRole('region', { name: 'Timeline' });
 
-/** One of the timeline's four controls, by what it says it does. */
+/** One of the timeline's controls, by what it says it does: `Step over: …`. */
 export const control = (page: Page, says: string | RegExp): Locator =>
   timeline(page).getByRole('group', { name: 'Run control' }).getByRole('button', { name: says });
 
@@ -160,15 +160,14 @@ export interface DebuggerShown {
   readonly stack: readonly (readonly [name: string, at: string])[];
 }
 
-const stepBack = /^Back: /u;
 const replayPill = /^Replay(?:, step (?<step>\d+))?$/u;
 const notReplay = /^(?!Replay)/u;
 const variablesTitle = /^Variables of (?<function>.+)$/u;
 
 const NOT_READ = 'Nothing is recorded of it yet';
 
-/** The control walking what already ran a place back. */
-export const backControl = (page: Page): Locator => control(page, stepBack);
+/** The handle the timeline's line is moved by. */
+export const lineHandle = (page: Page): Locator => timeline(page).getByRole('slider');
 
 /** The place the timeline's line stands at, as the page names it; undefined at the present. */
 export const placeLooked = (page: Page): Promise<string | undefined> =>
@@ -206,14 +205,14 @@ async function debuggerRead(
         .filter(([name = '']) => name.endsWith(':'))
         .map(([name = '', value = '']) => [name.slice(0, -1), value]),
     ),
-    stack: (stack?.rows ?? []).map(([name = '', at = '']) => [name, at] as const),
+    stack: (stack?.rows ?? []).map((row) => [row[0] ?? '', row.at(-1) ?? ''] as const),
     isRead: stack !== undefined && rows.every(([title]) => title !== NOT_READ),
     place: await placeLooked(page),
   };
 }
 
 /** The debugger's one line of where things stand, the panel opened. */
-async function debuggerPill(page: Page): Promise<Locator> {
+export async function debuggerPill(page: Page): Promise<Locator> {
   return (await panel(page, 'Debugger')).getByRole('status');
 }
 
@@ -248,45 +247,84 @@ async function movedFrom(page: Page, before: string | undefined): Promise<Debugg
   });
 }
 
-/** One place back, whatever ran it: what the debugger shows there. */
-export async function steppedBack(page: Page): Promise<DebuggerShown> {
+/** What the debugger shows once the timeline's line moved by `key`, a place of whatever ran. */
+async function movedBy(page: Page, key: string): Promise<DebuggerShown> {
   const before = await placeLooked(page);
-  await backControl(page).click();
+  await lineHandle(page).press(key);
   return movedFrom(page, before);
 }
 
-/** One place forward, whatever ran it: what the debugger shows there. */
-export async function steppedForward(page: Page): Promise<DebuggerShown> {
+/** The line moved one place back, whatever ran it: what the debugger shows there. */
+export const movedBack = (page: Page): Promise<DebuggerShown> => movedBy(page, 'ArrowLeft');
+
+/** The line moved one place on, whatever ran it: what the debugger shows there. */
+export const movedOn = (page: Page): Promise<DebuggerShown> => movedBy(page, 'ArrowRight');
+
+/** What the debugger shows once the control `title` was pressed and the page stands elsewhere. */
+export async function stepped(page: Page, title: string): Promise<DebuggerShown> {
   const before = await placeLooked(page);
-  await control(page, 'Next line').click();
+  await control(page, new RegExp(`^${title}: `, 'u')).click();
   return movedFrom(page, before);
 }
 
-/** Whether Back takes a press: not at the first thing that happened. */
-export const canStepBack = async (page: Page): Promise<boolean> =>
-  !(await backControl(page).isDisabled());
+/** What the debugger shows once `key` was pressed, wherever the keyboard is, and the page stands elsewhere. */
+export async function steppedByKey(page: Page, key: string): Promise<DebuggerShown> {
+  const before = await placeLooked(page);
+  await page.keyboard.press(key);
+  return movedFrom(page, before);
+}
+
+/** The first place of what ran, the line taken there by the key of a slider, and back to the present. */
+export async function firstPlace(page: Page): Promise<string | undefined> {
+  await lineHandle(page).press('Home');
+  const first = await until('the first place', async () => {
+    const place = await placeLooked(page);
+    return place === undefined ? { stood: 'the present' } : { stands: place };
+  });
+  await lineHandle(page).press('End');
+  await until('the present', async () => {
+    const place = await placeLooked(page);
+    return place === undefined ? { stands: true } : { stood: place };
+  });
+  return first;
+}
 
 /**
- * Walks from the present back to the first thing that happened, a place at a time, across
- * whatever ran: what the debugger showed at each, the latest first.
+ * Walks from the present back to the first line anybody ran, a place at a time, across whatever
+ * ran: what the debugger showed at each, the latest first.
  */
 export async function walkedBack(page: Page): Promise<readonly DebuggerShown[]> {
+  const first = await firstPlace(page);
   const shown: DebuggerShown[] = [];
   do {
-    // biome-ignore lint/performance/noAwaitInLoops: a person steps one at a time.
-    shown.push(await steppedBack(page));
-  } while (await canStepBack(page));
+    // biome-ignore lint/performance/noAwaitInLoops: a person moves one at a time.
+    shown.push(await movedBack(page));
+  } while ((await placeLooked(page)) !== first);
   return shown;
 }
 
-/** Walks `places` places forward: what the debugger showed at each, in order. */
-export async function walkedForward(page: Page, places: number): Promise<readonly DebuggerShown[]> {
+/** Walks `places` places on: what the debugger showed at each, in order. */
+export async function walkedOn(page: Page, places: number): Promise<readonly DebuggerShown[]> {
   const shown: DebuggerShown[] = [];
   for (let walked = 0; walked < places; walked += 1) {
-    // biome-ignore lint/performance/noAwaitInLoops: a person steps one at a time.
-    shown.push(await steppedForward(page));
+    // biome-ignore lint/performance/noAwaitInLoops: a person moves one at a time.
+    shown.push(await movedOn(page));
   }
   return shown;
+}
+
+/** Drags the line from its handle to `left`, pixels from the left of the tracks, in small moves. */
+export async function draggedTo(page: Page, left: number): Promise<void> {
+  const handle = await lineHandle(page).boundingBox();
+  const { left: at } = await lineStands(page);
+  if (handle === null) {
+    throw new Error('The line has no handle in sight.');
+  }
+  const from = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + left - at, from.y, { steps: 12 });
+  await page.mouse.up();
 }
 
 /** The place the timeline's line stands at: its offset in the tracks, and whether it is the present. */
@@ -308,64 +346,7 @@ export function marksDrawn(page: Page): Promise<readonly string[]> {
   );
 }
 
-const busyPill = /^Running for (?<count>\d+) (?<unit>second|minute)/u;
-
-/** How a page stood through a program that loops without end, from its start to its stop. */
-interface LoopStopped {
-  /** Whether the page went on answering while the loop spun, or how it did not. */
-  readonly page: 'answering' | 'frozen' | 'crashed';
-  /** Whether the page said for how long the program had been busy. */
-  readonly saidBusy: boolean;
-  /** Whether the page said the run was stopped once Stop was pressed. */
-  readonly stopped: boolean;
-}
-
-/** Whether `page` answers within five seconds. */
-const answers = (page: Page): Promise<LoopStopped['page']> =>
-  Promise.race([
-    page
-      .evaluate(() => 1 + 1)
-      .then(
-        () => 'answering' as const,
-        () => 'crashed' as const,
-      ),
-    new Promise<'frozen'>((resolve) => setTimeout(() => resolve('frozen'), 5000)),
-  ]);
-
-/**
- * Lets a program that loops without end, just started, spin until the page has said for
- * `noticed` seconds that it is busy, as long as a person takes to notice, then presses Stop.
- */
-export async function loopStopped(page: Page, noticed = 15): Promise<LoopStopped> {
-  const pill = await debuggerPill(page);
-  /** For how many seconds the page says the program has been busy; 0 while it says none. */
-  const busyFor = async () => {
-    const said = busyPill.exec((await pill.allInnerTexts()).join(''))?.groups;
-    return Number(said?.count ?? 0) * (said?.unit === 'minute' ? 60 : 1);
-  };
-  const deadline = Date.now() + 4 * noticed * 1000;
-  let saidBusy = false;
-  while (!saidBusy && Date.now() < deadline) {
-    // biome-ignore lint/performance/noAwaitInLoops: each look follows the one before.
-    const stands = await answers(page);
-    if (stands !== 'answering') {
-      return { page: stands, saidBusy, stopped: false };
-    }
-    saidBusy = (await busyFor().catch(() => 0)) >= noticed;
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  const stop = control(page, 'Stop the program');
-  const stopped = await stop
-    .click({ timeout: 10_000 })
-    .then(() => pill.getByText('Stopped', { exact: true }).waitFor({ timeout: 20_000 }))
-    .then(
-      () => true,
-      () => false,
-    );
-  return { page: await answers(page), saidBusy, stopped };
-}
-
-const PAUSED = 'Nothing passes. Forward lets one answer or timer through.';
+const PAUSED = 'Nothing passes until you step or play.';
 
 /** Whether the debugger says the whole program is paused. */
 export async function saysPaused(page: Page): Promise<boolean> {

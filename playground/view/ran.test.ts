@@ -5,7 +5,7 @@
 
 import type { EventOf } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
-import { ranTree, standingState, standingWords } from './ran.ts';
+import { nothingShown, ranTree, standingState, standingWords } from './ran.ts';
 
 type Standing = EventOf<'start' | 'context'>;
 
@@ -61,6 +61,16 @@ describe('the tree of what ran', () => {
   it('hides a returned start with all under it returned', () => {
     const over = tree([context('mail', 'returned', { start: 'main' })], 'returned');
     expect(ranTree(over, true)).toEqual([]);
+  });
+
+  it('says all of it is hidden where hiding leaves nothing, never that nothing ran', () => {
+    const over = tree([context('mail', 'returned', { start: 'main' })], 'returned');
+    expect(ranTree(over, true)).toEqual([]);
+    expect(nothingShown(over, 'Nothing has run yet')).toBe(
+      'Everything has returned, and is hidden',
+    );
+    const none = { starts: new Map(), contexts: new Map() };
+    expect(nothingShown(none, 'Nothing has run yet')).toBe('Nothing has run yet');
   });
 });
 

@@ -59,8 +59,14 @@ export function buildOf(
  */
 export function linkedKit(modules: Readonly<Record<string, string>>): Record<string, string> {
   const kit = ['example.com/acme/kit', '1.0.0'] as const;
+  const shop = manifest('example.com/acme/shop', '1.0.0', '"/lib/kit": Source.Path(dir: "../kit")');
+  // The loader keeps a linked package's files for as long as its root's manifest reads the same
+  // (docs/work/playground/debts.md, P4a), so each kit's root reads as its own.
+  const linking = `# Links a kit of ${Object.keys(modules)
+    .toSorted((a, b) => a.localeCompare(b))
+    .join(', ')}.\n${shop}`;
   return {
-    package: manifest('example.com/acme/shop', '1.0.0', '"/lib/kit": Source.Path(dir: "../kit")'),
+    package: linking,
     'package-lock': lockTextOf([['/lib/kit', pathLockedOf(...kit, '../kit')]]),
     '../kit/package': manifest(...kit),
     ...Object.fromEntries(Object.entries(modules).map(([name, text]) => [`../kit/${name}`, text])),

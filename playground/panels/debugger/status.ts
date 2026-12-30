@@ -5,25 +5,30 @@
  * selected.
  *
  * - **A run ended by a crashed call is said as `main`'s failure** where it has a `main`: the
- *   start's live code makes the calls for its contexts, so the crash lands there, and each
- *   context is at its last save.
- * - **A panic is said with its own message,** and a failed context with its error: neither is
- *   dressed as something else.
+ *   start's live code makes the calls for its contexts, so the crash lands there.
+ * - **A panic is said of the function that panicked,** the person's innermost of its trace, with its
+ *   own message, and a failed context with its error: neither is dressed as something else.
+ * - **What is left of the contexts is counted, never assumed** (`contextsLeft`): the ones that
+ *   failed by name, and only the ones that stand at their last save as doing so, as the list
+ *   beneath says of each.
  */
 
 import {
   countedInWords,
   type EventOf,
+  functionName,
   type RunEnd,
   sameRan,
+  stepsOwned,
+  stretchesOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import type { PillTone } from '../../kit/blocks/badge.tsx';
 import { ranWords } from '../../kit/words/names.ts';
+import { fileOf } from '../../kit/words/sites.ts';
 import { elapsed } from '../../kit/words/times.ts';
 import { buildStanding, compilingWords, NO_BUILD } from '../../view/build.ts';
 import { type Looked, REPLAY } from '../../view/history/position.ts';
-import { stepsOwned, stretchesOf } from '../../view/history/stretches.ts';
 import { PAUSED } from '../../view/pace.ts';
 import { hasRan, ranTree, type StandingState, standingState, stateWord } from '../../view/ran.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';
@@ -63,17 +68,13 @@ function refused(viewed: Viewed): Status | undefined {
   };
 }
 
-function replaying(
-  viewed: Viewed,
-  { ran, step, moment }: Looked,
-  throughLibraries: boolean,
-): Status {
+function replaying(viewed: Viewed, { ran, step, moment }: Looked, intoLibraries: boolean): Status {
   const record = recordOf(viewed, ran);
   // The stretch stood in began before the step from which its record holds every one of the
   // person's: `first` is the oldest step held, which may be a library's from long before. A
-  // library's steps count where the walk goes through them.
+  // library's steps count where a step may go into them.
   const owned = stepsOwned(stretchesOf(viewed.moments), moment.moment);
-  const from = Math.max(record?.authorsFrom ?? 0, throughLibraries ? (record?.othersFrom ?? 0) : 0);
+  const from = Math.max(record?.authorsFrom ?? 0, intoLibraries ? (record?.othersFrom ?? 0) : 0);
   const cut = owned !== undefined && owned.from < from;
   // A step by its number, never of how many: a number undone or dropped is no other step's.
   const at = step === undefined ? '' : `, step ${step + 1}`;
@@ -90,7 +91,43 @@ const closed = /[.!?]$/u;
 /** A message of the program's or the runner's as a sentence of the page's: closed, once. */
 const sentence = (message: string): string => (closed.test(message) ? message : `${message}.`);
 
+const capital = (word: string): string => `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+
 const LAST_HELD = 'Panels show what they last held.';
+
+/** As many failed contexts as are said by name; more are counted. */
+const named = 2;
+
+/** How the contexts stand once a failure ended the run (the banner), as a sentence after it. */
+function contextsLeft(viewed: Viewed): string {
+  const contexts = [...viewed.contexts.values()];
+  const failed = contexts.filter(({ state }) => state === 'failed');
+  const kept = contexts.filter((context) => standingState(context, true) === 'ended').length;
+  const who =
+    failed.length > named
+      ? countedInWords(failed.length, 'context')
+      : failed.map(({ name }) => ranWords({ context: name }, viewed)).join(' and ');
+  const others = failed.length === 0 ? 'Each context is' : 'The others are';
+  return [
+    ...(failed.length === 0 ? [] : [`${failed.length > named ? capital(who) : who} failed.`]),
+    ...(kept === 0 ? [] : [`${others} at ${failed.length === 0 ? 'its' : 'their'} last save.`]),
+  ]
+    .map((words) => ` ${words}`)
+    .join('');
+}
+
+/** Who panicked as the start `start` did: the person's innermost function of its trace, and whose run it was. */
+function panickedIn(start: string, viewed: Viewed): string {
+  const own = ranWords({ start }, viewed);
+  const failed = viewed.starts.get(start);
+  const inner = failed?.error?.trace.find(
+    (line) => line.kind === 'frame' && fileOf(line.site.module, viewed.build?.taken) !== undefined,
+  );
+  const name = inner?.kind === 'frame' ? functionName(inner.site.function) : undefined;
+  return name === undefined || name === (failed && functionName(failed.function))
+    ? `${own} panicked`
+    : `${name} panicked, called by ${own}`;
+}
 
 /** Why the run ended, and what is left of it. */
 const endings: {
@@ -103,10 +140,10 @@ const endings: {
     const what = crashed === undefined ? `Call ${call}` : callWords(crashed);
     const why = crashed?.outcome?.kind === 'crash' ? `: ${crashed.outcome.message}` : '';
     const main = ranMain(viewed) ? 'main makes the calls for its contexts, so main failed. ' : '';
-    return `${what} crashed${why}. ${main}Each context is at its last save.`;
+    return `${what} crashed${why}. ${main.trimEnd()}${contextsLeft(viewed)}`;
   },
   panicked: ({ start, message }, viewed) =>
-    `${ranWords({ start }, viewed)} panicked: ${sentence(message)} Each context is at its last save.`,
+    `${panickedIn(start, viewed)}: ${sentence(message)}${contextsLeft(viewed)}`,
   failed: ({ message }) => `The runner failed: ${sentence(message)}`,
 };
 
@@ -137,8 +174,6 @@ function paused(viewed: Viewed): Status {
     message: held === '' ? 'Nothing is held right now.' : `Held: ${held}.`,
   };
 }
-
-const capital = (word: string): string => `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
 
 const tones: Readonly<Record<StandingState, PillTone>> = {
   running: 'plain',
@@ -200,18 +235,18 @@ export interface StatusAt {
   /** The real time, which a busy run's time is counted to. */
   readonly now: number;
   /** Whether the walk through the history stops in a library's lines too. */
-  readonly throughLibraries: boolean;
+  readonly intoLibraries: boolean;
 }
 
 /** Where things stand, as the debugger says it first. */
 export function statusOf(
   viewed: Viewed,
-  { looked, hasEditor, now, throughLibraries }: StatusAt,
+  { looked, hasEditor, now, intoLibraries }: StatusAt,
 ): Status {
   return (
     noBuild(viewed.build) ??
     refused(viewed) ??
-    (looked && replaying(viewed, looked, throughLibraries)) ??
+    (looked && replaying(viewed, looked, intoLibraries)) ??
     ended(viewed) ??
     live(viewed, now) ??
     selected(viewed) ??

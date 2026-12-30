@@ -5,7 +5,8 @@
  * - **The editor is the page's, the run is the frame's:** the frame tells the source what the
  *   page looks at (`look`), and the source marks its own lines.
  * - **A library's file says so in the head,** with the package it is of: the line stood on is
- *   shown wherever it is, so the person has to be told the code is not theirs.
+ *   shown wherever it is, so the person has to be told the code is not theirs. A phone's width
+ *   has room for the file's name alone.
  * - **An error is read without a pointer:** each is a row, its line first, leading to the line.
  */
 
@@ -44,11 +45,11 @@ export function CodePane({
           <span className="min-w-0 truncate font-medium font-mono text-ink">{file}</span>
         )}
         {library === undefined ? null : (
-          <span className="whitespace-nowrap text-text">{library}</span>
+          <span className="whitespace-nowrap text-text small:hidden">{library}</span>
         )}
         {back === undefined ? null : (
           <>
-            <span className="text-mute">{READ_ONLY}</span>
+            <span className="text-mute small:hidden">{READ_ONLY}</span>
             <Button onPress={back.press} tone="ghost">
               {back.title}
             </Button>

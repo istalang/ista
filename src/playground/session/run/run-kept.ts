@@ -14,6 +14,7 @@
  */
 
 import { type InputChecks, inputChecksOf } from '../../build/input-check.ts';
+import { personAwaited } from '../../history/person-awaited.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';
 import type { StepsKept } from '../../protocol/record/stream-steps.ts';
@@ -23,6 +24,7 @@ import type { BuildHeld } from '../builds.ts';
 import { StatementRecord } from '../record/statement-record.ts';
 import { Calls } from './calls.ts';
 import { Moments } from './moments.ts';
+import { PlacesStepped } from './places-stepped.ts';
 import { StartsAndContexts } from './starts-and-contexts.ts';
 
 type Loaded = Extract<Told, { kind: 'loaded' }>;
@@ -86,6 +88,8 @@ export class RunKept {
   readonly standing: StartsAndContexts;
   readonly moments: Moments;
   readonly record: StatementRecord;
+  /** Where a step of the person's stands, by what ran so far. */
+  readonly places: PlacesStepped;
   /** The checks of what is given to the build it runs, one reader for every input of the run. */
   readonly checks: InputChecks | undefined;
   readonly #seams: KeptSeams;
@@ -133,6 +137,16 @@ export class RunKept {
       awaited: (of, cause) => this.standing.awaited(of, cause),
       contextRuns: (name, called, input) => this.standing.contextRuns(name, called, input),
     });
+    this.places = new PlacesStepped({
+      moments: () => this.moments.told,
+      outline: (stream) => this.record.outline(stream),
+      stackAt: (stream, step) => this.record.framesAt(stream, step),
+    });
+  }
+
+  /** How many steps every stream but that of `of` ran: another ran once it grew. */
+  ranBeside(of: RanBy): number {
+    return this.record.stepsBeside(streamOf(of));
   }
 
   /** The turn that loads `build` into this run's runner, the real time `now`. */
@@ -169,12 +183,28 @@ export class RunKept {
     return [...this.#standIns.values()].some(({ needsPerson }) => needsPerson);
   }
 
+  /** The hosts whose stand-in says it waits for the person. */
+  get #asking(): readonly string[] {
+    return [...this.#standIns.values()]
+      .filter(({ needsPerson }) => needsPerson)
+      .map(({ listed }) => listed.host);
+  }
+
   /** The calls a module may be answering by itself, its stand-in not waiting for the person. */
   get answering(): readonly number[] {
-    const asking = [...this.#standIns.values()].filter(({ needsPerson }) => needsPerson);
+    const asking = this.#asking;
     return this.calls.withModules
-      .filter(({ host }) => !asking.some(({ listed }) => listed.host === host))
+      .filter(({ host }) => host === undefined || !asking.includes(host))
       .map(({ call }) => call);
+  }
+
+  /** The person's call that holds back a step of `of`, by itself or through the contexts it awaits. */
+  personAwaited(of: RanBy): ReturnType<typeof personAwaited> {
+    return personAwaited(of, {
+      awaitedBy: (each) => this.standing.awaitedBy(each),
+      calls: this.calls.all,
+      asking: this.#asking,
+    });
   }
 
   /** Whether nothing of the run goes on, or waits for the person. */

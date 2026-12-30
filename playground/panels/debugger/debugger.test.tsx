@@ -41,7 +41,7 @@ const approveWait = /^approve/u;
 const timerWait = /^timer/u;
 const everyAwait = /^At every await/u;
 const welcomeRow = /^welcome/u;
-const savedRow = /Awaiting timer, line 18/u;
+const savedRow = /Awaiting timer.*line 18/u;
 const unknownName = /Unknown name/u;
 const variablesHead = /Variables/u;
 const timerDueHeld = /^timer.*Due, held$/u;
@@ -49,8 +49,9 @@ const libraryRow = /^delegate/u;
 const decisionRow = /decision:/u;
 const ownFrameRow = /^welcome.*main\.ista:18$/u;
 
-const ownSave = /^1\s*Awaiting timer, line 18/u;
-const librarySave = /^2\s*Awaiting timer, jobs\.ista:3/u;
+const approveAwaited = /Awaiting approve.*line 12/u;
+const ownSave = /^1\s*Awaiting timer.*line 18/u;
+const librarySave = /^2\s*Awaiting timer.*jobs\.ista:3/u;
 
 describe('the debugger, before a first start', () => {
   it('switches the pace before a first start, and not while no build runs or a start is refused', () => {
@@ -58,7 +59,7 @@ describe('the debugger, before a first start', () => {
     press(everyAwait);
     expect(sent).toEqual([{ kind: 'pause' }]);
     tell({ kind: 'run', run: 1, life: 'none', paused: true, build: 1 });
-    expect(text()).toContain('Nothing passes. Forward lets one answer or timer through.');
+    expect(text()).toContain('Nothing passes until you step or play.');
     cleanup();
     paneled(panel, [builds.compiling]);
     expect(text()).toContain('Waiting for the first build');
@@ -206,7 +207,7 @@ describe('the debugger, by where what is selected stopped', () => {
     const { view } = paneled(panel, waiting);
     act(() => view.select({ start: 'requestLeave#1' }));
     expect(text()).toContain('Awaits, not saved');
-    expect(text()).toContain('Awaiting approve, line 12');
+    expect(text()).toMatch(approveAwaited);
   });
 
   it('shows what a start returned, above the values it ended with', () => {
@@ -296,7 +297,9 @@ describe('the debugger, by a save made in a library', () => {
     const inside = screen.getByRole('button', { name: librarySave });
     expect(inside.textContent).toContain(`jobs.ista:3, ${KIT}`);
     fireEvent.click(inside);
-    expect(view.get().position).toMatchObject({ moment: savedInLibrary });
+    // The newest there is: the present, its context selected.
+    expect(view.get().moments.at(-1)?.moment).toBe(savedInLibrary);
+    expect(view.get()).toMatchObject({ position: undefined, selection: { context: 'welcome' } });
   });
 });
 

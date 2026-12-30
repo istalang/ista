@@ -194,3 +194,70 @@ AFTER THE MERGE of p4a, p1c and p4b:
   removal and reads clean to me." QA (nuka) approve; "Green: quick playground + src/playground + orm
   playground 589, web end-to-end 10/10, shop page nightly 2/2. Not rerun: local ista dev nightly." It
   passed in this dev's run before the commit, with dev-playground, shop-example and thread-runner, 15/15.
+
+## Stepping (reopened a second time), and the final QA's findings
+
+SHIPPED:
+- The toolbar as drawn: Play or Pause (F8), Step back (⇧F10), over (F10), into (F11), out (⇧F11), Next
+  context by its name (F9), To the end, Stop; each says what it does and its key in a tooltip.
+- `stepTo`, one command of the session, answers where a step stands: what already ran at once,
+  else the run let go on until the context stepped is there, paused again. One rule for both
+  (`src/playground/history/stepping.ts`).
+- A step is held back by no answer another context waits for. It stops short, and says so, where its
+  own context waits for the person, or one it awaits does, whatever timer stands beside that call; it
+  names the call, and Next context goes there. Pause ends one.
+- "Step into libraries" changes into alone. The last moment is the present: Paused, never Replay.
+- The timeline's line is dragged by a handle, by a press on the ruler, or by a slider's keys. It snaps
+  to lines, selects their context and runs nothing.
+- Final QA: B2, B9, W1 (one line stood on for both shells, the present's too, a link's line with a mark
+  that ends as the page moves on), B8, W2, W8, W9 (its first half), W10, R1, R2, R3, R9.
+- The debugger's tree and the clock read as of the place looked at (`runThere`).
+- Found on the way, fixed: "Earlier steps are no longer kept" was said for a blink while a stack was
+  still being read, and its test passed by that blink; the header's menu and the tooltips draw inside
+  the frame by one unit (`playground/frame/frame-portal.ts`).
+
+DEVIATED:
+- The lead ruled: a step isn't held back by what another context waits for (the plan had the clock
+  obey Play's rule), and Pause ends a step.
+- A step that stopped short leaves the page at the present with its context selected, not at a place.
+- That something began is no place of the line any more (R1).
+
+PLAN IMPACT:
+- A panel reads the line a link went to as `viewed.source` only until the page moves on.
+- `stretches.ts`, `linesOf` and the rest of a run's history are the package's now
+  (`src/playground/history/`), read by a page through the entry.
+
+DEBT FILED:
+- A value a `case` binds is written beside its `await select` (W9's second half; the lead: p4a's).
+
+RISK:
+- Over HTTP a step's answer may come before its events: the page then waits for the moment it names.
+- Owed: the human's own look at the toolbar and the drag, in both shells.
+
+QA (nuka, r62), after one round of changes:
+> p5b recheck (34629daa32, 464769a48e, e10d949387): approve. 1. Step out: one answer now, a context own
+> function is called by no line (not offered, as over) from its first wait and after; out-real-run tests
+> pass as you resolved them, plus your test of a function that hands on its call. 2. W10: design.md §10
+> names what a phone width drops. Green: quick playground + src/playground + orm playground 670, web
+> end-to-end + site page + shop page 21/21, playground typecheck. Not rerun: local ista dev nightly (12/12
+> before these fixes). Still uncovered: R2, R3, R9 exercised, the human look at toolbar, drag and artboards.
+
+The local shell was rerun by this dev at 464769a48e, with the shop's slow test: 13/13.
+
+REVIEW (gima, r61), after two rounds of changes:
+> phase p5b, recheck of 464769a48e. VERDICT: approve. PAID: Step over runs what a function hands on whole
+> where somebody waits for it, and goes on into it only where nobody does. Step out goes past a frame
+> that ended to whoever waits, alike before and after the wait. One home: the record says `isWaitedFor`,
+> the page works nothing out again. NITS, not blocking [filed in debts.md].
+
+PLAN IMPACT, added: a frame of `variables` says `isWaitedFor` (contracts.md).
+
+After the two approvals, by the lead's ruling: a step ends where a context it awaits, however far,
+waits for a call open for the person, even beside a timer; the page names that call and its context, and
+Next context goes there, nothing run (`src/playground/history/person-awaited.ts`, tested on the leave
+example). Paid with it: the review's two nits, and the flaky `library-lines.test.ts` (its cause found).
+
+Verdicts at f6a262a5a8. REVIEW (gima): approve; "One rule, `personAwaited`, read by the session to end a
+step and by the page to name Next context: what is named is where it goes." QA (nuka): approve; "Green:
+quick playground + src/playground + orm playground 664, web end-to-end + site page + shop page 21/21,
+playground typecheck. Not rerun: local ista dev nightly." This dev ran it at c21778d2ad: 13/13 with the shop's.

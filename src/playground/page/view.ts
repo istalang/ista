@@ -17,9 +17,16 @@
  */
 
 import type { Site } from '../../runtime/instance-state.ts';
-import { type RanBy, ranOf } from '../protocol/ran-by.ts';
+import { isSameLine } from '../history/lines.ts';
+import {
+  lookingAt,
+  nothingChosen,
+  type Position,
+  selectionOf,
+  standingLine,
+} from '../history/looking.ts';
+import type { RanBy } from '../protocol/ran-by.ts';
 import { nothingProjected, type Projected, projected } from './held/projection.ts';
-import type { Position } from './held/run-there.ts';
 import { type Stored, stored } from './store.ts';
 import type { Transport } from './transport.ts';
 
@@ -39,7 +46,7 @@ export interface Viewed extends Projected {
   /** The start or context selected: the one looked at, or one chosen since. */
   readonly selection: RanBy | undefined;
   readonly opened: OpenedPanel | undefined;
-  /** The source line gone to. */
+  /** The source line a link went to, until the page or the line it stands on moves on. */
   readonly source: SourceLine | undefined;
   /** Whether the session cannot be reached now: nothing is heard of it and no command reaches it. */
   readonly lost: boolean;
@@ -48,7 +55,11 @@ export interface Viewed extends Projected {
 /** A page's view. */
 export interface View extends Stored<Viewed> {
   readonly send: Transport['send'];
-  /** Looks at `position`, or at the present; a place of another run, or not heard of, is ignored. */
+  /**
+   * Looks at `position`, or at the present: a place of another run is ignored, and one whose
+   * moment is not heard yet is looked at as it is, unless another is asked for first. The newest
+   * place there is, the last moment, is the present, whoever ran it selected: nothing ran since.
+   */
   readonly look: (position: Position | undefined) => void;
   readonly select: (selection: RanBy | undefined) => void;
   readonly open: (panel: string, item?: unknown) => void;
@@ -59,70 +70,65 @@ export interface View extends Stored<Viewed> {
   readonly close: () => void;
 }
 
-/** What was last selected by hand, and where the page looked by then. */
-interface Chosen {
-  readonly ran: RanBy | undefined;
-  readonly at: Position | undefined;
-}
+const nothingViewed: Viewed = {
+  ...nothingProjected,
+  position: undefined,
+  selection: undefined,
+  opened: undefined,
+  source: undefined,
+  lost: false,
+};
 
-const nothingChosen: Chosen = { ran: undefined, at: undefined };
-
-/** The later of the two: the context of the place looked at, or the one chosen by hand. */
-function selectionOf(
-  { position, moments }: Pick<Viewed, 'position' | 'moments'>,
-  chosen: Chosen,
-): RanBy | undefined {
-  const moment = position === undefined ? undefined : moments[position.moment];
-  return moment === undefined || chosen.at === position ? chosen.ran : ranOf(moment.stream);
-}
+const isSameSite = (one: Site | undefined, other: Site | undefined): boolean =>
+  one === undefined ? other === undefined : isSameLine(one, other);
 
 /** The view of the session `transport` reaches, listening from now on. */
 export function viewOf(transport: Transport): View {
-  const { get, set, subscribe, clear } = stored<Viewed>({
-    ...nothingProjected,
-    position: undefined,
-    selection: undefined,
-    opened: undefined,
-    source: undefined,
-    lost: false,
-  });
+  const { get, set, subscribe, clear } = stored(nothingViewed);
   let chosen = nothingChosen;
-  /** The page looks at `position`, what is selected following it. */
-  const looks = (position: Position | undefined) => {
-    const viewed = { ...get(), position };
-    set({ ...viewed, selection: selectionOf(viewed, chosen) });
+  /** The place to look at once its moment is heard. */
+  let awaited: Position | undefined;
+  /** The page looks at `asked`, what is selected following it. */
+  const looks = (asked: Position | undefined) => {
+    const viewed = get();
+    const looking = lookingAt(viewed, asked, chosen);
+    awaited = undefined;
+    ({ chosen } = looking);
+    const { position } = looking;
+    const selection = selectionOf({ ...viewed, position }, chosen);
+    set({ ...viewed, position, selection, source: undefined });
   };
-  transport.events(
-    undefined,
-    (heard) => {
-      const viewed = get();
-      const held = projected(viewed, heard);
-      // What was selected of a run that is gone is selected no more.
-      const kept = held.run?.run === viewed.run?.run && held.session === viewed.session;
-      if (!kept) {
-        chosen = nothingChosen;
-      }
-      set({
-        ...viewed,
-        ...held,
-        // Whatever is heard says the session is reached.
-        lost: false,
-        ...(kept ? {} : { position: undefined, selection: undefined, opened: undefined }),
-      });
-    },
-    () => set({ ...get(), lost: true }),
-  );
+  const hears = (heard: Parameters<Parameters<Transport['events']>[1]>[0]) => {
+    const viewed = get();
+    const held = projected(viewed, heard);
+    // What was selected of a run that is gone is selected no more.
+    const kept = held.run?.run === viewed.run?.run && held.session === viewed.session;
+    if (!kept) {
+      chosen = nothingChosen;
+      awaited = undefined;
+    }
+    const gone = kept ? {} : { position: undefined, opened: undefined };
+    // Whatever is heard says the session is reached.
+    const next = { ...viewed, ...held, lost: false, ...gone };
+    const selection = selectionOf(next, chosen);
+    const isMoved = !isSameSite(standingLine({ ...next, selection }), standingLine(viewed));
+    const source = kept && !isMoved ? viewed.source : undefined;
+    set({ ...next, selection, source });
+    if (awaited !== undefined && next.moments[awaited.moment] !== undefined) {
+      looks(awaited);
+    }
+  };
+  transport.events(undefined, hears, () => set({ ...get(), lost: true }));
   return {
     get,
     subscribe,
     send: (command) => transport.send(command),
     look: (position) => {
       const { run, moments } = get();
-      const isHeld =
-        position === undefined ||
-        (position.run === run?.run && moments[position.moment] !== undefined);
-      if (isHeld) {
+      if (position === undefined || (position.run === run?.run && moments[position.moment])) {
         looks(position);
+      } else if (position.run === run?.run) {
+        awaited = position;
       }
     },
     select: (ran) => {

@@ -127,3 +127,9 @@ export function ranTree(
 
 /** The page's own switch leaving out what returned, for the tree and the timeline alike. */
 export const hideReturnedKey = 'hide-returned';
+
+/** What a list of what ran says where it shows nothing: that it hides it all, or `none`, nothing having run. */
+export const nothingShown = (
+  { starts, contexts }: Pick<Viewed, 'starts' | 'contexts'>,
+  none: string,
+): string => (starts.size + contexts.size > 0 ? 'Everything has returned, and is hidden' : none);

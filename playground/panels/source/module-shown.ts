@@ -5,18 +5,17 @@
  * first file by name is often one this program never runs.
  */
 
-import type { BuildShown, Viewed } from '@istalang/ista/playground';
-import { fileOf } from '../../kit/words/sites.ts';
+import type { Viewed } from '@istalang/ista/playground';
+import { filesNamed } from '../../kit/words/sites.ts';
 
-/** The module whose file the page shows first: the one of the line gone to, else of `main`, else the build's first. */
-export function moduleShown(viewed: Viewed, build: BuildShown | undefined): string | undefined {
-  const isFile = (module: string | undefined): module is string =>
-    module !== undefined && fileOf(module, build) !== undefined;
-  const gone = viewed.source?.module;
-  if (isFile(gone)) {
-    return gone;
-  }
+/** The module whose file the page shows: `gone`, of the line gone to, else of `main`, else the build's first. */
+export function moduleShown(viewed: Viewed, gone: string | undefined): string | undefined {
+  const files = filesNamed(viewed);
+  const build = viewed.build?.taken;
   // The interface says each start's module; a `main` it lists none of has no file to open at.
   const starts = build?.interface.starts.find(({ key }) => key === build.main)?.module;
-  return isFile(starts) ? starts : build?.files?.[0]?.module;
+  return (
+    [gone, starts].find((module) => files.some((file) => file.module === module)) ??
+    files[0]?.module
+  );
 }
