@@ -12,7 +12,8 @@ tags: [playground, workspace, vite, testing]
 
 The playground's page: React and Tailwind, bundled by Vite. It is a workspace of the root, beside
 `examples/` and `website/`, and ships inside the toolchain's package, under `dist/playground-page/`.
-What the playground is: `docs/work/playground/design.md` while it is built.
+What a playground is: `docs/arch/playground.md`; a plug-in and its panels:
+`docs/arch/playground-plugins.md`.
 
 ## What it holds
 
@@ -39,10 +40,35 @@ What the playground is: `docs/work/playground/design.md` while it is built.
 ## What it may import
 
 The toolchain by the package's exports only (`@istalang/ista/…`), never `src/`
-(`.dependency-cruiser.mjs`): the page bundles what a user's page would. What runs a program (the
+(`.dependency-cruiser.mjs`): the page bundles what a user's page would. Tests alone reach into
+`src/`, for a test kit or the fixture project, which the package does not export
+(`local/dev-page.slow.nightly.test.ts`, `web/testing/stub-examples.test-kit.ts`,
+`kit/form/real-interface.test.ts`). What runs a program (the
 session, the runner) is the package's, under `src/playground/`; this workspace holds what needs
 React or a browser. Nothing here holds run state: it reads the package's one projection of a
 session's events (`viewOf`).
+
+## Page rules
+
+What the page says and does whatever the panel, each read once (`view/`, `kit/words/`):
+
+- **Values are written as Ista writes them:** `Ok("sent")`, `Err("no address")`, a struct with
+  its name wherever its type is known, the unit as `()`.
+- **What ran is named by its function:** a start with its number when started beside others, a
+  context by its function and first input where its record told them.
+- **The selection** is one start or context with every context it started, or everything; a tab
+  counts what the selection leaves out apart.
+- **Start and the header offer `main`** wherever the program has one, locally too.
+- **A `file:line` link** goes to the source in the page (read only locally, the editor in a web
+  page), never to the person's own editor.
+- **No "app" or "platform" in the page's texts:** a refused start says which stand-in failed and
+  that nothing was started, and "Try again" makes a new runner. Tab groups are "Playground" and
+  one per package; a call's group in Calls is the module that answers it.
+- **After the run ended** a plug-in's panel is still read, over what was last published. "To
+  answer" counts open calls as Calls does.
+- **Play lets due timers through** whatever calls are open; only the clock's jump waits for the
+  person. A press on a held mark lets the next in order through, and says which went.
+- **A failed context** is drawn as `main`'s failure is.
 
 ## Libraries, and why
 

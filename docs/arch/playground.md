@@ -1,5 +1,5 @@
 ---
-description: how a playground's session, runner and page fit — the two protocols, the one run, pacing, builds, stand-ins and panels; read before changing src/playground or writing a shell, a transport or a plug-in for it
+description: how a playground's session, runner and page fit — where each runs, the two protocols, builds, the one run, pacing, the statement record and `ista dev`; read before changing src/playground or writing a shell or a transport for it
 owner: tech-lead
 status: active
 applies_to: ista
@@ -11,13 +11,27 @@ tags: [playground, session, runner, host-modules]
 # The playground
 
 `src/playground/` runs a program under a person's hand. It knows no environment: a shell (`ista dev`,
-a page's workers, a test) gives it runners, the time and builds. The product's design is
-`docs/work/playground/design.md` until the task is done; this is what the code holds.
+a page's workers, a test) gives it runners, the time and builds. A playground is a mock of whatever
+the program runs on: what a host module adds to one is `docs/arch/playground-plugins.md`.
 
 ```
 page ──commands──▶ session ──turns──▶ runner (a thread or a worker; the one thing a stop kills)
      ◀─numbered events──        ◀─what happened──   the program, its host modules, the runtime
 ```
+
+## Where each part runs
+
+| Part | In a web page | Under `ista dev` |
+| --- | --- | --- |
+| Page | the browser tab | the browser tab |
+| Session, compiler and language server, on one workspace | a worker | the CLI's process |
+| Runner: the program, its host modules and their host halves | a second worker | a worker thread |
+| Source | Monaco in the page, its own language-server client | the project's files, watched; shown read only |
+| Programs | the examples the page gives, each with its host modules | the project's, its manifest's hosts |
+
+The language service's workspace is the one owner of the texts and their checked program; a build
+is made from it. A package may hold several programs, so mocks against a real backend are two
+programs listing different hosts.
 
 ## Invariants
 
@@ -25,76 +39,138 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
   is the fold of the events it heard (`page/projection.ts`), and a second page, a test and an agent
   read the same. What a page keeps is its own: the selection, the panel opened, the source shown.
 - **A start and a context are two kinds,** never told apart by a name: a host names its starts
-  and a program its contexts, so one name may be both. Each has its own event, carrying its
-  waits, and whatever names who ran something (a call, a log, a timer, a context's parent, the
-  page's selection) is a ref, `{ start } | { context }` (`protocol/ran-by.ts`).
-- **Events are numbered within a session,** `<session>:<n>`. A stream asked from the last id heard
-  goes on from it; otherwise it starts with what stands, not resumed. An event telling how a thing
-  already stands is not told again, and a clean start drops what a run told.
-- **The log is bounded** (`session/event-log.ts`): of what stands it keeps the latest per thing,
-  of what tells a moment (a log, a save) the last ten thousand, and every `run` event whole, since
-  a page drops a run's state at a new run number. A page whose last id fell out of what is kept
-  starts over, not resumed.
+  and a program its contexts, so one name may be both. Whatever names who ran something (a call,
+  a log, a timer, a context's parent, the selection) is a ref, `{ start } | { context }`
+  (`protocol/ran-by.ts`).
 - **One path for every answer.** A module's result of an asynchronous extern is told to the
   session, never given to the program: the session lets it through (`settle`), as it does a
   person's, so it paces both, and checks both against the call's type by the build's own schemas.
-  A synchronous extern can't be held: it runs in its module and is only told, and one nobody
-  implements refuses every start.
+  A synchronous extern can't be held: it runs in its module and is only told.
 - **One thing at a time, each once nothing is ready.** The runner applies one turn per admission
   of its paced run and says when it is quiet; the session acts only on a quiet that follows its
   last turn. The clock is the session's: the runner's never moves by itself.
-- **A runner serves one run of one build.** A clean start (a start after a run ended, `main` while
-  one lives, a build taken, trying again) is a new runner, which loads each host module anew, so a
-  stand-in keeps its state in its module and starts clean with no reset of its own.
-- **Busy is an unanswered ping,** never silence: an idle runner is silent too.
+- **A runner serves one run of one build.** A clean start is a new runner, which loads each host
+  module anew. Killing it is the one stop there is, so an endless loop stops too.
 - **A value crosses as canonical JSON text** and a time as a number of milliseconds, between
-  runner, session and page alike: the runner is the one edge that converts from and to the
-  runtime's values, times and names (`runner/told.ts`), so nothing above it does.
+  runner, session and page alike: the runner is the edge that converts from and to the runtime's
+  values, times and names (`runner/told.ts`). **The statement record is the one exception:** its
+  events cross as the runtime made them, since a run tells millions and a page reads a screen, and
+  the session converts what is read (`session/record/`). A wait's time is converted by one
+  function at both places (`timeTold`).
+
+## Protocols
+
+Both are types alone (`protocol/`), the same in both shells.
+
+- **Session ↔ runner:** the session asks, numbered; the runner tells. `quiet` names the last ask
+  applied; "nothing else can happen" is a quiet after the last ask sent, no call open and no
+  stand-in needing the person, and only then may play move the clock. A command to a stand-in and
+  a ping take no turn. **Busy is an unanswered ping,** never silence: an idle runner is silent too.
+- **Page ↔ session:** commands, each answered (`done` or `refused` with words, never a thrown
+  error), and events numbered `<session>:<n>`. A stream's first message is a hello; asked from the
+  last id heard it goes on from it (`resumed`), otherwise it starts with what stands and the page
+  drops what it held. A command names its session; another's is answered `wrongSession`.
+- **The log is bounded** (`session/event-log.ts`): of what stands it keeps the latest per thing,
+  of what tells a moment (a log, a save) the last ten thousand, and every `run` event whole. An
+  event telling how a thing already stands is not told again, and a clean start drops what a run
+  told.
+- **`Transport`** (`page/transport.ts`) is the one seam a page is written against: in-process,
+  over HTTP to `ista dev`, over a worker's messages. One that can lose its session says so
+  (`lost`) and goes on trying by itself; the view holds it (`Viewed.lost`) and the frame says it.
+- A place in the code is a `SourceLine`; what is awaited has one shape (`Awaited`), a wait's and
+  a recorded future's alike.
+
+## Builds
+
+Numbered as made (`session/builds.ts`). One that fails leaves the last good one in use, marked
+stale. A new good one is taken by itself while nothing has run, else offered, to switch to or
+stay; taking it starts clean. Every shell makes them by one unit (`build/program-builds.ts`): a
+build is told by its sources' digests and its hosts, one alike the last is not made, every module
+of the program is a file of it, and a source is shown by the path the build names. A playground's
+build always records and exports every start and every exportable public constant.
+
+## The run
+
+- **One at a time.** A runner is made as a build is taken and loads it at once, so the stand-ins
+  show their panels, and what refuses every start is known, before anything starts. The run
+  begins at the first start and holds everything started since.
+- **A clean start** is a new runner: stand-ins anew, the record emptied, the clock back to the real
+  time; pause or play and what the person typed are kept. A start after a run ended, `main` while
+  one lives, a build taken and trying again are clean; any other start joins the run.
+- **A run ends** when it is stopped, when a call is answered with a crash, when `main` panics,
+  when its runner fails, or by itself once everything started is over and nothing of a stand-in's
+  holds it open. An ended run is kept, read only, until the next clean start.
+- **Contexts go on after the starts return:** the runner is asked to serve them. A context that
+  panics is failed, with its error; the run goes on unless `main` panics with it.
+- **What is kept of it** (`session/run/`): every external call (open; answered, held; done) with
+  who made it, its line and who answered; each start and context with its state and waits; a
+  context's own commits as saves, the runtime's bookkeeping commits left out; the logs. A wait
+  carries no time, so it is stamped when first heard. A wait on a call belongs to the panel of the
+  module implementing it.
+- **One rule for locations:** what was made inside a library is shown at the nearest line of the
+  person's code that led to it.
+
+## Pacing
+
+Every answer and every timer reaches the program through the session (`session/pacing.ts`), in two
+states for the whole program.
+
+- **Playing:** answers pass as they come, and timers already due. When nothing else can happen and
+  nothing waits for the person, the clock jumps to the next timer.
+- **Paused:** nothing passes: an answer given meanwhile is held, a timer come due is held. One step
+  lets exactly one through: held answers first, in the order given, then the earliest timers, one
+  run's timers of one instant together (apart, a `select` could decide as no real run would). A
+  step taken while playing pauses first.
+- **The clock is moved by hand** by an amount, to a time or to a timer, never back. The timers
+  passed fire in order, or are held when paused; one let through late fires at the present.
+- Each run's next timer is all that is known: a later one shows once the earlier fired.
+
+## The record
+
+`session/record/` keeps what a recording build's runs told, statement by statement: each statement
+of the person's code with the values it changed, each call and return. Library code is recorded as
+frames only, and the language's own calls not at all, so the stack is known at every step. A
+build that does not record emits the code it did before.
+
+- **A stream per start and per context** (`streamOf`), a ring: the last steps (10,000 unless the
+  session's seams say) with the state of the calls before them, so a step dropped keeps its number
+  and the stack at any step kept is found by applying the steps up to it. The present stack and
+  variables are kept whatever is dropped, and all of it outlives the run's end.
+- **Numbers become names only as a page reads** (`steps`, `variables`), by what the build kept
+  beside its module. A value is cut past a size and says so; a context, a call or a timer is a
+  reference, shown as it is now.
+- **Tied by identity:** a future of an external call names the session's call by the run and the
+  future's id, which `called` and a wait on it both carry; a wait names the frame it stands in,
+  never a step, which leaves the window while the wait stands. The one tie made by searching is a
+  wait on a delegated job, which takes the last open call that job's live code made.
+- **A run cannot outrun its session:** the runner tells a stream at a bounded rate and size, and
+  one that told more than is kept meanwhile as it stands, whole (`runner/told-record.ts`), since an
+  endless loop never hears its session and a flood starved its stop.
+- A stretch that failed and runs again from its last save is recorded once (`restored`).
+- Replay is the page looking at the record, never a state of the session: entering it pauses.
 
 ## Parts
 
-- `build/`: a workspace's program (the language service's, the one owner of the texts) built into
-  a bare module, which imports nothing, with its interface: every start, extern and exportable
-  public constant. What stops a build is told as diagnostics.
+- `build/`: a workspace's program built into a bare module, which imports nothing, with its
+  interface. What stops a build is told as diagnostics.
 - `session/`: `Session` routes; each part keeps its own record and tells its own events: the
-  builds (numbered, last good kept, a new one taken while nothing ran, else offered), what is
-  kept of a run (`run/`: its calls, its starts and contexts, its stand-ins), the pace and the
-  clock, the event log, the link to the runner. The run itself is one value: none with its
-  loaded runner, live, or ended with how.
-- `session/record/`: the statement record, another thing: what a recording build's runs told,
-  statement by statement (every playground build records). The runner passes the runtime's events
-  on as they are, a stream per start and per context (`streamOf`); the session keeps the last
-  steps of each (10,000 unless its seams say) with the state of the calls before them, so a step
-  dropped keeps its number and the stack at any step kept is found by applying the steps up to
-  it. Numbers become names, and a future what it is of, only as a page reads (`steps`,
-  `variables`). Nothing is found by searching: a future of an external call names the session's
-  call by the run and the future's id, which `called` and a wait on it both carry; a wait says
-  the frame it stands in, as the runtime names it, whose stack is read as it stands now; a context says the function it
-  runs where its build says its block is one call. What is awaited has one shape (`Awaited`),
-  a wait's and a recorded future's alike.
-  A run cannot outrun its session: the runner tells a stream at a bounded rate and size, and one
-  that told more than is kept meanwhile as it stands, whole (`runner/told-record.ts`), since an
-  endless loop never hears its session and a flood starved its stop.
+  builds, what is kept of a run (`run/`), the record, the pace and the clock, the event log, the
+  link to the runner. The run itself is one value: none with its loaded runner, live, or ended
+  with how.
 - `runner/`: `runner(channel)` is the same in a thread and a worker. It reads each host module's
   `playground` export, connects the stand-ins, watches the externs and drives the paced run.
   `thread-runner.ts` is its Node host; a page's worker is `playground/web/runner-host.ts`, which
   gives `runner` the import of its bundle's host modules (`ModuleImport`).
-- `page/`: the `Transport` a page reaches a session by (in-process, or over HTTP to `ista dev`:
-  `http-transport.ts`; a worker's messages are its shell's), `viewOf`, and `panelSessionOf`, the
-  `session` a panel and its `report` get. `local-addresses.ts` is the one home of `ista dev`'s
-  addresses and of a panel's key; `page-outputs.ts` names what the page's build tells `ista dev`.
-- `testing/`: `recordingBase`, `recordingCall` and `recordingSession`, for a plug-in's own tests,
-  and fixtures of the statement record's answers. `testing/fixture/` is the repo's fixture project: a
-  program and a mail host with two panels.
+- `page/`: the `Transport`s, `viewOf`, and `panelSessionOf`, the `session` a panel gets.
+  `local-addresses.ts` is the one home of `ista dev`'s addresses and of a panel's key;
+  `page-outputs.ts` names what the page's build tells `ista dev`.
+- `testing/`: a plug-in's test doubles, fixtures of the record's answers, and the repo's fixture
+  project (`testing/fixture/`): a program and a mail host with two panels.
 
-The page itself is the `playground/` workspace, not this folder (`playground/README.md`): the
-frame, its own panels and the kit a plug-in's panel is built from, over `viewOf` and nothing else
-of a run. It ships built, under `dist/playground-page/`, and the kit also as
-`@istalang/ista/playground/kit`.
-
-A page's shell is outside the package, in the UI workspace (`playground/web/`,
-`playground/README.md`): the session in a worker beside the language server, the worker
-transport, Monaco, `createPlayground`.
+The page itself is the `playground/` workspace (`playground/README.md`): the frame, its own panels
+and the kit, over `viewOf` and nothing else of a run, and the web shell (`playground/web/`: the
+session in a worker beside the language server, Monaco, `createPlayground`). It ships built, under
+`dist/playground-page/`, the kit also as `@istalang/ista/playground/kit`.
 
 ## `ista dev`
 
@@ -102,22 +178,20 @@ transport, Monaco, `createPlayground`.
 behind a server on `127.0.0.1`.
 
 - **Builds** (`project-builds.ts`) come from the language service's workspace over the disk, the
-  entry and its manifest asked again each time; what a build lists, when one is made and how a
-  source is shown are every shell's (`src/playground/build/program-builds.ts`): told by its
-  sources' digests and its hosts, and one alike the last is not made. A host module's own edit shows at the next clean start.
+  entry and its manifest asked again each time. A host module's own edit shows at the next clean
+  start.
 - **One loop for whatever moved** (`dev-playground.ts`): folders are watched, never files; after a
   short settle the program is built again and each bundled panel a file of which moved is told
   changed (`panel`), which loads it again whole.
-- **Panels** (`panels.ts`) are bundled by rolldown when first asked for, the page's shared modules
-  left as imports its import map answers, and **one stylesheet** is compiled by Tailwind over the
-  page's classes and every bundled panel's, so a panel's rule never outranks the page's.
+- **Panels and the one stylesheet** (`panels.ts`): `docs/arch/playground-plugins.md`.
+- **Trust is `ista run`'s:** only the listed host modules are loaded, in the runner's thread.
 - **Who is answered** (`guard.ts`, `token.ts`): the token is the first part of every address, made
   once per project and kept in `~/.ista/dev/` for the user alone; the `Host` must be the server's
   own, and a foreign `Origin` or fetch site is refused. No CORS header is sent and nothing is
   cached. The port is fixed (4780) unless `--port`, so an open page finds a restarted `ista dev`,
   which answers as another session: the page starts over.
 - **The stream** is lines of JSON read by `fetch`; the page's transport reconnects from its last
-  id by itself and holds no stream while hidden.
+  id by itself and holds no stream while hidden, so many tabs do not starve each other.
 
 ## Where a change goes
 
