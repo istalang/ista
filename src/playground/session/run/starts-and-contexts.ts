@@ -40,7 +40,7 @@ import type { RecordedValue } from '../../protocol/record/record-protocol.ts';
 import type { ContextState, StartEnd, Told, WaitTold } from '../../protocol/runner-told.ts';
 import type { TimeTold } from '../../protocol/time-told.ts';
 import type { Calls, Crashed } from './calls.ts';
-import type { Ended, Moments, Ran, Stood, WaitHeard } from './moments.ts';
+import type { Moments, Ran, Stood, StoodAs, WaitHeard } from './moments.ts';
 
 type Committed = Extract<Told, { kind: 'committed' }>;
 
@@ -349,13 +349,13 @@ const failed = ({
 }: {
   readonly message: string;
   readonly trace: string;
-}): Ended => ({
+}): StoodAs => ({
   state: 'failed',
   error: { message, trace: traceLines(trace) },
 });
 
 /** `ended`, a failure naming the frame of the wait it came in at, where it did at one. */
-const failedIn = (ended: Ended, at: WaitHeard | undefined): Ended =>
+const failedIn = (ended: StoodAs, at: WaitHeard | undefined): StoodAs =>
   ended.error === undefined || at?.wait.frame === undefined
     ? ended
     : { ...ended, error: { ...ended.error, frame: at.wait.frame } };
@@ -387,7 +387,7 @@ function startEndStood(
   }
 }
 
-function startEnded(end: StartEnd, returned: RecordedValue | undefined): Ended {
+function startEnded(end: StartEnd, returned: RecordedValue | undefined): StoodAs {
   switch (end.kind) {
     case 'failed':
       return failed(end);
@@ -408,8 +408,8 @@ function contextStanding(
   state: ContextState,
   { waits, open }: { readonly waits: boolean; readonly open: boolean },
   ran: readonly Ran[],
-  stood: Ended | undefined,
-): Ended {
+  stood: StoodAs | undefined,
+): StoodAs {
   if (state.kind === 'panicked' || state.kind === 'terminated') {
     return failed(state);
   }
