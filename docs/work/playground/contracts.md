@@ -134,9 +134,9 @@ never says which.
 | `clock`, `timer` | the time; each timer `{ of, at }` (a ref and its instant), due or not |
 | `log` | level, text, fields, `by` (a ref, or `{ standIn }` for a stand-in's own words: a start it asked for refused), line |
 | `standIn` | id, package and version, panels, published state, needs the person, failed with its error |
-| `record` | a stream's span of step numbers, `first` the oldest kept and `last` the newest, those between with holes where steps were dropped, so never a count (§4); `authorsFrom`, the number from which every step of the person's own code is kept (0 with none dropped), which is what says "earlier steps are no longer kept" of a stretch beginning before it |
+| `record` | a stream's span of step numbers, `first` the oldest kept and `last` the newest, those between with holes where steps were dropped, so never a count (§4); `authorsFrom`, the number from which every step of the person's own code is kept (0 with none dropped), which is what says "earlier steps are no longer kept" of a stretch beginning before it; `othersFrom`, the same of every other step, a library's and the std's, so a step not kept below either was dropped, where one above `last` is not recorded yet |
 
-What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer \| instance \| call \| job \| other, until?, instance?, call?, standIn? }`. A wait (`WaitShown`) is one with `since`, its line, waypoint and `frame`; what a recorded future is `of` is one too, so a page shows both by one renderer. `SessionSeams.stepsKept` says how many steps of the person's frames a session keeps of each stream, and as many of the others' (10,000 unless said); a session keeps its own record, with no seam to read one by.
+What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer \| instance \| call \| job \| other, until?, instance?, call?, standIn? }`. A wait (`WaitShown`) is one with `since`, its line, waypoint and `frame`; what a recorded future is `of` is one too, so a page shows both by one renderer. `SessionSeams.stepsKept` says how many steps of the person's frames a session keeps of each stream, and as many of the others'; unless said, 10,000 of the person's and 25,000 of the others' (`session/run/run-kept.ts` says what a window costs); a session keeps its own record, with no seam to read one by.
 
 - Each entry of `BuildShown.files` carries `module`, the module's id as a `Site` names it, beside
   its path: the page reads a site's source through it and spells no module id itself.
@@ -433,6 +433,10 @@ export interface Site {
   `call` command still answers `json`). A context called again stands `returned` with what the
   last call gave; one whose commit says a call into it is still open (runtime `Commit.open`),
   waiting on nothing told, is `running`.
+- **A crash fails what it came into where that waited** (the final QA's B6): the context at its
+  wait on the job, the start that served it at its wait on that context. The `failed` moment's
+  `site` is that wait's line, and `Standing.error.frame` its frame, as `WaitShown.frame` is a
+  wait's: a page reads a failed standing's stack in that frame, else at its record's last step.
 - **What a run's end leaves open:** a start not over is `unsettled`, with an `unsettled` moment;
   a crash let through to a call a context's job made fails that context, `answered` by the crash
   then `failed`.

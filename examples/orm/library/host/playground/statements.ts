@@ -5,8 +5,8 @@
  * One reading for the panel's list and its tab's count (database-panel.tsx), so the two never differ.
  */
 
-import { type PanelSession, untyped } from '@istalang/ista/playground';
-import { decoded, scoped, scopeOf, writtenValue } from '@istalang/ista/playground/kit';
+import type { PanelSession } from '@istalang/ista/playground';
+import { decoded, scoped, scopeOf, untyped, writtenValue } from '@istalang/ista/playground/kit';
 import { isExecute } from './discovered.ts';
 import { type DatabaseState, type Refusal, refusalWords } from './shown.ts';
 

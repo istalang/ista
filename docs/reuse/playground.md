@@ -111,7 +111,7 @@ How the parts fit: `docs/arch/playground.md`; a plug-in's contract: `docs/arch/p
 - Run state is the session's; what a person set on the page is page state (`usePageState`); a component's own state is only what dies with it.
 
 - In a page, the editor alone writes the program's text: the session builds what the language server's workspace holds and never writes it (`playground/web/session/session-host.ts`).
-- A plug-in's panel takes values from `@istalang/ista/playground/kit` and React alone, both shared with the page; from `@istalang/ista/playground` it takes types only, since a value import bundles the whole entry into the panel (`docs/arch/playground-plugins.md`). What its two halves share (the published state's shape, a page size) sits in a module that imports nothing of the host half, as `examples/orm/library/host/playground/shown.ts`.
+- A plug-in's panel takes values from `@istalang/ista/playground/kit` and React alone, both shared with the page; from `@istalang/ista/playground` it takes types only (`import type`). `ista dev` refuses, where it bundles the panel, a value of any module the page does not share of a package it shares (`src/cli/commands/dev/panels.ts`): the whole entry in a panel reads `process` as it loads, and a second React breaks hooks. A value of the package a panel needs is exported by the kit (`counted`, `things`, `untyped`). What its two halves share (the published state's shape, a page size) sits in a module that imports nothing of the host half, as `examples/orm/library/host/playground/shown.ts`.
 
 ## Recipes
 

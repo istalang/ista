@@ -21,6 +21,14 @@
  *   (`Wait.frame`), and the stream reads the calls running now from it, which it keeps whatever
  *   it dropped. Rejected: the wait saying a step, a number of the window's that leaves it while
  *   the wait stands.
+ * - **The stack at a moment is kept with the stream** (`momentAt`), as it stood: a page looks
+ *   back at any moment, while its step leaves the stream by what ran after it, a library's work
+ *   under `main` most of all. That stack is read to say the moment's line, so keeping it costs a
+ *   moment no more than it did. The last of them are kept, as many as the window of the person's
+ *   steps holds: a context waking on a timer for hours makes moments without end, and an older
+ *   one reads as a step dropped. Rejected: the stream holding such a step for good, which only
+ *   the session's stream would know of, and the runner tells a stream whole (`stands`) from its
+ *   own.
  * - **What a call began or returned is the commit's to tell** (runtime `Commit.calls`), never
  *   read off the stream, which drops steps: this only names the function and reads the value
  *   (`functionCalled`, `shown`), as it does a step's.
@@ -42,6 +50,7 @@ import type {
 } from '../../protocol/record/record-protocol.ts';
 import {
   type StepRead,
+  type StepsKept,
   type StreamState,
   StreamSteps,
 } from '../../protocol/record/stream-steps.ts';
@@ -57,7 +66,7 @@ export interface RecordSeams {
   /** The names of the build the run is of; none before a build, when nothing records. */
   readonly names: RecordNames | undefined;
   /** How many steps of each stream are kept. */
-  readonly size: number;
+  readonly size: StepsKept;
   /** What a future the runs of `of` hold is of by `cause`, said as what is awaited is. */
   readonly awaited: (of: RanBy, cause: TimeTold<WaitCause>) => Awaited;
   /** The context `name` runs `function_`, given `input` first, if anything. */
@@ -67,6 +76,8 @@ export interface RecordSeams {
 interface Kept {
   readonly of: RanBy;
   readonly stream: StreamSteps;
+  /** By step: the stack at each a moment stands on, as it stood then (the banner). */
+  readonly stood: Map<number, readonly FrameHeld[]>;
   /** Whether what its context runs was said, and the block's frame while its one call is to come. */
   named: 'no' | 'yes' | { readonly block: number; readonly calls: number };
 }
@@ -108,20 +119,37 @@ export class StatementRecord {
     this.#told(kept);
   }
 
-  /** Where the stream of `of` stands now; nothing of one not heard of. */
-  stoodAt(of: RanBy): StoodAt {
+  /**
+   * A moment stands where the stream of `of` stands now: its stack there is kept, whatever steps
+   * the stream drops. Nothing of a stream not heard of.
+   */
+  momentAt(of: RanBy): StoodAt {
     const kept = this.#streams.get(streamOf(of));
-    const { last = -1 } = kept?.stream.span ?? {};
+    const last = this.stepNow(of);
     const { names } = this.#seams;
-    if (kept === undefined || last < 0) {
+    if (kept === undefined || last === undefined) {
       return { step: undefined, site: undefined };
     }
-    const at = kept.stream.stackAt(last)?.find((frame) => frame.at !== undefined);
+    const stack = kept.stream.stackKept(last);
+    if (stack !== undefined) {
+      kept.stood.set(last, stack);
+      const [oldest] = kept.stood.keys();
+      if (kept.stood.size > this.#seams.size.authors && oldest !== undefined) {
+        kept.stood.delete(oldest);
+      }
+    }
+    const at = stack?.find((frame) => frame.at !== undefined);
     const site =
       names === undefined || at?.at === undefined
         ? undefined
         : statementSite(names, at.function, at.at);
     return { step: last, site };
+  }
+
+  /** The last step of `of`'s stream as it stands now; none where it holds none. */
+  stepNow(of: RanBy): number | undefined {
+    const { last = -1 } = this.#streams.get(streamOf(of))?.stream.span ?? {};
+    return last < 0 ? undefined : last;
   }
 
   /**
@@ -160,6 +188,7 @@ export class StatementRecord {
     const kept: Kept = {
       of,
       stream,
+      stood: new Map(),
       named: 'context' in of ? 'no' : 'yes',
     };
     this.#streams.set(name, kept);
@@ -227,7 +256,8 @@ export class StatementRecord {
 
   /**
    * The stack of the stream `stream` at the step `at.at`, or of its running frame `at.frame` as it
-   * stands now; none for a step it doesn't hold, or a frame that runs no more.
+   * stands now; none for a step it holds no more that no moment stands on, or a frame that runs
+   * no more.
    */
   variables(
     stream: string,
@@ -235,7 +265,10 @@ export class StatementRecord {
   ): VariablesAnswer | undefined {
     const kept = this.#streams.get(stream);
     const reading = kept && this.#reading(kept);
-    const stack = 'at' in at ? kept?.stream.stackAt(at.at) : kept?.stream.stackOf(at.frame);
+    const stack =
+      'at' in at
+        ? (kept?.stream.stackAt(at.at) ?? kept?.stood.get(at.at))
+        : kept?.stream.stackOf(at.frame);
     if (kept === undefined || reading === undefined || stack === undefined) {
       return undefined;
     }

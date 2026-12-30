@@ -58,6 +58,11 @@ export interface Stood {
   readonly awaitsMore: boolean;
   /** How it ended, where it did by no return. */
   readonly end?: Extract<MomentWhat, { readonly kind: 'failed' | 'unsettled' }>;
+  /**
+   * The wait it failed at, where a failure came into it as it waited (a crash let through): its
+   * end is told there, not at its record's last step, which may be another's work in its stream.
+   */
+  readonly failedAt?: WaitHeard;
   /** Whether it stands so by a commit of its own. */
   readonly saved: boolean;
 }
@@ -65,8 +70,8 @@ export interface Stood {
 interface MomentSeams {
   readonly emit: (event: EventOf<'moment'>) => void;
   readonly now: () => number;
-  /** Where the stream of `of` stands in its statement record. */
-  readonly stoodAt: (of: RanBy) => StoodAt;
+  /** Where the stream of `of` stands in its statement record, a moment standing there. */
+  readonly momentAt: (of: RanBy) => StoodAt;
   /** What `of` awaits by `wait`, as known now. */
   readonly awaited: (of: RanBy, wait: WaitTold) => Awaited;
   /** How the call `call` was answered, once its answer passed. */
@@ -117,7 +122,7 @@ export class Moments {
   stood(of: RanBy, stood: Stood): void {
     const stream = this.#stream(of);
     const before = { step: stream.step, site: undefined };
-    const now = this.#seams.stoodAt(of);
+    const now = this.#seams.momentAt(of);
     const firstReturn = stood.ran.findIndex(({ kind }) => kind === 'returned');
     const lead = firstReturn < 0 ? stood.ran : stood.ran.slice(0, firstReturn);
     const rest = stood.ran.slice(lead.length);
@@ -147,13 +152,14 @@ export class Moments {
   #stopped(
     of: RanBy,
     now: StoodAt,
-    { waits, awaitsMore, end, runs }: Stood,
+    { waits, awaitsMore, end, failedAt, runs }: Stood,
     { stopped, saved }: { readonly stopped: boolean; readonly saved: MomentWhat | undefined },
   ): void {
     const stream = this.#stream(of);
     const at = { ...now, site: waits[0]?.wait.site ?? now.site };
     if (end !== undefined) {
-      this.#happens(of, now, () => end);
+      const ended = failedAt === undefined ? now : { step: stream.step, site: failedAt.wait.site };
+      this.#happens(of, ended, () => end);
     } else if (waits.length > 0 && (stopped || awaitsMore)) {
       const { awaited } = this.#seams;
       this.#happens(of, at, () => ({

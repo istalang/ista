@@ -68,6 +68,12 @@ describe('To answer, by how the run stands', () => {
 });
 
 describe('To answer, by the way a call is answered', () => {
+  it('says what the call returns as Ista writes it, a Result with both its sides', () => {
+    paneled(panel, waiting);
+    press('Answer');
+    expect(text()).toContain('Returns Result<String, String>');
+  });
+
   it('answers with a value of the type the call returns', () => {
     const { sentOf } = paneled(panel, waiting);
     press('Answer');

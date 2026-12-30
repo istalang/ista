@@ -3,11 +3,12 @@
  * Words): how what it is of stands now, `no answer yet`, `timer, due Thu 31 Dec, 10:00`.
  */
 
-import type { Viewed } from '@istalang/ista/playground';
+import type { EventOf, Viewed } from '@istalang/ista/playground';
 import {
   type FutureWords,
   futurePlainly,
   NO_ANSWER,
+  recordedWords,
   timerWords,
 } from '../../kit/words/recorded.ts';
 import { yearOf } from '../../kit/words/times.ts';
@@ -17,7 +18,7 @@ const RETURNED = 'returned';
 
 /**
  * A future held in a variable, as the run stands now: a call's by whether it was answered, a
- * context's by whether it returned, a timer's by when it is due.
+ * context's by what it returned, a timer's by when it is due.
  */
 export const futureWords =
   ({ calls, contexts, clock }: Pick<Viewed, 'calls' | 'contexts' | 'clock'>): FutureWords =>
@@ -29,8 +30,17 @@ export const futureWords =
       return calls.get(of.call)?.state === 'done' ? ANSWERED : NO_ANSWER;
     }
     if (of?.instance !== undefined) {
-      const returned = contexts.get(of.instance)?.state === 'returned';
-      return `context ${of.instance}, ${returned ? RETURNED : NO_ANSWER}`;
+      return `context ${of.instance}, ${contextStanding(contexts.get(of.instance))}`;
     }
     return futurePlainly(of);
   };
+
+/** How the context a future is of stands: what it returned, once it has (the canvas, DebugMain). */
+function contextStanding(context: EventOf<'context'> | undefined): string {
+  if (context?.state !== 'returned') {
+    return NO_ANSWER;
+  }
+  return context.returned === undefined
+    ? RETURNED
+    : `${RETURNED} ${recordedWords(context.returned)}`;
+}
