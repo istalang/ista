@@ -3,9 +3,12 @@
  * into what a runner loads and a page reads, or the reasons there is none.
  *
  * - **The workspace is the one owner of the texts** (editor/language-service/workspace.ts): an
- *   editor's server and this build read one checked program, so nothing is parsed or checked
- *   twice, and a build is of exactly what the editor shows. Whoever serves the project makes the
- *   workspace (editor/lsp/served-projects.ts, over the disk or over texts in memory).
+ *   editor's server and this build read one program, so nothing is parsed twice, and a build is of
+ *   exactly what the editor shows. Whoever serves the project makes the workspace
+ *   (editor/lsp/served-projects.ts, over the disk or over texts in memory).
+ * - **Of the entry's program alone** (`programRootedAt`): a workspace holds every file of its
+ *   project, another program's among them, whose starts and host externs are none of this one's.
+ *   A project of one program is checked once for both; one of several is checked for each.
  * - **Every start, and every public constant that can be exported:** a plug-in finds what is its
  *   own in the interface by type (docs/work/playground/design.md §5), so nothing is named.
  * - **A bare module** (codegen/build/built-module.ts): a runner loads it from its text and brings
@@ -21,6 +24,7 @@ import { bareModule } from '../../codegen/build/built-module.ts';
 import { clashWords, compileProgram } from '../../compiler/compile.ts';
 import type { ProgramDiagnostics } from '../../compiler/module-diagnostics.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
+import { programRootedAt } from '../../compiler/program/modules.ts';
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import type { Workspace } from '../../editor/language-service/workspace.ts';
@@ -92,7 +96,7 @@ export function builtFromWorkspace(
   entry: ModuleId,
   sideRunner: SideProgramRunner,
 ): WorkspaceBuild {
-  const compilation = compileProgram(workspace.program, entry, {
+  const compilation = compileProgram(programRootedAt(workspace.program, entry), entry, {
     describe: { constants: { named: [], everyPublic: true } },
     recording: true,
   });

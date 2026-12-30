@@ -20,7 +20,7 @@ import { diagnoseModule } from '../compile.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
 import { programDiagnostics } from './diagnostics.ts';
 import { type ModuleId, projectModuleId } from './module-ids.ts';
-import { modulesLoadedWith } from './modules.ts';
+import { modulesLoadedWith, programRootedAt } from './modules.ts';
 import {
   type Files,
   idOf,
@@ -243,6 +243,26 @@ describe('a random module graph', () => {
         for (const key of Object.keys(files)) {
           const alone = programOf(files, { roots: [key] });
           expect(modulesLoadedWith(whole, idOf(key))).toEqual(new Set(alone.modules.keys()));
+        }
+      }),
+    );
+  });
+
+  it('takes out of a program the program of one of its modules alone, trees and all', () => {
+    fc.assert(
+      fc.property(graph, ([, imports]) => {
+        const files = filesOf(imports);
+        const whole = programOf(files, { roots: Object.keys(files) });
+        for (const key of Object.keys(files)) {
+          const alone = programOf(files, { roots: [key] });
+          const rooted = programRootedAt(whole, idOf(key));
+          expect(new Set(rooted.modules.keys())).toEqual(new Set(alone.modules.keys()));
+          // One that holds no more than the whole is the whole: its checker serves both.
+          expect(rooted === whole).toBe(alone.modules.size === whole.modules.size);
+          for (const [id, module] of rooted.modules) {
+            expect(module).toBe(whole.modules.get(id));
+          }
+          expect(programRootedAt(whole, idOf(key))).toBe(rooted);
         }
       }),
     );

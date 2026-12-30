@@ -40,6 +40,19 @@ describe("a playground's build", () => {
     expect(build.diagnostics).toEqual([]);
   });
 
+  it("lists nothing of another program its project holds, a module its entry doesn't load", () => {
+    const build = builtOf({
+      main: program('live async fn main() -> Int: 1'),
+      // Another program of the project, with a host of its own.
+      report: program('extern live fn printed(line: String)', 'live async fn main(): printed("")'),
+    });
+    if (build.kind !== 'built') {
+      throw new Error(JSON.stringify(build.diagnostics));
+    }
+    expect(build.interface.starts.map(({ key }) => key)).toEqual(['/pkg/main.main()']);
+    expect(build.interface.externs).toEqual([]);
+  });
+
   it('follows an edit of an open text', () => {
     const workspace = memoryWorkspace({ main: program('live async fn main() -> Int: 1') });
     const before = builtFromWorkspace(workspace, main, testSideRunner);
