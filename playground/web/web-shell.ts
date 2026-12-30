@@ -93,6 +93,11 @@ function openedSession(worker: Worker, examples: readonly Example[], first: Exam
 /**
  * Loads the module of the panel `key` from `panels`, the page's own: the panel is the one a
  * stand-in of `view` lists, and its module is held at the page it lists.
+ *
+ * The attempt is not read: a page's panels are its bundle's, which no file's change replaces
+ * while the page stands, so no attempt has a newer module. Loading a panel again asks the bundle
+ * again, which answers a module that failed to load, and draws the panel anew from the module
+ * it has, which answers one that threw as it drew.
  */
 const panelLoader =
   (view: View, panels: BundledModules<PanelModule<never>>): LoadPanel =>

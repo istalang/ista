@@ -5,6 +5,12 @@
  * A program of one file is the common one, so its text is all an example must give. One that is a
  * package's (its manifest, its other modules, a library it links) gives those files beside it:
  * the editor still opens the one text, `main.ista`, and the build reads the rest.
+ *
+ * **The host modules are the example's to name** (`hosts`, `linked`), whatever a manifest among
+ * its files lists: `ista dev` reads a manifest's list as files on a disk, and a page has no disk,
+ * only the modules its bundle holds, each at an address its page chose. A page may also run a
+ * program with other host modules than its package lists: a database of the browser's in place
+ * of the server's.
  */
 
 import { type HostAddress, packageHost, rootHost } from '@istalang/ista/playground';
