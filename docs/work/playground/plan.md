@@ -290,6 +290,34 @@ Tables and in Schema; a start that ended with work open is `unsettled`, never `f
 save with no wait has its commit's line. The timeline's marks are awaits, answers, saves,
 returns and failures with the stretches between, all kept.
 
+### Library lines (P4a and P5b reopened)
+
+No phase of its own: a fix goes to the phase that built what it fixes. P4a, reopened, tells a
+library's lines in the record and brings its files to the page; P5b, reopened after it, does
+the code, the walk, its toggle and the rows.
+
+Why: the record tells a library's frame but none of its lines, so a wait or a save made inside a
+library stands on the person's nearest line: several places show one line, and several presses
+change nothing (the human, after Round 2).
+
+- A recording build tells a library's statements as it tells the person's; the std's stay
+  untold. A step, a moment's `site` and a frame's `site` are the line that really ran, each
+  saying whether it is a library's (`contracts.md` §7, amended here and told to the lead).
+- A library's files reach the page, read only, in both modes.
+- The code always shows the line stood on, a library's file and line too, marked as a
+  library's.
+- Forward and Back pass over every place standing in a library; a toggle in the timeline's
+  toolbar, off at first, makes them stops too. The toggle changes the walk alone, never what a
+  place shows.
+- A row of "Awaits, not saved" or of the saves, clicked, goes to its own place whatever the
+  toggle says; a row standing in a library is marked as one.
+
+**Done when** tests show: a library's statement in the record with its own site; a wait made in
+a library with that library's site; with the toggle off, each press of Forward over the shop's
+run changing the line or the moment shown, none standing in a library; with it on, the walk
+stopping on the library's lines; a row of a wait made in a library opening the library's file at
+its line; and a browser test walking the shop both ways.
+
 ## P5a · Moments, states and starts
 
 - The session tells a history of moments, one order over every stream: awaited, answered,
@@ -377,30 +405,6 @@ which call ran in a context nor how it ended, so the session infers `called` and
 program itself makes into a context, a returned value where the record dropped its step, a
 failed context for a crash in its delegated job, and `unsettled` for a start stopped with work
 open; `own-calls.ts` is gone; and both "P5a review" lines of `debts.md` are ticked.
-
-## P5g · Library lines
-
-Why: the record tells a library's frame but none of its lines, so a wait or a save made inside a
-library stands on the person's nearest line: several places show one line, and several presses
-change nothing (the human, after Round 2).
-
-- A recording build tells a library's statements as it tells the person's; the std's stay
-  untold. A step, a moment's `site` and a frame's `site` are the line that really ran, each
-  saying whether it is a library's (`contracts.md` §7, amended here and told to the lead).
-- A library's files reach the page, read only, in both modes.
-- The code always shows the line stood on, a library's file and line too, marked as a
-  library's.
-- Forward and Back pass over every place standing in a library; a toggle in the timeline's
-  toolbar, off at first, makes them stops too. The toggle changes the walk alone, never what a
-  place shows.
-- A row of "Awaits, not saved" or of the saves, clicked, goes to its own place whatever the
-  toggle says; a row standing in a library is marked as one.
-
-**Done when** tests show: a library's statement in the record with its own site; a wait made in
-a library with that library's site; with the toggle off, each press of Forward over the shop's
-run changing the line or the moment shown, none standing in a library; with it on, the walk
-stopping on the library's lines; a row of a wait made in a library opening the library's file at
-its line; and a browser test walking the shop both ways.
 
 ## P6 · Debts
 
