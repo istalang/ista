@@ -88,6 +88,14 @@ function placed(diagnostics: ProgramDiagnostics): readonly BuildDiagnostic[] {
 }
 
 /**
+ * No build, for what `diagnostics` say of what names the program and is none of its modules: its
+ * package's manifest, where that doesn't read.
+ */
+export function unbuilt(diagnostics: ProgramDiagnostics): WorkspaceBuild {
+  return { kind: 'failed', diagnostics: placed(diagnostics) };
+}
+
+/**
  * `workspace`'s program as it stands, rooted at `entry`, built for a playground; its constants'
  * leaves written by a run on `sideRunner`, the one its program's constants were computed on.
  */

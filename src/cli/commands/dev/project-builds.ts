@@ -18,13 +18,14 @@
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { diagnose } from '../../../compiler/compile.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import type { SideProgramRunner } from '../../../definition/run/side-programs.ts';
 import { fileOfUri, type ServedProject } from '../../../editor/lsp/locations.ts';
 import { editorView } from '../../../editor/lsp/project-loader.ts';
 import { type ServedProjects, servedProjects } from '../../../editor/lsp/served-projects.ts';
 import { sourceShown } from '../../../playground/build/source-shown.ts';
-import { builtFromWorkspace } from '../../../playground/build/workspace-build.ts';
+import { builtFromWorkspace, unbuilt } from '../../../playground/build/workspace-build.ts';
 import type { Commands } from '../../../playground/protocol/page-commands.ts';
 import type { BuildMade } from '../../../playground/session/builds.ts';
 import type { ProjectFiles } from '../../../project/project-files.ts';
@@ -115,10 +116,14 @@ export class ProjectBuilds {
     }));
     return this.#unlessAlike(JSON.stringify([this.#located.path, files, hosts]), () => {
       const entry = project.documents.moduleOf(this.#entryUri());
-      const built = builtFromWorkspace(project.workspace, entry, this.#sideRunner);
+      // A manifest that doesn't read is no module of the program it names, so no build of that
+      // program says so: its own diagnostics are the build's, the program and hosts it last
+      // named kept for the build after it reads again.
+      const built =
+        location.kind === 'invalidManifest'
+          ? unbuilt(diagnose(location.program))
+          : builtFromWorkspace(project.workspace, entry, this.#sideRunner);
       const unfit = hosts.flatMap((host) => ('unfit' in host ? [host.host] : []));
-      // A program that built though a host it lists is no file: the list is the last one a
-      // manifest gave before it stopped reading, whose own diagnostics a failed build holds.
       const made =
         unfit.length > 0 && built.kind === 'built'
           ? failed(`The program lists a host module that is no file: ${unfit.join(', ')}.`)
