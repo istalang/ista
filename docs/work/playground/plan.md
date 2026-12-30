@@ -352,8 +352,9 @@ and the page's text is in Geist (the human's 6 and 7; B6, W1, W2, W8, W14, R1 as
 
 ## P5e · Panels against their artboards
 
-Clock, Calls, the Database plug-in and the local frame as their artboards: W11 to W15, R4 to R6,
-R8; the library's own tables hidden in Tables as in Schema.
+Clock, Calls, the Database plug-in and the local frame as their artboards: W11 to W13, W15, R4
+to R6, R8; the library's own tables hidden in Tables as in Schema. W14 is P5d's. Of R5, the
+file Source opens at and its files as a list are here; Source following the replay is P5b's.
 
 **Done when** each of PanelClock, PanelCalls, the Db artboards and Half matches in a browser, the
 shop's Calls shows the program's calls, and an edit in `ista dev` says a build is being made.
