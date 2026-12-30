@@ -11,7 +11,7 @@
  * - What a panel asks to open (`session.open`, a `file:line` link) is done here, once per ask.
  */
 
-import type { View, Viewed } from '@istalang/ista/playground';
+import { programName, type View, type Viewed } from '@istalang/ista/playground';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../kit/blocks/button.tsx';
 import { Segmented } from '../kit/blocks/segmented.tsx';
@@ -20,6 +20,7 @@ import type { LoadPanel } from '../kit/panel.ts';
 import { usePlayground } from '../kit/use-playground.ts';
 import { builtInIds } from '../panels/built-in-ids.ts';
 import { type BaseSession, baseSessionOf, type ReadSource, tell } from '../view/base-session.ts';
+import { useSelectionLeavingReplay } from '../view/replay.ts';
 import { copyText } from './clipboard.ts';
 import { Slots, Tabs } from './dock/dock.tsx';
 import { type PanelModules, usePanelModules } from './dock/panel-modules.ts';
@@ -247,18 +248,19 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
   const [side, setSide] = usePageState<Side>('side', mode === 'local' ? 'panels' : 'code');
   const [, setNote] = usePageState<string | undefined>(noteKey, undefined);
   const [open, openPanel] = useOpenPanels(mode);
-  const session = baseSessionOf(view, read, setNote);
+  const session = useSelectionLeavingReplay(baseSessionOf(view, read, setNote));
   const panels = panelsListed(viewed, read !== undefined);
   const docked = { view, session, modules: usePlugged(panels, loadPanel, viewed.panels) };
   const { strip, stayedBehind, does, askReset } = useStrip(view, session);
   useAsks(view, mode, openPanel, setSide);
   useReachedNote(viewed, setNote);
+  const taken = viewed.build?.taken;
   const title =
     'editor' in source ? (
       source.examples
     ) : (
       <span className="min-w-0 truncate font-medium text-ink">
-        {viewed.build?.taken?.interface.program}
+        {taken === undefined ? null : programName(taken.interface)}
       </span>
     );
   return (

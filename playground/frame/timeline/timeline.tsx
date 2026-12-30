@@ -18,7 +18,7 @@ import { dayAndTime } from '../../kit/words/times.ts';
 import { builtInIds } from '../../panels/built-in-ids.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { hideReturnedKey } from '../../view/ran.ts';
-import { useReplay } from '../../view/replay.ts';
+import { useReplayControl } from '../../view/replay.ts';
 import { isEnded } from '../../view/run.ts';
 import { nextWords, paceWords } from './pace-words.ts';
 import { stepBack, stepForward } from './replay-steps.ts';
@@ -108,7 +108,7 @@ function pressed(session: BaseSession, press: MarkPress): void {
 function RunControls({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
   const { run } = viewed;
-  const { replay, setReplay } = useReplay(viewed);
+  const { replay, show, leave } = useReplayControl(session);
   const isLive = run?.life === 'live';
   const isBusy = run?.busySince !== undefined;
   const isPlaying = isLive && !run.paused && replay === undefined;
@@ -116,14 +116,19 @@ function RunControls({ session }: { readonly session: BaseSession }): ReactNode 
   const subject = replay?.ran ?? viewed.selection;
   const canStep = isLive && viewed.next?.step !== undefined;
   const play = () => {
-    setReplay(undefined);
+    leave();
     tell(session, { kind: isPlaying ? 'pause' : 'play' });
   };
   const forward = () => {
     if (replay === undefined) {
       tell(session, { kind: 'step' });
     } else {
-      setReplay(stepForward(viewed, replay));
+      const next = stepForward(viewed, replay);
+      if (next === undefined) {
+        leave();
+      } else {
+        show(next);
+      }
     }
   };
   return (
@@ -133,7 +138,7 @@ function RunControls({ session }: { readonly session: BaseSession }): ReactNode 
         icon="back"
         isDisabled={back === undefined || isBusy}
         label={subject === undefined ? BACK_NONE : `Step back through ${ranWords(subject, viewed)}`}
-        onPress={() => setReplay(back)}
+        onPress={() => back && show(back)}
       />
       <Control
         icon={isPlaying ? 'pause' : 'play'}
@@ -178,7 +183,7 @@ function HideReturned({ session }: { readonly session: BaseSession }): ReactNode
 
 export function TimelineBar({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
-  const { replay, setReplay } = useReplay(viewed);
+  const { replay, leave } = useReplayControl(session);
   const [hideReturned] = usePageState(hideReturnedKey, false);
   const mode = modeOf(session, replay !== undefined);
   const isHeldBack = viewed.run?.life === 'live' && viewed.run.paused && replay === undefined;
@@ -211,13 +216,10 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
       <Tracks
         ended={isEnded(viewed)}
         onPress={(press) => {
-          setReplay(undefined);
+          leave();
           pressed(session, press);
         }}
-        onSelect={({ node }) => {
-          setReplay(undefined);
-          session.select(node.ran);
-        }}
+        onSelect={({ node }) => session.select(node.ran)}
         timeline={timelineOf(viewed, hideReturned)}
       />
     </section>

@@ -44,7 +44,7 @@ export const keys = {
 
 export const leaveInterface: ProgramInterface = {
   program: 'leave',
-  packages: {},
+  packages: { '/pkg': { name: 'leave-desk', version: '1.0.0', links: {} } },
   types: { read: types, write: types },
   starts: [
     {

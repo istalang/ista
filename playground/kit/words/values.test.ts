@@ -3,7 +3,7 @@
  * its JSON alone says where the page has no type.
  */
 
-import type { Typed } from '@istalang/ista/playground';
+import { type Typed, untyped } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import { typeWords } from '../schema/type-words.ts';
 import { written } from './values.ts';
@@ -89,13 +89,15 @@ describe('a value as Ista writes it', () => {
   });
 
   it('keeps a whole number of any size exact', () => {
-    expect(written('123456789012345678901234567890')).toBe('123456789012345678901234567890');
+    expect(written('123456789012345678901234567890', untyped)).toBe(
+      '123456789012345678901234567890',
+    );
   });
 
   it('writes a value of no known type as its JSON says, a variant still by its call', () => {
-    expect(written('{"by":"omid","approved":true}')).toBe('{by: "omid", approved: true}');
-    expect(written('{"_type":"Ok","value":1}')).toBe('Ok(1)');
-    expect(written('not json')).toBe('not json');
+    expect(written('{"by":"omid","approved":true}', untyped)).toBe('{by: "omid", approved: true}');
+    expect(written('{"_type":"Ok","value":1}', untyped)).toBe('Ok(1)');
+    expect(written('not json', untyped)).toBe('not json');
   });
 });
 

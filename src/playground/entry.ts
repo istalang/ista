@@ -22,6 +22,7 @@ export { variantTagKey } from '../foundation/language/well-known/variants.ts';
 export { type HostAddress, rootHost } from '../runtime/host/boundary/host-modules.ts';
 export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
 export type { Site } from '../runtime/instance-state.ts';
+export { programName } from './build/program-name.ts';
 export {
   type BuildDiagnostic,
   builtFromWorkspace,

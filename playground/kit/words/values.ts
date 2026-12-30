@@ -16,7 +16,6 @@ import {
   type Shape,
   shapeOf,
   type Typed,
-  untyped,
   variantTagKey,
   within,
 } from '@istalang/ista/playground';
@@ -87,8 +86,11 @@ function list(items: readonly unknown[], shape: Shape, typed: Typed): string {
 export const float = (value: number | bigint): string =>
   typeof value === 'bigint' || Number.isInteger(value) ? `${value}.0` : String(value);
 
-/** `value`, decoded with exact whole numbers, as Ista writes a value of `typed`. */
-export function writtenValue(value: unknown, typed: Typed = untyped): string {
+/**
+ * `value`, decoded with exact whole numbers, as Ista writes a value of `typed`. The type is always
+ * said, `untyped` where there is none: one left out by oversight would still print, wrongly.
+ */
+export function writtenValue(value: unknown, typed: Typed): string {
   const shape = shapeOf(typed);
   if (shape.kind === 'optional' && value !== null) {
     return writtenValue(value, within(typed, shape.of));
@@ -107,7 +109,7 @@ export function writtenValue(value: unknown, typed: Typed = untyped): string {
 }
 
 /** The value `text` holds as Ista writes a value of `typed`; the text itself where it is no JSON. */
-export function written(text: JsonText, typed: Typed = untyped): string {
+export function written(text: JsonText, typed: Typed): string {
   const value = decoded(text);
   return value === undefined ? text : writtenValue(value, typed);
 }

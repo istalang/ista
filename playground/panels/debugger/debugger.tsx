@@ -31,6 +31,7 @@ import { fileOf, mayHaveMoved, siteWords } from '../shared/sites.ts';
 import { useSource } from '../shared/use-source.ts';
 import { Contexts } from './contexts.tsx';
 import { CallStack, Variables } from './frames.tsx';
+import { returnedWords } from './returned-words.ts';
 import { shownFrame, standingPlace, useStack } from './stack-asked.ts';
 import { statusOf } from './status.ts';
 import { useNow } from './use-now.ts';
@@ -189,9 +190,12 @@ function Selected({
   readonly ran: RanBy;
 }): ReactNode {
   const { viewed } = session;
-  const { replay } = useReplay(viewed);
+  const replay = useReplay(viewed);
   const replayed = replay !== undefined && sameRan(replay.ran, ran) ? replay : undefined;
   const standing = standingOf(ran, viewed);
+  // What a replay stands on has not returned yet.
+  const returned =
+    replayed === undefined && standing !== undefined ? returnedWords(standing, viewed) : undefined;
   const place =
     replayed === undefined
       ? standingPlace(standing, recordOf(viewed, ran)?.last)
@@ -222,6 +226,11 @@ function Selected({
           </div>
         </Section>
       )}
+      {returned === undefined ? null : (
+        <Section name="returned" title="What it returned">
+          <Row mono={true} title="returned:" tone="wait" value={returned} />
+        </Section>
+      )}
       <Section
         name="variables"
         title={frame === undefined ? 'Variables' : `Variables of ${functionName(frame.function)}`}
@@ -238,7 +247,7 @@ function Selected({
 
 export function Debugger({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
-  const { replay } = useReplay(viewed);
+  const replay = useReplay(viewed);
   const now = useNow(viewed.run?.busySince !== undefined);
   const status = statusOf(viewed, { replay, hasEditor: session.read === undefined, now });
   const ran = replay?.ran ?? viewed.selection;

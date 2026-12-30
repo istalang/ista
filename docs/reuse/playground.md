@@ -37,6 +37,7 @@ How the parts fit: `docs/arch/playground.md`.
 - hear the version of each document a language server wrote → `DocumentsHeard` (`src/editor/lsp/server.ts`), `serveLanguage`'s third argument; wait for one → `documentVersions` (`playground/web/session/document-versions.ts`)
 - apply a document's changes as a client sent them, ranges or whole → `changedText` (`src/editor/lsp/document-changes.ts`); a range to a span → `spanOfRange` (`src/editor/lsp/locations.ts`)
 - reach a session from a page or a test → `sessionTransport` (`src/playground/page/session-transport.ts`), any `Transport` (`src/playground/page/transport.ts`)
+- name the program a build is of to a person → `programName` (`src/playground/build/program-name.ts`); never `interface.program`, the build's hash
 - read a session as a page does → `viewOf` (`src/playground/page/view.ts`); fold events yourself → `projected` (`src/playground/page/projection.ts`); never a second fold
 - give a panel or its `report` its `session` → `panelSessionOf` (`src/playground/page/panel-session.ts`)
 - show a source read-only with an editor's colours → `sourceShown` (`src/playground/build/source-shown.ts`)
@@ -63,7 +64,7 @@ How the parts fit: `docs/arch/playground.md`.
 - send a command whose only answer worth showing is a refusal → `tell`; read the item another panel opened one at → `openedItem` (`playground/view/base-session.ts`)
 - read how the build stands → `buildStanding`, `errorsOf` (`playground/view/build.ts`); how the run stands, how it ended, → `isEnded`, `runEnd`, `endedWords` (`playground/view/run.ts`); what refuses every start → `startRefusal`, `refusalWords` (`playground/view/start-refusal.ts`)
 - list what a run started as a tree, and say how each stands → `ranTree`, `standingState`, `stateWord`, `hasRan` (`playground/view/ran.ts`); look one up → `standingOf` (`playground/kit/words/names.ts`)
-- read the timers waiting, the calls left for the person, a replay → `timersOf` (`playground/view/timers.ts`), `openCalls` (`playground/view/calls.ts`), `useReplay`, `recordOf` (`playground/view/replay.ts`)
+- read the timers waiting, the calls left for the person, a replay → `timersOf` (`playground/view/timers.ts`), `openCalls` (`playground/view/calls.ts`), `useReplay`, `recordOf` (`playground/view/replay.ts`); enter, walk or leave one → `useReplayControl` there, which pauses a playing program as it is entered
 - say what is awaited, a wait's or a future's → `Awaited` (`src/playground/protocol/awaited.ts`), made by `StartsAndContexts.awaited` (`src/playground/session/run/starts-and-contexts.ts`); never a second shape or conversion
 - name a stream of the statement record → `streamOf` (`src/playground/protocol/ran-by.ts`); never the string spelled again
 - read a build's numbers in the record as names and places → `recordNamesOf` (`src/playground/build/record-names.ts`), `functionName`, `variableName`, `statementSite` (`src/playground/session/record/named.ts`); a run's value as a page reads it → `readValue` (`src/playground/session/record/shown-values.ts`)

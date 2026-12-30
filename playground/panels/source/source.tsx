@@ -45,7 +45,7 @@ export function Source({ session }: { readonly session: BaseSession }): ReactNod
     picked !== undefined && picked.after === gone ? picked.module : moduleShown(viewed, build);
   const file = module === undefined ? undefined : fileOf(module, build);
   const source = useSource(session, file);
-  const { replay } = useReplay(viewed);
+  const replay = useReplay(viewed);
   const steps = useSteps(session, replay);
   const box = useLineInSight(
     gone?.module === module ? gone?.line : undefined,
