@@ -391,6 +391,8 @@ export interface Site {
     (Calls, To answer, the Database panel).
   - Always told, never left out where it equals `site`: absent then has one meaning, no line of
     the person's, and no reader compares two sites.
+  - Up its stack as a trace reads one: of a library's future made on one line and awaited on
+    another, a call it makes after a wait of its own is led to by the line of the `await`.
   - Of a call alone: a wait, a save, a log, a step and a frame stay at the line that really ran.
 - **A statement step** (`RecordedStep`, `statement.site`) of a library's frame is a step like
   any other, its site saying `library`. The std tells no statement.
