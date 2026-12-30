@@ -6,10 +6,15 @@
  * - **The later wins:** the context of the place looked at, or the one chosen by hand there.
  * - **Paused at the present with none ever chosen, the context that ran last is selected:** a step
  *   goes from the line somebody stands on.
+ * - **The present has a line stood on too** (`standingLine`), for every shell's code alike: where
+ *   what is selected waits or failed, or with nothing selected whoever stopped last; paused, where
+ *   it ran to. While the program plays with nothing selected a library's line is no place to be
+ *   taken to, and what is over and did not fail stands nowhere.
  */
 
+import type { Site } from '../../runtime/instance-state.ts';
 import type { Place } from '../protocol/page-commands.ts';
-import { type RanBy, ranOf } from '../protocol/ran-by.ts';
+import { type RanBy, ranOf, streamOf } from '../protocol/ran-by.ts';
 import type { Moment } from './stretches.ts';
 
 /** A place looked at in what already ran, of the run `run`. */
@@ -59,4 +64,27 @@ export function selectionOf(
   }
   const moment = moments[position.moment];
   return moment === undefined || chosen.at === position ? chosen.ran : ranOf(moment.stream);
+}
+
+/** The line the program stands on at the present (the banner); none where it stands on none. */
+export function standingLine({
+  moments,
+  run,
+  selection,
+}: Pick<Looking, 'moments' | 'run'> & { readonly selection: RanBy | undefined }): Site | undefined {
+  const selected = selection && streamOf(selection);
+  const isPaused = run?.life === 'live' && run.paused;
+  const isPlaying = run?.life === 'live' && !run.paused;
+  const passed = new Set<string>();
+  for (const { stream, what, site } of moments.toReversed()) {
+    const isLast = !passed.has(stream) && (selected === undefined || stream === selected);
+    passed.add(stream);
+    const waits = what.kind === 'awaited' || what.kind === 'saved';
+    const stands = isPaused || what.kind === 'failed' || (isPlaying && waits);
+    const isElsewhere = isPlaying && selected === undefined && site?.library === true;
+    if (isLast && stands && !isElsewhere && site !== undefined) {
+      return site;
+    }
+  }
+  return undefined;
 }

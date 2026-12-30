@@ -4,6 +4,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { standingLine } from '../history/looking.ts';
 import { sessionTest } from '../session/session.test-kit.ts';
 import { report as heldReport } from '../testing/fixture/host/held-panel.ts';
 import type { MailState } from '../testing/fixture/host/mail.ts';
@@ -12,7 +13,7 @@ import { fixtureBuild } from '../testing/fixture.test-kit.ts';
 import { type PanelSession, panelSessionOf } from './panel-session.ts';
 import { nothingProjected, projected } from './projection.ts';
 import { sessionTransport } from './session-transport.ts';
-import { viewOf } from './view.ts';
+import { type Viewed, viewOf } from './view.ts';
 
 let tested: ReturnType<typeof sessionTest> | undefined;
 
@@ -104,7 +105,51 @@ describe("a page's view", () => {
     const next = await until('the next run', ({ run }) => run?.run !== first.run?.run);
     expect(next.selection).toBeUndefined();
     expect(next.opened).toBeUndefined();
-    expect(next.source?.line).toBe(23);
+    expect(next.source).toBeUndefined();
+  });
+});
+
+const isMainWaiting = ({ moments }: Viewed) =>
+  moments.some(({ stream, what }) => stream === 'start:main' && what.kind === 'awaited');
+
+describe('the line a link went to', () => {
+  const link = { module: '/pkg/main', line: 5, column: 1 };
+
+  it('is held until the page moves: another place, another context, or the run going on', async () => {
+    const { view, startMain, until, ended } = testing(fixtureBuild());
+    await view.send({ kind: 'pause' });
+    await startMain();
+    await until('main to wait', isMainWaiting);
+    view.openSource(link);
+    expect(view.get().source).toEqual(link);
+    view.select({ start: 'main' });
+    expect(view.get().source).toBeUndefined();
+    view.openSource(link);
+    view.look({ run: view.get().run?.run ?? 0, moment: 1 });
+    expect(view.get().source).toBeUndefined();
+    view.openSource(link);
+    view.look(undefined);
+    view.openSource(link);
+    await view.send({ kind: 'play' });
+    await ended();
+    expect(view.get().source).toBeUndefined();
+  });
+});
+
+describe('the line stood on at the present', () => {
+  it('is where what is selected waits, by the run paused or playing, and none once it is over', async () => {
+    const { view, startMain, until, ended } = testing(fixtureBuild());
+    const lineOf = () => standingLine(view.get())?.line;
+    await view.send({ kind: 'pause' });
+    await startMain();
+    await until('main to wait', isMainWaiting);
+    view.select({ start: 'main' });
+    expect(lineOf()).toBe(24);
+    view.select({ context: 'welcome' });
+    expect(lineOf()).toBe(18);
+    await view.send({ kind: 'play' });
+    await ended();
+    expect(lineOf()).toBeUndefined();
   });
 });
 

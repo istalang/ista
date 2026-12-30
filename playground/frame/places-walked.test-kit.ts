@@ -6,7 +6,7 @@
 
 import type { Page } from 'playwright';
 import {
-  isAtFirst,
+  firstPlace,
   lineHandle,
   paceLine,
   placeLooked,
@@ -54,8 +54,9 @@ async function placeShown(page: Page): Promise<PlaceShown> {
   };
 }
 
-/** Walks from the present back to the first thing that happened: what the timeline said of each place. */
+/** Walks from the present back to the first line anybody ran: what the timeline said of each place. */
 export async function placesBack(page: Page): Promise<readonly PlaceShown[]> {
+  const first = await firstPlace(page);
   const shown: PlaceShown[] = [];
   do {
     // biome-ignore lint/performance/noAwaitInLoops: a person moves one at a time.
@@ -66,6 +67,6 @@ export async function placesBack(page: Page): Promise<readonly PlaceShown[]> {
       return place === before ? { stood: `at ${place ?? 'the present'}` } : { stands: true };
     });
     shown.push(await placeShown(page));
-  } while (!(await isAtFirst(page)));
+  } while ((await placeLooked(page)) !== first);
   return shown;
 }

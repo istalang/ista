@@ -61,6 +61,8 @@ export interface IstaEditor {
    * keyboard; without it the line is only brought into sight.
    */
   readonly goTo: (at: IPosition, other: OtherDocument | undefined, focus: boolean) => void;
+  /** Whether the keyboard is in the code. */
+  readonly isTypedIn: () => boolean;
   /** Marks the lines of the document shown; none clears them. */
   readonly mark: (marks: EditorMarks | undefined) => void;
   readonly dispose: () => void;
@@ -246,6 +248,7 @@ export function istaEditor(
       const listening = editor.onDidChangeModel(changed);
       return () => listening.dispose();
     },
+    isTypedIn: () => editor.hasTextFocus(),
     showProgram: () => editor.setModel(model),
     goTo: (at, other, focus) =>
       goneTo(editor, other === undefined ? model : modelOf(other), at, focus),

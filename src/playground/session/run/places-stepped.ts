@@ -59,24 +59,13 @@ export class PlacesStepped {
     const stream = streamOf(of);
     const steps = this.#seams.outline(stream);
     const step = stepLanded(steps, this.#standing(stream, steps, from), way, libraries);
-    if (step === undefined) {
-      return way === 'back' ? this.#beginning(stream, from) : undefined;
-    }
-    return this.#placeAt(stream, steps, step);
+    return step === undefined ? undefined : this.#placeAt(stream, steps, step);
   }
 
   /** The newest place of `stream`; none with nothing told of it. */
   newest(stream: string): Place | undefined {
     const last = this.#seams.moments().findLast((moment) => moment.stream === stream);
     return last && { moment: last.moment };
-  }
-
-  /** Before its first line a stream only began. */
-  #beginning(stream: string, from: Place | undefined): Place | undefined {
-    const first = this.#seams.moments().find((moment) => moment.stream === stream);
-    return first === undefined || first.moment === from?.moment
-      ? undefined
-      : { moment: first.moment };
   }
 
   /** Where `from` stands in `stream`, `steps` those held of it. */

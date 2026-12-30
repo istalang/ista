@@ -1,12 +1,12 @@
 /**
- * A run's history a place at a time, both ways: every moment a place, the lines a stretch ran
+ * A run's history a place at a time, both ways: every moment a place but a beginning, the lines a stretch ran
  * places before its stop, in one order across every stream.
  */
 
 import type { Moment, Position, RecordedStep } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import type { StepsRead } from '../../view/history/steps-read.ts';
-import { placeAfter, placeBefore } from './position-walk.ts';
+import { firstPlace, placeAfter, placeBefore } from './position-walk.ts';
 
 const run = 1;
 const mainStop = 3;
@@ -77,19 +77,15 @@ async function walkedForward(from: Position): Promise<string[]> {
  * A moment stands for the last line before it: `main`'s await for its line at step 2, its return
  * for step 7, the job's await for step 4.
  */
-const back = ['5@5', '4', '3', '3@0', '2', '1', '1@1', '0'];
+const back = ['5@5', '4', '3', '3@0', '1', '1@1'];
 
 describe('the walk over a run', () => {
-  it('goes back from the present, the last moment, over every moment and line, whatever stream ran it', async () => {
+  it('goes back from the present, the last moment, over every stop and line, whatever stream ran it', async () => {
     expect(await walkedBack(undefined)).toEqual(back);
   });
 
   it('goes on over the same places to the last moment, and past it is none', async () => {
-    expect(await walkedForward({ run, moment: 0 })).toEqual([
-      ...back.toReversed().slice(1),
-      '5',
-      'none',
-    ]);
+    expect(await walkedForward({ run, moment: 0 })).toEqual([...back.toReversed(), '5', 'none']);
   });
 
   it('reaches the next step of another stream from a stream’s last', async () => {
@@ -103,8 +99,12 @@ describe('the walk over a run', () => {
     expect(brief(await placeBefore(viewed, { run, moment: 5 }, dropped))).toBe('4');
   });
 
-  it('leads nowhere back from the first moment, or with nothing run', async () => {
-    expect(await placeBefore(viewed, { run, moment: 0 }, read)).toBeUndefined();
+  it('begins at the first line anybody ran', async () => {
+    expect(brief(await firstPlace(viewed, read))).toBe('1@1');
+  });
+
+  it('leads nowhere back from the first line, or with nothing run', async () => {
+    expect(await placeBefore(viewed, { run, moment: 1, step: 1 }, read)).toBeUndefined();
     expect(await placeBefore({ ...viewed, moments: [] }, undefined, read)).toBeUndefined();
   });
 });

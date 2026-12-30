@@ -98,13 +98,11 @@ it('passes over every place in a library, its lines and what stood on them', asy
   const places = (await placesBack(viewed, read)).toReversed();
   const shown = await Promise.all(places.map(async (place) => said(await siteAt(place), place)));
   expect(shown).toEqual([
-    // `main` began; its lines, the first once though its block ran twice; its await of the context, the wait inside `paused` passed over.
-    '- moment',
+    // `main`'s lines, the first once though its block ran twice; its await of the context, the wait inside `paused` passed over.
     '4',
     '5',
     '6 moment',
-    // The context began, at the block of `main` that calls the library's function: that alone.
-    '- moment',
+    // The block of `main` that calls the context's function, the library's: that alone.
     '6',
     // `main` answered, and its return, on the line that called the library.
     '6 moment',

@@ -134,8 +134,9 @@ it('shows the shop on a database in the page: its schema first, then the tables 
 /** Whether the code pane says the file it shows is the library's. */
 const inLibrary = (page: Page) => page.getByText(ofLibrary).first().isVisible();
 /** An await's row of the debugger standing in the library. */
-const awaitInside = /^\d+\s*Awaiting .*, \w+\.ista:\d+, library orm /u;
+const awaitInside = /^\d+\s*Awaiting .* \w+\.ista:\d+, library orm /u;
 const ofLibrary = /^library orm /u;
+const stoodOn = /:(?:replay|at)$/u;
 const boxedInLibrary = /^library \d+:(?:replay|at)$/u;
 /** A line of a file that is neither of the shop's. */
 const ofLibraryFile = /^(?!main\.|purchase\.)\w+\.ista:\d+$/u;
@@ -149,7 +150,7 @@ const intoLibraries = 'Step into libraries';
 
 /** What one place shows of the code: the line boxed, and whether it is the library's. */
 async function lineShown(page: Page): Promise<string> {
-  const boxed = (await editorMarked(page)).find((mark) => mark.endsWith(':replay'));
+  const boxed = (await editorMarked(page)).find((mark) => stoodOn.test(mark));
   return `${(await inLibrary(page)) ? 'library ' : ''}${boxed ?? 'none'}`;
 }
 

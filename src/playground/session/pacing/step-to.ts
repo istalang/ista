@@ -21,7 +21,7 @@ export async function stepTo(asked: StepAsked, pacing: Pacing): Promise<Answered
     return done({ place: ran });
   }
   if (way === 'back') {
-    return refused('Nothing of it ran before this.');
+    return refused('This is the first line it ran.');
   }
   const newest = () => places.newest(streamOf(of));
   const isOver = () => way !== 'context' && standing.isDone(of);

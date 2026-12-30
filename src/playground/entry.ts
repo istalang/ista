@@ -46,7 +46,7 @@ export {
   lineStoppedOn,
   linesOf,
 } from './history/lines.ts';
-export type { Position } from './history/looking.ts';
+export { type Position, standingLine } from './history/looking.ts';
 export { hasCaller } from './history/stepping.ts';
 export {
   type Moment,

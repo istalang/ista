@@ -3,7 +3,7 @@
  * put where the ruler of times is pressed, or moved by the keys a slider takes. It looks at what
  * already ran and runs nothing.
  *
- * - **It snaps to lines:** of the stretch under the pointer, where it began, the person's lines it
+ * - **It snaps to lines:** of the stretch under the pointer, what set it going, the person's lines it
  *   ran and where it stopped, whichever is drawn nearest. Its right end is the newest place.
  * - **The lines of a stretch are read as the drag comes to it,** and kept for that drag alone: a
  *   drag goes over the same ones again and again. What was read for a pointer that went on
@@ -24,7 +24,7 @@ import type { BaseSession } from '../../view/base-session.ts';
 import { placesBefore } from '../../view/history/line-stood.ts';
 import { lookBack } from '../../view/history/position.ts';
 import { type StepsRead, stepsRead } from '../../view/history/steps-read.ts';
-import { placeAfter, placeBefore } from './position-walk.ts';
+import { firstPlace, placeAfter, placeBefore } from './position-walk.ts';
 import { alongOf } from './timeline-model.ts';
 
 /** A spot of the ruler: a column, and how far into it, as the line is drawn (`LineAt`). */
@@ -54,7 +54,8 @@ async function placesIn(
 ): Promise<readonly { readonly place: Place; readonly along: number }[]> {
   const stretches = stretchesOf(viewed.moments);
   const stretch = stretches[column];
-  const [first] = stretch?.going ?? [];
+  // That something began stands on no line: its first line is the nearest place.
+  const first = stretch?.going.find(({ what }) => what.kind !== 'began');
   const last = stretch && momentsOf(stretch).at(-1);
   const { stop } = stretch ?? {};
   const owned: Steps | undefined = stop && stepsOwned(stretches, stop.moment);
@@ -121,8 +122,8 @@ export function useSeek(session: BaseSession): {
         look(placeBefore(viewed, viewed.position, read));
       } else if (key === 'after' && viewed.position !== undefined) {
         look(placeAfter(viewed, viewed.position, read));
-      } else if (key === 'first' && newest !== undefined) {
-        look(Promise.resolve({ moment: 0 }));
+      } else if (key === 'first') {
+        look(firstPlace(viewed, read));
       } else if (key === 'newest') {
         end();
       }

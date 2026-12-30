@@ -1,7 +1,8 @@
 /**
  * The debugger's reading of the statement record (docs/arch/playground.md, The record): the
  * values of the frame the program, or a replay, stands in, and the call stack above it. A frame
- * standing on a line leads to it, a library's too; one with none, the std's, says whose it is.
+ * standing on a line leads to it, a library's too, which is muted and says whose it is, as one
+ * with no line does, the std's.
  */
 
 import type { FrameShown, VariablesAnswer } from '@istalang/ista/playground';
@@ -81,12 +82,14 @@ export function CallStack({
     ) : (
       <Row
         end={siteWords(site, session.viewed.build?.taken)}
-        endTone={old ? 'mute' : 'wait'}
+        endTone={old || site.library === true ? 'mute' : 'wait'}
         isCurrent={frame === shown?.frame}
         key={frame}
         mono={true}
         onPress={() => session.openSource(site)}
         title={functionName(name)}
+        tone={site.library === true ? 'mute' : 'plain'}
+        value={site.library === true ? libraryWords(site.module, session.manifest) : undefined}
       />
     ),
   );

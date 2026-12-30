@@ -17,7 +17,14 @@
  */
 
 import type { Site } from '../../runtime/instance-state.ts';
-import { lookingAt, nothingChosen, type Position, selectionOf } from '../history/looking.ts';
+import { isSameLine } from '../history/lines.ts';
+import {
+  lookingAt,
+  nothingChosen,
+  type Position,
+  selectionOf,
+  standingLine,
+} from '../history/looking.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
 import { nothingProjected, type Projected, projected } from './projection.ts';
 import { type Stored, stored } from './store.ts';
@@ -39,7 +46,7 @@ export interface Viewed extends Projected {
   /** The start or context selected: the one looked at, or one chosen since. */
   readonly selection: RanBy | undefined;
   readonly opened: OpenedPanel | undefined;
-  /** The source line gone to. */
+  /** The source line a link went to, until the page or the line it stands on moves on. */
   readonly source: SourceLine | undefined;
   /** Whether the session cannot be reached now: nothing is heard of it and no command reaches it. */
   readonly lost: boolean;
@@ -72,6 +79,9 @@ const nothingViewed: Viewed = {
   lost: false,
 };
 
+const isSameSite = (one: Site | undefined, other: Site | undefined): boolean =>
+  one === undefined ? other === undefined : isSameLine(one, other);
+
 /** The view of the session `transport` reaches, listening from now on. */
 export function viewOf(transport: Transport): View {
   const { get, set, subscribe, clear } = stored(nothingViewed);
@@ -85,7 +95,8 @@ export function viewOf(transport: Transport): View {
     awaited = undefined;
     ({ chosen } = looking);
     const { position } = looking;
-    set({ ...viewed, position, selection: selectionOf({ ...viewed, position }, chosen) });
+    const selection = selectionOf({ ...viewed, position }, chosen);
+    set({ ...viewed, position, selection, source: undefined });
   };
   const hears = (heard: Parameters<Parameters<Transport['events']>[1]>[0]) => {
     const viewed = get();
@@ -99,7 +110,10 @@ export function viewOf(transport: Transport): View {
     const gone = kept ? {} : { position: undefined, opened: undefined };
     // Whatever is heard says the session is reached.
     const next = { ...viewed, ...held, lost: false, ...gone };
-    set({ ...next, selection: selectionOf(next, chosen) });
+    const selection = selectionOf(next, chosen);
+    const isMoved = !isSameSite(standingLine({ ...next, selection }), standingLine(viewed));
+    const source = kept && !isMoved ? viewed.source : undefined;
+    set({ ...next, selection, source });
     if (awaited !== undefined && next.moments[awaited.moment] !== undefined) {
       looks(awaited);
     }

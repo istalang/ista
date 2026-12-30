@@ -22,7 +22,7 @@ import { type BaseSession, tell } from '../../view/base-session.ts';
 import { useCodeLooked } from '../../view/history/code-looked.ts';
 import { lookBack, lookedAt, REPLAY } from '../../view/history/position.ts';
 import { PAUSED } from '../../view/pace.ts';
-import { hideReturnedKey } from '../../view/ran.ts';
+import { hideReturnedKey, nothingShown } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
 import { intoLibrariesKey } from './controls/into-libraries.ts';
 import { RunControls } from './controls/run-controls.tsx';
@@ -33,15 +33,17 @@ import { Tracks } from './tracks.tsx';
 
 const HIDE = 'Hide returned';
 const INTO_LIBRARIES = 'Step into libraries';
+const NOTHING = 'Nothing has run yet';
 const NO_TIME = '--:--';
 
 /** The pace in a word: a replay, paused or playing; none while nothing runs or a line is running. */
 function modeOf(
   session: BaseSession,
-  isReplay: boolean,
+  isLooking: boolean,
 ): { readonly words: string; readonly tone: PillTone } | undefined {
   const { run } = session.viewed;
-  if (isReplay) {
+  // A step under way from a place looked at plays the program until it is there.
+  if (isLooking && !(run?.life === 'live' && !run.paused)) {
     return { words: REPLAY, tone: 'replay' };
   }
   if (run?.life !== 'live' || run.busySince !== undefined) {
@@ -150,6 +152,7 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
       </div>
       <Tracks
         end={runEnd(viewed)}
+        none={nothingShown(viewed, NOTHING)}
         onPress={(press) => pressed(session, press)}
         onSelect={({ node }) => session.select(node.ran)}
         seek={seek}

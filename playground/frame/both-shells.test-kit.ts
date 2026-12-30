@@ -23,16 +23,16 @@ import {
   type DebuggerShown,
   debuggerShows,
   draggedTo,
-  isAtFirst,
+  firstPlace,
   lineHandle,
   lineStands,
-  loopStopped,
   mailLeftToPerson,
   marksDrawn,
   movedBack,
   movedOn,
   paceLine,
   panel,
+  placeLooked,
   replayLeft,
   runMain,
   saysPaused,
@@ -44,6 +44,7 @@ import {
   walkedBack,
   walkedOn,
 } from './frame-driven.test-kit.ts';
+import { loopStopped } from './loop-stopped.test-kit.ts';
 import { placesBack } from './places-walked.test-kit.ts';
 
 const timeout = longTestTimeout;
@@ -267,8 +268,9 @@ export function bothShellsTests(shell: ShellOpened): void {
     await mailHeld(page);
     const present = await lineStands(page);
     const listed = await contextsListed(page);
+    const first = await firstPlace(page);
     await draggedTo(page, 0);
-    await expect.poll(() => isAtFirst(page)).toBe(true);
+    await expect.poll(() => placeLooked(page)).toBe(first);
     // It snaps to a line, whose context is selected as the drag comes to it.
     await draggedTo(page, present.left / 2);
     await expect.poll(async () => (await lineStands(page)).left).toBeGreaterThan(0);

@@ -21,6 +21,7 @@ import type { BaseSession } from '../../view/base-session.ts';
 import {
   hideReturnedKey,
   NOT_SAVED,
+  nothingShown,
   ranTree,
   standingState,
   standingWords,
@@ -114,7 +115,7 @@ export function Contexts({
   const ended = isEnded(viewed);
   const now = viewed.clock ?? 0;
   if (nodes.length === 0) {
-    return <Row title={none} tone="mute" />;
+    return <Row title={nothingShown(viewed, none)} tone="mute" />;
   }
   return (
     <>

@@ -183,20 +183,13 @@ describe('stepping over what already ran', () => {
     expect(await walked(['out'], main, inside)).toEqual(['16']);
   });
 
-  it('goes back a line at a time, entering no call, to where its context began', async () => {
+  it('goes back a line at a time, entering no call, to its context’s first', async () => {
     const { at, walked, step } = await ran();
     const last = await at(main, 22);
-    expect(await walked(times(6, 'back'), main, last)).toEqual([
-      '21.',
-      '20',
-      '19',
-      '16',
-      '15',
-      '-.',
-    ]);
+    expect(await walked(times(5, 'back'), main, last)).toEqual(['21.', '20', '19', '16', '15']);
     // From inside a call, back past its first line is the line that made it.
     expect(await walked(times(2, 'back'), main, await at(main, 6))).toEqual(['5', '8']);
-    await expect(step('back', main, { moment: 0 })).rejects.toThrow('Nothing of it ran before');
+    await expect(step('back', main, await at(main, 15))).rejects.toThrow('the first line it ran');
   });
 
   it('goes over a wait as over any line, what other contexts did meanwhile passed', async () => {

@@ -6,15 +6,16 @@
  *   (../../view/history/line-stood.ts): a stretch whose steps are gone is walked by its moments.
  * - **What stands in a library is passed over,** its lines and the moments standing on them: a
  *   library's line is stepped into, never come to by going along the run.
+ * - **That something began is no place:** it stands on no line, and its first line is the next.
  * - Past the last moment is none.
  */
 
-import type { Place, Position, Site, Viewed } from '@istalang/ista/playground';
+import type { Moment, Place, Position, Viewed } from '@istalang/ista/playground';
 import { placesBefore } from '../../view/history/line-stood.ts';
 import type { StepsRead } from '../../view/history/steps-read.ts';
 
-/** Whether a walk stops at what stands at `site`. */
-const isStop = (site: Site | undefined): boolean => site?.library !== true;
+/** Whether a walk stops at `moment`. */
+const isStop = ({ what, site }: Moment): boolean => what.kind !== 'began' && site?.library !== true;
 
 type Walked = Pick<Viewed, 'moments' | 'run'>;
 
@@ -36,7 +37,7 @@ export async function placeBefore(
   }
   for (let at = from - 1; at >= 0; at -= 1) {
     const moment = viewed.moments[at];
-    if (moment !== undefined && isStop(moment.site)) {
+    if (moment !== undefined && isStop(moment)) {
       return { run, moment: at };
     }
     // The moment is passed over; the lines that led to it may not be.
@@ -48,6 +49,10 @@ export async function placeBefore(
   }
   return undefined;
 }
+
+/** The first place there is; none where nobody ran a line. */
+export const firstPlace = (viewed: Walked, read: StepsRead): Promise<Position | undefined> =>
+  placeAfter(viewed, { run: viewed.run?.run ?? 0, moment: -1 }, read);
 
 /** The place after `position`; undefined past the last moment. */
 export async function placeAfter(
@@ -65,7 +70,7 @@ export async function placeAfter(
       return { run, moment: at, step: next };
     }
     const reached = moments[at];
-    if (reached !== undefined && isStop(reached.site)) {
+    if (reached !== undefined && isStop(reached)) {
       return { run, moment: at };
     }
   }

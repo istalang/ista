@@ -15,11 +15,15 @@ import { openedPage } from '../../../playground/browser.test-kit.ts';
 import {
   contextStands,
   control,
+  debuggerShows,
   marksDrawn,
   paceSays,
   panel,
   ready,
   runMain,
+  selected,
+  selectedTrack,
+  steppedByKey,
   tabCounts,
 } from '../../../playground/frame/frame-driven.test-kit.ts';
 import { placesBack } from '../../../playground/frame/places-walked.test-kit.ts';
@@ -51,7 +55,11 @@ async function opened(): Promise<Page> {
 }
 
 const everyAwait = /^At every await/u;
-const forward = /^Forward/u;
+const over = /^Step over: /u;
+const toTheEnd = /^To the end: /u;
+const ofRezaTrack = /^requestLeave, reza/u;
+const ofMainTrack = /^main, /u;
+const clockOf = (page: Page) => page.getByRole('button', { name: 'Open Clock' }).textContent();
 const ofReza = /^requestLeave, reza: .*, saved, /u;
 /** How often Reza's manager is reminded, two days apart. */
 const reminders = 3;
@@ -131,13 +139,51 @@ it('steps a run paused before its first start, one timer at a time', { timeout }
   await (await panel(page, 'Debugger')).getByRole('button', { name: everyAwait }).click();
   await paceSays(page, 'The next run starts paused');
   await runMain(page).click();
-  await paceSays(page, 'Forward lets through the timer for main');
+  await paceSays(page, 'Next is the timer for main');
   const logs = await panel(page, 'Logs');
   await logs.getByText('3 minutes left').waitFor();
   expect(await logs.getByText('2 minutes left').count()).toBe(0);
-  await control(page, forward).click();
+  await control(page, over).click();
   await logs.getByText('2 minutes left').waitFor();
   expect(await logs.getByText('1 minutes left').count()).toBe(0);
+});
+
+/** The line of the leave example that reads `code`, as the debugger's stack names it. */
+function lineOfLeave(code: string): string {
+  const [{ text }] = examples;
+  return `main.ista:${text.split('\n').findIndex((line) => line.trim() === code) + 1}`;
+}
+
+it('steps one request on while the other waits for the person, and gives up a step paused', {
+  timeout,
+}, async () => {
+  const page = await opened();
+  await runMain(page).click();
+  await tabCounts(page, 'To answer', 2);
+  await selected(page, 'requestLeave, reza');
+  await debuggerShows(page, 'Awaiting');
+  const day = await clockOf(page);
+  // Reza's wait is over once his reminder is due, whoever Sara waits for.
+  const reminded = await steppedByKey(page, 'F10');
+  expect(reminded.stack[0]?.[1]).toBe(lineOfLeave('reminders += 1'));
+  expect(await selectedTrack(page)).toMatch(ofRezaTrack);
+  expect(await clockOf(page)).not.toBe(day);
+  // His own question is open still, and hers.
+  await tabCounts(page, 'To answer', 1);
+  const next = await steppedByKey(page, 'F10');
+  expect(next.stack[0]?.[1]).toBe(lineOfLeave('const boss = managerOf(request.employee)'));
+  const back = await steppedByKey(page, 'Shift+F10');
+  expect(back.stack).toEqual(reminded.stack);
+
+  // `main` waits for both, who are reminded for ever: the step goes on until it is paused.
+  await control(page, toTheEnd).click();
+  await selected(page, 'main');
+  await page.keyboard.press('F10');
+  await paceSays(page, 'Playing');
+  await page.keyboard.press('F8');
+  await paceSays(page, 'Paused');
+  expect(await selectedTrack(page)).toMatch(ofMainTrack);
+  await tabCounts(page, 'To answer', 2);
 });
 
 it('says at every place looked back at the time it is of, and selects its context', {
@@ -170,5 +216,5 @@ it('says at every place looked back at the time it is of, and selects its contex
   expect(places.map(({ time }) => time)).toEqual(places.map(({ ruler }) => ruler));
   // The day it all began, and a day for each reminder.
   expect(new Set(places.map(({ time }) => time)).size).toBe(1 + reminders);
-  expect(places.filter(({ of, selected }) => selected?.startsWith(of) !== true)).toEqual([]);
+  expect(places.filter((place) => place.selected?.startsWith(place.of) !== true)).toEqual([]);
 });

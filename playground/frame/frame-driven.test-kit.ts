@@ -212,7 +212,7 @@ async function debuggerRead(
 }
 
 /** The debugger's one line of where things stand, the panel opened. */
-async function debuggerPill(page: Page): Promise<Locator> {
+export async function debuggerPill(page: Page): Promise<Locator> {
   return (await panel(page, 'Debugger')).getByRole('status');
 }
 
@@ -274,19 +274,32 @@ export async function steppedByKey(page: Page, key: string): Promise<DebuggerSho
   return movedFrom(page, before);
 }
 
-/** Whether the line stands at the first thing that happened. */
-export const isAtFirst = async (page: Page): Promise<boolean> => (await placeLooked(page)) === '0';
+/** The first place of what ran, the line taken there by the key of a slider, and back to the present. */
+export async function firstPlace(page: Page): Promise<string | undefined> {
+  await lineHandle(page).press('Home');
+  const first = await until('the first place', async () => {
+    const place = await placeLooked(page);
+    return place === undefined ? { stood: 'the present' } : { stands: place };
+  });
+  await lineHandle(page).press('End');
+  await until('the present', async () => {
+    const place = await placeLooked(page);
+    return place === undefined ? { stands: true } : { stood: place };
+  });
+  return first;
+}
 
 /**
- * Walks from the present back to the first thing that happened, a place at a time, across
- * whatever ran: what the debugger showed at each, the latest first.
+ * Walks from the present back to the first line anybody ran, a place at a time, across whatever
+ * ran: what the debugger showed at each, the latest first.
  */
 export async function walkedBack(page: Page): Promise<readonly DebuggerShown[]> {
+  const first = await firstPlace(page);
   const shown: DebuggerShown[] = [];
   do {
     // biome-ignore lint/performance/noAwaitInLoops: a person moves one at a time.
     shown.push(await movedBack(page));
-  } while (!(await isAtFirst(page)));
+  } while ((await placeLooked(page)) !== first);
   return shown;
 }
 
@@ -331,64 +344,6 @@ export function marksDrawn(page: Page): Promise<readonly string[]> {
   return marks.evaluateAll((all) =>
     all.flatMap((mark) => (mark.hasAttribute('aria-pressed') ? [] : [mark.ariaLabel ?? ''])),
   );
-}
-
-const stops = /^Stop: /u;
-const busyPill = /^Running for (?<count>\d+) (?<unit>second|minute)/u;
-
-/** How a page stood through a program that loops without end, from its start to its stop. */
-interface LoopStopped {
-  /** Whether the page went on answering while the loop spun, or how it did not. */
-  readonly page: 'answering' | 'frozen' | 'crashed';
-  /** Whether the page said for how long the program had been busy. */
-  readonly saidBusy: boolean;
-  /** Whether the page said the run was stopped once Stop was pressed. */
-  readonly stopped: boolean;
-}
-
-/** Whether `page` answers within five seconds. */
-const answers = (page: Page): Promise<LoopStopped['page']> =>
-  Promise.race([
-    page
-      .evaluate(() => 1 + 1)
-      .then(
-        () => 'answering' as const,
-        () => 'crashed' as const,
-      ),
-    new Promise<'frozen'>((resolve) => setTimeout(() => resolve('frozen'), 5000)),
-  ]);
-
-/**
- * Lets a program that loops without end, just started, spin until the page has said for
- * `noticed` seconds that it is busy, as long as a person takes to notice, then presses Stop.
- */
-export async function loopStopped(page: Page, noticed = 15): Promise<LoopStopped> {
-  const pill = await debuggerPill(page);
-  /** For how many seconds the page says the program has been busy; 0 while it says none. */
-  const busyFor = async () => {
-    const said = busyPill.exec((await pill.allInnerTexts()).join(''))?.groups;
-    return Number(said?.count ?? 0) * (said?.unit === 'minute' ? 60 : 1);
-  };
-  const deadline = Date.now() + 4 * noticed * 1000;
-  let saidBusy = false;
-  while (!saidBusy && Date.now() < deadline) {
-    // biome-ignore lint/performance/noAwaitInLoops: each look follows the one before.
-    const stands = await answers(page);
-    if (stands !== 'answering') {
-      return { page: stands, saidBusy, stopped: false };
-    }
-    saidBusy = (await busyFor().catch(() => 0)) >= noticed;
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  const stop = control(page, stops);
-  const stopped = await stop
-    .click({ timeout: 10_000 })
-    .then(() => pill.getByText('Stopped', { exact: true }).waitFor({ timeout: 20_000 }))
-    .then(
-      () => true,
-      () => false,
-    );
-  return { page: await answers(page), saidBusy, stopped };
 }
 
 const PAUSED = 'Nothing passes until you step or play.';

@@ -87,7 +87,8 @@ function Steps({ session }: { readonly session: BaseSession }): ReactNode {
 export function RunControls({ session }: { readonly session: BaseSession }): ReactNode {
   const { run, position, ...viewed } = session.viewed;
   const isLive = run?.life === 'live';
-  const isPlaying = isLive && !run.paused && position === undefined;
+  // A step under way plays the program too, wherever it was taken from: a pause ends it.
+  const isPlaying = isLive && !run.paused;
   const newest = newestPlace({ run, ...viewed });
   return (
     // biome-ignore lint/a11y/useSemanticElements: a group of buttons is no fieldset: nothing here is a form.

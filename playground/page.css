@@ -123,6 +123,11 @@
     outline-offset: -1px;
   }
 
+  .ista-line-link {
+    background: var(--color-hover);
+    box-shadow: inset 3px 0 0 var(--color-mute);
+  }
+
   /* A mark of a build older than the code: its line may have moved. */
   .ista-line-old {
     box-shadow: inset 3px 0 0 var(--color-line3);
@@ -144,5 +149,6 @@
     padding: 0 7px;
     color: var(--color-ink);
     font-size: 12px;
+    white-space: nowrap;
   }
 }
