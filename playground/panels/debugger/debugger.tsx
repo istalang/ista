@@ -19,6 +19,7 @@ import { usePageState } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
 import { functionName } from '../../kit/words/function-name.ts';
 import { standingOf } from '../../kit/words/names.ts';
+import { recordedWords } from '../../kit/words/recorded.ts';
 import { fileOf, mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
@@ -32,7 +33,6 @@ import { useSteps } from '../shared/record-asked.ts';
 import { useSource } from '../shared/use-source.ts';
 import { Contexts } from './contexts.tsx';
 import { CallStack, Variables } from './frames.tsx';
-import { returnedWords } from './returned-words.ts';
 import { shownFrame, standingPlace, useStack } from './stack-asked.ts';
 import { statusOf } from './status.ts';
 import { useNow } from './use-now.ts';
@@ -196,8 +196,8 @@ function Selected({
   const standing = standingOf(ran, viewed);
   // What a replay stands on has not returned yet.
   const returned =
-    replayed === undefined && standing !== undefined
-      ? returnedWords(standing, session.manifest)
+    replayed === undefined && standing?.state === 'returned' && standing.returned !== undefined
+      ? recordedWords(standing.returned)
       : undefined;
   const place =
     replayed === undefined

@@ -23,7 +23,7 @@ import type { Recorder } from '../compiled/recording/recorder.ts';
 import { isProgramCode } from '../compiled/traces/code-owners.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Instance } from '../instances/instances.ts';
-import type { Invocation } from '../instances/invocations.ts';
+import { type Invocation, isCall } from '../instances/invocations.ts';
 import { Execution, type Frame } from '../objects/execution.ts';
 import type { Future } from '../objects/future.ts';
 import type { TransientScope } from '../objects/transient-scope.ts';
@@ -100,8 +100,8 @@ export class Executions {
   }
 
   /** Notes that `invocation` starts in the instance: the program's own work unless a job loop's. */
-  invoked(invocation: Pick<Invocation, 'ofJobLoop'>): void {
-    this.#ownSteps += invocation.ofJobLoop === true ? 0 : 1;
+  invoked(invocation: Pick<Invocation, 'bookkeeping'>): void {
+    this.#ownSteps += isCall(invocation) ? 1 : 0;
   }
 
   /**

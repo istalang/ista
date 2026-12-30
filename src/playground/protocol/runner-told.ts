@@ -24,8 +24,9 @@
 
 import type { LogLevel, Site } from '../../runtime/instance-state.ts';
 import type { JobLink } from '../../runtime/natives/instance-capabilities.ts';
-import type { RecordEvent } from '../../runtime/run/compiled/recording/events.ts';
+import type { RecordEvent, Shown } from '../../runtime/run/compiled/recording/events.ts';
 import type { Wait } from '../../runtime/run/executions/waits.ts';
+import type { CallRan } from '../../runtime/run/instances/invocations.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
 import type { StreamState } from './record/stream-steps.ts';
@@ -64,16 +65,15 @@ export interface CallWords {
 /** A wait as the runtime tells it (`Wait`), a timer's due time in milliseconds. */
 export type WaitTold = TimeTold<Wait>;
 
-/** How a start ended. */
+/** How a start ended; `value` is what it gave, as its record shows one. */
 export type StartEnd =
-  | { readonly kind: 'finished'; readonly json: JsonText | undefined }
+  | { readonly kind: 'finished'; readonly value: Shown | undefined }
   | { readonly kind: 'failed'; readonly message: string; readonly trace: string }
   | { readonly kind: 'unsettled' };
 
 /** Where a context stands by a commit. */
 export type ContextState =
-  | { readonly kind: 'ready' | 'waiting' }
-  | { readonly kind: 'finished'; readonly json: JsonText | undefined }
+  | { readonly kind: 'ready' | 'waiting' | 'finished' }
   | { readonly kind: 'panicked' | 'terminated'; readonly message: string; readonly trace: string };
 
 /** What a stand-in's host half asks of the program (`Base.app`), which the session makes. */
@@ -158,7 +158,11 @@ export type Told =
       readonly job: number;
       readonly site: Site | undefined;
     }
-  /** A context committed; `own: false` is the runtime's bookkeeping. */
+  /**
+   * A context committed; `own: false` is the runtime's bookkeeping. `calls` is what the calls into
+   * it did in the segment, in order: each that began, each that returned, its value as the
+   * context's record shows one (runtime `CallRan`).
+   */
   | {
       readonly kind: 'committed';
       readonly instance: string;
@@ -166,6 +170,8 @@ export type Told =
       readonly own: boolean;
       readonly state: ContextState;
       readonly waits: readonly WaitTold[];
+      readonly calls: readonly CallRan[];
+      readonly open: number;
     }
   /** Where a start's calls wait now. */
   | { readonly kind: 'waiting'; readonly start: string; readonly waits: readonly WaitTold[] }

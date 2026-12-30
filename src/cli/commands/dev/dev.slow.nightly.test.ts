@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { tempProject } from '../../../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { localAddresses, panelKey } from '../../../playground/page/local-addresses.ts';
+import { int } from '../../../playground/session/record/statement-record.test-kit.ts';
 import { asked, devProcess, fixtureProject, freePort, pageAt } from './dev.test-kit.ts';
 
 /** `ista dev` running on a copy of the fixture, its page, and a way to rewrite a file of it. */
@@ -53,7 +54,7 @@ describe('ista dev', { timeout: longTestTimeout }, () => {
     const { page, rewrite, ranMain } = await running();
     const first = await ranMain();
     expect(first?.run?.end).toEqual({ how: 'finished' });
-    expect(first?.starts.get('main')?.result).toBe('2');
+    expect(first?.starts.get('main')?.returned).toEqual(int(2));
     expect(first?.standIns.get('mail')?.state).toMatchObject({ sent: [{}, {}] });
 
     rewrite('main.ista', (text) => text.replace('id + sent()', 'id + sent() + 40'));
@@ -72,7 +73,7 @@ describe('ista dev', { timeout: longTestTimeout }, () => {
     expect(await page.view.send({ kind: 'takeBuild' })).toEqual({ kind: 'done' });
     const second = await ranMain();
     expect(second?.run?.build).toBe(2);
-    expect(second?.starts.get('main')?.result).toBe('42');
+    expect(second?.starts.get('main')?.returned).toEqual(int(42));
   });
 
   it('tells a program that stopped checking, keeps the last good build running, and reads a source with its spans', async () => {
@@ -83,7 +84,7 @@ describe('ista dev', { timeout: longTestTimeout }, () => {
     expect(stale.build?.diagnostics).toMatchObject([
       { severity: 'error', at: { path: 'main.ista' } },
     ]);
-    expect((await ranMain())?.starts.get('main')?.result).toBe('2');
+    expect((await ranMain())?.starts.get('main')?.returned).toEqual(int(2));
 
     const source = await page.view.send({ kind: 'source', file: 'main.ista' });
     if (source.kind !== 'done') {
@@ -105,7 +106,7 @@ describe('ista dev', { timeout: longTestTimeout }, () => {
     page.lose();
     const ended = await ranMain();
     expect(page.hellos.map(({ resumed }) => resumed)).toEqual([false, true]);
-    expect(ended?.starts.get('main')?.result).toBe('2');
+    expect(ended?.starts.get('main')?.returned).toEqual(int(2));
 
     const session = ended?.session;
     await dev.stop();
@@ -117,7 +118,7 @@ describe('ista dev', { timeout: longTestTimeout }, () => {
     );
     expect(page.hellos.at(-1)).toEqual({ kind: 'hello', session: over.session, resumed: false });
     expect(over.starts.size).toBe(0);
-    expect((await ranMain())?.starts.get('main')?.result).toBe('2');
+    expect((await ranMain())?.starts.get('main')?.returned).toEqual(int(2));
   });
 
   it('answers nobody without its token or from another site', async () => {

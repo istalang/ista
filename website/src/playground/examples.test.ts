@@ -19,23 +19,23 @@ const isHeld = (address: string): address is keyof typeof hosts => Object.hasOwn
 
 /** How each example is played: what a person answers each call left to them, and what `main` gives. */
 const played: Readonly<
-  Record<string, { readonly answers: Readonly<Record<string, string>>; readonly result: string }>
+  Record<string, { readonly answers: Readonly<Record<string, string>>; readonly returned: unknown }>
 > = {
   leave: {
     answers: {
       '/pkg/main.askManager(/pkg/main.LeaveRequest)': '{"approved":true,"by":"mina","note":null}',
     },
-    result: '["approved","approved"]',
+    returned: { kind: 'array', items: ['approved', 'approved'], length: 2 },
   },
   order: {
     answers: { '/pkg/main.deliver(String, Int)': '{"_type":"Ok","value":"the door"}' },
-    result: '"delivered to the door"',
+    returned: 'delivered to the door',
   },
   rollout: {
     answers: { '/pkg/main.deploy(String, String)': '{"_type":"Ok","value":12}' },
-    result: '"2.4 is out"',
+    returned: '2.4 is out',
   },
-  timer: { answers: {}, result: '0' },
+  timer: { answers: {}, returned: { kind: 'int', text: '0' } },
 };
 
 type Played = ReturnType<typeof sessionTest>;
@@ -64,7 +64,7 @@ async function playedOut(
 }
 
 it.each(examples)('builds “$title” clean and plays it to its end', async (example) => {
-  const { answers, result } = played[example.id] ?? { answers: {}, result: '' };
+  const { answers, returned } = played[example.id] ?? { answers: {}, returned: '' };
   const build = exampleBuild(example);
   expect(build.diagnostics).toEqual([]);
   if (build.kind !== 'built') {
@@ -89,5 +89,5 @@ it.each(examples)('builds “$title” clean and plays it to its end', async (ex
   await session.until('the build to be taken', ({ build: shown }) => shown?.taken !== undefined);
   await session.startMain();
   const { starts } = await playedOut(session, answers);
-  expect(starts.get('main')).toMatchObject({ state: 'returned', result });
+  expect(starts.get('main')).toMatchObject({ state: 'returned', returned });
 });
