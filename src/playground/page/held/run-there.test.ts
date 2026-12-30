@@ -9,6 +9,7 @@ import { sessionTest, startedAt } from '../../session/session.test-kit.ts';
 import type { MailState } from '../../testing/fixture/host/mail.ts';
 import { buildOf, mailHost, program } from '../../testing/fixture.test-kit.ts';
 import { type PanelSession, panelSessionOf } from '../panel-session.ts';
+import { nothingProjected } from './projection.ts';
 import { runThere } from './run-there.ts';
 
 let tested: ReturnType<typeof sessionTest> | undefined;
@@ -166,13 +167,17 @@ describe('a run walked back', () => {
     // In its own stretch a stream runs, whatever it came to.
     const mailing = lookAt(await lineOf(asker, lines.mailing)).there;
     expect(mailing.contexts.get('leave')).toMatchObject({ state: 'running', waits: [] });
-    expect(mailing.contexts.get(reminderName)?.returned).toBeDefined();
+    expect(mailing.contexts.get(reminderName)).toMatchObject({
+      state: 'returned',
+      returned: { kind: 'int', text: '1' },
+    });
   });
 
   it("gives a plug-in's panel its stand-in's state and calls of then", async () => {
     const { lookAt, lineOf } = await ran();
     const before = lookAt(await lineOf(asker, lines.mailing)).mail;
     expect(before.state).toEqual({ sent: [], holding: false });
+    expect(before.isStateLost).toBe(false);
     expect(before.calls).toEqual([]);
     expect([...before.contexts.keys()]).toContain('leave');
     const now = lookAt(undefined).mail;
@@ -190,5 +195,71 @@ describe('a run walked back', () => {
       'returned',
       'returned',
     ]);
+  });
+});
+
+describe('a run looked back at, from what a page holds', () => {
+  const moment = (number: number): EventOf<'moment'> => ({
+    kind: 'moment',
+    moment: number,
+    stream: 'start:main',
+    step: number,
+    at: number,
+    site: undefined,
+    what: { kind: 'began' },
+  });
+  const held = { ...nothingProjected, moments: [0, 1, 2, 3].map(moment) };
+  const at = (place: number, more: Partial<typeof held>) =>
+    runThere({ ...held, ...more, position: { moment: place } });
+
+  it('has a call open until it was answered, held until its answer passed', () => {
+    const call: EventOf<'call'> = {
+      kind: 'call',
+      call: 1,
+      state: 'done',
+      toAnswer: false,
+      key: '/pkg/main.send()',
+      waits: true,
+      arguments: '[]',
+      outcome: { kind: 'value', json: '1' },
+      asked: 0,
+      askedWhere: { before: 1 },
+      answered: 1,
+      answeredWhere: { before: 2 },
+      answerer: { kind: 'service', host: '/pkg/mail' },
+      endedWhere: { before: 3 },
+      host: '/pkg/mail',
+      by: { start: 'main' },
+      site: undefined,
+      authorSite: undefined,
+    };
+    const stood = (place: number) => at(place, { calls: new Map([[1, call]]) }).calls.get(1);
+    expect(stood(0)).toBeUndefined();
+    expect(stood(1)).toMatchObject({ state: 'open', toAnswer: false });
+    expect(stood(1)?.outcome).toBeUndefined();
+    expect(stood(2)).toMatchObject({ state: 'held', outcome: call.outcome });
+    expect(stood(2)?.endedWhere).toBeUndefined();
+    expect(stood(3)).toBe(call);
+  });
+
+  it('has no stand-in whose telling of then was let go of, never one with no state', () => {
+    const published = (state: number): EventOf<'standIn'> => ({
+      kind: 'standIn',
+      standIn: 'mail',
+      host: '/pkg/mail',
+      package: undefined,
+      summary: undefined,
+      panels: [],
+      state,
+      where: { before: state },
+      needsPerson: false,
+    });
+    const more = {
+      standIns: new Map([['mail', published(3)]]),
+      standInsBefore: new Map([['mail', [published(2)]]]),
+    };
+    expect(at(3, more).standIns.get('mail')?.state).toBe(3);
+    expect(at(2, more).standIns.get('mail')?.state).toBe(2);
+    expect(at(1, more).standIns.has('mail')).toBe(false);
   });
 });

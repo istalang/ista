@@ -210,9 +210,10 @@ export type EventBody =
   /**
    * An external call as it stands: open, answered and held, or done; `withdrawn` where the
    * program let go of it; `unanswered` where it was open or held as the run ended, by a crash or
-   * a stop, keeping `asked`. `toAnswer` says an open one is left for the person. `askedWhere` and
-   * `endedWhere` say where in the run it was asked, and where it stopped being open or held: its
-   * answer passed to the program, the program let go of it, or the run ended.
+   * a stop, keeping `asked`. `toAnswer` says an open one is left for the person. `askedWhere`,
+   * `answeredWhere` and `endedWhere` say where in the run it was asked, where its module or the
+   * person answered it, and where it stopped being open or held: its answer passed to the program,
+   * the program let go of it, or the run ended.
    */
   | {
       readonly kind: 'call';
@@ -227,6 +228,7 @@ export type EventBody =
       readonly asked: number;
       readonly askedWhere: Where;
       readonly answered?: number;
+      readonly answeredWhere?: Where;
       readonly endedWhere?: Where;
       readonly answerer?: Answerer;
       readonly words?: CallWords;

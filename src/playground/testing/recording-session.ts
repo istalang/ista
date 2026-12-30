@@ -57,6 +57,7 @@ export function recordingSession<State = unknown>(
     did,
     session: {
       state: undefined,
+      isStateLost: false,
       manifest: undefined,
       run: { life: 'none', build: undefined },
       calls: [],

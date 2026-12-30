@@ -65,6 +65,11 @@ export interface PageSession {
 export interface PanelSession<State = unknown> extends PageSession {
   /** Its host half's published state, as of the place the page looks at; none before the first. */
   readonly state: State | undefined;
+  /**
+   * Whether what it had published by the place looked at is held no more (only its last few
+   * are): `state` is none then, and says nothing of what it was.
+   */
+  readonly isStateLost: boolean;
   /** A command to its host half; what its handler gave. */
   readonly send: (command: unknown) => Promise<Answered<'standIn'>>;
   /** The recorded calls of its own external calls, in the order made, as each stood at that place. */
@@ -102,11 +107,14 @@ export function pageSessionOf(view: View, panel: string | undefined): PageSessio
 
 /** The session of the panel `panel` of the stand-in `standIn`, as `view` stands. */
 export function panelSessionOf(view: View, standIn: string, panel: string): PanelSession {
-  const there = runThere(view.get());
-  const { host, state } = there.standIns.get(standIn) ?? {};
+  const viewed = view.get();
+  const there = runThere(viewed);
+  const { host } = viewed.standIns.get(standIn) ?? {};
+  const then = there.standIns.get(standIn);
   return {
     ...pageSessionOf(view, panel),
-    state,
+    state: then?.state,
+    isStateLost: host !== undefined && then === undefined,
     send: (command) => view.send({ kind: 'standIn', id: standIn, command }),
     calls: [...there.calls.values()].filter((call) => host !== undefined && call.host === host),
   };

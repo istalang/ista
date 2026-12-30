@@ -15,12 +15,14 @@
  *   is its last of all and the session tells it standing so, what the session tells is taken
  *   whole, which holds more of a wait and of an end than a moment does. One with no moment yet
  *   was not there.
- * - **A call that ended later was open,** left for the person if the person answered it; one held
- *   as the page looks back is told as it stands, since when its module answered is not told.
+ * - **A call that was answered later was open,** left for the person if the person answered it;
+ *   one whose answer passed later was held.
  * - **The timers waiting** are those the streams waiting there await, each run's earliest, due
  *   where the clock there had reached it.
- * - **A stand-in's state** is the last it published by the place, of those the page holds; none
- *   where it had published none, or what it had was let go of.
+ * - **A stand-in** is as it last told of itself by the place, of what the page holds. It tells
+ *   first as it is loaded, before any moment, so one with nothing by the place is one whose
+ *   telling of then was let go of (`standInStatesKept`): it is not there, never there with no
+ *   state, which would say it had published nothing.
  * - **The clock** is the place's moment's. The timeline's moments, the record and the builds are
  *   of no place: they are read off the page's holding, whatever is looked at.
  * - Memoized on the holding itself, which is immutable: a panel and its tab read one value.
@@ -84,9 +86,10 @@ function stoodAt(held: Projected, place: Place): RunThere {
     ),
     logs: held.logs.filter(({ where }) => had(where)),
     standIns: new Map(
-      [...held.standIns].map(([id, latest]) => {
+      [...held.standIns].flatMap(([id, latest]) => {
         const told = [...(held.standInsBefore.get(id) ?? []), latest];
-        return [id, told.findLast(({ where }) => had(where)) ?? unpublished(latest)];
+        const then = told.findLast(({ where }) => had(where));
+        return then === undefined ? [] : [[id, then] as const];
       }),
     ),
   };
@@ -100,20 +103,18 @@ function happenedBy({ moment, step }: Place) {
     ran?.stream === moment.stream ? ran.step <= looked : before <= moment.moment;
 }
 
-/** `call`, which had been asked there, as it stood: open where it ended later. */
+/** `call`, which had been asked there, as it stood: held where it ended later, open where it was answered later. */
 function callThere(call: Call, had: (where: Where) => boolean): Call {
-  const { endedWhere, outcome: _, answered: __, answerer, ...asked } = call;
-  return endedWhere === undefined || had(endedWhere)
-    ? call
-    : { ...asked, state: 'open', toAnswer: answerer?.kind === 'person' };
+  const { endedWhere, answeredWhere, outcome: _, answered: __, answerer, ...asked } = call;
+  if (endedWhere === undefined || had(endedWhere)) {
+    return call;
+  }
+  if (answeredWhere !== undefined && had(answeredWhere)) {
+    const { endedWhere: ___, ...held } = call;
+    return { ...held, state: 'held' };
+  }
+  return { ...asked, state: 'open', toAnswer: answerer?.kind === 'person' };
 }
-
-/** `latest`, a stand-in that had published nothing yet. */
-const unpublished = (latest: EventOf<'standIn'>): EventOf<'standIn'> => ({
-  ...latest,
-  state: undefined,
-  needsPerson: false,
-});
 
 /** The moments that say how each stream stands, by stream, in order: a save changes nothing of it. */
 function endsOf(moments: readonly Moment[]): ReadonlyMap<string, readonly Moment[]> {
@@ -127,7 +128,7 @@ function endsOf(moments: readonly Moment[]): ReadonlyMap<string, readonly Moment
 }
 
 /** How a stream stood by the moment `last`, as much as a moment says of it. */
-function stoodBy({ what, at, site }: Moment, ran: RanBy): Standing {
+function stoodBy({ what, at, site }: Moment): Standing {
   switch (what.kind) {
     case 'awaited':
       return {
@@ -136,8 +137,7 @@ function stoodBy({ what, at, site }: Moment, ran: RanBy): Standing {
       };
     case 'returned':
       return {
-        // A start that returned is over; a context is at rest, where it went on later.
-        state: 'start' in ran ? 'returned' : 'resting',
+        state: 'returned',
         waits: [],
         ...(what.value === undefined ? {} : { returned: what.value }),
       };
@@ -148,11 +148,6 @@ function stoodBy({ what, at, site }: Moment, ran: RanBy): Standing {
     default:
       return { state: 'running', waits: [] };
   }
-}
-
-/** Whether the session tells of `told` what the moment `last` left it as. */
-function standsAs({ state }: Standing, last: Standing): boolean {
-  return state === last.state || (last.state === 'resting' && state === 'returned');
 }
 
 /** Each of `told` that was there by `place`, as it stood (the banner), in the order held. */
@@ -174,8 +169,8 @@ function standingThere<Told extends Standing>(
     if (step !== undefined && moment.stream === streamOf(ran)) {
       there.set(name, standing(known, { state: 'running', waits: [] }));
     } else if (last !== undefined) {
-      const stood = stoodBy(last, ran);
-      const isLatest = last === own.at(-1) && standsAs(known, stood);
+      const stood = stoodBy(last);
+      const isLatest = last === own.at(-1) && known.state === stood.state;
       there.set(name, isLatest ? known : standing(known, stood));
     }
   }

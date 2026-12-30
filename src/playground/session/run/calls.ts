@@ -240,14 +240,23 @@ export class Calls {
     if (known.state !== 'open') {
       return;
     }
-    const answered = { outcome, answerer, answered: this.#seams.now(), toAnswer: false };
+    // A module answers as its call is made, in the code that made it; a person with nothing running.
+    const answeredWhere =
+      answerer.kind === 'person' ? this.#seams.where(undefined) : this.#whereNow(known);
+    const answered = {
+      outcome,
+      answerer,
+      answered: this.#seams.now(),
+      answeredWhere,
+      toAnswer: false,
+    };
     if (known.waits) {
       this.#held.push(known.call);
     }
     this.#set(
       known.waits
         ? { ...known, ...answered, state: 'held' }
-        : { ...known, ...answered, state: 'done', endedWhere: this.#whereNow(known) },
+        : { ...known, ...answered, state: 'done', endedWhere: answeredWhere },
     );
   }
 

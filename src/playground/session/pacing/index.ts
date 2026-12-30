@@ -87,6 +87,8 @@ export class Pacing {
   #now = 0;
   /** Where the last clean start set the clock. */
   #started = 0;
+  /** Where a person last moved the clock to since the last clean start; none unmoved. */
+  #setTo: number | undefined;
   /** Where the clock is being moved to by hand, while playing. */
   #target: number | undefined;
   /** The timers waiting, in firing order, as the runner last told them. */
@@ -112,6 +114,7 @@ export class Pacing {
 
   /** A clean start: the clock at `now`, nothing in hand; the pace is kept. */
   restart(now: number): void {
+    this.#setTo = undefined;
     this.#now = now;
     this.#started = now;
     this.#target = undefined;
@@ -127,7 +130,7 @@ export class Pacing {
    * meanwhile is the person's, and stays.
    */
   begins(now: number): void {
-    if (this.#now === this.#started && now > this.#now) {
+    if (this.#setTo === undefined && now > this.#now) {
       this.#started = now;
       this.#arrive(now);
     }
@@ -218,6 +221,7 @@ export class Pacing {
     if (!(at >= this.#now)) {
       return 'The clock never goes back.';
     }
+    this.#setTo = at;
     if (this.paused || this.#seams.link() === undefined) {
       this.#arrive(at);
       this.tell();

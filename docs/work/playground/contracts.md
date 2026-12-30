@@ -521,6 +521,7 @@ interface Where {
 |---|---|---|
 | `log` | `where` | where it was written; a context's, told at its commit, by what its run said of its record then (runtime `LogRecord.recorded`) |
 | `call` | `askedWhere` | where it was asked |
+| `call` | `answeredWhere?` | where its module or the person answered it |
 | `call` | `endedWhere?` | where it stopped being open or held: its answer passed to the program, the program let go of it, the run ended |
 | `standIn` | `where` | where it published `state` |
 
@@ -537,14 +538,15 @@ is `viewed` itself. Memoized on `viewed`.
   anything else where `before <= m`. So at a line, what that line did is not there yet, as its
   variables are not: a log shows from the next line.
 - **A start or a context** is there from its first moment, standing as its last moment by the
-  place left it (`running`, `waiting` on what the moment awaited, `resting`/`returned` with the
+  place left it (`running`, `waiting` on what the moment awaited, `returned` with the
   value, `failed`, `unsettled`); in its own stretch looked at by a step, `running`. Where that is
   its last moment of all and the session tells it so, the event as told (its whole waits, trace).
-- **A call** is there once asked; one that ended later is `open`, with no outcome, `toAnswer`
-  where the person answered it. A call `held` now is as told: when its module answered is not told.
+- **A call** is there once asked; one answered later is `open`, with no outcome, `toAnswer`
+  where the person answered it; one answered whose answer passed later is `held`.
 - **Timers:** what the streams waiting there await, each run's earliest, `due` by the clock there.
-- **A stand-in:** the last event it published by the place, of those held; `state: undefined`
-  with none.
+- **A stand-in:** the last event it told by the place, of those held. It tells first as it is
+  loaded, so one with none by the place had its telling of then let go of: it is absent from
+  `standIns`, and its panel's session says `isStateLost` (`state` none), never an empty state.
 - **Clock:** the moment's `at`.
 - `moments`, `records`, `build`, `run`, `next` are of no place: read off `viewed`.
 

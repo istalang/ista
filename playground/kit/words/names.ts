@@ -71,8 +71,11 @@ export function contextOwnName(
   { contexts }: Pick<Ran, 'contexts'>,
 ): string | undefined {
   const { name, function: called, parent } = context;
-  if (called === undefined || parent !== undefined) {
-    return called && name;
+  if (called === undefined) {
+    return undefined;
+  }
+  if (parent !== undefined) {
+    return name;
   }
   const begun = [...contexts.values()].filter((each) => each.parent === undefined);
   return `${functionName(called)} ${numberAmong(context, begun)}`;
