@@ -233,7 +233,8 @@ DEBT FILED (debts.md, older than this task, the lead's to place): a linked packa
 
 CHECKED: root typecheck, biome, cohesion, citations, the tests of what it touches; QA ran `recordedRun`
   on all six sweep slices after the rework.
-  Not run after the rework, by the lead's order: the rest of the slow tier, a full verify.
+  Not run after the rework, by the lead's order: the rest of the slow tier but the release size, a
+  full verify.
 
 QA (fima, r17), recheck at b24519b3be:
     p4a recheck (library lines): PASS, approve recorded. No production defect found.
@@ -252,6 +253,9 @@ QA (fima, r17), recheck at b24519b3be:
 
     Not checked: P5b's part (walk, toggle, rows, browser test), and the slow tier beyond the recordedRun row.
 
+
+  Recheck at 53c2bd31f9:
+    p4a recheck at 53c2bd31f9: PASS, approve recorded. Since my last verdict only my own test commit and two docs commits; no code moved, so nothing was re-run. contracts.md §4 now matches what I measured (emitted code unchanged, formats and hash new), and the report states my checks correctly. The recordedRun sweep that suno asks for before the merge ran green on all 6 slices at b24519b3be, the last production commit.
 
 REVIEW (suno, r16):
   First (24c7c36fe1):
