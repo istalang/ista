@@ -9,6 +9,7 @@
  * - The filter is the page's own, kept while the panel is away.
  */
 
+import { untyped } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { Button } from '../../kit/blocks/button.tsx';
@@ -48,7 +49,7 @@ function fieldsWords(fields: Line['fields']): string {
     return '';
   }
   return Object.entries(given)
-    .map(([name, value]) => `${name}=${writtenValue(value)}`)
+    .map(([name, value]) => `${name}=${writtenValue(value, untyped)}`)
     .join('   ');
 }
 

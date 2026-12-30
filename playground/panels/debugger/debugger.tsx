@@ -20,7 +20,6 @@ import { SourceView } from '../../kit/source/source-view.tsx';
 import { functionName } from '../../kit/words/function-name.ts';
 import { standingOf } from '../../kit/words/names.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
-import { written } from '../../kit/words/values.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { errorsOf } from '../../view/build.ts';
 import { recordOf, useReplay } from '../../view/replay.ts';
@@ -32,6 +31,7 @@ import { fileOf, mayHaveMoved, siteWords } from '../shared/sites.ts';
 import { useSource } from '../shared/use-source.ts';
 import { Contexts } from './contexts.tsx';
 import { CallStack, Variables } from './frames.tsx';
+import { returnedWords } from './returned-words.ts';
 import { shownFrame, standingPlace, useStack } from './stack-asked.ts';
 import { statusOf } from './status.ts';
 import { useNow } from './use-now.ts';
@@ -195,7 +195,7 @@ function Selected({
   const standing = standingOf(ran, viewed);
   // What a replay stands on has not returned yet.
   const returned =
-    replayed === undefined && standing?.state === 'finished' ? standing.result : undefined;
+    replayed === undefined && standing !== undefined ? returnedWords(standing, viewed) : undefined;
   const place =
     replayed === undefined
       ? standingPlace(standing, recordOf(viewed, ran)?.last)
@@ -228,7 +228,7 @@ function Selected({
       )}
       {returned === undefined ? null : (
         <Section name="returned" title="What it returned">
-          <Row mono={true} title="returned:" tone="wait" value={written(returned)} />
+          <Row mono={true} title="returned:" tone="wait" value={returned} />
         </Section>
       )}
       <Section
