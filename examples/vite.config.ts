@@ -85,6 +85,8 @@ export const browserConfig: UserConfig = {
   plugins: [react(), tailwindcss()],
   resolve: { alias: browserShims.alias },
   define: browserShims.define,
+  // A page's workers are modules that import (the ORM's playground: its session's and its runner's).
+  worker: { format: 'es' },
 };
 
 /** The config serving and building the package at `root`: the landing page and every page. */

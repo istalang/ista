@@ -1,0 +1,67 @@
+/**
+ * The shop as a page's example (shop-example.ts): its program builds as a page builds it, among the files the example
+ * gives, and its `main`, started as a page starts it on the library's host for a page, migrates the database in memory
+ * and sells once, the playground part publishing what it holds.
+ *
+ * Slow: the library is a hundred modules to build, and the session reads the record of every statement of them.
+ */
+
+import { hostsOf } from 'ista-playground/web/examples';
+import { pageProgram } from 'ista-playground/web/page-program';
+import { bundleImport } from 'ista-playground/web/runner-host';
+import { expect, it } from 'vitest';
+import type { View } from '../../../src/playground/page/view.ts';
+import { pairedRunner } from '../../../src/playground/runner/paired-runner.test-kit.ts';
+import { sessionTest } from '../../../src/playground/session/session.test-kit.ts';
+import { whenTestDone } from '../../../test/teardowns.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
+import type { DatabaseState } from '../library/host/playground/shown.ts';
+import { hosts } from './hosts.ts';
+import { shop } from './shop-example.ts';
+
+/** The view once its run ended, however long the test's own limit lets it take. */
+const ended = (view: View) =>
+  new Promise<ReturnType<View['get']>>((resolve) => {
+    const stop = view.subscribe(() => {
+      if (view.get().run?.life === 'ended') {
+        stop();
+        resolve(view.get());
+      }
+    });
+  });
+
+it('builds the shop as a page builds it and runs it to its receipt, its tables published', {
+  timeout: longTestTimeout,
+}, async () => {
+  const { build } = pageProgram(shop.text, shop.files).built();
+  expect(build.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
+  if (build.kind !== 'built') {
+    throw new Error('The shop did not build.');
+  }
+  const { startMain, until, close, view } = sessionTest(
+    { ...build, hosts: hostsOf(shop) },
+    { runners: () => pairedRunner(bundleImport(hosts)) },
+  );
+  whenTestDone(close);
+  await until('the build to be taken', ({ build: shown }) => shown?.taken !== undefined);
+  expect(view.get().run?.refused).toBeUndefined();
+  await startMain();
+  const { starts, standIns } = await ended(view);
+  expect(starts.get('main')).toMatchObject({ state: 'finished' });
+  expect(starts.get('main')?.result).toContain('84.8');
+  const state = standIns.get('database')?.state as DatabaseState | undefined;
+  expect(state?.declared.map(({ name }) => name)).toEqual([
+    'customers',
+    'order_lines',
+    'orders',
+    'products',
+  ]);
+  expect(state?.tables.map(({ name, total }) => `${name} ${total}`)).toEqual([
+    '_orm_done 2',
+    '_orm_migrations 2',
+    'customers 1',
+    'order_lines 2',
+    'orders 1',
+    'products 2',
+  ]);
+});

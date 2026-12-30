@@ -1,0 +1,6 @@
+/*
+ * The page's stylesheet: the playground's own, and the classes of the library's panel, which lies outside the folder
+ * the playground's scans.
+ */
+@import "ista-playground/page.css";
+@source "../library/host/playground";
