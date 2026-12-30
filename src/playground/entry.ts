@@ -39,7 +39,13 @@ export {
   readPageOutputs,
   writtenPageOutputs,
 } from './page/page-outputs.ts';
-export { type PanelReport, type PanelSession, panelSessionOf } from './page/panel-session.ts';
+export {
+  type PageSession,
+  type PanelReport,
+  type PanelSession,
+  pageSessionOf,
+  panelSessionOf,
+} from './page/panel-session.ts';
 export { nothingProjected, type Projected, projected } from './page/projection.ts';
 export {
   failureOf,

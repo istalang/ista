@@ -14,11 +14,10 @@ import { Item, List } from '../../kit/blocks/list.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { dayAndTime, durations, span, yearOf } from '../../kit/words/times.ts';
-import { type BaseSession, linkedOf, openedItem } from '../../view/base-session.ts';
+import type { BaseSession } from '../../view/base-session.ts';
 import { openCalls, unansweredWords } from '../../view/calls.ts';
 import { callWords, endedWords, isEnded } from '../../view/run.ts';
-import { builtInIds } from '../built-in-ids.ts';
-import { askedWords, describedOf, externOf } from '../shared/call-values.ts';
+import { askedWords, externOf } from '../shared/call-values.ts';
 import { AnswerForm } from './answer-form.tsx';
 
 /** Why there is nothing to answer, as the run stands. */
@@ -42,7 +41,7 @@ export function ToAnswer({ session }: { readonly session: BaseSession }): ReactN
   const { inside, elsewhere } = openCalls(viewed);
   const [answering, setAnswering] = usePageState<number | undefined>('answer:open', undefined);
   const ended = isEnded(viewed);
-  const described = describedOf(viewed);
+  const described = session.manifest;
   const now = viewed.clock ?? 0;
   return (
     <Panel
@@ -78,13 +77,13 @@ export function ToAnswer({ session }: { readonly session: BaseSession }): ReactN
                   code={askedWords(call, described)}
                   links={
                     <>
-                      <SiteLink session={linkedOf(session)} site={call.site} />
-                      <RanLink ran={call.by} session={linkedOf(session)} />
+                      <SiteLink session={session} site={call.site} />
+                      <RanLink ran={call.by} session={session} />
                     </>
                   }
                   mono={true}
                   number={String(call.call)}
-                  on={openedItem(viewed, builtInIds.answer) === call.call}
+                  on={session.item === call.call}
                   sub={`Since ${dayAndTime(call.asked, yearOf(now))}${waited >= durations.minutes ? `, ${span(waited)} ago` : ''}`}
                   title={callWords(call)}
                 />

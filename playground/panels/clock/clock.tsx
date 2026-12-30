@@ -21,7 +21,7 @@ import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { dayAndTime, durations, untilWords, yearOf } from '../../kit/words/times.ts';
-import { type BaseSession, linkedOf, tell } from '../../view/base-session.ts';
+import { type BaseSession, tell } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
 import { endedWords, isEnded } from '../../view/run.ts';
 import { DUE_HELD, type TimerDue } from '../../view/timers.ts';
@@ -76,7 +76,7 @@ function MoveForms({
     said: 'problem' | 'dateProblem',
   ) => {
     session
-      .send({ kind: 'clock', move: to })
+      .command({ kind: 'clock', move: to })
       // Said over what is typed by then: more may have been typed while it was awaited.
       .then((answer) =>
         setMoving((held) => ({
@@ -188,8 +188,8 @@ function TimerRow({
       badge={badgeOf(timer, ended)}
       links={
         <>
-          <SiteLink session={linkedOf(session)} site={timer.wait?.site} />
-          <RanLink ran={timer.of} session={linkedOf(session)} />
+          <SiteLink session={session} site={timer.wait?.site} />
+          <RanLink ran={timer.of} session={session} />
         </>
       }
       sub={[until, set].filter((part) => part !== '').join(', ')}

@@ -34,7 +34,7 @@ export function standingPlace(
 
 /** The stack of `ran` at `place`; undefined while asked, or where no record holds it. */
 export function useStack(
-  { send, viewed }: Pick<BaseSession, 'send' | 'viewed'>,
+  { command, viewed }: Pick<BaseSession, 'command' | 'viewed'>,
   ran: RanBy | undefined,
   place: StackPlace | undefined,
 ): VariablesAnswer | undefined {
@@ -47,7 +47,7 @@ export function useStack(
     if (ran === undefined || place === undefined) {
       return;
     }
-    const answer = await send({ kind: 'variables', stream: streamOf(ran), ...place });
+    const answer = await command({ kind: 'variables', stream: streamOf(ran), ...place });
     return answer.kind === 'done' ? answer.result : undefined;
   });
 }

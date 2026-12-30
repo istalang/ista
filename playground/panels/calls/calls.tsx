@@ -16,12 +16,12 @@ import { Elsewhere, RanLink, SiteLink } from '../../kit/blocks/links.tsx';
 import { Item, List } from '../../kit/blocks/list.tsx';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
-import { type BaseSession, linkedOf, openedItem } from '../../view/base-session.ts';
+import type { BaseSession } from '../../view/base-session.ts';
 import { callStanding, type Unanswered, unansweredWords } from '../../view/calls.ts';
 import { hasRan } from '../../view/ran.ts';
 import { callWords, endedWords, isEnded } from '../../view/run.ts';
 import { builtInIds } from '../built-in-ids.ts';
-import { askedWords, describedOf } from '../shared/call-values.ts';
+import { askedWords } from '../shared/call-values.ts';
 import { callsMade, grouped } from './calls-made.ts';
 import { outcomeWords } from './outcome-words.ts';
 
@@ -76,9 +76,8 @@ function CallRow({
 }): ReactNode {
   const { viewed } = session;
   const ended = isEnded(viewed);
-  const described = describedOf(viewed);
   const who = whoOf(call, ended);
-  const result = outcomeWords(call, described);
+  const result = outcomeWords(call, session.manifest);
   const waitsForPerson = call.state === 'open' && call.toAnswer && !ended;
   return (
     <Item
@@ -88,12 +87,12 @@ function CallRow({
         ) : undefined
       }
       badge={<Badge tone={who.tone}>{who.words}</Badge>}
-      on={openedItem(session.viewed, builtInIds.calls) === call.call}
-      code={`${askedWords(call, described)}${result === undefined ? '' : `  →  ${result}`}`}
+      on={session.item === call.call}
+      code={`${askedWords(call, session.manifest)}${result === undefined ? '' : `  →  ${result}`}`}
       links={
         <>
-          <SiteLink session={linkedOf(session)} site={call.site} />
-          <RanLink ran={call.by} session={linkedOf(session)} />
+          <SiteLink session={session} site={call.site} />
+          <RanLink ran={call.by} session={session} />
         </>
       }
       mono={true}

@@ -54,7 +54,7 @@ function useHeldReplay(
  * The replay with how it is entered, walked and left. Entering one pauses a program that plays:
  * nothing passes while what already ran is read.
  */
-export function useReplayControl(session: Pick<BaseSession, 'viewed' | 'send' | 'say'>): {
+export function useReplayControl(session: Pick<BaseSession, 'viewed' | 'command' | 'say'>): {
   readonly replay: Replay | undefined;
   /** Stands on `step`: entering the replay where the page is in none. */
   readonly show: (step: Replay) => void;
