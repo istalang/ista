@@ -339,7 +339,9 @@ human approved these buttons, in this order in the timeline's toolbar:
   context it stands in.
 - **The same in the past and at the end.** Where the record ends, over, into and out let answers
   and timers through in order until this context reaches its next stop, others running meanwhile,
-  and stand there. What waits for the person ends the step, and the page says so. Next context at
+  and stand there. A step ends, and the page says so, where
+  its context waits for the person: alone, or through a context it awaits. What another context waits
+  for never holds it back, and Pause ends it. Next context at
   the end lets through what is next, and stands where that ran.
 - **At the newest place the pace says Paused,** never Replay.
 - **The library toggle is "Step into libraries"** and changes Step into alone: off, into passes a
