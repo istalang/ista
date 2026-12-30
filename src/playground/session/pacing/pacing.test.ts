@@ -88,9 +88,9 @@ describe('a paused run', () => {
     const moved = await until('the clock to move', ({ clock }) => clock === startedAt + 10_000);
     // A run's next timer is the one told: its later one shows once this fired.
     // Made by the `await time.delay(after)` of `noting`, as the clock started.
-    expect(moved.timers).toEqual([
-      { of: { start: 'main' }, at: startedAt + 1000, due: true, set: madeAt('noting', 5) },
-    ]);
+    expect(moved.timers).toEqual([{ of: { start: 'main' }, at: startedAt + 1000, due: true }]);
+    // Where it was made is the wait's to say.
+    expect(moved.starts.get('main')?.waits[0]?.set).toEqual(madeAt('noting', 5));
     expect(moved.logs).toEqual([]);
     expect(moved.run?.paused).toBe(true);
     await done({ kind: 'step' });
@@ -99,9 +99,7 @@ describe('a paused run', () => {
       ({ logs, timers }) => logs.length === 1 && timers[0]?.at === startedAt + 5000,
     );
     expect(logged(first)).toEqual([['short', 10_000]]);
-    expect(first.timers).toEqual([
-      { of: { start: 'main' }, at: startedAt + 5000, due: true, set: madeAt('noting', 5) },
-    ]);
+    expect(first.timers).toEqual([{ of: { start: 'main' }, at: startedAt + 5000, due: true }]);
   });
 });
 
@@ -124,13 +122,9 @@ describe('a playing run', () => {
     // A call waits for the person: the clock stays, and the reminder's timer waits its hour.
     expect(held.clock).toBe(startedAt);
     expect(held.timers).toEqual([
-      {
-        of: { context: 'welcome/1' },
-        at: startedAt + 3_600_000,
-        due: false,
-        set: madeAt('reminder', 11),
-      },
+      { of: { context: 'welcome/1' }, at: startedAt + 3_600_000, due: false },
     ]);
+    expect(held.contexts.get('welcome/1')?.waits[0]?.set).toEqual(madeAt('reminder', 11));
     expect(held.next?.step?.kind).toBe('timer');
   });
 

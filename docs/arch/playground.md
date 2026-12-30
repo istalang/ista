@@ -120,7 +120,8 @@ build always records and exports every start and every exportable public constan
 - **A failure that came into a stream as it waited** (a crash let through) is told where it
   waited: its `failed` moment at the wait's line, its error naming the wait's frame. A start's
   stream holds the jobs of its contexts too, so its last step is no place to read a failure.
-- **What a run's end leaves open** is told as it ends: a start not over is `unsettled`, and a
+- **What a run's end leaves open** is told as it ends, standing on what it awaited: a start not
+  over is `unsettled` at its wait, keeping its waits as a context left open keeps its own, and a
   crash let through to a call a context's job made failed that context.
 - **Moments** (`session/run/moments.ts`) are the run's one history, over every start and context:
   began, called, awaited, answered, saved, returned, failed, unsettled, each numbered in one

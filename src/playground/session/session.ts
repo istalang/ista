@@ -349,11 +349,6 @@ export class Session {
         this.#contextCalls.returned(told.id, told.end);
         return;
       case 'quiet':
-        // What ran is told first, what waits before what happened, and a breakpoint in it stops
-        // the run before anything passes.
-        this.#pacing.heard();
-        this.#kept.moments.tell();
-        this.#pacing.cameTo();
         this.#quiet(told.running);
         return;
       default:
@@ -395,11 +390,17 @@ export class Session {
         return;
       }
       if (isIdle && !run.isServing && this.#kept.standing.anyContextGoing) {
+        // Set going again, the runner is not quiet: the moments wait for what the serving tells.
         run.isServing = true;
         run.runner.link.turn({ kind: 'serve', name: servingName });
         return;
       }
     }
+    // What ran is told first, what waits before what happened (a run that ended told it as it did),
+    // and a breakpoint in it stops the run before anything passes.
+    this.#pacing.heard();
+    this.#kept.moments.tell();
+    this.#pacing.cameTo();
     this.#pacing.pace();
   }
 
@@ -408,7 +409,6 @@ export class Session {
     runnerOf(this.#run)?.link.kill();
     this.#run = { life: 'ended', end };
     this.#kept.ended();
-    // What a person stopped is stopped where they did.
     if (end.how !== 'stopped') {
       this.#pacing.cameTo();
     }

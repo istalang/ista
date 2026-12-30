@@ -33,6 +33,15 @@ describe('To answer, by how the run stands', () => {
     expect(report()).toEqual({ count: 0, elsewhere: 0, attention: false });
   });
 
+  it('says no call waits where the run had made none yet, never that another answers them', () => {
+    paneled(
+      panel,
+      waiting.filter(({ kind }) => kind !== 'call'),
+    );
+    expect(text()).toContain('No call waits for an answer here.');
+    expect(text()).not.toContain('stand-in');
+  });
+
   it('lists a call nothing answers, as Ista writes what it passed, and asks for attention', () => {
     const { report } = paneled(panel, waiting);
     expect(text()).toContain('approve');

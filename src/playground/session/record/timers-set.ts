@@ -14,13 +14,11 @@
 
 import type { RecordEvent } from '../../../runtime/run/compiled/recording/events.ts';
 import type { RecordNames } from '../../build/record-names.ts';
-import type { EventOf } from '../../protocol/page-events.ts';
+import type { TimerSet } from '../../protocol/awaited.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
 import type { StreamSteps } from '../../protocol/record/stream-steps.ts';
 import { timeTold } from '../../protocol/time-told.ts';
 import { statementSite } from './named.ts';
-
-type TimerSet = NonNullable<EventOf<'timer'>['timers'][number]['set']>;
 
 export class TimersSet {
   readonly #set = new Map<string, TimerSet>();

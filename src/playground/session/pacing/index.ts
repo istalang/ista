@@ -60,8 +60,6 @@ interface PacingSeams {
   readonly watching: PaceWatching;
 }
 
-type TimerTold = EventOf<'timer'>['timers'][number];
-
 /** What a step is run for. */
 interface Step {
   /** Whether it is there, asked each time the runner is quiet. */
@@ -176,14 +174,10 @@ export class Pacing {
   /** Tells what stands: the next step, the answers held, and the timers with which are due. */
   tell(): void {
     const { emit } = this.#seams;
-    const { calls, record } = this.kept;
-    emit({ kind: 'next', step: this.#next(), held: [...calls.held] });
+    emit({ kind: 'next', step: this.#next(), held: [...this.kept.calls.held] });
     emit({
       kind: 'timer',
-      timers: this.#timers.map((timer): TimerTold => {
-        const set = record.timersSet.of(timer.of, timer.at);
-        return { ...timer, due: timer.at <= this.#now, ...(set === undefined ? {} : { set }) };
-      }),
+      timers: this.#timers.map((timer) => ({ ...timer, due: timer.at <= this.#now })),
     });
   }
 
@@ -220,10 +214,12 @@ export class Pacing {
 
   /** The run stands at the breakpoint at `place`: nothing passes until the person has it go on. */
   standAt(place: Place, pace: 'stopped' | 'paused'): void {
-    this.hold();
+    this.pause();
     this.#pace = pace;
     this.#hit = { place, hits: this.#hit.hits + 1 };
+    // Before the run is told paused, or over: whoever hears it stopped knows where.
     this.#seams.emit({ kind: 'hit', ...this.#hit });
+    this.#seams.paceChanged();
   }
 
   /** Something passes: the run stands at no breakpoint any more. */
