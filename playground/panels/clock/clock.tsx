@@ -11,7 +11,7 @@
  * - Times are typed and shown in the person's own zone (kit/words/times.ts).
  */
 
-import { streamOf } from '@istalang/ista/playground';
+import { refusalOf, streamOf, thrownMessage } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
@@ -87,13 +87,8 @@ function MoveForms({
     session
       .command({ kind: 'clock', move: to })
       // Said over what is typed by then: more may have been typed while it was awaited.
-      .then((answer) =>
-        setMoving((held) => ({
-          ...held,
-          [said]: answer.kind === 'refused' ? answer.why : undefined,
-        })),
-      )
-      .catch((error: unknown) => setMoving((held) => ({ ...held, [said]: String(error) })));
+      .then((answer) => setMoving((held) => ({ ...held, [said]: refusalOf(answer) })))
+      .catch((error: unknown) => setMoving((held) => ({ ...held, [said]: thrownMessage(error) })));
   };
   const moveBy = () => {
     const amount = Number(moving.amount);

@@ -22,6 +22,7 @@ export {
 } from '../definition/formats/interface-shape.ts';
 export { functionName, modulePath } from '../definition/keys/function-names.ts';
 export { variantTagKey } from '../foundation/language/well-known/variants.ts';
+export { thrownMessage } from '../foundation/structures/thrown.ts';
 export { counted, countedInWords, things } from '../foundation/text/counted.ts';
 export { type HostAddress, packageHost, rootHost } from '../runtime/host/boundary/host-modules.ts';
 export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
@@ -85,6 +86,14 @@ export {
   resultSidesOf,
   successOf,
 } from './page/result-sides.ts';
+export {
+  reportOf,
+  type Scope,
+  type Scoped,
+  type Selecting,
+  scoped,
+  scopeOf,
+} from './page/scope.ts';
 export { sessionTransport } from './page/session-transport.ts';
 export { listeners, type Store, type Stored, stored } from './page/store.ts';
 export type { Transport } from './page/transport.ts';
@@ -109,6 +118,7 @@ export type {
   StepAsked,
   Stepped,
 } from './protocol/page-commands.ts';
+export { refusalOf, resultOf } from './protocol/page-commands.ts';
 export type {
   Answerer,
   EventBody,

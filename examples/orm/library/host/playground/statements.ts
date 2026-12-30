@@ -6,7 +6,7 @@
  */
 
 import type { PanelSession } from '@istalang/ista/playground';
-import { decoded, scoped, scopeOf, untyped, writtenValue } from '@istalang/ista/playground/kit';
+import { decoded, scoped, untyped, writtenValue } from '@istalang/ista/playground/kit';
 import { isExecute } from './discovered.ts';
 import { type DatabaseState, type Refusal, refusalWords } from './shown.ts';
 
@@ -55,5 +55,5 @@ export function statementsShown(session: Pick<Session, 'calls' | 'selection' | '
   readonly inside: readonly Statement[];
   readonly elsewhere: number;
 } {
-  return scoped(statementsOf(session), ({ call }) => call.by, scopeOf(session));
+  return scoped(session, statementsOf(session), ({ call }) => call.by);
 }

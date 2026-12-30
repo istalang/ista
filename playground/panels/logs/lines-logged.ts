@@ -5,7 +5,7 @@
  */
 
 import type { EventOf, PanelReport, Viewed } from '@istalang/ista/playground';
-import { scoped, scopeOf } from '../../kit/session/scope.ts';
+import { reportOf, scoped } from '@istalang/ista/playground';
 import type { BaseSession } from '../../view/base-session.ts';
 
 export type Line = EventOf<'log'>;
@@ -16,15 +16,17 @@ export function linesLogged(viewed: Viewed): {
 } {
   const everything = viewed.selection === undefined;
   const { inside, elsewhere } = scoped(
+    viewed,
     viewed.logs.filter(({ by }) => !('standIn' in by)),
     ({ by }) => ('standIn' in by ? undefined : by),
-    scopeOf(viewed),
   );
   return { inside: everything ? viewed.logs : inside, elsewhere };
 }
 
 export function logsReport({ there }: BaseSession): PanelReport {
-  const { inside, elsewhere } = linesLogged(there);
-  const attention = inside.some(({ level }) => level === 'error');
-  return { count: inside.length, elsewhere, attention };
+  const lines = linesLogged(there);
+  return reportOf(
+    lines,
+    lines.inside.some(({ level }) => level === 'error'),
+  );
 }

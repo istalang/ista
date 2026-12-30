@@ -7,12 +7,14 @@
  * as it does of a place gone by: the count is of the place, and nothing is answered there.
  */
 
-import type { PanelReport } from '@istalang/ista/playground';
+import { type PanelReport, reportOf } from '@istalang/ista/playground';
 import type { BaseSession } from '../../view/base-session.ts';
 import { openCalls, waitsNow } from '../../view/calls.ts';
 
 export function answerReport({ now, there }: BaseSession): PanelReport {
-  const { inside, elsewhere } = openCalls(there);
-  const attention = inside.some((call) => waitsNow(now, call));
-  return { count: inside.length, elsewhere, attention };
+  const open = openCalls(there);
+  return reportOf(
+    open,
+    open.inside.some((call) => waitsNow(now, call)),
+  );
 }

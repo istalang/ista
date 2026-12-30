@@ -10,7 +10,20 @@
 
 // What is the package's and a panel needs as a value: a host half takes it there, a panel here,
 // since a panel bundled with the package's whole entry is refused (`ista dev`, panels.ts).
-export { counted, functionName, things, untyped } from '@istalang/ista/playground';
+export {
+  counted,
+  functionName,
+  refusalOf,
+  reportOf,
+  resultOf,
+  type Scope,
+  type Scoped,
+  scoped,
+  scopeOf,
+  things,
+  thrownMessage,
+  untyped,
+} from '@istalang/ista/playground';
 export {
   Badge,
   type BadgeTone,
@@ -51,7 +64,6 @@ export { ValueFields } from './form/value-fields.tsx';
 export { useChosenUntil, usePageState } from './page-state.ts';
 export type { LoadPanel, PanelModule } from './panel.ts';
 export { typeWords } from './schema/type-words.ts';
-export { type Scope, scoped, scopeOf } from './session/scope.ts';
 export { useAsked } from './session/use-asked.ts';
 export { usePlayground } from './session/use-playground.ts';
 export type { LineMark } from './source/line-mark.ts';

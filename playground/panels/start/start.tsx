@@ -9,7 +9,7 @@
  */
 
 import type { InterfaceStart, JsonValue, ProgramInterface } from '@istalang/ista/interface';
-import { functionName, ownStarts } from '@istalang/ista/playground';
+import { functionName, ownStarts, refusalOf, resultOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Fold } from '../../kit/blocks/fold.tsx';
 import { Card, Empty, Panel, Text } from '../../kit/blocks/layout.tsx';
@@ -43,11 +43,12 @@ function StartForm({
   const types = session.manifest?.types.read ?? {};
   const begin = async (values: readonly JsonValue[]) => {
     const answer = await session.start(start.key, values);
-    if (answer.kind === 'done') {
+    const began = resultOf(answer);
+    if (began !== undefined) {
       // What the person began is what they look at next (the canvas, PanelStart).
-      session.select(answer.result.ran);
+      session.select(began.ran);
     }
-    return answer.kind === 'refused' ? answer.why : undefined;
+    return refusalOf(answer);
   };
   return (
     <div className="px-[13px] pt-1 pb-[13px]">

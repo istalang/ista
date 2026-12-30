@@ -14,6 +14,7 @@
 
 import type { JsonValue } from '@istalang/ista/interface';
 import type { Typed } from '@istalang/ista/playground';
+import { thrownMessage } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button, type ButtonTone } from '../blocks/button.tsx';
 import { Actions, Text } from '../blocks/layout.tsx';
@@ -85,7 +86,7 @@ export function Form({
     }
     Promise.resolve(onSubmit(read.map(({ value }) => value as JsonValue)))
       .then((refused) => setTyping((held) => ({ ...held, tried: false, refused })))
-      .catch((error: unknown) => setTyping((held) => ({ ...held, refused: String(error) })));
+      .catch((error: unknown) => setTyping((held) => ({ ...held, refused: thrownMessage(error) })));
   };
   return (
     <div className="flex flex-col gap-3">

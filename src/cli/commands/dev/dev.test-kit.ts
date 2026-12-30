@@ -3,7 +3,7 @@
  * fixture/) as a project on disk, and a built page's folder with nothing in it but what a server
  * reads.
  *
- * - The fixture's files are copied where they lie in the toolchain's tree, beside the one module
+ * - The fixture's files are copied where they lie in the toolchain's tree, beside the modules
  *   its panels import from it, so the copy is the fixture itself, its imports unchanged, in a
  *   folder a test may edit.
  * - A page is the package's own: the projection (playground/page/view.ts) over the transport a
@@ -31,9 +31,12 @@ import { manifestWith } from '../../../project/packages/packages.test-kit.ts';
 
 const playground = fileURLToPath(new URL('../../../playground/', import.meta.url));
 
-/** The fixture's folder below the playground's, and the module its panels import beside it. */
+/**
+ * The fixture's folder below the playground's, and the modules its panels import beside it: what
+ * a selection covers, and the names of streams that reads.
+ */
 const fixture = 'testing/fixture';
-const imported = 'protocol/ran-by.ts';
+const imported = ['page/scope.ts', 'protocol/ran-by.ts'];
 
 const read = (path: string): string => readFileSync(join(playground, path), 'utf8');
 
@@ -42,7 +45,9 @@ export function fixtureProject(): string {
   const hosts = readdirSync(join(playground, fixture, 'host')).map((name) => `host/${name}`);
   const copied = ['main.ista', ...hosts].map((file) => `${fixture}/${file}`);
   const root = tempProject({
-    ...Object.fromEntries([...copied, imported].map((path) => [`playground/${path}`, read(path)])),
+    ...Object.fromEntries(
+      [...copied, ...imported].map((path) => [`playground/${path}`, read(path)]),
+    ),
     [`playground/${fixture}/package.ista`]: manifestWith(
       'example.com/acme/fixture',
       '1.0.0',
