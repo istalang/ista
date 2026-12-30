@@ -18,6 +18,15 @@ const leave: RecordedValue = {
   ],
 };
 
+/** A `Time` as the record tells one: the std's struct of its milliseconds. */
+const time: RecordedValue = {
+  kind: 'struct',
+  type: 'Time',
+  fields: [
+    { name: 'value', value: { kind: 'int', text: String(Date.parse('2026-12-29T10:00Z')) } },
+  ],
+};
+
 describe('a recorded value', () => {
   it.each<[string, RecordedValue, string]>([
     ['the unit', null, '()'],
@@ -41,6 +50,17 @@ describe('a recorded value', () => {
     ['a map shown in part', { kind: 'map', entries: [['a', true]], size: 3 }, '["a": true, …]'],
     ['a tuple', { kind: 'tuple', items: ['a', null] }, '("a", ())'],
     ['a struct, by its own name', leave, 'Leave{employee: "ada", days: 3}'],
+    [
+      'a struct no declaration names, as its literal is written',
+      { kind: 'struct', type: '', fields: [{ name: 'id', value: { kind: 'int', text: '2' } }] },
+      'struct{id: 2}',
+    ],
+    ['a time, as a date', time, '2026-12-29 10:00'],
+    [
+      'a time held in a struct',
+      { kind: 'struct', type: 'Order', fields: [{ name: 'placedAt', value: time }] },
+      'Order{placedAt: 2026-12-29 10:00}',
+    ],
     ['a variant alone', { kind: 'variant', type: 'State', variant: 'Open', fields: [] }, 'Open'],
     [
       'a variant of one field',

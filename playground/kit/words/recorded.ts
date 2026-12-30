@@ -7,13 +7,15 @@
  *   long it is, a part left out by `…`, a list by its parts shown and `…` where there are more.
  * - **A future is said by what it is of and how that stands,** in words whoever knows the run
  *   gives (`FutureWords`): a timer by when it is due, a call by whether it was answered.
+ * - **A `Time` is written as a date,** to the minute, as a database's is (`stamp`): its literal,
+ *   `Time{value: 1798538400000}`, tells a person nothing.
  * - **A library's own fields are not the person's:** a field named `_…` is left out, and a struct
  *   of none but those is written by its name alone, a `Runtime` so.
  */
 
 import type { Awaited, RecordedField, RecordedValue } from '@istalang/ista/playground';
 import { functionName } from '@istalang/ista/playground';
-import { dayAndTime } from './times.ts';
+import { dayAndTime, stamp } from './times.ts';
 import {
   array,
   float,
@@ -66,12 +68,26 @@ export const futurePlainly: FutureWords = (of) => {
 };
 
 type Kinded = Extract<RecordedValue, { readonly kind: string }>;
+
+const TIME = 'Time';
 type Tree = (value: RecordedValue) => Written;
 
 const isOwn = ({ name }: RecordedField): boolean => !name.startsWith('_');
 
 const named = (fields: readonly RecordedField[], tree: Tree): WrittenPart[] =>
   fields.filter(isOwn).map(({ name, value }) => ({ label: name, value: tree(value) }));
+
+/**
+ * The time a `Time` holds: the std's struct of its milliseconds (time.ista), which a person reads
+ * as a date. Told by its name and its one field, the record naming a type by its own name alone.
+ */
+function timeOf({ type, fields }: Kinded & { kind: 'struct' }): number | undefined {
+  const [only, ...others] = fields;
+  const held = only?.name === 'value' && others.length === 0 ? only.value : undefined;
+  return type === TIME && typeof held === 'object' && held?.kind === 'int'
+    ? Number(held.text)
+    : undefined;
+}
 
 const kinds: {
   readonly [Kind in Kinded['kind']]: (
@@ -99,7 +115,12 @@ const kinds: {
       size > entries.length,
     ),
   tuple: ({ items }, tree) => tuple(items.map(tree)),
-  struct: ({ type, fields }, tree) => {
+  struct: (value, tree) => {
+    const { type, fields } = value;
+    const time = timeOf(value);
+    if (time !== undefined) {
+      return plain(stamp(time));
+    }
     const own = named(fields, tree);
     return own.length === 0 && fields.length > 0 ? plain(type) : struct(type, own);
   },

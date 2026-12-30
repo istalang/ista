@@ -109,6 +109,13 @@ describe('a value as Ista writes it', () => {
 
   it('writes a value of no known type as its JSON says, a variant still by its call', () => {
     expect(written('{"by":"omid","approved":true}', untyped)).toBe('{by: "omid", approved: true}');
+    // A struct its type does not name is written as its literal is.
+    const nameless = of({
+      type: 'object',
+      properties: { id: { type: 'integer' } },
+      required: ['id'],
+    });
+    expect(written('{"id":2}', nameless)).toBe('struct{id: 2}');
     expect(written('{"_type":"Ok","value":1}', untyped)).toBe('Ok(1)');
     expect(written('not json', untyped)).toBe('not json');
   });

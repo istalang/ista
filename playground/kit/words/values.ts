@@ -5,7 +5,7 @@
  *
  * - **The type is where the names come from:** a struct's JSON has no name and an enum's only its
  *   variant's, so a value is written with its schema where the page has one (a call's arguments,
- *   a start's result). With none, a struct is written `{…}` and the rest as its JSON says.
+ *   a start's result). With none, an object is written `{…}` and the rest as its JSON says.
  * - **A struct's fields are its type's, in its order:** one the JSON leaves out is an optional
  *   left empty, written `none` as a `null` is.
  * - **A whole number is exact at any size:** the text is decoded with every whole number a
@@ -35,6 +35,7 @@ import {
   text,
   tuple,
   UNIT,
+  untypedFields,
   variant,
   type Written,
   type WrittenPart,
@@ -84,8 +85,9 @@ function object(fields: Fields, shape: Shape, typed: Typed): Written {
   if (typeof tag === 'string') {
     return variant(tag, named(fields, variantFields(shape, tag), typed));
   }
-  const of = shape.kind === 'struct' ? shape : undefined;
-  return struct(of?.name ?? '', named(fields, of?.fields ?? [], typed));
+  return shape.kind === 'struct'
+    ? struct(shape.name ?? '', named(fields, shape.fields, typed))
+    : untypedFields(named(fields, [], typed));
 }
 
 function list(items: readonly unknown[], shape: Shape, typed: Typed): Written {
