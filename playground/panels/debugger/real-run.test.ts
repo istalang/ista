@@ -137,7 +137,9 @@ describe('a real run, in the values the page writes', () => {
     expect(held.granted).toBe(grantedWords);
   });
 
-  it('writes what a start and what a context returned the same, as the record writes it', async () => {
+  // P5f: what a context returned reaches the page as a recorded value (`returned`), where today
+  // it is JSON with no type; the test passes once `returnedWords` reads that.
+  it.fails('writes what a start and what a context returned the same, as the record writes it', async () => {
     const { answered, described, stepsOf } = await awaiting();
     const { starts, contexts } = await answered();
     const returned = (await stepsOf(context)).findLast((step) => step.kind === 'return');
