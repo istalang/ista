@@ -91,6 +91,35 @@ describe('a stream past its size', () => {
   });
 });
 
+describe('a stream standing as another said', () => {
+  // The runner tells a stream whole where its run outran it (runner/told-record.ts): the session's
+  // must then go on exactly as one that heard every event.
+  it('reads, and goes on, as the stream that heard every event', () => {
+    fc.assert(
+      fc.property(runs, fc.integer({ min: 1, max: 12 }), fc.nat(120), (events, size, cut) => {
+        const at = Math.min(cut, events.length);
+        const heard = streamOf(size, events.slice(0, at));
+        const stood = new StreamSteps(size);
+        // What it held before is dropped, whatever it was.
+        stood.heard(call(99));
+        stood.stands(structuredClone(heard.state));
+        for (const event of events.slice(at)) {
+          heard.heard(event);
+          stood.heard(event);
+        }
+        const { first, last } = heard.span;
+        expect(stood.span).toEqual(heard.span);
+        expect(stood.read(first, last)).toEqual(heard.read(first, last));
+        for (let step = first; step <= last; step += 1) {
+          expect(stood.stackAt(step)).toEqual(heard.stackAt(step));
+        }
+        expect(stood.state).toEqual(heard.state);
+      }),
+      { numRuns: 300 },
+    );
+  });
+});
+
 describe('the stack of a running frame', () => {
   it('is read as it stands, whatever steps left the window, and of no frame that ended', () => {
     const stream = streamOf(2, [call(0), statement(0, 1), set(0, 0, 5n), call(1, 0), returned(1)]);
