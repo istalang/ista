@@ -42,7 +42,7 @@ export function Item({
       aria-current={on ? 'true' : undefined}
       className={`flex flex-col gap-1.5 border-line border-b px-3 py-[11px] last:border-b-0 ${on ? 'bg-ice-t' : ''}`}
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-baseline gap-2">
         {number === undefined ? null : (
           <span className="font-mono text-[12px] text-mute">{number}</span>
         )}
@@ -62,11 +62,12 @@ export function Item({
       {problem === undefined ? null : (
         <div className="wrap-anywhere text-[13px] text-err">{problem}</div>
       )}
-      {actions === undefined ? null : (
-        <div className="flex flex-wrap items-center gap-2">{actions}</div>
-      )}
-      {links === undefined ? null : (
-        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">{links}</div>
+      {actions === undefined && links === undefined ? null : (
+        // One line, as the canvas draws it: what it does, then where it leads.
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+          {actions}
+          {links}
+        </div>
       )}
     </li>
   );
