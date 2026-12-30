@@ -65,10 +65,10 @@
       // The one reader of the interface's schema dialect as a shape, beside the schemas: the
       // playground's page reads it through the package's entry (the kit's forms and words), and
       // inside the package the Result's sides are its one user.
-      "src/definition/formats/interface-shape.ts",
+      "src/definition/formats/schemas/interface-shape.ts",
       // The one reader of the interface's schemas, beside them: a playground checks answers by it, and
       // the tests holding the schemas to their codecs do too (cli/json-schema-arbitrary.test-kit.ts).
-      "src/definition/formats/schema-check.ts",
+      "src/definition/formats/schemas/schema-check.ts",
       // A trace's reader beside its writer, held to it by one property, though one reader asks
       // (a playground's session): apart, the format had two homes and nothing bound them.
       "src/runtime/run/compiled/traces/trace-lines.ts",

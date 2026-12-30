@@ -14,7 +14,7 @@
 
 import fc from 'fast-check';
 import type { JsonValue, ProgramInterface } from '../definition/formats/interface.ts';
-import { schemaCheck } from '../definition/formats/schema-check.ts';
+import { schemaCheck } from '../definition/formats/schemas/schema-check.ts';
 
 type Schema = Readonly<Record<string, unknown>>;
 
@@ -122,7 +122,10 @@ function objectOf(
   );
 }
 
-/** Whether a value meets `schema`, its named types `types` (definition/formats/schema-check.ts). */
+/**
+ * Whether a value meets `schema`, its named types `types`
+ * (definition/formats/schemas/schema-check.ts).
+ */
 export function validator(
   schema: JsonValue,
   types: ProgramInterface['types']['read' | 'write'],

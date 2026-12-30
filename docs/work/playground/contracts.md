@@ -632,7 +632,7 @@ as waiting. Whether a call can be answered is asked of the present alone (`waits
   `Box<Leave>`. No reader parses a type's key for them, and no panel puts a `Result`'s sides back.
 - **A message names a function as its author wrote it** where it is written: the runtime's five
   messages of a host's extern (`The host's askManager rejected: x`) and the session's `<host> gave
-  what doesn't fit askManager: …`, through `functionName` (`src/definition/keys/function-names.ts`,
+  what doesn't fit askManager: …`, through `functionName` (`src/definition/keys/spelled-names.ts`,
   the reader the page had, exported from `@istalang/ista/playground`). A failure's `message` is
   shown as told: it carries no field for its function, and the page reads none out of its text.
   The module is not in the message; the trace under it has it.

@@ -37,7 +37,7 @@
  *   how hosts are written, can't take.
  */
 
-import { functionName } from '../../../definition/keys/function-names.ts';
+import { functionName } from '../../../definition/keys/spelled-names.ts';
 import { hasRole } from '../../../definition/tables/type-facts.ts';
 import {
   JsonError,

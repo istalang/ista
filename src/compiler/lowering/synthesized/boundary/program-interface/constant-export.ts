@@ -26,6 +26,7 @@
  *   Keys are sorted where the JSON is assembled, as every codec sorts them.
  */
 
+import { pointerToken } from '../../../../../definition/formats/schemas/schema-dialect.ts';
 import type {
   HoldingPath,
   HoldingStep,
@@ -49,7 +50,6 @@ import type { StartTarget } from '../../../tables/entries.ts';
 import { type Place, placesOf } from '../constant-places.ts';
 import { startTargetAt } from '../starts/held-functions.ts';
 import { startableOf } from '../starts/starts.ts';
-import { pointerToken } from './json-schemas.ts';
 
 /** A part written by a codec at build time: its type's, or its field's own. */
 export interface ConstantLeaf {

@@ -10,6 +10,7 @@
  * - **Described** as written: its type as keys spell it, with the schema of its JSON one way.
  */
 
+import type { JsonSchema } from '../../../../../definition/formats/schemas/schema-dialect.ts';
 import type { KeyType } from '../../../../../definition/keys/extern-key.ts';
 import type { CheckedAnnotation } from '../../../../checker/surface/declared/annotations/checked-annotation.ts';
 import type { JsonDirection } from '../../../../checker/surface/declared/json-form.ts';
@@ -19,7 +20,6 @@ import type { Lowering } from '../../../context.ts';
 import type { StartTarget } from '../../../tables/entries.ts';
 import { startableOf } from '../starts/starts.ts';
 import { type ExportedJson, exportedValue } from './constant-export.ts';
-import type { JsonSchema } from './json-schemas.ts';
 import { type DescribedProblem, located, locationIn } from './locations.ts';
 
 /** A value walked for its JSON (an exported constant's, an annotation's), of its static type. */

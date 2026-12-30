@@ -22,7 +22,7 @@ import {
   variantName,
 } from '../../compiler/program/declared-fields.ts';
 import type { Program } from '../../compiler/program/program.ts';
-import { declaredName, ownName } from '../../definition/keys/type-names.ts';
+import { declaredName, ownName } from '../../definition/keys/spelled-names.ts';
 import { type FunctionDefinition, isToldByStatement } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 
