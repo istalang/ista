@@ -158,6 +158,35 @@ fn price(amount: Int) -> Priced<Int>:
     });
   });
 
+  it("lists a named type's arguments, each as its schema, a type of none listing nothing", async () => {
+    const boxed = `struct Leave { days: Int }
+struct Box<T> { held: T }
+enum Either<A, B> { Left(a: A), Right(b: B) }
+fn boxed(days: Int) -> Box<Either<Leave, Array<Int>>>:
+  Box{held: Either.Left(Leave{days})}
+`;
+    const written = await built({ 'main.ista': boxed }, '--start', 'boxed');
+    const either = '/pkg/main.Either</pkg/main.Leave, /std/prelude.Array<Int>>';
+    expect(written).toMatchObject({
+      types: {
+        write: {
+          [`/pkg/main.Box<${either}>`]: {
+            typeArguments: [{ $ref: `#/$defs/${either.replaceAll('/', '~1')}` }],
+          },
+          [either]: {
+            typeArguments: [
+              { $ref: '#/$defs/~1pkg~1main.Leave' },
+              { type: 'array', items: { type: 'integer' } },
+            ],
+          },
+        },
+      },
+    });
+    expect(written).not.toMatchObject({
+      types: { write: { '/pkg/main.Leave': { typeArguments: expect.anything() } } },
+    });
+  });
+
   it("exports a constant's annotations, and where each part of its value is written", async () => {
     const written = await built({ 'main.ista': hosted }, '--start', 'rows', '--const', 'forms');
     expect(written).toMatchObject({
