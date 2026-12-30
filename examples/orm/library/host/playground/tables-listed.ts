@@ -16,7 +16,18 @@ import type { ColumnShown, DatabaseState, TableShown } from './shown.ts';
 export interface ColumnListed extends ColumnShown {
   /** Whether its cells are times, in milliseconds. */
   readonly timed: boolean;
+  /** The table it points to, where the program declared it a reference. */
+  readonly to: string | undefined;
 }
+
+/** What a column is, under its name: its type, then that it is of the key, may hold nothing, points elsewhere. */
+export const kindWords = ({ type, keyed, optional, to }: ColumnListed): string =>
+  [
+    type,
+    ...(keyed ? ['key'] : []),
+    ...(optional ? ['optional'] : []),
+    ...(to === undefined ? [] : [`to ${to}`]),
+  ].join(', ');
 
 export interface TableListed extends Omit<TableShown, 'columns'> {
   readonly columns: readonly ColumnListed[];
@@ -27,12 +38,13 @@ export interface TableListed extends Omit<TableShown, 'columns'> {
 const TIME = 'Time';
 
 function declaredColumns({ columns, primaryKey }: TableDeclared): readonly ColumnListed[] {
-  return columns.map(({ name, type, optional }) => ({
+  return columns.map(({ name, type, optional, references }) => ({
     name,
     type: type.toLowerCase(),
     optional,
     keyed: primaryKey.includes(name),
     timed: type === TIME,
+    to: references?.table,
   }));
 }
 
@@ -45,8 +57,8 @@ function typedColumns(
     declared && declaredColumns(declared).map((column) => [column.name, column]),
   );
   return table.columns.map((column) => {
-    const { type = column.type, timed = false } = named.get(column.name) ?? {};
-    return { ...column, type, timed };
+    const { type = column.type, timed = false, to } = named.get(column.name) ?? {};
+    return { ...column, type, timed, to };
   });
 }
 

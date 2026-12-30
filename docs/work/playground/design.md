@@ -340,5 +340,7 @@ The canvas is final; these are built as written here (evidence in
   debugger and the timeline both select.
 - **With nothing alive, Run takes the newest build;** the canvas runs the old one.
 - **Times are in the person's own zone.**
+- **No introduction of an example in the Debugger:** its description is in the picker's menu
+  alone.
 - Sample texts (the logging signature, compiler messages) come from the toolchain, not the
   canvas.

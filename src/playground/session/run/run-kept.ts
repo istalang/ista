@@ -1,6 +1,6 @@
 /**
  * What a session keeps of one run (docs/arch/playground.md, The run): its external calls
- * (calls.ts), its starts and contexts (starts-and-contexts.ts), its statement record
+ * (calls.ts), its starts and contexts (starts-and-contexts.ts), its moments (moments.ts), its statement record
  * (../record/statement-record.ts), its logs, and its stand-ins as they stand. A clean start makes
  * a new one, so nothing of a run outlives it here.
  *
@@ -10,13 +10,14 @@
  *   it is of.
  */
 
-import { inputChecksOf } from '../../build/input-check.ts';
+import { type InputChecks, inputChecksOf } from '../../build/input-check.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
 import type { StandInLoaded, Told } from '../../protocol/runner-told.ts';
 import type { Turn } from '../../protocol/runner-turns.ts';
 import type { BuildHeld } from '../builds.ts';
 import { StatementRecord } from '../record/statement-record.ts';
 import { Calls } from './calls.ts';
+import { Moments } from './moments.ts';
 import { StartsAndContexts } from './starts-and-contexts.ts';
 
 type Loaded = Extract<Told, { kind: 'loaded' }>;
@@ -68,7 +69,10 @@ type LoadTurn = Extract<Turn, { kind: 'load' }>;
 export class RunKept {
   readonly calls: Calls;
   readonly standing: StartsAndContexts;
+  readonly moments: Moments;
   readonly record: StatementRecord;
+  /** The checks of what is given to the build it runs, one reader for every input of the run. */
+  readonly checks: InputChecks | undefined;
   readonly #seams: KeptSeams;
   readonly #stepsKept: number;
   readonly #standIns = new Map<string, StandIn>();
@@ -78,17 +82,28 @@ export class RunKept {
     this.#seams = seams;
     const { emit, now, build } = seams;
     this.#stepsKept = seams.stepsKept ?? stepsKeptUnlessSaid;
+    this.checks = build && inputChecksOf(build.interface);
     this.calls = new Calls({
       emit,
       now,
-      check: build === undefined ? () => undefined : inputChecksOf(build.interface).answer,
+      check: this.checks?.answer ?? (() => undefined),
       implementer: (key) => this.#implementer(key),
+    });
+    this.moments = new Moments({
+      emit,
+      now,
+      stoodAt: (of) => this.record.stoodAt(of),
+      awaited: (of, wait) => this.standing.awaited(of, wait),
+      passed: (call) => this.calls.passed(call),
+      isAtRest: (name) => this.standing.isAtRest(name),
     });
     this.standing = new StartsAndContexts({
       emit,
       now,
       calls: this.calls,
+      moments: this.moments,
       standInOf: (key) => this.#implementer(key)?.standIn,
+      ownSince: (of) => this.record.ownSince(of),
     });
     this.record = new StatementRecord({
       emit,
@@ -137,6 +152,12 @@ export class RunKept {
   /** Whether nothing of the run goes on, or waits for the person. */
   get isOver(): boolean {
     return this.standing.allAtRest && this.calls.allEnded && !this.needsPerson;
+  }
+
+  /** The run ended: what happened is told, and what was open was never answered. */
+  ended(): void {
+    this.moments.tell();
+    this.calls.runEnded();
   }
 
   hasStandIn(id: string): boolean {

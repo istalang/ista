@@ -307,22 +307,30 @@ It replaces the `save` event: a save is a moment.
   }
 
 export type MomentWhat =
-  /** The stream began running: a start begun, a context made. */
+  /** The stream began running: a start begun, a context made, by a host's call too. */
   | { readonly kind: 'began' }
-  /** A call into a context at rest began running in it. */
+  /** A call into a context that already stood began running in it. */
   | { readonly kind: 'called'; readonly function: string }
-  /** It stopped at a wait. */
-  | { readonly kind: 'awaited'; readonly on: Awaited }
+  /** It stopped, awaiting these: one moment a stop, several where it chooses (`select`). */
+  | { readonly kind: 'awaited'; readonly on: readonly Awaited[] }
   /** What it awaited was answered, and it runs on. */
   | { readonly kind: 'answered'; readonly on: Awaited; readonly outcome?: Outcome }
   /** A context's commit: what it had awaited, where the stretch saved began by an answer. */
   | { readonly kind: 'saved'; readonly awaited: Awaited | undefined; readonly outcome?: Outcome }
-  /** Its function returned; a call into a context that returned says `called` before it. */
-  | { readonly kind: 'returned'; readonly result: JsonText }
+  /** Its function returned `value`, as the record wrote it; none where the record lost it. */
+  | { readonly kind: 'returned'; readonly value: RecordedValue | undefined }
   /** The stretch failed: a panic, or a crash answered into it. Never also a `saved`. */
-  | { readonly kind: 'failed'; readonly message: string };
+  | { readonly kind: 'failed'; readonly message: string }
+  /** A start ended with what it began still open: neither returned nor failed. */
+  | { readonly kind: 'unsettled' };
 ```
 
+- **Told as the runner goes quiet,** and as a run ends: what a turn did is known whole only
+  then (a wait heard first as `other` gets its cause, a stretch that failed is restored). `at`
+  and `step` stay those of when it happened, never of when it was told.
+- **In a stream's change, in this order:** `began` or `called`, each `answered`, then its end
+  (`returned`, `failed`, `unsettled`) or `awaited`, then `saved`. `answered` and `called` stand
+  at the step of the stream's moment before them.
 - **Immutable and whole:** a moment is told once, in order, and never changes; the session keeps
   every moment of a run until the next clean start, whatever steps a record drops. A `run` event
   with a new number drops them on the page.
@@ -336,13 +344,24 @@ export type MomentWhat =
 ### 7.2 Standings and calls
 
 - `Standing.state` becomes `'running' | 'waiting' | 'resting' | 'returned' | 'unsettled' |
-  'failed'`. `resting` is a context alive with no wait, until a call comes; `returned` is a
-  start or a context whose function gave its `result` (it replaces `finished`); `unsettled` is a
-  start that ended with what it began still open. `waiting` always has a wait.
+  'failed'`. `resting` is a context alive with no wait and no return known, until a call comes;
+  `returned` is a start or a context whose function returned (it replaces `finished`);
+  `unsettled` is a start that ended with what it began still open. `waiting` always has a wait.
+- **What it returned is one of two, never both:** `result: JsonText` for a start and for a
+  context that ended (the runtime gives its JSON), `returned: RecordedValue` for a context at
+  rest, whose value only the record holds. A context called again stands `returned` with what
+  the last call gave.
 - A `call` event's `state` gains `'unanswered'`: open when the run ended, by a crash or a stop.
   It keeps `asked` and has no `answered`.
 - A `timer` event lists only timers something awaits.
 - `start`, with no run alive, takes the newest build (as `takeBuild` then `start`).
+- **`start` of a function that runs in a context** (`mark: 'ista'` in the interface) is the
+  session calling it into a context of its own, named `<key>#<n>` as a start is, with no
+  parent: it stands among the contexts, never the starts. Its inputs are checked first; one
+  that fails before its first save is told `failed`.
+- **The functions a person is offered** are the program's own: `ownStarts(interface)`
+  (`src/playground/build/own-starts.ts`, exported by `@istalang/ista/playground`), the one home:
+  those declared in the root package, private ones left out.
 
 Additive, made by P5e (approved amendments):
 

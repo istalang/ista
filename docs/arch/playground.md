@@ -71,7 +71,7 @@ Both are types alone (`protocol/`), the same in both shells.
   last id heard it goes on from it (`resumed`), otherwise it starts with what stands and the page
   drops what it held. A command names its session; another's is answered `wrongSession`.
 - **The log is bounded** (`session/event-log.ts`): of what stands it keeps the latest per thing,
-  of what tells a moment (a log, a save) the last ten thousand, and every `run` event whole. An
+  of the logs the last ten thousand, and every moment and every `run` event whole. An
   event telling how a thing already stands is not told again, and a clean start drops what a run
   told.
 - **`Transport`** (`page/transport.ts`) is the one seam a page is written against: in-process,
@@ -104,11 +104,22 @@ build always records and exports every start and every exportable public constan
   holds it open. An ended run is kept, read only, until the next clean start.
 - **Contexts go on after the starts return:** the runner is asked to serve them. A context that
   panics is failed, with its error; the run goes on unless `main` panics with it.
-- **What is kept of it** (`session/run/`): every external call (open; answered, held; done) with
-  who made it, its line and who answered; each start and context with its state and waits; a
-  context's own commits as saves, the runtime's bookkeeping commits left out; the logs. A wait
-  carries no time, so it is stamped when first heard. A wait on a call belongs to the panel of the
-  module implementing it.
+- **What is kept of it** (`session/run/`): every external call (open; answered, held; done; never
+  answered, once its run crashed or ended) with who made it, its line and who answered; each start
+  and context with its state and waits; the logs. A wait carries no time, so it is stamped when
+  first heard. A wait on a call belongs to the panel of the module implementing it.
+- **A context that returned** stands `returned` with its value, read from the record: the runtime
+  tells it as waiting on nothing, as it does one never called (`resting`).
+- **Moments** (`session/run/moments.ts`) are the run's one history, over every start and context:
+  began, called, awaited, answered, saved, returned, failed, each numbered in one order with its
+  stream's step and the clock's time as it happened. Derived from how each stream's standing
+  changed, told as the runner goes quiet, once, and kept whole for the run's life. A context's own
+  commits are its saves, the runtime's bookkeeping commits left out; a stretch that failed is a
+  failed moment, never a save.
+- **Start** begins a host's start of a function that runs live, and calls one that runs in a
+  context into a context of its own (`<key>#<n>`), by what the interface says each is. With no
+  run alive it takes the newest build. A person is offered the program's own functions alone
+  (`build/own-starts.ts`).
 - **One rule for locations:** what was made inside a library is shown at the nearest line of the
   person's code that led to it.
 
@@ -118,7 +129,11 @@ Every answer and every timer reaches the program through the session (`session/p
 states for the whole program.
 
 - **Playing:** answers pass as they come, and timers already due. When nothing else can happen and
-  nothing waits for the person, the clock jumps to the next timer.
+  nothing waits for the person, the clock jumps to the next timer, after staying about a second
+  where it is (`lingers`, a session's seam: 0 where nobody watches), so a person reads where it
+  goes and a run of timers alone is not over as it starts. Only that jump waits.
+- **The pace is kept across runs,** and can be set before a first start: a run started paused
+  holds its first answer and its first timer.
 - **Paused:** nothing passes: an answer given meanwhile is held, a timer come due is held. One step
   lets exactly one through: held answers first, in the order given, then the earliest timers, one
   run's timers of one instant together (apart, a `select` could decide as no real run would). A
@@ -126,6 +141,8 @@ states for the whole program.
 - **The clock is moved by hand** by an amount, to a time or to a timer, never back. The timers
   passed fire in order, or are held when paused; one let through late fires at the present.
 - Each run's next timer is all that is known: a later one shows once the earlier fired.
+- **Only a timer something awaits** is told, held or stepped to: one that lost a `select` is
+  still the runtime's, and nobody's to wait for.
 
 ## The record
 

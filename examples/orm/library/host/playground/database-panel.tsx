@@ -12,9 +12,11 @@ import type { PanelReport, PanelSession } from '@istalang/ista/playground';
 import {
   Blocks,
   Button,
+  Card,
   type Column,
   Empty,
   ErrorBox,
+  Row,
   Segmented,
   stamp,
   Table,
@@ -34,7 +36,7 @@ import {
 } from './shown.ts';
 import { statementsShown } from './statements.ts';
 import { Statements } from './statements-view.tsx';
-import { type ColumnListed, type TableListed, tablesListed } from './tables-listed.ts';
+import { type ColumnListed, kindWords, type TableListed, tablesListed } from './tables-listed.ts';
 
 type Session = PanelSession<DatabaseState>;
 
@@ -64,10 +66,10 @@ function cellWords(cell: CellShown, { timed }: ColumnListed): string | undefined
 const numeric: ReadonlySet<string> = new Set(['integer', 'real', 'decimal']);
 
 const columnsOf = ({ columns }: TableListed): readonly Column[] =>
-  columns.map(({ name, type, optional, keyed }) => ({
-    title: keyed ? `${name} (key)` : name,
-    type: `${type}${optional ? '?' : ''}`,
-    numeric: numeric.has(type),
+  columns.map((column) => ({
+    title: column.name,
+    type: kindWords(column),
+    numeric: numeric.has(column.type),
   }));
 
 /** Whether the run still answers: a part's commands are refused once it ended. */
@@ -107,7 +109,17 @@ function Rows({
   if (table.total === 0) {
     return (
       <>
-        <Table columns={columnsOf(table)} rows={[]} />
+        <Card>
+          {table.columns.map((column) => (
+            <Row
+              key={column.name}
+              mono={true}
+              title={column.name}
+              tone="wait"
+              value={kindWords(column)}
+            />
+          ))}
+        </Card>
         <Empty
           title={`No rows in ${table.name}`}
           why={
@@ -165,8 +177,8 @@ function Tables({ session }: { readonly session: Session }): ReactNode {
   if (table === undefined) {
     return (
       <Empty
-        title="No tables yet"
-        why="The database is empty, and the program declares no schema. A table appears here once the program makes one."
+        title="No tables declared"
+        why="The program declares no table. Declare one and it appears here with its columns, before it has any rows."
       />
     );
   }

@@ -63,6 +63,10 @@ phases:
     title: Panels against their artboards
     needs: [p3]
     worktree: own
+  - id: p5f
+    title: The commit says what ran
+    needs: [p5a]
+    worktree: own
   - id: p6
     title: Debts
-    needs: [p5b, p5c, p5d, p5e]
+    needs: [p5b, p5c, p5d, p5e, p5f]

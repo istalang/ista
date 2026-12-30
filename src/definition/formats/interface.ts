@@ -121,6 +121,10 @@ const start = z.strictObject({
   /** Its kind, `live` or `ista`, which says where a host's call runs it (§17.3); null for an unmarked function. */
   mark: persistence.nullable(),
   async: z.boolean(),
+  /** The declaring module's canonical name. */
+  module: z.string(),
+  /** The name declared there: a function's, with its type's where it is static, or a constant's. */
+  name: z.string(),
   parameters: z.array(parameter),
   result: typed,
   location,

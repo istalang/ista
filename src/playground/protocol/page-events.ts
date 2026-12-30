@@ -20,7 +20,7 @@ import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { LogLevel, Site } from '../../runtime/instance-state.ts';
 import type { TraceLine } from '../../runtime/run/compiled/traces/trace-lines.ts';
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
-import type { Awaited } from './awaited.ts';
+import type { Awaited, WaitShown } from './awaited.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
@@ -74,29 +74,48 @@ export type Answerer =
   | { readonly kind: 'service'; readonly host: string }
   | { readonly kind: 'person' };
 
-/** Where a context or a start waits. */
-export interface WaitShown extends Awaited {
-  /** When the session first heard of it. */
-  readonly since: number;
-  readonly site: Site | undefined;
-  readonly waypoint: string | undefined;
-  /**
-   * The frame it stands in, in its start's or context's statement record: `variables` of that
-   * frame is the wait's stack as it stands, whatever steps the record dropped. A number, never a
-   * step: a step is the window's, and leaves it while the wait stands.
-   */
-  readonly frame?: number;
-}
-
-/** How a start or a context stands: its state, where it waits, and how it ended. */
+/**
+ * How a start or a context stands: its state, where it waits, and how it ended.
+ *
+ * - `waiting` always has a wait. `resting` is a context alive with none, nothing told of a call
+ *   of it returning: it stays so until a call comes.
+ * - `returned`: its function gave a value. Exactly one of two says which, never both: `result`
+ *   where it ended and its host is given its JSON (a start, a context that ended), `returned`
+ *   where it is a context at rest, whose call's value only its statement record tells.
+ * - `unsettled` is a start that ended with what it began still open: nothing it waits on can come.
+ */
 export interface Standing {
-  readonly state: 'running' | 'waiting' | 'finished' | 'failed';
-  /** Every wait of it, as they stand; a context waiting on none rests until a call comes. */
+  readonly state: 'running' | 'waiting' | 'resting' | 'returned' | 'unsettled' | 'failed';
+  /** Every wait of it, as they stand. */
   readonly waits: readonly WaitShown[];
   readonly result?: JsonText;
+  readonly returned?: RecordedValue;
   /** Why it failed, and the lines of its trace, innermost first, each a source line where it names one. */
   readonly error?: { readonly message: string; readonly trace: readonly TraceLine[] };
 }
+
+/**
+ * What happened at a moment of a run (the `moment` event). A stretch is derived, never told: a
+ * stream runs from a `began`, `called` or `answered` to its next `awaited`, `returned`, `failed`
+ * or `unsettled`, and a `saved` follows the end of the stretch it saved.
+ */
+export type MomentWhat =
+  /** The stream began running: a start begun, a context made. */
+  | { readonly kind: 'began' }
+  /** A call into a context that stood at rest began running in it, by its start key. */
+  | { readonly kind: 'called'; readonly function: string }
+  /** It stopped, awaiting all of `on`: one moment per stop, a `select` awaiting several. */
+  | { readonly kind: 'awaited'; readonly on: readonly Awaited[] }
+  /** What it awaited was answered, and it runs on. */
+  | { readonly kind: 'answered'; readonly on: Awaited; readonly outcome?: Outcome }
+  /** A context's commit: what the stretch saved had awaited, where an answer began it. */
+  | { readonly kind: 'saved'; readonly awaited: Awaited | undefined; readonly outcome?: Outcome }
+  /** Its function returned `value`, as its record tells it; none where nothing was recorded. */
+  | { readonly kind: 'returned'; readonly value: RecordedValue | undefined }
+  /** The stretch failed: a panic, or a crash answered into it. Never also a `saved`. */
+  | { readonly kind: 'failed'; readonly message: string }
+  /** A start ended unsettled (`Standing`). */
+  | { readonly kind: 'unsettled' };
 
 /** The event of kind `Kind`. */
 export type EventOf<Kind extends EventBody['kind']> = Extract<EventBody, { readonly kind: Kind }>;
@@ -150,7 +169,8 @@ export type EventBody =
       readonly function: string;
     } & Standing)
   /**
-   * A context, as it stands by its last commit. `parent` is what made it, where the program did;
+   * A context, as it stands by its last commit. `parent` is what made it, where the program did,
+   * none for one a start of the page's made;
    * `function` and `input` are the function of the person's it runs and what that was given
    * first, once its statement record told them.
    */
@@ -161,21 +181,40 @@ export type EventBody =
       readonly function?: string;
       readonly input?: RecordedValue;
     } & Standing)
-  /** A context saved: one of its own commits, never the runtime's bookkeeping. */
+  /**
+   * A moment of the run: something that happened at one instant in one stream. Told once, in
+   * the one order over every stream (`moment`), as the runner next goes quiet, and never changed:
+   * `step` and `at` are of when it happened. Every moment of a run is kept until the next clean
+   * start, whatever steps a record drops. A save is a moment: a context's own commit, never the
+   * runtime's bookkeeping.
+   */
   | {
-      readonly kind: 'save';
-      readonly context: string;
+      readonly kind: 'moment';
+      /** Its place among the run's moments, from 0, by one. */
+      readonly moment: number;
+      /** Whose it is (`streamOf`, ran-by.ts). */
+      readonly stream: string;
+      /**
+       * The last step of the stream's record as it happened, so a step belongs to the first of
+       * its stream's moments whose `step` is at least its own; none where nothing was recorded
+       * yet.
+       */
+      readonly step: number | undefined;
+      /** The clock's time as it happened. */
       readonly at: number;
+      /** Where its code stood: the wait's line, and of a save with no wait its commit's. */
       readonly site: Site | undefined;
+      readonly what: MomentWhat;
     }
   /**
    * An external call as it stands: open, answered and held, or done; `withdrawn` where the
-   * program let go of it. `toAnswer` says an open one is left for the person.
+   * program let go of it; `unanswered` where it was open or held as the run ended, by a crash or
+   * a stop, keeping `asked`. `toAnswer` says an open one is left for the person.
    */
   | {
       readonly kind: 'call';
       readonly call: number;
-      readonly state: 'open' | 'held' | 'done' | 'withdrawn';
+      readonly state: 'open' | 'held' | 'done' | 'withdrawn' | 'unanswered';
       readonly toAnswer: boolean;
       readonly key: string;
       /** Whether it gives a future: a call that doesn't is never held. */
@@ -195,8 +234,9 @@ export type EventBody =
   /** The clock: where it is, and where the run's clean start set it. */
   | { readonly kind: 'clock'; readonly now: number; readonly started: number }
   /**
-   * Every run waiting on a timer, in firing order; `due` ones are held. `set` is when and at
-   * which statement of the person's the timer was made, where the statement record told.
+   * Every run awaiting a timer, in firing order; `due` ones are held. One nothing awaits is not
+   * told. `set` is when and at which statement of the person's the timer was made, where the
+   * statement record told.
    */
   | {
       readonly kind: 'timer';

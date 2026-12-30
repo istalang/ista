@@ -4,8 +4,12 @@
  * is read the same way.
  */
 
-/** A key as the toolchain spells one: its module, a dot, the function's name, then its parameters. */
-const spelled = /^(?:(?<module>[^(]*)\.)?(?<name>[^.(]*)/u;
+/**
+ * A key as the toolchain spells one: its module, a dot, the function's name, then its type
+ * arguments (a trace's frame of a generic function) or its parameters, whose names hold dots of
+ * their own and are no part of it.
+ */
+const spelled = /^(?:(?<module>[^(<]*)\.)?(?<name>[^.(<]*)/u;
 
 /** The name of the function a start key, an extern key or a trace's function spells. */
 export const functionName = (key: string): string => spelled.exec(key)?.groups?.name ?? key;

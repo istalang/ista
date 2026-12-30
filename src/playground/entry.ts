@@ -26,6 +26,7 @@ export { type HostAddress, packageHost, rootHost } from '../runtime/host/boundar
 export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
 export type { Site } from '../runtime/instance-state.ts';
 export type { TraceLine } from '../runtime/run/compiled/traces/trace-lines.ts';
+export { ownStarts } from './build/own-starts.ts';
 export {
   type BuildMade,
   type BuildToMake,
@@ -70,7 +71,7 @@ export {
   type Viewed,
   viewOf,
 } from './page/view.ts';
-export type { Awaited } from './protocol/awaited.ts';
+export type { Awaited, WaitShown } from './protocol/awaited.ts';
 export type { JsonText } from './protocol/json-text.ts';
 export type { Answered, CommandKind, CommandOf, Commands } from './protocol/page-commands.ts';
 export type {
@@ -79,11 +80,11 @@ export type {
   EventBody,
   EventOf,
   Hello,
+  MomentWhat,
   RunEnd,
   SessionEvent,
   SourceSpan,
   Standing,
-  WaitShown,
 } from './protocol/page-events.ts';
 export { type RanBy, sameRan, streamOf, type TimerNamed } from './protocol/ran-by.ts';
 export type {

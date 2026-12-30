@@ -13,11 +13,38 @@
  *   (build/program-builds.ts).
  */
 
+import type { InputChecks } from '../build/input-check.ts';
 import type { BuildMade } from '../build/program-builds.ts';
+import type { JsonText } from '../protocol/json-text.ts';
 import type { BuildShown, EventOf } from '../protocol/page-events.ts';
 
 /** A build that can run, with its number. */
 export type BuildHeld = Extract<BuildMade, { kind: 'built' }> & { readonly number: number };
+
+/** How a start begins: live code as a run of its own, or in a context made for it; or why not. */
+type StartKind =
+  | { readonly refused: string }
+  | { readonly refused?: undefined; readonly inContext: boolean };
+
+/**
+ * How the start keyed `function_` of `build` begins, given `passed`: where its function runs
+ * (§17.3), as the interface marks it. One into a context has its arguments checked here, by
+ * `check`, since the call's own end is nobody's answer: a person hears at once what was unfit.
+ */
+export function startKind(
+  build: BuildHeld,
+  check: InputChecks['arguments'] | undefined,
+  function_: string,
+  passed: JsonText,
+): StartKind {
+  const start = build.interface.starts.find(({ key }) => key === function_);
+  if (start === undefined) {
+    return { refused: `The program has no start keyed '${function_}'.` };
+  }
+  const inContext = start.mark === 'ista';
+  const unfit = inContext ? check?.(function_, passed) : undefined;
+  return unfit === undefined ? { inContext } : { refused: `Nothing was started. ${unfit}` };
+}
 
 export class Builds {
   #latest = 0;
@@ -34,8 +61,26 @@ export class Builds {
     return this.#offered;
   }
 
-  /** Whether a build is under way. */
-  making = false;
+  #making = false;
+
+  /**
+   * What `make` makes, a build said under way until the making ends, however it ends: `told`
+   * tells the pages as it begins, and as it ends where it failed, which gave nothing to tell with.
+   */
+  async making(make: () => BuildMade | Promise<BuildMade>, told: () => void): Promise<BuildMade> {
+    this.#making = true;
+    told();
+    let build: BuildMade | undefined;
+    try {
+      build = await make();
+    } finally {
+      this.#making = false;
+      if (build === undefined) {
+        told();
+      }
+    }
+    return build;
+  }
 
   /** `build` was made: the last one, and the one offered if it can run and differs from the one in use. */
   made(build: BuildMade): void {
@@ -83,7 +128,7 @@ export class Builds {
       offered: shown(this.#offered),
       latest: this.#latest,
       stale: this.#last?.kind === 'failed' && this.#taken !== undefined,
-      making: this.making,
+      making: this.#making,
       diagnostics: this.#last?.diagnostics ?? [],
     };
   }

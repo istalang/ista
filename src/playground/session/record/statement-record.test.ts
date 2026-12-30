@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import type { RecordedStep } from '../../protocol/record/record-protocol.ts';
 import { buildOf, program } from '../../testing/fixture.test-kit.ts';
-import type { sessionTest } from '../session.test-kit.ts';
+import { savedBy, type sessionTest } from '../session.test-kit.ts';
 import { closedAfterEach, int, named } from './statement-record.test-kit.ts';
 
 const testing = closedAfterEach();
@@ -53,10 +53,11 @@ async function orderingWaits(seams: Parameters<typeof sessionTest>[1] = {}) {
   // The start waiting is told once nothing more runs: every stream stands as it will.
   const viewed = await session.until(
     'the context and main to wait for the answer',
-    ({ calls, starts, contexts }) =>
+    ({ calls, starts, contexts, moments }) =>
       calls.get(1)?.toAnswer === true &&
       contexts.get('job')?.state === 'waiting' &&
-      starts.get('main')?.state === 'waiting',
+      starts.get('main')?.state === 'waiting' &&
+      savedBy({ moments }).length > 0,
   );
   const all = (stream: string) => session.done({ kind: 'steps', stream, from: 0, to: 1000 });
   const stackAt = async (stream: string, at: number) =>
@@ -116,7 +117,7 @@ describe('stepping', () => {
 
   it('goes through a saved context, named by the function it runs and its first input', async () => {
     const { viewed, all, stackAt } = await orderingWaits();
-    expect(viewed.saves.map(({ context }) => context)).toContain('job');
+    expect(savedBy(viewed)).toContain('context:job');
     expect(viewed.contexts.get('job')).toMatchObject({
       function: '/pkg/main.work',
       input: { kind: 'struct', type: '/pkg/main.Order' },
@@ -330,7 +331,7 @@ describe('a variable holding a context', () => {
     await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '3' } });
     const over = await ended();
     // The context the variable names stands finished now, with its result.
-    expect(over.contexts.get(String(name))).toMatchObject({ state: 'finished', result: '7' });
+    expect(over.contexts.get(String(name))).toMatchObject({ state: 'returned', result: '7' });
   });
 });
 

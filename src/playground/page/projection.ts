@@ -23,7 +23,8 @@ interface RunHeld {
   readonly starts: ReadonlyMap<string, EventOf<'start'>>;
   /** The contexts, by name, in the order first heard: a start may bear a context's name. */
   readonly contexts: ReadonlyMap<string, EventOf<'context'>>;
-  readonly saves: readonly EventOf<'save'>[];
+  /** The run's moments, in their order: every one, by its number. */
+  readonly moments: readonly EventOf<'moment'>[];
   /** The external calls, by number. */
   readonly calls: ReadonlyMap<number, EventOf<'call'>>;
   readonly logs: readonly EventOf<'log'>[];
@@ -50,7 +51,7 @@ const noRun: RunHeld = {
   timers: [],
   starts: new Map(),
   contexts: new Map(),
-  saves: [],
+  moments: [],
   calls: new Map(),
   logs: [],
   standIns: new Map(),
@@ -69,6 +70,13 @@ export const nothingProjected: Projected = {
 
 const withEntry = <Key, Value>(map: ReadonlyMap<Key, Value>, key: Key, value: Value) =>
   new Map(map).set(key, value);
+
+/** `moments` with `moment` at its number: told once and in order, so a new one is the next. */
+function withMoment(moments: readonly EventOf<'moment'>[], moment: EventOf<'moment'>) {
+  const held = [...moments];
+  held[moment.moment] = moment;
+  return held;
+}
 
 /** `held` after `heard`. */
 export function projected(held: Projected, heard: Hello | SessionEvent): Projected {
@@ -96,8 +104,8 @@ function folded(held: Projected, event: SessionEvent): Projected {
       return { ...held, starts: withEntry(held.starts, event.name, event) };
     case 'context':
       return { ...held, contexts: withEntry(held.contexts, event.name, event) };
-    case 'save':
-      return { ...held, saves: [...held.saves, event] };
+    case 'moment':
+      return { ...held, moments: withMoment(held.moments, event) };
     case 'call':
       return { ...held, calls: withEntry(held.calls, event.call, event) };
     case 'log':

@@ -92,7 +92,7 @@ describe('the Database panel', () => {
     ]);
     expect(text()).toContain('No rows in authors');
     expect(text()).toContain('The table is declared, and no migration has made it yet.');
-    expect(screen.getAllByRole('columnheader')[0]?.textContent).toBe('id (key)integer');
+    expect(text()).toContain('idinteger, key');
   });
 });
 
@@ -110,7 +110,7 @@ describe('the Database panel, by the tables it lists', () => {
     expect(text()).toContain('_orm_done 1');
     cleanup();
     drawn({ state: { ...stateOf(), declared: [] }, run: live });
-    expect(text()).toContain('No tables yet');
+    expect(text()).toContain('No tables declared');
   });
 
   it('writes a cell of a column declared a time to the minute, and nothing as none', () => {
@@ -139,7 +139,7 @@ describe('the Database panel, by the tables it lists', () => {
     const [, first, second] = screen.getAllByRole('row');
     expect(first?.textContent).toBe('1first2026-12-29 10:00');
     expect(second?.textContent).toBe('2nonenone');
-    expect(screen.getAllByRole('columnheader').at(-1)?.textContent).toBe('attime?');
+    expect(screen.getAllByRole('columnheader').at(-1)?.textContent).toBe('attime, optional');
   });
 });
 
@@ -158,7 +158,7 @@ describe('the Database panel, by the rows of a table', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['id (key)integer', 'texttext?']);
+    ).toEqual(['idinteger, key', 'texttext, optional']);
     expect(text()).toContain('note 2');
     expect(text()).toContain('Rows 1 to 2 of 2');
     view('authors 0');

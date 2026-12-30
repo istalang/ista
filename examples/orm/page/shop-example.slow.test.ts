@@ -9,6 +9,7 @@
 import { exampleBuild } from 'ista-playground/web/page-program';
 import { bundleImport } from 'ista-playground/web/runner-host';
 import { expect, it } from 'vitest';
+import { ownStarts } from '../../../src/playground/build/own-starts.ts';
 import type { View } from '../../../src/playground/page/view.ts';
 import { pairedRunner } from '../../../src/playground/runner/paired-runner.test-kit.ts';
 import { sessionTest } from '../../../src/playground/session/session.test-kit.ts';
@@ -37,6 +38,13 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
   if (build.kind !== 'built') {
     throw new Error('The shop did not build.');
   }
+  // Of the hundreds a host may start, the library's own among them, a person is offered the shop's.
+  expect(build.interface.starts.length).toBeGreaterThan(100);
+  expect(ownStarts(build.interface).map(({ key }) => key)).toEqual([
+    '/pkg/main.main()',
+    '/pkg/purchase.buy(String, /std/prelude.Array</pkg/purchase.Wanted>)',
+    '/pkg/purchase.demo()',
+  ]);
   const { startMain, until, close, view } = sessionTest(build, {
     runners: () => pairedRunner(bundleImport(hosts)),
   });
@@ -45,7 +53,7 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
   expect(view.get().run?.refused).toBeUndefined();
   await startMain();
   const { starts, standIns } = await ended(view);
-  expect(starts.get('main')).toMatchObject({ state: 'finished' });
+  expect(starts.get('main')).toMatchObject({ state: 'returned' });
   expect(starts.get('main')?.result).toContain('84.8');
   const state = standIns.get('database')?.state as DatabaseState | undefined;
   expect(state?.declared.map(({ name }) => name)).toEqual([

@@ -1,8 +1,11 @@
 /**
- * What is awaited, said one way: what a start or a context waits on (page-events.ts `WaitShown`)
- * and what a future held in a variable is of (record-protocol.ts), so a page shows both alike and
- * goes from either to the same context, call or panel.
+ * What is awaited, said one way: what a start or a context waits on (`WaitShown`), what a
+ * moment of it awaited or was answered by (page-events.ts), and what a future held in a variable
+ * is of (record-protocol.ts), so a page shows them alike and goes from any to the same context,
+ * call or panel.
  */
+
+import type { Site } from '../../runtime/instance-state.ts';
 
 export interface Awaited {
   readonly kind: 'timer' | 'instance' | 'call' | 'job' | 'other';
@@ -14,4 +17,18 @@ export interface Awaited {
   readonly call?: number;
   /** The stand-in whose module implements that call: the panel it belongs to. */
   readonly standIn?: string;
+}
+
+/** Where a context or a start waits. */
+export interface WaitShown extends Awaited {
+  /** When the session first heard of it. */
+  readonly since: number;
+  readonly site: Site | undefined;
+  readonly waypoint: string | undefined;
+  /**
+   * The frame it stands in, in its start's or context's statement record: `variables` of that
+   * frame is the wait's stack as it stands, whatever steps the record dropped. A number, never a
+   * step: a step is the window's, and leaves it while the wait stands.
+   */
+  readonly frame?: number;
 }

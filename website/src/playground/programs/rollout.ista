@@ -1,16 +1,17 @@
-# A rollout: a version goes out stage by stage, an hour apart, and stops where a stage fails.
+# A rollout: a version goes out one region at a time, an hour apart, and stops when a region fails.
+# Nothing answers `deploy`: you do, in "To answer", with `Ok` or with an `Err` to stop it.
 
 from '/std/log' import * as log
 from '/std/runtime' import * as runtime
 from '/std/time' import * as time
 
-extern live async fn deploy(version: String, stage: String) -> Result<Int, String>
+extern live async fn deploy(version: String, region: String) -> Result<Int, String>
 
 ista async fn rollout(version: String) -> String:
-  for stage in ["canary", "half", "all"]:
-    match await runtime.delegate deploy(version, stage):
-      case Ok(_): log.info(`${stage} is out`)
-      case Err(error): return `stopped at ${stage}: ${error}`
+  for region in ["europe", "america", "asia"]:
+    match await runtime.delegate deploy(version, region):
+      case Ok(servers): log.info(`${region} is out, on ${servers} servers`)
+      case Err(error): return `stopped at ${region}: ${error}`
     await time.delay(1h)
   `${version} is out`
 
