@@ -75,6 +75,7 @@ function callPrimitives(run: Run) {
     awaiting: (given: Value, future: Value) => {
       run.lifetimes.hold(future);
       callOf(given).awaiting.push(future);
+      run.recorder.awaits(callOf(given), future);
     },
     waitEnded: (given: Value) => run.lifetimes.letGo(...callOf(given).awaiting.splice(0)),
     stayRunning: (given: Value) => run.queue.unready(callOf(given)),
