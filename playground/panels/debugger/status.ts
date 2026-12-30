@@ -65,9 +65,10 @@ function refused(viewed: Viewed): Status | undefined {
 
 function replaying(viewed: Viewed, { ran, step, moment }: Looked): Status {
   const record = recordOf(viewed, ran);
-  // The stretch stood in began before the first step its record still holds.
+  // The stretch stood in began before the step from which its record holds every one of the
+  // person's: `first` is the oldest step held, which may be a library's from long before.
   const owned = stepsOwned(stretchesOf(viewed.moments), moment.moment);
-  const cut = record?.dropped === true && owned !== undefined && owned.from < record.first;
+  const cut = record !== undefined && owned !== undefined && owned.from < record.authorsFrom;
   const steps = step === undefined ? '' : `, step ${step + 1} of ${(record?.last ?? step) + 1}`;
   return {
     pill: { words: `${REPLAY}${steps}`, tone: 'replay' },
