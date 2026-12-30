@@ -7,7 +7,7 @@
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Blocks, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
-import { usePageState } from '../../kit/page-state.ts';
+import { useChosenUntil } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
 import { fileOf, mayHaveMoved } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
@@ -77,12 +77,9 @@ export function Source({ session }: { readonly session: BaseSession }): ReactNod
   const build = viewed.build?.taken;
   const files = build?.files ?? [];
   const gone = viewed.source;
-  // The file picked by hand holds until a link goes to a line: the latest of the two wins.
-  const [picked, setPicked] = usePageState<
-    { readonly module: string; readonly after: unknown } | undefined
-  >('source:picked', undefined);
-  const module =
-    picked !== undefined && picked.after === gone ? picked.module : moduleShown(viewed, build);
+  // The file picked by hand holds until a link goes to a line.
+  const [picked, pick] = useChosenUntil<string>('source:picked', gone);
+  const module = picked ?? moduleShown(viewed, build);
   const file = module === undefined ? undefined : fileOf(module, build);
   const source = useSource(session, file);
   const replay = useReplay(viewed);
@@ -104,11 +101,7 @@ export function Source({ session }: { readonly session: BaseSession }): ReactNod
       />
       {files.length > 1 ? (
         <div className="border-line border-b px-3.5 py-2">
-          <Files
-            chosen={module}
-            files={files}
-            onChoose={(id) => setPicked({ module: id, after: gone })}
-          />
+          <Files chosen={module} files={files} onChoose={pick} />
         </div>
       ) : null}
       <div className="min-h-0 flex-1 overflow-auto bg-code" ref={box}>

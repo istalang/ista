@@ -20,7 +20,7 @@ import type { SideProgramRunner } from '../../../definition/run/side-programs.ts
 import { fileOfUri, type ServedProject } from '../../../editor/lsp/locations.ts';
 import { editorView } from '../../../editor/lsp/project-loader.ts';
 import { type ServedProjects, servedProjects } from '../../../editor/lsp/served-projects.ts';
-import { type BuildMade, ProgramBuilds } from '../../../playground/build/program-builds.ts';
+import { type BuildToMake, ProgramBuilds } from '../../../playground/build/program-builds.ts';
 import { unbuilt } from '../../../playground/build/workspace-build.ts';
 import type { ProjectFiles } from '../../../project/project-files.ts';
 import { type EntryFile, entryLocation } from '../../compile-entry.ts';
@@ -73,8 +73,8 @@ export class ProjectBuilds {
     return this.#builds.source;
   }
 
-  /** The program built as the disk stands; undefined where nothing a build is told by moved. */
-  build(): BuildMade | undefined {
+  /** The build of the program as the disk stands; undefined where nothing a build is told by moved. */
+  pending(): BuildToMake | undefined {
     const reading = { files: this.#files, sideRunner: this.#sideRunner };
     const location = entryLocation(
       { cwd: this.#cwd, files: this.#files },
@@ -92,7 +92,7 @@ export class ProjectBuilds {
     const { packages } = editorView(root, project.workspace.openTexts, reading);
     const hosts = listedHosts(listed?.hosts ?? [], { root, cwd: root, packages }, this.#files);
     const unfit = hosts.flatMap((host) => ('unfit' in host ? [host.host] : []));
-    return this.#builds.build({
+    return this.#builds.pending({
       workspace: project.workspace,
       entry: project.documents.moduleOf(this.#entryUri()),
       hosts: hosts.flatMap((host) => ('unfit' in host ? [] : [hostAddress(host)])),

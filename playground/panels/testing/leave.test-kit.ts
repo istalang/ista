@@ -5,7 +5,7 @@
  * a point, so a test forces its state by telling them.
  */
 
-import type { EventBody, EventOf } from '@istalang/ista/playground';
+import type { EventBody, EventOf, TraceLine } from '@istalang/ista/playground';
 import { failureOf, successOf } from '@istalang/ista/playground';
 import { keys, leaveInterface } from './leave-interface.test-kit.ts';
 
@@ -285,9 +285,17 @@ export const leftToPerson: readonly EventBody[] = [
 ];
 
 /** What the context panicked with, on its own. */
-/** A trace as the runtime writes one: the person's function, then the library's beneath it. */
-const traceAt = (function_: string, line: number) =>
-  `at /pkg/main.${function_} (/pkg/main:${line}:3)\nat /std/runtime._runJob (/std/runtime:382:24)`;
+/** A trace as a session tells one: the person's function, then the library's beneath it. */
+const traceAt = (function_: string, line: number): readonly TraceLine[] => [
+  {
+    kind: 'frame',
+    site: { function: `/pkg/main.${function_}`, module: '/pkg/main', line, column: 3 },
+  },
+  {
+    kind: 'frame',
+    site: { function: '/std/runtime._runJob', module: '/std/runtime', line: 382, column: 24 },
+  },
+];
 
 export const contextError = { message: 'no such address', trace: traceAt('welcome', 18) };
 
@@ -368,7 +376,7 @@ export const ended = {
       how: 'panicked',
       start: request.start,
       message: 'index 4 is out of range',
-      trace: traceAt('requestLeave', 13),
+      trace: 'at /pkg/main.requestLeave (/pkg/main:13:3)',
     }),
   ],
   failed: [...waiting, over({ how: 'failed', message: 'the runner was lost' })],

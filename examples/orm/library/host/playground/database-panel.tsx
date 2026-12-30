@@ -20,9 +20,10 @@ import {
   Table,
   Text,
   useAsked,
+  useChosenUntil,
   usePageState,
 } from '@istalang/ista/playground/kit';
-import { type ReactNode, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import { referencesOf, SchemaDiagram } from './schema-diagram.tsx';
 import {
   type CellShown,
@@ -205,25 +206,10 @@ const shownAs = {
   schema: Schema,
 } satisfies Record<View, (given: { readonly session: Session }) => ReactNode>;
 
-/**
- * The view shown and how one is chosen. Opened at a statement by another panel, it shows the statements; what was
- * opened is remembered, so the person's next choice of a view stands.
- */
-function useView(session: Session): readonly [View, (view: View) => void] {
-  const [view, setView] = usePageState<View>('view', 'tables');
-  const [opened, setOpened] = usePageState<unknown>('opened', undefined);
-  const { item } = session;
-  useEffect(() => {
-    if (item !== undefined && item !== opened) {
-      setOpened(item);
-      setView('statements');
-    }
-  }, [item, opened, setOpened, setView]);
-  return [view, setView];
-}
-
 export default function DatabasePanel({ session }: { readonly session: Session }): ReactNode {
-  const [view, setView] = useView(session);
+  // Opened at a statement by another panel, it shows the statements, until the person chooses a view.
+  const [chosen, setView] = useChosenUntil<View>('view', session.item);
+  const view = chosen ?? (session.item === undefined ? 'tables' : 'statements');
   const Shown = shownAs[view];
   const views = [
     { id: 'tables', title: 'Tables' },

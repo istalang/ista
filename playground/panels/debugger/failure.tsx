@@ -6,11 +6,11 @@
  * nowhere: the page has no source of it to show.
  */
 
+import type { Standing, TraceLine } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { SiteLink } from '../../kit/blocks/links.tsx';
 import { functionName } from '../../kit/words/function-name.ts';
 import { fileOf } from '../../kit/words/sites.ts';
-import { type TraceLine, traceLines } from '../../kit/words/trace.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 
 function Line({
@@ -42,13 +42,13 @@ export function Failure({
   error,
 }: {
   readonly session: BaseSession;
-  readonly error: { readonly message: string; readonly trace: string };
+  readonly error: NonNullable<Standing['error']>;
 }): ReactNode {
   return (
     <div className="flex flex-col gap-1.5 px-3 py-2 font-mono text-[12.5px]">
       <div className="wrap-anywhere whitespace-pre-wrap text-ink">{error.message}</div>
       <ol aria-label="Where it failed" className="m-0 flex list-none flex-col gap-1 p-0">
-        {traceLines(error.trace).map((line, at) => (
+        {error.trace.map((line, at) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: a trace's lines have no identity but their place.
           <Line key={at} line={line} session={session} />
         ))}

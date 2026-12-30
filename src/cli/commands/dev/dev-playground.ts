@@ -80,13 +80,17 @@ function sessionOf(given: DevPlayground, builds: ProjectBuilds): Session {
 }
 
 /**
- * Builds the program again for `session`. A build holds this thread for seconds: the pages are
- * told one is under way before it does.
+ * Makes `session` the build of what moved, where anything did. A build holds this thread for
+ * seconds: the pages are told one is under way before it does.
  */
 async function builtAgain(session: Session, builds: ProjectBuilds): Promise<void> {
-  session.making();
-  await new Promise((told) => setImmediate(told));
-  session.made(builds.build());
+  const make = builds.pending();
+  if (make !== undefined) {
+    await session.building(async () => {
+      await new Promise((told) => setImmediate(told));
+      return make();
+    });
+  }
 }
 
 /** What the build of the page in `folder` told of it. */

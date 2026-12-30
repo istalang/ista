@@ -84,8 +84,9 @@ Both are types alone (`protocol/`), the same in both shells.
 
 Numbered as made (`session/builds.ts`). One that fails leaves the last good one in use, marked
 stale. A new good one is taken by itself while nothing has run, else offered, to switch to or
-stay; taking it starts clean. One alike the one in use is never offered. A shell says when it
-begins one (`Session.making`), so a page tells a build under way from none. Every shell makes them by one unit (`build/program-builds.ts`): a
+stay; taking it starts clean. One alike the one in use is never offered. Its maker gives
+a build as one to make, known at once where something moved, and a shell makes it inside
+`Session.building`, so a page tells a build under way from none, only when one is. Every shell makes them by one unit (`build/program-builds.ts`): a
 build is told by its sources' digests and its hosts, one alike the last is not made, every module
 of the program is a file of it, and a source is shown by the path the build names. A playground's
 build always records and exports every start and every exportable public constant.

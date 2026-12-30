@@ -18,6 +18,7 @@
 
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { LogLevel, Site } from '../../runtime/instance-state.ts';
+import type { TraceLine } from '../../runtime/run/compiled/traces/trace-lines.ts';
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
 import type { Awaited } from './awaited.ts';
 import type { JsonText } from './json-text.ts';
@@ -93,7 +94,8 @@ export interface Standing {
   /** Every wait of it, as they stand; a context waiting on none rests until a call comes. */
   readonly waits: readonly WaitShown[];
   readonly result?: JsonText;
-  readonly error?: { readonly message: string; readonly trace: string };
+  /** Why it failed, and the lines of its trace, innermost first, each a source line where it names one. */
+  readonly error?: { readonly message: string; readonly trace: readonly TraceLine[] };
 }
 
 /** The event of kind `Kind`. */

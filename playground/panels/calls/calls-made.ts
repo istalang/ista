@@ -11,6 +11,7 @@
 
 import type { EventOf, PanelReport, Viewed } from '@istalang/ista/playground';
 import { scoped, scopeOf } from '../../kit/session/scope.ts';
+import { hostWords } from '../../kit/words/hosts.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 
 type Call = EventOf<'call'>;
@@ -31,15 +32,8 @@ function titleOf(host: string | undefined, { standIns }: Viewed): string {
   if (host === undefined) {
     return NOBODY;
   }
-  const named = [...standIns.values()].find((standIn) => standIn.host === host)?.package;
-  return named === undefined ? modulePath(host) : `${named.name} ${named.version}`;
+  return hostWords([...standIns.values()].find((standIn) => standIn.host === host) ?? { host });
 }
-
-const scheme = /^[a-z][a-z0-9+.-]*:/u;
-const leading = /^(?:\.?\/)+/u;
-
-/** A host module's path as a person wrote it: no scheme of a bundle's, no leading `./` or `/`. */
-const modulePath = (host: string): string => host.replace(scheme, '').replace(leading, '');
 
 const CALL = 'call';
 

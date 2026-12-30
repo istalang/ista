@@ -88,19 +88,31 @@ export class Session {
     return this.#seams.id;
   }
 
-  /** The shell begins a build of texts that may have moved: the pages say one is under way. */
-  making(): void {
-    this.#builds.making();
+  /**
+   * A shell makes a build, as `make` does: the pages say one is under way until the making ends,
+   * however it ends, and `made` hears what it gave, which is given back.
+   */
+  async building(make: () => BuildMade | Promise<BuildMade>): Promise<BuildMade> {
+    this.#builds.making = true;
     this.#tell(this.#builds.shown());
+    let build: BuildMade | undefined;
+    try {
+      build = await make();
+    } finally {
+      this.#builds.making = false;
+      // A making that failed gave nothing to tell the end of it with.
+      if (build === undefined) {
+        this.#tell(this.#builds.shown());
+      }
+    }
+    this.made(build);
+    return build;
   }
 
-  /**
-   * The build the shell began was made: taken at once while nothing has run, else offered, or
-   * only told. None where it found nothing moved.
-   */
-  made(build: BuildMade | undefined): void {
+  /** A build was made: taken at once while nothing has run, else offered, or only told. */
+  made(build: BuildMade): void {
     this.#builds.made(build);
-    if (build?.kind === 'built' && this.#run.life === 'none' && this.#builds.take()) {
+    if (build.kind === 'built' && this.#run.life === 'none' && this.#builds.take()) {
       this.#clean();
     }
     this.#tell(this.#builds.shown());

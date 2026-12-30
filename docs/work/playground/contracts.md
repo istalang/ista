@@ -350,14 +350,17 @@ Additive, made by P5e (approved amendments):
   plumbing, which Calls leaves out of its list and count; `noun?: string`, what Calls counts a
   group of such calls in; `panel?: string`, the id of the stand-in's panel that shows the call,
   which Calls leads to, opened at the call's number.
-- A `build` event gains `making: boolean`: a shell began a build whose making is not over.
-  `Session.making()` says one began; `Session.made(build | undefined)` ends it, `undefined`
-  where nothing had moved. A build of the same source digests and host modules as the one in
-  use is counted and never offered.
+- A `build` event gains `making: boolean`: a shell is making a build. `ProgramBuilds.pending`
+  gives a build as one to make (`BuildToMake`), undefined where nothing moved, and a shell makes
+  it inside `Session.building(make)`, which says it is under way until the making ends, however
+  it ends. A `BuildMade` carries `told`, what its maker tells builds apart by; one whose `told`
+  is that of the build in use is counted and never offered.
 - A `timer` event's timer gains `set?: { at: number; site: Site | undefined }`: when the
   record heard it made and the line of the person's code that made it. One derivation, in the
   session's record (`session/record/timers-set.ts`); absent where the record told nothing.
 - A `clock` event gains `started: number`, the time the run's clock began at.
+- A `Standing`'s `error.trace` is `readonly TraceLine[]`, the runtime's trace text read once in
+  the session (`runtime/run/compiled/traces/trace-lines.ts`): a frame with its `Site`, or text.
 
 ### 7.3 The position (page only, owner P5b)
 

@@ -77,9 +77,8 @@ function openedSession({ language, examples, example }: SessionOpening, hosting:
     },
     build: async ({ version }) => {
       await versions.reached(programDocument, version);
-      session.making();
-      const build = program.built(heldAt(examples, chosen.example)?.hosts ?? [], chosen.example);
-      session.made(build);
+      const make = program.pending(heldAt(examples, chosen.example)?.hosts ?? [], chosen.example);
+      const build = make && (await session.building(make));
       if (chosen.isNew && build?.kind === 'built') {
         chosen = { ...chosen, isNew: false };
         // Refused where the build was taken as it was made, nothing having run.

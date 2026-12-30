@@ -47,7 +47,7 @@ export {
 } from './form/draft.ts';
 export { Form, type FormField } from './form/form.tsx';
 export { ValueFields } from './form/value-fields.tsx';
-export { usePageState } from './page-state.ts';
+export { useChosenUntil, usePageState } from './page-state.ts';
 export type { LoadPanel, PanelModule } from './panel.ts';
 export { typeWords } from './schema/type-words.ts';
 export { type Scope, scoped, scopeOf } from './session/scope.ts';

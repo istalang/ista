@@ -16,13 +16,16 @@ type Call = Session['calls'][number];
 export interface Statement {
   readonly call: Call;
   readonly sql: string;
-  /** Its parameters as Ista writes values, in their order. */
+  /** Its parameters in words (`cellWords`), in their order. */
   readonly parameters: readonly string[];
   /** How it failed, where it did: the database's refusal, or the crash of its module. */
   readonly failure: string | undefined;
 }
 
-/** A parameter as Ista writes it: a text quoted, nothing as `none`, a list by its parts. */
+/**
+ * A parameter as the page writes a value of no known type: a text quoted as JSON quotes one (the
+ * kit's writer does the same, `writtenValue`), nothing as `none`, a list by its parts.
+ */
 function cellWords(cell: unknown): string {
   if (cell === null || cell === undefined) {
     return 'none';

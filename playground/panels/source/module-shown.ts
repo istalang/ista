@@ -6,12 +6,8 @@
  */
 
 import type { BuildShown, Viewed } from '@istalang/ista/playground';
+import { moduleOfKey } from '../../kit/words/function-name.ts';
 import { fileOf } from '../../kit/words/sites.ts';
-
-const fromName = /\.[^./]*\(.*$/su;
-
-/** The module of the function a start key names: the key up to its function's name. */
-const moduleOfKey = (key: string): string => key.replace(fromName, '');
 
 /** The module whose file the page shows first: the one of the line gone to, else of `main`, else the build's first. */
 export function moduleShown(viewed: Viewed, build: BuildShown | undefined): string | undefined {

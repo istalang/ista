@@ -8,6 +8,7 @@
  */
 
 import { panelKey, type Viewed } from '@istalang/ista/playground';
+import { hostName, hostWords } from '../../kit/words/hosts.ts';
 import { type BasePanel, builtIns } from '../../panels/built-in.ts';
 
 interface Listed {
@@ -41,21 +42,17 @@ export function panelsListed(
     .map(
       ({ id, title, panel }): PanelShown => ({ kind: 'own', key: id, title, group: OWN, panel }),
     );
-  const plugged = [...standIns.values()].flatMap(
-    ({ standIn, host, package: named, panels, summary }) =>
-      panels.map(
-        ({ id, title }): PanelShown => ({
-          kind: 'plugged',
-          key: panelKey(standIn, id),
-          title,
-          group: named?.name ?? host,
-          standIn,
-          from: [
-            named === undefined ? `From ${host}.` : `From ${named.name} ${named.version}.`,
-            ...(summary === undefined ? [] : [summary]),
-          ].join(' '),
-        }),
-      ),
+  const plugged = [...standIns.values()].flatMap(({ standIn, panels, summary, ...hosted }) =>
+    panels.map(
+      ({ id, title }): PanelShown => ({
+        kind: 'plugged',
+        key: panelKey(standIn, id),
+        title,
+        group: hostName(hosted),
+        standIn,
+        from: [`From ${hostWords(hosted)}.`, ...(summary === undefined ? [] : [summary])].join(' '),
+      }),
+    ),
   );
   return [...own, ...plugged];
 }

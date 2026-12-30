@@ -7,8 +7,8 @@
  * - **A new good build is offered,** to switch to or stay; whether it is taken at once instead,
  *   nothing having run, is its session's to say (`take`). One alike the build in use (the same
  *   files and host modules, a text put back as it was) is none to switch to, and offers nothing.
- * - **A build under way is said,** from when its shell begins it until it gives it, or finds
- *   nothing moved: a project's takes seconds, in which a page would else show the old one as current.
+ * - **A build under way is said,** from when its shell begins making it until the making ends: a
+ *   project's takes seconds, in which a page would else show the old one as current.
  * - Whoever makes a build gives it (session.ts `made`): a shell's, of its workspace's program
  *   (build/program-builds.ts).
  */
@@ -24,7 +24,6 @@ export class Builds {
   #last: BuildMade | undefined;
   #taken: BuildHeld | undefined;
   #offered: BuildHeld | undefined;
-  #making = false;
 
   /** The build in use. */
   get taken(): BuildHeld | undefined {
@@ -35,25 +34,18 @@ export class Builds {
     return this.#offered;
   }
 
-  /** A shell began a build of newer texts. */
-  making(): void {
-    this.#making = true;
-  }
+  /** Whether a build is under way. */
+  making = false;
 
-  /**
-   * The build a shell began was made: the last one, and the one offered if it can run and differs
-   * from the one in use. None where the shell found nothing moved.
-   */
-  made(build: BuildMade | undefined): void {
-    this.#making = false;
-    if (build === undefined) {
-      return;
-    }
+  /** `build` was made: the last one, and the one offered if it can run and differs from the one in use. */
+  made(build: BuildMade): void {
     this.#latest += 1;
     this.#last = build;
     if (build.kind === 'built') {
       const held = { ...build, number: this.#latest };
-      this.#offered = this.#taken !== undefined && alike(held, this.#taken) ? undefined : held;
+      // Alike by what its maker tells builds apart by; one that says nothing is alike none.
+      const isAlike = held.told !== undefined && held.told === this.#taken?.told;
+      this.#offered = isAlike ? undefined : held;
     }
   }
 
@@ -91,18 +83,8 @@ export class Builds {
       offered: shown(this.#offered),
       latest: this.#latest,
       stale: this.#last?.kind === 'failed' && this.#taken !== undefined,
-      making: this.#making,
+      making: this.making,
       diagnostics: this.#last?.diagnostics ?? [],
     };
   }
-}
-
-/** What tells one build from another: its source files' digests and its host modules. */
-const told = ({ files, hosts }: BuildHeld): string | undefined =>
-  files && JSON.stringify([files.map(({ path, digest }) => [path, digest]), hosts]);
-
-/** Whether two builds are of the same texts and host modules; never where one lists no files. */
-function alike(one: BuildHeld, other: BuildHeld): boolean {
-  const first = told(one);
-  return first !== undefined && first === told(other);
 }

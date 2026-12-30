@@ -14,6 +14,7 @@
  *   code made, known only once that call is: its waits are told again then (`callChanged`).
  */
 
+import { traceLines } from '../../../runtime/run/compiled/traces/trace-lines.ts';
 import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing, WaitShown } from '../../protocol/page-events.ts';
@@ -192,9 +193,21 @@ export class StartsAndContexts {
   }
 }
 
+/** A failure as a page shows it: its trace read once, here, into the lines it names. */
+const failed = ({
+  message,
+  trace,
+}: {
+  readonly message: string;
+  readonly trace: string;
+}): Ended => ({
+  state: 'failed',
+  error: { message, trace: traceLines(trace) },
+});
+
 function startEnded(end: StartEnd): Ended {
   if (end.kind === 'failed') {
-    return { state: 'failed', error: { message: end.message, trace: end.trace } };
+    return failed(end);
   }
   const result = end.kind === 'finished' ? end.json : undefined;
   return { state: 'finished', ...(result === undefined ? {} : { result }) };
@@ -209,6 +222,6 @@ function contextStanding(state: ContextState): Ended {
     case 'finished':
       return { state: 'finished', ...(state.json === undefined ? {} : { result: state.json }) };
     default:
-      return { state: 'failed', error: { message: state.message, trace: state.trace } };
+      return failed(state);
   }
 }
