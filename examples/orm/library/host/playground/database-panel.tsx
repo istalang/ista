@@ -182,6 +182,8 @@ function StatementRow({
   readonly session: Session;
   readonly statement: Statement;
 }): ReactNode {
+  // A refusal as its host half described it, with how long it took; a crash settled nothing, and is its own words.
+  const failed = failure === undefined ? undefined : (call.words?.result ?? failure);
   return (
     <Item
       badge={
@@ -193,7 +195,7 @@ function StatementRow({
           <Badge tone="fail">{FAILED}</Badge>
         )
       }
-      code={[parameters.length === 0 ? undefined : `(${parameters.join(', ')})`, failure]
+      code={[parameters.length === 0 ? undefined : `(${parameters.join(', ')})`, failed]
         .filter((part) => part !== undefined)
         .join('  →  ')}
       links={
