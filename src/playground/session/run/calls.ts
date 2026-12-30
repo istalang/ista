@@ -40,6 +40,13 @@ interface CallSeams {
 const jobKey = ({ instance, job }: JobLink) => `${instance} ${job}`;
 const fillingKey = (of: RanBy, future: number) => `${streamOf(of)} ${future}`;
 
+/** A crash let through to the call `call`, which `by` made, with the crash's words. */
+export interface Crashed {
+  readonly call: number;
+  readonly by: RanBy;
+  readonly message: string;
+}
+
 export class Calls {
   readonly #seams: CallSeams;
   readonly #calls = new Map<number, CallShown>();
@@ -64,14 +71,14 @@ export class Calls {
   }
 
   /** The call a crash was let through to, by who made it, with the crash's words. */
-  get crashed(): { readonly by: RanBy; readonly message: string } | undefined {
+  get crashed(): Crashed | undefined {
     if (this.#crashedBy === undefined) {
       return undefined;
     }
     const { by, outcome } = this.#calls.get(this.#crashedBy) ?? {};
     return by === undefined || outcome?.kind !== 'crash'
       ? undefined
-      : { by, message: outcome.message };
+      : { call: this.#crashedBy, by, message: outcome.message };
   }
 
   /** The calls answered and held, in the order they will pass. */

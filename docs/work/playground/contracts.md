@@ -433,6 +433,10 @@ export interface Site {
   `call` command still answers `json`). A context called again stands `returned` with what the
   last call gave; one whose commit says a call into it is still open (runtime `Commit.open`),
   waiting on nothing told, is `running`.
+- **A crash fails what it came into where that waited** (the final QA's B6): the context at its
+  wait on the job, the start that served it at its wait on that context. The `failed` moment's
+  `site` is that wait's line, and `Standing.error.frame` its frame, as `WaitShown.frame` is a
+  wait's: a page reads a failed standing's stack in that frame, else at its record's last step.
 - **What a run's end leaves open:** a start not over is `unsettled`, with an `unsettled` moment;
   a crash let through to a call a context's job made fails that context, `answered` by the crash
   then `failed`.

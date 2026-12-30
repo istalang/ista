@@ -113,6 +113,9 @@ build always records and exports every start and every exportable public constan
   `Commit.calls`: each call into it that began and each that returned): one waiting on nothing
   with no return told is `resting`, and one whose commit says a call is still open runs. What a
   start or a context returned has one shape, `returned`, a value as the record shows one.
+- **A failure that came into a stream as it waited** (a crash let through) is told where it
+  waited: its `failed` moment at the wait's line, its error naming the wait's frame. A start's
+  stream holds the jobs of its contexts too, so its last step is no place to read a failure.
 - **What a run's end leaves open** is told as it ends: a start not over is `unsettled`, and a
   crash let through to a call a context's job made failed that context.
 - **Moments** (`session/run/moments.ts`) are the run's one history, over every start and context:
