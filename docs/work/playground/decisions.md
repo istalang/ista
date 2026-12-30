@@ -60,3 +60,11 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
   files no other phase of wave 1 owns.
 - **Alternatives:** leave (1) to P4b in wave 3, with two copies standing until then.
 - **Shows in:** P1c's report.
+
+## A formatter bug found by chance goes to the tracker
+
+- **Question:** P4a's run hit a rare failure of the formatter's random property, on code the task
+  doesn't touch; where does it go?
+- **Decided:** `docs/work/tracker.md` B977, with its seed; not fixed here.
+- **Why:** as with B975 and B976, which you moved there: a bug the task neither made nor needs.
+- **Alternatives:** fix it in this task; a `todo.md` proposal.
