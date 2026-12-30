@@ -65,19 +65,19 @@ export interface View extends Stored<Viewed> {
   readonly close: () => void;
 }
 
-/** What the page looks at, and what was last chosen by hand with where it looked by then. */
-interface Looking {
-  readonly position: Position | undefined;
-  readonly chosen: { readonly ran: RanBy | undefined; readonly at: Position | undefined };
+/** What was last selected by hand, and where the page looked by then. */
+interface Chosen {
+  readonly ran: RanBy | undefined;
+  readonly at: Position | undefined;
 }
 
-const atThePresent: Looking = {
-  position: undefined,
-  chosen: { ran: undefined, at: undefined },
-};
+const nothingChosen: Chosen = { ran: undefined, at: undefined };
 
 /** The later of the two: the context of the place looked at, or the one chosen by hand. */
-function selectionOf({ position, chosen }: Looking, moments: Projected['moments']) {
+function selectionOf(
+  { position, moments }: Pick<Viewed, 'position' | 'moments'>,
+  chosen: Chosen,
+): RanBy | undefined {
   const moment = position === undefined ? undefined : moments[position.moment];
   return moment === undefined || chosen.at === position ? chosen.ran : ranOf(moment.stream);
 }
@@ -92,12 +92,11 @@ export function viewOf(transport: Transport): View {
     source: undefined,
     lost: false,
   });
-  let looking = atThePresent;
-  const looks = (next: Looking) => {
-    looking = next;
-    const viewed = get();
-    const { position } = looking;
-    set({ ...viewed, position, selection: selectionOf(looking, viewed.moments) });
+  let chosen = nothingChosen;
+  /** The page looks at `position`, what is selected following it. */
+  const looks = (position: Position | undefined) => {
+    const viewed = { ...get(), position };
+    set({ ...viewed, selection: selectionOf(viewed, chosen) });
   };
   transport.events(
     undefined,
@@ -107,7 +106,7 @@ export function viewOf(transport: Transport): View {
       // What was selected of a run that is gone is selected no more.
       const kept = held.run?.run === viewed.run?.run && held.session === viewed.session;
       if (!kept) {
-        looking = atThePresent;
+        chosen = nothingChosen;
       }
       set({
         ...viewed,
@@ -129,10 +128,14 @@ export function viewOf(transport: Transport): View {
         position === undefined ||
         (position.run === run?.run && moments[position.moment] !== undefined);
       if (isHeld) {
-        looks({ ...looking, position });
+        looks(position);
       }
     },
-    select: (ran) => looks({ ...looking, chosen: { ran, at: looking.position } }),
+    select: (ran) => {
+      const { position } = get();
+      chosen = { ran, at: position };
+      looks(position);
+    },
     open: (panel, item) => set({ ...get(), opened: { panel, item } }),
     openSource: (source) => set({ ...get(), source }),
     retry: () => transport.retry(),
