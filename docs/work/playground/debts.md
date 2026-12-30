@@ -100,3 +100,4 @@ tags: [playground, debts]
 - [ ] After an example is picked, the Debugger flashes "Stopped · Panels show what they last held" for ~75 ms, even when nothing ran (P5d QA).
 - [ ] At 390 px the header is 61 px and the picker's button loses the word "Example", its accessible name with it (P5d QA).
 - [ ] `status.ts` `asks` says "answer the calls" for any async extern, also where host modules answer them all (P5d review).
+- [ ] P5e review, for the lead: `functionName(start.key)` in `playground/panels/start/start.tsx` reads off a key what the interface now says as `start.name` (P5a).

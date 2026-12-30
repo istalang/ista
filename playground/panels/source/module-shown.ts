@@ -6,7 +6,6 @@
  */
 
 import type { BuildShown, Viewed } from '@istalang/ista/playground';
-import { moduleOfKey } from '../../kit/words/function-name.ts';
 import { fileOf } from '../../kit/words/sites.ts';
 
 /** The module whose file the page shows first: the one of the line gone to, else of `main`, else the build's first. */
@@ -17,6 +16,7 @@ export function moduleShown(viewed: Viewed, build: BuildShown | undefined): stri
   if (isFile(gone)) {
     return gone;
   }
-  const starts = build?.main === undefined ? undefined : moduleOfKey(build.main);
+  // The interface says each start's module; a `main` it lists none of has no file to open at.
+  const starts = build?.interface.starts.find(({ key }) => key === build.main)?.module;
   return isFile(starts) ? starts : build?.files?.[0]?.module;
 }
