@@ -106,14 +106,19 @@ build always records and exports every start and every exportable public constan
   answered, once its run crashed or ended) with who made it, its line and who answered; each start
   and context with its state and waits; the logs. A wait carries no time, so it is stamped when
   first heard. A wait on a call belongs to the panel of the module implementing it.
-- **A context that returned** stands `returned` with its value, read from the record: the runtime
-  tells it as waiting on nothing, as it does one never called (`resting`).
+- **A context that returned** stands `returned` with its value, which its commit tells (runtime
+  `Commit.calls`: each call into it that began and each that returned): one waiting on nothing
+  with no return told is `resting`, and one with a call begun and not returned runs. What a
+  start or a context returned has one shape, `returned`, a value as the record shows one.
+- **What a run's end leaves open** is told as it ends: a start not over is `unsettled`, and a
+  crash let through to a call a context's job made failed that context.
 - **Moments** (`session/run/moments.ts`) are the run's one history, over every start and context:
-  began, called, awaited, answered, saved, returned, failed, each numbered in one order with its
-  stream's step and the clock's time as it happened. Derived from how each stream's standing
-  changed, told as the runner goes quiet, once, and kept whole for the run's life. A context's own
-  commits are its saves, the runtime's bookkeeping commits left out; a stretch that failed is a
-  failed moment, never a save.
+  began, called, awaited, answered, saved, returned, failed, unsettled, each numbered in one
+  order with its stream's step and the clock's time as it happened. Read off what each change of
+  a stream tells (a commit's calls, a start's end, its waits gone and standing), told as the
+  runner goes quiet, once, and kept whole for the run's life. A context's own commits are its
+  saves, the runtime's bookkeeping commits left out, each told after the end of the stretch it
+  saved; a stretch that failed is a failed moment, never a save.
 - **Start** begins a host's start of a function that runs live, and calls one that runs in a
   context into a context of its own (`<key>#<n>`), by what the interface says each is. With no
   run alive it takes the newest build. A person is offered the program's own functions alone

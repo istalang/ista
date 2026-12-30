@@ -386,7 +386,11 @@ snapshot another program runs is `translated` into its terms.
   of an instance (`Commit`) with where it waits, what made it (a `RunNamed`: an instance or a live run, which may bear one name, the one shape a host is told a run by, in a commit, a waiting timer, a record's stream and a host's call alike) and whether the
   program's own work ran in the segment (`own`, `Executions.ranOwn`: a call into the instance no
   job loop made, or a call of the program's packages resumed; any other is the job loop's
-  bookkeeping, or a step of the std's alone); `waiting`, a live run's waits each time they change,
+  bookkeeping, or a step of the std's alone), and what the calls into it did in the segment
+  (`calls`, `CallRan` of `run/instances/invocations.ts`: each that began, by the function started,
+  and each that returned, its value shown as the run's record shows one, a job loop's left
+  out; a return is often told a bookkeeping commit after the program's last step, once the std
+  gave the call its result); `waiting`, a live run's waits each time they change,
   since it commits nothing; `delegated`, a job with the author's line that led to it, told at its
   commit. A wait (`Wait`, `run/executions/waits.ts`) is a parked
   call's on something outside its run, at the nearest line of the author's own code (`Site`: the
