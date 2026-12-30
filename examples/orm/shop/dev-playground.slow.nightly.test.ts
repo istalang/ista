@@ -121,7 +121,7 @@ describe("ista dev on the shop's playground program", { timeout: 2 * longTestTim
     );
     expect(panel.status, "the Database panel's bundle").toBe(200);
     const bundle = await panel.text();
-    expect(bundle).toContain('The schema the program declares');
+    expect(bundle, 'the panel draws the schema').toContain('The schema: ');
     expect(bundle, 'a panel holds no driver').not.toContain('node:sqlite');
 
     const first = await ranMain();
