@@ -59,6 +59,9 @@ const over = /^Step over: /u;
 const toTheEnd = /^To the end: /u;
 const ofRezaTrack = /^requestLeave, reza/u;
 const ofMainTrack = /^main, /u;
+const ofSaraTrack = /^requestLeave, sara/u;
+const nextContext = /^Next context: /u;
+const waitsForSara = 'The step stopped: askManager for requestLeave, sara waits for your answer.';
 const clockOf = (page: Page) => page.getByRole('button', { name: 'Open Clock' }).textContent();
 const ofReza = /^requestLeave, reza: .*, saved, /u;
 /** How often Reza's manager is reminded, two days apart. */
@@ -154,7 +157,7 @@ function lineOfLeave(code: string): string {
   return `main.ista:${text.split('\n').findIndex((line) => line.trim() === code) + 1}`;
 }
 
-it('steps one request on while the other waits for the person, and gives up a step paused', {
+it('steps one request on while the other waits for the person, and says who main waits for', {
   timeout,
 }, async () => {
   const page = await opened();
@@ -175,15 +178,21 @@ it('steps one request on while the other waits for the person, and gives up a st
   const back = await steppedByKey(page, 'Shift+F10');
   expect(back.stack).toEqual(reminded.stack);
 
-  // `main` waits for both, who are reminded for ever: the step goes on until it is paused.
+  // `main` waits for Sara, and she for the person: no reminder of hers is run for it.
   await control(page, toTheEnd).click();
   await selected(page, 'main');
+  const stopped = await clockOf(page);
   await page.keyboard.press('F10');
-  await paceSays(page, 'Playing');
-  await page.keyboard.press('F8');
-  await paceSays(page, 'Paused');
+  await page.getByText(waitsForSara).waitFor();
+  expect(await clockOf(page)).toBe(stopped);
   expect(await selectedTrack(page)).toMatch(ofMainTrack);
-  await tabCounts(page, 'To answer', 2);
+  await paceSays(page, 'Paused');
+  // Next context leads to her, where she waits, running nothing.
+  expect(await control(page, nextContext).textContent()).toBe('requestLeave, sara');
+  await page.keyboard.press('F9');
+  await expect.poll(() => selectedTrack(page)).toMatch(ofSaraTrack);
+  expect(await clockOf(page)).toBe(stopped);
+  await tabCounts(page, 'To answer', 1);
 });
 
 it('says at every place looked back at the time it is of, and selects its context', {

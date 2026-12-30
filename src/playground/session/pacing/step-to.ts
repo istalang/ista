@@ -6,7 +6,7 @@
  */
 
 import type { Answered, StepAsked } from '../../protocol/page-commands.ts';
-import { streamOf } from '../../protocol/ran-by.ts';
+import { sameRan, streamOf } from '../../protocol/ran-by.ts';
 import { done, refused } from '../command-answers.ts';
 import type { Pacing } from './index.ts';
 
@@ -23,6 +23,11 @@ export async function stepTo(asked: StepAsked, pacing: Pacing): Promise<Answered
   if (way === 'back') {
     return refused('This is the first line it ran.');
   }
+  const awaited = way === 'context' ? kept.personAwaited(of) : undefined;
+  if (awaited !== undefined && !sameRan(awaited.by, of)) {
+    // Another holds it back by a question: that one is gone to, where it waits, nothing run.
+    return done({ place: places.newest(streamOf(awaited.by)) });
+  }
   const newest = () => places.newest(streamOf(of));
   const isOver = () => way !== 'context' && standing.isDone(of);
   const beside = kept.ranBeside(of);
@@ -34,7 +39,7 @@ export async function stepTo(asked: StepAsked, pacing: Pacing): Promise<Answered
             ? kept.ranBeside(of) > beside
             : isOver() || places.of(asked) !== undefined,
         // Any other context will do, so none that waits holds it back.
-        hangs: () => way !== 'context' && kept.hangsOnPerson(of),
+        hangs: () => way !== 'context' && kept.personAwaited(of) !== undefined,
       });
   const place = places.of(asked);
   if (place !== undefined) {
@@ -43,5 +48,10 @@ export async function stepTo(asked: StepAsked, pacing: Pacing): Promise<Answered
   // What it stepped being over, its end is where a step goes, once: then nothing of it is left.
   const last = newest();
   const isAtEnd = (end === 'there' || isOver()) && last?.moment !== asked.from?.moment;
-  return done({ place: last, ...(isAtEnd ? {} : { short: end === 'there' ? 'nothing' : end }) });
+  if (isAtEnd) {
+    return done({ place: last });
+  }
+  const call = end === 'person' ? kept.personAwaited(of)?.call : undefined;
+  const short = end === 'there' ? 'nothing' : end;
+  return done({ place: last, short, ...(call === undefined ? {} : { call }) });
 }

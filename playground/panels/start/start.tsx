@@ -9,14 +9,13 @@
  */
 
 import type { InterfaceStart, JsonValue, ProgramInterface } from '@istalang/ista/interface';
-import { ownStarts } from '@istalang/ista/playground';
+import { functionName, ownStarts } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Fold } from '../../kit/blocks/fold.tsx';
 import { Card, Empty, Panel, Text } from '../../kit/blocks/layout.tsx';
 import { Form } from '../../kit/form/form.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { typeWords } from '../../kit/schema/type-words.ts';
-import { functionName } from '../../kit/words/function-name.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { BEGINS_CLEAN, isEnded, mainRuns } from '../../view/run.ts';
 import { refusalWords } from '../../view/start-refusal.ts';

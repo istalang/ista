@@ -88,3 +88,22 @@ QA (pima, r58): "P5c recheck: approve, recorded. The six commits break none of m
 RISK:
 - The recorder change is in the runtime and the reviewer judged it by tests and doc only; runtime, playground, hosting and live quick suites pass (1220), the slow tier and full verify were not run.
 - W11 and R8 are for the human to confirm in the page; B1 too, in a local `ista dev`.
+
+---
+
+PHASE p5c, reopened for its debts — done
+SHIPPED:
+- Debt 1: a named type's schema in the interface lists `typeArguments`, the schema of each (`json-schemas.ts`); `shapeOf` gives them on a struct and an enum shape; `typeWords` writes `Result<String, String>`, `Box<Leave>`; `returnWords` is deleted. Tests: `src/cli/program-interface.test.ts` (a real build), `playground/kit/words/values.test.ts`, `to-answer.test.tsx`.
+- Debt 2, as the lead chose (D): the message is worded where it is written. The runtime's five messages of a host's extern and the session's "gave what doesn't fit" name the extern through `functionName` (`The host's askManager rejected: x`); `failure-words.ts`, its tests and the `qualifiedName` alias are deleted; the page shows a failure's message as told. `functionName`/`modulePath` moved to `src/definition/keys/function-names.ts`, exported from `@istalang/ista/playground`.
+- Debt 3: `playground/panels/debugger` is back to 10 entries by that deletion; `npm run cohesion` passes.
+- `contracts.md` §7.7 states both shapes; `boundary.md` and the reuse index amended; both debts ticked.
+DEVIATED:     debt 2 was briefed as "a failure carries its function as data"; that meant a field through the runtime's persisted status and host API (~20 files), so the lead chose wording at the source instead. No field, no format change.
+PLAN IMPACT:  a hand-written interface in a test lists `typeArguments` for a generic type to read whole (`leave-interface.test-kit.ts` does). A test matching "The host's /pkg/…" must match the bare name.
+DEFERRED:     none
+DEBT FILED:   none
+REVIEW (rovi, r54): "REVIEW: phase P5c, recheck of c585d38528, bcbbf726e7, 77ff0a6202. VERDICT: approve. Both debts I filed last round are paid at the owner, with less code: the interface lists a named type its typeArguments as schemas, typeWords writes every generic type whole and returnWords is deleted; the runtime names a host extern through functionName (hostsOwn, host-natives.ts) and failure-words.ts with its text scanner is deleted (-124 lines in that commit); the function-name reader moved to src/definition/keys beside type-names.ts, one home for the runtime and the page, the qualifiedName alias gone. 326 tests of the touched areas pass, tsc clean; I did not run full verify. Nothing new to flag. A second witness: validate and decide yourself."
+QA (pima, r58): "P5c recheck: approve, recorded. The three commits pay the two debts of the fourth recheck and break none of my findings: real-run.test.ts still passes (values, futures, names, stops, stacks). A type is written with its arguments from the schema (typeArguments), so the answer form drops its Result special case; a host failure names its extern as written at the runtime, so the page rewrites no message and failure-words is gone. Ran: playground panels, kit, view, frame, src/playground, the host boundary, recording, definition, the interface and run-host tests: 893 pass; lint clean on the touched folders. Not rerun: typecheck, the slow and nightly tiers (run-host-process.slow.test.ts changed its expected message), the browser render of the form. The to-answer test reads Result<String, String> from the hand-written leave interface; a real build is held by program-interface.test.ts alone."
+RISK:
+- The bare name in a host message is ambiguous where two modules declare an extern of one name (`functionName` has no form with the module); the trace under it has the module.
+- "The host gave what doesn't fit: /pkg/main.charge.value: …" (`json.ista`) still spells the extern qualified: it is a path into the value, not in the brief.
+- Ran by me: 2118 quick tests over cli, lowering/synthesized, definition, src/playground, playground, examples/orm, hosted-app, host boundary, website playground; `run-host-process.slow.test.ts` passes; tsc of root, playground, examples clean. No full verify.

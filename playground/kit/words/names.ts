@@ -10,7 +10,7 @@
  */
 
 import type { EventOf, RanBy } from '@istalang/ista/playground';
-import { functionName } from './function-name.ts';
+import { functionName } from '@istalang/ista/playground';
 import { recordedTree } from './recorded.ts';
 import { shortWords } from './written.ts';
 

@@ -186,9 +186,11 @@ stands, for what already ran and for what the step lets run alike.
   through after another.
 - **A step is the person's own act:** an answer some other context waits for doesn't hold it
   back, as it holds the clock while playing. It stops short (`short`) where what it steps waits
-  for the person alone, by itself or through the contexts it awaits; where nothing is left to let
-  through; or as the person does something else to the pace, a pause among it, which ends a step
-  of a context that never comes back.
+  for the person (`src/playground/history/person-awaited.ts`): by itself, where nothing else it waits
+  for can come; through the contexts it awaits, at any call open for the person, even beside a
+  timer, or a context reminded for ever would run the clock on for ever. The page names that call,
+  and Next context goes to whose it is, nothing run. It stops short too where nothing is left to
+  let through, or as the person does something else to the pace, a pause among it.
 - **The page stands where the answer says** (`playground/frame/timeline/controls/stepping.ts`),
   that context selected. A step stopped short leaves it at the present, saying why.
 - `step`, exactly one thing let through, is a press on a held mark.

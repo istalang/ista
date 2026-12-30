@@ -8,6 +8,7 @@
 import {
   nextOfAnother,
   type Place,
+  personAwaited,
   type RanBy,
   ranOf,
   type StepAsked,
@@ -17,6 +18,7 @@ import {
   type Viewed,
 } from '@istalang/ista/playground';
 import { useRef } from 'react';
+import { ranWords, standingOf } from '../../../kit/words/names.ts';
 import type { BaseSession } from '../../../view/base-session.ts';
 import { openCalls } from '../../../view/calls.ts';
 import { lookedAt } from '../../../view/history/position.ts';
@@ -66,9 +68,23 @@ export function nextContext(viewed: Viewed, { of }: SteppedFrom): RanBy | undefi
   if (ran !== undefined) {
     return ranOf(ran.stream);
   }
+  if (run?.life !== 'live') {
+    return undefined;
+  }
+  // One it waits for that waits for the person is gone to before anything is let run.
+  const asked = personAwaited(of, {
+    awaitedBy: (each) => standingOf(each, viewed)?.waits ?? [],
+    calls,
+    asking: [...viewed.standIns.values()].flatMap(({ needsPerson, host }) =>
+      needsPerson ? [host] : [],
+    ),
+  });
+  if (asked !== undefined && !sameRan(asked.by, of)) {
+    return asked.by;
+  }
   const held = (next?.held ?? []).flatMap((call) => calls.get(call)?.by ?? []);
   const waiting = [...held, ...timers.map((timer) => timer.of)];
-  return run?.life === 'live' ? waiting.find((each) => !sameRan(each, of)) : undefined;
+  return waiting.find((each) => !sameRan(each, of));
 }
 
 /** Which steps lead anywhere from `stepped`, as far as the page can tell without asking. */
@@ -81,7 +97,7 @@ function leads(
     return { back: false, over: false, into: false, out: false, context: false };
   }
   const { of, from } = stepped;
-  const standing = 'start' in of ? viewed.starts.get(of.start) : viewed.contexts.get(of.context);
+  const standing = standingOf(of, viewed);
   const isAtNewest = from?.step === undefined && from?.moment === lastOf(viewed, of)?.moment;
   const state = standing && standingState(standing, viewed.run?.life !== 'live');
   const goesOn = !isAtNewest || state === 'running' || state === 'waiting';
@@ -96,17 +112,17 @@ function leads(
 }
 
 /** Why a step of what `viewed` selects stopped short of where it was going, in the page's one message. */
-function shortWords(viewed: Viewed, short: NonNullable<Stepped['short']>): string | undefined {
-  if (short === 'left') {
+function shortWords(viewed: Viewed, { short, call: held }: Stepped): string | undefined {
+  if (short === undefined || short === 'left') {
     return undefined;
   }
   if (short === 'nothing') {
     return 'Nothing is left to let through.';
   }
-  const [call] = openCalls(viewed).inside;
+  const call = held === undefined ? openCalls(viewed).inside[0] : viewed.calls.get(held);
   return call === undefined
     ? 'The step stopped: something waits for you.'
-    : `The step stopped: ${callWords(call)} waits for your answer.`;
+    : `The step stopped: ${callWords(call)} for ${ranWords(call.by, viewed)} waits for your answer.`;
 }
 
 /**
@@ -130,7 +146,8 @@ export function useStepping(session: BaseSession, libraries: boolean) {
   const place = useStoodPlace(session, stepped?.of, stepped?.from);
   const stack = useStack(session, stepped?.of, place)?.stack ?? [];
   /** Stands where the step of `of` came to, and says why it is short of where it went. */
-  const stand = (of: RanBy, { place: stood, short }: Stepped) => {
+  const stand = (of: RanBy, came: Stepped) => {
+    const { place: stood, short } = came;
     const now = latest.current;
     const { run } = viewed;
     const ran = stood && now.moments[stood.moment];
@@ -140,7 +157,7 @@ export function useStepping(session: BaseSession, libraries: boolean) {
     } else if (stood !== undefined && run !== undefined) {
       session.look({ ...stood, run: run.run });
     }
-    const why = short && shortWords({ ...now, selection: of }, short);
+    const why = shortWords({ ...now, selection: of }, came);
     if (why !== undefined) {
       session.say(why);
     }

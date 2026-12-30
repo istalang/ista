@@ -26,6 +26,9 @@
  *   arguments included, so `Table<Balance>`'s `Balance` is found there. A reader gives `types` as
  *   a schema's `$defs`, where JSON Schema keeps what refers within it, so any validator resolves
  *   it. Recursion meets a type already being written, so it ends.
+ *   A named type with type arguments lists the schema of each as `typeArguments`, a keyword of
+ *   this dialect as `propertyOrder` is: a reader writes `Box<Leave>` from it, with no parsing of
+ *   the key, and no validator reads it.
  * - A type parameter, as a generic extern's signature has, is anything. A function is written only
  *   into an exported constant, as its start key, so it is a string as written.
  */
@@ -73,6 +76,21 @@ const decimalSchema: JsonSchema = { type: 'string', format: decimalFormat };
 
 const anything: JsonSchema = {};
 
+/** The type arguments `type` was written with: a nominal type's, as its key spells them. */
+function typeArgumentsOf(type: Type): readonly Type[] {
+  const own = unfolded(type);
+  return own.kind === 'nominal' ? own.arguments : [];
+}
+
+/**
+ * `schema`, a named type's, listing the schemas of its type arguments as `typeArguments`, where
+ * it has any: its JSON may hold none of them, and its name is its declaration's alone.
+ */
+function withTypeArguments(schema: JsonSchema, typeArguments: readonly JsonSchema[]): JsonSchema {
+  const isObject = typeof schema === 'object' && schema !== null && !Array.isArray(schema);
+  return typeArguments.length > 0 && isObject ? { ...schema, typeArguments } : schema;
+}
+
 /** The schemas of one program's types in one direction, each named type written once in `types`. */
 export class JsonSchemas {
   readonly #checker: LoweringChecker;
@@ -107,11 +125,8 @@ export class JsonSchemas {
    */
   schemaOf(type: Type): JsonSchema {
     const key = keyType(this.#checker, type);
-    const own = unfolded(type);
-    for (const argument of own.kind === 'nominal' ? own.arguments : []) {
-      this.schemaOf(argument);
-    }
-    return this.#declared(type, key) ?? this.#derived(type, key) ?? anything;
+    const typeArguments = typeArgumentsOf(type).map((argument) => this.schemaOf(argument));
+    return this.#declared(type, key) ?? this.#derived(type, key, typeArguments) ?? anything;
   }
 
   /** The schema of a type whose codecs the json module or the std declares; undefined otherwise. */
@@ -147,7 +162,7 @@ export class JsonSchemas {
   }
 
   /** The schema of a type with derived codecs; undefined for one with none. */
-  #derived(type: Type, key: KeyType): JsonSchema | undefined {
+  #derived(type: Type, key: KeyType, typeArguments: readonly JsonSchema[]): JsonSchema | undefined {
     const form = this.#checker.json.derivedFormOf(type);
     if (form === undefined) {
       return undefined;
@@ -159,7 +174,8 @@ export class JsonSchemas {
     if (!this.#types.has(name)) {
       // Listed before it is written, so a type holding itself refers to itself.
       this.#types.set(name, { type, schema: anything });
-      this.#types.set(name, { type, schema: this.#formSchema(form, key.name) });
+      const schema = this.#formSchema(form, key.name);
+      this.#types.set(name, { type, schema: withTypeArguments(schema, typeArguments) });
     }
     return { $ref: `#/$defs/${pointerToken(name)}` };
   }

@@ -5,7 +5,7 @@
  */
 
 import type { EventOf, RunEnd, Viewed } from '@istalang/ista/playground';
-import { functionName } from '../kit/words/function-name.ts';
+import { functionName } from '@istalang/ista/playground';
 
 export type Run = Pick<Viewed, 'run'>;
 

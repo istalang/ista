@@ -14,6 +14,7 @@
  */
 
 import { type InputChecks, inputChecksOf } from '../../build/input-check.ts';
+import { personAwaited } from '../../history/person-awaited.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';
 import type { StepsKept } from '../../protocol/record/stream-steps.ts';
@@ -22,7 +23,6 @@ import type { Turn } from '../../protocol/runner-turns.ts';
 import type { BuildHeld } from '../builds.ts';
 import { StatementRecord } from '../record/statement-record.ts';
 import { Calls } from './calls.ts';
-import { hangs } from './hangs.ts';
 import { Moments } from './moments.ts';
 import { PlacesStepped } from './places-stepped.ts';
 import { StartsAndContexts } from './starts-and-contexts.ts';
@@ -183,21 +183,27 @@ export class RunKept {
     return [...this.#standIns.values()].some(({ needsPerson }) => needsPerson);
   }
 
+  /** The hosts whose stand-in says it waits for the person. */
+  get #asking(): readonly string[] {
+    return [...this.#standIns.values()]
+      .filter(({ needsPerson }) => needsPerson)
+      .map(({ listed }) => listed.host);
+  }
+
   /** The calls a module may be answering by itself, its stand-in not waiting for the person. */
   get answering(): readonly number[] {
-    const asking = [...this.#standIns.values()].filter(({ needsPerson }) => needsPerson);
+    const asking = this.#asking;
     return this.calls.withModules
-      .filter(({ host }) => !asking.some(({ listed }) => listed.host === host))
+      .filter(({ host }) => host === undefined || !asking.includes(host))
       .map(({ call }) => call);
   }
 
-  /** Whether `of` waits for the person alone, by itself or through the contexts it awaits. */
-  hangsOnPerson(of: RanBy): boolean {
-    const { answering, calls, standing } = this;
-    return hangs(of, {
-      awaitedBy: (each) => standing.awaitedBy(each),
-      isDone: (each) => standing.isDone(each),
-      canCome: (call) => answering.includes(call) || !calls.isOpen(call),
+  /** The person's call that holds back a step of `of`, by itself or through the contexts it awaits. */
+  personAwaited(of: RanBy): ReturnType<typeof personAwaited> {
+    return personAwaited(of, {
+      awaitedBy: (each) => this.standing.awaitedBy(each),
+      calls: this.calls.all,
+      asking: this.#asking,
     });
   }
 

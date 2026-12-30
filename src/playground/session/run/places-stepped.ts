@@ -12,6 +12,7 @@
  *   alone having run.
  */
 
+import type { FrameOf } from '../../history/calls-told.ts';
 import {
   isSameLine,
   type LineOf,
@@ -20,7 +21,7 @@ import {
   linesOf,
   type StepOutline,
 } from '../../history/lines.ts';
-import { type FrameOf, type Standing, stepLanded } from '../../history/stepping.ts';
+import { type Standing, stepLanded } from '../../history/stepping.ts';
 import {
   type Moment,
   momentsOf,

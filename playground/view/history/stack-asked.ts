@@ -23,16 +23,13 @@ import { type StepsRead, stepsRead } from './steps-read.ts';
 
 /**
  * Where a stack is read in a stream: at a step of it, or in a frame as it stands. At a step that
- * ended the frame `ended`, its caller's line is stood on: the stack is the caller's, read where
+ * ended a frame, the line of its caller `caller` is stood on: the stack is the caller's, read where
  * that line began if the step's holds the caller no more (it waited while what it called ran on).
  */
 export type StackPlace =
   | {
       readonly at: number;
-      readonly ended?: {
-        readonly frame: number;
-        readonly caller: { readonly frame: number; readonly step: number };
-      };
+      readonly caller?: { readonly frame: number; readonly step: number };
     }
   | { readonly frame: number };
 
@@ -93,7 +90,7 @@ async function stoodPlace(
     return { at };
   }
   const line = lineStoodOn(await read(streamOf(ran), 0, at));
-  return line === undefined ? { at } : { at, ended: { frame: step.frame, caller: line } };
+  return line === undefined ? { at } : { at, caller: line };
 }
 
 /** A stack read of a record, innermost first. */
@@ -121,12 +118,12 @@ export function useStack(
     if ('frame' in place) {
       return { stack: await read({ frame: place.frame }) };
     }
-    const { at, ended } = place;
+    const { at, caller } = place;
     const stack = await read({ at });
-    if (ended === undefined) {
+    if (caller === undefined) {
       return { stack };
     }
-    const from = stack.findIndex(({ frame }) => frame === ended.caller.frame);
-    return { stack: from < 0 ? await read({ at: ended.caller.step }) : stack.slice(from) };
+    const from = stack.findIndex(({ frame }) => frame === caller.frame);
+    return { stack: from < 0 ? await read({ at: caller.step }) : stack.slice(from) };
   });
 }

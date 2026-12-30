@@ -10,11 +10,17 @@
  * exploratory QA's B9 and B12).
  */
 
-import { linesOf, type RecordedStep, type Standing, type Viewed } from '@istalang/ista/playground';
+import {
+  functionName,
+  linesOf,
+  modulePath,
+  type RecordedStep,
+  type Standing,
+  type Viewed,
+} from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import { closedAfterEach } from '../../../src/playground/session/record/statement-record.test-kit.ts';
 import { buildOf, program } from '../../../src/playground/testing/fixture.test-kit.ts';
-import { functionName, modulePath } from '../../kit/words/function-name.ts';
 import { libraryWords } from '../../kit/words/library-words.ts';
 import { contextOwnName, contextWords } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';

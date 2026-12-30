@@ -5,10 +5,9 @@
  * with no line does, the std's.
  */
 
-import type { FrameShown } from '@istalang/ista/playground';
+import { type FrameShown, functionName, modulePath } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Row } from '../../../kit/blocks/row.tsx';
-import { functionName, modulePath } from '../../../kit/words/function-name.ts';
 import { libraryWords } from '../../../kit/words/library-words.ts';
 import { recordedTree } from '../../../kit/words/recorded.ts';
 import { mayHaveMoved, siteWords } from '../../../kit/words/sites.ts';

@@ -16,6 +16,7 @@
 import {
   countedInWords,
   type EventOf,
+  functionName,
   type RunEnd,
   sameRan,
   stepsOwned,
@@ -23,7 +24,6 @@ import {
   type Viewed,
 } from '@istalang/ista/playground';
 import type { PillTone } from '../../kit/blocks/badge.tsx';
-import { functionName } from '../../kit/words/function-name.ts';
 import { ranWords } from '../../kit/words/names.ts';
 import { fileOf } from '../../kit/words/sites.ts';
 import { elapsed } from '../../kit/words/times.ts';
@@ -34,7 +34,6 @@ import { hasRan, ranTree, type StandingState, standingState, stateWord } from '.
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
 import { timersOf } from '../../view/timers.ts';
-import { failureWords } from './failure-words.ts';
 import { recordOf, STEPS_GONE } from './record-of.ts';
 
 export interface Status {
@@ -193,9 +192,7 @@ function selected(viewed: Viewed): Status | undefined {
   const state = standingState(node.standing, false);
   return {
     pill: { words: capital(stateWord(state)), tone: tones[state] },
-    ...(error === undefined
-      ? {}
-      : { message: failureWords(error.message, viewed.build?.taken?.interface) }),
+    ...(error === undefined ? {} : { message: error.message }),
   };
 }
 

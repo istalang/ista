@@ -21,6 +21,7 @@
  *   and ends by no stream's code. An answer is let through with nothing running.
  */
 
+import { functionName } from '../../../definition/keys/function-names.ts';
 import type { Delegation, JobLink } from '../../../runtime/natives/instance-capabilities.ts';
 import type { InputChecks } from '../../build/input-check.ts';
 import type { Answerer, EventOf } from '../../protocol/page-events.ts';
@@ -102,8 +103,9 @@ export class Calls {
     return [...this.#calls.values()].filter(({ state, toAnswer }) => state === 'open' && !toAnswer);
   }
 
-  isOpen(call: number): boolean {
-    return this.#calls.get(call)?.state === 'open';
+  /** Every call of the run, by its number. */
+  get all(): ReadonlyMap<number, CallShown> {
+    return this.#calls;
   }
 
   /** Whether a call is left for the person to answer. */
@@ -222,7 +224,10 @@ export class Calls {
       known,
       wrong === undefined
         ? outcome
-        : { kind: 'crash', message: `${host} gave what doesn't fit ${known.key}: ${wrong}` },
+        : {
+            kind: 'crash',
+            message: `${host} gave what doesn't fit ${functionName(known.key)}: ${wrong}`,
+          },
       standIn === undefined ? { kind: 'service', host } : { kind: 'standIn', host, standIn },
     );
   }

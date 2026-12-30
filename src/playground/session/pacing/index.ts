@@ -16,7 +16,7 @@
  *   paused again: held answers and due timers pass, and the clock goes to the next timer at once.
  *   What a module may be answering is stayed for, as a move by hand does. A step is the person's
  *   own act, so an answer some other context waits for doesn't hold it back; it ends where what
- *   it steps waits for the person alone (`hangs`), where nothing is left to let through, or as
+ *   it steps waits for the person (`hangs`), where nothing is left to let through, or as
  *   the person does something else to the pace meanwhile, a pause among it.
  * - **Moved by hand,** never back: the timers passed fire in order while playing, the clock at
  *   each in turn, and are held, due, when paused. A timer let through late fires at the present.

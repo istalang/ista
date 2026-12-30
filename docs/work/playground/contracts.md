@@ -116,7 +116,7 @@ never says which.
 | `start`, `call` | as the runner's, by name |
 | `answer { call, outcome }` | a person's answer to a held call |
 | `play`, `pause`, `step` | pacing; `step` while playing pauses first, and lets exactly one through |
-| `stepTo { way, of, from?, libraries }` | a debugger's step (P5b reopened): `way` is `back`, `over`, `into`, `out` within the stream of `of`, or `context`, the next line another runs; `from` a `Place { moment, step? }`, `libraries` whether an into stops at a library's lines. It pauses the program. Answered `{ place, short? }`: at once where what already ran holds the place, else once the run came to it, paused there. `short` says why it came to none, `place` then the newest of `of`: `person` (what it steps waits for the person alone, by itself or through the contexts it awaits), `nothing` (nothing is left to let through), `left` (the person did something else to the pace). `back` from the first line is refused |
+| `stepTo { way, of, from?, libraries }` | a debugger's step (P5b reopened): `way` is `back`, `over`, `into`, `out` within the stream of `of`, or `context`, the next line another runs; `from` a `Place { moment, step? }`, `libraries` whether an into stops at a library's lines. It pauses the program. Answered `{ place, short?, call? }`: at once where what already ran holds the place, else once the run came to it, paused there. `short` says why it came to none, `place` then the newest of `of`: `person` (what it steps waits for the person: by its own waits where nothing else among them can come, through the contexts it awaits for any call open for the person, even beside a timer; `call` names that call), `nothing` (nothing is left to let through), `left` (the person did something else to the pace). `context`, where `of` is held back so by another's call, stands where that one waits, nothing run. `back` from the first line is refused |
 | `clock { by \| to \| timer }` | move the clock by hand |
 | `build { version }`, `example { id }` | web only: build the workspace's program as of that document version; switch to an example's text and host modules, a clean start |
 | `source { file }` | local only: answered with the text and its highlighted spans |
@@ -607,3 +607,16 @@ take `runThere(session.viewed)` for the logs, calls, timers and clock. `BaseSess
 - **Already paid by P5f:** what a stream returned has one shape (`Standing.returned`, a `returned`
   moment's `value`, both a `RecordedValue`), told by the context's commit (runtime
   `Commit.calls`); the own-call tracker (`session/record/own-calls.ts`) is gone.
+
+### 7.7 Names a person reads (P5c reopened; `debts.md`, the reviewer's fourth recheck)
+
+- **A named type's schema lists its type arguments:** `types.read|write[<key>].typeArguments`, the
+  schema of each, in order; absent where it has none. `shapeOf` gives them on a `struct` and an
+  `enum` shape (`typeArguments: JsonValue[]`), and `typeWords` writes `Result<String, String>`,
+  `Box<Leave>`. No reader parses a type's key for them, and no panel puts a `Result`'s sides back.
+- **A message names a function as its author wrote it** where it is written: the runtime's five
+  messages of a host's extern (`The host's askManager rejected: x`) and the session's `<host> gave
+  what doesn't fit askManager: …`, through `functionName` (`src/definition/keys/function-names.ts`,
+  the reader the page had, exported from `@istalang/ista/playground`). A failure's `message` is
+  shown as told: it carries no field for its function, and the page reads none out of its text.
+  The module is not in the message; the trace under it has it.

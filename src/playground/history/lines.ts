@@ -13,6 +13,7 @@
 
 import type { CodeOwner } from '../../foundation/language/names/code-owner.ts';
 import type { Site } from '../../runtime/instance-state.ts';
+import { callsIn, leadingTo } from './calls-told.ts';
 
 /** A step of a record, as far as where it stands goes: a `RecordedStep` is one, its values left out. */
 export type StepOutline = { readonly step: number; readonly frame: number } & (
@@ -55,19 +56,11 @@ export function lineStoodOn<Step extends StepOutline>(
   if (last === undefined || last.kind === 'statement' || last.kind === 'call') {
     return lines.at(-1);
   }
-  const parents = new Map(
-    steps.flatMap((step) => (step.kind === 'call' ? [[step.frame, step.parent]] : [])),
+  const calls = callsIn(steps);
+  // One that ended before waits for nothing, so its line is none to stand on (stepping.ts).
+  const waiting = leadingTo(last.frame, calls).filter(
+    (frame) => calls.endOf(frame) === Number.POSITIVE_INFINITY,
   );
-  // One that ended before is no caller to stand in (stepping.ts).
-  const ended = new Set(
-    steps.flatMap(({ kind, frame }) => (kind === 'return' || kind === 'unwound' ? [frame] : [])),
-  );
-  for (let at = parents.get(last.frame); at !== undefined; at = parents.get(at)) {
-    const caller = at;
-    const line = lines.findLast(({ frame }) => frame === caller);
-    if (line !== undefined && !ended.has(caller)) {
-      return line;
-    }
-  }
-  return undefined;
+  const stood = waiting.find((caller) => lines.some(({ frame }) => frame === caller));
+  return lines.findLast(({ frame }) => frame === stood);
 }

@@ -5,8 +5,7 @@
  * A save is said by what its context had done as it saved: it awaited something, or it returned.
  */
 
-import { type Moment, momentsOf, type Stretch } from '@istalang/ista/playground';
-import { functionName } from '../../kit/words/function-name.ts';
+import { functionName, type Moment, momentsOf, type Stretch } from '@istalang/ista/playground';
 import type { AwaitedWords } from '../../kit/words/recorded.ts';
 
 const said: {

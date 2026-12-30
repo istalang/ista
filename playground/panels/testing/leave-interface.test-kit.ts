@@ -20,6 +20,7 @@ const types = {
     required: ['days', 'reason'],
   },
   '/std/prelude.Result<String, String>': {
+    typeArguments: [{ type: 'string' }, { type: 'string' }],
     oneOf: [
       {
         type: 'object',

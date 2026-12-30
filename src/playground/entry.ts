@@ -20,6 +20,7 @@ export {
   variantFields,
   within,
 } from '../definition/formats/interface-shape.ts';
+export { functionName, modulePath } from '../definition/keys/function-names.ts';
 export { variantTagKey } from '../foundation/language/well-known/variants.ts';
 export { counted, countedInWords, things } from '../foundation/text/counted.ts';
 export { type HostAddress, packageHost, rootHost } from '../runtime/host/boundary/host-modules.ts';
@@ -47,6 +48,7 @@ export {
   linesOf,
 } from './history/lines.ts';
 export { type Position, standingLine } from './history/looking.ts';
+export { personAwaited } from './history/person-awaited.ts';
 export {
   type Moment,
   momentsOf,

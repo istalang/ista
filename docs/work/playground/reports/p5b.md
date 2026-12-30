@@ -204,7 +204,8 @@ SHIPPED:
   else the run let go on until the context stepped is there, paused again. One rule for both
   (`src/playground/history/stepping.ts`).
 - A step is held back by no answer another context waits for. It stops short, and says so, where its
-  own context waits for the person alone, by itself or through the contexts it awaits; Pause ends one.
+  own context waits for the person, or one it awaits does, whatever timer stands beside that call; it
+  names the call, and Next context goes there. Pause ends one.
 - "Step into libraries" changes into alone. The last moment is the present: Paused, never Replay.
 - The timeline's line is dragged by a handle, by a press on the ruler, or by a slider's keys. It snaps
   to lines, selects their context and runs nothing.
@@ -231,7 +232,6 @@ DEBT FILED:
 - `library-lines.test.ts` failed once more, its message now kept.
 
 RISK:
-- `main` of the leave example waits for contexts reminded for ever: a step over it runs until Pause.
 - Over HTTP a step's answer may come before its events: the page then waits for the moment it names.
 - Owed: the human's own look at the toolbar and the drag, in both shells.
 

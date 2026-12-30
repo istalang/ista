@@ -44,6 +44,8 @@ export interface Stepped {
    * else meanwhile.
    */
   readonly short?: 'person' | 'nothing' | 'left';
+  /** The person's call that held it back, its own or one of a context it awaits. */
+  readonly call?: number;
 }
 
 /** A highlighted span of a source text, as the language service colours it. */
