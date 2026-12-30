@@ -17,6 +17,7 @@ import { Row, type RowTone } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { clockTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
 import type { BaseSession } from '../../view/base-session.ts';
+import { unansweredWords } from '../../view/calls.ts';
 import {
   EVERYTHING,
   hideReturnedKey,
@@ -26,7 +27,7 @@ import {
   stateWord,
 } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';
-import { timerOf } from '../../view/timers.ts';
+import { DUE_HELD, timerOf } from '../../view/timers.ts';
 import { builtInIds } from '../built-in-ids.ts';
 import { awaitedWords } from '../shared/awaited.ts';
 
@@ -40,7 +41,7 @@ interface WaitRow {
 function timerRow(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitRow, 'title'> {
   const isHeld = timerOf(session.viewed, ran, wait)?.due === true;
   return {
-    end: isHeld ? 'Due, held' : 'Clock',
+    end: isHeld ? DUE_HELD : 'Clock',
     endTone: isHeld ? 'you' : 'wait',
     onPress: () => session.open(builtInIds.clock),
   };
@@ -49,7 +50,7 @@ function timerRow(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitR
 /** Where an open call is answered, in a word: its stand-in, the person's panel, or the calls. */
 function answeredIn(call: EventOf<'call'>): string {
   if (call.state === 'held') {
-    return 'Answered, held';
+    return unansweredWords.held;
   }
   if (call.answerer?.kind === 'standIn') {
     return call.answerer.standIn;

@@ -14,10 +14,6 @@ type Build = EventOf<'build'>;
 export const errorsOf = (build: Build | undefined): Build['diagnostics'] =>
   (build?.diagnostics ?? []).filter(({ severity }) => severity === 'error');
 
-/** `count` errors, in words. */
-export const errorsWords = (count: number): string =>
-  count === 1 ? 'one error' : `${count} errors`;
-
 export type BuildStanding =
   | { readonly kind: 'compiling'; readonly number: number }
   /** No build to use: the code has errors, and none was made before. */

@@ -34,6 +34,9 @@ export function endedWords(viewed: Run): string | undefined {
   return end && ends[end.how];
 }
 
+/** A live run that lets nothing pass, in the word every place says it by. */
+export const PAUSED = 'Paused';
+
 /** What every ended run is followed by, said wherever an end is. */
 export const BEGINS_CLEAN = 'The next start begins clean.';
 

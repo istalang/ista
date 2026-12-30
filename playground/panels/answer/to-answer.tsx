@@ -15,10 +15,10 @@ import { usePageState } from '../../kit/page-state.ts';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { dayAndTime, durations, span, yearOf } from '../../kit/words/times.ts';
 import { type BaseSession, linkedOf, openedItem } from '../../view/base-session.ts';
-import { openCalls } from '../../view/calls.ts';
+import { openCalls, unansweredWords } from '../../view/calls.ts';
 import { callWords, endedWords, isEnded } from '../../view/run.ts';
 import { builtInIds } from '../built-in-ids.ts';
-import { askedWords, describedOf, externOf, NOBODY_YET } from '../shared/call-values.ts';
+import { askedWords, describedOf, externOf } from '../shared/call-values.ts';
 import { AnswerForm } from './answer-form.tsx';
 
 /** Why there is nothing to answer, as the run stands. */
@@ -35,7 +35,6 @@ function emptyWhy({ viewed }: BaseSession, elsewhere: number): string {
 }
 
 const ANSWER = 'Answer';
-const NEVER = 'Never answered';
 const ANSWERING = 'You are answering';
 
 export function ToAnswer({ session }: { readonly session: BaseSession }): ReactNode {
@@ -56,7 +55,7 @@ export function ToAnswer({ session }: { readonly session: BaseSession }): ReactN
         const mine = !ended && answering === call.call;
         const waited = now - call.asked;
         const canAnswer = !(mine || ended);
-        const standing = mine ? ANSWERING : NOBODY_YET;
+        const standing = mine ? ANSWERING : unansweredWords.open;
         return (
           <div className="flex flex-col gap-3.5" key={call.call}>
             <Card>
@@ -71,7 +70,7 @@ export function ToAnswer({ session }: { readonly session: BaseSession }): ReactN
                   }
                   badge={
                     ended ? (
-                      <Badge tone="off">{NEVER}</Badge>
+                      <Badge tone="off">{unansweredWords.never}</Badge>
                     ) : (
                       <Badge tone="held">{standing}</Badge>
                     )

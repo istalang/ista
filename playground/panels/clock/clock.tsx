@@ -24,7 +24,7 @@ import { dayAndTime, durations, untilWords, yearOf } from '../../kit/words/times
 import { type BaseSession, linkedOf, tell } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
 import { endedWords, isEnded } from '../../view/run.ts';
-import type { TimerDue } from '../../view/timers.ts';
+import { DUE_HELD, type TimerDue } from '../../view/timers.ts';
 import { timeTyped } from './time-typed.ts';
 import { timersDue } from './timers-due.ts';
 
@@ -62,7 +62,6 @@ const DATE_FORM = 'yyyy-mm-dd hh:mm, UTC';
 const GO = 'Go';
 const MOVE_TO_IT = 'Move to it';
 const NEVER_WENT_OFF = 'Never went off';
-const DUE_HELD = 'Due, held';
 
 function MoveForms({
   session,

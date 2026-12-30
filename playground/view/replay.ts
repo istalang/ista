@@ -21,6 +21,9 @@ import {
 import { usePageState } from '../kit/page-state.ts';
 import { type BaseSession, tell } from './base-session.ts';
 
+/** A replay, in the word every place names one by. */
+export const REPLAY = 'Replay';
+
 export interface Replay {
   readonly run: number;
   readonly ran: RanBy;

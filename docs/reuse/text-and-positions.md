@@ -40,6 +40,7 @@ tags: [reuse, text, spans, positions, code-points]
 - convert seconds or minutes to milliseconds (`bigint`) → `millisecondsPerSecond`, `millisecondsPerMinute` (`src/foundation/language/values/time-units.ts`)
 - convert hours or days to milliseconds (`bigint`) → `millisecondsPerHour`, `millisecondsPerDay` (`src/foundation/language/values/time-units.ts`)
 - get time-unit ratios (`60n`, `24n`) → `secondsPerMinute`, `minutesPerHour`, `hoursPerDay` (`src/foundation/language/values/time-units.ts`)
+- say a count with its thing, for a person (`1 row`, `2 rows`; in a sentence `one error`) → `counted`, `countedInWords` (`src/foundation/text/counted.ts`), which `@istalang/ista/playground` exports to a page and a host half; never a plural of your own
 
 ## One-way rules
 
