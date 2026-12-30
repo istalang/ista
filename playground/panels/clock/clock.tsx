@@ -231,31 +231,31 @@ const movingWords = (paused: boolean): string =>
     : 'Moving past several timers sets them off in order, in every context.';
 
 /** Why no timer is listed, as the run stands. */
-function emptyWhy({ viewed }: BaseSession, elsewhere: number): string {
-  if (isOverThere(viewed)) {
+function emptyWhy(session: BaseSession, elsewhere: number): string {
+  if (isOverThere(session)) {
     return 'No timer was waiting when the program ended.';
   }
   if (elsewhere > 0) {
     return 'This context is not waiting for a time.';
   }
-  return hasRan(viewed)
+  return hasRan(session.there)
     ? 'What is running does not wait for a time right now.'
     : 'Nothing has run yet.';
 }
 
 export function Clock({ session }: { readonly session: BaseSession }): ReactNode {
-  const { viewed, there } = session;
+  const { there } = session;
   const { inside, elsewhere } = timersDue(there);
-  const ended = isOverThere(viewed);
+  const ended = isOverThere(session);
   // The clock is moved now: a place gone by shows its time and its timers, to be read.
   const past = session.looksBack;
   const now = there.clock;
-  const paused = viewed.run?.paused === true;
+  const paused = there.run?.paused === true;
   return (
     <Panel
       about="It started at the real time. It moves when you move it, or by itself while playing."
-      ended={endedWords(viewed)}
-      moved={mayHaveMoved(viewed)}
+      ended={endedWords(there)}
+      moved={mayHaveMoved(there)}
       title="Clock"
     >
       <Card>
@@ -263,8 +263,8 @@ export function Clock({ session }: { readonly session: BaseSession }): ReactNode
           <div className="font-medium font-mono text-[26px] text-ink tracking-[-0.03em]">
             {now === undefined ? 'No time yet' : dayAndTime(now)}
           </div>
-          {viewed.clockStarted === undefined ? null : (
-            <div className="text-[13px] text-mute">{`Started ${dayAndTime(viewed.clockStarted)}`}</div>
+          {there.clockStarted === undefined ? null : (
+            <div className="text-[13px] text-mute">{`Started ${dayAndTime(there.clockStarted)}`}</div>
           )}
         </div>
       </Card>

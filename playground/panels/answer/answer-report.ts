@@ -9,11 +9,10 @@
 
 import type { PanelReport } from '@istalang/ista/playground';
 import type { BaseSession } from '../../view/base-session.ts';
-import { openCalls } from '../../view/calls.ts';
-import { isEnded } from '../../view/run.ts';
+import { openCalls, waitsNow } from '../../view/calls.ts';
 
-export function answerReport({ viewed, there, looksBack }: BaseSession): PanelReport {
+export function answerReport({ now, there }: BaseSession): PanelReport {
   const { inside, elsewhere } = openCalls(there);
-  const canAnswer = !(isEnded(viewed) || looksBack);
-  return { count: inside.length, elsewhere, attention: inside.length > 0 && canAnswer };
+  const attention = inside.some((call) => waitsNow(now, call));
+  return { count: inside.length, elsewhere, attention };
 }

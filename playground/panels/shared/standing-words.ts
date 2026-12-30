@@ -4,7 +4,8 @@
  * own tone and place, never words of its own.
  */
 
-import type { EventOf, Viewed } from '@istalang/ista/playground';
+import type { EventOf } from '@istalang/ista/playground';
+import type { BaseSession } from '../../view/base-session.ts';
 import { isEnded } from '../../view/run.ts';
 
 type Call = EventOf<'call'>;
@@ -14,8 +15,8 @@ type Call = EventOf<'call'>;
  * place gone by it still ran, so a call open there reads as open and a timer as waiting, whatever
  * became of them.
  */
-export const isOverThere = (viewed: Pick<Viewed, 'position' | 'run'>): boolean =>
-  isEnded(viewed) && viewed.position === undefined;
+export const isOverThere = ({ now, looksBack }: Pick<BaseSession, 'now' | 'looksBack'>): boolean =>
+  isEnded(now) && !looksBack;
 
 /** How a call stands while no answer has reached the program. */
 export type Unanswered = 'crashed' | 'withdrawn' | 'held' | 'never' | 'open';

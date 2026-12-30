@@ -59,7 +59,7 @@ function Section({
 }
 
 function Errors({ session }: { readonly session: BaseSession }): ReactNode {
-  const errors = errorsOf(session.viewed.build);
+  const errors = errorsOf(session.now.build);
   if (errors.length === 0 || session.read === undefined) {
     return null;
   }
@@ -92,7 +92,7 @@ function SourceAround({
   readonly line: number;
   readonly code: CodeLooked;
 }): ReactNode {
-  const build = session.viewed.build?.taken;
+  const build = session.now.build?.taken;
   const file = fileOf(module, build);
   const library = libraryOfFile(module, build);
   const source = useSource(session, file);
@@ -124,8 +124,8 @@ const PACE = {
 } as const;
 
 function Pause({ session }: { readonly session: BaseSession }): ReactNode {
-  const { run } = session.viewed;
-  if (run === undefined || !canPace(session.viewed)) {
+  const { run } = session.now;
+  if (run === undefined || !canPace(session.now)) {
     return null;
   }
   return (
@@ -142,7 +142,7 @@ function Pause({ session }: { readonly session: BaseSession }): ReactNode {
 }
 
 /** What the tree says while nothing has run, as the build and the run stand. */
-function noneWords({ viewed }: BaseSession): string {
+function noneWords({ now: viewed }: BaseSession): string {
   const { kind } = buildStanding(viewed.build);
   if (kind === 'compiling') {
     return 'Waiting for the first build';
@@ -175,7 +175,7 @@ function Selected({
   readonly session: BaseSession;
   readonly ran: RanBy;
 }): ReactNode {
-  const { viewed } = session;
+  const { now: viewed } = session;
   const looked = lookedAt(viewed);
   const code = useCodeLooked(session);
   const standing = standingOf(ran, viewed);
@@ -236,7 +236,7 @@ function Selected({
 }
 
 export function Debugger({ session }: { readonly session: BaseSession }): ReactNode {
-  const { viewed } = session;
+  const { now: viewed } = session;
   const looked = lookedAt(viewed);
   const now = useNow(viewed.run?.busySince !== undefined);
   const [throughLibraries] = usePageState(throughLibrariesKey, false);

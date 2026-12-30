@@ -43,7 +43,7 @@ export function Stops({
   readonly session: BaseSession;
   readonly ran: RanBy;
 }): ReactNode {
-  const { viewed } = session;
+  const { now: viewed } = session;
   const isStart = 'start' in ran;
   const run = viewed.run?.run;
   const year = yearOf(viewed.clock ?? 0);

@@ -39,7 +39,7 @@ function StartForm({
   readonly start: InterfaceStart;
   readonly isMain: boolean;
 }): ReactNode {
-  const { viewed } = session;
+  const { now: viewed } = session;
   // The program reads its inputs: its types as read.
   const types = session.manifest?.types.read ?? {};
   const begin = async (values: readonly JsonValue[]) => {
@@ -78,7 +78,7 @@ const mainFirst = <Start extends { readonly key: string }>(
 ];
 
 export function Start({ session }: { readonly session: BaseSession }): ReactNode {
-  const { viewed } = session;
+  const { now: viewed } = session;
   const build = viewed.build?.taken;
   const [open, setOpen] = usePageState<string | undefined>('start:open', build?.main);
   const top = refusalWords(viewed) ?? (isEnded(viewed) ? BEGINS_CLEAN : undefined);

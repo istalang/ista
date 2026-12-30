@@ -81,7 +81,7 @@ function modeOf(
   session: BaseSession,
   isReplay: boolean,
 ): { readonly words: string; readonly tone: PillTone } | undefined {
-  const { run } = session.viewed;
+  const { run } = session.now;
   if (isReplay) {
     return { words: REPLAY, tone: 'replay' };
   }
@@ -93,7 +93,7 @@ function modeOf(
 
 /** What a press on a mark does: looks at it, moves the clock to it, or lets the next held through. */
 function pressed(session: BaseSession, press: MarkPress): void {
-  const run = session.viewed.run?.run;
+  const run = session.now.run?.run;
   if (press.kind === 'lookAt') {
     if (run !== undefined) {
       lookBack(session, { run, moment: press.moment });
@@ -104,7 +104,7 @@ function pressed(session: BaseSession, press: MarkPress): void {
   if (press.kind === 'moveTo') {
     tell(session, { kind: 'clock', move: { timer: press.timer } });
   } else {
-    const next = nextWords(session.viewed);
+    const next = nextWords(session.now);
     tell(session, { kind: 'step' });
     session.say(
       next === undefined
@@ -115,7 +115,7 @@ function pressed(session: BaseSession, press: MarkPress): void {
 }
 
 function RunControls({ session }: { readonly session: BaseSession }): ReactNode {
-  const { viewed } = session;
+  const { now: viewed } = session;
   const { run, position } = viewed;
   const leave = () => session.look(undefined);
   const isLive = run?.life === 'live';
@@ -200,12 +200,12 @@ function Ticked({
 /** Whether Back and Forward stop at the lines of a library too; offered where the program links one. */
 function ThroughLibraries({ session }: { readonly session: BaseSession }): ReactNode {
   const [on, setOn] = usePageState(throughLibrariesKey, false);
-  const links = session.viewed.build?.taken?.files?.some(({ library }) => library === true);
+  const links = session.now.build?.taken?.files?.some(({ library }) => library === true);
   return links === true ? <Ticked on={on} onChange={setOn} title={THROUGH_LIBRARIES} /> : null;
 }
 
 function HideReturned({ session }: { readonly session: BaseSession }): ReactNode {
-  const { starts, contexts } = session.viewed;
+  const { starts, contexts } = session.now;
   const [hideReturned, setHideReturned] = usePageState(hideReturnedKey, false);
   const hasReturned = [...starts.values(), ...contexts.values()].some(
     ({ state }) => state === 'returned',
@@ -214,7 +214,7 @@ function HideReturned({ session }: { readonly session: BaseSession }): ReactNode
 }
 
 export function TimelineBar({ session }: { readonly session: BaseSession }): ReactNode {
-  const { viewed } = session;
+  const { now: viewed } = session;
   const [hideReturned] = usePageState(hideReturnedKey, false);
   const looked = lookedAt(viewed);
   const mode = modeOf(session, looked !== undefined);

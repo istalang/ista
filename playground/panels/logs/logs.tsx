@@ -69,10 +69,10 @@ function LogRow({
   readonly line: Line;
   readonly year: number;
 }): ReactNode {
-  const { viewed } = session;
+  const { there } = session;
   const { site } = line;
   const fields = fieldsWords(line.fields);
-  const who = 'standIn' in line.by ? `stand-in ${line.by.standIn}` : ranWords(line.by, viewed);
+  const who = 'standIn' in line.by ? `stand-in ${line.by.standIn}` : ranWords(line.by, there);
   const tone = tones[line.level];
   const row = `grid w-full grid-cols-[146px_38px_minmax(0,1fr)] gap-x-2.5 border-0 border-line border-t px-3.5 py-1.5 text-left font-mono text-[12.5px] text-ink leading-normal ${tone.row}`;
   const body = (
@@ -86,8 +86,8 @@ function LogRow({
       <span className="col-start-3 flex flex-wrap gap-x-2.5 font-sans text-mute">
         <span>{who}</span>
         {site === undefined ? null : (
-          <span className={mayHaveMoved(viewed) ? '' : 'text-ice'}>
-            {siteWords(site, viewed.build?.taken)}
+          <span className={mayHaveMoved(there) ? '' : 'text-ice'}>
+            {siteWords(site, there.build?.taken)}
           </span>
         )}
       </span>
@@ -108,14 +108,14 @@ function LogRow({
 }
 
 /** Why no line is drawn, as the run and the filter stand. */
-function emptyWhy({ viewed, there }: BaseSession, mine: number): string {
+function emptyWhy({ there }: BaseSession, mine: number): string {
   if (mine > 0) {
     return 'No line matches this filter.';
   }
   if (there.logs.length > 0) {
     return 'This context has not logged anything.';
   }
-  return hasRan(viewed) ? 'The code has not called log yet.' : 'Nothing has run yet.';
+  return hasRan(there) ? 'The code has not called log yet.' : 'Nothing has run yet.';
 }
 
 /** The lines drawn, `first` the place of the first among those matching; why there are none. */
@@ -149,7 +149,7 @@ const EARLIER = 'Show earlier lines';
 const titled = (title: string) => `${title[0]?.toUpperCase() ?? ''}${title.slice(1)}`;
 
 export function Logs({ session }: { readonly session: BaseSession }): ReactNode {
-  const { viewed, there } = session;
+  const { there } = session;
   const { inside, elsewhere } = linesLogged(there);
   const [filter, setFilter] = usePageState<Filter>('logs:filter', fresh);
   const sought = filter.text.toLowerCase();
@@ -163,8 +163,8 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
   return (
     <Panel
       about="What the code wrote, oldest first."
-      ended={endedWords(viewed)}
-      moved={mayHaveMoved(viewed)}
+      ended={endedWords(there)}
+      moved={mayHaveMoved(there)}
       title="Logs"
     >
       <Segmented<Shown>

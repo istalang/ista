@@ -8,9 +8,11 @@
  * `select`), never off the view a second way: the whole view is for what only the frame's own
  * panels show (every call, every timer, the logs, the record).
  *
- * A panel lists and counts the run off `there`, the view as it stood at the place looked at, so
- * each follows the place with no filter of its own and no two disagree on what had happened by
- * it; it reads off `viewed` what is of no place (the builds, the record) and what it does now.
+ * The view is given twice, each by the name of its time, so no read picks between two alike:
+ * a panel reads `there`, the view as it stood at the place looked at, and so follows the place
+ * with no filter of its own; `now` is the present, read by the frame around the panels (the
+ * timeline, the header, which draw the whole run and the place on it) and by what is done now.
+ * The Debugger reads `now` for what it works out of the place itself (the line, the stack).
  */
 
 import {
@@ -20,27 +22,10 @@ import {
   type Commands,
   type PageSession,
   pageSessionOf,
-  runThere,
   type View,
   type Viewed,
+  viewedThere,
 } from '@istalang/ista/playground';
-
-const derived = new WeakMap<Viewed, Viewed>();
-
-/**
- * `viewed` with the run as it stood at the place it looks at (`runThere`); itself at the present.
- * The clock, the timers, the starts, the contexts, the calls, the logs and the stand-ins are of
- * then; the moments, the record, the builds and the run's life are of no place, and stay.
- */
-export function viewedThere(viewed: Viewed): Viewed {
-  if (viewed.position === undefined) {
-    return viewed;
-  }
-  const known = derived.get(viewed);
-  const there = known ?? { ...viewed, ...runThere(viewed) };
-  derived.set(viewed, there);
-  return there;
-}
 
 /** Reads a source file's text and its highlighted spans: locally, the `source` command. */
 export type ReadSource = (file: string) => Promise<Commands['source']['result']>;
@@ -54,9 +39,10 @@ export interface FrameGiven {
 }
 
 export interface BaseSession extends PageSession, FrameGiven {
-  readonly viewed: Viewed;
-  /** `viewed` with the run as it stood at the place looked at (`viewedThere`): what a panel lists and counts. */
+  /** The view as it stood at the place looked at (`viewedThere`): what a panel reads. */
   readonly there: Viewed;
+  /** The view at the present, wherever the page looks: the frame's own, and what is done now. */
+  readonly now: Viewed;
   /** Any command of a page to the session; a plug-in's panel reaches its own host half alone. */
   readonly command: View['send'];
   /** Moves the place looked at; into the past by `lookBack` (history/position.ts), which pauses. */
@@ -71,8 +57,8 @@ export function baseSessionOf(
 ): BaseSession {
   return {
     ...pageSessionOf(view, panel),
-    viewed: view.get(),
     there: viewedThere(view.get()),
+    now: view.get(),
     command: view.send,
     look: view.look,
     read,

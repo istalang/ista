@@ -6,9 +6,9 @@ import type { BaseSession } from '../../view/base-session.ts';
 import { timersOf } from '../../view/timers.ts';
 import { isOverThere } from '../shared/standing-words.ts';
 
-export function clockReport({ viewed, there }: BaseSession): PanelReport {
-  const { inside, elsewhere } = timersDue(there);
-  return { count: isOverThere(viewed) ? 0 : inside.length, elsewhere, attention: false };
+export function clockReport(session: BaseSession): PanelReport {
+  const { inside, elsewhere } = timersDue(session.there);
+  return { count: isOverThere(session) ? 0 : inside.length, elsewhere, attention: false };
 }
 
 /** The timers the selection covers, and how many it leaves out. */

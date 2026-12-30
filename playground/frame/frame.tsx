@@ -185,7 +185,7 @@ function useMessage(
   readonly stayedBehind: number | undefined;
   readonly askReset: () => void;
 } {
-  const { viewed } = session;
+  const { now: viewed } = session;
   const [note, setNote] = usePageState<string | undefined>(noteKey, undefined);
   const [resetAsked, setResetAsked] = usePageState('reset-asked', false);
   const [stayed, setStayed] = usePageState<number | undefined>('stayed-behind', undefined);

@@ -19,8 +19,8 @@ import { usePageState } from '../../kit/page-state.ts';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { dayAndTime, durations, span, yearOf } from '../../kit/words/times.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { answeredCalls, openCalls } from '../../view/calls.ts';
-import { callWords, endedWords, isEnded } from '../../view/run.ts';
+import { answeredCalls, openCalls, waitsNow } from '../../view/calls.ts';
+import { callWords, endedWords } from '../../view/run.ts';
 import { CallRow } from '../shared/call-row.tsx';
 import { askedWords, externOf } from '../shared/call-values.ts';
 import { callStanding, isOverThere } from '../shared/standing-words.ts';
@@ -31,14 +31,15 @@ type Call = EventOf<'call'>;
 const ANSWERED = 'Answered';
 
 /** Why there is nothing to answer, as the run stood. */
-function emptyWhy({ viewed, there }: BaseSession, elsewhere: number): string {
+function emptyWhy(session: BaseSession, elsewhere: number): string {
+  const { there } = session;
   if (there.starts.size === 0 && there.contexts.size === 0) {
     return 'Nothing has run yet. When the program makes a call that can wait and nothing answers it, the call lands here.';
   }
   if (elsewhere > 0) {
     return 'This context has no open call here.';
   }
-  return isOverThere(viewed)
+  return isOverThere(session)
     ? 'The program ended with nothing left open.'
     : 'Every open call is being answered by a stand-in, or belongs to another panel.';
 }
@@ -56,10 +57,9 @@ function Waiting({
   readonly call: Call;
   readonly answering: readonly [number | undefined, (call: number | undefined) => void];
 }): ReactNode {
-  const { viewed, there } = session;
-  const over = isOverThere(viewed);
-  // Answering is done now, wherever the page looks: of a place gone by, a call still open now alone.
-  const isOpenNow = !isEnded(viewed) && viewed.calls.get(call.call)?.state === 'open';
+  const { there } = session;
+  const over = isOverThere(session);
+  const isOpenNow = waitsNow(session.now, call);
   const mine = isOpenNow && answering === call.call;
   const now = there.clock ?? 0;
   const waited = now - call.asked;
@@ -108,15 +108,15 @@ function Waiting({
 }
 
 export function ToAnswer({ session }: { readonly session: BaseSession }): ReactNode {
-  const { viewed, there } = session;
+  const { there } = session;
   const { inside, elsewhere } = openCalls(there);
   const answered = answeredCalls(there);
   const answering = usePageState<number | undefined>('answer:open', undefined);
   return (
     <Panel
       about="Calls that can wait, and that nothing answers."
-      ended={endedWords(viewed)}
-      moved={mayHaveMoved(viewed)}
+      ended={endedWords(there)}
+      moved={mayHaveMoved(there)}
       title="To answer"
     >
       {inside.map((call) => (

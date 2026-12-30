@@ -65,6 +65,19 @@ export function runThere(viewed: Looking): RunThere {
     : memo(derived, viewed, () => stoodAt(viewed, { moment, step: position.step }));
 }
 
+const wholes = new WeakMap<Looking, Looking>();
+
+/**
+ * All of `viewed` with the run as it stood at the place it looks at; itself at the present. What
+ * is of no place (the moments, the record, the builds, the run's life) is as `viewed` has it.
+ */
+export function viewedThere<Held extends Looking>(viewed: Held): Held {
+  const there = runThere(viewed);
+  return there === viewed
+    ? viewed
+    : (memo(wholes, viewed, () => ({ ...viewed, ...there })) as Held);
+}
+
 function stoodAt(held: Projected, place: Place): RunThere {
   const had = happenedBy(place);
   const ended = endsOf(held.moments);

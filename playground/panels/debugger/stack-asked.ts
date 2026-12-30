@@ -68,7 +68,7 @@ export function stoodThen(
  * then (../../view/history/line-stood.ts). Undefined while that is asked, or with no place.
  */
 export function useStoodPlace(
-  { command, viewed }: Pick<BaseSession, 'command' | 'viewed'>,
+  { command, now: viewed }: Pick<BaseSession, 'command' | 'now'>,
   ran: RanBy,
   place: Place | undefined,
 ): StackPlace | undefined {
@@ -84,7 +84,7 @@ export function useStoodPlace(
 
 /** The stack of `ran` at `place`; undefined while asked, or where no record holds it. */
 export function useStack(
-  { command, viewed }: Pick<BaseSession, 'command' | 'viewed'>,
+  { command, now: viewed }: Pick<BaseSession, 'command' | 'now'>,
   ran: RanBy | undefined,
   place: StackPlace | undefined,
 ): VariablesAnswer | undefined {

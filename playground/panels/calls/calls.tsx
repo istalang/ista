@@ -16,8 +16,9 @@ import { Elsewhere } from '../../kit/blocks/links.tsx';
 import { List } from '../../kit/blocks/list.tsx';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
+import { waitsNow } from '../../view/calls.ts';
 import { hasRan } from '../../view/ran.ts';
-import { endedWords, isEnded } from '../../view/run.ts';
+import { endedWords } from '../../view/run.ts';
 import { builtInIds } from '../built-in-ids.ts';
 import { CallRow } from '../shared/call-row.tsx';
 import { callsMade, grouped } from './calls-made.ts';
@@ -40,28 +41,28 @@ function shownIn(
 }
 
 function actionOf(call: Call, session: BaseSession): ReactNode {
-  const { viewed } = session;
-  if (call.state === 'open' && call.toAnswer && !isEnded(viewed)) {
+  const { there } = session;
+  if (waitsNow(session.now, call)) {
     return <Button onPress={() => session.open(builtInIds.answer, call.call)}>{OPEN_IN}</Button>;
   }
-  const panel = shownIn(call, viewed);
+  const panel = shownIn(call, there);
   return panel === undefined ? undefined : (
     <Button onPress={() => session.open(panel.key, call.call)}>{`See in ${panel.title}`}</Button>
   );
 }
 
 export function Calls({ session }: { readonly session: BaseSession }): ReactNode {
-  const { viewed, there } = session;
+  const { there } = session;
   const { inside, elsewhere } = callsMade(there);
-  const hasRun = hasRan(viewed);
+  const hasRun = hasRan(there);
   return (
     <Panel
       about="Every call to the outside, newest first, under the module that answers it."
-      ended={endedWords(viewed)}
-      moved={mayHaveMoved(viewed)}
+      ended={endedWords(there)}
+      moved={mayHaveMoved(there)}
       title="Calls"
     >
-      {grouped(inside, viewed).map(({ host, title, noun, calls }) => (
+      {grouped(inside, there).map(({ host, title, noun, calls }) => (
         <div className="flex flex-col gap-3.5" key={host ?? ''}>
           <Heading badge={<Badge tone="off">{counted(calls.length, noun)}</Badge>}>{title}</Heading>
           <Card>

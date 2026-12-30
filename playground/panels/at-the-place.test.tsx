@@ -11,13 +11,20 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { asker, lines, main, ran } from '../../src/playground/page/held/run-walked.test-kit.ts';
+import {
+  asker,
+  lines,
+  main,
+  ran,
+  ranOn,
+} from '../../src/playground/page/held/run-walked.test-kit.ts';
 import { baseSessionOf } from '../view/base-session.ts';
 import { builtIns } from './built-in.ts';
 import { type BuiltInId, builtInIds } from './built-in-ids.ts';
 import { Alone } from './testing/alone.test-kit.tsx';
 
 type Walked = Awaited<ReturnType<typeof ran>>;
+type Run = () => Promise<Walked>;
 type Place = Parameters<Walked['lookAt']>[0];
 
 const given = { read: undefined, say: () => undefined };
@@ -27,10 +34,12 @@ const button = /<button\b[^>]*>(?<words>.*?)<\/button>/gu;
 /** What the run wrote and asked, in all: `starting`, `asking`, `reminding`, `approved`; `approve`, `send`. */
 const written = 4;
 const asked = 2;
+/** The context asking for leave, as the tree names it: its function and first input. */
+const LEAVE = 'leave, 3';
 
 /** The run walked back, with what a panel shows and counts at a place. */
-async function walked() {
-  const run = await ran();
+async function walked(running: Run = ran) {
+  const run = await running();
   /** The panel `id` as it shows the run at `place`: its words, and what its tab counts. */
   const shown = (id: BuiltInId, place: Place) => {
     run.lookAt(place);
@@ -48,6 +57,7 @@ async function walked() {
       buttons: [...markup.matchAll(button)].map(({ groups }) =>
         (groups?.words ?? '').replaceAll(tag, ''),
       ),
+      report: panel.report?.(baseSessionOf(run.view, builtInIds[id], given)),
       count: panel.report?.(baseSessionOf(run.view, builtInIds[id], given)).count,
     };
   };
@@ -83,6 +93,38 @@ describe('Calls, at the place looked at', () => {
     const now = shown('calls', undefined);
     expect(now.text).toContain('You');
     expect(now.count).toBe(asked);
+  });
+});
+
+describe('the Debugger, at the place looked at', () => {
+  it('has no context in its tree before it began, and each at the present', async () => {
+    const { shown, lineOf, reminderName } = await walked();
+    const before = shown('debugger', await lineOf(main, lines.starting));
+    expect(before.text).toContain('main');
+    expect(before.text).not.toContain(LEAVE);
+    const asking = shown('debugger', await lineOf(asker, lines.asking));
+    expect(asking.text).toContain(LEAVE);
+    expect(asking.text).not.toContain(reminderName);
+    expect(shown('debugger', undefined).text).toContain(reminderName);
+  });
+});
+
+describe('a call open at the place looked at and answered since', () => {
+  it('is answered nowhere: Calls leads to no form, To answer draws none, its tab asks for nothing', async () => {
+    const { shown, first } = await walked(ranOn);
+    const place = { moment: first(asker, 'awaited') };
+    const calls = shown('calls', place);
+    expect(calls.text).toContain('Nobody yet');
+    expect(calls.buttons).not.toContain('Open in To answer');
+    const then = shown('answer', place);
+    expect(then.count).toBe(1);
+    expect(then.buttons).not.toContain('Answer');
+    expect(then.report?.attention).toBe(false);
+    // The mail waits now: it is answered at the present, from either panel.
+    expect(shown('calls', undefined).buttons).toContain('Open in To answer');
+    const now = shown('answer', undefined);
+    expect(now.buttons).toContain('Answer');
+    expect(now.report?.attention).toBe(true);
   });
 });
 

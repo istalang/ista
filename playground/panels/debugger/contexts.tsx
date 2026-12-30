@@ -2,6 +2,7 @@
  * The debugger's tree of what ran (docs/arch/playground.md, The run): the starts and the
  * contexts under what made each, with what each waits for beneath it. A row selects; a wait's
  * row leads to where it is answered: the clock, the calls to answer, the context waited for.
+ * The tree is of the place looked at, as every panel's list is: no context before it began.
  */
 
 import {
@@ -25,10 +26,10 @@ import {
   standingState,
   standingWords,
 } from '../../view/ran.ts';
-import { isEnded, runEnd } from '../../view/run.ts';
+import { runEnd } from '../../view/run.ts';
 import { timerOf } from '../../view/timers.ts';
 import { builtInIds } from '../built-in-ids.ts';
-import { callStanding, DUE_HELD } from '../shared/standing-words.ts';
+import { callStanding, DUE_HELD, isOverThere } from '../shared/standing-words.ts';
 
 const EVERYTHING = 'Everything';
 
@@ -40,7 +41,7 @@ interface WaitRow {
 }
 
 function timerRow(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitRow, 'title'> {
-  const isHeld = timerOf(session.viewed, ran, wait)?.due === true;
+  const isHeld = timerOf(session.there, ran, wait)?.due === true;
   return {
     end: isHeld ? DUE_HELD : 'Clock',
     endTone: isHeld ? 'you' : 'wait',
@@ -70,7 +71,7 @@ function callRow(session: BaseSession, call: EventOf<'call'>): Omit<WaitRow, 'ti
 
 /** Where a wait's row leads, and what stands at its end. */
 function waitEnd(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitRow, 'title'> {
-  const call = wait.call === undefined ? undefined : session.viewed.calls.get(wait.call);
+  const call = wait.call === undefined ? undefined : session.there.calls.get(wait.call);
   if (wait.kind === 'timer') {
     return timerRow(session, ran, wait);
   }
@@ -89,7 +90,7 @@ function waitEnd(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitRo
 }
 
 function waitRow(session: BaseSession, ran: RanBy, wait: WaitShown): WaitRow {
-  return { title: awaitedWords(session.viewed)(wait), ...waitEnd(session, ran, wait) };
+  return { title: awaitedWords(session.there)(wait), ...waitEnd(session, ran, wait) };
 }
 
 /** When a wait began and, for a timer, when it ends: the day left out where it is today's. */
@@ -108,30 +109,30 @@ export function Contexts({
   /** What to say while nothing has run. */
   readonly none: string;
 }): ReactNode {
-  const { viewed } = session;
+  const { there } = session;
   const [hideReturned] = usePageState(hideReturnedKey, false);
-  const nodes = ranTree(viewed, hideReturned, viewed.selection);
-  const ended = isEnded(viewed);
-  const now = viewed.clock ?? 0;
+  const nodes = ranTree(there, hideReturned, there.selection);
+  const ended = isOverThere(session);
+  const now = there.clock ?? 0;
   if (nodes.length === 0) {
     return <Row title={none} tone="mute" />;
   }
   return (
     <>
       <Row
-        isCurrent={viewed.selection === undefined}
-        isOn={viewed.selection === undefined}
+        isCurrent={there.selection === undefined}
+        isOn={there.selection === undefined}
         onPress={() => session.select(undefined)}
         title={EVERYTHING}
       />
       {nodes.map((node) => {
-        const isOn = sameRan(node.ran, viewed.selection);
+        const isOn = sameRan(node.ran, there.selection);
         const failed = node.standing.state === 'failed';
         return (
           <div key={streamOf(node.ran)}>
             <Row
               depth={node.depth}
-              end={standingWords(node.standing, runEnd(viewed))}
+              end={standingWords(node.standing, ended ? runEnd(there) : undefined)}
               endTone={failed ? 'fail' : 'mute'}
               glyph={<Glyph square={node.isStart} state={standingState(node.standing, ended)} />}
               isCurrent={isOn}

@@ -32,10 +32,10 @@ export function CodePane({
   readonly source: EditedSource;
 }): ReactNode {
   const code = useCodeLooked(session);
-  const errors = errorsOf(session.viewed.build);
-  const noErrors = buildStanding(session.viewed.build).kind === 'compiling' ? CHECKING : NO_ERRORS;
+  const errors = errorsOf(session.now.build);
+  const noErrors = buildStanding(session.now.build).kind === 'compiling' ? CHECKING : NO_ERRORS;
   const { look, file, module, back } = source;
-  const library = libraryOfFile(module?.(), session.viewed.build?.taken);
+  const library = libraryOfFile(module?.(), session.now.build?.taken);
   useEffect(() => look?.(code));
   return (
     <>

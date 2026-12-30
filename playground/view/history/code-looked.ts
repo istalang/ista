@@ -29,7 +29,7 @@ export interface CodeLooked {
 
 /** The steps of its stream leading to what `looked` stands on, that one the last; none at the present. */
 function useLookedSteps(
-  { command, viewed }: Pick<BaseSession, 'command' | 'viewed'>,
+  { command, now: viewed }: Pick<BaseSession, 'command' | 'now'>,
   looked: Looked | undefined,
 ): readonly RecordedStep[] | undefined {
   const { step } = looked ?? {};
@@ -45,8 +45,8 @@ function useLookedSteps(
 }
 
 /** The code as `session`'s page looks at it now. */
-export function useCodeLooked(session: Pick<BaseSession, 'command' | 'viewed'>): CodeLooked {
-  const { viewed } = session;
+export function useCodeLooked(session: Pick<BaseSession, 'command' | 'now'>): CodeLooked {
+  const { now: viewed } = session;
   const { position } = viewed;
   const looked = lookedAt(viewed);
   const steps = useLookedSteps(session, looked);

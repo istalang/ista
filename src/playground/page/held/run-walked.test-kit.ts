@@ -52,11 +52,13 @@ const leave = program(
 
 export const lines = { reminding: 11, asking: 15, approved: 18, mailing: 19, starting: 24 };
 export const [main, asker] = ['start:main', 'context:leave'];
+/** The calls, in the order asked: the approval, then the mail. */
+const mailed = 2;
 
 /** The run to its end: the reminder's hour passed, then the person approved. */
 export async function ran() {
   walked = sessionTest(buildOf(leave, [mailHost()]));
-  const { startMain, leftToPerson, until, done, ended, view } = walked;
+  const { startMain, leftToPerson, until, done, ended } = walked;
   await startMain();
   await leftToPerson(1);
   await until('the reminder to await its hour', ({ timers }) => timers.length === 1);
@@ -65,7 +67,32 @@ export async function ran() {
     logs.some(({ text }) => text === 'reminding'),
   );
   await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '2' } });
-  const { moments, run } = await ended();
+  return placesOf(walked, await ended());
+}
+
+/**
+ * The run still going, a call open then answered since: the person approved, and the mail, left
+ * to them too, waits.
+ */
+export async function ranOn() {
+  walked = sessionTest(buildOf(leave, [mailHost()]));
+  const { startMain, leftToPerson, done, view } = walked;
+  await startMain();
+  await leftToPerson(1);
+  // Told once the run goes: a start begins its stand-ins clean.
+  await (panelSessionOf(view, 'mail', 'outbox') as PanelSession<MailState>).send({
+    kind: 'hold',
+    next: true,
+  });
+  await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '2' } });
+  return placesOf(walked, await leftToPerson(mailed));
+}
+
+/** The places of a run told so far, and how to look at one. */
+function placesOf(
+  { view, done }: ReturnType<typeof sessionTest>,
+  { moments, run }: Pick<ReturnType<typeof view.get>, 'moments' | 'run'>,
+) {
   const of = (stream: string) => moments.filter((moment) => moment.stream === stream);
   const reminder = moments.find(({ stream }) => stream !== main && stream !== asker)?.stream ?? '';
   /** Looks at `place`: the run as it stood there, and the mail's panel there. */

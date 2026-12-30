@@ -218,7 +218,7 @@ function Plugged({
   readonly panel: PanelShown & { kind: 'plugged' };
   readonly docked: Docked;
 }): ReactNode {
-  const { viewed } = docked.session;
+  const { now: viewed } = docked.session;
   return (
     <>
       <PanelHead about={panel.from} ended={endedWords(viewed)} title={panel.title} />

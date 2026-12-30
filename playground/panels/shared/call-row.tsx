@@ -81,8 +81,8 @@ export function CallRow({
   readonly call: Call;
   readonly actions?: ReactNode;
 }): ReactNode {
-  const { viewed, there } = session;
-  const who = whoOf(call, isOverThere(viewed));
+  const { there } = session;
+  const who = whoOf(call, isOverThere(session));
   return (
     <Item
       actions={actions}

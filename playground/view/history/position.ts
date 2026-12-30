@@ -51,10 +51,10 @@ export function lookedAt({
  * already ran is read.
  */
 export function lookBack(
-  session: Pick<BaseSession, 'viewed' | 'command' | 'say' | 'look'>,
+  session: Pick<BaseSession, 'now' | 'command' | 'say' | 'look'>,
   position: Position,
 ): void {
-  const { run, position: before } = session.viewed;
+  const { run, position: before } = session.now;
   if (before === undefined && run?.life === 'live' && !run.paused) {
     tell(session, { kind: 'pause' });
   }

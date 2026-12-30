@@ -95,7 +95,7 @@ function FileShown({
 }
 
 export function Source({ session }: { readonly session: BaseSession }): ReactNode {
-  const { viewed } = session;
+  const { now: viewed } = session;
   const build = viewed.build?.taken;
   const code = useCodeLooked(session);
   // The line the position stands on is followed before a line a link went to.

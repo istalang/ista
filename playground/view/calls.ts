@@ -10,12 +10,23 @@
 
 import type { EventOf, Viewed } from '@istalang/ista/playground';
 import { scoped, scopeOf } from '../kit/session/scope.ts';
+import { isEnded } from './run.ts';
 
 type Call = EventOf<'call'>;
 
 /** Whether `call` waits for the person, or did until its run ended with no answer. */
 const isLeftOpen = ({ state, toAnswer }: Call): boolean =>
   toAnswer && (state === 'open' || state === 'unanswered');
+
+/**
+ * Whether the person can answer `call` at the present, `now`: it still waits for them in a run
+ * that lives. A call is answered now wherever the page looks, so every panel that offers to
+ * answer one asks this of the present, never of the call as it stood at a place gone by.
+ */
+export const waitsNow = (now: Viewed, { call }: Pick<Call, 'call'>): boolean => {
+  const { state, toAnswer } = now.calls.get(call) ?? {};
+  return !isEnded(now) && state === 'open' && toAnswer === true;
+};
 
 /** The calls left for the person that the selection covers, oldest first, and how many it leaves out. */
 export function openCalls(viewed: Viewed): {

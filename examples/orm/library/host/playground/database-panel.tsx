@@ -89,7 +89,7 @@ const columnsOf = ({ columns }: TableListed): readonly Column[] =>
  * Whether another page can be asked for: the run still answers (a part's commands are refused once it ended), and
  * the page looks at now. A page asked while looking back would be the database's of now, shown as of then.
  */
-const pages = ({ run, looksBack }: Session) =>
+const canAskPage = ({ run, looksBack }: Session) =>
   (run.life === 'playing' || run.life === 'paused') && !looksBack;
 
 /** Why only the first page is shown, where no other can be asked for. */
@@ -100,10 +100,10 @@ const firstPageWords = ({ looksBack }: Session) =>
 
 /** The page `page` of `table`: the published one for the first, else what the part answers while the run lives. */
 function usePage(session: Session, table: TableListed, page: number): RowsPage | undefined {
-  const isLive = pages(session);
+  const canAsk = canAskPage(session);
   const asked = useAsked<RowsPage>(
     // Asked again as the table changes under it.
-    page > 0 && isLive ? `${table.name} ${page} ${table.total}` : undefined,
+    page > 0 && canAsk ? `${table.name} ${page} ${table.total}` : undefined,
     async () => {
       const answer = await session.send({
         kind: 'rows',
@@ -124,10 +124,10 @@ function Rows({
   readonly table: TableListed;
 }): ReactNode {
   const [page, setPage] = usePageState(`page of ${table.name}`, 0);
-  const isLive = pages(session);
+  const canAsk = canAskPage(session);
   const count = Math.max(1, Math.ceil(table.total / pageSize));
   // With no other to ask for, only the first page is there to show.
-  const at = isLive ? Math.min(page, count - 1) : 0;
+  const at = canAsk ? Math.min(page, count - 1) : 0;
   const shown = usePage(session, table, at);
   if (table.total === 0) {
     return (
@@ -174,14 +174,14 @@ function Rows({
       />
       {count > 1 ? (
         <div className="flex items-center gap-2">
-          <Button isDisabled={!isLive || at === 0} onPress={() => setPage(at - 1)}>
+          <Button isDisabled={!canAsk || at === 0} onPress={() => setPage(at - 1)}>
             {PREVIOUS}
           </Button>
-          <Button isDisabled={!isLive || at >= count - 1} onPress={() => setPage(at + 1)}>
+          <Button isDisabled={!canAsk || at >= count - 1} onPress={() => setPage(at + 1)}>
             {NEXT}
           </Button>
           <span className="text-[12px] text-mute">
-            {isLive ? `Page ${at + 1} of ${count}` : firstPageWords(session)}
+            {canAsk ? `Page ${at + 1} of ${count}` : firstPageWords(session)}
           </span>
         </div>
       ) : null}
