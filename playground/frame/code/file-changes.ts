@@ -6,7 +6,7 @@
 
 import type { SourceQuestion } from '../message/message.tsx';
 import type { OpenFiles } from './open-files.ts';
-import { isAtOrIn, movedPath, type ProjectFiles } from './project-files.ts';
+import { type FilesListed, isAtOrIn, movedPath, type ProjectFiles } from './project-files.ts';
 
 /** What a person does to the files of a project. */
 export interface FileChanges {
@@ -35,13 +35,21 @@ export function fileChanges(files: ProjectFiles, open: OpenFiles): FileChanges {
   };
 }
 
-/** What is asked before the file or the folder at `path` is deleted, with its two answers. */
+/**
+ * A deletion a person asked for, of the project as its files stood then: with a file more or less,
+ * or another example's, it is asked no more, since a path may name another file by now.
+ */
+export interface DeleteAsked {
+  readonly path: string;
+  readonly of: FilesListed;
+}
+
+/** What is asked before the file or the folder asked for is deleted, with its two answers. */
 export function deleteQuestion(
-  path: string,
-  { get }: Pick<ProjectFiles, 'get'>,
+  { path, of }: DeleteAsked,
   answer: (isDeleted: boolean) => void,
 ): SourceQuestion {
-  const within = get().files.filter((file) => file !== path && isAtOrIn(file, path)).length;
+  const within = of.files.filter((file) => file !== path && isAtOrIn(file, path)).length;
   const files = within === 1 ? 'the file' : `the ${within} files`;
   return {
     words: `Delete ${path}${within === 0 ? '' : ` and ${files} in it`}? This can’t be undone.`,

@@ -4,10 +4,12 @@
  */
 
 import { type ReactNode, useEffect, useRef } from 'react';
+import { Icon } from '../../kit/blocks/icon.tsx';
 import { fileName } from '../../kit/words/sites.ts';
 import type { OpenFile, OpenFiles } from './open-files.ts';
 
 const LABEL = 'Open files';
+const cross = 'M4.500 4.500l7 7M11.500 4.500l-7 7';
 
 function FileTab({
   tab: { file, isPreview },
@@ -55,18 +57,7 @@ function FileTab({
         onClick={() => open.close(file)}
         type="button"
       >
-        <svg
-          aria-hidden="true"
-          fill="none"
-          height="10"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeWidth="1.5"
-          viewBox="0 0 10 10"
-          width="10"
-        >
-          <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" />
-        </svg>
+        <Icon path={cross} />
       </button>
     </div>
   );

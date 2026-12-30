@@ -8,10 +8,14 @@
  *   code.
  */
 
-import { type RefObject, useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 import { usePageState } from '../../../kit/page-state.ts';
+import { usePageKey } from '../../browser/page-key.ts';
 import { useDivision } from '../../layout/sizes.ts';
 import { useWidth } from '../../layout/use-width.ts';
+
+/** What opens and closes it from the keyboard. */
+export const explorerKeys = 'Mod+B';
 
 /** The page's widths at which its layout changes, as page.css has them. */
 const wide = 1100;
@@ -39,24 +43,6 @@ export function useExplorerOpen(page: RefObject<Element | null>): {
       setDivision('hasExplorer', !isOpen);
     }
   };
-  const latest = useRef(toggle);
-  latest.current = toggle;
-  useEffect(() => {
-    const isMac = globalThis.navigator.userAgent.includes('Mac');
-    const pressed = (event: KeyboardEvent) => {
-      // On a Mac, Ctrl+B is the caret's own, one letter back.
-      const isAsked = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
-      if (isAsked && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'b') {
-        event.preventDefault();
-        event.stopPropagation();
-        if (!event.repeat) {
-          latest.current();
-        }
-      }
-    };
-    const { document } = globalThis;
-    document.addEventListener('keydown', pressed, { capture: true });
-    return () => document.removeEventListener('keydown', pressed, { capture: true });
-  }, []);
+  usePageKey(explorerKeys, toggle);
   return { isOpen, isDrawer, toggle, give: () => setIsDrawn(false) };
 }

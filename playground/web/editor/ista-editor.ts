@@ -11,7 +11,7 @@
  * - **Monaco's own worker is an entry of this bundle** (editor.worker.ts), named here so a bundler
  *   finds it.
  * - **Its type is the page's** (`codeType`), measured again once the page's faces are fetched
- *   (../../frame/fonts.ts), or the caret would stand by the fallback's widths.
+ *   (../../frame/browser/fonts.ts), or the caret would stand by the fallback's widths.
  * - **The run's marks are decorations** (`mark`): whole lines by the classes the source read
  *   only is drawn by (../../kit/source/source-view.tsx), and what a line changed after its end.
  *   Of the document shown alone, and gone with it.

@@ -5,7 +5,7 @@
  * the tabs over the code following, and an error marked where its file is listed.
  */
 
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { builds, ready } from '../../../panels/testing/leave.test-kit.ts';
 import type { EditedSource } from '../../frame.tsx';
@@ -15,6 +15,7 @@ import { editedSource } from '../edited-source.test-kit.ts';
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
+const filesToggle = /^Files \(/u;
 const withErrors = /^main\.ista, \d+ errors?$/u;
 const row = (name: string | RegExp) => screen.getByRole('row', { name });
 const rows = () => screen.getAllByRole('row').map((each) => each.getAttribute('aria-label'));
@@ -97,6 +98,14 @@ describe('the explorer, over a file or a folder there is', () => {
     expect(open.get().shown).toBe('main.ista');
   });
 
+  it('asks no more of a deletion once the project has other files, as another example’s', () => {
+    const { files } = editing(['main.ista', 'prices.ista']);
+    fireEvent.keyDown(row('prices.ista'), { key: 'Delete' });
+    expect(message()).toContain('Delete prices.ista?');
+    act(() => files.create('other.ista'));
+    expect(message()).not.toContain('Delete prices.ista?');
+  });
+
   it('neither renames nor deletes the program’s own file', () => {
     editing(['main.ista', 'prices.ista']);
     expect(screen.queryByRole('button', { name: 'What to do with main.ista' })).toBeNull();
@@ -128,7 +137,7 @@ describe('the tabs over the code', () => {
     editing(['main.ista']);
     const files = () => screen.queryByRole('region', { name: 'Files' });
     expect(files()).not.toBeNull();
-    fireEvent.click(button('Files (⌘B)'));
+    fireEvent.click(screen.getByRole('button', { name: filesToggle }));
     expect(files()).toBeNull();
     // What a person chose is kept for the next page.
     cleanup();
@@ -153,5 +162,18 @@ describe('the edges of the page', () => {
     expect(width()).toBe(moved);
     fireEvent.doubleClick(edge());
     expect(width()).toBe(first);
+  });
+
+  it('are dragged while the pointer is held alone: one the browser took back resizes nothing', () => {
+    editing(['main.ista']);
+    const edge = screen.getByRole('separator', { name: 'Width of the files' });
+    const width = () => screen.getByRole('region', { name: 'Files' }).style.width;
+    fireEvent.pointerDown(edge, { button: 0, pointerId: 1, clientX: 200 });
+    fireEvent.pointerMove(edge, { pointerId: 1, clientX: 260 });
+    const dragged = width();
+    expect(dragged).not.toBe('');
+    edge.releasePointerCapture(1);
+    fireEvent.pointerMove(edge, { pointerId: 1, clientX: 400 });
+    expect(width()).toBe(dragged);
   });
 });

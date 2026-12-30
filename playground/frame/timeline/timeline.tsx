@@ -24,7 +24,7 @@ import { intoLibrariesKey, lookBack, lookedAt, REPLAY } from '../../view/history
 import { PAUSED } from '../../view/pace.ts';
 import { hideReturnedKey, nothingShown } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
-import { useCodeLooked } from '../code/code-looked.ts';
+import type { CodeLooked } from '../code/code-looked.ts';
 import { Edge } from '../layout/edge.tsx';
 import { RunControls } from './controls/run-controls.tsx';
 import { nextWords, paceWords } from './pace-words.ts';
@@ -114,12 +114,17 @@ function HideReturned({ session }: { readonly session: BaseSession }): ReactNode
   return hasReturned ? <Ticked on={hideReturned} onChange={setHideReturned} title={HIDE} /> : null;
 }
 
-export function TimelineBar({ session }: { readonly session: BaseSession }): ReactNode {
+export function TimelineBar({
+  session,
+  code: { at },
+}: {
+  readonly session: BaseSession;
+  readonly code: Pick<CodeLooked, 'at'>;
+}): ReactNode {
   const { now } = session;
   const [hideReturned] = usePageState(hideReturnedKey, false);
   const seek = useSeek(session);
   const replayed = lookedAt(now);
-  const { at } = useCodeLooked(session);
   const mode = modeOf(session, replayed !== undefined);
   const isHeldBack = now.run?.life === 'live' && now.run.paused && replayed === undefined;
   const { clock: time } = runThere(now);

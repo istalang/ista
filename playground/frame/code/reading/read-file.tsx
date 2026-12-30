@@ -14,8 +14,8 @@ import {
 import { Blocks, Empty } from '../../../kit/blocks/layout.tsx';
 import { usePlayground } from '../../../kit/session/use-playground.ts';
 import { SourceView } from '../../../kit/source/source-view.tsx';
-import { filesNamed } from '../../../kit/words/sites.ts';
-import { useCodeLooked } from '../code-looked.ts';
+import { moduleShown } from '../../../kit/words/sites.ts';
+import type { CodeLooked } from '../code-looked.ts';
 import { marksIn } from '../line-marks.ts';
 import type { GoneTo, Reader } from './reader.ts';
 import { type ReadSource, useSource } from './use-source.ts';
@@ -55,18 +55,19 @@ function useScrolled(
 
 export function ReadFile({
   view,
+  code,
   read,
   reader: { open, gone },
 }: {
   readonly view: View;
+  readonly code: CodeLooked;
   readonly read: ReadSource;
   readonly reader: Reader;
 }): ReactNode {
   const now = usePlayground(view);
   const { shown } = useSyncExternalStore(open.subscribe, open.get);
   const wentTo = useSyncExternalStore(gone.subscribe, gone.get);
-  const code = useCodeLooked({ now, command: view.send });
-  const module = filesNamed(now).find(({ path }) => path === shown)?.module;
+  const module = moduleShown(shown, now);
   const source = useSource(read, shown, now.build?.latest);
   const box = useRef<HTMLDivElement>(null);
   const keepsScroll = useScrolled(box, { file: shown, text: source?.text, gone: wentTo });

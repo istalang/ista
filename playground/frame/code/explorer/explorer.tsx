@@ -7,6 +7,7 @@
 
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
+import { Icon } from '../../../kit/blocks/icon.tsx';
 import { usePageState } from '../../../kit/page-state.ts';
 import type { BaseSession } from '../../../view/base-session.ts';
 import { errorsByFile } from '../../../view/build.ts';
@@ -17,7 +18,11 @@ import { fileTree, librariesOf, ownFiles } from './file-tree.ts';
 
 const FILES = 'Files';
 const NONE = 'The project’s files are listed once a build is made.';
-const none: ReadonlySet<string> = new Set();
+const OWN = 'Files of the project';
+
+/** The folders unfolded in each tree, by what the tree is of. */
+type Unfolded = ReadonlyMap<string, ReadonlySet<string>>;
+const none: Unfolded = new Map();
 
 const headIcons = {
   file: 'M9 2H4v12h4M9 2l3 3v3M9 2v3h3M12 10v4M10 12h4',
@@ -40,19 +45,7 @@ function HeadButton({
       className="grid size-6 cursor-pointer place-items-center rounded border-0 bg-transparent text-mute hover:bg-hover hover:text-ink small:size-11"
       onPress={onPress}
     >
-      <svg
-        aria-hidden="true"
-        fill="none"
-        height="16"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.2"
-        viewBox="0 0 16 16"
-        width="16"
-      >
-        <path d={headIcons[icon]} />
-      </svg>
+      <Icon path={headIcons[icon]} />
     </Button>
   );
 }
@@ -89,13 +82,15 @@ function Head({
   );
 }
 
-/** `set` with `each` in it where it was not, and without it where it was. */
-function toggled(set: ReadonlySet<string>, each: string): ReadonlySet<string> {
-  const next = new Set(set);
-  if (!next.delete(each)) {
-    next.add(each);
+/** `held` with `folder` of the tree `tree` unfolded, or folded. */
+function withFolder(held: Unfolded, tree: string, folder: string, isUnfolded: boolean): Unfolded {
+  const folders = new Set(held.get(tree));
+  if (isUnfolded) {
+    folders.add(folder);
+  } else {
+    folders.delete(folder);
   }
-  return next;
+  return new Map([...held, [tree, folders]]);
 }
 
 /** A library's files, in a section that is folded at first. */
@@ -141,18 +136,18 @@ export function Explorer({
   /** A file was opened: a drawer gives way to it. */
   readonly onOpened: () => void;
 }): ReactNode {
-  const [unfolded, setUnfolded] = usePageState<ReadonlySet<string>>('files:unfolded', none);
-  const editing = useEditing(edits, (folder) => setUnfolded((held) => new Set([...held, folder])));
+  const [unfolded, setUnfolded] = usePageState<Unfolded>('files:unfolded', none);
+  const fold = (tree: string, folder: string, isUnfolded: boolean) =>
+    setUnfolded((held) => withFolder(held, tree, folder, isUnfolded));
+  const editing = useEditing(edits, (folder) => fold(OWN, folder, true));
   const { files, folders } = edits?.listed ?? { files: ownFiles(build?.taken), folders: [] };
-  /** The rows of a tree whose folders' folds are told apart by `scope`. */
-  const rowsOf = (label: string, scope: string): Omit<FileRows, 'editing'> => ({
+  const errors = errorsByFile(build);
+  const rowsOf = (label: string): Omit<FileRows, 'editing'> => ({
     label,
     shown,
-    errors: errorsByFile(build),
-    unfolded: new Set(
-      [...unfolded].flatMap((path) => (path.startsWith(scope) ? [path.slice(scope.length)] : [])),
-    ),
-    onFold: (folder) => setUnfolded((held) => toggled(held, `${scope}${folder}`)),
+    errors,
+    unfolded: unfolded.get(label) ?? new Set(),
+    onFold: (folder, isUnfolded) => fold(label, folder, isUnfolded),
     onLook: (file) => {
       open.look(file);
       onOpened();
@@ -166,15 +161,11 @@ export function Explorer({
         {files.length === 0 ? (
           <p className="m-0 px-3.5 py-2.5 text-[13px] text-mute">{NONE}</p>
         ) : (
-          <ExplorerTree
-            editing={editing}
-            nodes={fileTree(files, folders)}
-            {...rowsOf('Files of the project', '')}
-          />
+          <ExplorerTree editing={editing} nodes={fileTree(files, folders)} {...rowsOf(OWN)} />
         )}
         {librariesOf(build?.taken).map(({ words, files: its }) => (
           <Library key={words} words={words}>
-            <ExplorerTree nodes={its} {...rowsOf(words, `${words}:`)} />
+            <ExplorerTree nodes={its} {...rowsOf(words)} />
           </Library>
         ))}
       </div>

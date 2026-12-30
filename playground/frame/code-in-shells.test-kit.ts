@@ -36,6 +36,7 @@ const timeout = longTestTimeout;
 const phone = { width: 390, height: 800 };
 const pauseNext = 'At every await';
 const play = /^Play/u;
+const filesToggle = /^Files \(/u;
 /** The frames of the call stack: the library's function waiting, and the program's that called it. */
 const workFrame = /^work.*jobs\.ista:4$/u;
 const mainFrame = /^main\s*main\.ista:4$/u;
@@ -122,7 +123,7 @@ export function codeInShellsTests(linked: () => Promise<Page>): void {
     await page.getByRole('radio', { name: 'Code' }).click();
     const width = () => page.evaluate(() => document.documentElement.scrollWidth);
     expect(await width()).toBeLessThanOrEqual(phone.width);
-    await page.getByRole('button', { name: 'Files (⌘B)' }).click();
+    await page.getByRole('button', { name: filesToggle }).click();
     await fileRow(page, 'prices.ista').click();
     await expect.poll(() => tabsOpen(page)).toEqual(['main.ista', '[~prices.ista~]']);
     // The file chosen, the drawer gives way to it.

@@ -97,7 +97,7 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   the clock starts at the real time and is read against a person's own watch.
 - **The pace can be set before a first start,** in the debugger's Pause box; playing, the clock
   stays about a second before it jumps to a timer, so a run can be followed.
-- **The page's fonts are the frame's** (`frame/fonts.ts`): Geist and Geist Mono, added to the
+- **The page's fonts are the frame's** (`frame/browser/fonts.ts`): Geist and Geist Mono, added to the
   document by the frame itself, so a page of anyone's has them.
 - **What the page's own source asks** (an example about to replace edited code) is the one
   message under the header while it stands, before the frame's own.
@@ -133,6 +133,10 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   must travel as typed; neither draws a tagged enum (`oneOf` over `_type`) as a choice of
   variants without a custom widget for every kind; and each brings a validator and a theme the
   page has no use for.
+- **The edges between the parts: hand-written** (`frame/layout/edge.tsx`, `sized.tsx`).
+  `react-resizable-panels` was weighed and left: it sizes every panel of a group itself, always,
+  where a part here is as the page's own styles have it (the timeline as high as its bar and
+  tracks) until a person drags it, and at a phone's width nothing is split at all.
 - **Long lists: none.** Logs show the latest 500 lines with a way to the earlier ones; a
   virtualizer earns its place when a list must scroll through all of a long run.
 - **Class names for `ista dev`: `@tailwindcss/oxide`,** Tailwind's own scanner, so the names the

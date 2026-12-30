@@ -28,13 +28,14 @@ import { emptyPageState, PageStateContext, usePageState } from '../kit/page-stat
 import type { LoadPanel } from '../kit/panel.ts';
 import { usePlayground } from '../kit/session/use-playground.ts';
 import { type BaseSession, baseSessionOf } from '../view/base-session.ts';
-import type { CodeLooked } from './code/code-looked.ts';
+import { addFonts } from './browser/fonts.ts';
+import { type CodeLooked, useCodeLooked } from './code/code-looked.ts';
 import { CodePane, type PageCode } from './code/code-pane.tsx';
 import type { ExplorerEdits } from './code/explorer/editing.ts';
 import { Explorer } from './code/explorer/explorer.tsx';
 import { useExplorerOpen } from './code/explorer/explorer-open.ts';
 import { ExplorerPlace, ExplorerToggle } from './code/explorer/explorer-place.tsx';
-import { deleteQuestion, fileChanges } from './code/file-changes.ts';
+import { type DeleteAsked, deleteQuestion, fileChanges } from './code/file-changes.ts';
 import type { OpenFiles } from './code/open-files.ts';
 import type { ProjectFiles } from './code/project-files.ts';
 import { ReadFile } from './code/reading/read-file.tsx';
@@ -43,7 +44,6 @@ import type { ReadSource } from './code/reading/use-source.ts';
 import { Slots, Tabs } from './dock/dock.tsx';
 import { type PanelModules, usePanelModules } from './dock/panel-modules.ts';
 import { type PanelShown, panelsListed } from './dock/panels-listed.ts';
-import { addFonts } from './fonts.ts';
 import { Header } from './header.tsx';
 import { Edge } from './layout/edge.tsx';
 import { type Mode, type Side, useOpenPanels, useTheme } from './layout/layout.ts';
@@ -124,7 +124,7 @@ const OUT_OF_REACH = 'opacity-55';
  */
 const outOfReach = (isLost: boolean): { readonly inert?: true } => (isLost ? { inert: true } : {});
 
-/** What is asked before a file is deleted, where the person asked to delete one. */
+/** The page-state key of the deletion asked. */
 const deleteKey = 'files:delete';
 
 /** The page over the code it edits. */
@@ -133,24 +133,29 @@ function EditedPage({
   ...page
 }: Pick<FrameProps, 'view' | 'loadPanel'> & { readonly source: EditedSource }): ReactNode {
   const listed = useSyncExternalStore(files.subscribe, files.get);
-  const [asked, setAsked] = usePageState<string | undefined>(deleteKey, undefined);
+  const [asked, setAsked] = usePageState<DeleteAsked | undefined>(deleteKey, undefined);
   const changes = fileChanges(files, open);
   const deleting =
-    asked === undefined
-      ? undefined
-      : deleteQuestion(asked, files, (isDeleted) => {
+    asked?.of === listed
+      ? deleteQuestion(asked, (isDeleted) => {
           setAsked(undefined);
           if (isDeleted) {
-            changes.remove(asked);
+            changes.remove(asked.path);
           }
-        });
+        })
+      : undefined;
   return (
     <FrameBody
       {...page}
-      code={{ code: editor, open, isEdited: (file) => listed.files.includes(file), look }}
-      edits={{ main: files.main, listed, changes, askDelete: setAsked }}
+      code={{ drawn: () => editor, open, isEdited: (file) => listed.files.includes(file), look }}
+      edits={{
+        main: files.main,
+        listed,
+        changes,
+        askDelete: (path) => setAsked({ path, of: listed }),
+      }}
       mode="web"
-      question={deleting ?? question}
+      question={question ?? deleting}
       title={examples}
     />
   );
@@ -167,7 +172,7 @@ function ReadPage({
     <FrameBody
       {...page}
       code={{
-        code: <ReadFile read={read} reader={reader} view={page.view} />,
+        drawn: (code) => <ReadFile code={code} read={read} reader={reader} view={page.view} />,
         open,
         isEdited: () => false,
         look,
@@ -180,6 +185,7 @@ function ReadPage({
 /** The files, the code and the panels, side by side; the code or the panels where the page is narrow. */
 function Body({
   session,
+  page,
   code,
   edits,
   mode,
@@ -190,7 +196,8 @@ function Body({
   children,
 }: {
   readonly session: BaseSession;
-  readonly code: PageCode;
+  readonly page: PageCode;
+  readonly code: CodeLooked;
   readonly edits: ExplorerEdits | undefined;
   readonly mode: Mode;
   readonly side: Side;
@@ -203,7 +210,7 @@ function Body({
 }): ReactNode {
   const place = useRef<HTMLElement>(null);
   const { isOpen, isDrawer, toggle, give } = useExplorerOpen(place);
-  const { shown } = useSyncExternalStore(code.open.subscribe, code.open.get);
+  const { shown } = useSyncExternalStore(page.open.subscribe, page.open.get);
   const hidden = (which: Side) => (side === which ? '' : 'small:hidden');
   return (
     <main
@@ -216,7 +223,7 @@ function Body({
           <Explorer
             edits={edits}
             onOpened={give}
-            open={code.open}
+            open={page.open}
             session={session}
             shown={shown}
           />
@@ -227,13 +234,14 @@ function Body({
         className={`flex min-h-0 min-w-[240px] flex-[1_1_0%] flex-col bg-code small:min-w-0 ${hidden('code')}`}
       >
         <CodePane
+          code={code}
           explorer={<ExplorerToggle isOpen={isOpen} onPress={toggle} />}
-          page={code}
+          page={page}
           session={session}
         />
       </section>
       <Sized
-        className={`relative flex min-h-0 min-w-[300px] max-w-[62%] flex-[0_1_auto] flex-col border-line border-l bg-pane small:w-full! small:min-w-0 small:max-w-none small:border-l-0 ${hidden('panels')}`}
+        className={`relative flex min-h-0 flex-[0_1_auto] flex-col border-line border-l bg-pane small:w-full! small:min-w-0! small:max-w-none! small:border-l-0 ${hidden('panels')}`}
         label="Panels"
         part="panels"
         ref={panelsBox}
@@ -277,6 +285,7 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
   const panelsBox = useRef<HTMLDivElement>(null);
   const open = useOpenPanels(mode, useWidth(panelsBox));
   const session = baseSessionOf(view, undefined, { say: setNote });
+  const looked = useCodeLooked(session);
   const panels = panelsListed(now);
   const docked = {
     view,
@@ -293,7 +302,7 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
   );
   return (
     <div
-      className="@container/frame h-full bg-bg font-sans text-[14px] text-text leading-[1.45] antialiased"
+      className="@container/frame [container-type:size] h-full bg-bg font-sans text-[14px] text-text leading-[1.45] antialiased"
       data-ista-frame=""
       data-mode={mode}
       data-theme={theme}
@@ -325,11 +334,12 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
           </div>
         </div>
         <Body
-          code={code}
+          code={looked}
           edits={edits}
           isLost={now.lost}
           isWide={open.isWide}
           mode={mode}
+          page={code}
           panelsBox={panelsBox}
           session={session}
           side={side}
@@ -338,7 +348,7 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
           <Slots docked={docked} drawn={open.drawn} panels={panels} />
         </Body>
         <div {...outOfReach(now.lost)} className={now.lost ? OUT_OF_REACH : ''}>
-          <TimelineBar session={session} />
+          <TimelineBar code={looked} session={session} />
         </div>
       </div>
     </div>

@@ -12,18 +12,12 @@
  */
 
 import { type RunEnd, streamOf } from '@istalang/ista/playground';
-import {
-  type CSSProperties,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Button } from 'react-aria-components';
 import { Glyph } from '../../kit/blocks/badge.tsx';
 import { NOT_SAVED, standingState, standingWords } from '../../view/ran.ts';
 import { Sized } from '../layout/sized.tsx';
+import { useWidth } from '../layout/use-width.ts';
 import { columnWidth, edge } from './columns.ts';
 import { Ruler } from './ruler.tsx';
 import type { useSeek } from './seek.ts';
@@ -177,16 +171,7 @@ function useFollowing(
   line: number,
   selectedRow: number,
 ): void {
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const scrolled = box.current;
-    if (scrolled === null) {
-      return;
-    }
-    const observer = new ResizeObserver(() => setWidth(scrolled.clientWidth));
-    observer.observe(scrolled);
-    return () => observer.disconnect();
-  }, [box]);
+  const width = useWidth(box);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a box made narrower may have left the line out of sight.
   useEffect(() => {
     const scrolled = box.current;
@@ -212,8 +197,8 @@ function useFollowing(
   }, [box, selectedRow]);
 }
 
-/** The box the tracks scroll in: as high as it is made, but on a phone, and never most of the page. */
-const boxShape = 'max-h-[55vh] overflow-auto small:h-[132px]!';
+/** The box the tracks scroll in: as high as it is made, but on a phone. */
+const boxShape = 'overflow-auto small:h-[132px]!';
 
 export function Tracks({
   timeline,

@@ -18,8 +18,8 @@ export interface Naming {
 
 /** What is done to a tree whose project is edited. */
 export interface TreeEditing {
-  /** The program's own file, which is neither renamed nor deleted. */
-  readonly main: string;
+  /** Whether what lies at `path` may be renamed or deleted: anything but the program's own file. */
+  readonly mayChange: (path: string) => boolean;
   readonly naming: Naming | undefined;
   readonly ask: (naming: Naming | undefined) => void;
   /** Why what `naming` is for may not be called so. */
@@ -61,7 +61,7 @@ export function useEditing(
   }
   const { main, listed, changes, askDelete } = edits;
   return {
-    main,
+    mayChange: (path) => path !== main,
     naming,
     ask: (asked) => {
       if (asked !== undefined && asked.what !== 'rename' && asked.at !== '') {

@@ -13,7 +13,7 @@
  *   and show it read only.
  */
 
-import { stored } from '@istalang/ista/playground';
+import { listeners, stored } from '@istalang/ista/playground';
 import { editor as monacoEditor, Uri } from 'monaco-editor';
 import { foldersOf } from '../../frame/code/explorer/file-tree.ts';
 import {
@@ -46,29 +46,10 @@ export interface ProjectDocuments extends ProjectFiles {
   readonly dispose: () => void;
 }
 
-/** Listeners, each told of whatever is said until it stops listening. */
-function listeners<Said extends readonly unknown[]>() {
-  const held = new Set<(...said: Said) => void>();
-  return {
-    tell: (...said: Said) => {
-      // A listener may stop listening as it is told.
-      for (const each of [...held]) {
-        each(...said);
-      }
-    },
-    listen: (each: (...said: Said) => void) => {
-      held.add(each);
-      return () => {
-        held.delete(each);
-      };
-    },
-  };
-}
-
 /** The document of each file, by its path: made, let go of, and heard as either its text or the person changes it. */
 function documentsByPath() {
   const documents = new Map<string, monacoEditor.ITextModel>();
-  const changed = listeners<[]>();
+  const changed = listeners();
   const edited = listeners<[path: string]>();
   return {
     documents,

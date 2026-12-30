@@ -12,10 +12,10 @@
 import { counted } from '@istalang/ista/playground';
 import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
 import { libraryOfFile } from '../../kit/words/library-words.ts';
-import { fileName, filesNamed, lineWords } from '../../kit/words/sites.ts';
+import { fileName, lineWords, moduleShown } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { buildStanding, errorsByFile, errorsOf } from '../../view/build.ts';
-import { type CodeLooked, useCodeLooked } from './code-looked.ts';
+import type { CodeLooked } from './code-looked.ts';
 import type { OpenFiles } from './open-files.ts';
 import { FileTabs } from './tabs.tsx';
 
@@ -29,8 +29,8 @@ const CHOOSE = 'Choose one among the files.';
 
 /** A page's code, however its files are held. */
 export interface PageCode {
-  /** What shows the file shown. */
-  readonly code: ReactNode;
+  /** What shows the file shown, the code looked at so. */
+  readonly drawn: (code: CodeLooked) => ReactNode;
   readonly open: OpenFiles;
   /** Whether the page edits `file`; what it does not is read only. */
   readonly isEdited: (file: string) => boolean;
@@ -62,20 +62,21 @@ function Whereabouts({
 
 export function CodePane({
   session,
-  page: { code: shownCode, open, isEdited, look },
+  page: { drawn, open, isEdited, look },
+  code,
   explorer,
 }: {
   readonly session: BaseSession;
   readonly page: PageCode;
+  readonly code: CodeLooked;
   /** What opens and closes the explorer, before the tabs. */
   readonly explorer: ReactNode;
 }): ReactNode {
   const { build } = session.now;
   const { tabs, shown } = useSyncExternalStore(open.subscribe, open.get);
-  const code = useCodeLooked(session);
   const errors = errorsOf(build);
   const noErrors = buildStanding(build).kind === 'compiling' ? CHECKING : NO_ERRORS;
-  const module = filesNamed(session.now).find(({ path }) => path === shown)?.module;
+  const module = moduleShown(shown, session.now);
   useEffect(() => look(code));
   return (
     <>
@@ -98,7 +99,7 @@ export function CodePane({
           library={libraryOfFile(module, build?.taken)}
         />
       )}
-      <div className={`min-h-0 flex-1 ${shown === undefined ? 'hidden' : ''}`}>{shownCode}</div>
+      <div className={`min-h-0 flex-1 ${shown === undefined ? 'hidden' : ''}`}>{drawn(code)}</div>
       {shown === undefined ? (
         <div className="grid min-h-0 flex-1 place-content-center gap-1 text-center text-mute">
           <span className="text-text">{NO_FILE}</span>

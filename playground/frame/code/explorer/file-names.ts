@@ -1,6 +1,6 @@
 /**
  * The names a file or a folder of an edited project may have, and why one is refused, said beside
- * the field it is typed in (explorer-field.tsx).
+ * the field it is typed in (name-field.tsx).
  *
  * - **A file is a source,** so a name with no `.ista` gets it: nothing else is read of a project
  *   held in memory. Slashes make folders on the way, as VS Code's field does.

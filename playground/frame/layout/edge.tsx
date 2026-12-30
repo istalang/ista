@@ -65,7 +65,7 @@ export function Edge({ part }: { readonly part: Part }): ReactNode {
   const { least, most } = limits[part];
   /** The size it had as the keyboard came to it: a part never set has no other to say. */
   const [measured, setMeasured] = useState<number>(least);
-  /** Where the drag under way began, and the size there. */
+  /** Where the last drag began, and the size there. */
   const from = useRef<{ readonly at: number; readonly size: number } | undefined>(undefined);
   const sizeOf = (edge: HTMLElement): number => {
     // The section the edge is of, or what in it has the size: the timeline's tracks, not its bar.
@@ -108,12 +108,11 @@ export function Edge({ part }: { readonly part: Part }): ReactNode {
       }}
       onPointerMove={(event) => {
         const began = from.current;
-        if (began !== undefined && at(event) !== began.at) {
+        // The browser may take the pointer back, with no release to hear.
+        const isDragged = event.currentTarget.hasPointerCapture(event.pointerId);
+        if (isDragged && began !== undefined && at(event) !== began.at) {
           resize(event.currentTarget, began.size + (at(event) - began.at) * grows);
         }
-      }}
-      onPointerUp={() => {
-        from.current = undefined;
       }}
       role="separator"
       tabIndex={0}

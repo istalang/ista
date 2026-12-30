@@ -7,7 +7,7 @@ import type { View } from '@istalang/ista/playground';
 import type { CodeLooked } from '../../frame/code/code-looked.ts';
 import { marksIn } from '../../frame/code/line-marks.ts';
 import type { OpenFiles } from '../../frame/code/open-files.ts';
-import { filesNamed } from '../../kit/words/sites.ts';
+import { moduleShown } from '../../kit/words/sites.ts';
 import type { EditorMarks } from './ista-editor.ts';
 import type { ShownFile } from './shown-file.ts';
 
@@ -25,7 +25,7 @@ export function editorMarks(
   let drawn: string | undefined;
   const draw = () => {
     const { shown } = open.get();
-    const module = filesNamed(view.get()).find(({ path }) => path === shown)?.module;
+    const module = moduleShown(shown, view.get());
     const marks =
       looked === undefined || module === undefined
         ? undefined

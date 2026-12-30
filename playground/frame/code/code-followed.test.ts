@@ -60,6 +60,32 @@ describe('the code following the page', () => {
     expect(open.get().shown).toBe('main.ista');
   });
 
+  it('shows again a file only looked at, whose tab the one led to took', () => {
+    const { stands, open } = following();
+    open.look('b.ista');
+    stands('a');
+    stands();
+    expect(open.get()).toMatchObject({
+      shown: 'b.ista',
+      tabs: [{ file: 'main.ista' }, { file: 'b.ista' }],
+    });
+  });
+
+  it('shows no file again that is no more, or that was kept and closed since', () => {
+    const { stands, sees, open } = following();
+    open.look('gone.ista');
+    stands('a');
+    sees({});
+    stands();
+    expect(open.get().shown).toBe('a.ista');
+    open.look('b.ista');
+    open.keep('b.ista');
+    stands('a');
+    open.close('b.ista');
+    stands();
+    expect(open.get().shown).toBe('a.ista');
+  });
+
   it('leaves a file the person opened meanwhile', () => {
     const { stands, open } = following();
     stands('a');

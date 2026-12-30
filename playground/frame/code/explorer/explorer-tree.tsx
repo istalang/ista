@@ -24,7 +24,7 @@ export interface FileRows {
   readonly errors: ReadonlyMap<string, number>;
   /** The folders unfolded, by path. */
   readonly unfolded: ReadonlySet<string>;
-  readonly onFold: (folder: string) => void;
+  readonly onFold: (folder: string, isUnfolded: boolean) => void;
   readonly onLook: (file: string) => void;
   readonly onKeep: (file: string) => void;
   /** None where the files are only read. */
@@ -186,7 +186,7 @@ export function ExplorerTree({
         const row = rowOf(
           (event.target as Element).closest<HTMLElement>('[role=row]')?.dataset.key ?? '',
         );
-        if (editing === undefined || row === undefined || row.path === editing.main) {
+        if (editing === undefined || row === undefined || !editing.mayChange(row.path)) {
           return;
         }
         if (event.key === 'F2') {
@@ -207,7 +207,7 @@ export function ExplorerTree({
         onAction={(key) => {
           const row = rowOf(String(key));
           if (row?.isFolder === true) {
-            onFold(row.path);
+            onFold(row.path, !unfolded.has(row.path));
           } else if (row !== undefined) {
             onLook(row.path);
           }
@@ -215,8 +215,9 @@ export function ExplorerTree({
         onExpandedChange={(keys) => {
           const now = new Set([...keys].map(String));
           for (const { path } of foldersIn(nodes)) {
-            if (now.has(folderKey(path)) !== unfolded.has(path)) {
-              onFold(path);
+            const isUnfolded = now.has(folderKey(path));
+            if (isUnfolded !== unfolded.has(path)) {
+              onFold(path, isUnfolded);
             }
           }
         }}

@@ -84,7 +84,7 @@ export {
   successOf,
 } from './page/result-sides.ts';
 export { sessionTransport } from './page/session-transport.ts';
-export { type Store, type Stored, stored } from './page/store.ts';
+export { listeners, type Store, type Stored, stored } from './page/store.ts';
 export type { Transport } from './page/transport.ts';
 export {
   type OpenedPanel,

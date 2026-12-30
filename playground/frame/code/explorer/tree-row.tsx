@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
+import { Icon } from '../../../kit/blocks/icon.tsx';
 
 const icons = {
   folded: 'M6 4l4 4-4 4',
@@ -10,25 +11,6 @@ const icons = {
     'M1.5 4.5a1 1 0 0 1 1-1h3.2l1.5 1.6h6.3a1 1 0 0 1 1 1v6.4a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z',
   file: 'M4 1.8h5L12.3 5v9.2H4zM9 1.8V5h3.3',
 } as const;
-
-function Icon({ of, tone }: { readonly of: keyof typeof icons; readonly tone: string }): ReactNode {
-  return (
-    <svg
-      aria-hidden="true"
-      className={`flex-none ${tone}`}
-      fill="none"
-      height="16"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="1.2"
-      viewBox="0 0 16 16"
-      width="16"
-    >
-      <path d={icons[of]} />
-    </svg>
-  );
-}
 
 /** How far a row stands in, and each folder's further, in pixels. */
 const margin = 6;
@@ -60,10 +42,13 @@ export function Row({
           className="flex-none cursor-pointer border-0 bg-transparent p-0 outline-none"
           slot="chevron"
         >
-          <Icon of={fold} tone="text-mute" />
+          <Icon path={icons[fold]} tone="text-mute" />
         </Button>
       )}
-      <Icon of={isFolder ? 'folder' : 'file'} tone={isFolder ? 'text-amber' : 'text-ice'} />
+      <Icon
+        path={icons[isFolder ? 'folder' : 'file']}
+        tone={isFolder ? 'text-amber' : 'text-ice'}
+      />
       {children}
     </span>
   );

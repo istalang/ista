@@ -1,7 +1,6 @@
 /**
- * The marks on the code's lines (docs/arch/playground.md, The record), read once for every place
- * code is shown: the page's editor, the files read only, the lines around where the debugger
- * stands.
+ * The marks on the code's lines (docs/arch/playground.md, The record), the page's editor's and those of the
+ * files read only alike.
  *
  * - **As the program stands:** where what is selected awaits, the line stood on, where it failed,
  *   a build's errors.

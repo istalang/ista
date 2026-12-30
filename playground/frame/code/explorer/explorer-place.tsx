@@ -5,11 +5,14 @@
 
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
+import { Icon } from '../../../kit/blocks/icon.tsx';
+import { keyWords } from '../../browser/page-key.ts';
 import { Edge } from '../../layout/edge.tsx';
 import { Sized } from '../../layout/sized.tsx';
+import { explorerKeys } from './explorer-open.ts';
 
-const KEYS = '⌘B';
 const LABEL = 'Files';
+const files = 'M5 1.8h5l3 3v6.700H5zM10 1.800v3h3M5 4.500H3v9.700h7v-2.700';
 
 /** What opens and closes the explorer. */
 export function ExplorerToggle({
@@ -21,24 +24,12 @@ export function ExplorerToggle({
 }): ReactNode {
   return (
     <Button
-      aria-label={`${LABEL} (${KEYS})`}
+      aria-label={`${LABEL} (${keyWords(explorerKeys)})`}
       aria-pressed={isOpen}
       className={`mx-1 grid size-7 flex-none cursor-pointer place-items-center rounded-md border-0 bg-transparent hover:bg-hover small:size-11 ${isOpen ? 'text-ink' : 'text-mute'}`}
       onPress={onPress}
     >
-      <svg
-        aria-hidden="true"
-        fill="none"
-        height="16"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.2"
-        viewBox="0 0 16 16"
-        width="16"
-      >
-        <path d="M5 1.8h5l3 3v6.700H5zM10 1.800v3h3M5 4.500H3v9.700h7v-2.700" />
-      </svg>
+      <Icon path={files} />
     </Button>
   );
 }
@@ -79,7 +70,7 @@ export function ExplorerPlace({
   }
   return (
     <Sized
-      className="relative flex min-w-[140px] max-w-[40%] flex-[0_1_auto] flex-col border-line border-r bg-pane"
+      className="relative flex flex-[0_1_auto] flex-col border-line border-r bg-pane"
       label={LABEL}
       part="explorer"
       unset="w-[220px]"

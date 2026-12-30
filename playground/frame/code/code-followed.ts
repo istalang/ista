@@ -16,10 +16,10 @@
  *   comes and goes with every await. Paused, stepped or started again, it leads.
  */
 
-import type { View } from '@istalang/ista/playground';
-import { filesNamed } from '../../kit/words/sites.ts';
+import type { View, Viewed } from '@istalang/ista/playground';
+import { fileShown, moduleShown } from '../../kit/words/sites.ts';
 import type { CodeLooked } from './code-looked.ts';
-import type { OpenFiles } from './open-files.ts';
+import type { OpenFile, OpenFiles } from './open-files.ts';
 
 type Line = NonNullable<ReturnType<View['get']>['source']>;
 
@@ -32,6 +32,18 @@ export interface CodePlace {
 }
 
 /**
+ * Whether the file of the tab `from`, which the position led away from, is to be shown again: one
+ * kept and closed since is not; one only looked at gave its tab to the file led to, and is while
+ * there is such a file.
+ */
+const isWanted = (
+  { file, isPreview }: OpenFile,
+  tabs: readonly OpenFile[],
+  viewed: Pick<Viewed, 'build'>,
+): boolean =>
+  isPreview ? moduleShown(file, viewed) !== undefined : tabs.some((tab) => tab.file === file);
+
+/**
  * Has `place`, whose tabs are `open`, follow what `view` looks at: what it gives is told of the
  * code as the page looks at it whenever either may have moved, and goes nowhere where none did.
  */
@@ -42,21 +54,21 @@ export function codeFollowed(
 ): (code: Pick<CodeLooked, 'at'>) => void {
   let gone: Line | undefined;
   let stoodOn: string | undefined;
-  /** The file the position led to, and the one shown before it did. */
-  let led: { readonly to: string; readonly from: string | undefined } | undefined;
+  /** The file the position led to, and the tab shown before it did. */
+  let led: { readonly to: string; readonly from: OpenFile | undefined } | undefined;
   /** The file shown once the position last led, in the run there is. */
   let leftOn: string | undefined;
   /** Goes to `line`, a link's (`focus`) or the position's. */
   const goTo = (line: Line, focus: boolean) => {
     // A site is of what runs: the build in use names its file, or an error of the code its own.
-    const file = filesNamed(view.get()).find(({ module }) => module === line.module)?.path;
+    const file = fileShown(line.module, view.get());
     if (file === undefined) {
       return;
     }
-    const { shown } = open.get();
+    const { tabs, shown } = open.get();
     const isLedHere = led !== undefined && led.to === shown;
     if (!focus && file !== shown) {
-      led = { to: file, from: isLedHere ? led?.from : shown };
+      led = { to: file, from: isLedHere ? led?.from : tabs.find((tab) => tab.file === shown) };
     } else if (focus || !isLedHere) {
       led = undefined;
     }
@@ -66,8 +78,8 @@ export function codeFollowed(
   const back = () => {
     const { tabs, shown } = open.get();
     const from = led?.to === shown ? led?.from : undefined;
-    if (from !== undefined && tabs.some(({ file }) => file === from)) {
-      open.look(from);
+    if (from !== undefined && isWanted(from, tabs, view.get())) {
+      open.look(from.file);
     }
     led = undefined;
   };

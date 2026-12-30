@@ -14,7 +14,7 @@ const DELETE = 'Delete…';
 const option =
   'block cursor-pointer rounded-md px-2.5 py-1.5 text-[13px] text-ink outline-none data-[focused]:bg-hover';
 
-/** What is done to `node`: a folder may be given more; the program's own file has nothing done to it. */
+/** What is done to `node`: a folder may be given more; one that may not be changed has nothing done to it. */
 export function RowMenu({
   node,
   editing,
@@ -34,7 +34,7 @@ export function RowMenu({
     [RENAME, () => editing.ask({ what: 'rename', at })],
     [DELETE, () => editing.remove(at)],
   ];
-  if (at === editing.main) {
+  if (!editing.mayChange(at)) {
     return null;
   }
   return (

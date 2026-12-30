@@ -1,7 +1,7 @@
 /**
  * The code as the page looks at it (docs/arch/playground.md, The record): the marks on its lines
- * and the line stood on, following the position (view/history/position.ts). One reading for the page's
- * editor, the files read only and the debugger's lines, so all three show the same place.
+ * and the line stood on, following the position (view/history/position.ts). Read once by the
+ * frame and given to all that shows it: the page's editor or the files read only, and the timeline.
  *
  * The steps leading to the place are asked of the record as it moves, never kept by the page:
  * every one its stream's record still holds, so the lines marked as run, and the values written

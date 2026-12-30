@@ -8,7 +8,7 @@ import type { View, Viewed } from '@istalang/ista/playground';
 import { useEffect, useRef } from 'react';
 import { usePageState } from '../../kit/page-state.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
-import { copyText } from '../clipboard.ts';
+import { copyText } from '../browser/clipboard.ts';
 import type { Message, SourceQuestion } from './message.tsx';
 import { CONNECTED_AGAIN, type StripDo, type StripShown, stripOf } from './strip.ts';
 
