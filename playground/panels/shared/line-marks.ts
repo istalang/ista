@@ -8,7 +8,7 @@ import type { RecordedStep, Viewed } from '@istalang/ista/playground';
 import type { LineMark } from '../../kit/source/source-view.tsx';
 import { type AwaitedWords, recordedWords } from '../../kit/words/recorded.ts';
 import { ranTree } from '../../view/ran.ts';
-import { scopeOf } from '../../view/scope.ts';
+import { scopeOf } from '../../kit/scope.ts';
 
 export interface Marks {
   readonly marked: ReadonlyMap<number, LineMark>;

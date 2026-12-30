@@ -6,7 +6,7 @@
 
 import type { EventOf, PanelReport, Viewed } from '@istalang/ista/playground';
 import type { BaseSession } from '../../view/base-session.ts';
-import { scoped, scopeOf } from '../../view/scope.ts';
+import { scoped, scopeOf } from '../../kit/scope.ts';
 
 export type Line = EventOf<'log'>;
 
