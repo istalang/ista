@@ -57,11 +57,12 @@ export function codeEntry(
     span,
   );
   // Nobody wrote code lowering built, whatever declaration it is built for (an extern's wrapper).
-  const { authored, ...claimed } = header;
+  const { authored, library, ...claimed } = header;
   const written: UnfoldedCode = {
     kind: 'code',
     ...claimed,
     ...(authored === true && built !== true ? { authored } : {}),
+    ...(library === true && built !== true ? { library } : {}),
     mode,
     parameters: parameters.map(({ hasDefault }) => ({ hasDefault })),
     captures: [...captures],

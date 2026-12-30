@@ -1,7 +1,7 @@
 /**
  * Where a host is told something happened (instance-state.ts `Site`): the nearest line of the
- * program's author's own code, for an extern call, a log record made inside a library, and a call
- * a library delegates, which the job link ties to its `delegate` (`HostCall.job`,
+ * program's own code, the line that really ran: its author's for an extern call it makes, a
+ * library's, saying so, for a log record made inside the library and a call the library delegates, which the job link ties to its `delegate` (`HostCall.job`,
  * `HostReports.delegated`).
  */
 
@@ -41,6 +41,10 @@ const program = encodedFiles({
   '/lib/kit/api': library,
 });
 
+/** A place in the library's module, as a site states it: a library's line. */
+const kit = (line: number, column: number) =>
+  ({ module: '/lib/kit/api', line, column, library: true }) as const;
+
 /** A place in the program's `main` module, as a site states it. */
 const main = (line: number, column: number) => ({ module: '/pkg/main', line, column });
 
@@ -78,7 +82,7 @@ async function heard() {
   return { calls, logs: [...logged, ...logs], delegations, ends };
 }
 
-describe("where the author's code stood", () => {
+describe("where the program's code stood", () => {
   it('is the line of an extern call, with its function', async () => {
     const { calls, ends } = await heard();
     expect([...ends]).toEqual([['main', 'finished']]);
@@ -89,21 +93,25 @@ describe("where the author's code stood", () => {
     });
   });
 
-  it("is the caller's line for a log record a library makes, in live code and in a context", async () => {
+  it("is the library's own line for a log record a library makes, in live code and in a context", async () => {
     const { logs } = await heard();
     expect(logs.map(({ message, site }) => [message, site])).toEqual([
-      ['in live code', { function: '/pkg/main.main', ...main(9, 3) }],
-      ['in a context', { function: '/pkg/main.order', ...main(5, 3) }],
+      ['in live code', { function: '/lib/kit/api.noted', ...kit(5, 3) }],
+      ['in a context', { function: '/lib/kit/api.noted', ...kit(5, 3) }],
     ]);
   });
 
-  it('is the line that led to the delegate, for a call a library delegates', async () => {
+  it("is the library's line of the delegate and of the job's call, for a call a library delegates", async () => {
     const { calls, delegations } = await heard();
     const send = calls.find(({ key }) => key === 'send');
-    // The job runs as live code of the loop serving it, under no frame of the author's.
-    expect(send).toEqual({ key: 'send', site: undefined, job: { instance: 'k', job: 0 } });
+    // The job runs as live code of the loop serving it: the block the library gave `delegate`.
+    expect(send).toEqual({
+      key: 'send',
+      site: { function: '/lib/kit/api.sent.lambda', ...kit(7, 26) },
+      job: { instance: 'k', job: 0 },
+    });
     expect(delegations).toEqual([
-      { instance: 'k', job: 0, site: { function: '/pkg/main.order', ...main(6, 9) } },
+      { instance: 'k', job: 0, site: { function: '/lib/kit/api.sent', ...kit(7, 9) } },
     ]);
   });
 });

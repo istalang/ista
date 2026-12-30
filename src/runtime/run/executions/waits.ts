@@ -4,7 +4,8 @@
  *
  * - **A wait is a parked call's, on something no call of the run gives.** A call awaiting another
  *   call's future only stands in that one's chain, which gives the wait its place: the nearest
- *   frame of the author's own code, the call waiting first, then those awaiting it.
+ *   frame of the program's own code, its author's or a library's, the call waiting first, then
+ *   those awaiting it.
  * - **Only what the author's code led to.** A wait with no frame of the author's in its chain is
  *   the runtime's own (a job loop's, in the run serving it or in the instance it calls into), and
  *   is left out, told by the Definition's mark, so a release build's are left out alike.
@@ -19,7 +20,7 @@
 import { parkOf } from '../../../definition/run/run-frames.ts';
 import { frameOf } from '../../../definition/run/run-tables.ts';
 import type { Site } from '../../instance-state.ts';
-import { isAuthored } from '../compiled/traces/code-owners.ts';
+import { isAuthored, isWrittenCode } from '../compiled/traces/code-owners.ts';
 import type { Execution, Frame } from '../objects/execution.ts';
 import { Future } from '../objects/future.ts';
 import type { Run } from '../run.ts';
@@ -31,12 +32,12 @@ import type { Run } from '../run.ts';
  * anything else, such as a value another call of the same instance gives.
  */
 export type Wait = {
-  /** Where the author's code stands; none where the build keeps no names. */
+  /** Where the program's own code stands, a library's line too; none where the build keeps no names. */
   readonly site: Site | undefined;
   /** The waypoint it waits at, if its code named one (§18). */
   readonly waypoint: string | undefined;
   /**
-   * The frame of that call of the author's code in its run's record, where the run tells one
+   * The frame of that call in its run's record, where the run tells one
    * (compiled/recording/events.ts): what leads from a wait to its stack there.
    */
   readonly frame?: number;
@@ -64,13 +65,14 @@ export function waitsOf(run: Run): readonly Wait[] {
   return run.executions.parked().flatMap((parked) => {
     const causes = causesOf(run, parked);
     const chain = [parked.frame, ...run.executions.awaitersOf(parked)];
-    const authored = chain.find((each) => isAuthored(run.tables, each.function));
-    if (causes.length === 0 || authored === undefined) {
+    const own = chain.find((each) => isWrittenCode(run.tables, each.function));
+    const led = chain.some((each) => isAuthored(run.tables, each.function));
+    if (causes.length === 0 || own === undefined || !led) {
       return [];
     }
-    const site = run.traces.authoredOf(chain);
+    const site = run.traces.siteOf(chain);
     const waypoint = waypointOf(run, parked.frame);
-    const frame = run.recorder.toldFrame(authored.execution.object);
+    const frame = run.recorder.toldFrame(own.execution.object);
     const place = { site, waypoint, ...(frame === undefined ? {} : { frame }) };
     return causes.map((cause) => ({ ...place, ...cause }));
   });

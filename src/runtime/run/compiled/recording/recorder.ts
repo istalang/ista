@@ -4,8 +4,9 @@
  * that code: an async call's resumption and end (executions/executions.ts), an extern's call
  * (externs.ts).
  *
- * - **Which frames are told.** The person's, always. A library frame when the person wrote its
- *   call (`calls`, said by the calling code just before), so the calls the language makes for an
+ * - **Which frames are told.** One told statement by statement, the person's or a library's,
+ *   always (`lines`, said by its code). Any other, the std's, when its call was written
+ *   (`calls` (`calls`, said by the calling code just before), so the calls the language makes for an
  *   operator, a conversion or a loop's cursor are left out; and, late, when it stands between two
  *   frames told (a callback's caller), so a stack never has a hole. What runs the person's
  *   outermost code is no hole, and stays untold. An extern only when its call was written.
@@ -23,12 +24,14 @@
  *   frame, and every hook taking one does nothing.
  */
 
+import type { RunTables } from '../../../../definition/run/run-tables.ts';
 import { exhaustedHere } from '../../../natives/panic.ts';
 import { causeOf, type WaitCause } from '../../executions/waits.ts';
 import type { Cell } from '../../objects/cell.ts';
 import { Future } from '../../objects/future.ts';
 import type { Reference } from '../../objects/reference.ts';
 import type { Run } from '../../run.ts';
+import { isAuthored } from '../traces/code-owners.ts';
 import type { RecordEvent, Shown } from './events.ts';
 import type { FrameNote, Recording } from './recording.ts';
 import type { Recordings } from './recordings.ts';
@@ -55,6 +58,8 @@ export class Recorder {
   readonly #showing: Showing;
   /** What a library call's future is of, given a future the run knows the matter of (`start`). */
   readonly #derived = new WeakMap<Future, WaitCause>();
+  /** Whose code each function is (traces/code-owners.ts): a frame's `library`. */
+  readonly #tables: Pick<RunTables, 'functions'>;
   #top: Told;
   /** The frame whose code said its next call is one its author wrote; none once that call began. */
   #announced: Told;
@@ -63,6 +68,7 @@ export class Recorder {
   constructor(recordings: Recordings | undefined, run: Run) {
     const to = recordings?.of(run.instance.named);
     this.#to = to;
+    this.#tables = run.tables;
     this.#showing = {
       types: run.tables.types,
       deref: (reference) => run.places.deref(reference),
@@ -90,11 +96,11 @@ export class Recorder {
   };
 
   /** A plain entry begins: its frame, a call of `called` given `inputs`. */
-  readonly enter = hook((called: number, inputs: readonly unknown[], library: boolean): Told => {
+  readonly enter = hook((called: number, inputs: readonly unknown[], lines: boolean): Told => {
     if (this.#to === undefined) {
       return undefined;
     }
-    const frame = this.#begin(called, inputs, library);
+    const frame = this.#begin(called, inputs, lines);
     this.#top = frame;
     return frame;
   });
@@ -117,17 +123,17 @@ export class Recorder {
       execution: { readonly object: number; readonly future: Future },
       called: number,
       inputs: readonly unknown[],
-      library: boolean,
+      lines: boolean,
     ): Told => {
       const to = this.#to;
       if (to === undefined) {
         return undefined;
       }
-      const frame = this.#begin(called, inputs, library);
+      const frame = this.#begin(called, inputs, lines);
       to.began(execution.object, frame);
-      // A library call given a future the run knows the matter of gives one of the same matter: the
-      // library's wrapping of what a native made.
-      const of = library ? inputs.map((each) => this.#matterOf(each)).find(Boolean) : undefined;
+      // A call whose lines are untold, given a future the run knows the matter of, gives one of the
+      // same matter: the std's wrapping of what a native made.
+      const of = lines ? undefined : inputs.map((each) => this.#matterOf(each)).find(Boolean);
       if (of !== undefined) {
         this.#derived.set(execution.future, of);
       }
@@ -182,7 +188,7 @@ export class Recorder {
     if (!this.#written()) {
       return undefined;
     }
-    this.#top = this.#begin(called, inputs, true);
+    this.#top = this.#begin(called, inputs, false);
     return this.#top;
   });
 
@@ -233,15 +239,16 @@ export class Recorder {
 
   /**
    * A native made `future`, which this gives back: where the run knows what it is of, so is the
-   * library frame whose code made it, the nearest one told.
+   * frame whose code made it, the nearest one told, if its lines are untold: a line told is where
+   * its future was made.
    */
   made(future: Future): Future {
     const of = this.#to === undefined ? undefined : this.#matterOf(future);
     let within = this.#top;
-    while (within?.library === true && (within.toldAt === undefined || within.ended)) {
+    while (within?.lines === false && (within.toldAt === undefined || within.ended)) {
       within = within.parent;
     }
-    if (of !== undefined && within?.library === true) {
+    if (of !== undefined && within?.lines === false) {
       this.#tell({ kind: 'of', frame: within.id, of });
     }
     return future;
@@ -283,12 +290,13 @@ export class Recorder {
   }
 
   /**
-   * A frame of `called` under the top, given `inputs`: told as it begins if the person's or of a
-   * written call, whose announcement it takes.
+   * A frame of `called` under the top, given `inputs`: told as it begins if its `lines` are told,
+   * or of a written call, whose announcement it takes.
    */
-  #begin(called: number, inputs: readonly unknown[], library: boolean): FrameNote {
-    const frame = (this.#to as Recording).frame(called, this.#top, library);
-    if (!library || this.#written()) {
+  #begin(called: number, inputs: readonly unknown[], lines: boolean): FrameNote {
+    const library = !isAuthored(this.#tables, called);
+    const frame = (this.#to as Recording).frame(called, this.#top, { library, lines });
+    if (lines || this.#written()) {
       this.#told(frame, inputs);
     }
     this.#announced = undefined;

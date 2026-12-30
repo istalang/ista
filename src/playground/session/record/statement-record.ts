@@ -114,7 +114,7 @@ export class StatementRecord {
     if (kept === undefined || last < 0) {
       return { step: undefined, site: undefined };
     }
-    const at = kept.stream.stackAt(last)?.find((frame) => !frame.library && frame.at !== undefined);
+    const at = kept.stream.stackAt(last)?.find((frame) => frame.at !== undefined);
     const site =
       names === undefined || at?.at === undefined
         ? undefined

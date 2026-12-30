@@ -702,7 +702,7 @@
       // validation, folding and the run share (where a park, a transient or a built value's type is,
       // which parameters it owns, which registers its lends write, whether it is told statement by
       // statement).
-      "src/definition/tables/functions.ts=14",
+      "src/definition/tables/functions.ts=13",
       // One id schema and its type per table a Definition or a snapshot refers into.
       "src/definition/table-ids.ts=12",
       // A value as Ista writes it: the tree, its two printers, and one constructor per kind of

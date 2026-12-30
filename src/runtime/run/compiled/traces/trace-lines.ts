@@ -10,6 +10,7 @@
  */
 
 import type { Site } from '../../../instance-state.ts';
+import { siteOf } from './sites.ts';
 
 /** A line of a trace: a frame standing at a source line, or text that names none. */
 export type TraceLine =
@@ -27,10 +28,7 @@ function lineRead(text: string): TraceLine {
   const { function: function_, module, line, column } = frame.exec(text)?.groups ?? {};
   return function_ === undefined || module === undefined
     ? { kind: 'text', text }
-    : {
-        kind: 'frame',
-        site: { function: function_, module, line: Number(line), column: Number(column) },
-      };
+    : { kind: 'frame', site: siteOf(function_, module, Number(line), Number(column)) };
 }
 
 /** The lines of the trace `trace`, each a frame where it names a source line; none of an empty one. */

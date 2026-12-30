@@ -115,10 +115,9 @@ export class Builds {
         ...(build.files === undefined
           ? {}
           : {
-              files: build.files.map(({ path, module, digest }) => ({
-                path,
-                module,
-                changed: running.get(path) !== digest,
+              files: build.files.map(({ digest, ...file }) => ({
+                ...file,
+                changed: running.get(file.path) !== digest,
               })),
             }),
       };

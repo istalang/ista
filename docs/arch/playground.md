@@ -125,8 +125,10 @@ build always records and exports every start and every exportable public constan
   context into a context of its own (`<key>#<n>`), by what the interface says each is. With no
   run alive it takes the newest build. A person is offered the program's own functions alone
   (`build/own-starts.ts`).
-- **One rule for locations:** what was made inside a library is shown at the nearest line of the
-  person's code that led to it.
+- **One rule for locations:** a site is the line that really ran, a library's saying so
+  (`Site.library`), and only what the std does stands at the line that called it. A recording
+  build tells a library's statements as the person's, and a build lists a library's files among
+  its own, each marked, read as any other and never edited.
 
 ## Pacing
 

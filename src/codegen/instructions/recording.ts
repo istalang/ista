@@ -4,7 +4,7 @@
  * entry, of the entry's frame, `F`.
  *
  * - **A program records where one of its entries is told statement by statement**
- *   (definition/tables/functions.ts `isToldByStatement`). Then every entry a
+ *   (definition/run/written-entries.ts `isToldByStatement`). Then every entry a
  *   trace would show tells its frame: one told by statement its statements and what they wrote
  *   too, any other its frame alone.
  * - **`rec` is read in each entry,** not once for the program: an entry's text is kept for the
@@ -24,7 +24,8 @@
 import { writtenGoingOn } from '../../definition/instructions/effects.ts';
 import { endsBlock, type Instruction } from '../../definition/instructions/instruction.ts';
 import type { Register } from '../../definition/operands.ts';
-import { type CodeFunction, isToldByStatement } from '../../definition/tables/functions.ts';
+import { isToldByStatement } from '../../definition/run/written-entries.ts';
+import type { CodeFunction } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { hasRole } from '../../definition/tables/type-facts.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
@@ -57,7 +58,7 @@ export function frameBegun(scope: RecordScope & Pick<EntryScope, 'records'>): st
     return [];
   }
   const inputs = `[${entry.parameters.map((_, at) => nameOf(at)).join(', ')}]`;
-  const called = `${spell.function(index)}, ${inputs}, ${String(records === 'frame')}`;
+  const called = `${spell.function(index)}, ${inputs}, ${String(records === 'statements')}`;
   const given = entry.parameters.length + entry.captures.length;
   const told = variablesOf(entry)
     .filter(({ register }) => register < given)

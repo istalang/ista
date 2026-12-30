@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { projectModuleId } from '../../compiler/program/module-ids.ts';
 import { memoryWorkspace } from '../../editor/lsp/memory-workspace.test-kit.ts';
 import { textModuleAddress } from '../../foundation/language/names/module-addresses.ts';
+import { lockTextOf, manifest, pathLockedOf } from '../../project/packages/packages.test-kit.ts';
 import { type HostAddress, rootHost } from '../../runtime/host/boundary/host-modules.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import type { BuildMade } from '../build/program-builds.ts';
@@ -39,10 +40,31 @@ export function writtenHost(host: string, text: string): HostAddress {
   return rootHost(host, textModuleAddress(`// ${loads}\n${text}`));
 }
 
-/** The build of the program whose `main` module is `main`, with `hosts` listed. */
-export function buildOf(main: string, hosts: readonly HostAddress[] = []): BuildMade {
-  const workspace = memoryWorkspace({ main });
+/**
+ * The build of the program whose `main` module is `main`, with `hosts` listed, among `others`,
+ * each a file of its project by its name without `.ista`.
+ */
+export function buildOf(
+  main: string,
+  hosts: readonly HostAddress[] = [],
+  others: Readonly<Record<string, string>> = {},
+): BuildMade {
+  const workspace = memoryWorkspace({ ...others, main });
   return { ...builtFromWorkspace(workspace, projectModuleId('main'), testSideRunner), hosts };
+}
+
+/**
+ * The files of a project linking, at `/lib/kit`, a package in the folder beside its own, whose
+ * modules are `modules` by name: what `buildOf` takes as a program's others.
+ */
+export function linkedKit(modules: Readonly<Record<string, string>>): Record<string, string> {
+  const kit = ['example.com/acme/kit', '1.0.0'] as const;
+  return {
+    package: manifest('example.com/acme/shop', '1.0.0', '"/lib/kit": Source.Path(dir: "../kit")'),
+    'package-lock': lockTextOf([['/lib/kit', pathLockedOf(...kit, '../kit')]]),
+    '../kit/package': manifest(...kit),
+    ...Object.fromEntries(Object.entries(modules).map(([name, text]) => [`../kit/${name}`, text])),
+  };
 }
 
 /** The fixture's build, with its mail host at an address of its own. */

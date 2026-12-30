@@ -14,8 +14,10 @@ export interface FrameNote {
   readonly id: number;
   readonly function: number;
   readonly parent: FrameNote | undefined;
-  /** Whether it is no code of the person's. */
+  /** Whether it is no code of the program's author: a library's or the std's. */
   readonly library: boolean;
+  /** Whether its statements are told: the person's code or a library's, never the std's. */
+  readonly lines: boolean;
   /** Where its `call` stands in the stream; none while untold. */
   toldAt: number | undefined;
   /** Running or parked, or ended: returned, stopped or left by a panic. */
@@ -59,13 +61,18 @@ export class Recording {
   }
 
   /** A frame of `function` called by `parent`, untold yet. */
-  frame(called: number, parent: FrameNote | undefined, library: boolean): FrameNote {
+  frame(
+    called: number,
+    parent: FrameNote | undefined,
+    { library, lines }: Pick<FrameNote, 'library' | 'lines'>,
+  ): FrameNote {
     this.#frames += 1;
     return {
       id: this.#frames - 1,
       function: called,
       parent,
       library,
+      lines,
       toldAt: undefined,
       ended: false,
     };

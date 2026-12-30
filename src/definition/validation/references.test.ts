@@ -147,6 +147,11 @@ describe("validation of the tables' references", () => {
       'function 0 (main.f) variable x: register 9 is outside',
     ],
     [
+      "an entry marked both its author's and a library's",
+      { ...valid, functions: [{ ...entry, authored: true, library: true }] },
+      "function 0 (main.f): it is marked its program's author's code and a library's both",
+    ],
+    [
       'statements begun in an entry listing no variables',
       {
         ...valid,
