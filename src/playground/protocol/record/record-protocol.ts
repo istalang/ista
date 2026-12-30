@@ -78,7 +78,13 @@ export type RecordedValue =
     }
   /** A handle to a context, by the context's name. */
   | { readonly kind: 'instance'; readonly type: string; readonly name: string | CutText }
-  | { readonly kind: 'object'; readonly id: number | undefined; readonly type: string | undefined };
+  /** Anything else, by its type; `text` is how Ista writes it, where it has a literal: a `Decimal`. */
+  | {
+      readonly kind: 'object';
+      readonly id: number | undefined;
+      readonly type: string | undefined;
+      readonly text?: string;
+    };
 
 /** One step of a stream's record, as a page steps through it. */
 export type RecordedStep = {
