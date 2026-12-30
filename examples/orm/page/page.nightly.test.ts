@@ -61,7 +61,7 @@ async function ranToTheEnd(page: Page): Promise<void> {
 
 /** What the host half says of the purchase's two lines, and where the page says they were written. */
 const wroteTwo = /2 rows changed, [\d.]+ ms/u;
-const lineOfPurchase = /purchase:\d+/u;
+const lineOfPurchase = /purchase\.ista:\d+/u;
 
 const sold = [
   '_orm_done 2',
