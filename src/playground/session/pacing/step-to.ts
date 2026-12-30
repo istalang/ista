@@ -39,14 +39,10 @@ export async function stepTo(asked: StepAsked, pacing: Pacing): Promise<Answered
   }
   const newest = () => places.newest(streamOf(of));
   const isOver = () => way !== 'context' && standing.isDone(of);
-  const beside = kept.ranBeside(of);
   const end = isOver()
     ? 'there'
     : await pacing.stepUntil({
-        isThere: () =>
-          way === 'context'
-            ? kept.ranBeside(of) > beside
-            : isOver() || places.of(asked) !== undefined,
+        isThere: () => isOver() || places.of(asked) !== undefined,
         // Any other context will do, so none that waits holds it back.
         hangs: () => way !== 'context' && kept.personAwaited(of) !== undefined,
       });

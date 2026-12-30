@@ -248,7 +248,7 @@ describe('a record a host binds', () => {
     }
     const [first, second] = told;
     expect(told).toHaveLength(2);
-    expect(first?.[0]).toMatchObject({ kind: 'call', frame: 1 });
+    expect(first?.[0]).toMatchObject({ kind: 'call', frame: 0 });
     expect(second).toEqual(first);
   });
 });

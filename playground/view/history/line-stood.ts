@@ -10,13 +10,10 @@
  */
 
 import {
-  isSameLine,
   lineStoppedOn,
   linesOf,
   type Place,
-  type Site,
   stepsLeadingTo,
-  stepsOwned,
   stretchesOf,
   type Viewed,
 } from '@istalang/ista/playground';
@@ -43,31 +40,4 @@ export async function lineStepOf(
   }
   // A wait may stand on a line of an earlier stretch, a `select`'s timer waited for again.
   return lineStoppedOn(linesOf(await read(moment.stream, 0, step)), moment.site)?.step ?? step;
-}
-
-/**
- * The lines of the person's the moment numbered `number` owns that are places before it, by their
- * steps; a library's are passed over. **No line is a place twice running:** what one line runs
- * over and over (a block called for each item, a loop written on it) is one place, where it was
- * last begun, and none where the moment itself stands on that line next.
- */
-export async function placesBefore(
-  { moments }: Moments,
-  number: number,
-  read: StepsRead,
-): Promise<readonly number[]> {
-  const moment = moments[number];
-  const owned = stepsOwned(stretchesOf(moments), number);
-  if (moment === undefined || owned === undefined) {
-    return [];
-  }
-  const lines = linesOf(await read(moment.stream, owned.from, owned.to));
-  const next: Site | undefined = lineStoppedOn(lines, moment.site)?.site;
-  return lines
-    .filter(({ site }) => site.library !== true)
-    .filter(
-      ({ site }, at, stops) =>
-        !isSameLine(site, at + 1 < stops.length ? stops[at + 1]?.site : next),
-    )
-    .map(({ step }) => step);
 }

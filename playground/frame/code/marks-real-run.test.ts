@@ -1,22 +1,19 @@
 /**
- * The walk over a real run (position-walk.ts): one program built and run through a session, a
- * start awaiting a context that awaits a person's answer, then every place walked back from the
- * present, and what the page shows of the code at each (../code/line-marks.ts) held
- * against what the record says stood there.
+ * The code's marks over a real run (line-marks.ts): one program built and run through a session, a
+ * start awaiting a context that awaits a person's answer, and at every place of it what the page
+ * writes beside its lines held against what the record says stood there.
  *
- * The walk's own tests hold its order on moments written by hand; this holds that a place shows
- * the run as it was then, where a statement's `changed` is told whole with the statement, also
- * what it wrote steps later, once the wait on its line was answered.
+ * A place shows the run as it was then, where a statement's `changed` is told whole with the
+ * statement, also what it wrote steps later, once the wait on its line was answered.
  */
 
-import { linesOf, type Position, type RecordedStep, type Viewed } from '@istalang/ista/playground';
+import { linesOf, type Position, type RecordedStep } from '@istalang/ista/playground';
 import { expect, it } from 'vitest';
 import { closedAfterEach } from '../../../src/playground/session/record/statement-record.test-kit.ts';
 import { buildOf, program } from '../../../src/playground/testing/fixture.test-kit.ts';
 import { lineStepOf } from '../../view/history/line-stood.ts';
 import type { StepsRead } from '../../view/history/steps-read.ts';
-import { lookedMarks } from '../code/line-marks.ts';
-import { placeBefore } from './position-walk.ts';
+import { lookedMarks } from './line-marks.ts';
 
 const testing = closedAfterEach();
 
@@ -52,18 +49,6 @@ async function ranToItsEnd() {
   const read: StepsRead = async (stream, from, to) =>
     (await session.done({ kind: 'steps', stream, from, to })).steps;
   return { session, viewed, read };
-}
-
-/** Every place from the present back to the first thing that happened, the latest first. */
-async function placesBack(viewed: Viewed, read: StepsRead): Promise<readonly Position[]> {
-  const places: Position[] = [];
-  let place = await placeBefore(viewed, undefined, read);
-  while (place !== undefined) {
-    places.push(place);
-    // biome-ignore lint/performance/noAwaitInLoops: each place is found from the one after it.
-    place = await placeBefore(viewed, place, read);
-  }
-  return places;
 }
 
 /** The names the page writes beside `line`, of the values `steps` say it changed. */
@@ -116,8 +101,10 @@ async function writtenEarly({ session, viewed, read }: Ran, place: Position): Pr
 
 it('writes beside a line only a value its frame held at the place looked at', async () => {
   const ran = await ranToItsEnd();
-  const { viewed, read } = ran;
-  const places = await placesBack(viewed, read);
+  const { session, viewed } = ran;
+  const { stretches } = await session.done({ kind: 'places', after: -1, libraries: false });
+  const run = viewed.run?.run ?? 0;
+  const places = stretches.flatMap((stretch) => stretch.places).map((place) => ({ ...place, run }));
   // The walk crosses both streams, and stands on the await of each before it was answered.
   expect(new Set(places.map(({ moment }) => viewed.moments[moment]?.stream))).toEqual(
     new Set(['start:main', 'context:leave-sara']),

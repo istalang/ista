@@ -116,13 +116,14 @@ never says which.
 | `start`, `call` | as the runner's, by name |
 | `answer { call, outcome }` | a person's answer to a held call |
 | `play`, `pause`, `step` | pacing; `step` while playing pauses first, and lets exactly one through |
-| `stepTo { way, of, from?, libraries }` | a debugger's step (P5b reopened): `way` is `back`, `over`, `into`, `out` within the stream of `of`, or `context`, the next line another runs; `from` a `Place { moment, step? }`, `libraries` whether an into stops at a library's lines. It pauses the program. Answered `{ place, short?, call? }`: at once where what already ran holds the place, else once the run came to it, paused there. `short` says why it came to none, `place` then the newest of `of`: `person` (what it steps waits for the person: by its own waits where nothing else among them can come, through the contexts it awaits for any call open for the person, even beside a timer; `call` names that call), `nothing` (nothing is left to let through), `left` (the person did something else to the pace). `context`, where `of` is held back so by another's call, stands where that one waits, nothing run. `back` from the first line is refused |
+| `stepTo { way, of, from?, libraries }` | a debugger's step (P5b reopened): `way` is `back`, `over`, `into`, `out` within the stream of `of`, or `context`, the next line another runs (a library's counts only with `libraries`: a wait resumed on its line to wait again is passed over); `from` a `Place { moment, step? }`, `libraries` whether an into stops at a library's lines. It pauses the program. Answered `{ place, short?, call? }`: at once where what already ran holds the place, else once the run came to it, paused there. `short` says why it came to none, `place` then the newest of `of`: `person` (what it steps waits for the person: by its own waits where nothing else among them can come, through the contexts it awaits for any call open for the person, even beside a timer; `call` names that call), `nothing` (nothing is left to let through), `left` (the person did something else to the pace). `context`, where `of` is held back so by another's call, stands where that one waits, nothing run. `back` from the first line is refused |
+| `places { after, libraries }` | every place there is to look at (§7.3): `{ stretches }`, each `{ moment, places, ran }`, `moment` the first of its stretch, `places` in order, `ran` whether it began a line; those of the stretches that a moment after the one numbered `after` is of, all with −1. A library's lines only with `libraries` |
 | `clock { by \| to \| timer }` | move the clock by hand |
 | `build { version }`, `example { id }` | web only: build the program as of that version of its texts (how many changes the page made to them, P5h); switch to an example's text and host modules, a clean start |
 | `source { file }` | local only: answered with the text and its highlighted spans |
 | `stop`, `takeBuild`, `tryAgain` | kill the runner; switch to the offered build; a new runner after a refused start |
 | `standIn { id, command }` | to a host half; answered |
-| `steps { stream, from, to }`, `variables { stream, at }` | the record (§4), a stream named by `streamOf(ran)` (`start:<name>`, `context:<name>`); `steps` answers the steps numbered `from` to `to`, both among them, that are kept, each with its number and each statement with what it changed: the numbers have holes where steps were dropped (§4), so a step is found by its `step`, never by its place in the answer, and what dropped steps changed under a statement kept is told once per variable, as it last stood; `variables` takes `at`, a step, or `frame`, a running frame: the stack at that step, innermost first, library frames included, once everything told before the next step was, or the stack of that frame as it stands now, which is kept whatever steps were dropped; a frame some line waits for says `isWaitedFor` (P5b), which a step out goes to; refused for a step not kept or a frame that runs no more. Names are resolved and a value is a `RecordedValue` (`protocol/record/record-protocol.ts`): a whole number as its digits, a struct's fields by name, a future as `{ id, of }` |
+| `steps { stream, from, to }`, `variables { stream, at }` | the record (§4), a stream named by `streamOf(ran)` (`start:<name>`, `context:<name>`); `steps` answers the steps numbered `from` to `to`, both among them, that are kept, each with its number and each statement with what it changed: the numbers have holes where steps were dropped (§4), so a step is found by its `step`, never by its place in the answer, and what dropped steps changed under a statement kept is told once per variable, as it last stood; `variables` takes `at`, a step, or `frame`, a running frame: the stack at that step, innermost first, library frames included, as the step begins: what its own line writes is there from the next one on, or the stack of that frame as it stands now, which is kept whatever steps were dropped; a frame some line waits for says `isWaitedFor` (P5b), which a step out goes to; refused for a step not kept or a frame that runs no more. Names are resolved and a value is a `RecordedValue` (`protocol/record/record-protocol.ts`): a whole number as its digits, a struct's fields by name, a future as `{ id, of }` |
 
 | Event | Carries |
 | --- | --- |
@@ -482,9 +483,11 @@ The session holds no position: replay is the page's (design §2.4).
   itself.
 - **A step's place** is derived from the moments: step `s` of a stream belongs to the first of
   that stream's moments whose `step` is at least `s`. The timeline's line moves over the places of
-  a stretch, then crosses to the next or the previous moment in `moment` order, whatever stream it
-  is of; that something began is no place. One derivation (`src/playground/history/`), for the
-  session's steps and the page.
+  a stretch, then crosses to the next or the previous stretch, whatever stream it is of; that
+  something began is no place. One derivation (`src/playground/history/`), for the session's steps
+  and the page.
+- **The places are the session's to say** (`places`): every one a step over, into or out can stand
+  on, by stretch, so the drag and the steps come to the same ones. A save and what it saved are one.
 - **A step looked at is a line:** a `statement` alone (`linesOf` in
   `src/playground/history/lines.ts`), or the `return` a step out landed on, which stands on the
   line that made the call. Never `step ± 1`: the steps a record holds may have gaps.
@@ -499,8 +502,9 @@ The session holds no position: replay is the page's (design §2.4).
 - **A moment stands on the line its site names** (as built): its stack is read at the step that
   line began, its calls not yet returned. The line moved never shows one line twice running: that line
   is no place of its own just before the moment, and one run over and over is one place.
-- **The timeline's line passes over a library's places** (§7.1a), its lines and the moments standing
-  on them, and so does a step into unless "Step into libraries" is ticked. A row or a mark goes to
+- **A library's lines are places only while "Step into libraries" is ticked** (§7.1a), for the steps
+  and the line alike. The line's keys pass over a stop in a library otherwise, and a drag comes to
+  it, as to every mark drawn. A row or a mark goes to
   its place whatever it says, and every place shows the line it really stands on.
 - The clock shown is the position's moment's `at`; times are written in the person's own zone.
 

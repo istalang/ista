@@ -6,11 +6,13 @@
 import {
   type ReactNode,
   type RefObject,
+  useEffect,
   useLayoutEffect,
   useRef,
   useSyncExternalStore,
 } from 'react';
 import { Blocks, Empty } from '../../../kit/blocks/layout.tsx';
+import { keptInSight } from '../../../kit/source/kept-in-sight.ts';
 import { SourceView } from '../../../kit/source/source-view.tsx';
 import { moduleShown } from '../../../kit/words/sites.ts';
 import type { BaseSession } from '../../../view/base-session.ts';
@@ -55,6 +57,32 @@ function useScrolled(
   };
 }
 
+/** Keeps `line` in sight as `box`, whose text is `text`, takes another size (kit/source/kept-in-sight.ts). */
+function useKeptInSight(
+  box: RefObject<HTMLDivElement | null>,
+  line: number | undefined,
+  text: string | undefined,
+): void {
+  useEffect(() => {
+    const { current: scrolled } = box;
+    const drawn = text === undefined ? null : scrolled?.querySelector(`[data-line="${line}"]`);
+    if (!(scrolled && drawn)) {
+      return;
+    }
+    const sized = keptInSight({
+      height: () => scrolled.clientHeight,
+      line: () => {
+        const top = drawn.getBoundingClientRect().top - scrolled.getBoundingClientRect().top;
+        return { top, bottom: top + drawn.clientHeight };
+      },
+      reveal: () => drawn.scrollIntoView?.({ block: 'center' }),
+    });
+    const observer = new ResizeObserver(sized);
+    observer.observe(scrolled);
+    return () => observer.disconnect();
+  }, [box, line, text]);
+}
+
 export function ReadFile({
   session,
   code,
@@ -74,6 +102,7 @@ export function ReadFile({
   const margin = useMargin(session, module, source?.text);
   const box = useRef<HTMLDivElement>(null);
   const keepsScroll = useScrolled(box, { file: shown, text: source?.text, gone: wentTo });
+  useKeptInSight(box, wentTo?.file === shown ? wentTo?.line : undefined, source?.text);
   return (
     <div className="h-full overflow-auto bg-code" onScroll={keepsScroll} ref={box}>
       {module === undefined || source === undefined ? (

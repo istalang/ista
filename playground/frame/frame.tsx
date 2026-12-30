@@ -50,7 +50,7 @@ import { type Mode, type Side, useOpenPanels, useTheme } from './layout/layout.t
 import { Sized } from './layout/sized.tsx';
 import { useWidth } from './layout/use-width.ts';
 import { type SourceQuestion, Strip } from './message/message.tsx';
-import { noteKey, useMessage, useReachedNote } from './message/use-message.ts';
+import { useMessage, useReachedNote, useSay } from './message/use-message.ts';
 import { TimelineBar } from './timeline/timeline.tsx';
 
 /** The code as a page edits it: its project's files, the editor, and what the page asks of it. */
@@ -283,10 +283,10 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
   const now = usePlayground(view);
   const [theme, setTheme] = useTheme();
   const [side, setSide] = usePageState<Side>('side', mode === 'local' ? 'panels' : 'code');
-  const [, setNote] = usePageState<string | undefined>(noteKey, undefined);
+  const say = useSay(view);
   const panelsBox = useRef<HTMLDivElement>(null);
   const open = useOpenPanels(mode, useWidth(panelsBox));
-  const session = baseSessionOf(view, undefined, { say: setNote });
+  const session = baseSessionOf(view, undefined, { say });
   const looked = useCodeLooked(session);
   const panels = panelsListed(now);
   const docked = {
@@ -296,7 +296,7 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
   };
   const { message, stayedBehind, askReset } = useMessage(view, session, question);
   useAsks(view, open.open, setSide);
-  useReachedNote(now, setNote);
+  useReachedNote(now, say);
   const project = (
     <span className="min-w-0 truncate font-medium text-ink">
       {session.manifest === undefined ? null : programName(session.manifest)}
@@ -324,7 +324,7 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
           />
         </div>
         <div>
-          {message === undefined ? null : <Strip {...message} />}
+          {message === undefined || message.isNote ? null : <Strip {...message} />}
           <div className="hidden border-line border-b px-3 py-2 small:block">
             <Segmented<Side>
               choices={sides}
@@ -349,8 +349,11 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
           <Tabs docked={docked} open={open} panels={panels} />
           <Slots docked={docked} drawn={open.drawn} panels={panels} />
         </Body>
-        <div {...outOfReach(now.lost)} className={now.lost ? OUT_OF_REACH : ''}>
-          <TimelineBar code={looked} session={session} />
+        <div className="relative">
+          {message?.isNote ? <Strip {...message} /> : null}
+          <div {...outOfReach(now.lost)} className={now.lost ? OUT_OF_REACH : ''}>
+            <TimelineBar code={looked} session={session} />
+          </div>
         </div>
       </div>
     </div>

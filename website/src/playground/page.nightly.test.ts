@@ -17,6 +17,7 @@ import {
   control,
   debuggerShows,
   marksDrawn,
+  paceLine,
   paceSays,
   panel,
   ready,
@@ -26,6 +27,7 @@ import {
   steppedByKey,
   tabCounts,
 } from '../../../playground/frame/frame-driven.test-kit.ts';
+import { draggedSlowly, placesStepped } from '../../../playground/frame/line-dragged.test-kit.ts';
 import { placesBack } from '../../../playground/frame/places-walked.test-kit.ts';
 import { pageConfig } from '../../../playground/vite.config.ts';
 import {
@@ -146,6 +148,14 @@ it('steps a run paused before its first start, one timer at a time', { timeout }
   const logs = await panel(page, 'Logs');
   await logs.getByText('3 minutes left').waitFor();
   expect(await logs.getByText('2 minutes left').count()).toBe(0);
+  // Over lets one timer through and stands on the loop's line, then on the one that logs, its log
+  // not there yet, and on the next it is.
+  for (const line of ['line 7', 'line 8']) {
+    // biome-ignore lint/performance/noAwaitInLoops: a person steps one at a time.
+    await control(page, over).click();
+    await expect.poll(() => paceLine(page)).toContain(`main, ${line}`);
+    expect(await logs.getByText('2 minutes left').count()).toBe(0);
+  }
   await control(page, over).click();
   await logs.getByText('2 minutes left').waitFor();
   expect(await logs.getByText('1 minutes left').count()).toBe(0);
@@ -226,4 +236,10 @@ it('says at every place looked back at the time it is of, and selects its contex
   // The day it all began, and a day for each reminder.
   expect(new Set(places.map(({ time }) => time)).size).toBe(1 + reminders);
   expect(places.filter((place) => place.selected?.startsWith(place.of) !== true)).toEqual([]);
+
+  // A slow drag over it all stands at every place the steps do.
+  const stepped = await placesStepped(page, ['F11', 'F10', 'F9'], 6);
+  expect(stepped.size).toBeGreaterThan(8);
+  const dragged = await draggedSlowly(page);
+  expect([...stepped].filter((place) => !dragged.has(place))).toEqual([]);
 });

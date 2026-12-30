@@ -34,8 +34,11 @@ function following({ isTypedIn = false } = {}) {
     /** The page stands on `line` of `module`, or nowhere. */
     stands: (module?: string, line = 1) =>
       look({
+        isRead: true,
         at: module === undefined ? undefined : { module, function: 'main', line, column: 1 },
       }),
+    /** The page looks at another place, whose line is still asked of the record. */
+    asks: () => look({ isRead: false, at: undefined }),
     sees: (part: Partial<Viewed>) => {
       viewed = { ...viewed, ...part };
     },
@@ -58,6 +61,15 @@ describe('the code following the page', () => {
     expect(open.get().shown).toBe('b.ista');
     stands();
     expect(open.get().shown).toBe('main.ista');
+  });
+
+  it('stays where it is while the line of another place is still asked', () => {
+    const { stands, asks, open, went } = following();
+    stands('a', 3);
+    asks();
+    expect(open.get().shown).toBe('a.ista');
+    stands('a', 4);
+    expect(went).toEqual(['a.ista:3', 'a.ista:4']);
   });
 
   it('shows again a file only looked at, whose tab the one led to took', () => {

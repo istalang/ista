@@ -80,6 +80,21 @@ export interface Steps {
   readonly to: number;
 }
 
+/** The step each of `stretches` begins at: the one after the stop of its stream before it. */
+function firstSteps(stretches: readonly Stretch[]): ReadonlyMap<Stretch, number> {
+  const next = new Map<string, number>();
+  const first = new Map<Stretch, number>();
+  for (const stretch of stretches) {
+    const { stream, stop } = stretch;
+    first.set(stretch, next.get(stream) ?? 0);
+    if (stop?.step !== undefined) {
+      // Of the stop before by order, never by step: a stop at the step of the one before owns none.
+      next.set(stream, stop.step + 1);
+    }
+  }
+  return first;
+}
+
 /**
  * The steps of its stretch that lead to `moment`, its own the last: from the step after the stop
  * of its stream before it. None for a moment at no step, or at the step of the stop before.
@@ -90,26 +105,35 @@ export function stepsLeadingTo(stretches: readonly Stretch[], moment: number): S
   if (stretch === undefined || to === undefined) {
     return undefined;
   }
-  // Of the stop before by order, never by step: a stop at the step of the one before owns none.
-  const before = stretches
-    .slice(0, stretches.indexOf(stretch))
-    .findLast((each) => each.stream === stretch.stream && each.stop?.step !== undefined)
-    ?.stop?.step;
-  const from = before === undefined ? 0 : before + 1;
+  const from = firstSteps(stretches).get(stretch) ?? 0;
   return from <= to ? { from, to } : undefined;
 }
 
-/** The steps `moment` owns: those leading to it, where it is the stop of its stretch. */
-export function stepsOwned(stretches: readonly Stretch[], moment: number): Steps | undefined {
-  return stretchOf(stretches, moment)?.stop?.moment === moment
-    ? stepsLeadingTo(stretches, moment)
-    : undefined;
+/** The steps the stop of each of `stretches` owns: those leading to it; none for one that owns none. */
+export function stepsOwned(stretches: readonly Stretch[]): ReadonlyMap<Stretch, Steps> {
+  const first = firstSteps(stretches);
+  return new Map(
+    stretches.flatMap((stretch) => {
+      const from = first.get(stretch) ?? 0;
+      const to = stretch.stop?.step;
+      return to === undefined || from > to ? [] : [[stretch, { from, to }] as const];
+    }),
+  );
 }
 
-/** The next moment after the one numbered `after` that another stream than `stream` ran; none where none did. */
+/**
+ * The next of `stretches` past the moment numbered `after` that another stream than `stream` ran a
+ * line in, as `ran` says of each: a wait resumed on its line to wait again shows nothing new. None
+ * where none did.
+ */
 export const nextOfAnother = (
-  moments: readonly Moment[],
-  stream: string,
-  after: number,
-): Moment | undefined =>
-  moments.slice(after + 1).find((moment) => moment !== undefined && moment.stream !== stream);
+  stretches: readonly Stretch[],
+  { stream, after }: { readonly stream: string; readonly after: number },
+  ran: (stretch: Stretch) => boolean,
+): Stretch | undefined =>
+  stretches.find(
+    (stretch) =>
+      stretch.stream !== stream &&
+      momentsOf(stretch).some(({ moment }) => moment > after) &&
+      ran(stretch),
+  );

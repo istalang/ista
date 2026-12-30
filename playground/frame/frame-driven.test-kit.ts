@@ -164,7 +164,11 @@ const replayPill = /^Replay(?:, step (?<step>\d+))?$/u;
 const notReplay = /^(?!Replay)/u;
 const variablesTitle = /^Variables of (?<function>.+)$/u;
 
-const NOT_READ = 'Nothing is recorded of it yet';
+/** What stands in the place of a stack until it is read. */
+const NOT_READ: readonly (string | undefined)[] = [
+  'Nothing is recorded of it yet',
+  'Reading the record',
+];
 
 /** The handle the timeline's line is moved by. */
 export const lineHandle = (page: Page): Locator => timeline(page).getByRole('slider');
@@ -206,7 +210,7 @@ async function debuggerRead(
         .map(([name = '', value = '']) => [name.slice(0, -1), value]),
     ),
     stack: (stack?.rows ?? []).map((row) => [row[0] ?? '', row.at(-1) ?? ''] as const),
-    isRead: stack !== undefined && rows.every(([title]) => title !== NOT_READ),
+    isRead: stack !== undefined && rows.every(([title]) => !NOT_READ.includes(title)),
     place: await placeLooked(page),
   };
 }
@@ -311,20 +315,6 @@ export async function walkedOn(page: Page, places: number): Promise<readonly Deb
     shown.push(await movedOn(page));
   }
   return shown;
-}
-
-/** Drags the line from its handle to `left`, pixels from the left of the tracks, in small moves. */
-export async function draggedTo(page: Page, left: number): Promise<void> {
-  const handle = await lineHandle(page).boundingBox();
-  const { left: at } = await lineStands(page);
-  if (handle === null) {
-    throw new Error('The line has no handle in sight.');
-  }
-  const from = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(from.x + left - at, from.y, { steps: 12 });
-  await page.mouse.up();
 }
 
 /** The place the timeline's line stands at: its offset in the tracks, and whether it is the present. */

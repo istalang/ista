@@ -37,8 +37,24 @@ function messageOf(
   );
 }
 
-/** The page-state key of what a press did, said in the strip. */
-export const noteKey = 'note';
+/** The page-state key of what a press did, said in a note over the page. */
+const noteKey = 'note';
+
+/** What a press did, and where the page was as it was said. */
+interface Note {
+  readonly words: string;
+  readonly at: string;
+}
+
+/** Where the page is: a note is of one place of one run of one program, and gone with the next. */
+const whereOf = ({ session, run, build, position }: Viewed): string =>
+  JSON.stringify([session, run?.run, build?.taken?.number, position]);
+
+/** Says a note of the page as it stands then, which a step may have moved since it was drawn. */
+export function useSay(view: View): (words: string) => void {
+  const [, setNote] = usePageState<Note | undefined>(noteKey, undefined);
+  return (words) => setNote({ words, at: whereOf(view.get()) });
+}
 
 /**
  * Says once that a lost session is reached again: the same one, or another than the page knew,
@@ -71,7 +87,8 @@ export function useMessage(
   readonly askReset: () => void;
 } {
   const { now } = session;
-  const [note, setNote] = usePageState<string | undefined>(noteKey, undefined);
+  const [noted, setNote] = usePageState<Note | undefined>(noteKey, undefined);
+  const note = noted?.at === whereOf(now) ? noted.words : undefined;
   const [resetAsked, setResetAsked] = usePageState('reset-asked', false);
   const [stayed, setStayed] = usePageState<number | undefined>('stayed-behind', undefined);
   const offered = now.build?.offered?.number;

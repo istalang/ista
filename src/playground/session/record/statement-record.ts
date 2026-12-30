@@ -278,13 +278,6 @@ export class StatementRecord {
     return new Map([...this.#streams].map(([name, { stream }]) => [name, stream.span]));
   }
 
-  /** How many steps the streams but `stream` ran, those held no more among them. */
-  stepsBeside(stream: string): number {
-    return [...this.#streams]
-      .filter(([name]) => name !== stream)
-      .reduce((sum, [, kept]) => sum + kept.stream.span.last + 1, 0);
-  }
-
   /** The frames of the stream `stream` at its step `step`, innermost first; none it doesn't hold. */
   framesAt(stream: string, step: number): readonly FrameOf[] {
     return this.#streams.get(stream)?.stream.stackAt(step) ?? [];

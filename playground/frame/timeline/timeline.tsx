@@ -28,8 +28,9 @@ import { runEnd } from '../../view/run.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
 import { Edge } from '../layout/edge.tsx';
 import { RunControls } from './controls/run-controls.tsx';
-import { nextWords, paceWords } from './pace-words.ts';
-import { useSeek } from './seek.ts';
+import { nextWords, paceWords, stoodWords } from './pace-words.ts';
+import { usePlaces } from './places-asked.ts';
+import { seekOver } from './seek.ts';
 import { type MarkPress, timelineOf } from './timeline-model.ts';
 import { Tracks } from './tracks.tsx';
 
@@ -120,15 +121,19 @@ function HideReturned({ session }: { readonly session: BaseSession }): ReactNode
 
 export function TimelineBar({
   session,
-  code: { at },
+  code,
 }: {
   readonly session: BaseSession;
-  readonly code: Pick<CodeLooked, 'at'>;
+  readonly code: CodeLooked;
 }): ReactNode {
   const { now } = session;
   const [hideReturned] = usePageState(hideReturnedKey, false);
-  const seek = useSeek(session);
+  const [libraries] = usePageState(intoLibrariesKey, false);
+  const places = usePlaces(session, libraries);
+  const timeline = timelineOf(now, places, hideReturned);
   const replayed = lookedAt(now);
+  const whose = replayed?.ran ?? now.selection;
+  const said = whose === undefined ? 'The newest' : stoodWords(now, whose, code);
   const mode = modeOf(session, replayed !== undefined);
   const isHeldBack = now.run?.life === 'live' && now.run.paused && replayed === undefined;
   const { clock: time } = runThere(now);
@@ -138,8 +143,8 @@ export function TimelineBar({
       className={`relative min-w-0 border-line2 border-t bg-bg ${replayed === undefined ? '' : 'shadow-[inset_0_2px_0_var(--color-ink)]'}`}
     >
       <Edge part="timeline" />
-      <div className="flex min-h-12 min-w-0 items-center gap-3.5 border-line border-b px-3.5 py-1.5 small:flex-wrap small:gap-x-2.5 small:gap-y-1 small:px-2.5">
-        <RunControls session={session} />
+      <div className="flex min-h-12 min-w-0 items-center gap-3.5 border-line border-b px-3.5 py-1.5 mid:flex-wrap small:gap-x-2.5 small:gap-y-1 small:px-2.5">
+        <RunControls places={places} session={session} />
         <Button
           aria-label="Open Clock"
           className="flex-none cursor-pointer whitespace-nowrap border-0 bg-transparent p-0 font-medium font-mono text-[16px] text-ink tracking-[-0.03em]"
@@ -153,9 +158,9 @@ export function TimelineBar({
           </Pill>
         )}
         <span
-          className={`min-w-0 flex-1 truncate text-[13px] mid:whitespace-normal small:basis-full ${isHeldBack ? 'text-amber' : 'text-text'}`}
+          className={`min-w-0 flex-1 truncate text-[13px] mid:order-last mid:basis-full ${isHeldBack ? 'text-amber' : 'text-text'}`}
         >
-          {paceWords(now, replayed, at)}
+          {paceWords(now, replayed, code)}
         </span>
         <IntoLibraries session={session} />
         <HideReturned session={session} />
@@ -165,8 +170,9 @@ export function TimelineBar({
         none={nothingShown(now, NOTHING)}
         onPress={(press) => pressed(session, press)}
         onSelect={({ node }) => session.select(node.ran)}
-        seek={seek}
-        timeline={timelineOf(now, hideReturned)}
+        said={said}
+        seek={seekOver(session, timeline.layout, libraries)}
+        timeline={timeline}
       />
     </section>
   );

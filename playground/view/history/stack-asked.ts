@@ -19,7 +19,7 @@ import { useAsked } from '../../kit/session/use-asked.ts';
 import type { BaseSession } from '../base-session.ts';
 import { lineStepOf } from './line-stood.ts';
 import type { Looked } from './position.ts';
-import { type StepsRead, stepsRead } from './steps-read.ts';
+import { type StepsRead, stepsLooked } from './steps-read.ts';
 
 /**
  * Where a stack is read in a stream: at a step of it, or in a frame as it stands. At a step that
@@ -57,13 +57,15 @@ export function stoodThen(
 
 /**
  * Where the stack of `ran` is read as it stood at `place`, looking back: at the line it stood on
- * then (line-stood.ts). Undefined while that is asked, or with no place.
+ * then (line-stood.ts), `at` none where the record holds no such line. Undefined while that is
+ * asked, or with no place.
  */
 export function useStoodPlace(
-  { command, now }: Pick<BaseSession, 'command' | 'now'>,
+  session: Pick<BaseSession, 'command' | 'now'>,
   ran: RanBy | undefined,
   place: Place | undefined,
-): StackPlace | undefined {
+): { readonly at: StackPlace | undefined } | undefined {
+  const { now } = session;
   const key =
     place === undefined || ran === undefined
       ? undefined
@@ -71,7 +73,7 @@ export function useStoodPlace(
   return useAsked(key, async () =>
     place === undefined || ran === undefined
       ? undefined
-      : await stoodPlace(now, ran, place, stepsRead(command)),
+      : { at: await stoodPlace(now, ran, place, stepsLooked(session)) },
   );
 }
 

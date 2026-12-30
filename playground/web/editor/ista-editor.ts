@@ -19,6 +19,7 @@
  */
 
 import { type IPosition, editor as monacoEditor, Range } from 'monaco-editor';
+import { keptInSight } from '../../kit/source/kept-in-sight.ts';
 import {
   drawnAs,
   type LineMark,
@@ -118,6 +119,33 @@ function decorationsOf(
   });
 }
 
+/** Keeps the line last given in sight as `editor` takes another size (kit/source/kept-in-sight.ts). */
+function keepingInSight(editor: monacoEditor.ICodeEditor): (line: number) => void {
+  let kept: number | undefined;
+  const sized = keptInSight({
+    height: () => editor.getLayoutInfo().height,
+    line: () =>
+      kept === undefined
+        ? undefined
+        : {
+            top: editor.getTopForLineNumber(kept) - editor.getScrollTop(),
+            bottom: editor.getBottomForLineNumber(kept) - editor.getScrollTop(),
+          },
+    reveal: () => {
+      if (kept !== undefined) {
+        editor.revealLineInCenter(kept);
+      }
+    },
+  });
+  editor.onDidLayoutChange(sized);
+  editor.onDidChangeModel(() => {
+    kept = undefined;
+  });
+  return (line) => {
+    kept = line;
+  };
+}
+
 /** The text of the document `editor` shows, whichever it is. */
 const shownIn = (editor: monacoEditor.ICodeEditor): IstaEditor['shown'] => ({
   text: () => editor.getModel()?.getValue() ?? '',
@@ -179,6 +207,7 @@ export function istaEditor(place: HTMLElement, opened: (address: string) => void
   const opener = opensElsewhere(editor, opened);
   const marks = editor.createDecorationsCollection();
   const margin = breakpointMargin(editor);
+  const keepInSight = keepingInSight(editor);
   /** Where each document was left. */
   const left = new WeakMap<monacoEditor.ITextModel, monacoEditor.ICodeEditorViewState>();
   return {
@@ -204,6 +233,7 @@ export function istaEditor(place: HTMLElement, opened: (address: string) => void
       } else {
         editor.revealLineInCenterIfOutsideViewport(at.lineNumber);
       }
+      keepInSight(at.lineNumber);
     },
     shown: shownIn(editor),
     margin,

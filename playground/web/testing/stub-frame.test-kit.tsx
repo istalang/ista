@@ -122,6 +122,14 @@ function Shown({ source: { open, files } }: Pick<WebFrameProps, 'source'>) {
   );
 }
 
+/** The code as it is with nothing run: what a line gone to needs of the frame. */
+const nothingRun = {
+  marks: { byModule: new Map() },
+  at: undefined,
+  old: false,
+  isRead: true,
+} as const;
+
 export function StubFrame({ view, loadPanel, source }: WebFrameProps) {
   const viewed = useSyncExternalStore(view.subscribe, view.get);
   const main = viewed.build?.taken?.main;
@@ -132,8 +140,7 @@ export function StubFrame({ view, loadPanel, source }: WebFrameProps) {
     view.send({ kind: 'stop' });
   }, [view]);
   const stands = standing(viewed);
-  // The code as it is with nothing run: what a line gone to needs of the frame.
-  useEffect(() => source.look({ marks: { byModule: new Map() }, at: undefined, old: false }));
+  useEffect(() => source.look(nothingRun));
   return (
     <div className="grid h-screen grid-cols-2 gap-2">
       <section aria-label="Editor" className="h-full min-h-96">

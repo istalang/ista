@@ -372,19 +372,20 @@ export class StreamSteps {
   }
 
   /**
-   * How the calls stand once the steps held up to `asked` are applied, with what followed each
-   * and what steps dropped before `asked` did; a frame `asked` ends stays. With none asked, how
+   * How the calls stand as the step `asked` begins: once the steps held up to it are applied, with
+   * what followed each before it and what steps dropped between them did. What followed `asked`,
+   * the writes of the line it is, is not there yet; a frame it ends stays. With none asked, how
    * they stand now.
    */
   #at(asked: Step | undefined): Frames {
     const frames = copied(this.#before);
     for (const step of this.#steps()) {
       applied(frames, step.event, step === asked ? 'stays' : 'leaves');
-      for (const { event } of step.following) {
-        applied(frames, event);
-      }
       if (step === asked) {
         break;
+      }
+      for (const { event } of step.following) {
+        applied(frames, event);
       }
       for (const event of lostEvents(step.lost?.calls)) {
         applied(frames, event);
@@ -428,8 +429,8 @@ export class StreamSteps {
 
   /**
    * The stack at the step numbered `step`, innermost first: the frame the step is of, then each
-   * that called it, as they stood once everything told before the next step was; none for a step
-   * not held. A frame the step ends is still its innermost.
+   * that called it, as they stood as it began, what it wrote not there yet; none for a step not
+   * held. A frame the step ends is still its innermost.
    */
   stackAt(step: number): readonly FrameHeld[] | undefined {
     const asked = this.#numbered(step);

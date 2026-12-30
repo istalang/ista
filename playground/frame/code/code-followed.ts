@@ -43,6 +43,10 @@ const isWanted = (
 ): boolean =>
   isPreview ? moduleShown(file, viewed) !== undefined : tabs.some((tab) => tab.file === file);
 
+/** Whether the page looks at the present of a program that plays. */
+const isPlaying = ({ run, position }: Pick<Viewed, 'run' | 'position'>): boolean =>
+  run?.life === 'live' && !run.paused && position === undefined;
+
 /**
  * Has `place`, whose tabs are `open`, follow what `view` looks at: what it gives is told of the
  * code as the page looks at it whenever either may have moved, and goes nowhere where none did.
@@ -51,7 +55,7 @@ export function codeFollowed(
   view: Pick<View, 'get'>,
   open: OpenFiles,
   place: CodePlace,
-): (code: Pick<CodeLooked, 'at'>) => void {
+): (code: Pick<CodeLooked, 'at' | 'isRead'>) => void {
   let gone: Line | undefined;
   let stoodOn: string | undefined;
   /** The file the position led to, and the tab shown before it did. */
@@ -88,10 +92,8 @@ export function codeFollowed(
     if (on === stoodOn) {
       return;
     }
-    const { run, position } = view.get();
-    const isPlaying = run?.life === 'live' && !run.paused && position === undefined;
     const isElsewhere = leftOn !== undefined && leftOn !== open.get().shown;
-    if (isPlaying && (isElsewhere || place.isTypedIn())) {
+    if (isPlaying(view.get()) && (isElsewhere || place.isTypedIn())) {
       stoodOn = undefined;
       return;
     }
@@ -103,12 +105,15 @@ export function codeFollowed(
     }
     leftOn = open.get().shown;
   };
-  return ({ at }) => {
+  return ({ at, isRead }) => {
     const { source, run } = view.get();
     if (run?.life !== 'live') {
       leftOn = undefined;
     }
-    follow(at);
+    // Where it stands is not known yet: that is not nowhere, which would lead back and on again.
+    if (isRead) {
+      follow(at);
+    }
     if (source !== gone) {
       gone = source;
       if (source !== undefined) {

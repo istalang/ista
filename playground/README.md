@@ -80,6 +80,9 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
 - **Files are made, renamed and deleted in a web page alone,** a deletion asked first. `main.ista`,
   where the program begins, is neither renamed nor deleted; a file renamed begins its undo anew.
   `ista dev`'s page writes no file.
+- **A breakpoint is its file's:** drawn on its line as the file's own text goes on, kept by the
+  browser with the files, set again under a file's new name and gone with a deleted one
+  (`web/editor/breakpoints/project-breakpoints.ts`).
 - **The page is divided by hand:** the explorer, the panels and the timeline by their edges, or by
   the arrow keys on one; a second press gives the page's own size back. The browser keeps the sizes
   (`frame/layout/sizes.ts`). At a phone's width none of it applies, and the explorer is a drawer.
@@ -112,7 +115,8 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   person. A press on a held mark lets the next in order through, and says which went.
 - **A failed context** is drawn as `main`'s failure is.
 - **One position for the whole page:** the timeline's line, dragged by its handle or moved by the
-  arrow keys, goes over every line and stop of the run, whatever ran it; its clock, the debugger
+  arrow keys (ten places by Page Up and Page Down), goes over every line and stop of the run,
+  whatever ran it, each apart from the next; its clock, the debugger
   and the code all show that place. At the newest place it is the present: the pace says Paused.
   A mark of the past or a save pressed looks at its moment. Wherever it moves, its context is the
   one selected. Another selected by hand (the debugger's tree, the timeline's tracks; the header

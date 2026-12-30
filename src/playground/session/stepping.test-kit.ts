@@ -20,6 +20,15 @@ const api = program(
   '  first + 1',
 );
 
+/** A library's call that waits twice. */
+const slow = program(
+  "from '/std/time' import * as time",
+  'ista async fn twice() -> Int:',
+  '  await time.delay(1h)',
+  '  await time.delay(1h)',
+  '  1',
+);
+
 /** Nested calls of the person's, a library's call given a block of theirs, and two contexts. */
 const nested = program(
   runtimeImport,
@@ -56,7 +65,7 @@ export function session(
   seams = {},
   hosts: readonly HostAddress[] = [],
 ) {
-  const made = buildOf(text, hosts, linkedKit({ api }));
+  const made = buildOf(text, hosts, linkedKit({ api, slow }));
   if (made.kind !== 'built') {
     throw new Error(`The program did not build: ${JSON.stringify(made.diagnostics)}`);
   }

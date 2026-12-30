@@ -114,22 +114,24 @@ describe('the steps of a stretch', () => {
   const numberOf = (stream: string, kind: What['kind']) =>
     run.find((moment) => moment.stream === stream && moment.what.kind === kind)?.moment ?? -1;
 
+  const ownedBy = (stream: string, kind: What['kind']) => {
+    const stretch = stretches.find(({ stop }) => stop?.moment === numberOf(stream, kind));
+    return stretch && stepsOwned(stretches).get(stretch);
+  };
+
   it('are a stop’s from the step after the stop before, to its own', () => {
-    expect(stepsOwned(stretches, numberOf('context', 'awaited'))).toEqual({
+    expect(ownedBy('context', 'awaited')).toEqual({
       from: 0,
       to: firstStop,
     });
-    expect(stepsOwned(stretches, numberOf('context', 'returned'))).toEqual({
+    expect(ownedBy('context', 'returned')).toEqual({
       from: firstStop + 1,
       to: secondStop,
     });
   });
 
-  it('are none for what is no stop, or a stop that ran no step since the one before', () => {
-    expect(stepsOwned(stretches, numberOf('context', 'began'))).toBeUndefined();
-    expect(stepsOwned(stretches, numberOf('context', 'answered'))).toBeUndefined();
-    expect(stepsOwned(stretches, numberOf('context', 'saved'))).toBeUndefined();
-    expect(stepsOwned(stretches, numberOf('start', 'failed'))).toBeUndefined();
+  it('are none for a stop that ran no step since the one before', () => {
+    expect(ownedBy('start', 'failed')).toBeUndefined();
   });
 
   it('find the stretch of a moment by any of its moments', () => {

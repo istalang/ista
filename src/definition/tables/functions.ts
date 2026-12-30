@@ -52,7 +52,7 @@ const common = {
   /**
    * Set on the language's own machinery, a prelude function no program calls or one it nests: one
    * private to the prelude (`_unwrap`, which `!` calls; the waits `select` and `await` run) or a
-   * `dispose`, only ever the runtime's to call (§16). No trace shows its frames, so a panic in it
+   * `dispose`, only ever the runtime's to call (§16), and on the entry a host starts a function through. No trace shows its frames, so a panic in it
    * stands where the code calling it does (§12).
    */
   untraced: z.literal(true).optional(),

@@ -190,6 +190,8 @@ describe("a form's fields, over any value", () => {
   it('give back any value shown once each of its fields is typed again as it stands', () => {
     fc.assert(
       fc.property(typedValues, ({ typed, value }) => {
+        // The one before is gone whatever became of it: a failing case is told by its own failure.
+        cleanup();
         const made = formed(typed, draftOf(value, typed));
         for (const input of document.querySelectorAll<HTMLInputElement>('input, textarea')) {
           const shown = input.value;
@@ -197,7 +199,6 @@ describe("a form's fields, over any value", () => {
           fireEvent.change(input, { target: { value: shown } });
         }
         expect(made()).toBe(encodeJson(value));
-        cleanup();
       }),
       { numRuns: 40 },
     );

@@ -4,7 +4,7 @@
  * next, never guessed.
  */
 
-import type { EventOf, RanBy, Site, Viewed } from '@istalang/ista/playground';
+import type { EventOf, RanBy, Viewed } from '@istalang/ista/playground';
 import { ranWords } from '../../kit/words/names.ts';
 import { siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
@@ -13,6 +13,10 @@ import type { Looked } from '../../view/history/position.ts';
 import { canPace } from '../../view/pace/pace.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
+import type { CodeLooked } from '../code/code-looked.ts';
+
+/** The line the page stands on, once read. */
+type Stood = Pick<CodeLooked, 'at' | 'isRead'>;
 
 /** What `step` lets through, in words; undefined where a step lets nothing through. */
 export function nextWords(
@@ -65,9 +69,15 @@ function liveWords(viewed: Viewed): string {
   return next === undefined ? 'Nothing is due.' : `Moving to ${next}`;
 }
 
-/** The line `at` of what `ran` ran, as the page stands on it: `requestLeave, reza, line 9`. */
-function stoodWords(viewed: Viewed, ran: RanBy, at: Site | undefined): string {
+/**
+ * The line of what `ran` ran the page stands on: `requestLeave, reza, line 9`; who alone while its
+ * line is still read.
+ */
+export function stoodWords(viewed: Viewed, ran: RanBy, { at, isRead }: Stood): string {
   const who = ranWords(ran, viewed);
+  if (!isRead) {
+    return who;
+  }
   if (at === undefined) {
     return `${who}, before its first line`;
   }
@@ -75,16 +85,12 @@ function stoodWords(viewed: Viewed, ran: RanBy, at: Site | undefined): string {
 }
 
 /**
- * The timeline's line: where the page stands, `at` the line it is on, in what already ran, or how
+ * The timeline's line: where the page stands, on the line `stood` says, in what already ran, or how
  * the run and its pace stand.
  */
-export function paceWords(
-  viewed: Viewed,
-  replayed: Looked | undefined,
-  at: Site | undefined,
-): string {
+export function paceWords(viewed: Viewed, replayed: Looked | undefined, stood: Stood): string {
   if (replayed !== undefined) {
-    return stoodWords(viewed, replayed.ran, at);
+    return stoodWords(viewed, replayed.ran, stood);
   }
   const over = overWords(viewed);
   if (over !== undefined) {
@@ -99,7 +105,7 @@ export function paceWords(
     return 'Time stands still while a line runs.';
   }
   const { selection, run } = viewed;
-  return run.paused && selection !== undefined && at !== undefined
-    ? `${stoodWords(viewed, selection, at)}. ${liveWords(viewed)}`
+  return run.paused && selection !== undefined && stood.at !== undefined
+    ? `${stoodWords(viewed, selection, stood)}. ${liveWords(viewed)}`
     : liveWords(viewed);
 }

@@ -43,11 +43,10 @@ export const startAwait = /^requestLeave 1: Awaiting approve, /u;
 export const saveRow = /^1\s*Awaiting timer/u;
 export const returnedMark = /^welcome.*: Returned, /u;
 /**
- * How many moves back lead from the present, the start's stop, to a place: the context's save, its
- * stop, the line it ran before.
+ * How many moves back lead from the present, the start's stop, to a place: the context's stop, its
+ * save with it, and the line it ran before.
  */
-export const toSave = 1;
-export const toStop = 2;
+export const toStop = 1;
 export const toLineBefore = toStop + 1;
 /** The first line recorded: `welcome`'s, before its stop. */
 export const FIRST = '2:1';

@@ -25,6 +25,7 @@ import {
   walkedBack,
   walkedOn,
 } from '../../../playground/frame/frame-driven.test-kit.ts';
+import { draggedSlowly, placesStepped } from '../../../playground/frame/line-dragged.test-kit.ts';
 import { editorMarked } from '../../../playground/web/testing/editor-marked.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { browserConfig } from '../../vite.config.ts';
@@ -169,6 +170,10 @@ it('moves over the shop’s own lines, both ways, whatever its library ran', {
   expect(await inLibrary(page)).toBe(false);
   // The way on shows the same again.
   expect(await walkedOn(page, back.length - 1)).toEqual(back.toReversed().slice(1));
+  // A slow drag over it all stands at every place the steps do.
+  const stepped = await placesStepped(page, ['F10', 'F11', 'F9'], 12);
+  const dragged = await draggedSlowly(page);
+  expect([...stepped].filter((place) => !dragged.has(place))).toEqual([]);
   // A save made in the library is gone to from its row, whatever the line passes over.
   await selected(page, 'main');
   const inside = (await panel(page, 'Debugger')).getByRole('button', { name: awaitInside }).first();
