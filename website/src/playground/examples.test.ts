@@ -44,5 +44,5 @@ it.each(examples)('builds “$title” clean and runs it to its end', async (exa
   await until('the build to be taken', ({ build: shown }) => shown?.taken !== undefined);
   await startMain();
   const { starts } = await ended();
-  expect(starts.get('main')).toMatchObject({ state: 'finished', result: results[example.id] });
+  expect(starts.get('main')).toMatchObject({ state: 'returned', result: results[example.id] });
 });

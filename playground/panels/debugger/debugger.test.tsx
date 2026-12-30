@@ -252,7 +252,7 @@ describe('the debugger, by what a start returned', () => {
         kind: 'start',
         name: 'main',
         function: keys.main,
-        state: 'finished',
+        state: 'returned',
         waits: [],
         result: 'null',
       },

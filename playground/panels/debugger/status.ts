@@ -22,7 +22,7 @@ import type { PillTone } from '../../kit/blocks/badge.tsx';
 import { ranWords } from '../../kit/words/names.ts';
 import { elapsed } from '../../kit/words/times.ts';
 import { buildStanding, compilingWords, NO_BUILD } from '../../view/build.ts';
-import { hasRan, ranTree, type StandingState, stateWord } from '../../view/ran.ts';
+import { hasRan, ranTree, type StandingState, standingState, stateWord } from '../../view/ran.ts';
 import { REPLAY, type Replay, recordOf } from '../../view/replay.ts';
 import {
   BEGINS_CLEAN,
@@ -140,7 +140,7 @@ const capital = (word: string): string => `${word.charAt(0).toUpperCase()}${word
 const tones: Readonly<Record<StandingState, PillTone>> = {
   running: 'plain',
   waiting: 'wait',
-  finished: 'plain',
+  returned: 'plain',
   failed: 'fail',
   ended: 'plain',
 };
@@ -150,7 +150,8 @@ function selected(viewed: Viewed): Status | undefined {
   if (node === undefined) {
     return undefined;
   }
-  const { state, error } = node.standing;
+  const { error } = node.standing;
+  const state = standingState(node.standing, false);
   return {
     pill: { words: capital(stateWord(state)), tone: tones[state] },
     ...(error === undefined ? {} : { message: error.message }),

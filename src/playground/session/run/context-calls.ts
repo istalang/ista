@@ -1,7 +1,8 @@
 /**
- * The calls into running contexts a page asked of a session (docs/arch/playground-plugins.md),
- * each answered when its context is: with what it gave, or refused as it panicked or as its
- * run ended first.
+ * The calls into contexts a session makes for a page (docs/arch/playground-plugins.md): one a
+ * page asked into a running context, answered when its context is, with what it gave, or refused
+ * as it panicked or as its run ended first; and one that makes the context a start runs in, whose
+ * end is nobody's answer, but for a panic that kept the context from ever being told.
  */
 
 import type { Answered, CommandOf } from '../../protocol/page-commands.ts';
@@ -32,6 +33,25 @@ export class ContextCalls {
       default:
         return refused('The context ended before it answered.');
     }
+  }
+
+  /**
+   * Calls `call` on the runner `link` holds, making its context; `neverBegan` is told what it
+   * panicked with, which is the context's failure where the runtime told nothing of it.
+   */
+  make(
+    link: RunnerLink,
+    call: Omit<CommandOf<'call'>, 'kind'>,
+    neverBegan: (message: string) => void,
+  ): void {
+    this.#count += 1;
+    const id = `start#${this.#count}`;
+    this.#asked.set(id, (end) => {
+      if (end.kind === 'panicked') {
+        neverBegan(end.message);
+      }
+    });
+    link.turn({ kind: 'call', id, ...call, makes: true });
   }
 
   /** The call `id` ended as `end`; nothing where a stand-in asked it, which its runner answers. */

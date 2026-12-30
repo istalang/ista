@@ -30,6 +30,6 @@ it('loads a host module through the import it is given, by the address the build
       }),
   });
   await tested.startMain();
-  expect((await tested.startIs('main', 'finished')).starts.get('main')?.result).toBe('42');
+  expect((await tested.startIs('main', 'returned')).starts.get('main')?.result).toBe('42');
   expect(asked).toContain(address);
 });

@@ -35,13 +35,17 @@ export type Turn =
       readonly function: string;
       readonly arguments: JsonText;
     }
-  /** Call `function` into the running context `context`; its end is told as `returned`. */
+  /**
+   * Call `function` into the running context `context`, or into one the call makes, where it
+   * says `makes`; its end is told as `returned`.
+   */
   | {
       readonly kind: 'call';
       readonly id: string;
       readonly context: string;
       readonly function: string;
       readonly arguments: JsonText;
+      readonly makes?: true;
     }
   /** The only way an answer reaches the program, a module's or a person's. */
   | { readonly kind: 'settle'; readonly call: number; readonly outcome: Outcome }

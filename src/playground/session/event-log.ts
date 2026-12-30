@@ -11,7 +11,7 @@
  *   did, is not told again, so whoever keeps a record tells it whenever it may have changed.
  * - **What is held is bounded by what stands,** not by how long a run went on: of a standing
  *   thing only the latest event is held, since a page that heard an earlier one loses nothing by
- *   the later alone; of the events telling a moment (a log line, a save) the last `momentsKept`
+ *   the later alone; of the events telling a passing thing (a log line) the last `momentsKept`
  *   are, as the statement record keeps a ring. A page that had not heard a moment dropped is
  *   given the whole again.
  * - **Every event of the run itself is held,** in its place: a page drops what it holds of a run
@@ -54,7 +54,8 @@ const held = {
   standIn: { of: ({ standIn }) => standIn },
   record: { of: ({ stream }) => stream },
   panel: { of: ({ panel }) => panel, outlivesRun: true },
-  save: 'moment',
+  // Each moment of the run is a thing of its own, so every one is held for the run's life.
+  moment: { of: ({ moment }) => String(moment) },
   log: 'moment',
 } satisfies { readonly [Kind in EventBody['kind']]: Held<Kind> };
 

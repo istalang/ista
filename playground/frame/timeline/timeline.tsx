@@ -167,7 +167,7 @@ function HideReturned({ session }: { readonly session: BaseSession }): ReactNode
   const { starts, contexts } = session.viewed;
   const [hideReturned, setHideReturned] = usePageState(hideReturnedKey, false);
   const hasReturned = [...starts.values(), ...contexts.values()].some(
-    ({ state }) => state === 'finished',
+    ({ state }) => state === 'returned',
   );
   return hasReturned ? (
     <Button

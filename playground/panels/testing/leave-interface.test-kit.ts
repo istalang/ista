@@ -53,7 +53,7 @@ export const leaveInterface: ProgramInterface = {
       async: true,
       parameters: [],
       result: { type: none, schema: { type: 'null' } },
-      location: 'main.ista:20:1',
+      location: '/pkg/main:20:1',
     },
     {
       key: keys.requestLeave,
@@ -64,7 +64,7 @@ export const leaveInterface: ProgramInterface = {
         { name: 'by', type: string, schema: { type: 'string' } },
       ],
       result: { type: string, schema: { type: 'string' } },
-      location: 'main.ista:10:1',
+      location: '/pkg/main:10:1',
     },
   ],
   externs: [
@@ -77,7 +77,7 @@ export const leaveInterface: ProgramInterface = {
       parameters: [{ name: 'leave', type: leave, schema: leaveRef }],
       result: { type: result, schema: resultRef },
       annotations: [],
-      location: 'hr.ista:3:1',
+      location: '/pkg/hr:3:1',
     },
     {
       key: keys.send,
@@ -91,7 +91,7 @@ export const leaveInterface: ProgramInterface = {
       ],
       result: { type: none, schema: { type: 'null' } },
       annotations: [],
-      location: 'mail.ista:3:1',
+      location: '/pkg/mail:3:1',
     },
   ],
   constants: {},

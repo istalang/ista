@@ -1,6 +1,6 @@
 /**
  * What a session keeps of one run (docs/arch/playground.md, The run): its external calls
- * (calls.ts), its starts and contexts (starts-and-contexts.ts), its statement record
+ * (calls.ts), its starts and contexts (starts-and-contexts.ts), its moments (moments.ts), its statement record
  * (../record/statement-record.ts), its logs, and its stand-ins as they stand. A clean start makes
  * a new one, so nothing of a run outlives it here.
  *
@@ -17,6 +17,7 @@ import type { Turn } from '../../protocol/runner-turns.ts';
 import type { BuildHeld } from '../builds.ts';
 import { StatementRecord } from '../record/statement-record.ts';
 import { Calls } from './calls.ts';
+import { Moments } from './moments.ts';
 import { StartsAndContexts } from './starts-and-contexts.ts';
 
 type Loaded = Extract<Told, { kind: 'loaded' }>;
@@ -68,6 +69,7 @@ type LoadTurn = Extract<Turn, { kind: 'load' }>;
 export class RunKept {
   readonly calls: Calls;
   readonly standing: StartsAndContexts;
+  readonly moments: Moments;
   readonly record: StatementRecord;
   readonly #seams: KeptSeams;
   readonly #stepsKept: number;
@@ -84,11 +86,21 @@ export class RunKept {
       check: build === undefined ? () => undefined : inputChecksOf(build.interface).answer,
       implementer: (key) => this.#implementer(key),
     });
+    this.moments = new Moments({
+      emit,
+      now,
+      stoodAt: (of) => this.record.stoodAt(of),
+      awaited: (of, wait) => this.standing.awaited(of, wait),
+      passed: (call) => this.calls.passed(call),
+      isAtRest: (name) => this.standing.isAtRest(name),
+    });
     this.standing = new StartsAndContexts({
       emit,
       now,
       calls: this.calls,
+      moments: this.moments,
       standInOf: (key) => this.#implementer(key)?.standIn,
+      takeReturned: (of) => this.record.takeReturned(of),
     });
     this.record = new StatementRecord({
       emit,
@@ -136,6 +148,12 @@ export class RunKept {
   /** Whether nothing of the run goes on, or waits for the person. */
   get isOver(): boolean {
     return this.standing.allAtRest && this.calls.allEnded && !this.needsPerson;
+  }
+
+  /** The run ended: what happened is told, and what was open was never answered. */
+  ended(): void {
+    this.moments.tell();
+    this.calls.runEnded();
   }
 
   hasStandIn(id: string): boolean {
