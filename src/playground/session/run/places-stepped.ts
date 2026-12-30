@@ -13,9 +13,16 @@
  */
 
 import type { FrameOf } from '../../history/calls-told.ts';
-import { lineStoodOn, lineStoppedOn, linesOf, type StepOutline } from '../../history/lines.ts';
 import {
-  linesRan,
+  type LineOf,
+  lineStoodOn,
+  lineStoppedOn,
+  linesOf,
+  type StepOutline,
+} from '../../history/lines.ts';
+import {
+  among,
+  linesStood,
   placesOf,
   type StretchPlaces,
   stoodAtEnd,
@@ -26,6 +33,7 @@ import {
   type Moment,
   nextOfAnother,
   type Stretch,
+  stepsOwned,
   stretchesOf,
   stretchOf,
 } from '../../history/stretches.ts';
@@ -114,12 +122,14 @@ export class PlacesStepped {
   /** The first line of the next stretch of another stream than `stream` that ran one after `from`. */
   #another({ of, from, libraries }: StepAsked): Place | undefined {
     const stretches = stretchesOf(this.#seams.moments());
-    const ran = (stretch: Stretch) =>
-      linesRan(stretch, {
-        stretches,
-        steps: this.#seams.outline(stretch.stream),
-        libraries,
-      });
+    const owned = stepsOwned(stretches);
+    const streams = new Map<string, readonly LineOf<StepOutline>[]>();
+    const ran = (stretch: Stretch) => {
+      const lines =
+        streams.get(stretch.stream) ?? linesStood(this.#seams.outline(stretch.stream), libraries);
+      streams.set(stretch.stream, lines);
+      return among(lines, owned.get(stretch));
+    };
     const next = nextOfAnother(
       stretches,
       { stream: streamOf(of), after: from?.moment ?? -1 },

@@ -5,8 +5,8 @@
  *
  * - **The places of a column lie evenly,** the last at the column's mark. By their steps they would
  *   lie on top of each other: a library runs thousands between two lines of the person's.
- * - **The newest place lies at the present,** where the line stands at it, whatever column its
- *   stretch began in.
+ * - **The present is always a place, the newest and the last,** whether or not its stretch has
+ *   stopped anywhere yet: a drag to the right end comes back to it.
  * - **A column is as wide as its places need,** `apart` for each, from the least that holds its time
  *   to `widest`: a stretch of more places than that has pixels (a library's loop, stepped into)
  *   gives a drag no more than one a pixel, and the arrow keys reach the rest.
@@ -66,24 +66,23 @@ export function laidOut(
     left = mark + gap;
   }
   const present = columns[past.length]?.left ?? left;
-  const isNewest = ({ place: { moment, step } }: PlaceRanked) =>
-    moment === newest && step === undefined;
   const drawn = past.flatMap((places, column) => {
     const { left: first, mark } = columns[column] ?? { left: edge, mark: edge };
     const between = (mark - first) / Math.max(1, places.length - 1);
-    // Counted from the mark, so the last is on it whatever a division leaves.
-    return places.map((place, at) =>
-      isNewest(place)
-        ? { ...place, column: past.length, left: present }
-        : { ...place, column, left: mark - (places.length - 1 - at) * between },
+    // Counted from the mark, so the last is on it whatever a division leaves. The newest is the present's.
+    return places.flatMap((each, at) =>
+      each.place.moment === newest && each.place.step === undefined
+        ? []
+        : [{ ...each, column, left: mark - (places.length - 1 - at) * between }],
     );
   });
-  return {
-    columns,
-    places: [...drawn.filter((each) => !isNewest(each)), ...drawn.filter((each) => isNewest(each))],
-    present,
-    width: left + edge,
+  const now = {
+    place: { moment: newest },
+    rank: Number.POSITIVE_INFINITY,
+    column: past.length,
+    left: present,
   };
+  return { columns, places: newest < 0 ? drawn : [...drawn, now], present, width: left + edge };
 }
 
 /** The place of `layout` drawn nearest to `left`; none with no place. */

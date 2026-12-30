@@ -89,8 +89,8 @@ function replaying(viewed: Viewed, { ran, step, moment }: Looked, intoLibraries:
   // library's steps count where a step may go into them.
   const stretches = stretchesOf(viewed.moments);
   // Stood at a save, the steps are those of the stop it saved.
-  const stop = stretchOf(stretches, moment.moment)?.stop;
-  const owned = stop && stepsOwned(stretches, stop.moment);
+  const stretch = stretchOf(stretches, moment.moment);
+  const owned = stretch && stepsOwned(stretches).get(stretch);
   const from = Math.max(record?.authorsFrom ?? 0, intoLibraries ? (record?.othersFrom ?? 0) : 0);
   const cut = owned !== undefined && owned.from < from;
   // A step by its number, never of how many: a number undone or dropped is no other step's.

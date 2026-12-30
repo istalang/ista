@@ -9,6 +9,7 @@ import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Blocks, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { useChosenUntil } from '../../kit/page-state.ts';
+import { keptInSight } from '../../kit/source/kept-in-sight.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
 import { libraryOfFile } from '../../kit/words/library-words.ts';
 import { filesNamed } from '../../kit/words/sites.ts';
@@ -19,10 +20,7 @@ import { useMargin } from '../shared/use-margin.ts';
 import { useSource } from '../shared/use-source.ts';
 import { moduleShown } from './module-shown.ts';
 
-/**
- * A box whose line `line` is brought into sight once `isDrawn`, and stays there as the box takes
- * another size, unless it was scrolled away from.
- */
+/** A box whose line `line` is brought into sight once `isDrawn`, and kept there (kit/source/kept-in-sight.ts). */
 function useLineInSight(
   line: number | undefined,
   isDrawn: boolean,
@@ -36,15 +34,15 @@ function useLineInSight(
     }
     const reveal = () => drawn.scrollIntoView?.({ block: 'center' });
     reveal();
-    let height = scrolled.clientHeight;
-    const observer = new ResizeObserver(() => {
-      const top = drawn.getBoundingClientRect().top - scrolled.getBoundingClientRect().top;
-      const wasSeen = top >= 0 && top < height;
-      height = scrolled.clientHeight;
-      if (wasSeen && top + drawn.clientHeight > height) {
-        reveal();
-      }
+    const sized = keptInSight({
+      height: () => scrolled.clientHeight,
+      line: () => {
+        const top = drawn.getBoundingClientRect().top - scrolled.getBoundingClientRect().top;
+        return { top, bottom: top + drawn.clientHeight };
+      },
+      reveal,
     });
+    const observer = new ResizeObserver(sized);
     observer.observe(scrolled);
     return () => observer.disconnect();
   }, [line, isDrawn]);

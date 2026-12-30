@@ -54,11 +54,14 @@ export function rankOf({ going }: Stretch, { moment, step }: Place): number {
   return step ?? (isGoing ? -1 : Number.POSITIVE_INFINITY);
 }
 
-/** The places the keys go over: every one but where a stretch stopped in a library, with `libraries` not asked for. */
+/** The places the keys go over: every one but where a stretch stopped in a library and is not at present, with `libraries` not asked for. */
 const passed = (now: Viewed, { places }: Layout, libraries: boolean): readonly PlaceDrawn[] =>
   places.filter(
     ({ place: { moment, step } }) =>
-      libraries || step !== undefined || now.moments[moment]?.site?.library !== true,
+      libraries ||
+      step !== undefined ||
+      moment === now.moments.length - 1 ||
+      now.moments[moment]?.site?.library !== true,
   );
 
 /** The place `key` leads to from the place the page of `now` looks at; none where it leads nowhere. */

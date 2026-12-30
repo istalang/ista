@@ -304,7 +304,8 @@ build that does not record emits the code it did before.
   to 640 px; one with more places than that gives a drag one a pixel, and the keys reach the rest. By
   their steps they lay on top of each other, a library running thousands between two of the person's
   lines. The keys pass over a stop in a library unless its lines are stepped into; a drag comes to
-  every mark. While it is dragged the drag alone scrolls the tracks (`dragging.ts`).
+  every mark. The right end is always the present, whether or not what runs there has stopped
+  anywhere yet. While it is dragged the drag alone scrolls the tracks (`dragging.ts`).
 - **A place looked at is as its line begins:** what the line writes is there from the next one on, in
   the variables as in the logs (`StreamSteps.stackAt`).
 - **The page reads a stream's record whole and once** for as long as it stands so

@@ -21,6 +21,7 @@
  */
 
 import { type IPosition, languages, editor as monacoEditor, Range, Uri } from 'monaco-editor';
+import { keptInSight } from '../../kit/source/kept-in-sight.ts';
 import {
   drawnAs,
   type LineMark,
@@ -176,25 +177,25 @@ function goneTo(
   editor.revealLineInCenterIfOutsideViewport(at.lineNumber);
 }
 
-/**
- * Keeps the line last brought into sight there as `editor` takes another size, unless it was
- * scrolled away from.
- */
-function keepingInSight(editor: monacoEditor.ICodeEditor): (line: number | undefined) => void {
+/** Keeps the line last given in sight as `editor` takes another size (kit/source/kept-in-sight.ts). */
+function keepingInSight(editor: monacoEditor.ICodeEditor): (line: number) => void {
   let kept: number | undefined;
-  let { height } = editor.getLayoutInfo();
-  editor.onDidLayoutChange((now) => {
-    // Hidden, it has no size: what was in sight is, once it is shown again.
-    if (now.height === 0) {
-      return;
-    }
-    const top = kept === undefined ? -1 : editor.getTopForLineNumber(kept) - editor.getScrollTop();
-    const wasSeen = top >= 0 && top < height;
-    ({ height } = now);
-    if (kept !== undefined && wasSeen) {
-      editor.revealLineInCenterIfOutsideViewport(kept);
-    }
+  const sized = keptInSight({
+    height: () => editor.getLayoutInfo().height,
+    line: () =>
+      kept === undefined
+        ? undefined
+        : {
+            top: editor.getTopForLineNumber(kept) - editor.getScrollTop(),
+            bottom: editor.getBottomForLineNumber(kept) - editor.getScrollTop(),
+          },
+    reveal: () => {
+      if (kept !== undefined) {
+        editor.revealLineInCenter(kept);
+      }
+    },
   });
+  editor.onDidLayoutChange(sized);
   editor.onDidChangeModel(() => {
     kept = undefined;
   });

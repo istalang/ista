@@ -14,7 +14,14 @@ import type { Place } from '../protocol/page-commands.ts';
 import { type CallsTold, callsIn } from './calls-told.ts';
 import { isSameLine, type LineOf, linesOf, type StepOutline } from './lines.ts';
 import { waitedBy } from './stepping.ts';
-import { type Moment, momentsOf, type Stretch, stepsOwned, stretchesOf } from './stretches.ts';
+import {
+  type Moment,
+  momentsOf,
+  type Steps,
+  type Stretch,
+  stepsOwned,
+  stretchesOf,
+} from './stretches.ts';
 
 /** The places of the stretch whose first moment is `moment`, in order. */
 export interface StretchPlaces {
@@ -40,27 +47,35 @@ export function stoodFrom(lines: readonly LineOf<StepOutline>[], stop: Moment): 
   return lines[other + 1]?.step ?? Number.POSITIVE_INFINITY;
 }
 
-/** The lines `stretch`, one of `stretches`, began, by the `steps` held of its stream; a library's only with `libraries`. */
-export function linesRan(
-  { stop }: Stretch,
-  {
-    stretches,
-    steps,
-    libraries,
-  }: {
-    readonly stretches: readonly Stretch[];
-    readonly steps: readonly StepOutline[];
-    readonly libraries: boolean;
-  },
-): readonly LineOf<StepOutline>[] {
-  const owned = stop && stepsOwned(stretches, stop.moment);
-  return owned === undefined
-    ? []
-    : linesOf(steps).filter(
-        ({ step, site }) =>
-          step >= owned.from && step <= owned.to && (libraries || site.library !== true),
-      );
+/** Those of `numbered`, in the order of their steps, that are among `steps`: found, never gone over, since each stretch asks. */
+export function among<Numbered extends { readonly step: number }>(
+  numbered: readonly Numbered[],
+  steps: Steps | undefined,
+): readonly Numbered[] {
+  if (steps === undefined) {
+    return [];
+  }
+  const firstFrom = (step: number): number => {
+    let [low, high] = [0, numbered.length];
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if ((numbered[middle]?.step ?? step) < step) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    return low;
+  };
+  return numbered.slice(firstFrom(steps.from), firstFrom(steps.to + 1));
 }
+
+/** The lines a step may stand on, of those `steps` began: a library's only with `libraries`. */
+export const linesStood = (
+  steps: readonly StepOutline[],
+  libraries: boolean,
+): readonly LineOf<StepOutline>[] =>
+  linesOf(steps).filter(({ site }) => libraries || site.library !== true);
 
 /** The frames a step out ends, of those `lines` ran in. */
 function framesLeft(lines: readonly LineOf<StepOutline>[], calls: CallsTold): ReadonlySet<number> {
@@ -68,16 +83,18 @@ function framesLeft(lines: readonly LineOf<StepOutline>[], calls: CallsTold): Re
   return new Set([...stoodIn].flatMap((frame) => waitedBy(frame, calls)?.called ?? []));
 }
 
-/** The steps of one stream a step can land on, in order, by all that is held of it. */
-function stepsLandable(steps: readonly StepOutline[], libraries: boolean): readonly number[] {
-  const lines = linesOf(steps).filter(({ site }) => libraries || site.library !== true);
+/** The steps of one stream a step can land on, in order, by all that is held of it and the `lines` stood on. */
+function stepsLandable(
+  steps: readonly StepOutline[],
+  lines: readonly LineOf<StepOutline>[],
+): readonly { readonly step: number }[] {
   const left = framesLeft(lines, callsIn(steps));
   const begun = lines.filter((line, at) => {
     const before = lines[at - 1];
     return before?.frame !== line.frame || !isSameLine(before.site, line.site);
   });
   const returned = steps.filter(({ kind, frame }) => kind === 'return' && left.has(frame));
-  return [...begun, ...returned].map(({ step }) => step).sort((one, other) => one - other);
+  return [...begun, ...returned].sort((one, other) => one.step - other.step);
 }
 
 /**
@@ -90,17 +107,16 @@ export function placesOf(
   { after, libraries }: { readonly after: number; readonly libraries: boolean },
 ): readonly StretchPlaces[] {
   const stretches = stretchesOf(moments);
-  const streams = new Map<
-    string,
-    { lines: readonly LineOf<StepOutline>[]; landable: readonly number[] }
-  >();
-  const read = (stream: string) => {
+  const owned = stepsOwned(stretches);
+  const streams = new Map<string, Landing>();
+  const read = (stream: string): Landing => {
     const known = streams.get(stream);
     if (known !== undefined) {
       return known;
     }
     const steps = outline(stream);
-    const made = { lines: linesOf(steps), landable: stepsLandable(steps, libraries) };
+    const stood = linesStood(steps, libraries);
+    const made = { lines: linesOf(steps), stood, landable: stepsLandable(steps, stood) };
     streams.set(stream, made);
     return made;
   };
@@ -111,17 +127,21 @@ export function placesOf(
       return [];
     }
     const { stop, stream } = stretch;
-    const owned = stop && stepsOwned(stretches, stop.moment);
     const going = placeGoing(stretch);
+    const landing = read(stream);
+    const its = {
+      lines: among(landing.lines, owned.get(stretch)),
+      landable: among(landing.landable, owned.get(stretch)),
+    };
     return [
       {
         moment: first.moment,
-        ran: linesRan(stretch, { stretches, steps: outline(stream), libraries }).length > 0,
+        ran: among(landing.stood, owned.get(stretch)).length > 0,
         places: [
           ...(going === undefined ? [] : [{ moment: going.moment }]),
-          ...(stop === undefined || owned === undefined
+          ...(stop === undefined
             ? []
-            : stepsIn(read(stream), stop, owned).map((step) => ({ moment: stop.moment, step }))),
+            : apartFrom(stop, its).map(({ step }) => ({ moment: stop.moment, step }))),
           ...(stop === undefined ? [] : [{ moment: last.moment }]),
         ],
       },
@@ -129,19 +149,21 @@ export function placesOf(
   });
 }
 
-/** Of a stream's `landable` steps, those `owned` by `stop` that are places apart from it. */
-function stepsIn(
-  {
-    lines,
-    landable,
-  }: { readonly lines: readonly LineOf<StepOutline>[]; readonly landable: readonly number[] },
+/** What is read of a stream for its places, each in the order of its steps. */
+interface Landing {
+  /** Every line begun, a library's too. */
+  readonly lines: readonly LineOf<StepOutline>[];
+  /** Those of them a step may stand on. */
+  readonly stood: readonly LineOf<StepOutline>[];
+  readonly landable: readonly { readonly step: number }[];
+}
+
+/** The `landable` steps of `stop`'s stretch that are places apart from it, `lines` those it began. */
+function apartFrom(
   stop: Moment,
-  { from, to }: { readonly from: number; readonly to: number },
-): readonly number[] {
-  const ran = lines.filter(({ step }) => step >= from && step <= to);
-  const atStop = stoodFrom(ran, stop);
-  const isLine = new Set(ran.map(({ step }) => step));
-  return landable.filter(
-    (step) => step >= from && step <= to && !(step >= atStop && isLine.has(step)),
-  );
+  { lines, landable }: Pick<Landing, 'lines' | 'landable'>,
+): Landing['landable'] {
+  const atStop = stoodFrom(lines, stop);
+  const isLine = new Set(lines.map(({ step }) => step));
+  return landable.filter(({ step }) => !(step >= atStop && isLine.has(step)));
 }

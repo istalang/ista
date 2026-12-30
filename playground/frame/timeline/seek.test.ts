@@ -106,6 +106,21 @@ describe('a drag of the line', () => {
   });
 });
 
+describe('the right end', () => {
+  it('is the present, whatever moment the run is at', async () => {
+    const { viewed, held } = await ranToItsEnd();
+    const places = await held(false);
+    for (let heard = 1; heard <= viewed.moments.length; heard += 1) {
+      const now = { ...viewed, moments: viewed.moments.slice(0, heard) };
+      const { layout, line } = timelineOf(now, places, false);
+      expect(placeNear(layout, layout.width)).toMatchObject({
+        place: { moment: heard - 1 },
+        left: line.left,
+      });
+    }
+  });
+});
+
 describe('the columns', () => {
   const column = (moment: number, steps: number) =>
     Array.from({ length: steps }, (_, step) => ({ place: { moment, step }, rank: step }));
@@ -113,7 +128,7 @@ describe('the columns', () => {
   it('lay their places evenly, ten pixels apart, wider the more there are, up to a bound', () => {
     const many = 30;
     const loop = 5000;
-    const { places, columns } = laidOut([column(0, 2), column(1, many), column(2, loop)], 0, -1);
+    const { places, columns } = laidOut([column(0, 2), column(1, many), column(2, loop)], 0, 3);
     const lefts = places.filter((each) => each.column === 1).map(({ left }) => left);
     expect(lefts.slice(1).map((left, at) => left - (lefts[at] ?? 0))).toEqual(
       Array.from({ length: many - 1 }, () => 10),
