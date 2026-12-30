@@ -12,9 +12,8 @@ import type { HostCall } from '../../runtime/host/boundary/host-natives.ts';
 import type { WaitingTimer } from '../../runtime/host/driving/world-timers.ts';
 import type { Answer, LogRecord, RunNamed } from '../../runtime/instance-state.ts';
 import type { JobLink } from '../../runtime/natives/instance-capabilities.ts';
-import type { Wait } from '../../runtime/run/executions/waits.ts';
 import type { RanBy, TimerNamed } from '../protocol/ran-by.ts';
-import type { ContextState, LogTold, StartEnd, Told, WaitTold } from '../protocol/runner-told.ts';
+import type { ContextState, LogTold, StartEnd, Told } from '../protocol/runner-told.ts';
 
 /**
  * `value` as a page reads it: plain JSON, a whole number a number. A stand-in holds the program's
@@ -39,9 +38,6 @@ export const ranBy = ({ kind, name }: RunNamed): RanBy =>
 /** Who made a host's call: the context whose job its live code runs, else the run it was made in. */
 export const callerOf = (call: Pick<HostCall, 'by'>, job?: JobLink): RanBy =>
   job === undefined ? ranBy(call.by) : { context: job.instance };
-
-export const waitTold = (wait: Wait): WaitTold =>
-  wait.kind === 'timer' ? { ...wait, until: Number(wait.until) } : wait;
 
 /** A timer waiting, as told, and as the runtime fires it. */
 export const timerTold = ({ of, at }: WaitingTimer): TimerNamed => ({

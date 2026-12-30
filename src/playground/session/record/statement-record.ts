@@ -22,7 +22,6 @@
  */
 
 import type { RecordEvent } from '../../../runtime/run/compiled/recording/events.ts';
-import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
 import type { RecordNames } from '../../build/record-names.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
@@ -39,6 +38,7 @@ import {
   type StreamState,
   StreamSteps,
 } from '../../protocol/stream-steps.ts';
+import type { CauseTold } from '../../protocol/time-told.ts';
 import { functionName, statementSite, variableName } from './named.ts';
 import { type Reading, readValue } from './shown-values.ts';
 
@@ -49,7 +49,7 @@ export interface RecordSeams {
   /** How many steps of each stream are kept. */
   readonly size: number;
   /** What the runs of `of` await by `cause`, as a wait on it is told. */
-  readonly awaited: (of: RanBy, cause: WaitCause) => Awaited;
+  readonly awaited: (of: RanBy, cause: CauseTold) => Awaited;
   /** The context `name` runs `function_`, given `input` first, if anything. */
   readonly contextRuns: (name: string, function_: string, input: RecordedValue | undefined) => void;
 }

@@ -10,6 +10,7 @@ import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
 import type { RecordNames } from '../../build/record-names.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { RecordedField, RecordedValue } from '../../protocol/record-protocol.ts';
+import { type CauseTold, timeTold } from '../../protocol/time-told.ts';
 import { functionName } from './named.ts';
 
 /** What reading a value asks of the stream it is of. */
@@ -18,7 +19,7 @@ export interface Reading {
   /** What the frame `frame`'s future is of, where its code said. */
   readonly causeOf: (frame: number) => WaitCause | undefined;
   /** `cause` as a page is told what is awaited, a wait on it alike. */
-  readonly awaited: (cause: WaitCause) => Awaited;
+  readonly awaited: (cause: CauseTold) => Awaited;
 }
 
 /** `values` as the parts named `names`, one past the names by its position. */
@@ -80,7 +81,7 @@ const composites: Handlers<Reading, ShownByKind, [], RecordedValue> = {
   }),
   future: (reading, { id, of, frame }) => {
     const cause = of ?? (frame === undefined ? undefined : reading.causeOf(frame));
-    return { kind: 'future', id, of: cause && reading.awaited(cause) };
+    return { kind: 'future', id, of: cause && reading.awaited(timeTold(cause)) };
   },
   shared: (reading, { id, type, value }) => ({
     kind: 'shared',
