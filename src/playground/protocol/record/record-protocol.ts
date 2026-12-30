@@ -110,10 +110,13 @@ export type RecordedStep = {
   | { readonly kind: 'unwound' }
 );
 
-/** The steps asked for that the stream still holds, in order. */
+/**
+ * The steps asked for that the stream still holds, in order: each says its number, and the numbers
+ * have holes where steps were dropped, a library's between two of the person's as the reverse.
+ */
 export interface StepsAnswer {
   readonly steps: readonly RecordedStep[];
-  /** The first step the stream still holds: a later one than asked where earlier ones were dropped. */
+  /** The oldest step the stream still holds: a later one than asked where earlier ones were dropped. */
   readonly first: number;
 }
 

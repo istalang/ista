@@ -31,6 +31,7 @@ import type { RecordNames } from '../../build/record-names.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
+import type { FrameHeld } from '../../protocol/record/calls-held.ts';
 import type {
   RecordedStep,
   RecordedValue,
@@ -38,7 +39,6 @@ import type {
   VariablesAnswer,
 } from '../../protocol/record/record-protocol.ts';
 import {
-  type FrameHeld,
   type StepRead,
   type StreamState,
   StreamSteps,

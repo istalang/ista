@@ -269,8 +269,9 @@ export type EventBody =
       readonly needsPerson: boolean;
     }
   /**
-   * A stream's statement record (`streamOf`, ran-by.ts): the numbers of the first and the last
-   * step it holds, `last` below `first` with none, and whether earlier ones were dropped.
+   * A stream's statement record (`streamOf`, ran-by.ts): the numbers of the oldest and the newest
+   * step it holds, `last` below `first` with none, and whether steps were dropped, before `first`
+   * or between the two: a step keeps its number, so those held have holes.
    */
   | {
       readonly kind: 'record';
