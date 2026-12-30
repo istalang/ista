@@ -17,11 +17,11 @@ import { Item, List } from '../../kit/blocks/list.tsx';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { callStanding, type Unanswered, unansweredWords } from '../../view/calls.ts';
 import { hasRan } from '../../view/ran.ts';
 import { callWords, endedWords, isEnded } from '../../view/run.ts';
 import { builtInIds } from '../built-in-ids.ts';
 import { askedWords } from '../shared/call-values.ts';
+import { callStanding, type Unanswered } from '../shared/standing-words.ts';
 import { callsMade, grouped } from './calls-made.ts';
 import { outcomeWords } from './outcome-words.ts';
 
@@ -44,7 +44,7 @@ const unansweredTones: Readonly<Record<Unanswered, BadgeTone>> = {
 function whoOf(call: Call, ended: boolean): Who {
   const standing = callStanding(call, ended);
   if (standing.how !== 'answered') {
-    return { words: unansweredWords[standing.how], tone: unansweredTones[standing.how] };
+    return { words: standing.words, tone: unansweredTones[standing.how] };
   }
   const { by } = standing;
   if (by.kind === 'person') {

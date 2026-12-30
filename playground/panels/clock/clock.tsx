@@ -24,7 +24,8 @@ import { dayAndTime, durations, untilWords, yearOf } from '../../kit/words/times
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
 import { endedWords, isEnded } from '../../view/run.ts';
-import { DUE_HELD, type TimerDue } from '../../view/timers.ts';
+import type { TimerDue } from '../../view/timers.ts';
+import { DUE_HELD } from '../shared/standing-words.ts';
 import { timeTyped } from './time-typed.ts';
 import { timersDue } from './timers-due.ts';
 

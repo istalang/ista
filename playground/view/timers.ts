@@ -23,9 +23,6 @@ export interface TimerDue extends TimerNamed {
 const waitsFor = ({ kind, until }: WaitShown, timer: TimerNamed): boolean =>
   kind === 'timer' && until === timer.at;
 
-/** How a timer due while nothing passes is said, wherever one is listed. */
-export const DUE_HELD = 'Due, held';
-
 /** Every timer waiting, in firing order. */
 export function timersOf(viewed: Viewed): readonly TimerDue[] {
   return viewed.timers.map((timer) => ({

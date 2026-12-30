@@ -15,9 +15,10 @@ import { usePageState } from '../../kit/page-state.ts';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { dayAndTime, durations, span, yearOf } from '../../kit/words/times.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { openCalls, unansweredWords } from '../../view/calls.ts';
+import { openCalls } from '../../view/calls.ts';
 import { callWords, endedWords, isEnded } from '../../view/run.ts';
 import { askedWords, externOf } from '../shared/call-values.ts';
+import { callStanding } from '../shared/standing-words.ts';
 import { AnswerForm } from './answer-form.tsx';
 
 /** Why there is nothing to answer, as the run stands. */
@@ -54,7 +55,10 @@ export function ToAnswer({ session }: { readonly session: BaseSession }): ReactN
         const mine = !ended && answering === call.call;
         const waited = now - call.asked;
         const canAnswer = !(mine || ended);
-        const standing = mine ? ANSWERING : unansweredWords.open;
+        const standing = callStanding(call, ended);
+        // Listed here only while nobody answered: open, or never answered once the run is over.
+        const unanswered = standing.how === 'answered' ? undefined : standing.words;
+        const words = mine ? ANSWERING : unanswered;
         return (
           <div className="flex flex-col gap-3.5" key={call.call}>
             <Card>
@@ -67,13 +71,7 @@ export function ToAnswer({ session }: { readonly session: BaseSession }): ReactN
                       </Button>
                     ) : undefined
                   }
-                  badge={
-                    ended ? (
-                      <Badge tone="off">{unansweredWords.never}</Badge>
-                    ) : (
-                      <Badge tone="held">{standing}</Badge>
-                    )
-                  }
+                  badge={<Badge tone={ended ? 'off' : 'held'}>{words}</Badge>}
                   code={askedWords(call, described)}
                   links={
                     <>
