@@ -402,7 +402,8 @@ snapshot another program runs is `translated` into its terms.
   (`Execution.awaitsJob`). That number, with the instance, is the job's link (`JobLink`): the
   delegation carries it, and so does each call the job makes as live code (`HostCall.job`), which
   may stand under no line of the author's: the `delegate`'s (`authorSite`) is then the one that led to it. Lines are read only where the host asks
-  (`HostBinding.sited`).
+  (`HostBinding.sited`). A log record says where its run's record stood as it was written
+  (`LogRecord.recorded`), where the host records: a context's reach the host at its commit.
 - `programs.ts`: `DeployedProgram.start(name, {function?, arguments?, crashEveryAwait?, externs?, budget?})`
   runs a live run named `name` (what `runtime.id()` reads). Its start entry decodes the arguments and calls
   the root without awaiting; the start's encoder, its outcome type's codec, runs the moment the

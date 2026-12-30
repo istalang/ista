@@ -5,7 +5,7 @@
 
 import type { EventOf } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
-import { ranTree, standingState } from './ran.ts';
+import { ranTree, standingState, standingWords } from './ran.ts';
 
 type Standing = EventOf<'start' | 'context'>;
 
@@ -76,5 +76,20 @@ describe('how something that ran stands, as drawn', () => {
     ['failed', true, 'failed'],
   ] as const)('%s, its run ended %s, is %s', (state, ended, drawn) => {
     expect(standingState(start(state), ended)).toBe(drawn);
+  });
+});
+
+describe('what never returned, its run ended', () => {
+  const stopped = { how: 'stopped' } as const;
+  const wait = { kind: 'timer', until: 1, since: 0, site: undefined, waypoint: undefined } as const;
+
+  it('is said with what it was doing: a loop stopped before any await was running', () => {
+    expect(standingWords(start('unsettled'), stopped)).toBe('running, ended');
+    expect(standingWords({ ...start('unsettled'), waits: [wait] }, stopped)).toBe(
+      'awaiting, ended',
+    );
+    expect(standingWords(context('rests', 'resting', undefined), { how: 'finished' })).toBe(
+      'awaiting, ended',
+    );
   });
 });

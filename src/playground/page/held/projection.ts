@@ -10,7 +10,12 @@
  * - The state is immutable: each event gives a new one, sharing what it didn't change.
  */
 
-import type { EventOf, Hello, SessionEvent } from '../protocol/page-events.ts';
+import {
+  type EventOf,
+  type Hello,
+  type SessionEvent,
+  standInStatesKept,
+} from '../../protocol/page-events.ts';
 
 /** What a run told, dropped with it. */
 interface RunHeld {
@@ -29,6 +34,12 @@ interface RunHeld {
   readonly calls: ReadonlyMap<number, EventOf<'call'>>;
   readonly logs: readonly EventOf<'log'>[];
   readonly standIns: ReadonlyMap<string, EventOf<'standIn'>>;
+  /**
+   * What each stand-in told before what it tells now, oldest first: with that, as many as are
+   * kept (`standInStatesKept`). Its state at a place looked back at is read off them
+   * (run-there.ts).
+   */
+  readonly standInsBefore: ReadonlyMap<string, readonly EventOf<'standIn'>[]>;
   readonly records: ReadonlyMap<string, EventOf<'record'>>;
 }
 
@@ -55,6 +66,7 @@ const noRun: RunHeld = {
   calls: new Map(),
   logs: [],
   standIns: new Map(),
+  standInsBefore: new Map(),
   records: new Map(),
 };
 
@@ -76,6 +88,19 @@ function withMoment(moments: readonly EventOf<'moment'>[], moment: EventOf<'mome
   const held = [...moments];
   held[moment.moment] = moment;
   return held;
+}
+
+/** What the stand-in `event` is of told before it, as `held` has it: what it tells now the last. */
+function toldBefore(
+  { standIns, standInsBefore }: Projected,
+  { standIn }: EventOf<'standIn'>,
+): readonly EventOf<'standIn'>[] {
+  const latest = standIns.get(standIn);
+  const before = [
+    ...(standInsBefore.get(standIn) ?? []),
+    ...(latest === undefined ? [] : [latest]),
+  ];
+  return before.slice(Math.max(0, before.length - (standInStatesKept - 1)));
 }
 
 /** `held` after `heard`. */
@@ -111,7 +136,11 @@ function folded(held: Projected, event: SessionEvent): Projected {
     case 'log':
       return { ...held, logs: [...held.logs, event] };
     case 'standIn':
-      return { ...held, standIns: withEntry(held.standIns, event.standIn, event) };
+      return {
+        ...held,
+        standIns: withEntry(held.standIns, event.standIn, event),
+        standInsBefore: withEntry(held.standInsBefore, event.standIn, toldBefore(held, event)),
+      };
     case 'record':
       return { ...held, records: withEntry(held.records, event.stream, event) };
     default:

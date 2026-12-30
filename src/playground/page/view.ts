@@ -1,6 +1,6 @@
 /**
  * A page's view of its session (docs/arch/playground.md): the projection of the events
- * a transport gives (projection.ts), with what is the page's own and no session's, and the
+ * a transport gives (held/projection.ts), with what is the page's own and no session's, and the
  * commands sent through the same transport. The frame, a panel, a test and an agent read one.
  *
  * - **What the page alone holds** is what a second page would choose differently: the place looked
@@ -18,7 +18,7 @@
 
 import type { Site } from '../../runtime/instance-state.ts';
 import { type RanBy, ranOf } from '../protocol/ran-by.ts';
-import { nothingProjected, type Projected, projected } from './projection.ts';
+import { nothingProjected, type Projected, projected } from './held/projection.ts';
 import { type Stored, stored } from './store.ts';
 import type { Transport } from './transport.ts';
 

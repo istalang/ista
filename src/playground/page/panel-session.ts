@@ -8,6 +8,9 @@
  *   frame's own panels have no host half, so they are written on the first, and a plug-in's on
  *   both; nothing of the first is spelled a second way for either.
  * - **Its own calls** are the external calls its host module implements, whoever answered them.
+ * - **Of the place the page looks at:** the starts and contexts, a stand-in's state and its calls
+ *   are read as they stood there (held/run-there.ts), so a panel follows the place with no code
+ *   of its own; what a panel does (a start, a call, a command) is done now, wherever it looks.
  * - **After the run ended** a panel has what was last published, and `send` is refused by the
  *   session, as a call is; a start begins clean.
  * - A value the panel passes to the program is written as the program's JSON here, so a panel
@@ -19,6 +22,7 @@ import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { Answered } from '../protocol/page-commands.ts';
 import type { EventOf } from '../protocol/page-events.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
+import { type RunThere, runThere } from './held/run-there.ts';
 import type { View, Viewed } from './view.ts';
 
 /** What the `session` of any panel of a page holds, whoever brought the panel. */
@@ -32,9 +36,12 @@ export interface PageSession {
   /** The start or context selected. */
   readonly selection: RanBy | undefined;
   readonly select: (selection: RanBy | undefined) => void;
-  /** The starts and the contexts by name, each with its waits, in the order first heard: as the view holds them. */
-  readonly starts: Viewed['starts'];
-  readonly contexts: Viewed['contexts'];
+  /**
+   * The starts and the contexts by name, each with its waits, in the order first heard: as they
+   * stood at the place the page looks at (held/run-there.ts), which is now unless it looks back.
+   */
+  readonly starts: RunThere['starts'];
+  readonly contexts: RunThere['contexts'];
   /** The builds as the page shows them: the one that runs with its files, a newer one offered, whether it is behind the code. */
   readonly build: Viewed['build'];
   /** The item it was opened at, if another panel opened it at one. */
@@ -56,11 +63,11 @@ export interface PageSession {
 
 /** The `session` of a panel of a stand-in publishing `State`. */
 export interface PanelSession<State = unknown> extends PageSession {
-  /** Its host half's published state; none before the first. */
+  /** Its host half's published state, as of the place the page looks at; none before the first. */
   readonly state: State | undefined;
   /** A command to its host half; what its handler gave. */
   readonly send: (command: unknown) => Promise<Answered<'standIn'>>;
-  /** The recorded calls of its own external calls, in the order made. */
+  /** The recorded calls of its own external calls, in the order made, as each stood at that place. */
   readonly calls: readonly EventOf<'call'>[];
 }
 
@@ -73,14 +80,15 @@ const paceOf = (paused: boolean) => (paused ? 'paused' : 'playing');
 /** What the panel `panel` reads and does of the page, as `view` stands; `panel` none for the frame itself. */
 export function pageSessionOf(view: View, panel: string | undefined): PageSession {
   const viewed = view.get();
+  const there = runThere(viewed);
   const { life = 'none', paused = false, build } = viewed.run ?? {};
   return {
     manifest: viewed.build?.taken?.interface,
     run: { life: life === 'live' ? paceOf(paused) : life, build },
     selection: viewed.selection,
     select: view.select,
-    starts: viewed.starts,
-    contexts: viewed.contexts,
+    starts: there.starts,
+    contexts: there.contexts,
     build: viewed.build,
     item: panel !== undefined && viewed.opened?.panel === panel ? viewed.opened.item : undefined,
     open: view.open,
@@ -94,13 +102,13 @@ export function pageSessionOf(view: View, panel: string | undefined): PageSessio
 
 /** The session of the panel `panel` of the stand-in `standIn`, as `view` stands. */
 export function panelSessionOf(view: View, standIn: string, panel: string): PanelSession {
-  const viewed = view.get();
-  const { host, state } = viewed.standIns.get(standIn) ?? {};
+  const there = runThere(view.get());
+  const { host, state } = there.standIns.get(standIn) ?? {};
   return {
     ...pageSessionOf(view, panel),
     state,
     send: (command) => view.send({ kind: 'standIn', id: standIn, command }),
-    calls: [...viewed.calls.values()].filter((call) => host !== undefined && call.host === host),
+    calls: [...there.calls.values()].filter((call) => host !== undefined && call.host === host),
   };
 }
 

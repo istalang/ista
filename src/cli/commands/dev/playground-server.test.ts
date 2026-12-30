@@ -52,7 +52,7 @@ describe("ista dev's server", () => {
     // A command from the page: its answer comes back whole, a refusal with its reason.
     expect(await page.view.send({ kind: 'start', function: main, arguments: '[]' })).toEqual({
       kind: 'done',
-      result: { name: 'main' },
+      result: { ran: { start: 'main' } },
     });
     expect(await page.view.send({ kind: 'takeBuild' })).toEqual({
       kind: 'refused',

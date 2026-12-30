@@ -94,7 +94,24 @@ describe('a context', () => {
   });
 
   it('has the name its program gave it beside, where its words are not that name', () => {
-    expect(contextOwnName(context({ input: sara }))).toBe('leave-sara');
-    expect(contextOwnName(unnamed)).toBeUndefined();
+    expect(contextOwnName(context({ input: sara }), held)).toBe('leave-sara');
+    expect(contextOwnName(unnamed, held)).toBeUndefined();
+  });
+
+  it('has its function and its number beside where a person began it, which no program named', () => {
+    const byPerson = ['key#2', 'key#3'].map((name) =>
+      context({ name, parent: undefined, input: sara }),
+    );
+    const contexts = new Map(
+      [context({ name: 'leave-sara' }), ...byPerson].map((each) => [each.name, each]),
+    );
+    expect(byPerson.map((each) => contextWords(each))).toEqual([
+      'requestLeave, sara',
+      'requestLeave, sara',
+    ]);
+    expect(byPerson.map((each) => contextOwnName(each, { contexts }))).toEqual([
+      'requestLeave 1',
+      'requestLeave 2',
+    ]);
   });
 });

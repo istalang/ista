@@ -15,12 +15,15 @@
  *   did, at the line of the call itself, else of that `delegate`. The author's line that led to
  *   it is read the same way: a job's own code is often a library's alone, and the line of theirs
  *   that had it delegated is up the stack of the `delegate`.
+ * - **Where in the run it was asked, and ended** (protocol/ran-by.ts `Where`): at the step its
+ *   stream stood at as the runner told of it, which it tells at once. A job's live code is no
+ *   stream's, and an answer is let through with nothing running, so those say no stream.
  */
 
 import type { Delegation, JobLink } from '../../../runtime/natives/instance-capabilities.ts';
 import type { InputChecks } from '../../build/input-check.ts';
 import type { Answerer, EventOf } from '../../protocol/page-events.ts';
-import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
+import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';
 import type { CallWords, Outcome, Told } from '../../protocol/runner-told.ts';
 
 type CallShown = EventOf<'call'>;
@@ -30,6 +33,8 @@ type Called = Extract<Told, { kind: 'called' }>;
 interface CallSeams {
   readonly emit: (event: CallShown) => void;
   readonly now: () => number;
+  /** Where in the run what happens now does: by the code of `by` as its stream stands, by no stream's with none. */
+  readonly where: (by: RanBy | undefined) => Where;
   readonly check: InputChecks['answer'];
   /** The host that implements the extern `key`, and its stand-in's id if it is one. */
   readonly implementer: (
@@ -146,6 +151,7 @@ export class Calls {
       waits,
       arguments: passed,
       asked: this.#seams.now(),
+      askedWhere: this.#seams.where(job === undefined ? by : undefined),
       host: this.#seams.implementer(key)?.host,
       by,
       site: stood.site ?? delegation?.site,
@@ -165,14 +171,22 @@ export class Calls {
   withdrawn(call: number): void {
     this.#unhold(call);
     const state = this.#crashedBy === undefined ? 'withdrawn' : 'unanswered';
-    this.#change(call, (known) => (known.state === 'done' ? {} : { state, toAnswer: false }));
+    this.#change(call, (known) =>
+      known.endedWhere === undefined
+        ? { state, toAnswer: false, endedWhere: this.#whereNow(known) }
+        : {},
+    );
   }
 
   /** The run ended: every call still open was never answered. */
   runEnded(): void {
     for (const { call, state } of [...this.#calls.values()]) {
       if (state === 'open') {
-        this.#change(call, () => ({ state: 'unanswered', toAnswer: false }));
+        this.#change(call, () => ({
+          state: 'unanswered',
+          toAnswer: false,
+          endedWhere: this.#seams.where(undefined),
+        }));
       }
     }
   }
@@ -215,7 +229,7 @@ export class Calls {
     if (call === undefined || outcome === undefined) {
       return undefined;
     }
-    this.#change(call, () => ({ state: 'done' }));
+    this.#change(call, () => ({ state: 'done', endedWhere: this.#seams.where(undefined) }));
     if (outcome.kind === 'crash') {
       this.#crashedBy = call;
     }
@@ -230,7 +244,16 @@ export class Calls {
     if (known.waits) {
       this.#held.push(known.call);
     }
-    this.#set({ ...known, ...answered, state: known.waits ? 'held' : 'done' });
+    this.#set(
+      known.waits
+        ? { ...known, ...answered, state: 'held' }
+        : { ...known, ...answered, state: 'done', endedWhere: this.#whereNow(known) },
+    );
+  }
+
+  /** Where in the run the code that made `call` stands now. */
+  #whereNow({ call, by }: CallShown): Where {
+    return this.#seams.where(this.#jobs.has(call) ? undefined : by);
   }
 
   #unhold(call: number): void {

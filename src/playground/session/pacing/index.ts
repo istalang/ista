@@ -121,6 +121,18 @@ export class Pacing {
     this.#tellClock();
   }
 
+  /**
+   * The first start of a clean state comes, at the real time `now`: the run begins then, not as
+   * the state became clean, which a page may have left standing for hours. A clock a person set
+   * meanwhile is the person's, and stays.
+   */
+  begins(now: number): void {
+    if (this.#now === this.#started && now > this.#now) {
+      this.#started = now;
+      this.#arrive(now);
+    }
+  }
+
   /** Takes the timers the runner tells of while it is quiet: they stand until it is quiet again. */
   #heardTimers(): void {
     const quiet = this.#seams.link()?.quiet;

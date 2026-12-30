@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { closedAfterEach } from '../../../src/playground/session/record/statement-record.test-kit.ts';
+import { nameOf } from '../../../src/playground/session/session.test-kit.ts';
 import { buildOf, program } from '../../../src/playground/testing/fixture.test-kit.ts';
 import { recordedWords } from './recorded.ts';
 import { written } from './values.ts';
@@ -37,11 +38,12 @@ describe('a value read from its JSON and from the record', () => {
     const session = testing(made);
     const described = made.kind === 'built' ? made.interface : undefined;
     const start = described?.starts.find((each) => each.name === 'price');
-    const { name } = await session.done({
+    const { ran } = await session.done({
       kind: 'start',
       function: start?.key ?? '',
       arguments: given,
     });
+    const name = nameOf(ran);
     await session.until('it to return', ({ starts }) => starts.get(name)?.state === 'returned');
     const { steps } = await session.done({
       kind: 'steps',
