@@ -4,7 +4,8 @@
  * it serves, the build's, in a real browser. A file edited and its build taken, the page reaching
  * a restarted `ista dev` and starting over, the project's source beside the debugger, and what
  * the frame must do in either shell (../frame/both-shells.test-kit.ts): `main` started from the
- * page, a held call answered in "to answer", the debugger stepping through a real record.
+ * page, a held call answered in "to answer", the run walked back and forward with the Source
+ * panel's lines marked.
  *
  * The server's own tests read it through the page's projection with no page
  * (src/cli/commands/dev/dev.slow.nightly.test.ts); here a person's presses go through the frame.
@@ -162,7 +163,29 @@ it('shows the project’s source around where main stands, and goes to the file 
   await source.getByText("from '/std/log' import * as log").waitFor();
 });
 
+/** The lines the Source panel marks, each as `line:mark`, the lines a replay did not run left out. */
+async function sourceMarked(page: Page): Promise<readonly string[]> {
+  const source = await panel(page, 'Source');
+  return source
+    .locator('[data-mark]')
+    .evaluateAll((lines) =>
+      lines
+        .map((line) => `${line.getAttribute('data-line')}:${line.getAttribute('data-mark')}`)
+        .filter((marked) => !marked.endsWith(':dim')),
+    );
+}
+
+/** The values the Source panel writes beside its lines. */
+async function sourceValues(page: Page): Promise<readonly string[]> {
+  const source = await panel(page, 'Source');
+  return source
+    .locator('[data-line] [data-value]')
+    .evaluateAll((all) => all.map((value) => value.textContent ?? ''));
+}
+
 bothShellsTests({
+  codeMarked: sourceMarked,
+  codeValues: sourceValues,
   fixture: async () => (await running()).page,
   looping: async () => (await running(() => loop)).page,
 });

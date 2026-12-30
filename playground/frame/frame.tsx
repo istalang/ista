@@ -5,7 +5,8 @@
  * - **The mode is what `source` is:** an editor (the web shell's, beside one panel), or a reader
  *   of the project's files (two panels side by side, a list of every panel, the files read only).
  * - **It holds no run state:** everything of the run is the view's. Its own is what a person set
- *   on the page (page-state.ts): the open panels, the theme, what is typed, a replay.
+ *   on the page (page-state.ts): the open panels, the theme, what is typed, the position looked
+ *   at.
  * - **Widths are the frame's own box:** above 1100px everything; to 760px one panel; below, the
  *   code or the panels, one at a time; below 360px it says it is too narrow.
  * - What a panel asks to open (`session.open`, a `file:line` link) is done here, once per ask.
@@ -19,9 +20,10 @@ import { emptyPageState, PageStateContext, usePageState } from '../kit/page-stat
 import type { LoadPanel } from '../kit/panel.ts';
 import { usePlayground } from '../kit/session/use-playground.ts';
 import { builtInIds } from '../panels/built-in-ids.ts';
+import type { CodeLooked } from '../panels/shared/code-looked.ts';
 import { type BaseSession, baseSessionOf, type ReadSource, tell } from '../view/base-session.ts';
-import { useViewLeavingReplay } from '../view/replay.ts';
 import { copyText } from './clipboard.ts';
+import { CodePane } from './code-pane.tsx';
 import { Slots, Tabs } from './dock/dock.tsx';
 import { type PanelModules, usePanelModules } from './dock/panel-modules.ts';
 import { type PanelShown, panelsListed } from './dock/panels-listed.ts';
@@ -48,6 +50,12 @@ export type SourceQuestion = Omit<Message, 'tone'>;
 /** The code as a page edits it: its editor, the examples to choose among, and what it asks. */
 export interface EditedSource {
   readonly editor: ReactNode;
+  /** The file the editor shows, by its name. */
+  readonly file?: string;
+  /** What leads back to the program while the editor shows another file, read only. */
+  readonly back?: { readonly title: string; readonly press: () => void };
+  /** Shows in the editor the code as the page looks at it: the run's marks, the line stood on. */
+  readonly look?: (code: CodeLooked) => void;
   readonly examples?: ReactNode;
   readonly question?: SourceQuestion | undefined;
 }
@@ -229,12 +237,14 @@ const outOfReach = (isLost: boolean): { readonly inert?: true } => (isLost ? { i
 
 /** The code, where the page holds it, beside the panels. */
 function Body({
+  session,
   source,
   mode,
   side,
   isLost,
   children,
 }: {
+  readonly session: BaseSession;
   readonly source: FrameSource;
   readonly mode: Mode;
   readonly side: Side;
@@ -254,7 +264,7 @@ function Body({
           aria-label="Code"
           className={`flex min-h-0 min-w-0 flex-col border-line border-r bg-code ${hidden('code')}`}
         >
-          {source.editor}
+          <CodePane session={session} source={source} />
         </section>
       ) : null}
       <section
@@ -287,11 +297,10 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
   const [side, setSide] = usePageState<Side>('side', mode === 'local' ? 'panels' : 'code');
   const [, setNote] = usePageState<string | undefined>(noteKey, undefined);
   const [open, openPanel] = useOpenPanels(mode);
-  const selecting = useViewLeavingReplay(view);
-  const session = baseSessionOf(selecting, undefined, { read, say: setNote });
+  const session = baseSessionOf(view, undefined, { read, say: setNote });
   const panels = panelsListed(viewed, read !== undefined);
   const docked = {
-    view: selecting,
+    view,
     session,
     modules: usePlugged(panels, loadPanel, viewed.panels),
   };
@@ -345,7 +354,7 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
             </div>
           ) : null}
         </div>
-        <Body isLost={viewed.lost} mode={mode} side={side} source={source}>
+        <Body isLost={viewed.lost} mode={mode} session={session} side={side} source={source}>
           <Tabs docked={docked} mode={mode} onOpen={openPanel} open={open} panels={panels} />
           <Slots docked={docked} open={open} panels={panels} />
         </Body>

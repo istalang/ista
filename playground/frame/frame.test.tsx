@@ -32,10 +32,9 @@ const pause = /^Pause: /u;
 const forward = /^Forward/u;
 const heldAnswer = /An answer, held/u;
 const timerToCome = /Timer due .* Move to it/u;
-const requestTrack = /^requestLeave 1.*not saved$/u;
-const welcomeTrack = /^welcome/u;
+const requestTrack = /^requestLeave 1, not saved, /u;
+const welcomeTrack = /^welcome.*, (?:waiting|returned)$/u;
 const heldTimer = /held/iu;
-const failedContext = /welcome.*\(failed\)/u;
 const EXAMPLE = 'Leave requests';
 
 const web: FrameSource = {
@@ -169,8 +168,9 @@ describe('the frame, by what holds the run up', () => {
     framed(contextFailed);
     expect(button('Stop the program')).toHaveProperty('disabled', false);
     expect(timeline().textContent).not.toContain('The next start begins clean.');
-    const context = screen.getByRole('combobox', { name: 'Context' });
-    expect(within(context).getByRole('option', { name: failedContext })).toBeDefined();
+    expect(screen.getByRole('article', { name: 'Debugger' }).textContent).toContain(
+      'welcomefailed',
+    );
   });
 
   it('does not run main again from the header while it runs: Start does, and says it begins clean', () => {
@@ -297,10 +297,9 @@ describe('the frame, while its session is out of reach', () => {
 });
 
 describe('the frame, by what is selected and open', () => {
-  it('selects a context from the header, and from its track', () => {
+  it('selects a context from its track, the header offering no choice of one', () => {
     const script = framed(waiting);
-    fireEvent.change(screen.getByRole('combobox', { name: 'Context' }), { target: { value: '1' } });
-    expect(script.view.get().selection).toEqual({ context: 'welcome' });
+    expect(screen.queryByRole('combobox', { name: 'Context' })).toBeNull();
     fireEvent.click(
       within(screen.getByRole('region', { name: 'Timeline' })).getByRole('button', {
         name: requestTrack,

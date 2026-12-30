@@ -1,8 +1,9 @@
 /**
  * What must hold of the frame in either shell, in a real browser, on the playground's fixture
  * program: a held call answered in
- * "to answer", the debugger stepping through a real record, a replay pausing the program, and an
- * endless loop stopped while the page stays alive.
+ * "to answer", the one position walked back and forward across everything that ran, with the
+ * timeline's line and the code following it, a save pressed standing as the replay, a look back
+ * pausing the program, and an endless loop stopped while the page stays alive.
  *
  * Each shell's test file registers these with how it opens its page (`bothShellsTests`), beside
  * the tests of what is its own: the frame is one, so what it must do is said once. Like a sweep,
@@ -14,13 +15,17 @@ import { expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import {
   answeredWithReceipt,
+  canStepBack,
   comesToPause,
   contextStands,
   contextsListed,
   control,
+  type DebuggerShown,
   debuggerShows,
+  lineStands,
   loopStopped,
   mailLeftToPerson,
+  marksDrawn,
   paceLine,
   panel,
   replayLeft,
@@ -40,6 +45,14 @@ const timeout = longTestTimeout;
 export interface ShellOpened {
   /** The page on the fixture's program, its build taken, nothing run. */
   readonly fixture: () => Promise<Page>;
+  /**
+   * The lines of code the page marks, each as `line:mark`, wherever this shell shows its code:
+   * `24:replay`, `23:ran`. A line the replay did not run is left out. Read as it stands: the
+   * marks follow the position once its steps are read, so a test polls it.
+   */
+  readonly codeMarked: (page: Page) => Promise<readonly string[]>;
+  /** The values the page writes beside its lines of code. */
+  readonly codeValues: (page: Page) => Promise<readonly string[]>;
   /** The page on a program whose `main` loops without end, its build taken, nothing run. */
   readonly looping: () => Promise<Page>;
 }
@@ -52,13 +65,24 @@ async function mailHeld(page: Page): Promise<void> {
   await tabCounts(page, 'To answer', 1);
 }
 
-const stepBack = /^Step back through /u;
 const play = /^Play: /u;
-const replay = /^Replay, step \d+ of \d+$/u;
+const replay = /^Replay/u;
+const MAIN_RETURNED = 'main, not saved, returned';
+const MAIN_WAITING = 'main, not saved, waiting';
+const OF_WELCOME = 'Replay of welcome';
+const savedMark = /^welcome.*, saved/u;
+/** The first row of the debugger's saves: its number, then what it awaited. */
+const firstSave = /^1\s*Awaiting /u;
 
-/** The numbers from `from` down to `to`. */
-const countedDown = (from: number, to: number): readonly number[] =>
-  Array.from({ length: from - to + 1 }, (_, at) => from - at);
+/** The fixture's `main` run to its end, its mail answered by the person with receipt 7. */
+async function ranWithReceipt(page: Page): Promise<void> {
+  await mailHeld(page);
+  await answeredWithReceipt(page, '7');
+  await contextStands(page, MAIN_RETURNED);
+}
+
+/** The functions `shown` stood in, innermost first. */
+const standsIn = ({ stack }: DebuggerShown): readonly string[] => stack.map(([name]) => name);
 
 /** Registers the tests of what the frame must do in either shell, on pages opened by `shell`. */
 export function bothShellsTests(shell: ShellOpened): void {
@@ -70,10 +94,10 @@ export function bothShellsTests(shell: ShellOpened): void {
     expect(await paceLine(page)).toContain('Waiting for you: Mail to ada@example.com');
     const toAnswer = await panel(page, 'To answer');
     await toAnswer.getByText('("ada@example.com", "Welcome")').waitFor();
-    expect(await contextsListed(page)).toContain('main (waiting)');
+    expect(await contextsListed(page)).toContain(MAIN_WAITING);
 
     await answeredWithReceipt(page, '7');
-    await contextStands(page, 'main (returned)');
+    await contextStands(page, MAIN_RETURNED);
     // Every result says who gave it.
     const calls = await panel(page, 'Calls');
     await calls.getByText('Ok(Receipt{id: 7})').waitFor();
@@ -83,71 +107,100 @@ export function bothShellsTests(shell: ShellOpened): void {
     expect((await debuggerShows(page, 'Returned')).variables).toEqual({ id: '7' });
   });
 
-  it('steps the debugger back and forward through the record of main and of a saved context', {
+  it('walks back and forward over everything that ran, whatever context ran it', {
     timeout,
   }, async () => {
     const page = await shell.fixture();
-    await mailHeld(page);
-    await answeredWithReceipt(page, '7');
-    await contextStands(page, 'main (returned)');
+    await ranWithReceipt(page);
+    expect((await lineStands(page)).isPresent).toBe(true);
 
-    await selected(page, 'main');
+    // Nothing selected: Back goes to the last thing that happened, which `main` did.
     const back = await walkedBack(page);
-    const steps = back.size;
-    expect([...back.keys()]).toEqual(countedDown(steps, 1));
-    expect(await control(page, stepBack).isDisabled()).toBe(true);
-    expect(await paceLine(page)).toContain('Replay of main');
-    // The last step: `main` returning from its last line, `id` the answered receipt's.
-    expect(back.get(steps)).toMatchObject({
-      steps,
+    const [last] = back;
+    expect(last).toMatchObject({
       variablesOf: 'main',
       variables: { id: '7' },
       stack: [['main', 'main.ista:25']],
     });
-    // Its first line, inside the library's `log.info`: a library frame has no line of its own.
-    const logging = [...back.values()].find(({ stack }) => stack[0]?.[0] === 'info');
-    expect(logging).toMatchObject({
-      variablesOf: 'main',
-      variables: {},
-      stack: [
-        ['info', 'library'],
-        ['main', 'main.ista:23'],
-      ],
-    });
-    // `id` is written once the context's result is in, and at no step before.
-    const written = [...back].filter(([, { variables }]) => variables.id !== undefined);
-    expect(written.map(([step]) => step)).toEqual(countedDown(steps, steps - written.length + 1));
-    expect(written.length).toBeLessThan(steps);
-
-    // Forward shows again what back showed, and past the last step leaves the replay.
-    const forward = await walkedForward(page, steps);
-    expect([...forward]).toEqual([...back].toReversed().slice(1));
-    await steppedForward(page);
-    // Entering the replay paused the program, and only Play lets it go on.
-    expect(await replayLeft(page)).toMatchObject({ pill: 'Paused', variables: { id: '7' } });
-
-    // A saved context: its own record, its variables by name.
-    await selected(page, 'welcome("ada@example.com")');
-    const welcome = await walkedBack(page);
-    expect(welcome.get(welcome.size)).toMatchObject({
-      variablesOf: 'welcome',
-      variables: { to: '"ada@example.com"', receipt: 'Receipt{id: 7}' },
-      stack: [['welcome', 'main.ista:19']],
-    });
-    const spawning = [...welcome.values()].find(({ stack }) => stack[0]?.[0] === 'spawn<String>');
-    expect(spawning).toMatchObject({
+    // One walk crosses every context: main, the context it awaited, and the one that spawned.
+    const stoodIn = new Set(back.flatMap(standsIn));
+    expect([...stoodIn]).toEqual(expect.arrayContaining(['main', 'welcome', 'reminder']));
+    // `welcome` at the line it awaits its mail on, its values by name.
+    const awaiting = back.find(
+      ({ stack, variablesOf }) => variablesOf === 'welcome' && stack[0]?.[1] === 'main.ista:18',
+    );
+    expect(awaiting).toMatchObject({
       variablesOf: 'welcome',
       variables: { to: '"ada@example.com"' },
-      stack: [
-        ['spawn<String>', 'library'],
-        ['welcome', 'main.ista:17'],
-        ['lambda', 'main.ista:24'],
-      ],
     });
-    expect(spawning?.variables.receipt).toBeUndefined();
+    expect(await canStepBack(page)).toBe(false);
+    expect((await lineStands(page)).isPresent).toBe(false);
+
+    // Forward shows again what Back showed, and past the last place is the present.
+    const forward = await walkedForward(page, back.length - 1);
+    expect(forward).toEqual(back.toReversed().slice(1));
+    await control(page, 'Next line').click();
+    await expect.poll(async () => (await lineStands(page)).isPresent).toBe(true);
+    expect(await paceLine(page)).not.toContain('Replay');
   });
 
-  it('pauses the program as a replay is entered, and leaves the replay at Play', {
+  it('moves the line of the timeline with each step, and boxes the line of code with its values', {
+    timeout,
+  }, async () => {
+    const page = await shell.fixture();
+    await ranWithReceipt(page);
+    const present = await lineStands(page);
+    // The last line `main` ran: boxed, the line before it run, with the value it wrote.
+    await steppedBack(page);
+    const atEnd = await lineStands(page);
+    expect(atEnd.isPresent).toBe(false);
+    expect(atEnd.left).toBeLessThan(present.left);
+    await expect.poll(() => shell.codeMarked(page)).toContain('25:replay');
+    await expect.poll(() => shell.codeMarked(page)).toContain('24:ran');
+    await expect.poll(() => shell.codeValues(page)).toContain('id = 7');
+    // The line it ran before: the box moves with the line of the timeline.
+    await steppedBack(page);
+    expect((await lineStands(page)).left).toBeLessThan(atEnd.left);
+    await expect.poll(() => shell.codeMarked(page)).not.toContain('25:replay');
+    await expect
+      .poll(async () => (await shell.codeMarked(page)).filter((mark) => mark.endsWith(':replay')))
+      .toHaveLength(1);
+    await steppedForward(page);
+    expect(await lineStands(page)).toEqual(atEnd);
+    await expect.poll(() => shell.codeMarked(page)).toContain('25:replay');
+  });
+
+  it('keeps every past moment drawn to the end of the run, and stands at a save pressed', {
+    timeout,
+  }, async () => {
+    const page = await shell.fixture();
+    await mailHeld(page);
+    const held = await marksDrawn(page);
+    expect(held.some((mark) => savedMark.test(mark))).toBe(true);
+    await answeredWithReceipt(page, '7');
+    await contextStands(page, MAIN_RETURNED);
+    // What was drawn while it waited is drawn still, with what happened since.
+    const ended = await marksDrawn(page);
+    expect(ended).toEqual(expect.arrayContaining([...held]));
+    expect(ended.length).toBeGreaterThan(held.length);
+
+    // A save pressed in the debugger stands as the replay there, as its mark on the timeline does.
+    await selected(page, 'welcome("ada@example.com")');
+    const debugging = await panel(page, 'Debugger');
+    await debugging.getByRole('button', { name: firstSave }).click();
+    await debuggerShows(page, replay);
+    expect(await paceLine(page)).toContain(OF_WELCOME);
+    const stood = await lineStands(page);
+    expect(stood.isPresent).toBe(false);
+    await expect.poll(() => shell.codeMarked(page)).toContain('18:replay');
+    // Forward from a context's last step reaches the next step of another.
+    await steppedForward(page);
+    await steppedForward(page);
+    expect(await paceLine(page)).not.toContain(OF_WELCOME);
+    expect((await lineStands(page)).left).toBeGreaterThan(stood.left);
+  });
+
+  it('pauses the program as it is looked back at, and looks at the present again at Play', {
     timeout,
   }, async () => {
     const page = await shell.fixture();
@@ -156,10 +209,11 @@ export function bothShellsTests(shell: ShellOpened): void {
     await selected(page, 'main');
     await debuggerShows(page, 'Waiting');
     expect(await saysPaused(page)).toBe(false);
+    // The last thing that happened, whoever did it: the look back is over every context.
     await steppedBack(page);
     await debuggerShows(page, replay);
-    expect(await paceLine(page)).toContain('Replay of main');
-    // Entering a replay pauses: nothing passes while what already ran is read.
+    expect(await paceLine(page)).toContain('Replay of ');
+    // Looking back pauses: nothing passes while what already ran is read.
     const paused = await comesToPause(page);
     await control(page, play).click();
     expect((await replayLeft(page)).pill).toBe('Waiting');

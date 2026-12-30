@@ -664,6 +664,9 @@
       "src/compiler/lowering/flow=15"
     ],
     "max-exports-for": [
+      // The page's one home for how a time is written and typed, in the person's own zone: each
+      // form a place needs (a clock time, a day, both, a ruler's label, a span, a typed time).
+      "playground/kit/words/times.ts=11",
       // The names and modules the language knows by role, one constant each, every phase's one home.
       "src/foundation/language/well-known/index.ts=11",
       // The tree a served form shows: one type per node kind and event, the renderer's contract.

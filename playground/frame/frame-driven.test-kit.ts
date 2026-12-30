@@ -5,7 +5,8 @@
  * what differs between them is who serves the page and where its code is.
  *
  * - **A reading waits for what it reads:** the debugger asks the session for a step's stack, so
- *   its sections say nothing is recorded until the answer is in (`replayed`).
+ *   its sections say nothing is recorded until the answer is in (`movedFrom`). A place is read
+ *   off the timeline's line, the one thing here read by an attribute: the line says nothing.
  * - **It drives and reads, and asserts nothing:** what must hold is said by the tests
  *   (both-shells.test-kit.ts, and each shell's own).
  * - Both shells run the playground's fixture program (src/playground/testing/fixture/), whose
@@ -107,36 +108,42 @@ export async function answeredWithReceipt(page: Page, id: string): Promise<void>
   await toAnswer.getByText('Nothing to answer').waitFor();
 }
 
-const contextChoice = (page: Page): Locator => page.getByRole('combobox', { name: 'Context' });
+/** The timeline's tracks: each a button named by what ran and how it stands, `main, not saved, returned`. */
+const tracks = (page: Page): Locator => {
+  const ran = timeline(page).getByRole('group', { name: 'What ran' });
+  return ran.getByRole('button', { pressed: true }).or(ran.getByRole('button', { pressed: false }));
+};
 
-/** What the header's choice of a context lists, each as it says it: `main (returned)`. */
+/** What the timeline lists as having run, each as its track says it: `main, not saved, returned`. */
 export function contextsListed(page: Page): Promise<readonly string[]> {
-  const options = contextChoice(page).getByRole('option');
-  return options.evaluateAll((all) => all.map((option) => (option.textContent ?? '').trim()));
+  return tracks(page).evaluateAll((all) => all.map((track) => track.ariaLabel ?? ''));
 }
 
-/** The page once its header lists `words` among what ran: `main (returned)`. */
+/** The page once its timeline lists `words` among what ran: `main, not saved, returned`. */
 export const contextStands = (page: Page, words: string): Promise<void> =>
   until(`'${words}' among what ran`, async () => {
     const listed = await contextsListed(page);
-    return listed.includes(words) ? { stands: undefined } : { stood: listed.join(', ') };
+    return listed.includes(words) ? { stands: undefined } : { stood: listed.join('; ') };
   });
 
-/** Selects, in the header, the start or context whose words begin with `words`. */
+/** Selects, on its track, the start or context whose words begin with `words`, unless it is selected. */
 export async function selected(page: Page, words: string): Promise<void> {
   const listed = await contextsListed(page);
   const at = listed.findIndex((each) => each.startsWith(words));
   if (at < 0) {
-    throw new Error(`No context begins with '${words}': ${listed.join(', ')}.`);
+    throw new Error(`No context begins with '${words}': ${listed.join('; ')}.`);
   }
-  await contextChoice(page).selectOption({ index: at });
+  const track = tracks(page).nth(at);
+  if ((await track.getAttribute('aria-pressed')) !== 'true') {
+    await track.click();
+  }
 }
 
-/** What the debugger shows of what is selected or replayed. */
-interface DebuggerShown {
-  /** Its one line of where things stand: `Replay, step 3 of 26`, `Returned`. */
+/** What the debugger shows of what is selected, as it stands or as it stood at the position. */
+export interface DebuggerShown {
+  /** Its one line of where things stand: `Replay, step 3 of 26`, `Replay`, `Returned`. */
   readonly pill: string;
-  /** The step replayed and how many the record holds; undefined outside a replay. */
+  /** The step looked at and how many its record holds; undefined at a moment that is no step's. */
   readonly step: number | undefined;
   readonly steps: number | undefined;
   /** The function whose variables are shown. */
@@ -147,13 +154,21 @@ interface DebuggerShown {
   readonly stack: readonly (readonly [name: string, at: string])[];
 }
 
-const replayPill = /^Replay, step (?<step>\d+) of (?<steps>\d+)$/u;
-const notReplay = /^(?!Replay, )/u;
+const replayPill = /^Replay(?:, step (?<step>\d+) of (?<steps>\d+))?$/u;
+const notReplay = /^(?!Replay)/u;
 const variablesTitle = /^Variables of (?<function>.+)$/u;
-const stepBack = /^Step back through /u;
+const stepBack = /^Back: /u;
 const NOT_READ = 'Nothing is recorded of it yet';
 
-async function debuggerRead(page: Page): Promise<DebuggerShown & { readonly isRead: boolean }> {
+/** The place the timeline's line stands at, as the page names it; undefined at the present. */
+const placeLooked = (page: Page): Promise<string | undefined> =>
+  timeline(page).evaluate(
+    (region) => region.querySelector('[data-line]')?.getAttribute('data-place') ?? undefined,
+  );
+
+async function debuggerRead(
+  page: Page,
+): Promise<DebuggerShown & { readonly isRead: boolean; readonly place: string | undefined }> {
   const shown = page.getByRole('article', { name: 'Debugger', exact: true });
   const read = await shown.evaluate((article) => {
     const sections = [...article.querySelectorAll('section')].map((section) => {
@@ -174,8 +189,8 @@ async function debuggerRead(page: Page): Promise<DebuggerShown & { readonly isRe
   const replay = replayPill.exec(read.pill)?.groups;
   return {
     pill: read.pill,
-    step: replay && Number(replay.step),
-    steps: replay && Number(replay.steps),
+    step: replay?.step === undefined ? undefined : Number(replay.step),
+    steps: replay?.steps === undefined ? undefined : Number(replay.steps),
     variablesOf: variablesTitle.exec(variables?.title ?? '')?.groups?.function,
     variables: Object.fromEntries(
       (variables?.rows ?? [])
@@ -184,6 +199,7 @@ async function debuggerRead(page: Page): Promise<DebuggerShown & { readonly isRe
     ),
     stack: (stack?.rows ?? []).map(([name = '', at = '']) => [name, at] as const),
     isRead: stack !== undefined && rows.every(([title]) => title !== NOT_READ),
+    place: await placeLooked(page),
   };
 }
 
@@ -204,47 +220,78 @@ export async function debuggerShows(page: Page, pill: string | RegExp): Promise<
   });
 }
 
-/** The debugger once it shows no replay. */
+/** The debugger once the page looks at the present again. */
 export const replayLeft = (page: Page): Promise<DebuggerShown> => debuggerShows(page, notReplay);
 
-/** The debugger at step `step` of a replay, the stack of that step read. */
-const replayed = (page: Page, step: number): Promise<DebuggerShown> =>
-  debuggerShows(page, new RegExp(`^Replay, step ${step} of \\d+$`, 'u'));
+/** The debugger once the page looks at another place than `before`, the stack there read. */
+async function movedFrom(page: Page, before: string | undefined): Promise<DebuggerShown> {
+  await panel(page, 'Debugger');
+  return until('the page to look at another place', async () => {
+    const { isRead, place, ...shown } = await debuggerRead(page);
+    return place !== before && isRead
+      ? { stands: shown }
+      : { stood: `'${shown.pill}' at ${place ?? 'the present'}` };
+  });
+}
 
-/** One step back through what is selected or replayed. */
-export const steppedBack = (page: Page): Promise<void> => control(page, stepBack).click();
+/** One place back, whatever ran it: what the debugger shows there. */
+export async function steppedBack(page: Page): Promise<DebuggerShown> {
+  const before = await placeLooked(page);
+  await control(page, stepBack).click();
+  return movedFrom(page, before);
+}
 
-/** One line forward in a replay. */
-export const steppedForward = (page: Page): Promise<void> => control(page, 'Next line').click();
+/** One place forward, whatever ran it: what the debugger shows there. */
+export async function steppedForward(page: Page): Promise<DebuggerShown> {
+  const before = await placeLooked(page);
+  await control(page, 'Next line').click();
+  return movedFrom(page, before);
+}
+
+/** Whether Back takes a press: not at the first thing that happened. */
+export const canStepBack = async (page: Page): Promise<boolean> =>
+  !(await control(page, stepBack).isDisabled());
 
 /**
- * Replays what is selected from its last recorded step back to its first, a step at a time: what
- * the debugger showed at each, by its step. Back takes nothing more at the first.
+ * Walks from the present back to the first thing that happened, a place at a time, across
+ * whatever ran: what the debugger showed at each, the latest first.
  */
-export async function walkedBack(page: Page): Promise<ReadonlyMap<number, DebuggerShown>> {
-  await steppedBack(page);
-  const last = await debuggerShows(page, replayPill);
-  const shown = new Map<number, DebuggerShown>([[last.step ?? 0, last]]);
-  for (let step = (last.step ?? 0) - 1; step >= 1; step -= 1) {
+export async function walkedBack(page: Page): Promise<readonly DebuggerShown[]> {
+  const shown: DebuggerShown[] = [];
+  do {
     // biome-ignore lint/performance/noAwaitInLoops: a person steps one at a time.
-    await steppedBack(page);
-    shown.set(step, await replayed(page, step));
+    shown.push(await steppedBack(page));
+  } while (await canStepBack(page));
+  return shown;
+}
+
+/** Walks `places` places forward: what the debugger showed at each, in order. */
+export async function walkedForward(page: Page, places: number): Promise<readonly DebuggerShown[]> {
+  const shown: DebuggerShown[] = [];
+  for (let walked = 0; walked < places; walked += 1) {
+    // biome-ignore lint/performance/noAwaitInLoops: a person steps one at a time.
+    shown.push(await steppedForward(page));
   }
   return shown;
 }
 
-/** One line forward from each step of a replay standing at its first, to its last: what each showed. */
-export async function walkedForward(
+/** The place the timeline's line stands at: its offset in the tracks, and whether it is the present. */
+export async function lineStands(
   page: Page,
-  steps: number,
-): Promise<ReadonlyMap<number, DebuggerShown>> {
-  const shown = new Map<number, DebuggerShown>();
-  for (let step = 2; step <= steps; step += 1) {
-    // biome-ignore lint/performance/noAwaitInLoops: a person steps one at a time.
-    await steppedForward(page);
-    shown.set(step, await replayed(page, step));
-  }
-  return shown;
+): Promise<{ readonly left: number; readonly isPresent: boolean }> {
+  const line = timeline(page).locator('[data-line]');
+  return {
+    left: await line.evaluate((its) => Number.parseFloat((its as HTMLElement).style.left)),
+    isPresent: (await line.getAttribute('data-line')) === 'present',
+  };
+}
+
+/** The marks the timeline draws, each by its name: `main: Awaiting call send, …`. */
+export function marksDrawn(page: Page): Promise<readonly string[]> {
+  const marks = timeline(page).getByRole('group', { name: 'What ran' }).getByRole('button');
+  return marks.evaluateAll((all) =>
+    all.flatMap((mark) => (mark.hasAttribute('aria-pressed') ? [] : [mark.ariaLabel ?? ''])),
+  );
 }
 
 const busyPill = /^Running for (?<count>\d+) (?<unit>second|minute)/u;
