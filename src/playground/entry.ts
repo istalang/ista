@@ -58,6 +58,8 @@ export {
   stretchesOf,
   stretchOf,
 } from './history/stretches.ts';
+export { nothingProjected, type Projected, projected } from './page/held/projection.ts';
+export { type RunThere, runThere } from './page/held/run-there.ts';
 export { type HttpSeams, httpTransport } from './page/http-transport.ts';
 export { localAddresses, panelKey } from './page/local-addresses.ts';
 export {
@@ -73,7 +75,6 @@ export {
   pageSessionOf,
   panelSessionOf,
 } from './page/panel-session.ts';
-export { nothingProjected, type Projected, projected } from './page/projection.ts';
 export {
   failureOf,
   type ResultSides,
@@ -98,6 +99,7 @@ export type {
   CommandOf,
   Commands,
   Place,
+  SourceSpan,
   StepAsked,
   Stepped,
 } from './protocol/page-commands.ts';
@@ -110,10 +112,16 @@ export type {
   MomentWhat,
   RunEnd,
   SessionEvent,
-  SourceSpan,
   Standing,
 } from './protocol/page-events.ts';
-export { type RanBy, ranOf, sameRan, streamOf, type TimerNamed } from './protocol/ran-by.ts';
+export {
+  type RanBy,
+  ranOf,
+  sameRan,
+  streamOf,
+  type TimerNamed,
+  type Where,
+} from './protocol/ran-by.ts';
 export type {
   FrameShown,
   RecordedField,

@@ -22,16 +22,15 @@ import type { TraceLine } from '../../runtime/run/compiled/traces/trace-lines.ts
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
 import type { Awaited, WaitShown } from './awaited.ts';
 import type { JsonText } from './json-text.ts';
-import type { RanBy, TimerNamed } from './ran-by.ts';
+import type { RanBy, TimerNamed, Where } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
 import type { CallWords, Outcome, PanelListed } from './runner-told.ts';
 
-/** A highlighted span of a source text, as the language service colours it. */
-export interface SourceSpan {
-  readonly start: number;
-  readonly end: number;
-  readonly token: string;
-}
+/**
+ * How many of a stand-in's published states are held, the latest that many: what a page reads
+ * its state at a place of the run from, a session's log and a page's projection alike.
+ */
+export const standInStatesKept = 32;
 
 /** A build as a page reads it. */
 export interface BuildShown {
@@ -219,7 +218,10 @@ export type EventBody =
   /**
    * An external call as it stands: open, answered and held, or done; `withdrawn` where the
    * program let go of it; `unanswered` where it was open or held as the run ended, by a crash or
-   * a stop, keeping `asked`. `toAnswer` says an open one is left for the person.
+   * a stop, keeping `asked`. `toAnswer` says an open one is left for the person. `askedWhere`,
+   * `answeredWhere` and `endedWhere` say where in the run it was asked, where its module or the
+   * person answered it, and where it stopped being open or held: its answer passed to the program,
+   * the program let go of it, or the run ended.
    */
   | {
       readonly kind: 'call';
@@ -232,7 +234,10 @@ export type EventBody =
       readonly arguments: JsonText;
       readonly outcome?: Outcome;
       readonly asked: number;
+      readonly askedWhere: Where;
       readonly answered?: number;
+      readonly answeredWhere?: Where;
+      readonly endedWhere?: Where;
       readonly answerer?: Answerer;
       readonly words?: CallWords;
       /** The host module that implements it, as the program's list names it; none implements it otherwise. */
@@ -269,9 +274,14 @@ export type EventBody =
       /** Whose code logged it; a stand-in's own words (a start it asked for refused) are its own. */
       readonly by: RanBy | { readonly standIn: string };
       readonly at: number;
+      /** Where in the run it was written. */
+      readonly where: Where;
       readonly site: Site | undefined;
     }
-  /** A stand-in as it stands. `package` is the package of its host file. */
+  /**
+   * A stand-in as it stands. `package` is the package of its host file. `where` is where in the
+   * run it published `state`; the last few it told are held, so a page reads its state at a place.
+   */
   | {
       readonly kind: 'standIn';
       readonly standIn: string;
@@ -280,6 +290,7 @@ export type EventBody =
       readonly summary: string | undefined;
       readonly panels: readonly PanelListed[];
       readonly state: unknown;
+      readonly where: Where;
       readonly needsPerson: boolean;
     }
   /**

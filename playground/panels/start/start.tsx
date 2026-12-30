@@ -46,7 +46,7 @@ function StartForm({
     const answer = await session.start(start.key, values);
     if (answer.kind === 'done') {
       // What the person began is what they look at next (the canvas, PanelStart).
-      session.select({ start: answer.result.name });
+      session.select(answer.result.ran);
     }
     return answer.kind === 'refused' ? answer.why : undefined;
   };

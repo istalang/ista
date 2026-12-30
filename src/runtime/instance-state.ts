@@ -72,6 +72,11 @@ export interface LogRecord {
   readonly fields: unknown;
   /** Where it was logged, for a host that asks (host/binding.ts `HostBinding.sited`). */
   readonly site?: Site | undefined;
+  /**
+   * Where its run's record stood as it was logged, for a host that records: whose stream the run
+   * tells, and how many events it had been told.
+   */
+  readonly recorded?: { readonly of: RunNamed; readonly events: number };
 }
 
 /** How a new instance runs: options it keeps for its whole life (§18). */

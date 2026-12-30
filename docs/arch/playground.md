@@ -36,7 +36,7 @@ programs listing different hosts.
 ## Invariants
 
 - **The page holds no state of the run.** Every event carries the whole of what it tells, so a page
-  is the fold of the events it heard (`page/projection.ts`), and a second page, a test and an agent
+  is the fold of the events it heard (`page/held/projection.ts`), and a second page, a test and an agent
   read the same. What a page keeps is its own: the place looked at, the selection, the panel
   opened, the source shown.
 - **A start and a context are two kinds,** never told apart by a name: a host names its starts
@@ -103,6 +103,9 @@ build always records and exports every start and every exportable public constan
 - **A run ends** when it is stopped, when a call is answered with a crash, when `main` panics,
   when its runner fails, or by itself once everything started is over and nothing of a stand-in's
   holds it open. An ended run is kept, read only, until the next clean start.
+- **A start is answered with what it began** (`Commands.start`): a start, or the context an
+  `ista` function runs in, which the session alone knows. A context a person began has no
+  `parent`, and its name is the session's key, so a page names it by its function and its number.
 - **Contexts go on after the starts return:** the runner is asked to serve them. A context that
   panics is failed, with its error; the run goes on unless `main` panics with it.
 - **What is kept of it** (`session/run/`): every external call (open; answered, held; done; never
@@ -147,6 +150,8 @@ states for the whole program.
   goes and a run of timers alone is not over as it starts. Only that jump waits.
 - **The pace is kept across runs,** and can be set before a first start: a run started paused
   holds its first answer and its first timer.
+- **A run begins at the real time of its first start** (`Pacing.begins`), not as its clean state
+  was made, which a page may leave standing for hours. A clock a person set meanwhile stays.
 - **Paused:** nothing passes: an answer given meanwhile is held, a timer come due is held. One step
   lets exactly one through: held answers first, in the order given, then the earliest timers, one
   run's timers of one instant together (apart, a `select` could decide as no real run would). A
@@ -216,6 +221,10 @@ build that does not record emits the code it did before.
   never a step, which leaves the window while the wait stands. The one tie made by searching is a
   wait on a delegated job, which takes the last open call that job's live code made; the future
   of one held in a variable takes the last call it made, ended or not, so it says `answered`.
+- **A library call's future is of what the call comes to await,** read off who awaits whom
+  (`Recorder.awaits`), never off whose code began it: a loop serving several callers is begun
+  under the first of them. A plain call that makes a future and gives it on (`time.delay`) is
+  told as it makes it (`made`).
 - **A run cannot outrun its session:** the runner tells a stream at a bounded rate and size, and
   one that told more than is kept meanwhile as it stands, whole (`runner/told-record.ts`), since an
   endless loop never hears its session and a flood starved its stop.
@@ -227,6 +236,13 @@ build that does not record emits the code it did before.
   (`src/playground/history/stretches.ts`), for the session's steps, the timeline and the debugger.
   Looking back pauses, and Play looks at the present. The last moment is the present: nothing ran
   since, so the page never says it replays there (`src/playground/history/looking.ts`).
+- **The whole page is of the place looked at,** by one derivation (`runThere`,
+  `page/held/run-there.ts`), never a panel's own filter. The session holds no place, so each log,
+  each call asked and ended and each state a stand-in published says where it happened (`Where`:
+  before which moment, and at which step of the stream whose code did it), and the page reads off
+  what it holds how the logs, calls, starts, contexts, timers, clock and stand-ins stood there. A
+  context's logs are told at its commit, so the runtime says where its record stood as each was
+  written. A panel's session reads it, a plug-in's too; the moments are of no place.
 - **The selection is derived from the position:** wherever the place looked at moves, its context is
   the one selected, for every panel. Another selected by hand is read as it stood there, never
   moves the position, and holds until the place next moves. At the present the last one selected by
@@ -298,6 +314,6 @@ behind a server on `127.0.0.1`.
 ## Where a change goes
 
 - A new fact for the page: an event kind in `protocol/page-events.ts`, told by the part that
-  owns it, folded in `page/projection.ts`, keyed in `session/event-log.ts` if it stands.
+  owns it, folded in `page/held/projection.ts`, keyed in `session/event-log.ts` if it stands.
 - A new thing a person does: a command in `Commands`, done in `Session`'s table.
 - A new thing a host half does: `Base` (`runner/stand-in.ts`), told through the runner's protocol.

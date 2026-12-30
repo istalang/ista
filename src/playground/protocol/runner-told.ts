@@ -100,6 +100,11 @@ export interface LogTold {
   readonly message: string;
   readonly fields: JsonText;
   readonly site: Site | undefined;
+  /**
+   * How many events the record of `by`'s stream had been told as it was written (runtime
+   * `LogRecord.recorded`); none where another run wrote it, a context's job its live code.
+   */
+  readonly recorded: number | undefined;
 }
 
 export type Told =

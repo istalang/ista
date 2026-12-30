@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { buildOf, program, writtenHost } from '../testing/fixture.test-kit.ts';
 import { int } from './record/statement-record.test-kit.ts';
-import { sessionTest } from './session.test-kit.ts';
+import { nameOf, sessionTest } from './session.test-kit.ts';
 
 /** A context waiting for a number given by a call into it, which is what `main` gives. */
 const waiting = program(
@@ -103,7 +103,9 @@ describe('arguments the program cannot take', () => {
     await startMain();
     await contextIs('taker', 'waiting');
     const other = '/pkg/main.other(Int)';
-    const { name } = await done({ kind: 'start', function: other, arguments: '["many"]' });
+    const name = nameOf(
+      (await done({ kind: 'start', function: other, arguments: '["many"]' })).ran,
+    );
     const failed = await until(
       'the start to fail',
       ({ starts }) => starts.get(name)?.error !== undefined,

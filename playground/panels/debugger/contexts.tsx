@@ -7,6 +7,7 @@
 import {
   type EventOf,
   type RanBy,
+  runThere,
   sameRan,
   streamOf,
   type WaitShown,
@@ -22,11 +23,12 @@ import {
   hideReturnedKey,
   NOT_SAVED,
   nothingShown,
+  type RanNode,
   ranTree,
   standingState,
   standingWords,
 } from '../../view/ran.ts';
-import { isEnded, runEnd } from '../../view/run.ts';
+import { runEnd } from '../../view/run.ts';
 import { timerOf } from '../../view/timers.ts';
 import { builtInIds } from '../built-in-ids.ts';
 import { callStanding, DUE_HELD } from '../shared/standing-words.ts';
@@ -101,19 +103,47 @@ function sinceWords(wait: WaitShown, now: number): string {
   return `since ${since}${wait.until === undefined ? '' : `, until ${dayAndTime(wait.until, year)}`}`;
 }
 
-export function Contexts({
+/** What `node` waits for, a row each, leading to where it is answered. */
+function Waits({
   session,
+  node,
+}: {
+  readonly session: BaseSession;
+  readonly node: RanNode;
+}): ReactNode {
+  return node.standing.waits.map((wait) => {
+    const row = waitRow(session, node.ran, wait);
+    return (
+      <Row
+        depth={node.depth + 1}
+        end={row.end}
+        endTone={row.endTone}
+        glyph={<Glyph state="wait" />}
+        key={`${wait.kind}:${wait.since}:${wait.call ?? wait.until ?? wait.instance ?? ''}`}
+        mono={true}
+        onPress={row.onPress}
+        title={row.title}
+        tone="mute"
+        value={sinceWords(wait, session.viewed.clock ?? 0)}
+      />
+    );
+  });
+}
+
+export function Contexts({
+  session: present,
   none,
 }: {
   readonly session: BaseSession;
   /** What to say while nothing has run. */
   readonly none: string;
 }): ReactNode {
+  // The tree is of the place looked at, as every panel is: what stood there, and nothing over yet.
+  const session = { ...present, viewed: { ...present.viewed, ...runThere(present.viewed) } };
   const { viewed } = session;
+  const end = viewed.position === undefined ? runEnd(viewed) : undefined;
   const [hideReturned] = usePageState(hideReturnedKey, false);
   const nodes = ranTree(viewed, hideReturned, viewed.selection);
-  const ended = isEnded(viewed);
-  const now = viewed.clock ?? 0;
   if (nodes.length === 0) {
     return <Row title={nothingShown(viewed, none)} tone="mute" />;
   }
@@ -132,32 +162,21 @@ export function Contexts({
           <div key={streamOf(node.ran)}>
             <Row
               depth={node.depth}
-              end={standingWords(node.standing, runEnd(viewed))}
+              end={standingWords(node.standing, end)}
               endTone={failed ? 'fail' : 'mute'}
-              glyph={<Glyph square={node.isStart} state={standingState(node.standing, ended)} />}
+              glyph={
+                <Glyph
+                  square={node.isStart}
+                  state={standingState(node.standing, end !== undefined)}
+                />
+              }
               isCurrent={isOn}
               isOn={isOn}
               onPress={() => session.select(node.ran)}
               title={node.words}
               value={node.isStart ? NOT_SAVED : node.ownName}
             />
-            {node.standing.waits.map((wait) => {
-              const row = waitRow(session, node.ran, wait);
-              return (
-                <Row
-                  depth={node.depth + 1}
-                  end={row.end}
-                  endTone={row.endTone}
-                  glyph={<Glyph state="wait" />}
-                  key={`${wait.kind}:${wait.since}:${wait.call ?? wait.until ?? wait.instance ?? ''}`}
-                  mono={true}
-                  onPress={row.onPress}
-                  title={row.title}
-                  tone="mute"
-                  value={sinceWords(wait, now)}
-                />
-              );
-            })}
+            <Waits node={node} session={session} />
           </div>
         );
       })}

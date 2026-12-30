@@ -5,10 +5,12 @@
  * selected.
  *
  * - **A run ended by a crashed call is said as `main`'s failure** where it has a `main`: the
- *   start's live code makes the calls for its contexts, so the crash lands there, and each
- *   context is at its last save.
- * - **A panic is said with its own message,** and a failed context with its error: neither is
- *   dressed as something else.
+ *   start's live code makes the calls for its contexts, so the crash lands there.
+ * - **A panic is said of the function that panicked,** the person's innermost of its trace, with its
+ *   own message, and a failed context with its error: neither is dressed as something else.
+ * - **What is left of the contexts is counted, never assumed** (`contextsLeft`): the ones that
+ *   failed by name, and only the ones that stand at their last save as doing so, as the list
+ *   beneath says of each.
  */
 
 import {
@@ -21,7 +23,9 @@ import {
   type Viewed,
 } from '@istalang/ista/playground';
 import type { PillTone } from '../../kit/blocks/badge.tsx';
+import { functionName } from '../../kit/words/function-name.ts';
 import { ranWords } from '../../kit/words/names.ts';
+import { fileOf } from '../../kit/words/sites.ts';
 import { elapsed } from '../../kit/words/times.ts';
 import { buildStanding, compilingWords, NO_BUILD } from '../../view/build.ts';
 import { type Looked, REPLAY } from '../../view/history/position.ts';
@@ -30,6 +34,7 @@ import { hasRan, ranTree, type StandingState, standingState, stateWord } from '.
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
 import { timersOf } from '../../view/timers.ts';
+import { failureWords } from './failure-words.ts';
 import { recordOf, STEPS_GONE } from './record-of.ts';
 
 export interface Status {
@@ -87,7 +92,43 @@ const closed = /[.!?]$/u;
 /** A message of the program's or the runner's as a sentence of the page's: closed, once. */
 const sentence = (message: string): string => (closed.test(message) ? message : `${message}.`);
 
+const capital = (word: string): string => `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+
 const LAST_HELD = 'Panels show what they last held.';
+
+/** As many failed contexts as are said by name; more are counted. */
+const named = 2;
+
+/** How the contexts stand once a failure ended the run (the banner), as a sentence after it. */
+function contextsLeft(viewed: Viewed): string {
+  const contexts = [...viewed.contexts.values()];
+  const failed = contexts.filter(({ state }) => state === 'failed');
+  const kept = contexts.filter((context) => standingState(context, true) === 'ended').length;
+  const who =
+    failed.length > named
+      ? countedInWords(failed.length, 'context')
+      : failed.map(({ name }) => ranWords({ context: name }, viewed)).join(' and ');
+  const others = failed.length === 0 ? 'Each context is' : 'The others are';
+  return [
+    ...(failed.length === 0 ? [] : [`${failed.length > named ? capital(who) : who} failed.`]),
+    ...(kept === 0 ? [] : [`${others} at ${failed.length === 0 ? 'its' : 'their'} last save.`]),
+  ]
+    .map((words) => ` ${words}`)
+    .join('');
+}
+
+/** Who panicked as the start `start` did: the person's innermost function of its trace, and whose run it was. */
+function panickedIn(start: string, viewed: Viewed): string {
+  const own = ranWords({ start }, viewed);
+  const failed = viewed.starts.get(start);
+  const inner = failed?.error?.trace.find(
+    (line) => line.kind === 'frame' && fileOf(line.site.module, viewed.build?.taken) !== undefined,
+  );
+  const name = inner?.kind === 'frame' ? functionName(inner.site.function) : undefined;
+  return name === undefined || name === (failed && functionName(failed.function))
+    ? `${own} panicked`
+    : `${name} panicked, called by ${own}`;
+}
 
 /** Why the run ended, and what is left of it. */
 const endings: {
@@ -100,10 +141,10 @@ const endings: {
     const what = crashed === undefined ? `Call ${call}` : callWords(crashed);
     const why = crashed?.outcome?.kind === 'crash' ? `: ${crashed.outcome.message}` : '';
     const main = ranMain(viewed) ? 'main makes the calls for its contexts, so main failed. ' : '';
-    return `${what} crashed${why}. ${main}Each context is at its last save.`;
+    return `${what} crashed${why}. ${main.trimEnd()}${contextsLeft(viewed)}`;
   },
   panicked: ({ start, message }, viewed) =>
-    `${ranWords({ start }, viewed)} panicked: ${sentence(message)} Each context is at its last save.`,
+    `${panickedIn(start, viewed)}: ${sentence(message)}${contextsLeft(viewed)}`,
   failed: ({ message }) => `The runner failed: ${sentence(message)}`,
 };
 
@@ -135,8 +176,6 @@ function paused(viewed: Viewed): Status {
   };
 }
 
-const capital = (word: string): string => `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
-
 const tones: Readonly<Record<StandingState, PillTone>> = {
   running: 'plain',
   waiting: 'wait',
@@ -154,7 +193,9 @@ function selected(viewed: Viewed): Status | undefined {
   const state = standingState(node.standing, false);
   return {
     pill: { words: capital(stateWord(state)), tone: tones[state] },
-    ...(error === undefined ? {} : { message: error.message }),
+    ...(error === undefined
+      ? {}
+      : { message: failureWords(error.message, viewed.build?.taken?.interface) }),
   };
 }
 

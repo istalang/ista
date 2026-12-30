@@ -7,9 +7,9 @@
  */
 
 import type { ReactNode } from 'react';
-import { Row } from '../../kit/blocks/row.tsx';
-import { usePageState } from '../../kit/page-state.ts';
-import { type Written, wordsOf } from '../../kit/words/written.ts';
+import { Row } from '../../../kit/blocks/row.tsx';
+import { usePageState } from '../../../kit/page-state.ts';
+import { type Written, wordsOf } from '../../../kit/words/written.ts';
 
 const OPEN = '▾';
 const CLOSED = '▸';

@@ -10,8 +10,8 @@ import { report as heldReport } from '../testing/fixture/host/held-panel.ts';
 import type { MailState } from '../testing/fixture/host/mail.ts';
 import { report as outboxReport } from '../testing/fixture/host/outbox-panel.ts';
 import { fixtureBuild } from '../testing/fixture.test-kit.ts';
+import { nothingProjected, projected } from './held/projection.ts';
 import { type PanelSession, panelSessionOf } from './panel-session.ts';
-import { nothingProjected, projected } from './projection.ts';
 import { sessionTransport } from './session-transport.ts';
 import { type Viewed, viewOf } from './view.ts';
 
@@ -244,7 +244,7 @@ describe("a panel's session", () => {
     expect(held).toEqual({ kind: 'done', result: 0 });
     expect(await mailSession(view).start('/pkg/main.main()')).toEqual({
       kind: 'done',
-      result: { name: 'main' },
+      result: { ran: { start: 'main' } },
     });
     await leftToPerson(1);
     expect(mailSession(view).run.life).toBe('playing');

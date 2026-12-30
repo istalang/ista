@@ -12,6 +12,7 @@
  *   which went: the order is the session's, never the person's pick.
  */
 
+import { runThere } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { Pill, type PillTone, Tick } from '../../kit/blocks/badge.tsx';
@@ -120,8 +121,7 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
   const { at } = useCodeLooked(session);
   const mode = modeOf(session, replayed !== undefined);
   const isHeldBack = viewed.run?.life === 'live' && viewed.run.paused && replayed === undefined;
-  // Looking back, the clock is that moment's: nothing takes time inside a stretch.
-  const time = replayed?.moment.at ?? viewed.clock;
+  const { clock: time } = runThere(viewed);
   return (
     <section
       aria-label="Timeline"

@@ -4,7 +4,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { EventBody, Hello, SessionEvent } from '../protocol/page-events.ts';
+import {
+  type EventBody,
+  type Hello,
+  type SessionEvent,
+  standInStatesKept,
+} from '../protocol/page-events.ts';
 import { EventLog } from './event-log.ts';
 
 const clock = (now: number): EventBody => ({ kind: 'clock', now, started: 0 });
@@ -16,6 +21,7 @@ const log = (text: string): EventBody => ({
   fields: '{}',
   by: { start: 'main' },
   at: 0,
+  where: { before: 0 },
   site: undefined,
 });
 
@@ -100,6 +106,31 @@ describe("a session's events", () => {
       { ...log('between'), id: 's:2' },
       { ...clock(3), id: 's:4' },
     ]);
+  });
+
+  it("hold a stand-in's last few events, so a page that comes late reads its state of a place", () => {
+    const events = new EventLog('s');
+    const published = (state: number): EventBody => ({
+      kind: 'standIn',
+      standIn: 'mail',
+      host: '/pkg/mail',
+      package: undefined,
+      summary: undefined,
+      panels: [],
+      state,
+      where: { before: state },
+      needsPerson: false,
+    });
+    const told = Array.from({ length: standInStatesKept + 3 }, (_, state) => published(state));
+    for (const event of told) {
+      events.emit(event);
+    }
+    const { rest } = heardFrom(events, undefined);
+    expect(rest.map((event) => 'state' in event && event.state)).toEqual(
+      told.slice(3).map((event) => 'state' in event && event.state),
+    );
+    events.dropRun();
+    expect(heardFrom(events, undefined).rest).toEqual([]);
   });
 
   it('hold the last moments only, and give the whole to a page that had not heard one dropped', () => {

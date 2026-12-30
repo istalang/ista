@@ -69,8 +69,15 @@ export function standingWords(standing: RanNode['standing'], end: RunEnd | undef
   if (standing.kind === 'context' && end !== undefined && !endedWell(end)) {
     return KEPT;
   }
-  return `${stateWords[standing.state === 'running' ? 'running' : 'waiting']}, ended`;
+  return `${stateWords[wasRunning(standing) ? 'running' : 'waiting']}, ended`;
 }
+
+/**
+ * Whether what never returned was running as its run ended: told so, or a start left unsettled on
+ * no wait, a loop stopped before it awaited anything. A context at rest waits, for a call.
+ */
+const wasRunning = ({ state, waits }: RanNode['standing']): boolean =>
+  state === 'running' || (state === 'unsettled' && waits.length === 0);
 
 /** Whether anything ran yet. */
 export const hasRan = ({ starts, contexts }: Pick<Viewed, 'starts' | 'contexts'>): boolean =>
@@ -98,7 +105,7 @@ export function ranTree(
       .map((context) => ({
         ran: { context: context.name },
         words: contextWords(context),
-        ownName: contextOwnName(context),
+        ownName: contextOwnName(context, { contexts }),
         standing: context,
         isStart: false,
         depth,

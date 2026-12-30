@@ -21,7 +21,7 @@ import { recordedWords } from '../../kit/words/recorded.ts';
 import { futureWords } from '../../view/awaited/awaited.ts';
 import { outcomeWords } from '../calls/outcome-words.ts';
 import { askedWords } from '../shared/call-values.ts';
-import { shownFrame, standingPlace } from './frame-shown.ts';
+import { shownFrame, standingPlace } from './frames/frame-shown.ts';
 
 const testing = closedAfterEach();
 
@@ -93,7 +93,7 @@ describe('a real run, in the names the page gives', () => {
     const { session } = await awaiting();
     const sara = session.view.get().contexts.get('leave-sara');
     expect(sara && contextWords(sara)).toBe('requestLeave, sara');
-    expect(sara && contextOwnName(sara)).toBe('leave-sara');
+    expect(sara && contextOwnName(sara, session.view.get())).toBe('leave-sara');
   });
 });
 

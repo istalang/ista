@@ -107,6 +107,11 @@ export class Moments {
     this.#seams = seams;
   }
 
+  /** The number of the next moment to happen: how many did, told or not yet. */
+  get next(): number {
+    return this.#told.length + this.#happened.length;
+  }
+
   /** The session fired `timer`: its run's timers due by then passed. */
   fired({ of, at }: TimerNamed): void {
     const stream = this.#stream(of);

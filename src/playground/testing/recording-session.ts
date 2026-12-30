@@ -57,6 +57,7 @@ export function recordingSession<State = unknown>(
     did,
     session: {
       state: undefined,
+      isStateLost: false,
       manifest: undefined,
       run: { life: 'none', build: undefined },
       calls: [],
@@ -79,7 +80,7 @@ export function recordingSession<State = unknown>(
       },
       start: (function_, arguments_ = []) => {
         done({ kind: 'start', function: function_, arguments: arguments_ });
-        return Promise.resolve({ kind: 'done', result: { name: function_ } });
+        return Promise.resolve({ kind: 'done', result: { ran: { start: function_ } } });
       },
       call: (context, function_, arguments_ = []) => {
         const call = done({ kind: 'call', context, function: function_, arguments: arguments_ });

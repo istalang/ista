@@ -18,6 +18,8 @@ export interface FrameNote {
   readonly whose: CodeOwner;
   /** Whether its statements are told: the person's code or a library's, never the std's. */
   readonly lines: boolean;
+  /** Whether it is an async call's: it runs on after its caller, under whoever resumes it. */
+  isAsync: boolean;
   /** Where its `call` stands in the stream; none while untold. */
   toldAt: number | undefined;
   /** Running or parked, or ended: returned, stopped or left by a panic. */
@@ -45,12 +47,18 @@ export class Recording {
 
   /** `frame` is the async call running as `execution`. */
   began(execution: number, frame: FrameNote): void {
+    frame.isAsync = true;
     this.#calls.set(execution, frame);
   }
 
   /** The frame of the async call running as `execution`. */
   frameOf(execution: number): FrameNote | undefined {
     return this.#calls.get(execution);
+  }
+
+  /** How many events the stream was told, those a run read back took away not counted. */
+  get told(): number {
+    return this.#told;
   }
 
   /** Tells `event`, the stream's next; where it stands in the stream. */
@@ -73,6 +81,7 @@ export class Recording {
       parent,
       whose,
       lines,
+      isAsync: false,
       toldAt: undefined,
       ended: false,
     };

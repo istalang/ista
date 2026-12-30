@@ -25,9 +25,11 @@
  */
 
 import type { RunTables } from '../../../../definition/run/run-tables.ts';
+import type { LogRecord, RunNamed } from '../../../instance-state.ts';
 import { exhaustedHere } from '../../../natives/panic.ts';
 import { causeOf, type WaitCause } from '../../executions/waits.ts';
 import type { Cell } from '../../objects/cell.ts';
+import type { Execution, Frame } from '../../objects/execution.ts';
 import { Future } from '../../objects/future.ts';
 import type { Reference } from '../../objects/reference.ts';
 import type { Run } from '../../run.ts';
@@ -55,9 +57,12 @@ function hook<Given extends unknown[], Answer>(tell: (...given: Given) => Answer
 
 export class Recorder {
   readonly #to: Recording | undefined;
+  /** Whose stream it tells. */
+  readonly #of: RunNamed;
   readonly #showing: Showing;
-  /** What a library call's future is of, given a future the run knows the matter of (`start`). */
+  /** What a call's future is of: a future it was given (`start`) or came to await (`awaits`). */
   readonly #derived = new WeakMap<Future, WaitCause>();
+  readonly #awaitersOf: (execution: Execution) => readonly Frame[];
   /** Whose code each function is (traces/code-owners.ts): a frame's `whose`. */
   readonly #tables: Pick<RunTables, 'functions' | 'modules'>;
   #top: Told;
@@ -66,7 +71,8 @@ export class Recorder {
 
   /** The recorder of `run`, telling its instance's stream of `recordings`; nothing with none. */
   constructor(recordings: Recordings | undefined, run: Run) {
-    const to = recordings?.of(run.instance.named);
+    this.#of = run.instance.named;
+    const to = recordings?.of(this.#of);
     this.#to = to;
     this.#tables = run.tables;
     this.#showing = {
@@ -75,6 +81,12 @@ export class Recorder {
       matterOf: (future) => causeOf(run, future) ?? jobOf(future) ?? this.#derived.get(future),
       frameOf: (execution) => this.toldFrame(execution),
     };
+    this.#awaitersOf = (execution) => run.executions.awaitersOf(execution);
+  }
+
+  /** Where its stream stands now, as a log written now says it; none with no stream. */
+  get stood(): LogRecord['recorded'] {
+    return this.#to && { of: this.#of, events: this.#to.told };
   }
 
   /** The frame, as the stream was told it, of the async call running as `execution`; none untold. */
@@ -239,19 +251,51 @@ export class Recorder {
 
   /**
    * A native made `future`, which this gives back: where the run knows what it is of, so is the
-   * frame whose code made it, the nearest one told, if its lines are untold: a line told is where
-   * its future was made.
+   * plain call whose code made it and gives it on (the std's `time.delay`), the nearest one told,
+   * if its lines are untold: a line told is where its future was made. Never looked for past an
+   * async call, which is begun under whoever started it and may run on for another (a loop serving
+   * several callers): its future is of what it comes to await (`awaits`).
    */
   made(future: Future): Future {
     const of = this.#to === undefined ? undefined : this.#matterOf(future);
     let within = this.#top;
-    while (within?.lines === false && (within.toldAt === undefined || within.ended)) {
+    while (
+      within?.lines === false &&
+      !within.isAsync &&
+      (within.toldAt === undefined || within.ended)
+    ) {
       within = within.parent;
     }
-    if (of !== undefined && within?.lines === false) {
+    if (of !== undefined && within?.lines === false && !within.isAsync) {
       this.#tell({ kind: 'of', frame: within.id, of });
     }
     return future;
+  }
+
+  /**
+   * The call `execution` came to await `awaited`: where the run knows what that is of, so is the
+   * call's own future, and that of each call awaiting it in turn, up to the first whose lines are
+   * told, since a line told is where its future was made. Read off who awaits whom, never off
+   * whose code began a call: a loop serving several callers is begun under the first of them, and
+   * what it makes for another is none of the first one's.
+   */
+  awaits(execution: Execution, awaited: unknown): void {
+    const to = this.#to;
+    const of = to === undefined ? undefined : this.#matterOf(awaited);
+    if (to === undefined || of === undefined) {
+      return;
+    }
+    const awaiters = this.#awaitersOf(execution).map((frame) => frame.execution);
+    for (const each of [execution, ...awaiters]) {
+      const frame = to.frameOf(each.object);
+      if (frame?.lines === true) {
+        return;
+      }
+      this.#derived.set(each.future, of);
+      if (frame?.toldAt !== undefined && !frame.ended) {
+        this.#tell({ kind: 'of', frame: frame.id, of });
+      }
+    }
   }
 
   /** `value` as the stream shows one; none where the run tells no stream. */

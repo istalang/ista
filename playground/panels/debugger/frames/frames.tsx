@@ -7,15 +7,15 @@
 
 import type { FrameShown } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Row } from '../../kit/blocks/row.tsx';
-import { functionName, modulePath } from '../../kit/words/function-name.ts';
-import { libraryWords } from '../../kit/words/library-words.ts';
-import { recordedTree } from '../../kit/words/recorded.ts';
-import { mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
-import { type Written, wordsOf } from '../../kit/words/written.ts';
-import { futureWords } from '../../view/awaited/awaited.ts';
-import type { BaseSession } from '../../view/base-session.ts';
-import type { StackShown } from '../../view/history/stack-asked.ts';
+import { Row } from '../../../kit/blocks/row.tsx';
+import { functionName, modulePath } from '../../../kit/words/function-name.ts';
+import { libraryWords } from '../../../kit/words/library-words.ts';
+import { recordedTree } from '../../../kit/words/recorded.ts';
+import { mayHaveMoved, siteWords } from '../../../kit/words/sites.ts';
+import { type Written, wordsOf } from '../../../kit/words/written.ts';
+import { futureWords } from '../../../view/awaited/awaited.ts';
+import type { BaseSession } from '../../../view/base-session.ts';
+import type { StackShown } from '../../../view/history/stack-asked.ts';
 import { shownFrame } from './frame-shown.ts';
 import { ValueRows } from './value-rows.tsx';
 

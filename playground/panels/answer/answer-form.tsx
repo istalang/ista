@@ -83,6 +83,20 @@ function typedWays(
   };
 }
 
+/**
+ * What a call of `extern` returns, as Ista writes it: a `Result` with both its sides, which its
+ * schema's name alone leaves out (`Result<String, String>`).
+ */
+function returnWords(
+  extern: InterfaceExtern,
+  { answer, fail }: Partial<Readonly<Record<Way, Typed>>>,
+): string {
+  const whole = typeWords({ schema: extern.result.schema, types: answer?.types ?? {} });
+  return answer === undefined || fail === undefined
+    ? whole
+    : `${whole}<${typeWords(answer)}, ${typeWords(fail)}>`;
+}
+
 /** What answers the call: a crash, or the value typed in, as the side of a `Result` it is. */
 function outcomeOf(
   way: Way,
@@ -116,10 +130,7 @@ export function AnswerForm({
   const typedBy = typedWays(extern, described);
   const isResult = typedBy.fail !== undefined;
   const shown = ways[way];
-  const returns =
-    extern === undefined
-      ? 'a value'
-      : typeWords({ schema: extern.result.schema, types: described?.types.read ?? {} });
+  const returns = extern === undefined ? 'a value' : returnWords(extern, typedBy);
 
   const send = async ([value]: readonly JsonValue[]) => {
     const outcome = outcomeOf(way, isResult, value);
