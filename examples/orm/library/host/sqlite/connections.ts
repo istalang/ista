@@ -33,6 +33,11 @@ export interface SqliteDatabase {
   /** Runs statements that give nothing. */
   readonly exec: (sql: string) => void;
   /**
+   * How long a statement of this connection waits inside the engine for another's lock, in milliseconds. The engine's
+   * to say how, and whether at all: one whose connections share a thread can never be let through while it waits.
+   */
+  readonly setLockWait: (milliseconds: number) => void;
+  /**
    * Runs the first statement of `text`, every integer read as a bigint, once `accept` took the text after it: an
    * engine takes the first statement of a text and says nothing of the rest.
    */
@@ -130,7 +135,7 @@ function takesLock(database: SqliteDatabase, timeout: number, refusalOf: Refusal
   if (!database.isOpen()) {
     throw letGoOf();
   }
-  database.exec('pragma busy_timeout = 0');
+  database.setLockWait(0);
   try {
     database.exec('begin immediate');
     return true;
@@ -140,7 +145,7 @@ function takesLock(database: SqliteDatabase, timeout: number, refusalOf: Refusal
     }
     throw error;
   } finally {
-    database.exec(`pragma busy_timeout = ${timeout}`);
+    database.setLockWait(timeout);
   }
 }
 

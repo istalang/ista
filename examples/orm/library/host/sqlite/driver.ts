@@ -41,6 +41,7 @@ function opened(database: DatabaseSync): SqliteDatabase {
     isOpen: () => database.isOpen,
     isTransaction: () => database.isTransaction,
     exec: (sql) => database.exec(sql),
+    setLockWait: (milliseconds) => database.exec(`pragma busy_timeout = ${milliseconds}`),
     run: (text, parameters, accept) => {
       const statement = database.prepare(text);
       accept(text.slice(statement.sourceSQL.length));

@@ -7,6 +7,9 @@
  *   Rejected: one connection shared by all, whose transactions would be one.
  * - **A read waits for a writer here,** where a file in WAL mode lets it through: `memdb` has no such mode. It is
  *   refused as busy, as a database that takes one user at a time refuses.
+ * - **No statement waits inside the engine for a lock:** every connection is of this one thread, so whoever holds the
+ *   lock could not let go of it meanwhile, and the wait would only stop the thread until it gave up. A `begin` still
+ *   waits its turn, as a promise (../sqlite/connections.ts).
  * - The module is loaded once and kept: it is the same for every database.
  */
 
@@ -46,9 +49,9 @@ function memoryEngine(sqlite3: Sqlite3Static, name: string): SqliteEngine {
   // One connection the driver never gives away keeps the database, which goes with its last.
   const kept = new sqlite3.oo1.DB(`file:${name}?vfs=memdb`, 'c');
   return {
-    open: (timeout) => {
+    open: () => {
       const database = new sqlite3.oo1.DB(kept.filename, 'c');
-      database.exec(`pragma foreign_keys = on; pragma busy_timeout = ${timeout}`);
+      database.exec('pragma foreign_keys = on; pragma busy_timeout = 0');
       return opened(sqlite3, database);
     },
     faultOf: (error) =>
@@ -84,6 +87,8 @@ function opened(sqlite3: Sqlite3Static, database: Database): SqliteDatabase {
     isOpen: () => database.isOpen(),
     isTransaction: () => capi.sqlite3_get_autocommit(database) === 0,
     exec: (sql) => coded(() => database.exec(sql)),
+    // Never any (the banner): `open` set none, and none is ever set.
+    setLockWait: () => undefined,
     run: (text, parameters, accept) =>
       coded(() => {
         const statement = database.prepare(text);
