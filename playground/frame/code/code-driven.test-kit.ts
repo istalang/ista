@@ -8,7 +8,7 @@ import type { Locator, Page } from 'playwright';
 const files = (page: Page): Locator => page.getByRole('region', { name: 'Files' });
 
 /** The row of the file or the folder `name` in the explorer. */
-export const fileRow = (page: Page, name: string): Locator =>
+export const fileRow = (page: Page, name: string | RegExp): Locator =>
   files(page).getByRole('row', { name, exact: true });
 
 /** The rows of the explorer in their order, each by its name and its errors where it has any. */

@@ -12,7 +12,7 @@
  */
 
 import type { ProgramInterface } from '@istalang/ista/interface';
-import type { ProjectShown } from '@istalang/ista/playground';
+import type { EventOf } from '@istalang/ista/playground';
 
 const LIBRARY = 'library';
 const std = '/std/';
@@ -38,11 +38,25 @@ export function libraryWords(
     : `${LIBRARY} ${path.slice(path.lastIndexOf('/') + 1)} ${held.version}`;
 }
 
-/** Whose the file of the module `module` is, where `project` lists it as a library's; else none. */
+/**
+ * Whose the file of the module `module` is, where it is a library's; else none. Of the build in use
+ * first, whose lines what runs names: the project may link the library no more.
+ */
 export function libraryOfFile(
   module: string | undefined,
-  project: ProjectShown | undefined,
+  build: Pick<EventOf<'build'>, 'taken' | 'project'> | undefined,
 ): string | undefined {
-  const file = project?.files.find((each) => each.module === module);
-  return file?.library === true ? libraryWords(file.module, project) : undefined;
+  const { taken, project } = build ?? {};
+  for (const [files, packages] of [
+    [taken?.files, taken?.interface.packages],
+    [project?.files, project?.packages],
+  ] as const) {
+    const file = files?.find((each) => each.module === module);
+    if (file !== undefined) {
+      return file.library === true && packages !== undefined
+        ? libraryWords(file.module, { packages })
+        : undefined;
+    }
+  }
+  return undefined;
 }

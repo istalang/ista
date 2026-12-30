@@ -126,7 +126,7 @@ never says which.
 
 | Event | Carries |
 | --- | --- |
-| `build` | number, diagnostics, interface, offered or taken, stale; the files and which changed since the running build; `project`: the entry, files and packages as last read, whatever came of the build |
+| `build` | number, diagnostics, interface, offered or taken, stale; its files; `project`: the entry, files and packages as last read, whatever came of the build |
 | `run` | none, playing, paused or ended (how), build, busy since |
 | `next` | what one step would let through, and the held queue |
 | `start`, `context` | two kinds, never one: name, state, result or error, and **its waits** (kind, since, until, line, the panel each belongs to, and the `frame` of its stream's record it stands in, which `variables` reads the stack of); a start's function, a context's parent (a ref). A context says the `function` it runs and its first `input` once its record told them: the function a block of one call calls, with what that call gave it; any other block by its own name, with no input. No `wait` event: a wait is told with what waits |
@@ -466,7 +466,7 @@ Additive, made by P5e (approved amendments):
   it inside `Session.building(make)`, which says it is under way until the making ends, however
   it ends. A `BuildMade` carries `told`, what its maker tells builds apart by; one whose `told`
   is that of the build in use is counted and never offered.
-- A `timer` event's timer gains `set?: { at: number; site: Site | undefined }`: when the
+- A wait on a timer says where the timer was made (`WaitShown.set?: TimerSet`, §7.8): when the
   record heard it made and the line of the person's code that made it. One derivation, in the
   session's record (`session/record/timers-set.ts`); absent where the record told nothing.
 - A `clock` event gains `started: number`, the time the run's clock began at.
@@ -632,3 +632,43 @@ as waiting. Whether a call can be answered is asked of the present alone (`waits
   the reader the page had, exported from `@istalang/ista/playground`). A failure's `message` is
   shown as told: it carries no field for its function, and the page reads none out of its text.
   The module is not in the message; the trace under it has it.
+
+### 7.8 The third QA's findings (P5a reopened; `research/exploratory-qa-3.md` B2, B3, W2, W3, R4)
+
+- **A start its run's end left open stands on what it awaited** (B2): `unsettled` keeps its
+  `waits` (was `[]`), as a context left open keeps its own, and its `unsettled` moment is at
+  that wait, with the wait's site and the step of the stream's last moment, never at its record's
+  last step, which may be a job's. A context is not told `unsettled`: it is the store's, and
+  stands by its last commit. The page words both alike ("awaiting, ended").
+- **A job's call asked anew** (B3): `askedWhere` is where the `delegate` stood for the job's
+  first call alone; a later call of the same job is asked where the run stands as it is made.
+- **Moments are told once the runner stays quiet** (W2): a quiet that sets it going again (the
+  session asking it to serve the contexts) tells none, so a wait on a job is told with the call
+  that job made, for a context started by hand too.
+- **Where a timer was made is on the wait** (W3): `WaitShown.set?: TimerSet`
+  (`protocol/awaited.ts`), so a moment's `stood` holds it for a timer long gone off. The `timer`
+  event's `set` is gone: the Clock reads the wait's (`timer.wait.set`).
+- **To answer with no call open at the place** (R4) says "No call waits for an answer here."
+
+### 7.9 Breakpoints (P5g)
+
+- **Command `breakpoint { module, line, change: 'toggle' | 'switch' }`** changes one line's: set or
+  taken away, turned on or off. **Command `breakpoints { on, at? }`** says whether the run stops at
+  any, and with `at` replaces them all, `{ module, line, on }` each: a page restoring what it kept.
+  Lines are of the newest build's text. They outlive a run.
+- **Event `breakpoints { at: (Breakpoint & { stands })[], on }`:** each on the line it came to;
+  `stands` false where no statement begins there. `Viewed.breakpoints` holds it.
+- **Lines travel with their text:** either command takes `texts`, by module, of a file no build has
+  yet (code left with an error): the lines follow from it once one does, and `built` gives it.
+- **Event `hit { place, hits, missed }`:** the run stopped at `place`, the very step its line begins at, or a
+  step came to it; the view looks at it as it hears it. `place` is none once anything passes; `hits`
+  tells one stopped at again apart. `Viewed.hit` holds the place. `missed` says a stretch of the run
+  dropped steps before they were looked through (`Viewed.missedHits`).
+- **Command `play { from? }`:** from a place looked at, to the next hit after it in what ran, nothing
+  run, a run that is over too; else the program plays.
+- **`stepTo`** answers with a hit's place where one is on its way: after `after`, where the page
+  looks, else after `from`, where the context stepped stands.
+- **Command `built { module }`** gives the text of a file in the newest build that can run, which a
+  breakpoint's line is of. `BuildMade.project.files` carry `text`,
+  never told to a page otherwise.
+- `linesMoved(from, to)`, which gives where a line went, is exported for an editor's text that went on since.

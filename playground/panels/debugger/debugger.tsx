@@ -1,7 +1,8 @@
 /**
  * The debugger (docs/arch/playground.md, The record): where the whole stands, said once,
  * then what ran as a tree, and of what is selected its values, its call stack and its saves; last,
- * the one switch of the pace. Its line is shown where the code is, beside the panels.
+ * what stops it: the pace's one switch, and the breakpoints. Its line is shown where the code is,
+ * beside the panels.
  *
  * - **It reads, the session runs:** the pace is the session's, the position looked at the
  *   page's own (../../view/history/position.ts), and the values are the statement record's, asked as
@@ -25,7 +26,9 @@ import { type BaseSession, tell } from '../../view/base-session.ts';
 import { buildStanding } from '../../view/build.ts';
 import { intoLibrariesKey, lookedAt } from '../../view/history/position.ts';
 import { stoodThen, useStack, useStoodPlace } from '../../view/history/stack-asked.ts';
-import { canPace } from '../../view/pace.ts';
+import { playOn } from '../../view/pace/breakpoints.ts';
+import { canPace } from '../../view/pace/pace.ts';
+import { Breakpoints } from './breakpoints.tsx';
 import { Contexts } from './contexts.tsx';
 import { Failure } from './failure.tsx';
 import { shownFrame, standingPlace } from './frames/frame-shown.ts';
@@ -61,18 +64,25 @@ const PACE = {
 
 function Pause({ session }: { readonly session: BaseSession }): ReactNode {
   const { run } = session.now;
-  if (run === undefined || !canPace(session.now)) {
-    return null;
-  }
   return (
     <Section name="pause" title="Pause">
-      <Row
-        glyph={<Tick on={run.paused} />}
-        onPress={() => tell(session, { kind: run.paused ? 'play' : 'pause' })}
-        title="At every await"
-        value="in the whole program"
-      />
-      <Row depth={1} title={run.paused ? PACE.paused : PACE.playing} fit="wholeTitle" tone="mute" />
+      {run === undefined || !canPace(session.now) ? null : (
+        <>
+          <Row
+            glyph={<Tick on={run.paused} />}
+            onPress={() => (run.paused ? playOn(session) : tell(session, { kind: 'pause' }))}
+            title="At every await"
+            value="in the whole program"
+          />
+          <Row
+            depth={1}
+            fit="wholeTitle"
+            title={run.paused ? PACE.paused : PACE.playing}
+            tone="mute"
+          />
+        </>
+      )}
+      <Breakpoints session={session} />
     </Section>
   );
 }

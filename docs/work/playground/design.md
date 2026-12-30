@@ -83,7 +83,7 @@ states for the whole program.
 - The page steps forward and back through the record, for saved and unsaved code alike, and
   reads a context's variables by name from it. Nothing ever pauses inside a line.
 - A value that is a context, a call or a timer is recorded as a reference; the page shows what
-  it refers to as it is now. Any other value is recorded up to a size and marked as cut beyond it.
+  it refers to as that stood at the place looked at. Any other value is recorded up to a size and marked as cut beyond it.
 - A stretch that failed and runs again from its last save is recorded once: the record drops
   what followed that save.
 - Kept by the session, per context up to a size. Steps keep their numbers when earlier ones are

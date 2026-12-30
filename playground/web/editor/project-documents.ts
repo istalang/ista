@@ -23,7 +23,7 @@ import {
   type ProjectFiles,
 } from '../../frame/code/project-files.ts';
 import { programPath, projectDocument } from '../session/workspace-document.ts';
-import { languageId, registerLanguage } from './language-id.ts';
+import { languageId, registerLanguage } from './language/language-id.ts';
 
 /** A project as it is kept and as an example gives it: each file's text, and its empty folders. */
 export interface ProjectHeld {

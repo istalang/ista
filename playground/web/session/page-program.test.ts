@@ -4,8 +4,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { projectModule } from '../editor/breakpoints/project-breakpoints.ts';
 import { type Example, hostsOf } from '../examples/examples.ts';
 import { exampleBuild, pageProgram } from './page-program.ts';
+import { programPath } from './workspace-document.ts';
 
 const built = (build: ReturnType<typeof exampleBuild> | undefined) => {
   if (build?.kind !== 'built') {
@@ -67,12 +69,10 @@ const shop: Example = {
   },
 };
 
-const sha256Hex = /^[0-9a-f]{64}$/u;
-
 describe("a page's program", () => {
   it('builds its one text alone, where its example gives no other file', () => {
     const build = built(pageProgram('live async fn main() -> Int: 1\n').pending([])?.());
-    expect(build.main).toBe('/pkg/main.main()');
+    expect(build.main).toBe(`${projectModule(programPath)}.main()`);
     expect(build.diagnostics).toEqual([]);
   });
 
@@ -118,11 +118,15 @@ describe("a page's program", () => {
       'package.ista',
       'prices.ista',
     ]);
-    for (const { path, digest } of build.project?.files ?? []) {
-      expect(digest).toMatch(sha256Hex);
-      expect(page.source({ file: path }).text.length).toBeGreaterThan(0);
+    for (const { path, text } of build.project?.files ?? []) {
+      expect(text.length).toBeGreaterThan(0);
+      expect(page.source({ file: path }).text).toBe(text);
     }
     expect(page.source({ file: 'prices.ista' }).text).toBe('const price = 40\n');
+    // A page names the module of a file by its path alone, whatever is built.
+    for (const { path, module, library } of build.project?.files ?? []) {
+      expect(library === true || projectModule(path) === module).toBe(true);
+    }
     // The library's alone say they are a library's.
     const libraries = build.project?.files
       .filter(({ library }) => library)
@@ -139,7 +143,7 @@ describe("a page's program", () => {
     expect(page.pending(hostsOf(shop), 'another')?.()?.project).toEqual(first.project);
     page.lay({ ...shop.files, 'prices.ista': 'const price = 41\n' });
     const second = built(page.pending(hostsOf(shop), 'another')?.());
-    const digests = (build: typeof first) => build.project?.files.map(({ digest }) => digest) ?? [];
-    expect(digests(second).filter((digest, at) => digest !== digests(first)[at])).toHaveLength(1);
+    const texts = (build: typeof first) => build.project?.files.map(({ text }) => text) ?? [];
+    expect(texts(second).filter((text, at) => text !== texts(first)[at])).toHaveLength(1);
   });
 });

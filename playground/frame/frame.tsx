@@ -172,7 +172,9 @@ function ReadPage({
     <FrameBody
       {...page}
       code={{
-        drawn: (code) => <ReadFile code={code} read={read} reader={reader} view={page.view} />,
+        drawn: (code, session) => (
+          <ReadFile code={code} read={read} reader={reader} session={session} />
+        ),
         open,
         isEdited: () => false,
         look,

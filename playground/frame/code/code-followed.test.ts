@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { codeFollowed } from './code-followed.ts';
 import { openFiles } from './open-files.ts';
 
-const file = (path: string, module: string) => ({ path, module, changed: false });
+const file = (path: string, module: string) => ({ path, module });
 
 /** A page's code over a build of three files, whose view a test sets part by part. */
 function following({ isTypedIn = false } = {}) {

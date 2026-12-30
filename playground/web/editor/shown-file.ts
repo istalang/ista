@@ -6,19 +6,21 @@
  * - **A file of the project is edited in it,** and edited by hand its tab is kept.
  * - **Any other is read only:** a library's, its text the one its example gives, which is what is
  *   built, and a std module's, whose document the language client made as it was gone to
- *   (language-client.ts). A library's is the language server's document too, so it is coloured and
- *   hovered as the project's are; it is let go of as another example's files take its place.
+ *   (language/language-client.ts). A library's is the language server's document too, so it is
+ *   coloured and hovered as the project's are; it is let go of as another example's files take its
+ *   place.
  */
 
 import { type IPosition, editor as monacoEditor, Uri } from 'monaco-editor';
 import type { OpenFiles } from '../../frame/code/open-files.ts';
 import { fileOfDocument, projectDocument } from '../session/workspace-document.ts';
 import { type IstaEditor, istaEditor } from './ista-editor.ts';
-import { languageId } from './language-id.ts';
+import { languageId } from './language/language-id.ts';
 import type { ProjectDocuments } from './project-documents.ts';
 
 /** The page's editor following its tabs. */
-export interface ShownFile extends Pick<IstaEditor, 'isTypedIn' | 'mark' | 'onShown'> {
+export interface ShownFile
+  extends Pick<IstaEditor, 'isTypedIn' | 'mark' | 'margin' | 'onShown' | 'shown'> {
   /** Goes to `at` of `file`, its tab looked at; `focus` puts the caret there. */
   readonly goTo: (file: string, at: IPosition, focus: boolean) => void;
   /** Lets go of the documents of files that are not the project's. */
@@ -63,6 +65,8 @@ export function shownFile({ place, project, open, textAt }: ShownFrom): ShownFil
   return {
     isTypedIn: editor.isTypedIn,
     mark: editor.mark,
+    margin: editor.margin,
+    shown: editor.shown,
     onShown: editor.onShown,
     goTo: (file, at, focus) => {
       open.look(file);

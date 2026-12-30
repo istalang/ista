@@ -13,17 +13,26 @@ import { LINKED } from '../frame/code/linked-project.test-kit.ts';
 import { codeInShellsTests } from '../frame/code-in-shells.test-kit.ts';
 import {
   contextStands,
+  control,
   debuggerShows,
   ready,
   runMain,
   selected,
   until,
 } from '../frame/frame-driven.test-kit.ts';
+import {
+  editorBreakpoints,
+  editorMarginPressed,
+  editorMarked,
+} from './testing/editor-marked.test-kit.ts';
 import { pickExample } from './testing/example-picked.test-kit.ts';
 
 const timeout = longTestTimeout;
 
 const over = /^(?:Returned|Ended)$/u;
+const play = /^Play: /u;
+const mainWithError = /^main\.ista, /u;
+const removesBreakpoint = /^Remove the breakpoint/u;
 const wide = { width: 1500, height: 1000 };
 
 /** The page on the example titled `title`, its build taken. */
@@ -63,7 +72,10 @@ const builtSince = (page: Page, before: number): Promise<void> =>
       : { stood: String(now) };
   });
 
-/** Replaces the text of the file shown with `text`, and waits for the build of it to be taken. */
+/**
+ * Replaces the text of the file shown with `text`, a line giving only the spaces it adds to the one
+ * before, whose indentation the editor keeps, and waits for the build of it to be taken.
+ */
 async function typed(page: Page, text: string): Promise<void> {
   // An edit before this one may still be waiting to be built.
   await page.waitForTimeout(pastPause);
@@ -175,6 +187,81 @@ it('lists the libraries of a project that is opened again with an error in it', 
   await page.reload();
   await fileRow(page, 'main.ista, 1 error').waitFor();
   expect(await library.count()).toBe(1);
+});
+
+/** Goes to the start of the file shown and types `text` there, by the keyboard. */
+async function typedFirst(page: Page, text: string): Promise<void> {
+  await page.locator('.monaco-editor .view-line').first().click();
+  await page.keyboard.press('Home');
+  await page.keyboard.insertText(text);
+}
+
+it('keeps the breakpoints of each file on its own lines, through edits, a reload and a rename', {
+  timeout,
+}, async () => {
+  const page = await opened('Priced');
+  await fileRow(page, 'prices.ista').click();
+  await typed(
+    page,
+    'const price = 40\n\nfn total(count: Int) -> Int:\n  const sum = price * count\nsum + 1\n',
+  );
+  await editorMarginPressed(page, 4);
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['4']);
+  await fileRow(page, 'main.ista').click();
+  // Each file's dots are its own.
+  await expect.poll(() => editorBreakpoints(page)).toEqual([]);
+  await typed(
+    page,
+    "from './prices' import total\n\nlive async fn main() -> Int:\n  const each = 1 + 1\ntotal(each)\n",
+  );
+  await editorMarginPressed(page, 5);
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['5']);
+
+  // Edited both, an error among them: no build has these texts as the page is left.
+  await typedFirst(page, 'fn (\n');
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['6']);
+  await fileRow(page, 'prices.ista').click();
+  await typedFirst(page, '# One.\n# Two.\n');
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['6']);
+  await page.reload();
+  await page.locator('header').getByText('No build yet').waitFor();
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['6']);
+  await fileRow(page, 'prices.ista').click();
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['6']);
+  await typedFirst(page, '# Zero.\n');
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['7']);
+
+  // Under another name, it has its own still.
+  await fileRow(page, 'prices.ista').click();
+  await page.keyboard.press('F2');
+  await page.getByRole('textbox', { name: 'New name' }).waitFor();
+  await page.keyboard.type('costs');
+  await page.keyboard.press('Enter');
+  await fileRow(page, 'costs.ista').click();
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['7']);
+
+  // Mended, the run stops at the one, then in the other file at the other.
+  await fileRow(page, mainWithError).click();
+  await typed(
+    page,
+    "from './costs' import total\n\nlive async fn main() -> Int:\n  const each = 1 + 1\ntotal(each)\n",
+  );
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['5']);
+  await runMain(page).click();
+  await debuggerShows(page, 'At a breakpoint');
+  await expect.poll(() => editorMarked(page)).toContain('5:replay');
+  await control(page, play).click();
+  await expect.poll(() => tabsOpen(page)).toContain('[costs.ista]');
+  await expect.poll(() => editorMarked(page)).toContain('7:replay');
+
+  // Deleted, its breakpoint goes with it.
+  await page.getByRole('button', { name: 'What to do with costs.ista' }).click();
+  await page.getByRole('menuitem', { name: 'Delete…' }).click();
+  await page.getByRole('button', { name: 'Delete costs.ista' }).click();
+  const debugging = page.getByRole('article', { name: 'Debugger' });
+  await expect
+    .poll(() => debugging.getByRole('button', { name: removesBreakpoint }).count())
+    .toBe(1);
 });
 
 codeInShellsTests(() => opened('Linked'));

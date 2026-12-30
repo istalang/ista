@@ -17,7 +17,7 @@
 
 import type { InputChecks } from '../build/input-check.ts';
 import type { BuildMade, ProjectRead } from '../build/program-builds.ts';
-import type { BuildShown } from '../protocol/build-shown.ts';
+import type { BuildShown, ProjectShown } from '../protocol/build-shown.ts';
 import type { JsonText } from '../protocol/json-text.ts';
 import type { EventOf } from '../protocol/page-events.ts';
 
@@ -49,6 +49,10 @@ export function startKind(
   return unfit === undefined ? { inContext } : { refused: `Nothing was started. ${unfit}` };
 }
 
+/** The files of `project` as a page reads them: their texts are asked for one at a time. */
+const filesShown = ({ files }: ProjectRead): ProjectShown['files'] =>
+  files.map(({ text: _, ...file }) => file);
+
 export class Builds {
   #latest = 0;
   #last: BuildMade | undefined;
@@ -64,6 +68,11 @@ export class Builds {
 
   get offered(): BuildHeld | undefined {
     return this.#offered;
+  }
+
+  /** The newest build that can run: the one offered, else the one in use. */
+  get newest(): BuildHeld | undefined {
+    return this.#offered ?? this.#taken;
   }
 
   #making = false;
@@ -112,20 +121,12 @@ export class Builds {
 
   /** The builds as a page reads them. */
   shown(): EventOf<'build'> {
-    const running = new Map(this.#taken?.project?.files.map(({ path, digest }) => [path, digest]));
     const shown = (build: BuildHeld | undefined): BuildShown | undefined =>
       build && {
         number: build.number,
         interface: build.interface,
         main: build.main,
-        ...(build.project === undefined
-          ? {}
-          : {
-              files: build.project.files.map(({ digest, ...file }) => ({
-                ...file,
-                changed: running.get(file.path) !== digest,
-              })),
-            }),
+        ...(build.project && { files: filesShown(build.project) }),
       };
     return {
       kind: 'build',
@@ -133,7 +134,7 @@ export class Builds {
       offered: shown(this.#offered),
       project: this.#project && {
         ...this.#project,
-        files: this.#project.files.map(({ digest: _, ...file }) => file),
+        files: filesShown(this.#project),
       },
       latest: this.#latest,
       stale: this.#last?.kind === 'failed' && this.#taken !== undefined,

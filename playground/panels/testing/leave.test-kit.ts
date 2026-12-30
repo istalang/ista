@@ -25,7 +25,7 @@ const shown = (number: number): NonNullable<Build['taken']> => ({
   number,
   interface: leaveInterface,
   main: keys.main,
-  files: project.files.map((file) => ({ ...file, changed: false })),
+  files: project.files,
 });
 
 const broken: Build['diagnostics'][number] = {

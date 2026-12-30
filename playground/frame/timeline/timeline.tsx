@@ -21,7 +21,8 @@ import { dayAndTime } from '../../kit/words/times.ts';
 import { builtInIds } from '../../panels/built-in-ids.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { intoLibrariesKey, lookBack, lookedAt, REPLAY } from '../../view/history/position.ts';
-import { PAUSED } from '../../view/pace.ts';
+import { AT_BREAKPOINT, isAtHit } from '../../view/pace/breakpoints.ts';
+import { PAUSED } from '../../view/pace/pace.ts';
 import { hideReturnedKey, nothingShown } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
@@ -43,6 +44,9 @@ function modeOf(
   isLooking: boolean,
 ): { readonly words: string; readonly tone: PillTone } | undefined {
   const { run } = session.now;
+  if (isAtHit(session.now, lookedAt(session.now))) {
+    return { words: AT_BREAKPOINT, tone: 'you' };
+  }
   // A step under way from a place looked at plays the program until it is there.
   if (isLooking && !(run?.life === 'live' && !run.paused)) {
     return { words: REPLAY, tone: 'replay' };

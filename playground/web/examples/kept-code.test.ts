@@ -20,6 +20,27 @@ it('reads back the example and the files it kept, whatever they are', () => {
   );
 });
 
+it('reads back the breakpoints kept with the code, and no code with something else in their place', () => {
+  const kept = {
+    example: 'a',
+    files: { 'main.ista': 'b' },
+    folders: [],
+    breakpoints: { at: [{ module: '/pkg/main', line: 3, on: false }], on: true },
+  };
+  const storage = storageHolding();
+  keepCode(storage, kept);
+  expect(readKeptCode(storage)).toEqual(kept);
+  for (const breakpoints of [
+    null,
+    1,
+    {},
+    { at: [null], on: true },
+    { at: [{ line: 3 }], on: true },
+  ]) {
+    expect(readKeptCode(storageHolding(JSON.stringify({ ...kept, breakpoints })))).toBeUndefined();
+  }
+});
+
 it.each([
   '{"example":1,"files":{"main.ista":"x"},"folders":[]}',
   '{"example":"a","files":{"other.ista":"x"},"folders":[]}',

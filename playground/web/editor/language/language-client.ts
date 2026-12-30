@@ -12,7 +12,7 @@
  *   with a capital in its name would be two documents to the server: it is told the address the
  *   document has.
  * - **What was synced is counted** (`changes`), as a build waits for the server to have as many
- *   (../session/changes-synced.ts).
+ *   (../../session/changes-synced.ts).
  * - Not mended: a hover's "Go to" links run a command, which the client shows as plain text.
  */
 

@@ -63,10 +63,10 @@ export interface Stood {
   /** How it ended, where it did by no return. */
   readonly end?: Extract<MomentWhat, { readonly kind: 'failed' | 'unsettled' }>;
   /**
-   * The wait it failed at, where a failure came into it as it waited (a crash let through): its
-   * end is told there, not at its record's last step, which may be another's work in its stream.
+   * The wait it ended at, where its end came as it waited (a crash let through, its run's end):
+   * told there, not at its record's last step, which may be another's work in its stream.
    */
-  readonly failedAt?: WaitHeard;
+  readonly endedAt?: WaitHeard;
   /** Whether it stands so by a commit of its own. */
   readonly saved: boolean;
   /** How the session keeps it standing by this, beside its waits. */
@@ -185,13 +185,13 @@ export class Moments {
   #stopped(
     of: RanBy,
     now: StoodAt,
-    { waits, end, failedAt, runs }: Stood,
+    { waits, end, endedAt, runs }: Stood,
     { stops, saved, left }: Stopping,
   ): void {
     const stream = this.#stream(of);
     const at = { ...now, site: waits[0]?.wait.site ?? now.site };
     if (end !== undefined) {
-      const ended = failedAt === undefined ? now : { step: stream.step, site: failedAt.wait.site };
+      const ended = endedAt === undefined ? now : { step: stream.step, site: endedAt.wait.site };
       this.#happens(of, ended, () => end, left);
     } else if (stops) {
       const { awaited } = this.#seams;

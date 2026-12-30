@@ -1,6 +1,6 @@
 /**
- * What the page's editor marks on its lines, read in a real browser: the run's marks, and the
- * values written beside them. By the classes the editor draws them by, the one way Monaco says it.
+ * What the page's editor marks on its lines, read in a real browser: the run's marks, the values
+ * written beside them, and the breakpoints in its margin. By the classes the editor draws them by, the one way Monaco says it.
  */
 
 import type { Page } from 'playwright';
@@ -26,6 +26,34 @@ export function editorMarked(page: Page): Promise<readonly string[]> {
         return mark === undefined ? [] : [`${numbers.get(line.style.top)}:${mark}`];
       });
     });
+}
+
+/** The lines the editor draws a breakpoint beside, one switched off too. */
+export function editorBreakpoints(page: Page): Promise<readonly string[]> {
+  return page
+    .locator('.monaco-editor')
+    .first()
+    .evaluate((editor) => {
+      const numbers = new Map(
+        [...editor.querySelectorAll<HTMLElement>('.margin-view-overlays > div')].map((line) => [
+          line.style.top,
+          line.querySelector('.line-numbers')?.textContent ?? '',
+        ]),
+      );
+      return [...editor.querySelectorAll<HTMLElement>('.glyph-margin-widgets .ista-dot')]
+        .filter((dot) => !dot.classList.contains('ista-dot-offered'))
+        .map((dot) => numbers.get(dot.style.top) ?? '?')
+        .toSorted((one, other) => Number(one) - Number(other));
+    });
+}
+
+/** Presses the number of the line `line` in the editor's margin, brought into sight. */
+export async function editorMarginPressed(page: Page, line: number): Promise<void> {
+  await page
+    .locator('.monaco-editor .line-numbers')
+    .filter({ hasText: new RegExp(`^${line}$`, 'u') })
+    .first()
+    .click();
 }
 
 /** The values the editor writes after its lines, their spaces as typed. */

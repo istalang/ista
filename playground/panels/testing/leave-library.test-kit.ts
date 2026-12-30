@@ -55,7 +55,7 @@ const linking: EventOf<'build'> = {
   taken: {
     ...taken,
     interface: { ...taken.interface, packages },
-    files: [...(taken.files ?? []), { ...jobs, changed: false, library: true }],
+    files: [...(taken.files ?? []), { ...jobs, library: true }],
   },
 };
 

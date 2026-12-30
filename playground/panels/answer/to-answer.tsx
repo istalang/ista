@@ -39,9 +39,15 @@ function emptyWhy(session: BaseSession, elsewhere: number): string {
   if (elsewhere > 0) {
     return 'This context has no open call here.';
   }
-  return isOverThere(session)
-    ? 'The program ended with nothing left open.'
-    : 'Every open call is being answered by a stand-in, or belongs to another panel.';
+  if (isOverThere(session)) {
+    return 'The program ended with nothing left open.';
+  }
+  const anyOpen = [...there.calls.values()].some(
+    ({ state }) => state === 'open' || state === 'held',
+  );
+  return anyOpen
+    ? 'Every open call is being answered by a stand-in, or belongs to another panel.'
+    : 'No call waits for an answer here.';
 }
 
 const ANSWER = 'Answer';

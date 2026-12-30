@@ -96,6 +96,8 @@ async function ranToTheEnd(page: Page): Promise<void> {
 const LOST = 'Lost the connection to ista on this computer.';
 const RESTARTED = 'Connected again, but the playground was restarted. This is a fresh session.';
 
+const breakpointMargin = /^Breakpoint on line /u;
+
 const lastLine = /main\.ista:25$/u;
 
 it('takes the build of an edited file: by itself while nothing ran, then once the person switches', {
@@ -192,9 +194,20 @@ const codeValues = (page: Page): Promise<readonly string[]> =>
     .locator('[data-line] [data-value]')
     .evaluateAll((all) => all.map((value) => value.textContent ?? ''));
 
+/** The margins of the code's lines. */
+const margins = (page: Page) => codeRegion(page).getByRole('button', { name: breakpointMargin });
+
 bothShellsTests({
   codeMarked,
   codeValues,
+  marginPressed: (page, line) =>
+    codeRegion(page)
+      .getByRole('button', { name: `Breakpoint on line ${line}`, exact: true })
+      .click(),
+  breakpoints: (page) =>
+    margins(page).evaluateAll((all) =>
+      all.filter((each) => each.ariaPressed === 'true').map((each) => each.textContent ?? ''),
+    ),
   fixture: async () => (await running()).page,
   looping: async () => (await running(() => loop)).page,
 });

@@ -1,7 +1,7 @@
 /**
  * The page's editor (docs/arch/playground.md): plain Monaco over the documents of a project
- * (project-documents.ts), its features the language server's (language-client.ts), its colours the
- * server's semantic tokens in the design's colours, which whoever places it shows
+ * (project-documents.ts), its features the language server's (language/language-client.ts), its
+ * colours the server's semantic tokens in the design's colours, which whoever places it shows
  * (editor-theme.ts).
  *
  * - **It shows one document at a time,** each where the person left it: its caret, its scroll and,
@@ -15,6 +15,7 @@
  * - **The run's marks are decorations** (`mark`): whole lines by the classes the source read
  *   only is drawn by (../../kit/source/source-view.tsx), and what a line changed after its end.
  *   Of the document shown alone, and gone with it.
+ * - **Its margin takes breakpoints** (breakpoints/breakpoint-margin.ts).
  */
 
 import { type IPosition, editor as monacoEditor, Range } from 'monaco-editor';
@@ -26,6 +27,7 @@ import {
   strong,
   VALUE_MARK,
 } from '../../kit/source/line-mark.ts';
+import { type BreakpointMargin, breakpointMargin } from './breakpoints/breakpoint-margin.ts';
 import { CODE_LABEL, tabPassesUntilEdited } from './tab-key.ts';
 
 /**
@@ -34,6 +36,17 @@ import { CODE_LABEL, tabPassesUntilEdited } from './tab-key.ts';
  * and a line height below 8 is Monaco's multiple of the size.
  */
 const codeType = { fontFamily: 'var(--font-mono)', fontSize: 13, lineHeight: 1.75 } as const;
+
+const options = {
+  'semanticHighlighting.enabled': true,
+  ariaLabel: CODE_LABEL,
+  automaticLayout: true,
+  glyphMargin: true,
+  ...codeType,
+  minimap: { enabled: false },
+  scrollBeyondLastLine: false,
+  tabSize: 2,
+} as const;
 
 /** The page's editor, as its shell holds it. */
 export interface IstaEditor {
@@ -46,6 +59,13 @@ export interface IstaEditor {
   readonly goTo: (at: IPosition, focus: boolean) => void;
   /** Whether the keyboard is in the code. */
   readonly isTypedIn: () => boolean;
+  /** The text of the document shown, and what calls `changed` after each change to it. */
+  readonly shown: {
+    readonly text: () => string;
+    readonly onChange: (changed: () => void) => () => void;
+  };
+  /** The breakpoints beside the lines of the document shown. */
+  readonly margin: Pick<BreakpointMargin, 'draw' | 'onPress'>;
   /** Marks the lines of the document shown; none clears them. */
   readonly mark: (marks: EditorMarks | undefined) => void;
   /** Calls `changed` once another document is shown; what stops it. */
@@ -98,6 +118,15 @@ function decorationsOf(
   });
 }
 
+/** The text of the document `editor` shows, whichever it is. */
+const shownIn = (editor: monacoEditor.ICodeEditor): IstaEditor['shown'] => ({
+  text: () => editor.getModel()?.getValue() ?? '',
+  onChange: (changed) => {
+    const listening = editor.onDidChangeModelContent(changed);
+    return () => listening.dispose();
+  },
+});
+
 /** Tells Monaco where its own worker is. */
 function namesWorker(): void {
   globalThis.MonacoEnvironment = {
@@ -143,18 +172,13 @@ export function istaEditor(place: HTMLElement, opened: (address: string) => void
   namesWorker();
   const editor = monacoEditor.create(place, {
     model: null,
-    'semanticHighlighting.enabled': true,
-    ariaLabel: CODE_LABEL,
-    automaticLayout: true,
-    ...codeType,
-    minimap: { enabled: false },
-    scrollBeyondLastLine: false,
-    tabSize: 2,
+    ...options,
   });
   const stopMeasuring = measuredAsFontsLoad();
   const tabKey = tabPassesUntilEdited(editor);
   const opener = opensElsewhere(editor, opened);
   const marks = editor.createDecorationsCollection();
+  const margin = breakpointMargin(editor);
   /** Where each document was left. */
   const left = new WeakMap<monacoEditor.ITextModel, monacoEditor.ICodeEditorViewState>();
   return {
@@ -181,6 +205,8 @@ export function istaEditor(place: HTMLElement, opened: (address: string) => void
         editor.revealLineInCenterIfOutsideViewport(at.lineNumber);
       }
     },
+    shown: shownIn(editor),
+    margin,
     isTypedIn: () => editor.hasTextFocus(),
     mark: (given) => {
       const shown = editor.getModel();
@@ -194,6 +220,7 @@ export function istaEditor(place: HTMLElement, opened: (address: string) => void
       stopMeasuring();
       tabKey.dispose();
       opener.dispose();
+      margin.dispose();
       editor.dispose();
     },
   };

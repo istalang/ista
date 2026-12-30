@@ -10,7 +10,7 @@ import { siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { openCalls } from '../../view/calls.ts';
 import type { Looked } from '../../view/history/position.ts';
-import { canPace } from '../../view/pace.ts';
+import { canPace } from '../../view/pace/pace.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
 

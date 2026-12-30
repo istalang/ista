@@ -9,7 +9,7 @@
  */
 
 import type { ProjectShown } from '@istalang/ista/playground';
-import { libraryOfFile } from '../../../kit/words/library-words.ts';
+import { libraryWords } from '../../../kit/words/library-words.ts';
 
 interface TreeFile {
   readonly kind: 'file';
@@ -111,7 +111,7 @@ function folderOfAll(files: readonly string[]): string {
 export function librariesOf(project: ProjectShown | undefined): readonly LibraryFiles[] {
   const byLibrary = Map.groupBy(
     (project?.files ?? []).filter(({ library }) => library === true),
-    ({ module }) => libraryOfFile(module, project) ?? '',
+    ({ module }) => libraryWords(module, project),
   );
   return [...byLibrary]
     .sort(([one], [other]) => byName.compare(one, other))

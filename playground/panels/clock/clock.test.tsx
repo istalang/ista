@@ -57,13 +57,13 @@ describe('Clock, by how the run stands', () => {
 describe('Clock, by its timers', () => {
   it('leads from a timer to the line that made it, and says when, where the record told', () => {
     const made = { at: Date.parse('2026-03-02T09:10:00Z'), site: { ...lineOfWait, line: 16 } };
-    paneled(panel, [
-      ...waiting,
-      {
-        kind: 'timer',
-        timers: [{ of: { context: 'welcome' }, at: timerDue, due: false, set: made }],
-      },
-    ]);
+    // The wait on a timer says where it was made.
+    const withMade = waiting.map((event) =>
+      event.kind === 'context' && event.name === 'welcome'
+        ? { ...event, waits: event.waits.map((wait) => ({ ...wait, set: made })) }
+        : event,
+    );
+    paneled(panel, withMade);
     expect(screen.getByRole('button', { name: 'main.ista:16' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'main.ista:18' })).toBeNull();
     expect(text()).toContain('set Mon 2 Mar, 09:10');

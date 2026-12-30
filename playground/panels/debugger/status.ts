@@ -29,7 +29,8 @@ import { fileOf } from '../../kit/words/sites.ts';
 import { elapsed } from '../../kit/words/times.ts';
 import { buildStanding, compilingWords, NO_BUILD } from '../../view/build.ts';
 import { type Looked, REPLAY } from '../../view/history/position.ts';
-import { PAUSED } from '../../view/pace.ts';
+import { AT_BREAKPOINT, isAtHit } from '../../view/pace/breakpoints.ts';
+import { PAUSED } from '../../view/pace/pace.ts';
 import { hasRan, ranTree, type StandingState, standingState, stateWord } from '../../view/ran.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
@@ -67,6 +68,18 @@ function refused(viewed: Viewed): Status | undefined {
         : `${refusal.refusals.join(' ')} Nothing was started: a program never runs with a stand-in missing.`,
   };
 }
+
+/** The run stopped at the line stood on: said as that, though what follows it there has run. */
+const atBreakpoint = (viewed: Viewed, looked: Looked | undefined): Status | undefined =>
+  isAtHit(viewed, looked)
+    ? {
+        pill: { words: AT_BREAKPOINT, tone: 'you' },
+        message:
+          viewed.run?.life === 'live'
+            ? 'Nothing passes until you step or play. Play goes on to the next breakpoint.'
+            : 'The program ran on to its end. Play goes on to the next breakpoint it came to.',
+      }
+    : undefined;
 
 function replaying(viewed: Viewed, { ran, step, moment }: Looked, intoLibraries: boolean): Status {
   const record = recordOf(viewed, ran);
@@ -242,6 +255,7 @@ export function statusOf(viewed: Viewed, { looked, now, intoLibraries }: StatusA
   return (
     noBuild(viewed.build) ??
     refused(viewed) ??
+    atBreakpoint(viewed, looked) ??
     (looked && replaying(viewed, looked, intoLibraries)) ??
     ended(viewed) ??
     live(viewed, now) ??

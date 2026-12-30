@@ -48,6 +48,10 @@ const tab = (title: string) =>
 const openPanels = () =>
   screen.getAllByRole('article').map((panel) => panel.getAttribute('aria-label'));
 
+/** The kinds of what a person asked of the session; the code's own reading of a file is none. */
+const asked = ({ sent }: Pick<ReturnType<typeof framed>, 'sent'>) =>
+  sent.flatMap(({ kind }) => (kind === 'built' ? [] : [kind]));
+
 describe('the frame, before a first start', () => {
   it('waits for the first build, with Run main there and nothing to run', () => {
     framed([builds.compiling]);
@@ -233,7 +237,7 @@ describe('the frame, by what a press does to the run', () => {
     const script = framed(waiting);
     fireEvent.click(button(pause));
     fireEvent.click(button(stop));
-    expect(script.sent.map(({ kind }) => kind)).toEqual(['pause', 'stop']);
+    expect(asked(script)).toEqual(['pause', 'stop']);
   });
 
   it.each(Object.entries(ended))(
@@ -263,10 +267,10 @@ describe('the frame, by what a press does to the run', () => {
     fireEvent.click(button('Reset…'));
     expect(message()).toContain('Reset stops the program and empties every panel.');
     fireEvent.click(button('Keep it'));
-    expect(script.sent).toEqual([]);
+    expect(asked(script)).toEqual([]);
     fireEvent.click(button('Reset…'));
     fireEvent.click(button('Reset everything'));
-    await waitFor(() => expect(script.sent.map(({ kind }) => kind)).toEqual(['stop', 'tryAgain']));
+    await waitFor(() => expect(asked(script)).toEqual(['stop', 'tryAgain']));
   });
 
   it('says a refusal in its one message', async () => {

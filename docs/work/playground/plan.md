@@ -342,7 +342,8 @@ human approved these buttons, in this order in the timeline's toolbar:
   and stand there. A step ends, and the page says so, where
   its context waits for the person: alone, or through a context it awaits. What another context waits
   for never holds it back, and Pause ends it. Next context at
-  the end lets through what is next, and stands where that ran.
+  the end lets through what is next, in order, until another context has run a line, and stands there;
+  the selected one's own work runs meanwhile. With nothing else to run, it says so.
 - **At the newest place the pace says Paused,** never Replay.
 - **The library toggle is "Step into libraries"** and changes Step into alone: off, into passes a
   library's code and still enters the person's block a library calls. Over, out and back work in
@@ -483,6 +484,12 @@ program itself makes into a context, a returned value where the record dropped i
 failed context for a crash in its delegated job, and `unsettled` for a start stopped with work
 open; `own-calls.ts` is gone; and both "P5a review" lines of `debts.md` are ticked.
 
+## The third QA's findings (`research/exploratory-qa-3.md`)
+
+- **P5a, reopened:** B2, B3, W2, W3, R4.
+- **P5b, still open:** B1, B4, W1, W4, W5, W6, R1, R2, R3, R5, R6, and Next context as ruled above.
+  A step's message ends with the next move, run or program, and moves nothing on the page.
+
 ## P5g · Breakpoints
 
 The human asked: a breakpoint on a line, where the run stops.
@@ -500,6 +507,9 @@ The human asked: a breakpoint on a line, where the run stops.
 - **Play goes on to the next hit,** in what already ran after the place first, then by running.
   A step stops at a hit on its way. To the end does not.
 - The session decides a hit, not the page, so both shells and a second page agree.
+- **Known limit:** a stretch that runs more lines without an await than the record keeps has lost its
+  earliest, so a breakpoint there is not stopped at. Never silently: the page says it, by the
+  breakpoints' list, whenever a stretch dropped lines while a breakpoint was on.
 
 **Done when** tests show a hit in a context, in a loop (each pass), in a library's line and twice
 in one stretch, Play going from each to the next; one switched off passed over; one following an

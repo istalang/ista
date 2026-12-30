@@ -1,9 +1,8 @@
 /**
  * The file shown of a project the page only reads (reader.ts): coloured as the person's editor
- * colours it, the run's marks on its lines, each file scrolled where it was left.
+ * colours it, the run's marks on its lines and the breakpoints in its margin, each file scrolled where it was left.
  */
 
-import type { View } from '@istalang/ista/playground';
 import {
   type ReactNode,
   type RefObject,
@@ -12,12 +11,13 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { Blocks, Empty } from '../../../kit/blocks/layout.tsx';
-import { usePlayground } from '../../../kit/session/use-playground.ts';
 import { SourceView } from '../../../kit/source/source-view.tsx';
 import { moduleShown } from '../../../kit/words/sites.ts';
+import type { BaseSession } from '../../../view/base-session.ts';
 import type { CodeLooked } from '../code-looked.ts';
 import { marksIn } from '../line-marks.ts';
 import type { GoneTo, Reader } from './reader.ts';
+import { useMargin } from './use-margin.ts';
 import { type ReadSource, useSource } from './use-source.ts';
 
 /** Keeps `box` where `file`, drawn as `text`, was left, or brings the line gone to in it into sight. */
@@ -56,21 +56,22 @@ function useScrolled(
 }
 
 export function ReadFile({
-  view,
+  session,
   code,
   read,
   reader: { open, gone },
 }: {
-  readonly view: View;
+  readonly session: BaseSession;
   readonly code: CodeLooked;
   readonly read: ReadSource;
   readonly reader: Reader;
 }): ReactNode {
-  const now = usePlayground(view);
+  const { now } = session;
   const { shown } = useSyncExternalStore(open.subscribe, open.get);
   const wentTo = useSyncExternalStore(gone.subscribe, gone.get);
   const module = moduleShown(shown, now);
   const source = useSource(read, shown, now.build?.latest);
+  const margin = useMargin(session, module, source?.text);
   const box = useRef<HTMLDivElement>(null);
   const keepsScroll = useScrolled(box, { file: shown, text: source?.text, gone: wentTo });
   return (
@@ -86,6 +87,7 @@ export function ReadFile({
           spans={source.spans}
           text={source.text}
           {...marksIn(code.marks, module)}
+          {...margin}
         />
       )}
     </div>

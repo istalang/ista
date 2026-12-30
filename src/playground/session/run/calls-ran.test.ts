@@ -210,7 +210,8 @@ describe("a crash answered into a context's delegated job", () => {
     expect(contexts.get('k')).toMatchObject({ state: 'failed' });
     // The live code the job ran in is `main`'s: the runtime says it failed.
     expect(starts.get('main')).toMatchObject({ state: 'failed' });
-    expect(starts.get(other)).toMatchObject({ state: 'unsettled', waits: [] });
+    // What the end left open stands on what it awaited.
+    expect(starts.get(other)).toMatchObject({ state: 'unsettled', waits: [{ call: 2 }] });
     expect(told(moments, `start:${other}`).at(-1)).toBe('unsettled');
     expect(calls.get(2)).toMatchObject({ state: 'unanswered' });
     expect(starts.get(quick)).toMatchObject({ state: 'returned', returned: int(7) });
@@ -225,10 +226,38 @@ describe('a start whose run is stopped with work open', () => {
     await leftToPerson(1);
     await done({ kind: 'stop' });
     const { moments, starts, contexts } = await ended();
-    expect(starts.get('main')).toMatchObject({ state: 'unsettled', waits: [] });
+    const awaitsContext = { kind: 'instance', instance: 'k' };
+    expect(starts.get('main')).toMatchObject({ state: 'unsettled', waits: [awaitsContext] });
     expect(told(moments, 'start:main').at(-1)).toBe('unsettled');
     // The context is the store's: it waits on, for a run that would serve it.
     expect(contexts.get('k')).toMatchObject({ state: 'waiting' });
+  });
+
+  it('ended where it awaited, as its context stands where it does: never at a line its job ran', async () => {
+    const { done, startMain, leftToPerson, ended } = testing(buildOf(delegating));
+    await startMain();
+    await leftToPerson(1);
+    await done({ kind: 'stop' });
+    const { moments, starts } = await ended();
+    const own = moments.filter(({ stream }) => stream === 'start:main');
+    const awaited = own.findLast(({ what }) => what.kind === 'awaited');
+    const end = own.at(-1);
+    expect(awaited?.site?.function).toBe('/pkg/main.main');
+    expect(end).toMatchObject({ site: awaited?.site, step: awaited?.step });
+    expect(end?.stood).toEqual({ state: 'unsettled', waits: starts.get('main')?.waits });
+    expect(end?.stood.waits).toEqual(awaited?.stood.waits);
+  });
+
+  it('started by hand in a context, awaits its job by the call that job made', async () => {
+    const { done, leftToPerson, until } = testing(buildOf(delegating));
+    await done({ kind: 'start', function: '/pkg/main.order()', arguments: '[]' });
+    await leftToPerson(1);
+    const { moments } = await until('its wait to be told', (viewed) =>
+      viewed.moments.some(({ what }) => what.kind === 'awaited'),
+    );
+    const awaited = moments.find(({ what }) => what.kind === 'awaited');
+    expect(awaited?.what).toMatchObject({ on: [{ kind: 'job', call: 1 }] });
+    expect(awaited?.stood.waits).toMatchObject([{ kind: 'job', call: 1 }]);
   });
 
   it('leaves a start that returned before the stop as it returned', async () => {
@@ -242,5 +271,69 @@ describe('a start whose run is stopped with work open', () => {
     expect(starts.get(other)).toMatchObject({ state: 'unsettled' });
     expect(starts.get(quick)).toMatchObject({ state: 'returned', returned: int(7) });
     expect(told(moments, `start:${quick}`)).toEqual(['began', ['returned', int(7)]]);
+  });
+});
+
+const hour = 3_600_000;
+
+/** Two contexts, each asking a person once and noting every hour it has no answer. */
+const reminding = program(
+  runtimeImport,
+  "from '/std/time' import * as time",
+  'extern live async fn ask(question: String) -> Int',
+  'extern live async fn note(text: String) -> Int',
+  'ista async fn work(name: String) -> Int:',
+  '  const reply = runtime.delegate ask(name)',
+  '  while true:',
+  '    const reminder = time.delay(1h)',
+  '    await select:',
+  '      case reply as n: return n',
+  '      case reminder:',
+  '        _ = await runtime.delegate note(name)',
+  'live async fn main() -> Int:',
+  '  const a = runtime.once("a") work("a")',
+  '  const b = runtime.once("b") work("b")',
+  '  await a + await b',
+);
+const lines = { delay: 8, select: 9 };
+
+describe('a job run again, its first call let go', () => {
+  it('asks its call anew where it then stood, after the first was let go', async () => {
+    const { done, startMain, leftToPerson, until } = testing(buildOf(reminding));
+    await startMain();
+    await leftToPerson(2);
+    await done({ kind: 'clock', move: { by: hour } });
+    await until('both notes', (viewed) => viewed.calls.size === 4);
+    await done({ kind: 'answer', call: 3, outcome: { kind: 'value', json: '0' } });
+    await done({ kind: 'answer', call: 4, outcome: { kind: 'value', json: '0' } });
+    await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '1' } });
+    const { calls } = await until(
+      'the second question asked anew',
+      (viewed) => viewed.calls.size === 5,
+    );
+    const [first, anew] = [calls.get(2), calls.get(5)];
+    expect(first).toMatchObject({ state: 'withdrawn', by: { context: 'b' } });
+    expect(anew).toMatchObject({ state: 'open', by: { context: 'b' }, key: first?.key });
+    expect(anew?.askedWhere.before).toBeGreaterThanOrEqual(
+      first?.endedWhere?.before ?? Number.POSITIVE_INFINITY,
+    );
+  });
+});
+
+describe('a wait on a timer', () => {
+  it('says where its timer was set, which is not where it waits', async () => {
+    const { startMain, leftToPerson, until } = testing(buildOf(reminding));
+    await startMain();
+    await leftToPerson(2);
+    const { contexts, moments } = await until('the waits to be told', (viewed) =>
+      viewed.moments.some(({ stream, what }) => stream === 'context:a' && what.kind === 'awaited'),
+    );
+    const [timer] = contexts.get('a')?.waits ?? [];
+    expect(timer).toMatchObject({ kind: 'timer', site: { line: lines.select } });
+    expect(timer?.set?.site).toMatchObject({ line: lines.delay });
+    const awaited = moments.find(
+      ({ stream, what }) => stream === 'context:a' && what.kind === 'awaited',
+    );
+    expect(awaited?.stood.waits[0]).toEqual(timer);
   });
 });

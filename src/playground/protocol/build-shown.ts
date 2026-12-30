@@ -22,15 +22,6 @@ export interface BuildShown {
   readonly interface: ProgramInterface;
   /** The start key of the program's `main`, where it has one. */
   readonly main: string | undefined;
-  /**
-   * Each source file, the module it is, as a `Site` names it, and whether it changed
-   * since the build that is running. A library's are among them, each saying so, as its sites
-   * do: shown as any file is, never the person's to edit.
-   */
-  readonly files?: readonly {
-    readonly path: string;
-    readonly module: string;
-    readonly changed: boolean;
-    readonly library?: true;
-  }[];
+  /** Its source files, as the project's own are told. */
+  readonly files?: ProjectShown['files'];
 }

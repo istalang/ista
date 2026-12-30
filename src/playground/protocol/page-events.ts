@@ -22,6 +22,7 @@ import type { BuildDiagnostic } from '../build/workspace-build.ts';
 import type { Awaited, WaitShown } from './awaited.ts';
 import type { BuildShown, ProjectShown } from './build-shown.ts';
 import type { JsonText } from './json-text.ts';
+import type { Breakpoint, Place } from './page-commands.ts';
 import type { RanBy, StartedBy, TimerNamed, Where } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
 import type { CallWords, Outcome, PanelListed } from './runner/runner-told.ts';
@@ -65,7 +66,7 @@ export type Answerer =
  *   call into a context that returned, the context at rest since or over; none where its run
  *   tells no record.
  * - `unsettled` is a start that ended with what it began still open: nothing it waits on can
- *   come, or its run ended first.
+ *   come, or its run ended first. It keeps the waits it stood on.
  */
 export interface Standing {
   readonly state: 'running' | 'waiting' | 'resting' | 'returned' | 'unsettled' | 'failed';
@@ -143,6 +144,27 @@ export type EventBody =
         readonly refusals: readonly string[];
       };
       readonly busySince?: number;
+    }
+  /** The lines the run stops at, and whether it stops at any. They outlive a run. */
+  | {
+      readonly kind: 'breakpoints';
+      /** With whether a statement begins on its line in the newest build: with none, nothing can stop there. */
+      readonly at: readonly (Breakpoint & { readonly stands: boolean })[];
+      readonly on: boolean;
+    }
+  /**
+   * The run stopped at a breakpoint: a page stands at `place`, whatever the stretch it is in ran
+   * after it. None once anything passes again, so a page that comes later is not put there. `hits` counts them, so one stopped at again is told again.
+   */
+  | {
+      readonly kind: 'hit';
+      readonly place: Place | undefined;
+      readonly hits: number;
+      /**
+       * Whether a stretch of this run was longer than its record keeps while the run was to stop
+       * somewhere: a line stopped at may have been passed in what was dropped.
+       */
+      readonly missed: boolean;
     }
   /** What one step would let through, and the answers held, in the order they will pass. */
   | {
@@ -245,15 +267,11 @@ export type EventBody =
   | { readonly kind: 'clock'; readonly now: number; readonly started: number }
   /**
    * Every run awaiting a timer, in firing order; `due` ones are held. One nothing awaits is not
-   * told. `set` is when and at which statement of the person's the timer was made, where the
-   * statement record told.
+   * told. Where a timer was made is said by the wait on it (`WaitShown.set`).
    */
   | {
       readonly kind: 'timer';
-      readonly timers: readonly (TimerNamed & {
-        readonly due: boolean;
-        readonly set?: { readonly at: number; readonly site: Site | undefined };
-      })[];
+      readonly timers: readonly (TimerNamed & { readonly due: boolean })[];
     }
   | {
       readonly kind: 'log';

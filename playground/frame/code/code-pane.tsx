@@ -30,7 +30,7 @@ const CHOOSE = 'Choose one among the files.';
 /** A page's code, however its files are held. */
 export interface PageCode {
   /** What shows the file shown, the code looked at so. */
-  readonly drawn: (code: CodeLooked) => ReactNode;
+  readonly drawn: (code: CodeLooked, session: BaseSession) => ReactNode;
   readonly open: OpenFiles;
   /** Whether the page edits `file`; what it does not is read only. */
   readonly isEdited: (file: string) => boolean;
@@ -96,10 +96,12 @@ export function CodePane({
         <Whereabouts
           file={shown}
           isReadOnly={!isEdited(shown)}
-          library={libraryOfFile(module, build?.project)}
+          library={libraryOfFile(module, build)}
         />
       )}
-      <div className={`min-h-0 flex-1 ${shown === undefined ? 'hidden' : ''}`}>{drawn(code)}</div>
+      <div className={`min-h-0 flex-1 ${shown === undefined ? 'hidden' : ''}`}>
+        {drawn(code, session)}
+      </div>
       {shown === undefined ? (
         <div className="grid min-h-0 flex-1 place-content-center gap-1 text-center text-mute">
           <span className="text-text">{NO_FILE}</span>

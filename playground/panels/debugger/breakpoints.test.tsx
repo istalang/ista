@@ -1,0 +1,58 @@
+/**
+ * @vitest-environment happy-dom
+ *
+ * Breakpoints as the page shows them over a scripted session: the debugger's list, and what
+ * each press asks of the session.
+ */
+
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { ready, waiting } from '../testing/leave.test-kit.ts';
+import { held, module } from '../testing/leave-breakpoints.test-kit.ts';
+import { paneled } from '../testing/paneled.test-kit.ts';
+import { Debugger } from './debugger.tsx';
+
+afterEach(cleanup);
+
+const text = () => document.body.textContent ?? '';
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+const allOfThem = /^At breakpoints/u;
+
+describe('the breakpoints listed', () => {
+  it('are none until one is set, which it says how to', () => {
+    paneled({ default: Debugger }, ready);
+    expect(text()).toContain('Press beside a line’s number');
+    expect(screen.queryByRole('list', { name: 'Breakpoints' })).toBeNull();
+  });
+
+  it('each switch off, go to their line and go away, and all switch off at once', () => {
+    const { sentOf, view } = paneled({ default: Debugger }, [...ready, held]);
+    expect(text()).toContain('no statement here');
+    press('Stop at main.ista:12');
+    press('Remove the breakpoint at main.ista:18');
+    press(allOfThem);
+    expect(sentOf('breakpoint')).toEqual([
+      { kind: 'breakpoint', module, line: 12, change: 'switch' },
+      { kind: 'breakpoint', module, line: 18, change: 'toggle' },
+    ]);
+    expect(sentOf('breakpoints')).toEqual([{ kind: 'breakpoints', on: false }]);
+    press('main.ista:12');
+    expect(view.get().source).toMatchObject({ module, line: 12 });
+  });
+});
+
+it('says under the list where one may have been passed', () => {
+  const { tell } = paneled({ default: Debugger }, [...waiting, held]);
+  expect(text()).not.toContain('may have been passed');
+  tell({ kind: 'hit', place: undefined, hits: 0, missed: true });
+  expect(text()).toContain('a breakpoint may have been passed');
+});
+
+it('stands where a breakpoint stopped the run, saying so', () => {
+  const { tell, view } = paneled({ default: Debugger }, waiting);
+  tell({ kind: 'hit', place: { moment: 1 }, hits: 1, missed: false });
+  expect(view.get().position).toMatchObject({ moment: 1 });
+  expect(screen.getByRole('status').textContent).toBe('At a breakpoint');
+  act(() => view.look({ run: 1, moment: 0 }));
+  expect(screen.getByRole('status').textContent).not.toBe('At a breakpoint');
+});

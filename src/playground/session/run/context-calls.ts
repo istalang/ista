@@ -8,7 +8,7 @@
 import type { Answered, CommandOf } from '../../protocol/page-commands.ts';
 import type { StartedBy } from '../../protocol/ran-by.ts';
 import type { Told } from '../../protocol/runner/runner-told.ts';
-import { done, refused } from '../command-answers.ts';
+import { done, refused } from '../commands/command-answers.ts';
 import type { RunnerLink } from '../runner-link.ts';
 import type { StartsAndContexts } from './starts-and-contexts.ts';
 
