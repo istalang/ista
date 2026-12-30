@@ -35,6 +35,7 @@ import { pickExample } from './testing/example-picked.test-kit.ts';
 const timeout = longTestTimeout;
 
 const wide = { width: 1400, height: 1000 };
+const tall = { width: 1400, height: 1400 };
 
 /** The test page opened in the frame, its first build taken. */
 async function opened(): Promise<Page> {
@@ -161,8 +162,8 @@ it('keeps a breakpoint on its line as lines are typed above it, and drops it wit
   await page.locator('.monaco-editor .view-line').first().click();
   await page.keyboard.press('Home');
   await page.keyboard.insertText('# A line above.\n');
-  // At once, and once it is built.
-  expect(await editorBreakpoints(page)).toEqual(['25']);
+  // As the editor next draws, and once it is built.
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
   await build(page).getByText('Build 2, up to date').waitFor();
   await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
   await runMain(page).click();
@@ -178,6 +179,8 @@ it('keeps a breakpoint on its line as code left with an error is mended after a 
   timeout,
 }, async () => {
   const page = await opened();
+  // The errors are listed under the code: every line is in sight beside them.
+  await page.setViewportSize(tall);
   await editorMarginPressed(page, 24);
   await expect.poll(() => editorBreakpoints(page)).toEqual(['24']);
   const typedFirst = async (text: string) => {

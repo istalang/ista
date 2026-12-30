@@ -341,6 +341,8 @@ export function bothShellsTests(shell: ShellOpened): void {
     await ready(page);
     await expect.poll(() => shell.breakpoints(page)).toEqual(['25']);
     await runMain(page).click();
+    // The local shell's page stands where the run before stopped until this one begins.
+    await expect.poll(() => paceLine(page)).not.toContain('At a breakpoint');
     await contextStands(page, MAIN_RETURNED);
     expect(await paceLine(page)).not.toContain('At a breakpoint');
   });
