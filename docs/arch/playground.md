@@ -116,7 +116,11 @@ Every answer and every timer reaches the program through the session (`session/p
 states for the whole program.
 
 - **Playing:** answers pass as they come, and timers already due. When nothing else can happen and
-  nothing waits for the person, the clock jumps to the next timer.
+  nothing waits for the person, the clock jumps to the next timer, after staying about a second
+  where it is (`lingers`, a session's seam: 0 where nobody watches), so a person reads where it
+  goes and a run of timers alone is not over as it starts. Only that jump waits.
+- **The pace is kept across runs,** and can be set before a first start: a run started paused
+  holds its first answer and its first timer.
 - **Paused:** nothing passes: an answer given meanwhile is held, a timer come due is held. One step
   lets exactly one through: held answers first, in the order given, then the earliest timers, one
   run's timers of one instant together (apart, a `select` could decide as no real run would). A

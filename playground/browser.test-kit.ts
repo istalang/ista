@@ -67,7 +67,8 @@ async function serve(config: UserConfig): Promise<string> {
 
 /** The page at `address`, whoever serves it, opened in a browser page of this test's own. */
 export async function browserPage(address: string): Promise<Page> {
-  const page = await (await browser()).newPage();
+  // One zone for every machine's run: a page writes a time in its person's (kit/words/times.ts).
+  const page = await (await browser()).newPage({ timezoneId: 'UTC' });
   whenTestDone(() => page.close());
   await page.goto(address);
   return page;

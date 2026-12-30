@@ -23,6 +23,7 @@ import {
   tab,
   tabTitles,
 } from '../frame/frame-driven.test-kit.ts';
+import { pickExample } from './testing/example-picked.test-kit.ts';
 
 const timeout = longTestTimeout;
 
@@ -39,8 +40,6 @@ async function opened(): Promise<Page> {
 
 const buildSaid = /^Build \d+/u;
 const build = (page: Page) => page.locator('header').getByText(buildSaid);
-
-const example = (page: Page) => page.getByRole('combobox', { name: 'Example' });
 
 /**
  * Replaces the program with `lines`, typed as a person types them: the editor keeps a line's
@@ -93,7 +92,7 @@ it('shows another example’s panels once it is picked, and runs it', { timeout 
   const page = await opened();
   await tab(page, 'Outbox').waitFor();
   expect(await tabTitles(page)).toEqual(expect.arrayContaining(['Outbox', 'Held mail']));
-  await example(page).selectOption('notes');
+  await pickExample(page, 'Notes');
   await tab(page, 'Notes').waitFor();
   const titles = await tabTitles(page);
   expect(titles).not.toContain('Outbox');
@@ -111,7 +110,7 @@ bothShellsTests({
   fixture: opened,
   looping: async () => {
     const page = await opened();
-    await example(page).selectOption('loop');
+    await pickExample(page, 'Loop');
     await build(page).getByText('Build 2, up to date').waitFor();
     return page;
   },

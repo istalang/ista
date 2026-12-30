@@ -12,7 +12,7 @@ import {
 } from '@istalang/ista/playground';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { LoadPanel, PanelModule } from '../../kit/panel.ts';
-import type { WebFrameProps } from '../create-playground.tsx';
+import type { WebFrameProps } from '../framed-shell.tsx';
 
 const words = { start: 'Start main', stop: 'Stop' } as const;
 
@@ -55,6 +55,20 @@ function GoTo({
     <button type="button" onClick={to}>
       {`Go to ${path}:${line}`}
     </button>
+  );
+}
+
+/** What the source asks, with its answers. */
+function Question({ question }: { readonly question: WebFrameProps['source']['question'] }) {
+  return question === undefined ? null : (
+    <div aria-label="Question" role="status">
+      <p>{question.words}</p>
+      {question.actions.map(({ title, press }) => (
+        <button key={title} type="button" onClick={press}>
+          {title}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -103,6 +117,7 @@ export function StubFrame({ view, loadPanel, source }: WebFrameProps) {
       </section>
       <div className="flex flex-col gap-2 overflow-auto">
         {source.examples}
+        <Question question={source.question} />
         <div className="flex gap-2">
           <button type="button" disabled={main === undefined} onClick={start}>
             {words.start}

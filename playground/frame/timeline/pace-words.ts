@@ -8,6 +8,7 @@ import type { EventOf, Viewed } from '@istalang/ista/playground';
 import { ranWords } from '../../kit/words/names.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { openCalls } from '../../view/calls.ts';
+import { canPace } from '../../view/pace.ts';
 import type { Replay } from '../../view/replay.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
@@ -73,7 +74,9 @@ export function paceWords(viewed: Viewed, replay: Replay | undefined): string {
     return over;
   }
   if (viewed.run?.life !== 'live') {
-    return 'Nothing is running.';
+    return viewed.run?.paused === true && canPace(viewed)
+      ? 'Nothing is running. The next run starts paused: Forward lets one answer or timer through.'
+      : 'Nothing is running.';
   }
   return viewed.run.busySince === undefined
     ? liveWords(viewed)
