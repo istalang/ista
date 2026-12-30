@@ -78,7 +78,7 @@ export class Session {
       calls: () => this.#kept.calls,
       link: () => runnerOf(this.#run)?.link,
       needsPerson: () => this.#kept.needsPerson,
-      anyAnswering: () => this.#kept.anyAnswering,
+      answering: () => this.#kept.answering,
       isAwaited: (timer) => this.#kept.standing.awaitsTimer(timer),
       fired: (timer) => this.#kept.moments.fired(timer),
       watching: seams,

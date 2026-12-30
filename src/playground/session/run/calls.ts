@@ -82,12 +82,9 @@ export class Calls {
     return [...this.#calls.values()].some(({ state }) => state === 'open');
   }
 
-  /** The hosts whose module may still answer a call of theirs, none of it left for the person. */
-  get answering(): ReadonlySet<string> {
-    const open = [...this.#calls.values()].filter(({ state }) => state === 'open');
-    return new Set(
-      open.flatMap(({ toAnswer, host }) => (toAnswer || host === undefined ? [] : [host])),
-    );
+  /** The calls open and not left for the person: their module may still answer each. */
+  get withModules(): readonly CallShown[] {
+    return [...this.#calls.values()].filter(({ state, toAnswer }) => state === 'open' && !toAnswer);
   }
 
   /** Whether every call has ended: done, let go of, or never answered. */

@@ -14,9 +14,11 @@
  *   (apart, a `select` could decide as no real run would), the clock moved to it if it is ahead.
  * - **Moved by hand,** never back: the timers passed fire in order while playing, the clock at
  *   each in turn, and are held, due, when paused. A timer let through late fires at the present.
- *   While a module answers a call by itself the clock stays on its way, as the program may set an
- *   earlier timer once answered; a call that waits for the person doesn't keep it, since they
- *   moved the clock with it open. A module that never answers keeps the clock where it is.
+ *   A module's answer takes real time and none of the clock's, and the program may set an earlier
+ *   timer once it has it, so the clock on its way stays a moment for each call a module may be
+ *   answering (`answersWithin`). Only a moment: a call may never be answered, and the timer
+ *   ahead be its deadline. A call that waits for the person gets none, as they moved the clock
+ *   with it open.
  * - **Only a timer something awaits counts:** a run keeps a timer its code holds, a `select`'s
  *   that lost among them, and letting that one through would be a step spent on nothing.
  * - **Each run's next timer is all that is known:** the runtime tells the earliest instant each
@@ -43,8 +45,8 @@ interface PacingSeams {
   readonly link: () => RunnerLink | undefined;
   /** Whether a stand-in says something of its own waits for the person. */
   readonly needsPerson: () => boolean;
-  /** Whether a module is answering a call by itself, so the program goes on with no one's doing. */
-  readonly anyAnswering: () => boolean;
+  /** The calls a module may be answering by itself, with no one's doing. */
+  readonly answering: () => readonly number[];
   /** Whether something of `timer`'s run awaits a timer due by then. */
   readonly isAwaited: (timer: TimerNamed) => boolean;
   /** `timer` was let through. */
@@ -63,10 +65,18 @@ export interface PaceWatching extends Pick<Watching, 'every'> {
    * second unless said, and 0, which jumps at once, where nobody watches.
    */
   readonly lingers?: number;
+  /**
+   * How long the clock, moved by hand, stays for a module to answer a call, in milliseconds: a
+   * second unless said, and 0, which stays for none.
+   */
+  readonly answersWithin?: number;
 }
 
 /** How long playing stays before a jump of the clock, where its session says nothing else. */
 const lingersUnlessSaid = 900;
+
+/** How long a moved clock stays for a module's answer, where its session says nothing else. */
+const answersWithinUnlessSaid = 1000;
 
 export class Pacing {
   readonly #seams: PacingSeams;
@@ -81,6 +91,11 @@ export class Pacing {
   #timers: readonly TimerNamed[] = [];
   /** The jump playing is about to make: waited for, then due once it stayed long enough. */
   #jump: { readonly due: true } | { readonly due: false; readonly callOff: () => void } | undefined;
+
+  /** Calls off the wait for modules' answers, while the clock on its way stays for them. */
+  #stopWaiting: (() => void) | undefined;
+  /** The calls of this run the clock stayed for once, and won't again. */
+  readonly #waitedFor = new Set<number>();
 
   constructor(seams: PacingSeams) {
     this.#seams = seams;
@@ -100,7 +115,8 @@ export class Pacing {
     this.#started = now;
     this.#target = undefined;
     this.#timers = [];
-    this.#stay();
+    this.#waitedFor.clear();
+    this.close();
     this.#pace = this.paused ? 'paused' : 'playing';
     this.#tellClock();
   }
@@ -145,12 +161,23 @@ export class Pacing {
   pause(): undefined {
     this.#pace = 'paused';
     this.#target = undefined;
-    this.#stay();
+    this.close();
   }
 
-  /** The session is closed: nothing more is paced, and the jump waited for is called off. */
+  /** The session is closed: nothing more is paced, and whatever the pace waited for is called off. */
   close(): void {
     this.#stay();
+    this.#stopWaiting?.();
+    this.#stopWaiting = undefined;
+  }
+
+  /** Does `then` once, `milliseconds` from now; what calls it off. */
+  #after(milliseconds: number, then: () => void): () => void {
+    const callOff = this.#seams.watching.every(milliseconds, () => {
+      callOff();
+      then();
+    });
+    return callOff;
   }
 
   /** Calls off the jump playing was about to make. */
@@ -166,14 +193,13 @@ export class Pacing {
    * still being what is next. Asked each time the jump is next; the first asking starts the wait.
    */
   #lingered(): boolean {
-    const { lingers = lingersUnlessSaid, every } = this.#seams.watching;
+    const { lingers = lingersUnlessSaid } = this.#seams.watching;
     if (lingers === 0 || this.#jump?.due === true) {
       this.#jump = undefined;
       return true;
     }
     if (this.#jump === undefined) {
-      const callOff = every(lingers, () => {
-        callOff();
+      const callOff = this.#after(lingers, () => {
         this.#jump = { due: true };
         this.pace();
       });
@@ -289,10 +315,10 @@ export class Pacing {
 
   /**
    * Takes the clock on its way to `target`, where it is moved by hand: to `timer`, the next, or
-   * there, every timer before it having fired. It stays while a module's answer may set another.
+   * there, every timer before it having fired. It stays a moment for modules' answers first.
    */
   #moving(timer: TimerNamed | undefined, target: number): void {
-    if (this.#seams.anyAnswering()) {
+    if (this.#staysForAnswers()) {
       return;
     }
     if (timer !== undefined && timer.at <= target) {
@@ -302,6 +328,23 @@ export class Pacing {
     this.#target = undefined;
     this.#arrive(target);
     this.tell();
+  }
+
+  /** Whether the clock on its way stays where it is for calls it hasn't stayed for yet. */
+  #staysForAnswers(): boolean {
+    const { answersWithin = answersWithinUnlessSaid } = this.#seams.watching;
+    const calls = this.#seams.answering().filter((call) => !this.#waitedFor.has(call));
+    if (answersWithin === 0 || calls.length === 0) {
+      return false;
+    }
+    this.#stopWaiting ??= this.#after(answersWithin, () => {
+      this.#stopWaiting = undefined;
+      for (const call of calls) {
+        this.#waitedFor.add(call);
+      }
+      this.pace();
+    });
+    return true;
   }
 
   #arrive(at: number): void {

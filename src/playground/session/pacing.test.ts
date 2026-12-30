@@ -214,7 +214,7 @@ describe('the clock moved by hand while a module answers a call', () => {
 
   /** A run whose clock was moved seven days, as its first letter is being posted. */
   async function moved(beside: readonly string[] = []) {
-    const session = testing(buildOf(posting(beside), [post()]));
+    const session = testing(buildOf(posting(beside), [post()]), { answersWithin: 1000 });
     const { startMain, leftToPerson, done, until } = session;
     await startMain();
     await leftToPerson(1);
@@ -247,6 +247,30 @@ describe('the clock moved by hand while a module answers a call', () => {
       );
     },
   );
+
+  it('stays a moment for an answer, and for one that never comes goes on, once', async () => {
+    const waits: { readonly end: () => void }[] = [];
+    const session = testing(buildOf(posting([]), [post()]), {
+      answersWithin: 1000,
+      every: (milliseconds, tick) => {
+        if (milliseconds === 1000) {
+          waits.push({ end: tick });
+        }
+        return () => undefined;
+      },
+    });
+    const { startMain, leftToPerson, done, until } = session;
+    await startMain();
+    await leftToPerson(1);
+    await done({ kind: 'clock', move: { by: 3 * day } });
+    await expect.poll(() => waits.length).toBe(1);
+    expect(session.view.get().clock).toBe(startedAt + 2 * day);
+    waits[0]?.end();
+    await until('the clock to arrive', ({ clock }) => clock === startedAt + 3 * day);
+    await done({ kind: 'clock', move: { by: day } });
+    await until('the clock to arrive again', ({ clock }) => clock === startedAt + 4 * day);
+    expect(waits).toHaveLength(1);
+  });
 
   it('arrives past a call whose stand-in waits for the person', async () => {
     const { done, until, view } = await moved();
@@ -336,7 +360,7 @@ describe('the clock moved by hand past a deadline over a call its module never a
     '      0',
   );
 
-  it('fires the deadline and arrives, the call let go of', async () => {
+  it('fires the deadline, the call let go of', async () => {
     const silent = writtenHost(
       '/pkg/host/post.ts',
       "export default { '/pkg/main.post(Int)': () => new Promise(() => undefined) };",
@@ -349,6 +373,7 @@ describe('the clock moved by hand past a deadline over a call its module never a
     const over = await ended();
     expect(over.starts.get('main')?.returned).toEqual(int(0));
     expect(over.calls.get(1)?.state).toBe('withdrawn');
-    expect(over.clock).toBe(startedAt + 3 * 86_400_000);
+    // The run ended by itself at its deadline, and the clock stays where it ended.
+    expect(over.clock).toBe(startedAt + 86_400_000);
   });
 });
