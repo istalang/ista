@@ -5,7 +5,11 @@
 
 import { shapeOf, type Typed, within } from '@istalang/ista/playground';
 
-/** The type `typed` describes: `Int`, `Array<String>`, `Leave`, `String?`. */
+/** A named type's type arguments after its name: `<Leave, Int>`, nothing where it has none. */
+const argumentWords = (written: readonly string[]): string =>
+  written.length === 0 ? '' : `<${written.join(', ')}>`;
+
+/** The type `typed` describes: `Int`, `Array<String>`, `Leave`, `Box<Leave>`, `String?`. */
 export function typeWords(typed: Typed): string {
   const shape = shapeOf(typed);
   const of = (schema: Typed['schema']) => typeWords(within(typed, schema));
@@ -31,9 +35,11 @@ export function typeWords(typed: Typed): string {
     case 'tuple':
       return `(${shape.items.map(of).join(', ')})`;
     case 'struct':
-      return shape.name ?? 'struct';
+      return `${shape.name ?? 'struct'}${argumentWords(shape.typeArguments.map(of))}`;
     case 'enum':
-      return shape.name ?? shape.variants.map(({ name }) => name).join(' | ');
+      return shape.name === undefined
+        ? shape.variants.map(({ name }) => name).join(' | ')
+        : `${shape.name}${argumentWords(shape.typeArguments.map(of))}`;
     case 'literals':
       return shape.values.map((value) => JSON.stringify(value)).join(' | ');
     default:

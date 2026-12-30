@@ -12,7 +12,7 @@ import { programRunning } from '../../../test/main-programs.test-kit.ts';
 import { tempProject as project } from '../../../test/project.test-kit.ts';
 
 const nodeWarning = /unsettled top-level await/u;
-const hostFailed = /^panic: The host's \/pkg\/main\.bad rejected: x\n/u;
+const hostFailed = /^panic: The host's bad rejected: x\n/u;
 /** How long a run may take to exit once its host gave the answer it waits for, in milliseconds. */
 const exitsWithin = 1000;
 const mainStuck = /^ista: main waits on nothing that can wake it, at /mu;

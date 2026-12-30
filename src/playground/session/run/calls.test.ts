@@ -18,6 +18,7 @@ import { int } from '../record/statement-record.test-kit.ts';
 import { sessionTest } from '../session.test-kit.ts';
 
 const send = '/pkg/main.send(String, String)';
+const wrongOfAsk = /^\/pkg\/host\/counting\.ts gave what doesn't fit ask: /u;
 
 /** A program awaiting one answer nobody implements, which is what `main` gives. */
 const asking = program(
@@ -220,7 +221,8 @@ describe('an external call', () => {
     });
     const { run, starts, calls } = await ended();
     expect(run?.end).toEqual({ how: 'crashed', call: 1 });
-    expect(starts.get('main')?.error?.message).toContain('The line dropped.');
+    // The extern as its author wrote it: a person reads this, in a page and in a terminal.
+    expect(starts.get('main')?.error?.message).toBe("The host's ask rejected: The line dropped.");
     expect(calls.get(1)).toMatchObject({ state: 'done', outcome: { kind: 'crash' } });
   });
 
@@ -249,7 +251,8 @@ describe('an external call', () => {
     await startMain();
     const { run, calls } = await ended();
     expect(run?.end).toEqual({ how: 'crashed', call: 1 });
-    expect(calls.get(1)?.outcome).toMatchObject({ kind: 'crash' });
+    const { outcome } = calls.get(1) ?? {};
+    expect(outcome?.kind === 'crash' && outcome.message).toMatch(wrongOfAsk);
     expect(calls.get(1)?.answerer).toEqual({ kind: 'service', host: '/pkg/host/counting.ts' });
   });
 });

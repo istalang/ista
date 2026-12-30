@@ -21,6 +21,7 @@ const types: Typed['types'] = {
     required: ['employee', 'days', 'ratio', 'tags'],
   },
   '/std/prelude.Result<String, String>': {
+    typeArguments: [{ type: 'string' }, { type: 'string' }],
     oneOf: [
       {
         type: 'object',
@@ -33,6 +34,12 @@ const types: Typed['types'] = {
         required: ['_type', 'error'],
       },
     ],
+  },
+  '/pkg/main.Box</pkg/main.Leave>': {
+    typeArguments: [{ $ref: '#/$defs/~1pkg~1main.Leave' }],
+    type: 'object',
+    properties: { held: { $ref: '#/$defs/~1pkg~1main.Leave' } },
+    required: ['held'],
   },
   '/pkg/main.Shape': {
     oneOf: [
@@ -110,7 +117,8 @@ describe('a value as Ista writes it', () => {
 describe('a type in words', () => {
   it('is written as Ista writes it', () => {
     expect(typeWords(named('/pkg/main.Leave'))).toBe('Leave');
-    expect(typeWords(named('/std/prelude.Result<String, String>'))).toBe('Result');
+    expect(typeWords(named('/std/prelude.Result<String, String>'))).toBe('Result<String, String>');
+    expect(typeWords(named('/pkg/main.Box</pkg/main.Leave>'))).toBe('Box<Leave>');
     expect(
       typeWords(of({ anyOf: [{ type: 'array', items: { type: 'integer' } }, { type: 'null' }] })),
     ).toBe('Array<Int>?');

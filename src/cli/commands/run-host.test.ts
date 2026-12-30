@@ -20,8 +20,8 @@ const wrongResult =
   /^panic: The host gave what doesn't fit: \/pkg\/main\.charge\.value: expected a string, found an integer\n/u;
 const unfitPromise =
   /^panic: The host gave what doesn't fit: \/pkg\/main\.receive\.amount: expected an integer, found a string\n/u;
-const laterRejected = /^panic: The host's \/pkg\/main\.later rejected: no\n/u;
-const requestsFailed = /^panic: The host's \/pkg\/main\.receive rejected: no more requests\n/u;
+const laterRejected = /^panic: The host's later rejected: no\n/u;
+const requestsFailed = /^panic: The host's receive rejected: no more requests\n/u;
 
 /** A program receiving an order from a host queue and charging it through the host. */
 const program = programRunning(

@@ -1,7 +1,7 @@
 /** A function's name as its author wrote it, from what the toolchain spells. */
 
 import { describe, expect, it } from 'vitest';
-import { functionName, modulePath } from './function-name.ts';
+import { functionName, modulePath } from './function-names.ts';
 
 describe('a function as its author wrote it', () => {
   it('drops the module, the parameters and the type arguments, whatever they hold', () => {

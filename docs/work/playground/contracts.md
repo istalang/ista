@@ -603,3 +603,16 @@ take `runThere(session.viewed)` for the logs, calls, timers and clock. `BaseSess
 - **Already paid by P5f:** what a stream returned has one shape (`Standing.returned`, a `returned`
   moment's `value`, both a `RecordedValue`), told by the context's commit (runtime
   `Commit.calls`); the own-call tracker (`session/record/own-calls.ts`) is gone.
+
+### 7.7 Names a person reads (P5c reopened; `debts.md`, the reviewer's fourth recheck)
+
+- **A named type's schema lists its type arguments:** `types.read|write[<key>].typeArguments`, the
+  schema of each, in order; absent where it has none. `shapeOf` gives them on a `struct` and an
+  `enum` shape (`typeArguments: JsonValue[]`), and `typeWords` writes `Result<String, String>`,
+  `Box<Leave>`. No reader parses a type's key for them, and no panel puts a `Result`'s sides back.
+- **A message names a function as its author wrote it** where it is written: the runtime's five
+  messages of a host's extern (`The host's askManager rejected: x`) and the session's `<host> gave
+  what doesn't fit askManager: …`, through `functionName` (`src/definition/keys/function-names.ts`,
+  the reader the page had, exported from `@istalang/ista/playground`). A failure's `message` is
+  shown as told: it carries no field for its function, and the page reads none out of its text.
+  The module is not in the message; the trace under it has it.

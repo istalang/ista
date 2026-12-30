@@ -7,6 +7,8 @@
  *   in no such spelling is `any`: a form takes its JSON as text and a value prints as JSON.
  * - **A named type is read through its name** (`$ref` into the interface's `types`), which is
  *   where a struct's and an enum's names come from: the JSON of a value carries neither.
+ *   Its type arguments are those its schema lists as `typeArguments`, each a schema, so a type
+ *   is written whole (`Box<Leave>`) with no reading of its key.
  * - **A struct's and a variant's fields are in the order declared,** which `propertyOrder` lists:
  *   `properties` is in the order of its keys, as every object of a persisted format is.
  * - **A `Decimal` is a string of the format `decimalFormat`:** it crosses as its text, which is
@@ -49,11 +51,14 @@ export type Shape =
   | {
       readonly kind: 'struct';
       readonly name: string | undefined;
+      /** The schema of each type argument it was written with, a named type's alone. */
+      readonly typeArguments: readonly JsonValue[];
       readonly fields: readonly FieldShape[];
     }
   | {
       readonly kind: 'enum';
       readonly name: string | undefined;
+      readonly typeArguments: readonly JsonValue[];
       readonly variants: readonly VariantShape[];
     }
   | { readonly kind: 'literals'; readonly values: readonly JsonValue[] };
@@ -137,7 +142,12 @@ function typedShape(schema: Stated, name: string | undefined): Shape {
   }
   if (type === 'object') {
     return schema.additionalProperties === undefined
-      ? { kind: 'struct', name, fields: fieldsOf(schema) }
+      ? {
+          kind: 'struct',
+          name,
+          typeArguments: listOf(schema.typeArguments),
+          fields: fieldsOf(schema),
+        }
       : { kind: 'map', values: schema.additionalProperties };
   }
   return (typeof type === 'string' ? primitives[type] : undefined) ?? { kind: 'any' };
@@ -156,7 +166,7 @@ export function shapeOf({ schema, types }: Typed, name?: string): Shape {
   if (Array.isArray(schema.oneOf)) {
     const variants = listOf(schema.oneOf).map(variantOf);
     return variants.every((variant) => variant !== undefined)
-      ? { kind: 'enum', name, variants }
+      ? { kind: 'enum', name, typeArguments: listOf(schema.typeArguments), variants }
       : { kind: 'any' };
   }
   if (Array.isArray(schema.anyOf)) {

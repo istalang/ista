@@ -20,9 +20,6 @@ const qualifier = /^#?(?<path>\/(?:.*\/)?[^/.]*)\./u;
 const unbracketed = (key: string): string =>
   withoutBracketed(withoutBracketed(key, '<', '>'), '(', ')');
 
-/** The function `key` spells by its module and its name alone: `/pkg/mail.send` of `/pkg/mail.send(String)`. */
-export const qualifiedName = (key: string): string => unbracketed(key);
-
 /** The path of the module the function `key` spells is declared in. */
 export const modulePath = (key: string): string =>
   qualifier.exec(unbracketed(key))?.groups?.path ?? '';
