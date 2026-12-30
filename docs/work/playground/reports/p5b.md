@@ -189,3 +189,8 @@ AFTER THE MERGE of p4a, p1c and p4b:
   `authorsFrom > 0` says what they meant.
 - The shop's page test waited on the run before for "The program is over": it now waits for that to go.
 - Paid: the clock moved by hand (p1c), a statement's link into the ORM (p4a).
+- Verdicts on the merged branch at 577ddb58a7: REVIEW (gima) approve; "577ddb58a7 edits p4b's unit
+  (`stream-steps.ts`) after p4b's last verdict, so p4b's reviewer has not seen that edit. It is a pure
+  removal and reads clean to me." QA (nuka) approve; "Green: quick playground + src/playground + orm
+  playground 589, web end-to-end 10/10, shop page nightly 2/2. Not rerun: local ista dev nightly." It
+  passed in this dev's run before the commit, with dev-playground, shop-example and thread-runner, 15/15.
