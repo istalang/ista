@@ -19,8 +19,6 @@ import { type HostAddress, packageHost, rootHost } from '@istalang/ista/playgrou
 export interface Example {
   readonly id: string;
   readonly title: string;
-  /** What the page says of it, beside its code. */
-  readonly introduction: string;
   /** The program's text, its `main.ista`. */
   readonly text: string;
   /**

@@ -1,5 +1,5 @@
 /**
- * The examples of a page's playground: the one open with its introduction, the others to choose,
+ * The examples of a page's playground: the one open, the others to choose,
  * and the question asked before edited code is replaced
  * (docs/arch/playground.md). It renders what the shell holds and decides nothing.
  */
@@ -71,7 +71,6 @@ export function ExamplePicker({ shell }: { readonly shell: WebShell }) {
           ))}
         </select>
       </div>
-      <p>{open.introduction}</p>
       {asked === undefined ? null : <ReplaceQuestion asked={asked} answer={shell.answer} />}
     </div>
   );

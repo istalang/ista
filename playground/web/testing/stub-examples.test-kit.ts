@@ -37,22 +37,19 @@ export const stubExamples: readonly [Example, ...Example[]] = [
   {
     id: 'mail',
     title: 'Mail',
-    introduction: 'Welcomes someone by mail.',
     text: fixtureProgram,
     hosts: [mail],
   },
   {
     id: 'notes',
     title: 'Notes',
-    introduction: 'Takes two notes.',
     text: notesProgram,
     hosts: [notes],
   },
-  { id: 'loop', title: 'Loop', introduction: 'Never ends.', text: loopProgram, hosts: [] },
+  { id: 'loop', title: 'Loop', text: loopProgram, hosts: [] },
   {
     id: 'priced',
     title: 'Priced',
-    introduction: 'Reads a price of another module.',
     text: pricedProgram,
     hosts: [],
     files: { 'prices.ista': 'const price = 40\nconst postage = 2\n' },
