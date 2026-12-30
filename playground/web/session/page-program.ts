@@ -1,15 +1,18 @@
 /**
  * A page's program: one document in a workspace of its own, held by the language server's
- * projects, with the other files its example gives, and its build. One home for what the session's worker builds (session-host.ts) and
- * what a test of a page's examples builds, so "builds as the page builds it" is one recipe.
+ * projects, with the other files its example gives, and its builds, made as every shell's are
+ * (the toolchain's `ProgramBuilds`). One home for what the session's worker builds
+ * (session-host.ts) and what a test of a page's examples builds, so "builds as the page builds
+ * it" is one recipe.
  *
  * A side program (a constant's call) runs where this does, bounded by its fuel.
  */
 
 import { sideProgramRunner } from '@istalang/ista/compiler';
 import { memoryFiles, type ServedProjects, servedProjects } from '@istalang/ista/language-server';
-import { builtFromWorkspace, type WorkspaceBuild } from '@istalang/ista/playground';
+import { type BuildMade, type HostAddress, ProgramBuilds } from '@istalang/ista/playground';
 import { stdNatives } from '@istalang/ista/stdlib';
+import { type Example, hostsOf } from '../examples/examples.ts';
 import { programDocument, programFile, projectFile, workspaceRoot } from './workspace-document.ts';
 
 /** A page's program, as its language server and its builds hold it. */
@@ -18,14 +21,13 @@ export interface PageProgram {
   readonly projects: ServedProjects;
   /** Lays `files` around the program, by path from its root, in place of those that were. */
   readonly lay: (files: Readonly<Record<string, string>>) => void;
-  /** The checked program as it stands: another object once a text changed. */
-  readonly checked: () => unknown;
-  /** Its build as it stands, with the file it is of. */
-  readonly built: () => {
-    readonly build: WorkspaceBuild;
-    readonly path: string;
-    readonly module: string;
-  };
+  /**
+   * Its build as it stands, to run with `hosts`, for the example `named`; undefined where its
+   * texts, its hosts and its example are those of the build before.
+   */
+  readonly built: (hosts: readonly HostAddress[], named?: string) => BuildMade | undefined;
+  /** A source file of its last build, as a page shows one. */
+  readonly source: ProgramBuilds['source'];
 }
 
 /**
@@ -37,7 +39,7 @@ export function pageProgram(text = '', files: Readonly<Record<string, string>> =
   // Read as it stands at each asking (`memoryFiles`), so another example's files are laid in it.
   const texts = new Map<string, string>();
   const projects = servedProjects(workspaceRoot, { files: memoryFiles(texts), sideRunner });
-  const held = () => projects.of(programDocument);
+  const builds = new ProgramBuilds(sideRunner);
   const lay = (others: Readonly<Record<string, string>>) => {
     const program = texts.get(programFile) ?? text;
     texts.clear();
@@ -54,15 +56,19 @@ export function pageProgram(text = '', files: Readonly<Record<string, string>> =
   return {
     projects,
     lay,
-    checked: () => held().workspace.program,
-    built: () => {
-      const { workspace, documents } = held();
-      const module = documents.moduleOf(programDocument);
-      return {
-        build: builtFromWorkspace(workspace, module, sideRunner),
-        path: programFile,
-        module,
-      };
+    built: (hosts, named) => {
+      const { workspace, documents } = projects.of(programDocument);
+      return builds.build({ workspace, entry: documents.moduleOf(programDocument), hosts, named });
     },
+    source: builds.source,
   };
+}
+
+/** `example` built as a page builds it when it opens with it, to run with its host modules. */
+export function exampleBuild(example: Example): BuildMade {
+  const build = pageProgram(example.text, example.files).built(hostsOf(example), example.id);
+  if (build === undefined) {
+    throw new Error("A program's first build is alike none before it.");
+  }
+  return build;
 }

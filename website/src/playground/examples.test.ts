@@ -6,8 +6,7 @@
  * that its program can't read.
  */
 
-import { rootHost } from '@istalang/ista/playground';
-import { pageProgram } from 'ista-playground/web/page-program';
+import { exampleBuild } from 'ista-playground/web/page-program';
 import { bundleImport } from 'ista-playground/web/runner-host';
 import { expect, it } from 'vitest';
 import { pairedRunner } from '../../../src/playground/runner/paired-runner.test-kit.ts';
@@ -26,7 +25,7 @@ const results: Readonly<Record<string, string>> = {
 };
 
 it.each(examples)('builds “$title” clean and runs it to its end', async (example) => {
-  const { build } = pageProgram(example.text).built();
+  const build = exampleBuild(example);
   expect(build.diagnostics).toEqual([]);
   if (build.kind !== 'built') {
     throw new Error(`${example.title} did not build.`);
@@ -38,12 +37,9 @@ it.each(examples)('builds “$title” clean and runs it to its end', async (exa
   expect(keys.toSorted()).toEqual(build.interface.externs.map(({ key }) => key).toSorted());
 
   // The run: the clock is the session's, so an example's hours pass as play jumps them.
-  const { startMain, until, ended, close } = sessionTest(
-    { ...build, hosts: example.hosts.map((address) => rootHost(address, address)) },
-    {
-      runners: () => pairedRunner(bundleImport(hosts)),
-    },
-  );
+  const { startMain, until, ended, close } = sessionTest(build, {
+    runners: () => pairedRunner(bundleImport(hosts)),
+  });
   whenTestDone(close);
   await until('the build to be taken', ({ build: shown }) => shown?.taken !== undefined);
   await startMain();

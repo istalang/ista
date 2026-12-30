@@ -5,12 +5,11 @@
 
 import { describe, expect, it } from 'vitest';
 import { type Example, hostsOf } from '../examples/examples.ts';
-import { pageProgram } from './page-program.ts';
+import { exampleBuild, pageProgram } from './page-program.ts';
 
-const built = (page: ReturnType<typeof pageProgram>) => {
-  const { build } = page.built();
-  if (build.kind !== 'built') {
-    throw new Error(JSON.stringify(build.diagnostics));
+const built = (build: ReturnType<ReturnType<typeof pageProgram>['built']>) => {
+  if (build?.kind !== 'built') {
+    throw new Error(JSON.stringify(build?.diagnostics));
   }
   return build;
 };
@@ -68,23 +67,26 @@ const shop: Example = {
   },
 };
 
+const sha256Hex = /^[0-9a-f]{64}$/u;
+
 describe("a page's program", () => {
   it('builds its one text alone, where its example gives no other file', () => {
-    const build = built(pageProgram('live async fn main() -> Int: 1\n'));
+    const build = built(pageProgram('live async fn main() -> Int: 1\n').built([]));
     expect(build.main).toBe('/pkg/main.main()');
     expect(build.diagnostics).toEqual([]);
   });
 
   it('builds among the files its example gives: its own modules and a library it links', () => {
-    const build = built(pageProgram(shop.text, shop.files));
+    const build = built(exampleBuild(shop));
     expect(build.diagnostics).toEqual([]);
     expect(build.interface.externs.map(({ key }) => key)).toEqual(['/lib/mail/send.send(String)']);
     expect(Object.keys(build.interface.constants)).toEqual(['/pkg/prices.price']);
   });
 
   it("tells a runner whose each host module is: the program's own, or a linked package's by its mount", () => {
-    const build = built(pageProgram(shop.text, shop.files));
-    expect(hostsOf(shop)).toEqual([
+    const build = built(exampleBuild(shop));
+    expect(build.hosts).toEqual(hostsOf(shop));
+    expect(build.hosts).toEqual([
       { host: 'host:/shop.ts', url: 'host:/shop.ts', path: 'host:/shop.ts', copy: '/pkg' },
       { host: 'host:/mail.ts', url: 'host:/mail.ts', path: 'host:/mail.ts', copy: '/lib/mail' },
     ]);
@@ -94,14 +96,44 @@ describe("a page's program", () => {
 
   it("lays another example's files in place of those that were, the text the editor's still", () => {
     const page = pageProgram(shop.text, shop.files);
-    const before = page.checked();
+    built(page.built([]));
     page.lay({});
-    expect(page.checked()).not.toBe(before);
-    const { build } = page.built();
+    const build = page.built([]);
     // The same text, its imports now leading nowhere.
-    expect(build.kind).toBe('failed');
-    expect(build.diagnostics.every(({ at }) => at?.path === 'main.ista')).toBe(true);
+    expect(build?.kind).toBe('failed');
+    expect(build?.diagnostics.every(({ at }) => at?.path === 'main.ista')).toBe(true);
     page.lay(shop.files ?? {});
-    expect(built(page).interface.externs).toHaveLength(1);
+    expect(built(page.built([])).interface.externs).toHaveLength(1);
+  });
+
+  it('lists every module of the project as a file of the build, and shows the source of each', () => {
+    const page = pageProgram(shop.text, shop.files);
+    const build = built(page.built(hostsOf(shop), shop.id));
+    const paths = build.files?.map(({ path }) => path) ?? [];
+    // Its manifests among them: one changed is another build.
+    expect(paths.toSorted()).toEqual([
+      '../mail/send.ista',
+      'main.ista',
+      'package-lock.ista',
+      'package.ista',
+      'prices.ista',
+    ]);
+    for (const { path, digest } of build.files ?? []) {
+      expect(digest).toMatch(sha256Hex);
+      expect(page.source({ file: path }).text.length).toBeGreaterThan(0);
+    }
+    expect(page.source({ file: 'prices.ista' }).text).toBe('const price = 40\n');
+    expect(() => page.source({ file: 'other.ista' })).toThrow('holds no source file');
+  });
+
+  it('makes no build alike the last, and one again for another example or other files', () => {
+    const page = pageProgram(shop.text, shop.files);
+    const first = built(page.built(hostsOf(shop), shop.id));
+    expect(page.built(hostsOf(shop), shop.id)).toBeUndefined();
+    expect(page.built(hostsOf(shop), 'another')?.files).toEqual(first.files);
+    page.lay({ ...shop.files, 'prices.ista': 'const price = 41\n' });
+    const second = built(page.built(hostsOf(shop), 'another'));
+    const digests = (build: typeof first) => build.files?.map(({ digest }) => digest) ?? [];
+    expect(digests(second).filter((digest, at) => digest !== digests(first)[at])).toHaveLength(1);
   });
 });

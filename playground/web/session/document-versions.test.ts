@@ -6,7 +6,7 @@
 import { expect, it } from 'vitest';
 import { documentVersions } from './document-versions.ts';
 
-const settled = async (wait: Promise<number>) => {
+const settled = async (wait: Promise<void>) => {
   let isSettled = false;
   wait.then(() => {
     isSettled = true;
@@ -36,6 +36,5 @@ it('settles at once for a version already written, and holds several waits', asy
   expect(await settled(sixth)).toBe(true);
   expect(await settled(eighth)).toBe(false);
   versions.written('a', 9);
-  expect(await eighth).toBe(9);
-  expect(await versions.reached('a', 2)).toBe(9);
+  expect(await settled(eighth)).toBe(true);
 });

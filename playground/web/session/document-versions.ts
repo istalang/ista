@@ -9,26 +9,26 @@
 export interface DocumentVersions {
   /** The server wrote `version` of the document at `uri` (`DocumentsHeard.written`). */
   readonly written: (uri: string, version: number) => void;
-  /** Settles once the document at `uri` stands at `version` or later, with the version it stands at. */
-  readonly reached: (uri: string, version: number) => Promise<number>;
+  /** Settles once the document at `uri` stands at `version` or later. */
+  readonly reached: (uri: string, version: number) => Promise<void>;
 }
 
 export function documentVersions(): DocumentVersions {
   const held = new Map<string, number>();
-  let waits: { uri: string; version: number; reached: (stands: number) => void }[] = [];
+  let waits: { uri: string; version: number; reached: () => void }[] = [];
   return {
     written: (uri, version) => {
       held.set(uri, version);
       const due = waits.filter((wait) => wait.uri === uri && wait.version <= version);
       waits = waits.filter((wait) => !due.includes(wait));
       for (const { reached } of due) {
-        reached(version);
+        reached();
       }
     },
     reached: (uri, version) => {
       const stands = held.get(uri);
       return stands !== undefined && stands >= version
-        ? Promise.resolve(stands)
+        ? Promise.resolve()
         : new Promise((reached) => {
             waits.push({ uri, version, reached });
           });

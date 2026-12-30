@@ -14,7 +14,7 @@
  *   program (its package's, a library's), which nobody edits.
  * - **A build is of a document version** (`build { version }`): it waits until the server wrote
  *   that version (document-versions.ts), then builds what the workspace holds, which may be newer.
- *   A workspace unchanged since the last build, for the same example, makes no new one.
+ *   Texts and host modules alike the last build's, for the same example, make no new one.
  * - **Another example is a clean start:** what ran is stopped as it is chosen, and the build of
  *   its text is taken as soon as it is made, on a new runner, with its host modules.
  */
@@ -64,10 +64,6 @@ function openedSession({ language, examples, example }: SessionOpening, hosting:
   );
   /** The example whose host modules a build lists, and whether its first build is still to come. */
   let chosen = { example, isNew: false };
-  let lastBuilt: { readonly checked: unknown; readonly example: string } = {
-    checked: undefined,
-    example,
-  };
   const shell: Shell = {
     example: async ({ id }) => {
       const asked = heldAt(examples, id);
@@ -80,23 +76,19 @@ function openedSession({ language, examples, example }: SessionOpening, hosting:
       await session.send(session.id, { kind: 'stop' });
     },
     build: async ({ version }) => {
-      const stands = await versions.reached(programDocument, version);
-      const checked = program.checked();
-      if (lastBuilt.checked === checked && lastBuilt.example === chosen.example) {
+      await versions.reached(programDocument, version);
+      const build = program.built(heldAt(examples, chosen.example)?.hosts ?? [], chosen.example);
+      if (build === undefined) {
         return;
       }
-      lastBuilt = { checked, example: chosen.example };
-      const { build, path, module } = program.built();
-      // The one file's digest is the version its document stands at: the editor numbers every
-      // change of it.
-      const files = [{ path, module, digest: String(stands) }];
-      session.made({ ...build, hosts: heldAt(examples, chosen.example)?.hosts ?? [], files });
+      session.made(build);
       if (chosen.isNew && build.kind === 'built') {
         chosen = { ...chosen, isNew: false };
         // Refused where the build was taken as it was made, nothing having run.
         await session.send(session.id, { kind: 'takeBuild' });
       }
     },
+    source: program.source,
   };
   const session: Session = new Session({
     id: crypto.randomUUID(),
