@@ -34,6 +34,11 @@ const kit = linkedKit({
     '  await send(text)',
     'ista async fn sentOnce(text: String) -> Int:',
     '  await runtime.delegate send(text)',
+    'live async fn sentTwice(text: String) -> Int:',
+    '  _ = await send(text)',
+    '  await send(text)',
+    'ista async fn sentAgain(text: String) -> Int:',
+    '  await runtime.delegate sentTwice(text)',
   ),
 });
 
@@ -123,6 +128,29 @@ describe('an external call', () => {
         ['/lib/kit/mail', 6, true],
         ['/pkg/main', 7, undefined],
       ],
+    ]);
+  });
+
+  it("a library's job makes after a wait of its own is led to by the line that delegated it still", async () => {
+    const main = program(
+      runtimeImport,
+      "from '/lib/kit/mail' import sentAgain",
+      'live async fn main() -> Int:',
+      '  await runtime.once("job") working()',
+      'ista async fn working() -> Int:',
+      '  await sentAgain("twice")',
+    );
+    const { startMain, leftToPerson, done } = testing(buildOf(main, [], kit));
+    await startMain();
+    await leftToPerson(1);
+    await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '1' } });
+    const { calls } = await leftToPerson(2);
+    // `main` awaits what serves the job by then, and led to neither call.
+    expect(
+      [...calls.values()].map(({ site, authorSite }) => [site?.line, authorSite?.line]),
+    ).toEqual([
+      [8, 6],
+      [9, 6],
     ]);
   });
 
