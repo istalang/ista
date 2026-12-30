@@ -497,3 +497,83 @@ The session holds no position: replay is the page's (design §2.4).
   them; "Step through libraries" in the timeline makes them stops. A row or a mark goes to its
   place whatever it says, and every place shows the line it really stands on.
 - The clock shown is the position's moment's `at`; times are written in the person's own zone.
+
+### 7.4 The run as of a place (owner P5a reopened; consumer P5e)
+
+One place is looked at, and the whole page is of it. The session still holds no place: it says
+where each thing happened, and the page derives the rest once.
+
+**Where something happened** (`Where`, `src/playground/protocol/ran-by.ts`):
+
+```ts
+interface Where {
+  /** It happened before the moment so numbered: how many had, as the session heard of it. */
+  readonly before: number;
+  /** The stream whose code did it, and the last step of its record then; none where no stream's did. */
+  readonly ran?: { readonly stream: string; readonly step: number };
+}
+```
+
+- `before` orders among every stream, `ran.step` within its own, a line's order: a stream's
+  moments are told as it stops, so `before` alone is the same for all a stretch did.
+- No `ran`: an answer let through, a delegated job's live code (its log, its call's end), a
+  stand-in's publishing, a stream with no record.
+
+**Events that say it** (`page-events.ts`):
+
+| Event | Field | Says |
+|---|---|---|
+| `log` | `where` | where it was written; a context's, told at its commit, by what its run said of its record then (runtime `LogRecord.recorded`) |
+| `call` | `askedWhere` | where it was asked; a delegated job's, where its `delegate` stood, so it is there from the wait on that job |
+| `call` | `answeredWhere?` | where its module or the person answered it |
+| `call` | `endedWhere?` | where it stopped being open or held: its answer passed to the program, the program let go of it, the run ended |
+| `standIn` | `where` | where it published `state` |
+
+The `Where`s order; the times beside them (`at`, `asked`, `answered`) are shown, never ordered
+by: a delegated job's call was really made (`asked`) after the place it is asked at.
+
+A stand-in's last `standInStatesKept` (32) events are held, by the session's log and the page's
+projection (`Projected.standInsBefore`, the earlier ones beside `standIns`).
+
+**The derivation** (`runThere(viewed)`, `src/playground/page/held/run-there.ts`, exported from
+`@istalang/ista/playground`): `RunThere` is `clock`, `timers`, `starts`, `contexts`, `calls`,
+`logs`, `standIns`, typed as `Projected`'s, as they stood at `viewed.position`. At the present it
+is `viewed` itself. Memoized on `viewed`.
+
+- **Had happened by `{ moment: m, step: s }`:** what the place's own stream did (`ran.stream` is
+  `moments[m].stream`), where `ran.step <= s`, `s` the moment's own step with none looked at;
+  anything else where `before <= m`. So at a line, what that line did is not there yet, as its
+  variables are not: a log shows from the next line.
+- **A start or a context** is there from its first moment, standing as its last moment by the
+  place left it (`running`, `waiting` on what the moment awaited, `returned` with the
+  value, `failed`, `unsettled`); in its own stretch looked at by a step, `running`. Where that is
+  its last moment of all and the session tells it so, the event as told (its whole waits, trace).
+- **A call** is there once asked; one answered later is `open`, with no outcome, `toAnswer`
+  where the person answered it; one answered whose answer passed later is `held`.
+- **Timers:** what the streams waiting there await, each run's earliest, `due` by the clock there.
+- **A stand-in:** the last event it told by the place, of those held. It tells first as it is
+  loaded, so one with none by the place had its telling of then let go of: it is absent from
+  `standIns`, and its panel's session says `isStateLost` (`state` none), never an empty state.
+- **Clock:** the moment's `at`.
+- `moments`, `records`, `build`, `run`, `next` are of no place: read off `viewed`.
+
+**A panel's session** (`panel-session.ts`): `PageSession.starts`, `contexts` and
+`PanelSession.state`, `calls` are read from `runThere`, so a plug-in's panel follows the place
+with no code of its own. What it does (`start`, `call`, `send`) is done now.
+
+**Left to P5e:** the frame's own panels read `session.viewed` (now, whatever is looked at); they
+take `runThere(session.viewed)` for the logs, calls, timers and clock. `BaseSession` is unchanged.
+
+### 7.5 What the final QA changed (P5a reopened; `research/exploratory-qa-2.md` B4, B10, W3, W7)
+
+- **`start` is answered `{ ran: RanBy }`,** what it began: `{ start }` for live code, `{ context }`
+  for an `ista` function (was `{ name }`, which the page read as a start). The Start panel selects
+  it as given.
+- **A context a person began** is the one with no `parent`. Its `name` is the session's key
+  (`<start key>#<n>`), never shown: beside its words (`requestLeave, sara`) is its function and its
+  number among those a person began, `requestLeave 1` (`contextOwnName(context, { contexts })`).
+- **The clock of a run** is set to the real time as the first start of a clean state comes; one a
+  person moved before that stays. `clock.started` follows.
+- **A start left `unsettled` on no wait** was running as its run ended: "running, ended", where
+  one with a wait is "awaiting, ended" (`standingWords`).
+

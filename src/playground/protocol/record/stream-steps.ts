@@ -181,6 +181,18 @@ export class StreamSteps {
     };
   }
 
+  /**
+   * The number of the newest step held that was told among the stream's first `events` events:
+   * where the stream stood then (runtime `LogRecord.recorded`); none where it holds no such step.
+   */
+  stepToldBy(events: number): number | undefined {
+    const told = [this.#authors, this.#others].map(
+      (window) => window.newestWhere(({ at }) => at < events)?.step ?? -1,
+    );
+    const newest = Math.max(...told);
+    return newest < 0 ? undefined : newest;
+  }
+
   /** The stream as it stands, whole. */
   get state(): StreamState {
     return {

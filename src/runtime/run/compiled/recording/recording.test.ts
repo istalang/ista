@@ -30,6 +30,32 @@ const summing = lines(
 );
 
 describe('a recording build of main', () => {
+  it('has each log say where the record stood as it was written', async () => {
+    const recorded = recordedProgram(
+      lines(
+        "from '/std/log' import * as log",
+        'live async fn main() -> Int:',
+        '  log.info("one")',
+        '  let n = 1',
+        '  log.info("two")',
+        '  n',
+      ),
+    );
+    const deployed = recorded.test.runtime.deploy(encodeDefinition(recorded.definition));
+    const { logs } = await deployed.start('main', {});
+    const events = recorded.events('main');
+    const [mainFrame] = events.flatMap((event) => (event.kind === 'call' ? [event.frame] : []));
+    /** How many of `main`'s lines had begun by a log. */
+    const linesBegunBy = (message: string) => {
+      const { recorded: stood } = logs.find((log) => log.message === message) ?? {};
+      expect(stood?.of).toEqual({ kind: 'live', name: 'main' });
+      return events
+        .slice(0, stood?.events)
+        .filter((event) => event.kind === 'statement' && event.frame === mainFrame).length;
+    };
+    expect([linesBegunBy('one'), linesBegunBy('two')]).toEqual([1, 3]);
+  });
+
   it('tells each statement with its line and what it changed, each call and its return', async () => {
     const recorded = recordedProgram(summing);
     await runMain(recorded);

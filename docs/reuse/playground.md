@@ -17,7 +17,7 @@ How the parts fit: `docs/arch/playground.md`; a plug-in's contract: `docs/arch/p
 - build a workspace's program for a playground, or get its diagnostics placed → `builtFromWorkspace` (`src/playground/build/workspace-build.ts`)
 - make a shell's builds of its workspace's program as its texts change (every module a file with its digest, none made alike the last, a source shown by the build's path) → `ProgramBuilds` (`src/playground/build/program-builds.ts`); never a shell's own digests or skip
 - list the functions of a program a person may start, its own alone → `ownStarts` (`src/playground/build/own-starts.ts`); never `interface.starts`, which lists every package's
-- read a run's history, every start's and context's in one order → `Viewed.moments` (`src/playground/page/projection.ts`), each a `MomentWhat` (`src/playground/protocol/page-events.ts`); its stretches (what set a stream going, its stop, its commit) and the steps a stop owns → `stretchesOf`, `stretchOf`, `stepsOwned`, `momentsOf` (`playground/view/history/stretches.ts`); a moment or a stretch in words → `momentWords`, `stretchWords`, `lineWords` (`playground/view/history/moment-words.ts`)
+- read a run's history, every start's and context's in one order → `Viewed.moments` (`src/playground/page/held/projection.ts`), each a `MomentWhat` (`src/playground/protocol/page-events.ts`); its stretches (what set a stream going, its stop, its commit) and the steps a stop owns → `stretchesOf`, `stretchOf`, `stepsOwned`, `momentsOf` (`playground/view/history/stretches.ts`); a moment or a stretch in words → `momentWords`, `stretchWords`, `lineWords` (`playground/view/history/moment-words.ts`)
 - write a program's interface from a described compilation → `programInterface` (`src/playground/build/program-interface.ts`), the one `ista build --interface` writes
 - write a built program as a module importing nothing → `bareModule` (`src/codegen/build/built-module.ts`); `builtModule` beside it imports the runtime library
 - word a clash of two starts' keys → `clashWords` (`src/compiler/compile.ts`)
@@ -43,7 +43,8 @@ How the parts fit: `docs/arch/playground.md`; a plug-in's contract: `docs/arch/p
 - apply a document's changes as a client sent them, ranges or whole → `changedText` (`src/editor/lsp/document-changes.ts`); a range to a span → `spanOfRange` (`src/editor/lsp/locations.ts`)
 - reach a session from a page or a test → `sessionTransport` (`src/playground/page/session-transport.ts`), any `Transport` (`src/playground/page/transport.ts`)
 - name the program a build is of to a person → `programName` (`src/playground/build/program-name.ts`); never `interface.program`, the build's hash
-- read a session as a page does → `viewOf` (`src/playground/page/view.ts`); fold events yourself → `projected` (`src/playground/page/projection.ts`); never a second fold
+- read a run as it stood at the place a page looks at (logs, calls, starts, contexts, timers, clock, stand-ins) → `runThere` (`src/playground/page/held/run-there.ts`); never a filter by time or by moment of a panel's own
+- read a session as a page does → `viewOf` (`src/playground/page/view.ts`); fold events yourself → `projected` (`src/playground/page/held/projection.ts`); never a second fold
 - give a panel or its `report` its `session` → `panelSessionOf` (`src/playground/page/panel-session.ts`)
 - show a source read-only with an editor's colours → `sourceShown` (`src/playground/build/source-shown.ts`)
 - reach `ista dev`'s server from a page → `httpTransport` (`src/playground/page/http-transport.ts`); it reconnects and closes while hidden by itself, and tells the view while its session is lost (`Viewed.lost`, `view.retry`), which the frame alone says
@@ -119,7 +120,7 @@ How the parts fit: `docs/arch/playground.md`; a plug-in's contract: `docs/arch/p
 1. Add its kind to `EventBody` (`src/playground/protocol/page-events.ts`), carrying the whole of what it tells.
 2. Emit it from the part that owns the fact (`src/playground/session/`).
 3. If it tells how a thing stands, give it its standing key in `src/playground/session/event-log.ts`.
-4. Fold it in `src/playground/page/projection.ts`; test it through `sessionTest`.
+4. Fold it in `src/playground/page/held/projection.ts`; test it through `sessionTest`.
 
 ### Add a command
 

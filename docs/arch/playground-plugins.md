@@ -106,7 +106,8 @@ the page reads and does, the frame's own included:
 | `start`, `call` | as the host half's, each answered |
 | `openSource(line)` | goes to a source line, in the page |
 
-`PanelSession<State>` adds one stand-in's part: `state` (what its host half last published),
+`PanelSession<State>` adds one stand-in's part: `state` (what its host half last published by the
+place the page looks at; `isStateLost` where that one is held no more, only its last few being),
 `send(command)` (answered with what the handler gave) and `calls` (the recorded calls of the
 externs its host module implements, whoever answered them).
 

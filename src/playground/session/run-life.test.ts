@@ -15,7 +15,7 @@ import {
   writtenHost,
 } from '../testing/fixture.test-kit.ts';
 import { int } from './record/statement-record.test-kit.ts';
-import { savedBy, sessionTest } from './session.test-kit.ts';
+import { nameOf, savedBy, sessionTest, startedAt } from './session.test-kit.ts';
 
 const outboxPage = /\/fixture\/host\/outbox-panel\.ts$/u;
 
@@ -50,6 +50,29 @@ describe('a run', () => {
     });
     expect(contexts.get('welcome')).toMatchObject({ parent: { start: 'main' } });
     expect(savedBy({ moments })).toContain('context:welcome/1');
+  });
+
+  it('begins at the real time of its first start, however long its clean state stood', async () => {
+    let real = startedAt;
+    const { startMain, ended } = testing(fixtureBuild(), { realNow: () => real });
+    real += 27 * 60_000;
+    await startMain();
+    const { clockStarted, logs, moments } = await ended();
+    expect(clockStarted).toBe(real);
+    expect(logs[0]?.at).toBe(real);
+    expect(moments[0]?.at).toBe(real);
+  });
+
+  it('keeps a clock a person set before its first start', async () => {
+    const { startMain, done, ended } = testing(fixtureBuild(), { realNow: () => startedAt + 5 });
+    // Paused, the clock is where it was moved at once: playing, it goes there as nothing else can happen.
+    await done({ kind: 'pause' });
+    await done({ kind: 'clock', move: { by: 60_000 } });
+    await done({ kind: 'play' });
+    await startMain();
+    const { logs, clockStarted } = await ended();
+    expect(logs[0]?.at).toBe(startedAt + 5 + 60_000);
+    expect(clockStarted).toBe(startedAt + 5);
   });
 
   it('that ended by itself starts clean at the next start, as a new run', async () => {
@@ -123,7 +146,9 @@ describe('a run', () => {
     const { startMain, done, leftToPerson, until } = testing(buildOf(waiting));
     await startMain();
     await leftToPerson(1);
-    const { name } = await done({ kind: 'start', function: '/pkg/main.other()', arguments: '[]' });
+    const name = nameOf(
+      (await done({ kind: 'start', function: '/pkg/main.other()', arguments: '[]' })).ran,
+    );
     const both = await leftToPerson(2);
     expect([...both.starts.keys()]).toEqual(['main', name]);
     expect(both.calls.get(2)?.by).toEqual({ start: name });

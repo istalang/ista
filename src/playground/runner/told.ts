@@ -13,7 +13,7 @@ import type { WaitingTimer } from '../../runtime/host/driving/world-timers.ts';
 import type { Answer, LogRecord, RunNamed } from '../../runtime/instance-state.ts';
 import type { JobLink } from '../../runtime/natives/instance-capabilities.ts';
 import type { Shown } from '../../runtime/run/compiled/recording/events.ts';
-import type { RanBy, TimerNamed } from '../protocol/ran-by.ts';
+import { type RanBy, sameRan, type TimerNamed } from '../protocol/ran-by.ts';
 import type { ContextState, LogTold, StartEnd, Told } from '../protocol/runner-told.ts';
 
 /**
@@ -24,17 +24,22 @@ export const forPage = (value: unknown): unknown =>
   value === undefined ? undefined : decodeJson(encodeJson(value), undefined, 'plain');
 
 /** `record` as told, logged by `by`: a start's come apart from a context's, so the runner knows which. */
-export const logTold = ({ level, message, fields, site }: LogRecord, by: RanBy): LogTold => ({
+export const logTold = (
+  { level, message, fields, site, recorded }: LogRecord,
+  by: RanBy,
+): LogTold => ({
   by,
   level,
   message,
   fields: encodeJson(fields ?? null),
   site,
+  recorded: recorded !== undefined && sameRan(ranBy(recorded.of), by) ? recorded.events : undefined,
 });
 
 /** A run as the runtime names it, as told: its live run is a start here, an instance a context. */
-export const ranBy = ({ kind, name }: RunNamed): RanBy =>
-  kind === 'live' ? { start: name } : { context: name };
+export function ranBy({ kind, name }: RunNamed): RanBy {
+  return kind === 'live' ? { start: name } : { context: name };
+}
 
 /** Who made a host's call: the context whose job its live code runs, else the run it was made in. */
 export const callerOf = (call: Pick<HostCall, 'by'>, job?: JobLink): RanBy =>

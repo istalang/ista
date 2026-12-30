@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildOf, fixtureBuild, program } from '../testing/fixture.test-kit.ts';
 import { int } from './record/statement-record.test-kit.ts';
-import { sessionTest } from './session.test-kit.ts';
+import { nameOf, sessionTest } from './session.test-kit.ts';
 
 let tested: ReturnType<typeof sessionTest> | undefined;
 
@@ -21,15 +21,27 @@ afterEach(() => tested?.close());
 const welcome = '/pkg/main.welcome(String)';
 
 describe('starting a function that runs in a context', () => {
+  it('is answered with the context it began, where a live function is with its start', async () => {
+    const { done, startMain } = testing(fixtureBuild());
+    expect((await startMain()).ran).toEqual({ start: 'main' });
+    const begun = await done({ kind: 'start', function: welcome, arguments: '["bo@example.com"]' });
+    expect(begun.ran).toEqual({ context: `${welcome}#2` });
+  });
+
   it('calls it into a context of its own, which begins, saves and returns as any other', async () => {
     const { done, ended } = testing(fixtureBuild());
-    const { name } = await done({
-      kind: 'start',
-      function: welcome,
-      arguments: '["bo@example.com"]',
-    });
+    const name = nameOf(
+      (
+        await done({
+          kind: 'start',
+          function: welcome,
+          arguments: '["bo@example.com"]',
+        })
+      ).ran,
+    );
     expect(name).toBe(`${welcome}#1`);
     const { contexts, starts, moments, calls, run } = await ended();
+    expect(contexts.get(name)?.input).toBe('bo@example.com');
     expect(run?.end).toEqual({ how: 'finished' });
     expect(starts.size).toBe(0);
     expect(contexts.get(name)).toMatchObject({
@@ -67,11 +79,15 @@ describe('starting a function that runs in a context', () => {
       'live async fn main() -> Int: 1',
     );
     const { done, ended } = testing(buildOf(failing));
-    const { name } = await done({
-      kind: 'start',
-      function: '/pkg/main.fails(Int)',
-      arguments: '[1]',
-    });
+    const name = nameOf(
+      (
+        await done({
+          kind: 'start',
+          function: '/pkg/main.fails(Int)',
+          arguments: '[1]',
+        })
+      ).ran,
+    );
     const { contexts, moments } = await ended();
     expect(contexts.get(name)).toMatchObject({
       state: 'failed',
@@ -101,10 +117,10 @@ describe('starting one beside a run that lives', () => {
     const triple = { kind: 'start', function: '/pkg/main.triple(Int)' } as const;
     const first = await done({ ...triple, arguments: '[1]' });
     const second = await done({ ...triple, arguments: '[2]' });
-    expect(first.name).toMatch(tripleNamed);
-    expect(second.name).toMatch(tripleNamed);
-    expect(second.name).not.toBe(first.name);
-    await contextIs(second.name, 'returned');
+    expect(nameOf(first.ran)).toMatch(tripleNamed);
+    expect(nameOf(second.ran)).toMatch(tripleNamed);
+    expect(nameOf(second.ran)).not.toBe(nameOf(first.ran));
+    await contextIs(nameOf(second.ran), 'returned');
     const {
       moments,
       contexts,
@@ -118,15 +134,21 @@ describe('starting one beside a run that lives', () => {
     expect(after).toMatchObject({ run: run?.run, life: 'live' });
     expect([...starts.keys()]).toEqual(['main']);
     expect(starts.get('main')).toMatchObject({ state: 'waiting', waits: [{ call: 1 }] });
-    expect(contexts.get(first.name)).toMatchObject({ state: 'returned', returned: { text: '3' } });
-    expect(contexts.get(second.name)).toMatchObject({ state: 'returned', returned: { text: '6' } });
-    expect(contexts.get(second.name)?.parent).toBeUndefined();
+    expect(contexts.get(nameOf(first.ran))).toMatchObject({
+      state: 'returned',
+      returned: { text: '3' },
+    });
+    expect(contexts.get(nameOf(second.ran))).toMatchObject({
+      state: 'returned',
+      returned: { text: '6' },
+    });
+    expect(contexts.get(nameOf(second.ran))?.parent).toBeUndefined();
     expect(moments.map(({ moment }) => moment)).toEqual(moments.map((_, index) => index));
     expect(moments.map(({ stream, what }) => `${stream} ${what.kind}`)).toEqual([
       'start:main began',
       'start:main awaited',
-      ...[first, second].flatMap(({ name }) =>
-        ['began', 'returned', 'saved'].map((kind) => `context:${name} ${kind}`),
+      ...[first, second].flatMap(({ ran }) =>
+        ['began', 'returned', 'saved'].map((kind) => `context:${nameOf(ran)} ${kind}`),
       ),
     ]);
   });
@@ -154,11 +176,15 @@ describe('starting with no run alive', () => {
     await startMain();
     const first = await ended();
     session.made(buildOf(counting(2)));
-    const { name } = await done({
-      kind: 'start',
-      function: '/pkg/main.same(Int)',
-      arguments: '[4]',
-    });
+    const name = nameOf(
+      (
+        await done({
+          kind: 'start',
+          function: '/pkg/main.same(Int)',
+          arguments: '[4]',
+        })
+      ).ran,
+    );
     const second = await until(
       'the next run to end',
       ({ run }) => run?.life === 'ended' && run.run !== first.run?.run,

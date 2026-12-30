@@ -95,6 +95,7 @@ const mail: EventOf<'standIn'> = {
   summary: 'Keeps what was sent',
   panels: [{ id: 'outbox', title: 'Outbox', page: 'outbox.tsx' }],
   state: { sent: ['ada@example.com'] },
+  where: { before: 0 },
   needsPerson: false,
 };
 
@@ -127,6 +128,7 @@ const approval = (
   waits: true,
   arguments: '[{"days":3,"reason":"rest"}]',
   asked: dawn,
+  askedWhere: { before: 0 },
   host: '/pkg/hr',
   by: request,
   site: site(12, '/pkg/main.requestLeave'),
@@ -144,6 +146,7 @@ const mailed: EventOf<'call'> = {
   arguments: '["ada@example.com","Welcome"]',
   outcome: { kind: 'value', json: 'null' },
   asked: dawn,
+  askedWhere: { before: 0 },
   answered: dawn,
   answerer: { kind: 'standIn', host: '/pkg/mail', standIn: 'mail' },
   host: '/pkg/mail',
@@ -214,6 +217,7 @@ export const waiting: readonly EventBody[] = [
     fields: '{"days":3}',
     by: request,
     at: dawn,
+    where: { before: 0 },
     site: site(12, '/pkg/main.requestLeave'),
   },
   {
@@ -223,6 +227,7 @@ export const waiting: readonly EventBody[] = [
     fields: '{}',
     by: { standIn: 'mail' },
     at: dawn,
+    where: { before: 0 },
     site: undefined,
   },
   { kind: 'record', stream: 'context:welcome', first: 0, last: 4, authorsFrom: 0, othersFrom: 0 },
@@ -323,6 +328,7 @@ export const mailLeft: readonly EventBody[] = [
     waits: true,
     arguments: '["ada@example.com","Welcome"]',
     asked: dawn,
+    askedWhere: { before: 0 },
     host: undefined,
     by: { context: 'welcome' },
     site: site(17),

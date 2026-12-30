@@ -95,6 +95,7 @@ export function statementCall(
     arguments: JSON.stringify(['1', sql, parameters]),
     outcome: { kind: 'value', json: JSON.stringify(outcome ?? { _type: 'Ok', value: null }) },
     asked: 0,
+    askedWhere: { before: 0 },
     answered: 0,
     words: { title: sql, ...(result === undefined ? {} : { result }) },
     host: `${library}/host/sqlite/playground.ts`,

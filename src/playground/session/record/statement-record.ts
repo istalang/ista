@@ -13,7 +13,9 @@
  *   a block, the first call of the person's code in its stream. Where the build says that block
  *   is one call of a function (build/record-names.ts `soleCalls`: the short form
  *   `runtime.once("id") work(order)`, or the same in braces), the context runs that function,
- *   with the first input that call gave it; any other block is named as itself. Rejected: naming
+ *   with the first input that call gave it; any other first call is named as itself, with its
+ *   own first input: a longer block, which takes none, or a function a start of the page's
+ *   called straight into the context. Rejected: naming
  *   it by the first call the block happens to make, which is a helper's in a longer block.
  * - **A wait's stack is its frame's, as it stands:** the runtime names the frame in the wait
  *   (`Wait.frame`), and the stream reads the calls running now from it, which it keeps whatever
@@ -123,9 +125,9 @@ export class StatementRecord {
    */
   momentAt(of: RanBy): StoodAt {
     const kept = this.#streams.get(streamOf(of));
-    const { last = -1 } = kept?.stream.span ?? {};
+    const last = this.stepNow(of);
     const { names } = this.#seams;
-    if (kept === undefined || last < 0) {
+    if (kept === undefined || last === undefined) {
       return { step: undefined, site: undefined };
     }
     const stack = kept.stream.stackKept(last);
@@ -142,6 +144,20 @@ export class StatementRecord {
         ? undefined
         : statementSite(names, at.function, at.at);
     return { step: last, site };
+  }
+
+  /** The last step of `of`'s stream as it stands now; none where it holds none. */
+  stepNow(of: RanBy): number | undefined {
+    const { last = -1 } = this.#streams.get(streamOf(of))?.stream.span ?? {};
+    return last < 0 ? undefined : last;
+  }
+
+  /**
+   * The last step of `of`'s stream as it stood when it had been told `events` events; none where
+   * the record holds none of then.
+   */
+  stepToldBy(of: RanBy, events: number): number | undefined {
+    return this.#streams.get(streamOf(of))?.stream.stepToldBy(events);
   }
 
   /** `value`, a value the runs of `of` showed, as a page reads it; none with no build's names. */
@@ -204,7 +220,8 @@ export class StatementRecord {
       return;
     }
     kept.named = 'yes';
-    const input = isItsCall ? event.inputs?.[0] : undefined;
+    // The function it runs is this call's, a block's one call or what a start called into it.
+    const input = event.inputs?.[0];
     this.#seams.contextRuns(
       of.context,
       functionName(reading.names, event.function),

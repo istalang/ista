@@ -3,7 +3,7 @@
  *
  * - **An array read from a head that moves,** cut once more of it is behind the head than ahead:
  *   shifting it at every step moved the whole window, a run telling millions.
- * - **Found by number with a binary search:** a step keeps its number for the stream's life
+ * - **Found by number, or by when it was told, with a binary search:** a step keeps its number for the stream's life
  *   (stream-steps.ts), so a window's numbers rise with holes between them, and no index says
  *   where a number is.
  */
@@ -61,10 +61,16 @@ export class StepWindow<Step extends Numbered> {
 
   /** The newest step numbered `step` or below. */
   upTo(step: number): Step | undefined {
+    return this.newestWhere((held) => held.step <= step);
+  }
+
+  /** The newest step `isEarly` holds of, where it holds of every step before one it holds of. */
+  newestWhere(isEarly: (step: Step) => boolean): Step | undefined {
     let [low, high] = [this.#head, this.#steps.length];
     while (low < high) {
       const middle = Math.floor((low + high) / 2);
-      if ((this.#steps[middle]?.step ?? step) <= step) {
+      const held = this.#steps[middle];
+      if (held === undefined || isEarly(held)) {
         low = middle + 1;
       } else {
         high = middle;

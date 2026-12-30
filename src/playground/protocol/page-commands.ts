@@ -11,17 +11,26 @@
  */
 
 import type { JsonText } from './json-text.ts';
-import type { SourceSpan } from './page-events.ts';
-import type { TimerNamed } from './ran-by.ts';
+import type { RanBy, TimerNamed } from './ran-by.ts';
 import type { StepsAnswer, VariablesAnswer } from './record/record-protocol.ts';
 import type { Outcome } from './runner-told.ts';
 
+/** A highlighted span of a source text, as the language service colours it. */
+export interface SourceSpan {
+  readonly start: number;
+  readonly end: number;
+  readonly token: string;
+}
+
 /** Each command, with what it is answered with when it is done. */
 export interface Commands {
-  /** Starts a function by its start key; `main` while a run lives begins clean. */
+  /**
+   * Starts a function by its start key; `main` while a run lives begins clean. Answered with what
+   * it began: a start, or the context an `ista` function runs in, so no page guesses which.
+   */
   readonly start: {
     readonly command: { readonly function: string; readonly arguments: JsonText };
-    readonly result: { readonly name: string };
+    readonly result: { readonly ran: RanBy };
   };
   /** Calls a function into a running context; its result. */
   readonly call: {

@@ -219,9 +219,10 @@ export class Session {
   }
 
   async #start(function_: string, passed: JsonText): Promise<Answered<'start'>> {
-    // Nothing of an ended run is kept by starting in its build: the newest one runs.
+    // Nothing of an ended run is kept by starting in its build: the newest one runs, from now.
     if (this.#run.life !== 'live') {
       this.#takeNewest();
+      this.#pacing.begins(this.#seams.realNow());
     }
     const { taken } = this.#builds;
     if (taken === undefined) {
@@ -261,7 +262,7 @@ export class Session {
       runner.link.turn({ kind: 'start', name, function: function_, arguments: passed });
     }
     this.#tellRun();
-    return done({ name });
+    return done({ ran: kind.inContext ? { context: name } : { start: name } });
   }
 
   /** Takes the build offered, a clean state on it, and tells it; whether one was. */

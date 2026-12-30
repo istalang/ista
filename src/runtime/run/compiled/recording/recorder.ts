@@ -25,6 +25,7 @@
  */
 
 import type { RunTables } from '../../../../definition/run/run-tables.ts';
+import type { LogRecord, RunNamed } from '../../../instance-state.ts';
 import { exhaustedHere } from '../../../natives/panic.ts';
 import { causeOf, type WaitCause } from '../../executions/waits.ts';
 import type { Cell } from '../../objects/cell.ts';
@@ -56,6 +57,8 @@ function hook<Given extends unknown[], Answer>(tell: (...given: Given) => Answer
 
 export class Recorder {
   readonly #to: Recording | undefined;
+  /** Whose stream it tells. */
+  readonly #of: RunNamed;
   readonly #showing: Showing;
   /** What a call's future is of: a future it was given (`start`) or came to await (`awaits`). */
   readonly #derived = new WeakMap<Future, WaitCause>();
@@ -68,7 +71,8 @@ export class Recorder {
 
   /** The recorder of `run`, telling its instance's stream of `recordings`; nothing with none. */
   constructor(recordings: Recordings | undefined, run: Run) {
-    const to = recordings?.of(run.instance.named);
+    this.#of = run.instance.named;
+    const to = recordings?.of(this.#of);
     this.#to = to;
     this.#tables = run.tables;
     this.#showing = {
@@ -78,6 +82,11 @@ export class Recorder {
       frameOf: (execution) => this.toldFrame(execution),
     };
     this.#awaitersOf = (execution) => run.executions.awaitersOf(execution);
+  }
+
+  /** Where its stream stands now, as a log written now says it; none with no stream. */
+  get stood(): LogRecord['recorded'] {
+    return this.#to && { of: this.#of, events: this.#to.told };
   }
 
   /** The frame, as the stream was told it, of the async call running as `execution`; none untold. */

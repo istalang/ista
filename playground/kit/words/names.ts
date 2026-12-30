@@ -2,7 +2,8 @@
  * How the page names what ran (playground/README.md, Page rules; the canvas, Words): a start by
  * its function, numbered among the starts of that function where it is not `main`; a context by
  * its function and its first input in a few words, `requestLeave, sara`, where its record told
- * them, with the name its program gave it shown beside, never inside.
+ * them, with the name its program gave it shown beside, never inside. One a person began was
+ * named by no program: beside it is its function and its number among those, as a start's.
  *
  * A function is named as its author wrote it (function-name.ts).
  */
@@ -30,8 +31,16 @@ export function startWords(start: EventOf<'start'>, { starts }: Pick<Ran, 'start
   if (start.name === MAIN) {
     return called;
   }
-  const alike = [...starts.values()].filter((each) => each.function === start.function);
-  return `${called} ${alike.findIndex(({ name }) => name === start.name) + 1}`;
+  return `${called} ${numberAmong(start, starts.values())}`;
+}
+
+/** The number of `one` among `all` that run its function, in the order they began, from 1. */
+function numberAmong<Named extends { readonly name: string; readonly function?: string }>(
+  one: Named,
+  all: Iterable<Named>,
+): number {
+  const alike = [...all].filter((each) => each.function === one.function);
+  return alike.findIndex(({ name }) => name === one.name) + 1;
 }
 
 /** How long a context's first input is written in its name before it is cut. */
@@ -52,9 +61,25 @@ export function contextWords({ name, function: called, input }: EventOf<'context
   return given === undefined ? functionName(called) : `${functionName(called)}, ${cut(given)}`;
 }
 
-/** The name a context's program gave it, where its words are not that name already. */
-export const contextOwnName = (context: EventOf<'context'>): string | undefined =>
-  context.function === undefined ? undefined : context.name;
+/**
+ * The name shown beside a context's words, where they are not that name already: the one its
+ * program gave it. A context nothing of the program made (`parent`) a person began, and its name
+ * is the session's key for it: `requestLeave 1`, its number among those the person began.
+ */
+export function contextOwnName(
+  context: EventOf<'context'>,
+  { contexts }: Pick<Ran, 'contexts'>,
+): string | undefined {
+  const { name, function: called, parent } = context;
+  if (called === undefined) {
+    return undefined;
+  }
+  if (parent !== undefined) {
+    return name;
+  }
+  const begun = [...contexts.values()].filter((each) => each.parent === undefined);
+  return `${functionName(called)} ${numberAmong(context, begun)}`;
+}
 
 /** How `ran` stands, as the page last heard; undefined where it holds nothing of it. */
 export function standingOf(

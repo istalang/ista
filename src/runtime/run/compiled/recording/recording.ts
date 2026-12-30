@@ -56,6 +56,11 @@ export class Recording {
     return this.#calls.get(execution);
   }
 
+  /** How many events the stream was told, those a run read back took away not counted. */
+  get told(): number {
+    return this.#told;
+  }
+
   /** Tells `event`, the stream's next; where it stands in the stream. */
   tell(event: RecordEvent): number {
     this.#told += 1;

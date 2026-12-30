@@ -8,10 +8,14 @@
  *   extern: a call's host and its stand-in are read from that, whoever answers it.
  * - Each part tells its own events as it changes; this routes what the runner told to the part
  *   it is of.
+ * - **A log says where it was written by what its run said of its record** (runtime
+ *   `LogRecord.recorded`): a context's are told at its commit, its stream steps further by then. A
+ *   stand-in's publishing is no stream's doing.
  */
 
 import { type InputChecks, inputChecksOf } from '../../build/input-check.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
+import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';
 import type { StepsKept } from '../../protocol/record/stream-steps.ts';
 import type { StandInLoaded, Told } from '../../protocol/runner-told.ts';
 import type { Turn } from '../../protocol/runner-turns.ts';
@@ -59,6 +63,8 @@ interface KeptSeams {
 interface StandIn {
   readonly listed: StandInLoaded;
   state: unknown;
+  /** Where in the run it published `state`. */
+  where: Where;
   needsPerson: boolean;
 }
 
@@ -97,6 +103,7 @@ export class RunKept {
     this.calls = new Calls({
       emit,
       now,
+      where: (by) => this.#where(by && this.record.stepNow(by), by),
       check: this.checks?.answer ?? (() => undefined),
       implementer: (key) => this.#implementer(key),
     });
@@ -189,7 +196,8 @@ export class RunKept {
   wasLoaded(loaded: Loaded): void {
     this.#loaded = loaded;
     for (const listed of loaded.standIns) {
-      this.#standIns.set(listed.id, { listed, state: undefined, needsPerson: false });
+      const where = this.#where();
+      this.#standIns.set(listed.id, { listed, state: undefined, where, needsPerson: false });
       this.#tellStandIn(listed.id);
     }
   }
@@ -198,7 +206,7 @@ export class RunKept {
   heard(told: ToldOfRun): void {
     switch (told.kind) {
       case 'published':
-        this.#standInChanged(told.standIn, { state: told.state });
+        this.#standInChanged(told.standIn, { state: told.state, where: this.#where() });
         return;
       case 'needsPerson':
         this.#standInChanged(told.standIn, { needsPerson: told.open });
@@ -244,9 +252,22 @@ export class RunKept {
 
   #logged(records: Extract<Told, { kind: 'logged' }>['records']): void {
     const at = this.#seams.now();
-    for (const { by, level, message, fields, site } of records) {
-      this.#seams.emit({ kind: 'log', level, text: message, fields, by, at, site });
+    for (const { by, level, message, fields, site, recorded } of records) {
+      const step = recorded === undefined ? undefined : this.record.stepToldBy(by, recorded);
+      const where = this.#where(step, by);
+      this.#seams.emit({ kind: 'log', level, text: message, fields, by, at, where, site });
     }
+  }
+
+  /**
+   * Where in the run what happens now does (protocol/ran-by.ts `Where`): before the next moment
+   * to happen, and at the step `step` of the stream of `by` where its code did it.
+   */
+  #where(step?: number, by?: RanBy): Where {
+    const before = this.moments.next;
+    return step === undefined || by === undefined
+      ? { before }
+      : { before, ran: { stream: streamOf(by), step } };
   }
 
   /** The stand-in `standIn` has `text` to say of its own, which no code of the program logged. */
@@ -259,6 +280,7 @@ export class RunKept {
       fields: '{}',
       by: { standIn },
       at,
+      where: this.#where(),
       site: undefined,
     });
   }
@@ -273,7 +295,10 @@ export class RunKept {
     return { host, ...(standIn === undefined ? {} : { standIn: standIn.listed.id }) };
   }
 
-  #standInChanged(id: string, changed: Partial<Pick<StandIn, 'state' | 'needsPerson'>>): void {
+  #standInChanged(
+    id: string,
+    changed: Pick<StandIn, 'state' | 'where'> | Pick<StandIn, 'needsPerson'>,
+  ): void {
     const standIn = this.#standIns.get(id);
     if (standIn !== undefined) {
       Object.assign(standIn, changed);
@@ -287,7 +312,7 @@ export class RunKept {
     if (standIn === undefined || build === undefined) {
       return;
     }
-    const { listed, state, needsPerson } = standIn;
+    const { listed, state, where, needsPerson } = standIn;
     const { copy } = build.hosts.find(({ host }) => host === listed.host) ?? {};
     const { name, version } =
       (copy === undefined ? undefined : build.interface.packages[copy]) ?? {};
@@ -299,6 +324,7 @@ export class RunKept {
       summary: listed.summary,
       panels: listed.panels,
       state,
+      where,
       needsPerson,
     });
   }

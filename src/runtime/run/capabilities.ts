@@ -63,7 +63,14 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
     logs: {
       write: (record) => {
         const site = seams.sited === true ? { site: run.traces.site() } : {};
-        seams.log({ instance: run.instance.name, time: seams.clock.now(), ...record, ...site });
+        const recorded = run.recorder.stood;
+        seams.log({
+          instance: run.instance.name,
+          time: seams.clock.now(),
+          ...record,
+          ...site,
+          ...(recorded === undefined ? {} : { recorded }),
+        });
       },
     },
     instances: {
