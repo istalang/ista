@@ -21,7 +21,7 @@
 import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import type { Answered, CommandKind } from '../protocol/page-commands.ts';
 import type { Hello, SessionEvent } from '../protocol/page-events.ts';
-import { refused } from '../session/command-answers.ts';
+import { refused } from '../session/commands/command-answers.ts';
 import { eventsRead, localAddresses, type Sent, wrongSessionStatus } from './local-addresses.ts';
 import type { Transport } from './transport.ts';
 

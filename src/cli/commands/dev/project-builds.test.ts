@@ -77,9 +77,9 @@ describe("a project's builds", () => {
     rewrite('main.ista', (text) => text.replace('id + sent()', 'id + sent() + 40'));
     const second = builds.pending()?.();
     expect(second?.kind).toBe('built');
-    const digests = (build: typeof first) => build?.files?.map(({ digest }) => digest);
-    expect(digests(second)?.[0]).not.toBe(digests(first)?.[0]);
-    expect(digests(second)?.[1]).toBe(digests(first)?.[1]);
+    const texts = (build: typeof first) => build?.files?.map(({ text }) => text);
+    expect(texts(second)?.[0]).not.toBe(texts(first)?.[0]);
+    expect(texts(second)?.[1]).toBe(texts(first)?.[1]);
     rewrite('package.ista', (text) => text.replace('["/pkg/host/mail.ts"]', '[]'));
     expect(builds.pending()?.()).toMatchObject({ kind: 'built', hosts: [] });
   });

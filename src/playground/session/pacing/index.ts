@@ -36,11 +36,13 @@
  *   sets it to the real time.
  */
 
-import type { Commands, Stepped } from '../../protocol/page-commands.ts';
+import type { Commands, Place, Stepped } from '../../protocol/page-commands.ts';
 import type { EventBody, EventOf } from '../../protocol/page-events.ts';
 import { sameRan, type TimerNamed } from '../../protocol/ran-by.ts';
+import type { Hits } from '../breakpoints/hits.ts';
 import type { RunKept } from '../run/run-kept.ts';
-import type { RunnerLink, Watching } from '../runner-link.ts';
+import type { RunnerLink } from '../runner-link.ts';
+import { answersWithinUnlessSaid, lingersUnlessSaid, type PaceWatching } from './pace-watching.ts';
 import { Stays } from './stays.ts';
 
 type Next = EventOf<'next'>['step'];
@@ -49,32 +51,14 @@ interface PacingSeams {
   readonly emit: (event: EventBody) => void;
   /** What is kept of the run being paced. */
   readonly kept: () => RunKept;
+  /** The breakpoints it came to. */
+  readonly hits: () => Hits;
   /** The runner of the run being paced; none while no run lives. */
   readonly link: () => RunnerLink | undefined;
   /** The pace changed with no command of a page's: a step plays the run, and pauses it. */
   readonly paceChanged: () => void;
   readonly watching: PaceWatching;
 }
-
-/** How a session's pace is watched: what of its session's seams the pace reads. */
-export interface PaceWatching extends Pick<Watching, 'every'> {
-  /**
-   * How long playing stays before the clock jumps to a timer ahead, in milliseconds: about a
-   * second unless said, and 0, which jumps at once, where nobody watches.
-   */
-  readonly lingers?: number;
-  /**
-   * How long the clock, moved by hand, stays for a module to answer a call, in milliseconds: a
-   * second unless said, and 0, which stays for none.
-   */
-  readonly answersWithin?: number;
-}
-
-/** How long playing stays before a jump of the clock, where its session says nothing else. */
-const lingersUnlessSaid = 900;
-
-/** How long a moved clock stays for a module's answer, where its session says nothing else. */
-const answersWithinUnlessSaid = 1000;
 
 /** What a step is run for. */
 interface Step {
@@ -89,8 +73,13 @@ export type StepEnd = 'there' | NonNullable<Stepped['short']>;
 
 export class Pacing {
   readonly #seams: PacingSeams;
-  /** Paused with a step asked while the program ran, still to be taken, is `stepping`. */
-  #pace: 'playing' | 'paused' | 'stepping' = 'playing';
+  /**
+   * Paused with a step asked while the program ran, still to be taken, is `stepping`; paused by a
+   * breakpoint, nobody else, is `stopped`.
+   */
+  #pace: 'playing' | 'paused' | 'stepping' | 'stopped' = 'playing';
+  /** The breakpoint the run stands at, until anything passes; and how many it stood at. */
+  #hit: Omit<EventOf<'hit'>, 'kind'> = { place: undefined, hits: 0, missed: false };
   #now = 0;
   /** Where the last clean start set the clock. */
   #started = 0;
@@ -118,6 +107,11 @@ export class Pacing {
     return this.#seams.kept();
   }
 
+  /** The breakpoints the run being paced came to. */
+  get hits(): Hits {
+    return this.#seams.hits();
+  }
+
   get paused(): boolean {
     return this.#pace !== 'playing';
   }
@@ -134,7 +128,13 @@ export class Pacing {
     this.#target = undefined;
     this.#timers = [];
     this.close();
-    this.#pace = this.paused ? 'paused' : 'playing';
+    // What a breakpoint stopped, nobody paused: the next run plays.
+    const wasStopped = this.#pace === 'stopped';
+    this.#pace = this.paused && !wasStopped ? 'paused' : 'playing';
+    this.#hit = { ...this.#hit, place: undefined, missed: false };
+    if (wasStopped) {
+      this.#seams.paceChanged();
+    }
     this.#tellClock();
   }
 
@@ -178,11 +178,60 @@ export class Pacing {
     });
   }
 
-  /** Nothing refuses a pace: `undefined`, as a step that went through says it. */
-  play(): undefined {
+  /**
+   * Plays on from `from`, a place looked at: to the next breakpoint what already ran came to after
+   * it, where there is one, nothing run. Nothing refuses a pace: `undefined`, as a step that went
+   * through says it.
+   */
+  play(from?: Place): undefined {
+    const next = from && this.hits.after(from);
+    if (next !== undefined) {
+      this.standAt(next, 'stopped');
+      return;
+    }
     this.#stepEnded('left');
     this.#pace = 'playing';
+    this.#goOn();
     this.pace();
+  }
+
+  /** What ran was told: where it came to a breakpoint, the run or the step under way stops. */
+  cameTo(): void {
+    const place = this.hits.next();
+    const { missed } = this.hits;
+    if (missed && !this.#hit.missed) {
+      this.#stands({ missed });
+    }
+    if (place === undefined) {
+      return;
+    }
+    if (this.#stepping === undefined) {
+      this.standAt(place, this.#pace === 'playing' ? 'stopped' : 'paused');
+    } else {
+      // Where it stands is the step's to say (step-to.ts): the breakpoint may be past it.
+      this.#stepEnded('there');
+    }
+  }
+
+  /** The run stands at the breakpoint at `place`: nothing passes until the person has it go on. */
+  standAt(place: Place, pace: 'stopped' | 'paused'): void {
+    this.pause();
+    this.#pace = pace;
+    // Before the run is told paused, or over: whoever hears it stopped knows where.
+    this.#stands({ place, hits: this.#hit.hits + 1 });
+    this.#seams.paceChanged();
+  }
+
+  /** Something passes: the run stands at no breakpoint any more. */
+  #goOn(): void {
+    if (this.#hit.place !== undefined) {
+      this.#stands({ place: undefined });
+    }
+  }
+
+  #stands(change: Partial<Omit<EventOf<'hit'>, 'kind'>>): void {
+    this.#hit = { ...this.#hit, ...change };
+    this.#seams.emit({ kind: 'hit', ...this.#hit });
   }
 
   pause(): undefined {
@@ -295,13 +344,28 @@ export class Pacing {
     return undefined;
   }
 
-  /** Lets through what the pace lets, if the runner is quiet. Called whenever anything changed. */
-  pace(): void {
+  /** The runner went quiet, or what it told changed: what waits is told as it stands now. */
+  heard(): void {
     this.#heardTimers();
     this.tell();
+  }
+
+  /** Lets through what the pace lets, if the runner is quiet. Called whenever anything changed. */
+  pace(): void {
+    this.heard();
     const jumps = this.#seams.link()?.quiet !== undefined && this.#paced();
     if (!jumps) {
       this.#jump.clear();
+    }
+  }
+
+  /** Takes the step asked while the program ran, where one is owed. */
+  #owed(next: Next): void {
+    if (this.#pace === 'stepping') {
+      this.#pace = 'paused';
+      if (next !== undefined) {
+        this.#let(next);
+      }
     }
   }
 
@@ -313,11 +377,7 @@ export class Pacing {
       return false;
     }
     if (this.paused) {
-      const isOwed = this.#pace === 'stepping';
-      this.#pace = 'paused';
-      if (isOwed && next !== undefined) {
-        this.#let(next);
-      }
+      this.#owed(next);
       return false;
     }
     if (next?.kind === 'answer' || (next !== undefined && next.timer.at <= this.#now)) {
@@ -340,6 +400,7 @@ export class Pacing {
     if (link === undefined) {
       return;
     }
+    this.#goOn();
     if (next.kind === 'answer') {
       const answer = this.kept.calls.take();
       if (answer !== undefined) {

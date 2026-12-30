@@ -11,6 +11,8 @@
  *   server and the build get the example's text as they get any other.
  * - **A source line gone to is shown in the editor,** another file's read only, and the editor
  *   follows what the page looks at, the run's marks on its lines (source-lines.ts).
+ * - **Breakpoints are the session's,** drawn and pressed in the editor (editor/breakpoints-in-editor.ts); the
+ *   page keeps them with the code, since a reload begins another session.
  * - **A reload opens what was open,** its text as it was left; an example the page no longer
  *   offers is forgotten.
  * - The state is a store, as the view is: `get` gives the same object until it changes.
@@ -18,13 +20,20 @@
 
 import { panelKey, stored, type View, viewOf } from '@istalang/ista/playground';
 import type { LoadPanel, PanelModule } from '../kit/panel.ts';
+import { breakpointsInEditor } from './editor/breakpoints-in-editor.ts';
 import { type IstaEditor, istaEditor } from './editor/ista-editor.ts';
 import { type Example, hostsOf } from './examples/examples.ts';
-import { browserStorage, type CodeStorage, keepCode, readKeptCode } from './examples/kept-code.ts';
+import {
+  browserStorage,
+  type CodeStorage,
+  type KeptCode,
+  keepCode,
+  readKeptCode,
+} from './examples/kept-code.ts';
 import { type BundledModules, heldAt } from './held-modules.ts';
 import type { SessionOpening } from './session/session-messages.ts';
 import { workerTransport } from './session/worker-transport.ts';
-import { programDocument } from './session/workspace-document.ts';
+import { programDocument, programModule } from './session/workspace-document.ts';
 import { type RunInEditor, runInEditor } from './source-lines.ts';
 
 /** What a page gives its playground. */
@@ -214,6 +223,82 @@ function editorIn(text: string, language: MessagePort) {
   return { place, editor: istaEditor(place, { document: programDocument, text, language }) };
 }
 
+/** What opening an example does to the session of `view` and to the code in `editor`. */
+const openingIn = ({
+  view,
+  editor,
+  build,
+  forget,
+  keep,
+}: {
+  readonly view: View;
+  readonly editor: IstaEditor;
+  readonly build: () => Promise<unknown>;
+  /** Drops the build a pause in typing is about to ask. */
+  readonly forget: () => void;
+  readonly keep: () => void;
+}): Opening => ({
+  told: async ({ id }) => {
+    // Before the session is told: a pause on its way would build the code being replaced
+    // with the new example's host modules.
+    forget();
+    return (await view.send({ kind: 'example', id })).kind === 'done';
+  },
+  replaced: ({ text }) => {
+    // Another program: no line of the last one's is stopped at.
+    view.send({ kind: 'breakpoints', at: [], on: true });
+    editor.replace(text);
+    // Kept here too: an example whose text is the code as it stands changes nothing to hear.
+    keep();
+    forget();
+    return build();
+  },
+});
+
+/**
+ * Keeps the code of `editor` in `storage` as it is typed, a reload coming before any pause, and the
+ * breakpoints with it, which are drawn there; `keep` keeps it as it stands. `left` is how it was
+ * left before a reload.
+ */
+function codeKept(
+  storage: CodeStorage,
+  left: KeptCode | undefined,
+  {
+    view,
+    editor,
+    open,
+    module,
+    build,
+  }: {
+    readonly view: View;
+    readonly editor: IstaEditor;
+    /** The example open, by its id. */
+    readonly open: () => string;
+    readonly module: RunInEditor['module'];
+    readonly build: () => Promise<unknown>;
+  },
+) {
+  const keep = () =>
+    keepCode(storage, { example: open(), text: editor.text(), breakpoints: stops.kept() });
+  const stops = breakpointsInEditor(view, editor, { module, build, moved: keep });
+  const stopListening = editor.onChange(keep);
+  if (left?.breakpoints !== undefined) {
+    // Before the first build, whenever one works: they are of the text as it was left.
+    view.send({
+      kind: 'breakpoints',
+      ...left.breakpoints,
+      texts: { [programModule]: left.text },
+    });
+  }
+  return {
+    keep,
+    stop: () => {
+      stopListening();
+      stops.stop();
+    },
+  };
+}
+
 /** A playground of `options`, its editor's element not yet placed. */
 export function webShell({
   examples,
@@ -226,34 +311,24 @@ export function webShell({
   const worker = session();
   const language = openedSession(worker, examples, first);
   const view = viewOf(workerTransport(worker));
-  const text = kept?.example === first.id ? kept.text : first.text;
-  const { place, editor } = editorIn(text, language);
+  const left = kept?.example === first.id ? kept : undefined;
+  const { place, editor } = editorIn(left?.text ?? first.text, language);
   const build = () => view.send({ kind: 'build', version: editor.version() });
   const pause = pauseAfterEdits(editor, build);
   const { chosen, choose, answer } = exampleChoice(
     examples,
     first,
     (itsText) => editor.text() !== itsText,
-    {
-      told: async ({ id }) => {
-        // Before the session is told: a pause on its way would build the code being replaced
-        // with the new example's host modules.
-        pause.forget();
-        return (await view.send({ kind: 'example', id })).kind === 'done';
-      },
-      replaced: ({ text: itsText }) => {
-        editor.replace(itsText);
-        // Kept here too: an example whose text is the code as it stands changes nothing to hear.
-        keep();
-        pause.forget();
-        return build();
-      },
-    },
+    openingIn({ view, editor, build, forget: pause.forget, keep: () => keep() }),
   );
-  const keep = () => keepCode(storage, { example: chosen.get().open.id, text: editor.text() });
-  // Every edit is kept as it is made: a reload may come before any pause.
-  const stopKeeping = editor.onChange(keep);
   const inEditor = runInEditor(view, editor);
+  const { keep, stop: stopKeeping } = codeKept(storage, left, {
+    view,
+    editor,
+    open: () => chosen.get().open.id,
+    module: inEditor.module,
+    build,
+  });
   build();
 
   return {

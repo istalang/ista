@@ -171,7 +171,12 @@ export function useStepping(session: BaseSession, libraries: boolean) {
     const mine = asks.current;
     // Another context's next line is the next after where the page looks, whoever is selected.
     const from = way === 'context' ? (lookedAt(now)?.place ?? newestPlace(now)) : stepped.from;
-    const asked = from === undefined ? {} : { from: placeOf(from) };
+    const looked = lookedAt(now)?.place ?? newestPlace(now);
+    const asked = {
+      ...(from === undefined ? {} : { from: placeOf(from) }),
+      // Another context may have run since this one stood: what it came to is behind.
+      ...(looked === undefined ? {} : { after: placeOf(looked) }),
+    };
     session
       .command({ kind: 'stepTo', way, of, libraries, ...asked })
       .then((answer) => {

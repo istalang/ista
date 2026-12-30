@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Example, hostsOf } from '../examples/examples.ts';
 import { exampleBuild, pageProgram } from './page-program.ts';
+import { programModule } from './workspace-document.ts';
 
 const built = (build: ReturnType<typeof exampleBuild> | undefined) => {
   if (build?.kind !== 'built') {
@@ -67,12 +68,10 @@ const shop: Example = {
   },
 };
 
-const sha256Hex = /^[0-9a-f]{64}$/u;
-
 describe("a page's program", () => {
   it('builds its one text alone, where its example gives no other file', () => {
     const build = built(pageProgram('live async fn main() -> Int: 1\n').pending([])?.());
-    expect(build.main).toBe('/pkg/main.main()');
+    expect(build.main).toBe(`${programModule}.main()`);
     expect(build.diagnostics).toEqual([]);
   });
 
@@ -118,9 +117,9 @@ describe("a page's program", () => {
       'package.ista',
       'prices.ista',
     ]);
-    for (const { path, digest } of build.files ?? []) {
-      expect(digest).toMatch(sha256Hex);
-      expect(page.source({ file: path }).text.length).toBeGreaterThan(0);
+    for (const { path, text } of build.files ?? []) {
+      expect(text.length).toBeGreaterThan(0);
+      expect(page.source({ file: path }).text).toBe(text);
     }
     expect(page.source({ file: 'prices.ista' }).text).toBe('const price = 40\n');
     // The library's alone say they are a library's.
@@ -137,7 +136,7 @@ describe("a page's program", () => {
     expect(page.pending(hostsOf(shop), 'another')?.()?.files).toEqual(first.files);
     page.lay({ ...shop.files, 'prices.ista': 'const price = 41\n' });
     const second = built(page.pending(hostsOf(shop), 'another')?.());
-    const digests = (build: typeof first) => build.files?.map(({ digest }) => digest) ?? [];
-    expect(digests(second).filter((digest, at) => digest !== digests(first)[at])).toHaveLength(1);
+    const texts = (build: typeof first) => build.files?.map(({ text }) => text) ?? [];
+    expect(texts(second).filter((text, at) => text !== texts(first)[at])).toHaveLength(1);
   });
 });

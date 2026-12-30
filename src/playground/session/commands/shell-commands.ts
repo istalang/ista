@@ -4,7 +4,7 @@
  * whose shell has no such part refuses the command, saying so.
  */
 
-import type { Answered, CommandOf, Commands } from '../protocol/page-commands.ts';
+import type { Answered, CommandOf, Commands } from '../../protocol/page-commands.ts';
 import { done, refused } from './command-answers.ts';
 
 type ShellKind = 'build' | 'example' | 'source';
@@ -17,7 +17,7 @@ export type Shell = {
 };
 
 /** The command `command` done by `shell`, which may throw; refused where it has no such part. */
-export async function doneByShell<Kind extends ShellKind>(
+async function doneByShell<Kind extends ShellKind>(
   shell: Shell | undefined,
   command: CommandOf<Kind>,
 ): Promise<Answered<Kind>> {
@@ -27,3 +27,10 @@ export async function doneByShell<Kind extends ShellKind>(
   }
   return done(await handler(command));
 }
+
+/** How a session answers what its `shell` alone can do. */
+export const shellCommands = (shell: () => Shell | undefined) => ({
+  build: (command: CommandOf<'build'>) => doneByShell(shell(), command),
+  example: (command: CommandOf<'example'>) => doneByShell(shell(), command),
+  source: (command: CommandOf<'source'>) => doneByShell(shell(), command),
+});

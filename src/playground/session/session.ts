@@ -33,16 +33,18 @@ import type { EventBody, Hello, RunEnd, SessionEvent } from '../protocol/page-ev
 import type { StartedBy } from '../protocol/ran-by.ts';
 import type { RunnerHandle } from '../protocol/runner-channel.ts';
 import type { Told } from '../protocol/runner-told.ts';
+import { Breakpoints, breakpointCommands } from './breakpoints/breakpoints.ts';
 import { type BuildHeld, Builds, startKind } from './builds.ts';
-import { done, heldOr, refused } from './command-answers.ts';
+import { done, heldOr, refused } from './commands/command-answers.ts';
+import { type Shell, shellCommands } from './commands/shell-commands.ts';
 import { EventLog } from './event-log.ts';
-import { type PaceWatching, Pacing } from './pacing/index.ts';
+import { Pacing } from './pacing/index.ts';
+import type { PaceWatching } from './pacing/pace-watching.ts';
 import { stepTo } from './pacing/step-to.ts';
 import { ContextCalls } from './run/context-calls.ts';
 import { RunKept } from './run/run-kept.ts';
-import { type Run, type Runner, runnerOf } from './run-state.ts';
+import { type Run, type Runner, runnerOf, runShown } from './run-state.ts';
 import { RunnerLink, type Watching } from './runner-link.ts';
-import { doneByShell, type Shell } from './shell-commands.ts';
 
 /** What a session is given of where it runs. */
 export interface SessionSeams extends Watching, PaceWatching {
@@ -64,6 +66,7 @@ export class Session {
   readonly #seams: SessionSeams;
   readonly #log: EventLog;
   readonly #builds = new Builds();
+  readonly #breakpoints = new Breakpoints();
   readonly #pacing: Pacing;
   #kept: RunKept;
   #run: Run = { life: 'none', runner: undefined };
@@ -78,6 +81,7 @@ export class Session {
     this.#pacing = new Pacing({
       emit: this.#tell,
       kept: () => this.#kept,
+      hits: () => this.#breakpoints.cameToIn(this.#kept, () => this.#builds.taken),
       link: () => runnerOf(this.#run)?.link,
       paceChanged: () => this.#tellRun(),
       watching: seams,
@@ -103,6 +107,8 @@ export class Session {
   /** A build was made: taken at once while nothing has run, else offered, or only told. */
   made(build: BuildMade): void {
     this.#builds.made(build);
+    this.#breakpoints.follow(this.#builds.newest);
+    this.#tell(this.#breakpoints.shown);
     if (build.kind !== 'built' || this.#run.life !== 'none' || !this.#takeNewest()) {
       this.#tell(this.#builds.shown());
     }
@@ -170,7 +176,7 @@ export class Session {
       this.#pacing.pace();
       return why === undefined ? done(undefined) : refused(why);
     },
-    play: () => this.#paced(() => this.#pacing.play()),
+    play: ({ from }) => this.#paced(() => this.#pacing.play(from)),
     pause: () => this.#paced(() => this.#pacing.pause()),
     step: () => this.#paced(() => this.#pacing.step()),
     stepTo: (asked) => stepTo(asked, this.#pacing),
@@ -205,9 +211,8 @@ export class Session {
     },
     steps: ({ stream, from, to }) => heldOr(this.#kept.record.steps(stream, from, to), noStep),
     variables: ({ stream, ...at }) => heldOr(this.#kept.record.variables(stream, at), noStep),
-    build: (command) => doneByShell(this.#seams.shell, command),
-    example: (command) => doneByShell(this.#seams.shell, command),
-    source: (command) => doneByShell(this.#seams.shell, command),
+    ...breakpointCommands(this.#breakpoints, (event) => this.#tell(event)),
+    ...shellCommands(() => this.#seams.shell),
   };
 
   /** Does `change` to the pace and tells the run; refused with what `change` gives, if anything. */
@@ -391,9 +396,12 @@ export class Session {
         return;
       }
     }
-    this.#pacing.pace();
-    // A run that ended told its moments as it did; else they follow what stands by the pace.
+    // What ran is told first, what waits before what happened (a run that ended told it as it did),
+    // and a breakpoint in it stops the run before anything passes.
+    this.#pacing.heard();
     this.#kept.moments.tell();
+    this.#pacing.cameTo();
+    this.#pacing.pace();
   }
 
   /** The run ended as `end` says: its runner is killed, and what was told of it stays. */
@@ -401,26 +409,19 @@ export class Session {
     runnerOf(this.#run)?.link.kill();
     this.#run = { life: 'ended', end };
     this.#kept.ended();
+    if (end.how !== 'stopped') {
+      this.#pacing.cameTo();
+    }
     this.#pacing.close();
     this.#contextCalls.lose();
     this.#tellRun();
   }
 
   #tellRun(): void {
-    const run = this.#run;
-    const { unanswered = [], refusals = [] } = this.#kept.loaded ?? {};
-    const isRefused = unanswered.length + refusals.length > 0;
-    const busySince = runnerOf(run)?.link.busySince;
-    this.#tell({
-      kind: 'run',
-      run: this.#number,
-      life: run.life,
-      paused: this.#pacing.paused,
-      build: this.#builds.taken?.number,
-      ...(run.life === 'ended' ? { end: run.end } : {}),
-      ...(isRefused ? { refused: { unanswered, refusals } } : {}),
-      ...(busySince === undefined ? {} : { busySince }),
-    });
+    const { loaded } = this.#kept;
+    const { paused } = this.#pacing;
+    const build = this.#builds.taken?.number;
+    this.#tell(runShown(this.#run, { run: this.#number, paused, build, loaded }));
   }
 
   readonly #tell = (event: EventBody): void => this.#log.emit(event);
