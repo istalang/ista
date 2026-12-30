@@ -1,5 +1,5 @@
 /**
- * The frame's two modes and what is open in each (docs/work/playground/contracts.md §6): a page
+ * The frame's two modes and what is open in each (docs/arch/playground-plugins.md): a page
  * holding an editor shows it beside one panel; a page reading the project's files shows two
  * panels side by side, a list of every panel beside them.
  *

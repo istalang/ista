@@ -1,5 +1,5 @@
 /**
- * An example of a page's playground (docs/work/playground/design.md §3): a program's text, what
+ * An example of a page's playground (docs/arch/playground.md): a program's text, what
  * introduces it, and the host modules it runs with, so choosing another changes the panels too.
  *
  * A program of one file is the common one, so its text is all an example must give. One that is a

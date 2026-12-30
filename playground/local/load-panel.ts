@@ -1,10 +1,10 @@
 /**
- * How the local page loads a panel (docs/work/playground/contracts.md §6): its module from the
+ * How the local page loads a panel (docs/arch/playground-plugins.md): its module from the
  * server, bundled there with React and the kit left to the page's, then the one stylesheet again,
  * which the server built over the page's and every bundled panel's classes.
  *
  * - **The module first, the stylesheet after:** the server learns a panel's classes as it bundles
- *   it, so a stylesheet asked for first lacks them (research/spike-2-local-server-panels.md).
+ *   it, so a stylesheet asked for first lacks them.
  * - **The old stylesheet stays until the new one has loaded,** so nothing is drawn unstyled
  *   between the two; a new one that fails to load leaves the old in place and fails the load.
  * - Every load asks for a stylesheet of its own number: two panels at one attempt must not share

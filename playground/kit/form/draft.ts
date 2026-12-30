@@ -1,5 +1,5 @@
 /**
- * A value being typed in (docs/work/playground/design.md §4.1): what a form holds between
+ * A value being typed in (docs/arch/playground-plugins.md): what a form holds between
  * keystrokes, for any type a program's interface describes, and the value it makes once it can.
  *
  * - **A draft is text where the person types and structure where the type has it,** so a half

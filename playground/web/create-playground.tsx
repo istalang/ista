@@ -1,5 +1,5 @@
 /**
- * `createPlayground`: a playground in a page (docs/work/playground/design.md §3), for the site's
+ * `createPlayground`: a playground in a page (docs/arch/playground.md), for the site's
  * own page and anyone's. A page gives its examples, its two workers' modules and a frame; it
  * gets the editor, the session and the examples wired, and lets go of all of it with `dispose`.
  *

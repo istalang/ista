@@ -4,8 +4,7 @@
  * rooted at. An example's other files lie around it, by their paths from the root.
  *
  * All in lower case: Monaco's language client lower-cases a document's address as it syncs it
- * but not in its requests, so an address that is already so is one document to both
- * (research/spike-3-monaco-language-server.md §3).
+ * but not in its requests, so an address that is already so is one document to both.
  */
 
 /** The project's root. */

@@ -1,6 +1,6 @@
 /**
  * A replay: the page looking at a step a start or a context already ran
- * (docs/work/playground/design.md §2.4). The page's own, never a state of the session: nothing
+ * (docs/arch/playground.md, The record). The page's own, never a state of the session: nothing
  * of a replay is sent but the questions to the record, and the pause it is entered with.
  *
  * - **Entering it pauses, and Play leaves it:** a program that went on while its past is read

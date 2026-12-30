@@ -1,5 +1,5 @@
 /**
- * The debugger's tree of what ran (docs/work/playground/design.md §4.2): the starts and the
+ * The debugger's tree of what ran (docs/arch/playground.md, The run): the starts and the
  * contexts under what made each, with what each waits for beneath it. A row selects; a wait's
  * row leads to where it is answered: the clock, the calls to answer, the context waited for.
  */

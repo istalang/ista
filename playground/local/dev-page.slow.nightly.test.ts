@@ -1,5 +1,5 @@
 /**
- * `ista dev` end to end (docs/work/playground/plan.md, "End-to-end, run by the lead"): the built
+ * `ista dev` end to end: the built
  * executable as a process of its own on a copy of the playground's fixture project, and the page
  * it serves, the build's, in a real browser. A file edited and its build taken, the page reaching
  * a restarted `ista dev` and starting over, the project's source beside the debugger, and what
@@ -156,7 +156,7 @@ it('shows the project’s source around where main stands, and goes to the file 
   const shown = await panel(page, 'Debugger');
   await shown.getByRole('button', { name: 'Source, main.ista' }).waitFor();
   await shown.getByText('id + sent()').waitFor();
-  // A `file:line` link goes to the read-only source in the page (design.md §10).
+  // A `file:line` link goes to the read-only source in the page.
   await shown.getByRole('button', { name: lastLine }).click();
   const source = page.getByRole('article', { name: 'Source', exact: true });
   await source.getByText("from '/std/log' import * as log").waitFor();

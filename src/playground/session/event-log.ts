@@ -1,6 +1,6 @@
 /**
  * A session's events, numbered, as it holds them for the pages listening and for one that comes
- * back (docs/work/playground/design.md §3).
+ * back (docs/arch/playground.md).
  *
  * - **Numbered from one, by one,** for the session's life, whatever is dropped: an id is
  *   `<session>:<n>`.

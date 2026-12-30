@@ -1,6 +1,6 @@
 /**
- * The web shell end to end, in a real browser and the page's own frame
- * (docs/work/playground/plan.md, "End-to-end, run by the lead"): a program edited and run,
+ * The web shell end to end, in a real browser and the page's own frame:
+ * a program edited and run,
  * another example picked with its panels, and what the frame must do in either shell
  * (../frame/both-shells.test-kit.ts): a held call answered, the debugger stepping through a real
  * record, an endless loop stopped while the page stays alive.

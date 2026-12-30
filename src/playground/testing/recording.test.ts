@@ -1,5 +1,5 @@
 /**
- * The testing entry (docs/work/playground/design.md §4.3), on the fixture plug-in: its host half
+ * The testing entry (docs/arch/playground-plugins.md), on the fixture plug-in: its host half
  * tested with a recording `base`, its panels' reports with a recording `session`, and its externs
  * run with `connect` never called, as any run without a playground has them.
  */

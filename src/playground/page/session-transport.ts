@@ -1,5 +1,5 @@
 /**
- * The in-process transport (docs/work/playground/design.md §3): a page, a test or an agent holding
+ * The in-process transport (docs/arch/playground.md): a page, a test or an agent holding
  * its session directly, with the same commands and events as over HTTP or a worker's messages.
  */
 

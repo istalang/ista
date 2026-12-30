@@ -1,6 +1,6 @@
 /**
  * The modules of the plug-ins' panels as the frame holds them
- * (docs/work/playground/contracts.md §6): every listed panel's module is loaded, mounted or not,
+ * (docs/arch/playground-plugins.md): every listed panel's module is loaded, mounted or not,
  * since its `report` counts its tab; loaded again with the next attempt when its file changed
  * (a `panel` event) or when the person asks after it threw.
  *

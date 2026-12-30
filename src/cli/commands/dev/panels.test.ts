@@ -62,8 +62,8 @@ describe("a stand-in's panel", () => {
     expect(code).toContain('held-panel.ts');
   });
 
-  // plan.md § P2b: "a changed one is bundled again and that panel loaded again"; contracts.md §6:
-  // "A panel that throws is loaded again with the next `attempt`". What a failed bundle looked
+  // A changed panel is bundled again and loaded again, and one that throws is loaded again with
+  // the next `attempt` (docs/arch/playground-plugins.md). What a failed bundle looked
   // for and didn't find is a file of the panel's too: made, it mends the panel.
   it('that failed for a file it imports and nobody made yet is bundled again once the file is made', async () => {
     const { panels, module, files } = fixturePanels();

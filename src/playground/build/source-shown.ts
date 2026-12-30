@@ -1,6 +1,6 @@
 /**
  * A source file as a playground's page shows it, read-only: its text, with the spans an editor
- * colours (docs/work/playground/contracts.md §3, `source`).
+ * colours (docs/arch/playground.md, Protocols, `source`).
  *
  * The spans are the language service's semantic tokens, the ones an editor's server gives
  * (editor/lsp/providers/semantic-tokens.ts), so a page with no editor in it colours a file as

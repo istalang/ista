@@ -21,7 +21,7 @@ export function sameRan(first: RanBy | undefined, second: RanBy | undefined): bo
 
 /**
  * The name of the statement record's stream of what `ran`: a start's live run, or a context's
- * durable runs (docs/work/playground/contracts.md §4).
+ * durable runs (docs/arch/playground.md, The record).
  */
 export const streamOf = (ran: RanBy): string =>
   'start' in ran ? `start:${ran.start}` : `context:${ran.context}`;

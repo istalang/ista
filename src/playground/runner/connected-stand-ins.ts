@@ -1,5 +1,5 @@
 /**
- * The stand-ins of a runner (docs/work/playground/design.md §4.1): each host module's playground
+ * The stand-ins of a runner (docs/arch/playground-plugins.md): each host module's playground
  * part read, connected to its base once, before the program starts, and what the person and the
  * program's contexts then say to its host half.
  *

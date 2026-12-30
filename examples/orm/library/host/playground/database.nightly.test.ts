@@ -1,6 +1,5 @@
 /**
- * The playground part (database.ts) over a real Postgres: the part names no database
- * (docs/work/playground/plan.md § P3, "the library depending on no particular database"), so what it shows of SQLite
+ * The playground part (database.ts) over a real Postgres: the part names no database, so what it shows of SQLite
  * it shows of the other dialect, by that dialect's catalog as a real build of the shop exports it and by the same
  * plain `select`s. Its other tests run on SQLite alone (database.test.ts); a night's, since it needs a server.
  */

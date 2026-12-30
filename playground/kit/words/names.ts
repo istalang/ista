@@ -1,5 +1,5 @@
 /**
- * How the page names what ran (docs/work/playground/design.md §4.2; the canvas, Words): a start by
+ * How the page names what ran (playground/README.md, Page rules): a start by
  * its function, with its number when started beside others; a context by its function and first
  * input where its event gives them, with the name its program gave it beside.
  *

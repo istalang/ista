@@ -1,5 +1,5 @@
 /**
- * Everything a run started, as a tree (docs/work/playground/design.md §4.2): the starts, and each
+ * Everything a run started, as a tree (docs/arch/playground.md, The run): the starts, and each
  * context under what made it. The one order the header's choice, the debugger's tree and the
  * timeline's tracks all list them in.
  */

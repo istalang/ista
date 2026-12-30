@@ -1,6 +1,6 @@
 /**
- * The starts and contexts of a run, as its session keeps them (docs/work/playground/design.md
- * §2.2, §2.5): each with its state, where it waits, and a context's parent and saves.
+ * The starts and contexts of a run, as its session keeps them (docs/arch/playground.md, The
+ * run): each with its state, where it waits, and a context's parent and saves.
  *
  * - **Two kinds, kept apart:** a start is live code, told by the session as it starts it, by where
  *   its calls wait and by its end; a context is told by its commits, the runtime's bookkeeping

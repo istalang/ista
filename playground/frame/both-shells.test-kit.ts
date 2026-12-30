@@ -1,6 +1,6 @@
 /**
  * What must hold of the frame in either shell, in a real browser, on the playground's fixture
- * program (docs/work/playground/plan.md, "End-to-end, run by the lead"): a held call answered in
+ * program: a held call answered in
  * "to answer", the debugger stepping through a real record, a replay pausing the program, and an
  * endless loop stopped while the page stays alive.
  *
@@ -74,7 +74,7 @@ export function bothShellsTests(shell: ShellOpened): void {
 
     await answeredWithReceipt(page, '7');
     await contextStands(page, 'main (returned)');
-    // Every result says who gave it (design.md §8).
+    // Every result says who gave it.
     const calls = await panel(page, 'Calls');
     await calls.getByText('Ok(Receipt{id: 7})').waitFor();
     expect(await calls.getByText('You', { exact: true }).count()).toBe(1);
@@ -123,7 +123,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     const forward = await walkedForward(page, steps);
     expect([...forward]).toEqual([...back].toReversed().slice(1));
     await steppedForward(page);
-    // Entering the replay paused the program, and only Play lets it go on (design.md §2.4).
+    // Entering the replay paused the program, and only Play lets it go on.
     expect(await replayLeft(page)).toMatchObject({ pill: 'Paused', variables: { id: '7' } });
 
     // A saved context: its own record, its variables by name.
@@ -159,7 +159,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     await steppedBack(page);
     await debuggerShows(page, replay);
     expect(await paceLine(page)).toContain('Replay of main');
-    // Entering a replay pauses (design.md §2.4): nothing passes while what already ran is read.
+    // Entering a replay pauses: nothing passes while what already ran is read.
     const paused = await comesToPause(page);
     await control(page, play).click();
     expect((await replayLeft(page)).pill).toBe('Waiting');
@@ -171,7 +171,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     const page = await shell.looping();
     await runMain(page).click();
     // The page answers while the loop spins, says the program is busy, takes the press on Stop
-    // and says the run was stopped (design.md §2.2).
+    // and says the run was stopped.
     expect(await loopStopped(page)).toEqual({ page: 'answering', saidBusy: true, stopped: true });
   });
 }

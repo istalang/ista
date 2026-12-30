@@ -2,7 +2,7 @@
  * The stack the debugger shows: the frames the record holds, and the one looked at.
  *
  * What stands is read by the frame its wait stands in, never by a step: a step leaves the record's
- * window while the wait stands, and the frame does not (docs/work/playground/contracts.md §4).
+ * window while the wait stands, and the frame does not (docs/arch/playground.md, The record).
  */
 
 import {

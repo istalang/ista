@@ -1,5 +1,5 @@
 /**
- * The debugger's reading of the statement record (docs/work/playground/design.md §2.4): the
+ * The debugger's reading of the statement record (docs/arch/playground.md, The record): the
  * values of the frame the program, or a replay, stands in, and the call stack above it. A frame
  * of the person's code leads to its line; a library's has none.
  */

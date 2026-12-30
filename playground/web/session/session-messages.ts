@@ -1,5 +1,5 @@
 /**
- * What a page and its session's worker say to each other (docs/work/playground/design.md §3): the
+ * What a page and its session's worker say to each other (docs/arch/playground.md): the
  * page's commands and the session's events, as every transport carries them, and the one message
  * that opens the worker. The language server speaks on a port of its own, handed over as the
  * worker opens, so the two protocols never share a channel.

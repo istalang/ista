@@ -1,5 +1,5 @@
 /**
- * What a session keeps of one run (docs/work/playground/design.md §2.5): its external calls
+ * What a session keeps of one run (docs/arch/playground.md, The run): its external calls
  * (calls.ts), its starts and contexts (starts-and-contexts.ts), its statement record
  * (../record/statement-record.ts), its logs, and its stand-ins as they stand. A clean start makes
  * a new one, so nothing of a run outlives it here.

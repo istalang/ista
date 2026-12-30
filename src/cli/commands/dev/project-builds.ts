@@ -1,6 +1,6 @@
 /**
  * The builds `ista dev` makes of a project's program as its files change
- * (docs/work/playground/design.md §2.1), and the project's sources as its page shows them.
+ * (docs/arch/playground.md, Builds), and the project's sources as its page shows them.
  *
  * - **The language service's workspace is the one owner of the texts** (editor/lsp/
  *   served-projects.ts), here with none open: the disk's. A build is of the program it checked,

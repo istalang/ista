@@ -1,6 +1,6 @@
 /**
  * The fixture plug-in: a mail service kept in memory, as a host module with a playground part
- * (docs/work/playground/design.md §4). Its three surfaces are in this one file, as a small
+ * (docs/arch/playground-plugins.md). Its three surfaces are in this one file, as a small
  * stand-in's are: the service (`outbox`), the external calls over it (the default export), which
  * are all a run without a playground uses, and the playground part (`playground`).
  *

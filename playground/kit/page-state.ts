@@ -1,5 +1,5 @@
 /**
- * What is the page's own (docs/work/playground/design.md §3): a typed input, a filter, a folded
+ * What is the page's own (docs/arch/playground.md): a typed input, a filter, a folded
  * section, the open panels, the theme. Kept by the frame, outside any panel, by a key. The
  * frame and its own panels share one set of keys, on purpose (a replay is the debugger's and the
  * timeline's); a plug-in's panel gets a part of its own (`PageStateScope`).

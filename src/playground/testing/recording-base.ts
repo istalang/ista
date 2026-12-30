@@ -1,6 +1,6 @@
 /**
  * A recording `base`, for a unit test of a plug-in's host half with no page and no run
- * (docs/work/playground/design.md §4.3): the test connects its host module to it, calls the
+ * (docs/arch/playground-plugins.md): the test connects its host module to it, calls the
  * module's externs with a recording call, and reads what the module published, held, described and
  * asked of the program; and sends it commands as a panel would.
  */

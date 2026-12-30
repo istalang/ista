@@ -1,5 +1,5 @@
 /**
- * A session's external calls (docs/work/playground/design.md §4.1): held and answered by one path,
+ * A session's external calls (docs/arch/playground-plugins.md): held and answered by one path,
  * each answer checked against the call's type, every call recorded with its line and answerer, and
  * a start refused for a synchronous call nobody implements.
  */

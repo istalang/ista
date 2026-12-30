@@ -6,7 +6,7 @@
  *
  * - **A run ended by a crashed call is said as `main`'s failure** where it has a `main`: the
  *   start's live code makes the calls for its contexts, so the crash lands there, and each
- *   context is at its last save (design.md §10).
+ *   context is at its last save.
  * - **A panic is said with its own message,** and a failed context with its error: neither is
  *   dressed as something else.
  */

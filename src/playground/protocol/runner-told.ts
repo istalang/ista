@@ -1,6 +1,6 @@
 /**
  * What a runner tells its session, and the rules of all the two say to each other
- * (docs/work/playground/design.md §3; what the session asks is runner-turns.ts): the same in
+ * (docs/arch/playground.md; what the session asks is runner-turns.ts): the same in
  * a worker thread and in a web worker, as messages a structured clone carries. A time is a number
  * of milliseconds since the Unix epoch and a program's value its canonical JSON text
  * (definition/formats/codec.ts), as in the page's protocol: the runner alone turns each from and
@@ -54,7 +54,7 @@ export interface StandInLoaded {
   readonly panels: readonly PanelListed[];
 }
 
-/** How a stand-in's call reads, in its own words (design.md §4.1 `describe`). */
+/** How a stand-in's call reads, in its own words (`Base.describe`). */
 export interface CallWords {
   readonly title?: string;
   readonly result?: string;
@@ -76,7 +76,7 @@ export type ContextState =
   | { readonly kind: 'finished'; readonly json: JsonText | undefined }
   | { readonly kind: 'panicked' | 'terminated'; readonly message: string; readonly trace: string };
 
-/** What a stand-in's host half asks of the program (design.md §4.1 `app`), which the session makes. */
+/** What a stand-in's host half asks of the program (`Base.app`), which the session makes. */
 type AppRequest =
   | { readonly kind: 'start'; readonly function: string; readonly arguments: JsonText }
   | {

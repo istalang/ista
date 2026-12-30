@@ -1,5 +1,5 @@
 /**
- * What a call passed, as Ista writes it (docs/work/playground/design.md §10): each value written
+ * What a call passed, as Ista writes it (playground/README.md, Page rules): each value written
  * with the type the program's interface gives its place, so a struct has its name. A call of no
  * extern the build lists is written as its JSON alone says.
  */

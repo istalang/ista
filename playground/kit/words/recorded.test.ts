@@ -1,5 +1,5 @@
 /**
- * A value of the statement record in the page's words (docs/work/playground/contracts.md §4):
+ * A value of the statement record in the page's words (docs/arch/playground.md, The record):
  * every kind the record shows, written as Ista writes it, with what the record left out said.
  */
 

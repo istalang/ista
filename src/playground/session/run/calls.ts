@@ -1,5 +1,5 @@
 /**
- * The external calls of a run, as its session records them (docs/work/playground/design.md §4.1),
+ * The external calls of a run, as its session records them (docs/arch/playground-plugins.md),
  * and the answers held: every call and its result, whatever module implements it, with its
  * context, its line, when it was asked and answered, and who answered.
  *

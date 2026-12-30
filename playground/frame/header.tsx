@@ -2,7 +2,7 @@
  * The frame's header (the canvas, Shell): whose page it is, how the build stands, what is
  * selected, and the three things done to the whole: run `main`, reset, switch the theme.
  *
- * - **Run main is there wherever the program has a `main`** (design.md §10), locally too. A
+ * - **Run main is there wherever the program has a `main`**, locally too. A
  *   `main` taking inputs opens Start instead: the header has no form.
  * - The choice of a context lists what the debugger's tree does, in its order.
  */

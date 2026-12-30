@@ -1,6 +1,6 @@
 /**
  * Monaco's own language client on the page's language server, with what it gets wrong put right
- * between the two (research/spike-3-monaco-language-server.md §3): plain `monaco-editor`, no
+ * between the two: plain `monaco-editor`, no
  * bridge library, speaking to the server as VS Code does, so every editor feature is the
  * server's own provider.
  *

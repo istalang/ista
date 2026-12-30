@@ -139,7 +139,7 @@ export const layers = {
     'definition',
     'runtime',
   ],
-  // A playground's session, runner and page side (docs/work/playground/contracts.md): what runs a
+  // A playground's session, runner and page side (docs/arch/playground.md): what runs a
   // program under a person's hand, below the CLI, which serves it.
   playground: [
     'foundation/language',

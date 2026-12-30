@@ -1,5 +1,5 @@
 /**
- * The timeline as drawn (docs/work/playground/design.md §2.3, §2.4): what happened in the order
+ * The timeline as drawn (docs/arch/playground.md, Pacing, The record): what happened in the order
  * it happened, one column an event, a track per start and context, then what is to come: the
  * answers held and the timers waiting.
  *

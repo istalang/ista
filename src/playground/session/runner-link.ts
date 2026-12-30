@@ -5,7 +5,7 @@
  * - **`quiet` is true of the last turn sent or of nothing:** one told before a later turn reached
  *   the runner says nothing of now, so it is dropped as the turn is sent, and one naming an
  *   earlier turn is not kept.
- * - **Busy is a ping unanswered** (design.md §2.2): the runner's thread answers a ping at once
+ * - **Busy is a ping unanswered**: the runner's thread answers a ping at once
  *   whatever the program waits for, so only a thread that doesn't return to its loop, an endless
  *   loop of the program's or a long synchronous call of a module's, leaves one unanswered. Silence
  *   alone says nothing: an idle runner is silent too.

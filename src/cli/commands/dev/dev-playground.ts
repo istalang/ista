@@ -1,5 +1,5 @@
 /**
- * A project's playground as `ista dev` holds it (docs/work/playground/design.md §3): the session
+ * A project's playground as `ista dev` holds it (docs/arch/playground.md): the session
  * in this process, its builds made from the project's files as they change, its panels bundled
  * as they are asked for, all behind the local server.
  *

@@ -1,5 +1,5 @@
 /**
- * What a page asks of its session (docs/work/playground/design.md §3), each command answered;
+ * What a page asks of its session (docs/arch/playground.md), each command answered;
  * what the session tells it is page-events.ts. Plain JSON, as the events are.
  *
  * - **One table,** `Commands`: a command's fields beside its result, so a transport, the session

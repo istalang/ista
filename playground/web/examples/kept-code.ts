@@ -1,5 +1,5 @@
 /**
- * The code a visitor wrote, kept across a reload (docs/work/playground/plan.md § P2c): which
+ * The code a visitor wrote, kept across a reload: which
  * example was open and its text as edited, in the browser's own storage, under one key.
  *
  * A browser may refuse its storage (a private window, a full quota) or hold what another version

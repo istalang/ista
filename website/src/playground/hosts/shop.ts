@@ -1,6 +1,6 @@
 /**
  * The Order example's host module: a card and a mailbox kept in memory, as a stand-in a
- * playground shows (docs/work/playground/design.md §4). Its state is the module's own, so each
+ * playground shows (docs/arch/playground-plugins.md). Its state is the module's own, so each
  * run starts it clean.
  */
 

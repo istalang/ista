@@ -1,6 +1,6 @@
 /**
  * The panels of a project's stand-ins as `ista dev` serves them
- * (docs/work/playground/design.md §3, §4.2): each a module bundled by rolldown from the file its
+ * (docs/arch/playground-plugins.md): each a module bundled by rolldown from the file its
  * host module names, and the one stylesheet of the page and all of them.
  *
  * - **A panel shares the page's modules,** React and the kit: they stay bare imports in its

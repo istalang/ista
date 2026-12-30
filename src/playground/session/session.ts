@@ -1,5 +1,5 @@
 /**
- * A playground's session (docs/work/playground/design.md §2, §3): the builds, the one run, its
+ * A playground's session (docs/arch/playground.md): the builds, the one run, its
  * pacing and its record of events, for whatever pages listen. It knows no environment: its
  * runners, the time and its shell's own commands are given to it, so `ista dev`, a page's worker
  * and a test hold the same one.

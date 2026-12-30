@@ -58,7 +58,7 @@ describe("the database's playground part", () => {
     });
   });
 
-  // The other two surfaces of design.md §4.3: the stand-in with no playground, and the real service.
+  // The other two surfaces (docs/arch/playground-plugins.md): the stand-in with no playground, and the real service.
   it('runs a program with no playground: never connected, its externs answer and it tells nobody', async () => {
     const { externs } = playgroundDatabase(await memoryDriver());
     const extern = (name: string) =>

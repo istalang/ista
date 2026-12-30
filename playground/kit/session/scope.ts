@@ -1,5 +1,5 @@
 /**
- * What a selection covers (docs/work/playground/design.md §10): the start or context selected and
+ * What a selection covers (playground/README.md, Page rules): the start or context selected and
  * every context it started, however far down. With nothing selected, everything.
  *
  * One reading for every panel and for the tabs' counts, so a panel never shows what its tab did

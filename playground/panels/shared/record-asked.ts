@@ -1,5 +1,5 @@
 /**
- * What the debugger asks of the statement record (docs/work/playground/contracts.md §4): the
+ * What the debugger asks of the statement record (docs/arch/playground.md, The record): the
  * stack with each frame's values at a step, and the stretch of steps leading to one. Asked again
  * as the step or the record moves, never kept by the page.
  */

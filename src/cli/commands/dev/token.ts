@@ -1,5 +1,5 @@
 /**
- * The token of a project's `ista dev` (docs/work/playground/design.md §8): what its page's
+ * The token of a project's `ista dev` (docs/arch/playground.md): what its page's
  * address begins with, so only whoever was given the address reaches the server.
  *
  * - **Made once per project and kept,** so the page left open finds a restarted `ista dev` at the

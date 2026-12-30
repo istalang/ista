@@ -1,5 +1,5 @@
 /**
- * A panel as the frame loads one (docs/work/playground/contracts.md §6): a module whose default
+ * A panel as the frame loads one (docs/arch/playground-plugins.md): a module whose default
  * export draws it from its `session`, and whose `report`, a pure function of the same session,
  * gives its tab a count while the panel itself is not mounted.
  *

@@ -1,10 +1,10 @@
 /**
  * `@istalang/ista/playground/kit`: what a plug-in's panel is built from
- * (docs/work/playground/design.md §4.2), and what a shell binds a session to React with. The
+ * (docs/arch/playground-plugins.md), and what a shell binds a session to React with. The
  * frame's own panels are built from the same, so a plug-in's reads as one of them.
  *
  * A panel shares this module with the page, as it shares React: never bundled into it
- * (docs/work/playground/contracts.md §6). It names units of several modules, so it is the
+ * (docs/arch/playground-plugins.md). It names units of several modules, so it is the
  * entry's one barrel (biome.jsonc), and nothing inside the workspace imports through it.
  */
 

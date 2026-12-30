@@ -1,5 +1,5 @@
 /**
- * How the build stands (docs/work/playground/design.md §2.1), read once for the header's badge,
+ * How the build stands (docs/arch/playground.md, Builds), read once for the header's badge,
  * the strip and the debugger's line: each says it in its own place, none decides it again.
  *
  * One state at a time: nothing built yet (compiling, or the code has errors and no earlier build

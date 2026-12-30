@@ -1,5 +1,5 @@
 /**
- * Source shown read only (docs/work/playground/design.md §2.1, §10): the lines of a file with
+ * Source shown read only (playground/README.md, Page rules): the lines of a file with
  * their numbers, coloured by the spans the language service gave, and marked where the program
  * stands. What a `file:line` link goes to locally, and what the debugger shows around a line.
  *

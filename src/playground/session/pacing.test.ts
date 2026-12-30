@@ -1,5 +1,5 @@
 /**
- * Execution control (docs/work/playground/design.md §2.3): paused, exactly one answer or one
+ * Execution control (docs/arch/playground.md, Pacing): paused, exactly one answer or one
  * run's timers of one instant passes at each step; playing, everything passes until something
  * waits for the person; and the clock moved by hand fires what it passes in order, or holds it due.
  */

@@ -1,5 +1,5 @@
 /**
- * The ORM's page in a real browser (docs/work/playground/plan.md § P3, "Done when", the web shell): the shop's
+ * The ORM's page in a real browser: the shop's
  * playground program in the page's own frame, its session and its runner each a worker, on SQLite's WebAssembly build.
  * What only a browser shows: the library's host module and panel held by the page's bundle at the addresses the
  * example lists them at, the Database panel drawn from a real run (tables, statements, schema), and a second run on a

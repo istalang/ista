@@ -1,12 +1,12 @@
 /**
- * The timeline at the foot of the page (docs/work/playground/design.md §2.3, §2.4): the run's
+ * The timeline at the foot of the page (docs/arch/playground.md, Pacing, The record): the run's
  * four controls, its clock, the pace in a word and a line, and the tracks (tracks.tsx).
  *
  * - **Playing or paused, nothing between.** Play lets answers and due timers through as they
  *   come; paused, Forward lets exactly one through. In a replay the same two buttons walk the
  *   record instead, and Play leaves it.
  * - **A press on a held mark lets the next in order through,** whichever mark it was, and says
- *   which went (design.md §10): the order is the session's, never the person's pick.
+ *   which went: the order is the session's, never the person's pick.
  */
 
 import type { ReactNode } from 'react';

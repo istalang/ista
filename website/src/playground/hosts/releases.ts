@@ -1,6 +1,6 @@
 /**
  * The Rollout example's host module: the stages a version reached, kept in memory, as a stand-in
- * a playground shows (docs/work/playground/design.md §4).
+ * a playground shows (docs/arch/playground-plugins.md).
  */
 
 import type { Base, PlaygroundPart } from '@istalang/ista/playground';

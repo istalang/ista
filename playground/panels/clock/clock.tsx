@@ -1,5 +1,5 @@
 /**
- * Clock (docs/work/playground/design.md §2.3): the program's time, which a person moves forward,
+ * Clock (docs/arch/playground.md, Pacing): the program's time, which a person moves forward,
  * by an amount or to a date, and the timers waiting for it.
  *
  * - **Time only moves forward,** and the session moves it: the panel sends where to, and says a

@@ -1,5 +1,5 @@
 /**
- * What is asked of the program from outside it (docs/work/playground/design.md §4.1, §4.2): a
+ * What is asked of the program from outside it (docs/arch/playground-plugins.md): a
  * start and a call into a running context, by a page and by a stand-in's host half alike.
  */
 

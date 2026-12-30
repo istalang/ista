@@ -1,5 +1,5 @@
 /**
- * The ORM's page: the shop in a playground (docs/work/playground/design.md §3), on a database in the page, with
+ * The ORM's page: the shop in a playground (docs/arch/playground.md), on a database in the page, with
  * the library's Database panel. The same program and panel `ista dev playground` opens in shop/, there on a file.
  *
  * The panel is the library's own module, held at the address its host module lists it at (shop-example.ts).

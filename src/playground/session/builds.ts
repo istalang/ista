@@ -1,5 +1,5 @@
 /**
- * The builds of a session (docs/work/playground/design.md §2.1), numbered as they are made: the
+ * The builds of a session (docs/arch/playground.md, Builds), numbered as they are made: the
  * one in use, the one offered beside it, and what the last one made said.
  *
  * - **A build that fails leaves the last good one in use,** marked stale: what runs is then of

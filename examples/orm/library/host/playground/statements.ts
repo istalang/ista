@@ -1,6 +1,6 @@
 /**
- * The statements a program ran, read from the calls the playground recorded of the library's `execute` (design.md
- * §4.2 `session.calls`): its SQL, parameters, how it failed where it did, who ran it and where. What it gave and how
+ * The statements a program ran, read from the calls the playground recorded of the library's `execute` (a panel's
+ * `session.calls`): its SQL, parameters, how it failed where it did, who ran it and where. What it gave and how
  * long it took are the words its host half described it with (database.ts): a call's own times are the run's clock.
  * One reading for the panel's list and its tab's count (database-panel.tsx), so the two never differ.
  */

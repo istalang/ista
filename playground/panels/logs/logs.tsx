@@ -1,5 +1,5 @@
 /**
- * Logs (docs/work/playground/design.md §4.1): what the code wrote, oldest first, filtered by
+ * Logs (docs/arch/playground.md, The run): what the code wrote, oldest first, filtered by
  * level and by text, each line leading to where it was written.
  *
  * - **No virtual list:** the session keeps a bounded number of events, and the panel draws the

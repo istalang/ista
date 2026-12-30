@@ -1,6 +1,6 @@
 /**
  * A wait, or what one is on, as told: its timer's due time a number of milliseconds, the
- * runtime's being a bigint no page's transport carries (docs/work/playground/contracts.md §2).
+ * runtime's being a bigint no page's transport carries (docs/arch/playground.md, Protocols).
  *
  * One function for the two places a wait's time leaves the runtime's shape: the runner, telling
  * where a run waits, and the session, reading what a recorded future is of

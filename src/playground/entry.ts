@@ -1,6 +1,6 @@
 /**
  * `@istalang/ista/playground`: a playground's session, its runner and the page's side of both
- * (docs/work/playground/design.md §3), for whatever shell holds them: `ista dev`, a page's
+ * (docs/arch/playground.md), for whatever shell holds them: `ista dev`, a page's
  * workers, a test. It reaches no Node built-in, so a browser bundles it. It names units of several
  * modules, so it is the entry's one barrel (biome.jsonc), and nothing inside the package imports
  * through it.

@@ -1,5 +1,5 @@
 /**
- * The commands a session only passes on (docs/work/playground/design.md §3): what its shell
+ * The commands a session only passes on (docs/arch/playground.md): what its shell
  * alone can do (a build of the open texts, another example, a source file's text). A session
  * whose shell has no such part refuses the command, saying so.
  */

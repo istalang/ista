@@ -1,5 +1,5 @@
 /**
- * A host module's playground part (docs/work/playground/design.md §4): the optional `playground`
+ * A host module's playground part (docs/arch/playground-plugins.md): the optional `playground`
  * export that makes a module a stand-in, as a plug-in's author writes it, and as a runner reads it.
  *
  * - **Read as data, checked here:** a host module arrives with its `playground` export as it gave
@@ -16,7 +16,7 @@ import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { HostCall } from '../../runtime/host/boundary/host-natives.ts';
 import type { CallWords, PanelListed, StandInLoaded } from '../protocol/runner-told.ts';
 
-/** What `connect` gives a stand-in's host half (design.md §4.1). */
+/** What `connect` gives a stand-in's host half (docs/arch/playground-plugins.md). */
 export interface Base {
   /** Its observable state, as JSON, for its panels; a whole number reaches them as a number. */
   readonly publish: (state: unknown) => void;

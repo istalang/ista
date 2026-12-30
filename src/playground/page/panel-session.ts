@@ -1,5 +1,5 @@
 /**
- * What a panel gets (docs/work/playground/design.md §4.2): the `session` a panel and its `report`
+ * What a panel gets (docs/arch/playground-plugins.md): the `session` a panel and its `report`
  * read. A value of the view as it stands, so a `report` is a pure function of it and a tab is
  * right with its panel unmounted.
  *

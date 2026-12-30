@@ -1,5 +1,5 @@
 /**
- * A page's transport to a session in a worker (docs/work/playground/contracts.md §3): commands
+ * A page's transport to a session in a worker (docs/arch/playground.md, Protocols): commands
  * and events as the worker's messages (session-messages.ts), the third transport beside the
  * in-process one and `ista dev`'s HTTP.
  */

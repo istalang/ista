@@ -1,6 +1,6 @@
 /**
  * What a page holds of its session: the one projection of the events it heard
- * (docs/work/playground/design.md §3). A pure fold, so every transport, a second page and a test
+ * (docs/arch/playground.md). A pure fold, so every transport, a second page and a test
  * read the same state from the same events.
  *
  * - **Every event tells the whole of its thing,** so the fold only puts the latest of each in its

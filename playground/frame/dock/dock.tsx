@@ -1,5 +1,5 @@
 /**
- * The frame's panels (docs/work/playground/contracts.md §6): a tab per panel listed, with its
+ * The frame's panels (docs/arch/playground-plugins.md): a tab per panel listed, with its
  * count, and the open ones drawn side by side.
  *
  * - **A tab counts with its panel unmounted:** the count is the panel's `report` over the view as
@@ -8,7 +8,7 @@
  *   open at once.
  * - **A plug-in's panel is drawn under a head of the frame's** (its name, whose it is, how the
  *   run ended). Once the run is over it shows what it last held and is still read: scrolled,
- *   its views chosen. What it sends then is the session's to refuse (design.md §4.2), so the
+ *   its views chosen. What it sends then is the session's to refuse, so the
  *   frame takes nothing away from it. Rejected: making it inert, which also stops reading it.
  * - Under 1100px the list becomes a row of tabs and only the first open panel is drawn.
  */

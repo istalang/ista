@@ -1,5 +1,5 @@
 /**
- * What a panel shares with the page (docs/work/playground/contracts.md §6): React and the kit,
+ * What a panel shares with the page (docs/arch/playground-plugins.md): React and the kit,
  * each one instance on a page. `ista dev` bundles a panel with these left out, and the page's
  * import map leads each name to the page's own file of it.
  *

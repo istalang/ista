@@ -1,5 +1,5 @@
 /**
- * The runner (docs/work/playground/design.md §3): a program, its host modules and their host
+ * The runner (docs/arch/playground.md): a program, its host modules and their host
  * halves, and the runtime, behind a channel to its session. The same in a worker thread and in a
  * web worker: it reaches no Node built-in and no page, and is the one thing a stop kills.
  *
@@ -20,8 +20,7 @@
  * - **What stand-ins tell while they connect is kept** until the session heard which there are
  *   (`loaded`), so what one publishes in its `connect` is of a stand-in the session knows.
  * - The module is loaded from its text through a `data:` address, which a thread and a worker
- *   both import. Rejected: a `blob:` address, which a worker thread can't import
- *   (research/spike-1-runner-boundary.md).
+ *   both import. Rejected: a `blob:` address, which a worker thread can't import.
  */
 
 import type { BareProgram } from '../../codegen/build/built-module.ts';

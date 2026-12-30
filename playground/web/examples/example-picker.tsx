@@ -1,7 +1,7 @@
 /**
  * The examples of a page's playground: the one open with its introduction, the others to choose,
  * and the question asked before edited code is replaced
- * (docs/work/playground/design.md §3). It renders what the shell holds and decides nothing.
+ * (docs/arch/playground.md). It renders what the shell holds and decides nothing.
  */
 
 import { type ChangeEvent, useCallback, useId, useSyncExternalStore } from 'react';

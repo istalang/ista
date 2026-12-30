@@ -1,5 +1,5 @@
 /**
- * Calls (docs/work/playground/design.md §4.1): every call to the outside, newest first, under the
+ * Calls (docs/arch/playground-plugins.md): every call to the outside, newest first, under the
  * module that answers it, each with what was asked, what came back and who answered.
  *
  * Who answered is a badge whose shape says it before its colour: the person filled, a stand-in

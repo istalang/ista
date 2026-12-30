@@ -1,5 +1,5 @@
 /**
- * The panels the frame brings itself (docs/work/playground/design.md §4.1): each as a panel
+ * The panels the frame brings itself (docs/arch/playground-plugins.md): each as a panel
  * module (kit/panel.ts) over the whole view, so the frame counts, mounts and replaces them as it
  * does a plug-in's. In the order of their tabs.
  *

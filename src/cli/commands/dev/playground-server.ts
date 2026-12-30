@@ -1,5 +1,5 @@
 /**
- * `ista dev`'s server (docs/work/playground/design.md §3, §8): a session's page, its events down
+ * `ista dev`'s server (docs/arch/playground.md): a session's page, its events down
  * and its commands up, the panels' modules and the one stylesheet, on this machine alone. The
  * addresses and what crosses them are the package's (playground/page/local-addresses.ts), which
  * the page's transport reads too; who is answered is guard.ts's.

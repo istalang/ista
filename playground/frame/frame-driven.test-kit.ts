@@ -253,7 +253,7 @@ const busyPill = /^Running for (?<count>\d+) (?<unit>second|minute)/u;
 interface LoopStopped {
   /** Whether the page went on answering while the loop spun, or how it did not. */
   readonly page: 'answering' | 'frozen' | 'crashed';
-  /** Whether the page said for how long the program had been busy (design.md §2.2). */
+  /** Whether the page said for how long the program had been busy. */
   readonly saidBusy: boolean;
   /** Whether the page said the run was stopped once Stop was pressed. */
   readonly stopped: boolean;

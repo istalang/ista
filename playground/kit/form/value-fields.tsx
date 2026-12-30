@@ -1,5 +1,5 @@
 /**
- * The fields of a value being typed in (docs/work/playground/design.md §4.1): one form for every
+ * The fields of a value being typed in (docs/arch/playground-plugins.md): one form for every
  * type a program's interface describes, drawn from its schema, over a draft its owner keeps
  * (draft.ts).
  *

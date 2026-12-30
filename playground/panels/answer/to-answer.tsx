@@ -1,5 +1,5 @@
 /**
- * To answer (docs/work/playground/design.md §4.1): the calls nothing answers, each waiting for
+ * To answer (docs/arch/playground-plugins.md): the calls nothing answers, each waiting for
  * the person, with the form to answer one (answer-form.tsx).
  *
  * After the run ended it is read only: the calls stay, as never answered.

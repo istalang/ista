@@ -27,7 +27,7 @@
         "src/playground/testing/fixture/host/*.ts"
       ],
       // A panel imports the page's React, shared with it and never its own
-      // (docs/work/playground/contracts.md §6): the fixture's panels, which only tests load.
+      // (docs/arch/playground-plugins.md): the fixture's panels, which only tests load.
       // The kit's declarations (`@istalang/ista/playground/kit`, built by the `playground/`
       // workspace) name React's types, which whoever imports the kit brings.
       "ignoreDependencies": ["react", "@types/react"]

@@ -1,5 +1,5 @@
 /**
- * Going to a source line in a page that holds an editor (docs/work/playground/design.md §4.2,
+ * Going to a source line in a page that holds an editor (docs/arch/playground-plugins.md,
  * `openSource`): the editor is where the page's code is, so a line gone to is shown in it.
  *
  * - **A line of the program** is gone to as it stands in the editor, edited or not: the lines of

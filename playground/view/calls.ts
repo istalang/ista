@@ -1,5 +1,5 @@
 /**
- * The external calls left for the person (docs/work/playground/design.md §10), as the selection
+ * The external calls left for the person (playground/README.md, Page rules), as the selection
  * covers them: what the tab of the calls to answer counts, the timeline's words and the header's
  * strip read the same list.
  */

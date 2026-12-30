@@ -1,10 +1,10 @@
 /**
- * The panels a page lists (docs/work/playground/design.md §4.1, §10): the frame's own, under
+ * The panels a page lists (playground/README.md, Page rules): the frame's own, under
  * "Playground", then each stand-in's, under the package its host module is of.
  *
  * A plug-in's panel is keyed `<stand-in>/<panel id>`: the key `LoadPanel` takes, a `panel` event
  * names and one panel opens another by. The local server spells the same key
- * (docs/work/playground/contracts.md §6, `panelKey`, the package's once `ista dev` is merged).
+ * (`panelKey`, the package's).
  */
 
 import { panelKey, type Viewed } from '@istalang/ista/playground';

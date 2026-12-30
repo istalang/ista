@@ -1,5 +1,5 @@
 /**
- * The shop's playground program under `ista dev` (docs/work/playground/plan.md § P3, "Done when"): the built
+ * The shop's playground program under `ista dev`: the built
  * executable as a process of its own in this folder, `ista dev playground`, read and driven over HTTP by the page's
  * own projection, with no browser. What only the whole shows: the manifest's `playground` program and its host
  * (package.ista), the library's panel bundled for a page, `main` started from the page, the Database panel's three

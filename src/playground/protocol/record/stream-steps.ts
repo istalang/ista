@@ -1,6 +1,6 @@
 /**
- * One stream of the statement record, as kept (docs/work/playground/contracts.md §4; design.md
- * §2.4): the last steps a start's or a context's runs told, up to a size, and how its calls stood
+ * One stream of the statement record, as kept (docs/arch/playground.md, The record):
+ * the last steps a start's or a context's runs told, up to a size, and how its calls stood
  * before the first of them.
  *
  * - **Kept on both sides of the runner's channel:** by a session, which its pages read, and by

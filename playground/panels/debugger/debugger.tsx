@@ -1,5 +1,5 @@
 /**
- * The debugger (docs/work/playground/design.md §2.4, §4.2): where the whole stands, said once,
+ * The debugger (docs/arch/playground.md, The record): where the whole stands, said once,
  * then what ran as a tree, and of what is selected its line, its values, its call stack and its
  * saves; last, the one switch of the pace.
  *

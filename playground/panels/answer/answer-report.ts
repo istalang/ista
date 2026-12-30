@@ -1,5 +1,5 @@
 /**
- * The calls left for the person (docs/work/playground/design.md §4.1): open, asynchronous, and
+ * The calls left for the person (docs/arch/playground-plugins.md): open, asynchronous, and
  * answered by no stand-in. The one reading of them, for the panel and for its tab's count.
  *
  * After the run ended they stay listed, as Calls lists them, and are counted the same: what was

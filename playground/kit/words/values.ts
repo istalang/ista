@@ -1,5 +1,5 @@
 /**
- * A program's value in the page's words: as Ista writes it (docs/work/playground/design.md §10),
+ * A program's value in the page's words: as Ista writes it (playground/README.md, Page rules),
  * so `Ok("sent")` and `Leave{employee: "sara", days: 3}`, never the JSON that crossed.
  *
  * - **The type is where the names come from:** a struct's JSON has no name and an enum's only its

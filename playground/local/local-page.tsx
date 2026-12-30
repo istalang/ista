@@ -1,5 +1,5 @@
 /**
- * The page `ista dev` serves (docs/work/playground/design.md §2.1): the frame over the server's
+ * The page `ista dev` serves (docs/arch/playground.md, Builds): the frame over the server's
  * session, reading the project's files through it. The code is edited in the person's own
  * editor, so the page holds none.
  */

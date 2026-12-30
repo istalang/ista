@@ -1,5 +1,5 @@
 /**
- * The body of a session's web worker (docs/work/playground/design.md §3): the session, the
+ * The body of a session's web worker (docs/arch/playground.md): the session, the
  * compiler and the language server in one worker, so the editor's server and a build read one
  * workspace, and a second worker per runner, which the session alone makes and kills. A page's own
  * worker module calls it, naming its runner's module so its bundler finds it:

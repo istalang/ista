@@ -1,5 +1,5 @@
 /**
- * The `session` of a panel the frame brings itself (docs/work/playground/design.md §2.6, §4.2):
+ * The `session` of a panel the frame brings itself (docs/arch/playground-plugins.md):
  * what any panel of the page gets (`PageSession`, the plug-in contract's own), and the whole view
  * beside it, where a plug-in's panel gets one stand-in's part. A value of the view as it stands,
  * so a built-in panel's `report` counts its tab with the panel unmounted, as a plug-in's does.

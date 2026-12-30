@@ -3,7 +3,7 @@
  * by the server (cli/commands/dev/) and by the page it serves, which the package can't import.
  *
  * - **Every address is relative to the page's own,** so the page works below whatever path its
- *   server chose: the token is first in that path (docs/work/playground/design.md §8).
+ *   server chose: the token is first in that path (docs/arch/playground.md).
  * - **A panel is named by its stand-in and its own id,** each written as one URL segment: two
  *   stand-ins may list a panel of one id, and the key is the panel's address too.
  * - **Events are lines of JSON,** each a `Hello` or a `SessionEvent`, which carries its id. Not

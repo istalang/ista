@@ -1,5 +1,5 @@
 /**
- * The form answering one held call (docs/work/playground/design.md §4.1), in the three ways there
+ * The form answering one held call (docs/arch/playground-plugins.md), in the three ways there
  * are: with a value of the type it returns, with the failure that type expects (a `Result`'s
  * `Err`, which the program can handle), or with a crash, as if the service broke.
  *

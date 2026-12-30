@@ -1,5 +1,5 @@
 /**
- * Execution control (docs/work/playground/design.md §2.3): the clock, and what passes when. Every
+ * Execution control (docs/arch/playground.md, Pacing): the clock, and what passes when. Every
  * answer and every timer reaches the program through the session, so the session paces it, in two
  * states for the whole program.
  *

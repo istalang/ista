@@ -1,5 +1,5 @@
 /**
- * A value as the statement record shows it (docs/work/playground/contracts.md §4), written as
+ * A value as the statement record shows it (docs/arch/playground.md, The record), written as
  * Ista writes one: the one place that reads the record's values, for a variable, a line's changes
  * and a context's first input alike.
  *

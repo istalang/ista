@@ -1,5 +1,5 @@
 /**
- * What a start or a context returned, as Ista writes it (docs/work/playground/design.md §10): a
+ * What a start or a context returned, as Ista writes it (playground/README.md, Page rules): a
  * start's by the type its function returns, which the program's interface holds. The interface
  * lists the starts alone, so a context's result is written as its JSON alone says.
  */

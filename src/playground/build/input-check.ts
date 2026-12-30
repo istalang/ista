@@ -1,6 +1,6 @@
 /**
  * Whether what the program is given from outside fits what it takes, known before it reaches the
- * program (docs/work/playground/design.md §4.1, §4.2): an answer to an external call, and the
+ * program (docs/arch/playground-plugins.md): an answer to an external call, and the
  * arguments of a start or of a call into a context.
  *
  * - **An answer is checked by the session** before it is held (session/run/calls.ts): a person's
@@ -9,7 +9,7 @@
  * - **A call's arguments are checked by the runner** as it takes the turn (runner/runner.ts), a
  *   page's and a stand-in's alike, so the one call is refused, with why. Unchecked, the context's
  *   own codecs refuse them once it runs, deep in its segment, where the refusal is nobody's answer
- *   and ends the runner with every run it holds (docs/work/playground/debts.md). A start's need no
+ *   and ends the runner with every run it holds. A start's need no
  *   check here: its codecs refuse them as it is made, which fails that start alone.
  *
  * - **By the build's own schemas:** the interface holds the JSON Schema of every extern's result

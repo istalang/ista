@@ -1,5 +1,5 @@
 /**
- * What a session tells its page (docs/work/playground/design.md §3): numbered events; what the
+ * What a session tells its page (docs/arch/playground.md): numbered events; what the
  * page asks is page-commands.ts. One protocol over a worker's messages, the local HTTP server and
  * a test's direct calls, so everything in it is plain JSON: a time is a number of milliseconds
  * since the Unix epoch, and a program's value its canonical JSON text.

@@ -1,5 +1,5 @@
 /**
- * The lines the code logged (docs/work/playground/design.md §4.1), for the Logs panel and its
+ * The lines the code logged (docs/arch/playground.md, The run), for the Logs panel and its
  * tab: oldest first, those the selection covers. A stand-in's own words are no context's, so
  * they show only while nothing is selected.
  */

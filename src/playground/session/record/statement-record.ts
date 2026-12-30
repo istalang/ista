@@ -1,5 +1,5 @@
 /**
- * The statement record of one run, as its session keeps it (docs/work/playground/design.md §2.4):
+ * The statement record of one run, as its session keeps it (docs/arch/playground.md, The record):
  * a stream per start and per context (protocol/record/stream-steps.ts), told to the pages by the steps each
  * holds, and read by them a stretch or a stack at a time.
  *
@@ -9,7 +9,7 @@
  * - **Read as a page shows it:** a function and a variable by name, a statement by its line, a
  *   value by shown-values.ts. A future says what it is of as the session knows it when read: an
  *   external call by its number, which the calls know by the future it fills (run/calls.ts).
- * - **What a context runs is said by its record and its build** (design.md §4.2). A context runs
+ * - **What a context runs is said by its record and its build**. A context runs
  *   a block, the first call of the person's code in its stream. Where the build says that block
  *   is one call of a function (build/record-names.ts `soleCalls`: the short form
  *   `runtime.once("id") work(order)`, or the same in braces), the context runs that function,

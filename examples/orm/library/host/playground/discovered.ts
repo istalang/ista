@@ -1,5 +1,5 @@
 /**
- * What the playground part finds of the library in a build's interface (design.md §5): the program's schema and the SQL
+ * What the playground part finds of the library in a build's interface: the program's schema and the SQL
  * a database's catalog is asked with, each a public constant the build exported. The library is found by its own
  * externs' keys, so the part knows no path a program mounted it at.
  */

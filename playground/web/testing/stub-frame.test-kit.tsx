@@ -1,5 +1,5 @@
 /**
- * A stub of the frame, for the web shell's browser tests (docs/work/playground/plan.md § P2c): it
+ * A stub of the frame, for the web shell's browser tests: it
  * lists what the view holds and sends a few commands, with nothing of the page kit's, so the shell
  * is tested beside it and not through it. Each list is named, as a test finds it.
  */

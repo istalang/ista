@@ -1,5 +1,5 @@
 /**
- * Start (docs/work/playground/design.md §4.1, §10): the functions of the program a person may
+ * Start (playground/README.md, Page rules): the functions of the program a person may
  * call, each with a form for its inputs. `main` is one of them wherever the program has one.
  *
  * - **The session decides whether it starts:** a refusal is said under the form, and says what

@@ -1,5 +1,5 @@
 /**
- * The statement record through a session, as a page reads it (docs/work/playground/plan.md § P4b):
+ * The statement record through a session, as a page reads it:
  * stepping through a start and a saved context, a waiting context's stack and variables, what a
  * future is of, and a stream past its size.
  */

@@ -1,5 +1,5 @@
 /**
- * What keeps one panel's failure its own (docs/work/playground/contracts.md §6): a panel that
+ * What keeps one panel's failure its own (docs/arch/playground-plugins.md): a panel that
  * throws is replaced by its error, with a way to load it again, and the program, the frame and
  * every other panel go on.
  *

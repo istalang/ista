@@ -1,5 +1,5 @@
 /**
- * The run of a session (docs/work/playground/design.md §2.1, §2.2): how it ends, what a start
+ * The run of a session (docs/arch/playground.md, Builds, The run): how it ends, what a start
  * does after it, contexts served once `main` returned, a `connect` that threw, the builds taken
  * and offered, and a stand-in's state and commands.
  */

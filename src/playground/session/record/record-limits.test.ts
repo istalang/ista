@@ -1,6 +1,6 @@
 /**
- * The statement record through a session at its limits (docs/work/playground/design.md §2.4;
- * contracts.md §3): what a wait says and a page reads once a stream passed its size, and every
+ * The statement record through a session at its limits (docs/arch/playground.md, The record,
+ * Protocols): what a wait says and a page reads once a stream passed its size, and every
  * kind of value as JSON carries it.
  */
 
@@ -39,7 +39,7 @@ describe('a wait whose stream passed its size', () => {
     return { ...session, viewed };
   }
 
-  // design.md §2.4: "the current stack and variables ... are kept whatever is dropped".
+  // The present stack and variables are kept whatever is dropped (docs/arch/playground.md).
   it('still reads the waiting context its variables, written by steps long dropped', async () => {
     const { viewed, done } = await loopingWaits(3);
     const [wait] = viewed.contexts.get('job')?.waits ?? [];
@@ -60,7 +60,7 @@ describe('a wait whose stream passed its size', () => {
 });
 
 describe('a value of any kind', () => {
-  // Both protocols carry JSON (contracts.md §2): the HTTP transport sends an answer as its text.
+  // Both protocols carry JSON: the HTTP transport sends an answer as its text.
   it('is answered as JSON carries it, a whole number by its digits and a long text cut', async () => {
     const values = program(
       'enum Shape { Circle(radius: Float), Dot }',
@@ -122,7 +122,7 @@ describe('a value of any kind', () => {
 });
 
 describe('a variable holding a timer', () => {
-  // contracts.md §2: a time crosses as a number of milliseconds, the runtime's being a bigint.
+  // A time crosses as a number of milliseconds, the runtime's being a bigint.
   it('says when it is due as a wait on it does, a number JSON carries', async () => {
     const pausing = program(
       "from '/std/time' import * as time",

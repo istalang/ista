@@ -2,7 +2,7 @@
  * The version of each document a language server holds, and a wait for one: a build is asked for
  * on the session's channel and the edits it is to hold travel on the server's, and nothing orders
  * the two, so a build waits until the server wrote the version it was asked of
- * (docs/work/playground/contracts.md §3).
+ * (docs/arch/playground.md, Protocols).
  */
 
 /** The versions written, and the waits for them. */

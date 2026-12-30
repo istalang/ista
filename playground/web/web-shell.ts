@@ -1,5 +1,5 @@
 /**
- * A page's playground with no frame around it (docs/work/playground/design.md §3): the session's
+ * A page's playground with no frame around it (docs/arch/playground.md): the session's
  * worker, the transport and view over its messages, the editor on its language server, and which
  * example is open. `createPlayground` renders a frame over one; a test drives one directly.
  *

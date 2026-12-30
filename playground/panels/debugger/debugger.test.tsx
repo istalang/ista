@@ -258,7 +258,7 @@ describe('the debugger, by what a start returned', () => {
       },
     ]);
     act(() => view.select({ start: 'main' }));
-    // `main` returns nothing: the unit is written `()` wherever its type is known (design.md §10).
+    // `main` returns nothing: the unit is written `()` wherever its type is known.
     expect(text()).toContain('returned:()');
   });
 });

@@ -1,5 +1,5 @@
 /**
- * A page's transport while its server is away (docs/work/playground/contracts.md §3): the page is
+ * A page's transport while its server is away (docs/arch/playground.md, Protocols): the page is
  * told the session is lost, the transport asks again by itself, less often the longer the server
  * stays away, and at once when the page asks it to. What it does with a server that answers is
  * held to a real one (src/cli/commands/dev/playground-server.test.ts).

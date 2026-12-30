@@ -1,5 +1,5 @@
 /**
- * The marks on a source file's lines (docs/work/playground/design.md §2.4): where what is
+ * The marks on a source file's lines (docs/arch/playground.md, The record): where what is
  * selected waits, the line a link went to, a build's errors, and, in a replay, the step it
  * stands on with the lines of its stretch already run.
  */

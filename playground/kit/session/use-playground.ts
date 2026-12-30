@@ -1,5 +1,5 @@
 /**
- * `usePlayground`: a session as a React component reads it (docs/work/playground/design.md §3).
+ * `usePlayground`: a session as a React component reads it (docs/arch/playground.md).
  * It binds the package's one projection (`viewOf`) to React and adds nothing: every panel and the
  * frame read the same value, so none keeps a copy of the run.
  *

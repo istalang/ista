@@ -1,6 +1,6 @@
 /**
- * The calls into running contexts a page asked of a session (docs/work/playground/design.md
- * §4.2), each answered when its context is: with what it gave, or refused as it panicked or as its
+ * The calls into running contexts a page asked of a session (docs/arch/playground-plugins.md),
+ * each answered when its context is: with what it gave, or refused as it panicked or as its
  * run ended first.
  */
 

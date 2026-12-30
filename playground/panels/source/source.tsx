@@ -1,5 +1,5 @@
 /**
- * Source (docs/work/playground/design.md §2.1, §10): the project's files shown read only, where
+ * Source (playground/README.md, Page rules): the project's files shown read only, where
  * the page holds no editor. What a `file:line` link goes to, with where the program stands, or a
  * replay, marked on its lines.
  */

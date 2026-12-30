@@ -1,5 +1,5 @@
 /**
- * The playground's frame (docs/work/playground/contracts.md §6): the page around a session, in
+ * The playground's frame (docs/arch/playground-plugins.md): the page around a session, in
  * its two modes and at its three widths. Header, one message, the body, the timeline.
  *
  * - **The mode is what `source` is:** an editor (the web shell's, beside one panel), or a reader

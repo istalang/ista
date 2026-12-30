@@ -1,5 +1,5 @@
 /**
- * A page's view of its session (docs/work/playground/design.md §3): the projection of the events
+ * A page's view of its session (docs/arch/playground.md): the projection of the events
  * a transport gives (projection.ts), with what is the page's own and no session's, and the
  * commands sent through the same transport. The frame, a panel, a test and an agent read one.
  *

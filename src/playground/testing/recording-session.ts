@@ -1,6 +1,6 @@
 /**
  * A recording `session`, for a unit test of a plug-in's panel and its `report` with no page and
- * no run (docs/work/playground/design.md §4.3): the test states what the panel reads, and reads
+ * no run (docs/arch/playground-plugins.md): the test states what the panel reads, and reads
  * back what the panel sent, selected, opened and asked of the program.
  */
 

@@ -1,5 +1,5 @@
 /**
- * The two sides of a `Result` a program takes from outside (docs/work/playground/design.md §4.1):
+ * The two sides of a `Result` a program takes from outside (docs/arch/playground-plugins.md):
  * a held call returning one is answered with a value or with the failure its type expects, so a
  * form needs each side's schema, and a page must not learn the std's names to find them.
  *

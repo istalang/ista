@@ -16,7 +16,7 @@
  * - The names of a paced run's starts are its host's to keep apart: a timer is fired by its run's.
  * - Rejected: pacing through the clock and wrapped externs alone, with a world per start. Every
  *   timer due at the released time fires at once, across instances, and a second start runs the
- *   contexts twice (docs/work/playground/research/spike-1-runner-boundary.md).
+ *   contexts twice.
  */
 
 import type { LiveEnd } from '../../../definition/run/live-ends.ts';

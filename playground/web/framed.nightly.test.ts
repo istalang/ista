@@ -1,6 +1,6 @@
 /**
- * The web shell in the page's own frame, in a real browser (docs/work/playground/contracts.md
- * §6): what neither shows alone. The editor stands in the frame in the frame's colours, the
+ * The web shell in the page's own frame, in a real browser (docs/arch/playground-plugins.md):
+ * what neither shows alone. The editor stands in the frame in the frame's colours, the
  * program runs from the header into the frame's panels, and the frame's narrowest layout with
  * an editor shows the code or the panels, one at a time.
  */

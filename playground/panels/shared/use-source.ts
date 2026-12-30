@@ -1,5 +1,5 @@
 /**
- * A source file as the page shows it read only (docs/work/playground/design.md §2.1): its text
+ * A source file as the page shows it read only (docs/arch/playground.md, Builds): its text
  * and spans, read through the session and again at each build, since a build is what changes a
  * file's lines under the marks drawn on them.
  */

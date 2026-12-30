@@ -1,6 +1,6 @@
 /**
- * Rules of a run and its pace that hold whatever the program (docs/work/playground/design.md §2.2,
- * §2.3, §4.1; contracts.md §3), each driven as a page drives a session: what a clean start keeps
+ * Rules of a run and its pace that hold whatever the program (docs/arch/playground.md, The run,
+ * Pacing), each driven as a page drives a session: what a clean start keeps
  * and resets, a step taken while playing, the order held answers pass in, a stand-in holding the
  * clock, a context that panics, a call the program let go of, and what a bad command leaves alone.
  */

@@ -1,5 +1,5 @@
 /**
- * The kit's form (docs/work/playground/design.md §4.2): the fields of one value or of several,
+ * The kit's form (docs/arch/playground-plugins.md): the fields of one value or of several,
  * each of a type of the interface, and one button handing over the values they make. The one
  * form of the page: an answer to a held call, a start's inputs and a plug-in's are all this.
  *

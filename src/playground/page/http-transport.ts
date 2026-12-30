@@ -1,5 +1,5 @@
 /**
- * A page's transport to `ista dev`'s server (docs/work/playground/design.md §3): the events read
+ * A page's transport to `ista dev`'s server (docs/arch/playground.md): the events read
  * as one stream of lines, each command posted. The addresses and what crosses them are
  * local-addresses.ts's.
  *

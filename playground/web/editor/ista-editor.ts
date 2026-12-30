@@ -1,5 +1,5 @@
 /**
- * The page's editor (docs/work/playground/design.md §3): plain Monaco on the program's one
+ * The page's editor (docs/arch/playground.md): plain Monaco on the program's one
  * document, its features the language server's (language-client.ts), its colours the server's
  * semantic tokens in the design's colours, which whoever places it shows (editor-theme.ts).
  *

@@ -1,6 +1,6 @@
 /**
  * What a recording build's run tells beyond the plain cases of recording.test.ts
- * (docs/work/playground/design.md §2.4): a write that is no assignment to a name, the calls the
+ * (docs/arch/playground.md, The record): a write that is no assignment to a name, the calls the
  * language makes, a value past its size, and a value that is a context.
  */
 
@@ -107,7 +107,7 @@ describe('what a recording build of main tells', () => {
     );
     await runMain(recorded);
     // `time.delay(wait)` is the one call its author wrote: a template's parts are turned to text and
-    // joined by the language (design.md §2.4, "joining text").
+    // joined by the language.
     expect(recorded.printed('main').filter((line) => line.trimStart().startsWith('> '))).toEqual([
       '> /pkg/main.main()',
       '  > /std/time.delay<#/std/prelude.Live<>>(/std/time.Duration{3000}) library',

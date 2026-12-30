@@ -1,5 +1,5 @@
 /**
- * The external calls a run made (docs/work/playground/design.md §4.1), for the Calls panel and
+ * The external calls a run made (docs/arch/playground-plugins.md), for the Calls panel and
  * its tab: newest first, grouped by the host module that implements each, as the program's list
  * names it. A call nothing implements is one left for the person, under no module.
  */

@@ -1,6 +1,6 @@
 /**
  * What a page asks of a stream's statement record and is answered with
- * (docs/work/playground/contracts.md §4; design.md §2.4): a stretch of steps, and the stack with
+ * (docs/arch/playground.md, The record): a stretch of steps, and the stack with
  * each frame's named values at one step.
  *
  * - **A stream is a start's or a context's** (`streamOf`, ran-by.ts), named in the `record` event

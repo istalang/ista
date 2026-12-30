@@ -150,7 +150,7 @@
         "examples/orm/library/host/sqlite-wasm/playground.ts",
         "examples/orm/library/host/playground/database-panel.tsx",
         // The playground's fixture plug-in: a host module, and its panels, which a page takes by
-        // their default export (docs/work/playground/design.md §4.2).
+        // their default export (docs/arch/playground-plugins.md).
         "src/playground/testing/fixture/host/*.ts",
         // The host modules and panels of the web shell's tests, and of the site's playground.
         "playground/web/testing/notes-*.test-kit.{ts,tsx}",
@@ -389,7 +389,7 @@
     },
     {
       // A panel imports the page's React, which is shared with it and never bundled into it
-      // (docs/work/playground/contracts.md §6), so the package the fixture's panels lie in doesn't
+      // (docs/arch/playground-plugins.md), so the package the fixture's panels lie in doesn't
       // list it; the `playground/` workspace does.
       "includes": ["src/playground/testing/fixture/host/*-panel.ts"],
       "linter": { "rules": { "correctness": { "noUndeclaredDependencies": "off" } } }

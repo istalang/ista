@@ -1,5 +1,5 @@
 /**
- * Who `ista dev`'s server answers (docs/work/playground/design.md §8): requests to this machine's
+ * Who `ista dev`'s server answers (docs/arch/playground.md): requests to this machine's
  * own address, from its own page, bearing the project's token. A page of any site the person
  * visits can ask a server on 127.0.0.1, and the session runs the program's host modules, so each
  * request is checked, in this order:

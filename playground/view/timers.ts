@@ -1,5 +1,5 @@
 /**
- * The timers waiting (docs/work/playground/design.md §2.3): each run's earliest, in firing order,
+ * The timers waiting (docs/arch/playground.md, Pacing): each run's earliest, in firing order,
  * with the wait it is of, which says when it was set and where. The one reading of them, for the
  * Clock panel, its tab's count and the timeline's marks.
  */

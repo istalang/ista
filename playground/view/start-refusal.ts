@@ -1,5 +1,5 @@
 /**
- * What refuses every start of a program (docs/work/playground/design.md §10): no build, a
+ * What refuses every start of a program (playground/README.md, Page rules): no build, a
  * stand-in that failed to start, an extern nothing answers. Read once, for the header's Run, the
  * strip and the Start panel, so the three never differ.
  */

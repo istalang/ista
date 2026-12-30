@@ -1,5 +1,5 @@
 /**
- * What a call was answered with, as Ista writes it (docs/work/playground/design.md §10): the
+ * What a call was answered with, as Ista writes it (playground/README.md, Page rules): the
  * stand-in's own words for it where it gave some, else the value by the type the extern returns.
  */
 

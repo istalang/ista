@@ -10,10 +10,10 @@
  *   project, another program's among them, whose starts and host externs are none of this one's.
  *   A project of one program is checked once for both; one of several is checked for each.
  * - **Every start, and every public constant that can be exported:** a plug-in finds what is its
- *   own in the interface by type (docs/work/playground/design.md §5), so nothing is named.
+ *   own in the interface by type (docs/arch/playground-plugins.md), so nothing is named.
  * - **A bare module** (codegen/build/built-module.ts): a runner loads it from its text and brings
  *   the runtime library itself.
- * - **Built to record** (docs/work/playground/design.md §2.4): its runs tell each statement, call
+ * - **Built to record** (docs/arch/playground.md, The record): its runs tell each statement, call
  *   and return, read with the names the build keeps beside its module (record-names.ts).
  * - What stops a build is told as diagnostics, a compile's and the build's own alike, so its
  *   reader shows one list. One the compiler places in a module has its line; one of the whole

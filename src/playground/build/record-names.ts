@@ -1,5 +1,5 @@
 /**
- * What a build's statement record is read by (docs/work/playground/contracts.md §4): the record
+ * What a build's statement record is read by (docs/arch/playground.md, The record): the record
  * names a function, a variable, a statement and a type by their numbers in the build, and these
  * are what turns them into what a page shows (session/record/named.ts).
  *

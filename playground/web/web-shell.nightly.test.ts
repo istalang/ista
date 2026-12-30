@@ -1,5 +1,5 @@
 /**
- * The web shell in a real browser (docs/work/playground/plan.md § P2c): Monaco on the language
+ * The web shell in a real browser: Monaco on the language
  * server in a worker, the session beside it, the runner in a second worker, over a stub frame
  * that lists events and sends commands (testing/), with the playground's fixture plug-in.
  */

@@ -292,7 +292,7 @@ export default {
       to: { path: '^worker_threads$', dependencyTypes: ['core'] },
     },
     // A panel imports the page's React, shared with it and never the package's own
-    // (docs/work/playground/contracts.md §6): the fixture's panels, which only tests load.
+    // (docs/arch/playground-plugins.md): the fixture's panels, which only tests load.
     {
       from: { path: '^src/playground/testing/fixture/host/[^/]+-panel\\.ts$' },
       to: { path: '^node_modules/react/' },

@@ -1,6 +1,6 @@
 /**
  * `ista dev [entry]`: a project's playground on this machine
- * (docs/work/playground/design.md §3). It builds the program `entry` names, a program of the
+ * (docs/arch/playground.md). It builds the program `entry` names, a program of the
  * package or a file's path (compile-entry.ts), again whenever a file of it changes, runs it in a
  * session in this process, on a runner in a thread of its own, and serves the page that shows and
  * drives it, with the panels of the host modules its manifest lists for it. The page shows the
@@ -12,7 +12,7 @@
  * - **A program with errors is no reason to stop:** its diagnostics are the page's to show, and
  *   the next change builds again. Only an entry that names no program, or a port in use, stops
  *   it before it serves: exit code 2.
- * - **Only the listed host modules are loaded,** as `ista run` loads them (design.md §8), in the
+ * - **Only the listed host modules are loaded,** as `ista run` loads them, in the
  *   runner's thread, never in this process.
  */
 
