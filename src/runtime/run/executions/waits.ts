@@ -4,10 +4,13 @@
  *
  * - **A wait is a parked call's, on something no call of the run gives.** A call awaiting another
  *   call's future only stands in that one's chain, which gives the wait its place: the nearest
- *   frame of the author's own code, the call waiting first, then those awaiting it.
- * - **Only what the author's code led to.** A wait with no frame of the author's in its chain is
+ *   frame of the program's own code, its author's or a library's, the call waiting first, then
+ *   those awaiting it.
+ * - **Only what the program's own packages led to.** A wait with no written frame in its chain is
  *   the runtime's own (a job loop's, in the run serving it or in the instance it calls into), and
- *   is left out, told by the Definition's mark, so a release build's are left out alike.
+ *   is left out, told by the Definition's mark (`written`), so a release build's are left out
+ *   alike. A library's own is told whether or not its author's code called it: a context may run
+ *   a library's function with none of the author's in it.
  * - **What it is on** is asked of what owns each kind of wait: the call that delegated a job
  *   (`Execution.awaitsJob`), then of what owns each kind of future: the run's timers, its end
  *   watches, and what live code alone awaits, a host's filling and a call into a context
@@ -19,24 +22,25 @@
 import { parkOf } from '../../../definition/run/run-frames.ts';
 import { frameOf } from '../../../definition/run/run-tables.ts';
 import type { Site } from '../../instance-state.ts';
-import { isAuthored } from '../compiled/traces/code-owners.ts';
+import { isWritten } from '../compiled/traces/code-owners.ts';
 import type { Execution, Frame } from '../objects/execution.ts';
 import { Future } from '../objects/future.ts';
 import type { Run } from '../run.ts';
 
 /**
- * Where a call of the author's own code waits, or one of a library or the std that it led to,
+ * Where a call of the program's own code waits, its author's or a library's, or one of the std
+ * that it led to,
  * and on what: a timer, another instance (its end, or a call into it), a host's answer to an
  * extern's call, the result of a job it delegated (§14), by the job's number in its instance, or
  * anything else, such as a value another call of the same instance gives.
  */
 export type Wait = {
-  /** Where the author's code stands; none where the build keeps no names. */
+  /** Where the program's own code stands, a library's line too; none where the build keeps no names. */
   readonly site: Site | undefined;
   /** The waypoint it waits at, if its code named one (§18). */
   readonly waypoint: string | undefined;
   /**
-   * The frame of that call of the author's code in its run's record, where the run tells one
+   * The frame of that call in its run's record, where the run tells one
    * (compiled/recording/events.ts): what leads from a wait to its stack there.
    */
   readonly frame?: number;
@@ -59,18 +63,18 @@ export type WaitCause = Wait extends infer Each
     : never
   : never;
 
-/** Where each call of `run` waits that the author's code led to, in the order they were made. */
+/** Where each call of `run` waits that the program's own code led to, in the order they were made. */
 export function waitsOf(run: Run): readonly Wait[] {
   return run.executions.parked().flatMap((parked) => {
     const causes = causesOf(run, parked);
     const chain = [parked.frame, ...run.executions.awaitersOf(parked)];
-    const authored = chain.find((each) => isAuthored(run.tables, each.function));
-    if (causes.length === 0 || authored === undefined) {
+    const own = chain.find((each) => isWritten(run.tables, each.function));
+    if (causes.length === 0 || own === undefined) {
       return [];
     }
-    const site = run.traces.authoredOf(chain);
+    const site = run.traces.siteOf(chain);
     const waypoint = waypointOf(run, parked.frame);
-    const frame = run.recorder.toldFrame(authored.execution.object);
+    const frame = run.recorder.toldFrame(own.execution.object);
     const place = { site, waypoint, ...(frame === undefined ? {} : { frame }) };
     return causes.map((cause) => ({ ...place, ...cause }));
   });

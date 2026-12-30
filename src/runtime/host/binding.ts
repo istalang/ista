@@ -51,7 +51,7 @@ export interface HostBinding {
   readonly holderTestMode?: HolderTestMode;
   /**
    * Set by a host that shows where things happen (a playground): each log record and delegation
-   * says where the author's code stood (instance-state.ts `Site`), which reads a stack each time,
+   * says where the program's own code stood (instance-state.ts `Site`), which reads a stack each time,
    * so no other host pays for it.
    */
   readonly sited?: true;

@@ -3,9 +3,9 @@
  * Clock to lead to the line that set a timer, which is seldom the line that waits for it
  * (`const reminder = time.delay(2d)`, awaited lines later in a `select`).
  *
- * - **Derived from the record alone:** the library tells what a future it made is of (the `of`
- *   event), and the statement of the person's that runs beneath it then is the one that made the
- *   timer. Nothing is asked of the runtime's timers for it. Rejected: a site kept on the timer by
+ * - **Derived from the record alone:** the std tells what a future it made is of (the `of`
+ *   event), and the statement running beneath it then, the person's or a library's, is the one
+ *   that made the timer. Nothing is asked of the runtime's timers for it. Rejected: a site kept on the timer by
  *   `time.delay`'s native, a second way to know where code runs.
  * - **The first making stands:** a stretch that failed and runs again makes its timers again, at
  *   the same lines, and what a person saw of the first is not moved.
@@ -43,7 +43,7 @@ export class TimersSet {
     if (key === undefined || this.#set.has(key)) {
       return;
     }
-    const running = stream.stackOf(event.frame)?.find(({ library }) => !library);
+    const running = stream.stackOf(event.frame)?.find(({ at }) => at !== undefined);
     this.#set.set(key, {
       at: now,
       site:

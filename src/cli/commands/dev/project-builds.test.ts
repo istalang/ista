@@ -7,15 +7,24 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { tempProject } from '../../../../test/project.test-kit.ts';
 import { diskFiles, keptDiskFiles } from '../../../project/files/disk-files.ts';
+import { lockTextOf, manifest, pathLockedOf } from '../../../project/packages/packages.test-kit.ts';
 import { testSideRunner } from '../../../runtime/host/side-program.test-kit.ts';
 import { entryLocation } from '../../compile-entry.ts';
 import { fixtureProject } from './dev.test-kit.ts';
 import { ProjectBuilds } from './project-builds.ts';
 
+const kit = ['example.com/acme/kit', '1.0.0'] as const;
+const pathLink = '"/lib/kit": Source.Path(dir: "../kit")';
+
 /** The builds of the fixture project's `main`, and a way to rewrite a file of it. */
 function fixtureBuilds(entry?: string) {
-  const cwd = fixtureProject();
+  return buildsAt(fixtureProject(), entry);
+}
+
+/** The builds of the program `entry` names in the project at `cwd`, and a way to rewrite a file of it. */
+function buildsAt(cwd: string, entry?: string) {
   const located = entryLocation({ cwd, files: diskFiles }, entry, testSideRunner);
   if (located.kind !== 'located') {
     throw new Error(`The fixture names no program: ${located.kind}.`);
@@ -38,6 +47,25 @@ describe("a project's builds", () => {
     });
     expect(builds.files).toContain(join(cwd, 'main.ista'));
     expect(builds.root).toBe(cwd);
+  });
+
+  it("list a linked library's files among its own, each saying it is a library's, their source shown", () => {
+    const root = tempProject({
+      'shop/package.ista': manifest('example.com/acme/shop', '1.0.0', pathLink),
+      'shop/package-lock.ista': lockTextOf([['/lib/kit', pathLockedOf(...kit, '../kit')]]),
+      'shop/main.ista':
+        "from '/lib/kit/api' import doubled\nlive async fn main() -> Int: doubled(1)\n",
+      'kit/package.ista': manifest(...kit),
+      'kit/api.ista': 'fn doubled(count: Int) -> Int: count + count\n',
+    });
+    const { builds } = buildsAt(join(root, 'shop'), 'main.ista');
+    const build = builds.pending()?.();
+    expect(build?.diagnostics).toEqual([]);
+    const libraries = build?.files?.filter(({ library }) => library) ?? [];
+    expect(libraries.map(({ module }) => module)).toEqual(['/lib/kit/api']);
+    expect(build?.files?.find(({ module }) => module === '/pkg/main')?.library).toBeUndefined();
+    expect(builds.source({ file: libraries[0]?.path ?? '' }).text).toContain('fn doubled');
+    expect(builds.files).toContain(join(root, 'kit/api.ista'));
   });
 
   it('are made again only once a source or the list of hosts moved', () => {

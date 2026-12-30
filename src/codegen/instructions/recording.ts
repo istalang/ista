@@ -57,7 +57,7 @@ export function frameBegun(scope: RecordScope & Pick<EntryScope, 'records'>): st
     return [];
   }
   const inputs = `[${entry.parameters.map((_, at) => nameOf(at)).join(', ')}]`;
-  const called = `${spell.function(index)}, ${inputs}, ${String(records === 'frame')}`;
+  const called = `${spell.function(index)}, ${inputs}, ${String(records === 'statements')}`;
   const given = entry.parameters.length + entry.captures.length;
   const told = variablesOf(entry)
     .filter(({ register }) => register < given)

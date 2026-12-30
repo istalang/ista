@@ -14,7 +14,7 @@ const call = (frame: number, parent?: number, library = false): RecordEvent => (
   function: frame % 3,
   ...(parent === undefined ? {} : { parent }),
   inputs: [],
-  library,
+  whose: library ? 'std' : 'author',
 });
 const statement = (frame: number, at: number): RecordEvent => ({ kind: 'statement', frame, at });
 const set = (frame: number, variable: number, value: bigint): RecordEvent => ({

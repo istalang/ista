@@ -110,7 +110,7 @@ describe('what a recording build of main tells', () => {
     // joined by the language.
     expect(recorded.printed('main').filter((line) => line.trimStart().startsWith('> '))).toEqual([
       '> /pkg/main.main()',
-      '  > /std/time.delay<#/std/prelude.Live<>>(/std/time.Duration{3000}) library',
+      '  > /std/time.delay<#/std/prelude.Live<>>(/std/time.Duration{3000}) std',
     ]);
   });
 

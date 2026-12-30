@@ -18,7 +18,7 @@ export const stepsFixture: StepsAnswer = {
       kind: 'call',
       function: '/pkg/main.welcome',
       parent: undefined,
-      library: false,
+      whose: 'author',
       inputs: ['ada@example.com'],
     },
     {
@@ -34,7 +34,7 @@ export const stepsFixture: StepsAnswer = {
       kind: 'call',
       function: '/std/runtime.delegate',
       parent: 0,
-      library: true,
+      whose: 'std',
       inputs: undefined,
     },
     {
@@ -60,7 +60,7 @@ export const variablesFixture: VariablesAnswer = {
     {
       frame: 0,
       function: '/pkg/main.welcome',
-      library: false,
+      whose: 'author',
       site: { function: '/pkg/main.welcome', module: main, line: 18, column: 3 },
       variables: [{ name: 'to', value: 'ada@example.com' }],
     },

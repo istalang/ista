@@ -21,11 +21,12 @@
  *   `WaitCause`, a timer, an instance, a host extern's call); a library async call given such a future, itself among
  *   its inputs, gives one carrying the same matter, its source's, whatever else the call waits on
  *   (the library wrapping a native's future; one given several in a collection carries none); and
- *   a library frame says what each such future made inside it is of (`of`, the event),
- *   so a future carrying `frame` leads to a context with no library function known.
+ *   a frame whose statements are untold says what each such future made inside it is of (`of`,
+ *   the event), so a future carrying `frame` leads to a context with no library function known.
  * - Types alone, shared by the run that tells and whoever listens.
  */
 
+import type { CodeOwner } from '../../../../foundation/language/names/code-owner.ts';
 import type { WaitCause } from '../../executions/waits.ts';
 
 /** A text past the size: its start, and how long it is. */
@@ -92,9 +93,10 @@ export type ShownByKind = Exclude<Shown, null | boolean | string | bigint | numb
 
 export type RecordEvent =
   /**
-   * `frame` begins, a call of `function` made by `parent`'s code; `library` where it is no code of
-   * the person's, whose statements are never told. `inputs` are what it was given, absent of a
-   * library frame told late, as the person's code first ran beneath it, when they may have changed.
+   * `frame` begins, a call of `function` made by `parent`'s code; `whose` that function is, the
+   * author's and a library's told by statement alike, the std's never. `inputs` are what it was
+   * given, absent of a frame of the std's told late, as code told by statement first ran beneath
+   * it, when they may have changed.
    */
   | {
       readonly kind: 'call';
@@ -102,7 +104,7 @@ export type RecordEvent =
       readonly function: number;
       readonly parent?: number;
       readonly inputs?: readonly Shown[];
-      readonly library: boolean;
+      readonly whose: CodeOwner;
     }
   /** The statement at instruction `at` of `frame`'s function begins. */
   | { readonly kind: 'statement'; readonly frame: number; readonly at: number }
@@ -115,6 +117,6 @@ export type RecordEvent =
     }
   | { readonly kind: 'return'; readonly frame: number; readonly value: Shown }
   | { readonly kind: 'unwound'; readonly frame: number }
-  /** Code running in the library frame `frame` made a future `of` this. */
+  /** Code running in `frame`, one whose statements are untold, made a future `of` this. */
   | { readonly kind: 'of'; readonly frame: number; readonly of: WaitCause }
   | { readonly kind: 'restored'; readonly kept: number };

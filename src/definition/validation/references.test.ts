@@ -39,7 +39,7 @@ describe("validation of the tables' references", () => {
       ...entry,
       instructions: [{ kind: 'statement' } as const, ...entry.instructions],
       spans: [entry.span, ...entry.spans],
-      authored: true as const,
+      written: true as const,
       variables: [{ name: 'x', register: 0 }],
     };
     expect(validationIssues({ ...valid, functions: [recorded] })).toEqual([]);
@@ -142,7 +142,7 @@ describe("validation of the tables' references", () => {
       "a variable's register outside its frame",
       {
         ...valid,
-        functions: [{ ...entry, authored: true, variables: [{ name: 'x', register: 9 }] }],
+        functions: [{ ...entry, written: true, variables: [{ name: 'x', register: 9 }] }],
       },
       'function 0 (main.f) variable x: register 9 is outside',
     ],

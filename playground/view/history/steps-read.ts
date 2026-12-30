@@ -2,22 +2,25 @@
  * The steps of a stream's record as the page asks them (docs/arch/playground.md, The record):
  * asked as they are needed, never kept, since a record drops its oldest.
  *
- * A line of the person's code is where looking back stops (`isStop`): a library's calls and
- * returns are steps of the record no line stands for.
+ * A line of the person's code is where looking back stops (`isStop`): a library's lines, and
+ * every call and return, are steps of the record it passes over.
  */
 
 import type { RecordedStep, Site } from '@istalang/ista/playground';
 import type { BaseSession } from '../base-session.ts';
 
-/** Whether looking back stops at `step`: a statement of the person's own code. */
-export const isStop = (step: RecordedStep): boolean => step.kind === 'statement';
+/** Whether looking back stops at `step`: a statement of the person's own code, never a library's. */
+export const isStop = (step: RecordedStep): boolean =>
+  step.kind === 'statement' && step.site?.library !== true;
 
-/** The statements among `steps` that stand on a line, each with its line. */
+/** The statements of the person's own code among `steps` that stand on a line, each with its line. */
 export function linesOf(
   steps: readonly RecordedStep[],
 ): readonly (Extract<RecordedStep, { kind: 'statement' }> & { readonly site: Site })[] {
   return steps.flatMap((step) =>
-    step.kind === 'statement' && step.site !== undefined ? [{ ...step, site: step.site }] : [],
+    step.kind === 'statement' && step.site !== undefined && isStop(step)
+      ? [{ ...step, site: step.site }]
+      : [],
   );
 }
 

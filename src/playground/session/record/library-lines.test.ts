@@ -1,0 +1,125 @@
+/**
+ * A library's lines in the record (docs/arch/playground.md, The record), through a session: a
+ * statement a library ran is a step with its own site, a frame of it stands on its own line, and
+ * a wait made inside it stands on the library's line, each site saying it is a library's; the
+ * std's lines are never told.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { buildOf, linkedKit, program } from '../../testing/fixture.test-kit.ts';
+import { closedAfterEach, int } from './statement-record.test-kit.ts';
+
+const testing = closedAfterEach();
+
+const api = program(
+  "from '/std/time' import * as time",
+  'fn doubled(count: Int) -> Int:',
+  '  const twice = count + count',
+  '  twice',
+  'async fn paused(count: Int) -> Int:',
+  '  await time.delay(1s)',
+  '  count',
+);
+
+const jobs = program(
+  "from '/std/time' import * as time",
+  'ista async fn work(count: Int) -> Int:',
+  '  await time.delay(1s)',
+  '  count',
+);
+
+/** The library both programs link. */
+const kit = linkedKit({ api, jobs });
+
+const ordering = program(
+  runtimeImport,
+  "from '/lib/kit/jobs' import work",
+  'live async fn main() -> Int:',
+  '  await runtime.once("job") work(4)',
+);
+
+const shop = program(
+  "from '/lib/kit/api' import doubled, paused",
+  'live async fn main() -> Int:',
+  '  const two = doubled(1)',
+  '  await paused(two)',
+);
+
+const stream = 'start:main';
+
+/** A session over the shop, its `main` started and parked at the library's wait. */
+async function parked() {
+  const session = testing(buildOf(shop, [], kit));
+  await session.startMain();
+  const viewed = await session.startIs('main', 'waiting');
+  const waits = viewed.starts.get('main')?.waits ?? [];
+  return { session, waits };
+}
+
+describe("a library's lines in the record", () => {
+  it("are steps with their own sites, each saying it is a library's; the std's are none", async () => {
+    const { session } = await parked();
+    const { steps } = await session.done({ kind: 'steps', stream, from: 0, to: 99 });
+    const sites = steps.flatMap((step) => (step.kind === 'statement' ? [step.site] : []));
+    expect(sites.map((site) => [site?.module, site?.line, site?.library])).toEqual([
+      ['/pkg/main', 3, undefined],
+      ['/lib/kit/api', 3, true],
+      ['/lib/kit/api', 4, true],
+      ['/pkg/main', 4, undefined],
+      ['/lib/kit/api', 6, true],
+    ]);
+    expect(sites[1]).toMatchObject({ function: '/lib/kit/api.doubled', column: 3 });
+  });
+
+  it("are where a frame of the library stands, its variables told as the person's are", async () => {
+    const { session } = await parked();
+    const { steps } = await session.done({ kind: 'steps', stream, from: 0, to: 99 });
+    const returning = steps.find(
+      (step) =>
+        step.kind === 'statement' && step.site?.module === '/lib/kit/api' && step.site.line === 4,
+    );
+    const { stack } = await session.done({ kind: 'variables', stream, at: returning?.step ?? -1 });
+    expect(
+      stack.map(({ function: named, whose, site }) => [named, whose, site?.module, site?.line]),
+    ).toEqual([
+      ['/lib/kit/api.doubled', 'library', '/lib/kit/api', 4],
+      ['/pkg/main.main', 'author', '/pkg/main', 3],
+    ]);
+    expect(stack[0]?.site?.library).toBe(true);
+    expect(stack[0]?.variables.map(({ name }) => name)).toEqual(['count', 'twice']);
+  });
+
+  it("are where a wait made in the library stands, with the library's frame", async () => {
+    const { session, waits } = await parked();
+    expect(waits).toHaveLength(1);
+    const [wait] = waits;
+    expect(wait?.site).toEqual({
+      // An async function called from live code, as the build names that instance of it.
+      function: '/lib/kit/api.paused<#/std/prelude.Live<>>',
+      module: '/lib/kit/api',
+      line: 6,
+      column: 3,
+      library: true,
+    });
+    const { stack } = await session.done({ kind: 'variables', stream, frame: wait?.frame ?? -1 });
+    expect(stack[0]).toMatchObject({ function: wait?.site?.function, whose: 'library' });
+    expect(stack[0]?.site).toEqual(wait?.site);
+  });
+
+  it("are where a context running the library's function alone waits, named by it, to its end", async () => {
+    const session = testing(buildOf(ordering, [], kit));
+    await session.startMain();
+    const { contexts } = await session.until(
+      'the context to wait',
+      (viewed) => viewed.contexts.get('job')?.state === 'waiting',
+    );
+    const job = contexts.get('job');
+    expect(job?.waits.map(({ site }) => [site?.module, site?.line, site?.library])).toEqual([
+      ['/lib/kit/jobs', 3, true],
+    ]);
+    expect(job).toMatchObject({ function: '/lib/kit/jobs.work', input: int(4) });
+    await session.done({ kind: 'clock', move: { by: 1000 } });
+    await session.startIs('main', 'returned');
+  });
+});

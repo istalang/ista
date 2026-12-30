@@ -33,9 +33,10 @@ export type Finished = Extract<InstanceState, { kind: 'finished' }>;
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
 /**
- * Where something happened, as a host shows it: the nearest frame of the program's author's own
- * code that led to it (definition/tables/functions.ts `authored`), so what a library or the std
- * does is shown at the line that called it. A build keeping no names or lines gives none.
+ * Where something happened, as a host shows it: the nearest frame of the program's own code that
+ * led to it, its author's or a library's, the line that really ran, so only what the std does is
+ * shown at the line that called it. A build keeping no names or lines gives none. Built in one
+ * place (run/compiled/traces/sites.ts `siteOf`), which says whose it is.
  */
 export interface Site {
   /** The function, as a trace names it. */
@@ -45,6 +46,8 @@ export interface Site {
   /** One-based, as a trace writes them. */
   readonly line: number;
   readonly column: number;
+  /** Set where the module is a library's, a package the program links: no code of its author's. */
+  readonly library?: true;
 }
 
 /**

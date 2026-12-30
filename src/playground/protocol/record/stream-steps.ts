@@ -32,6 +32,7 @@
  *   session/record/shown-values.ts's.
  */
 
+import type { CodeOwner } from '../../../foundation/language/names/code-owner.ts';
 import type { RecordEvent, Shown } from '../../../runtime/run/compiled/recording/events.ts';
 import { withParts } from '../../../runtime/run/compiled/recording/shown-parts.ts';
 import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
@@ -91,7 +92,7 @@ export interface FrameHeld {
   readonly frame: number;
   readonly function: number;
   readonly parent: number | undefined;
-  readonly library: boolean;
+  readonly whose: CodeOwner;
   /** The instruction of the statement it stands at; none before its first. */
   at: number | undefined;
   /** What each variable holds, by its position among its function's. */
@@ -111,12 +112,12 @@ const copied = (frames: Frames): Frames =>
 function applyStep(frames: Frames, event: StepEvent, ending: 'leaves' | 'stays'): void {
   const held = frames.get(event.frame);
   if (event.kind === 'call') {
-    const { frame, function: called, parent, library } = event;
+    const { frame, function: called, parent, whose } = event;
     frames.set(frame, {
       frame,
       function: called,
       parent,
-      library,
+      whose,
       at: undefined,
       variables: new Map(),
     });

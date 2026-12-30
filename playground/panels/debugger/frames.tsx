@@ -1,7 +1,7 @@
 /**
  * The debugger's reading of the statement record (docs/arch/playground.md, The record): the
  * values of the frame the program, or a replay, stands in, and the call stack above it. A frame
- * of the person's code leads to its line; a library's has none, and says whose it is.
+ * standing on a line leads to it, a library's too; one with none, the std's, says whose it is.
  */
 
 import type { FrameShown, VariablesAnswer } from '@istalang/ista/playground';
@@ -69,10 +69,10 @@ export function CallStack({
   }
   const shown = shownFrame(stack);
   const old = mayHaveMoved(session.viewed);
-  return frames.map(({ frame, function: name, library, site }) =>
+  return frames.map(({ frame, function: name, whose, site }) =>
     site === undefined ? (
       <Row
-        end={library ? libraryWords(name, session.manifest) : ''}
+        end={whose === 'author' ? '' : libraryWords(name, session.manifest)}
         key={frame}
         mono={true}
         title={functionName(name)}

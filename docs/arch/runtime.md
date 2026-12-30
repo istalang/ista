@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-12-09
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -252,10 +252,10 @@ check costs the same either way. A host's `Budget` also caps a committed snapsho
 A recording build's run tells what it does to whoever listens: a host binds a record (`HostBinding.recording`, a `Recordings` over who listens, asked once per stream, by whose it is, a `RunNamed`). The streams live with the record bound, across the worlds of its runtime; a record bound anew begins afresh. A stream's state (`Recording`: its count of events, the frames of calls a snapshot keeps) is its own, and each run writes into it through its `Recorder`. With no listener the hooks do nothing. `events.ts` is the contract. A future of a host's call is told with that future's id in its run (`WaitCause`, kind `call`), which the host's extern is given too (`HostCall.future`), so a host ties a wait or a recorded future to the call it watched. A wait names the frame of the author's call it stands in (`Wait.frame`), which leads to its stack in the record.
 
 - **Streams.** One per instance and kind of run: an instance's durable runs follow each other in one stream; its live run is another, since an activation serves a context's jobs in a live run of the same name.
-- **Events.** `call` (a frame begins: its function, the frame that called it, its inputs, whether it is library code), `statement` (a frame, an instruction of its function, which the debug information turns into a line), `set` (a variable holds a value, told after the statement that wrote it), `return`, `unwound` (a frame stopped or left by a panic, with no return), `of` (code in a library frame made a future of a timer, an external call or a context), `restored`. A frame's stack is its chain of callers.
-- **Which frames.** The person's always, with statements and variables. A library frame when the person wrote its call, and, late and without inputs, when it stands between two told frames (a callback's caller), so a stack has no hole. Its statements never. An extern only when its call was written.
+- **Events.** `call` (a frame begins: its function, the frame that called it, its inputs, whose the function is: the author's, a library's or the std's), `statement` (a frame, an instruction of its function, which the debug information turns into a line), `set` (a variable holds a value, told after the statement that wrote it), `return`, `unwound` (a frame stopped or left by a panic, with no return), `of` (code in a frame whose statements are untold made a future of a timer, an external call or a context), `restored`. A frame's stack is its chain of callers.
+- **Which frames.** The person's and a library's always, with statements and variables: a line a library ran is a line of the record. A frame of the std's when its call was written, and, late and without inputs, when it stands between two told frames (a callback's caller), so a stack has no hole. Its statements never. An extern only when its call was written.
 - **Values** are shown, never held (`shown.ts`): a plain value as it is, a composite by its parts up to 64 of them and a text up to 400 characters, each saying its real size, a whole number of more digits by its sign and how many; a future, a shared struct or another object by its id, a handle to an instance by the instance's name, a future with what it is of, as a wait on it is told (`WaitCause`: a timer and its instant, an instance by name, a host extern's call by its key) and, for an async call's, that call's frame. Type and function numbers are the Definition's.
-- **What a value refers to needs no library name.** The run knows what a native's future is of (executions/waits.ts `causeOf`, the one reading, a wait's too); a library call given such a future gives one of the same (the std wraps a native's future in a call of its own); and a library frame tells what each such future made inside it is of, so a future carrying a frame leads to its context through the record alone (`runtime.run` opens the store before it calls).
+- **What a value refers to needs no library name.** The run knows what a native's future is of (executions/waits.ts `causeOf`, the one reading, a wait's too); a call of the std's given such a future gives one of the same (the std wraps a native's future in a call of its own); and a frame of the std's tells what each such future made inside it is of, so a future carrying a frame leads to its context through the record alone (`runtime.run` opens the store before it calls).
 - **Restored.** A commit marks the stream (`Recorder.saved`). A run read back from the last commit says `restored` with how many events stand: what was told since never happened, so a stretch that failed and ran again is recorded once. Frames of calls parked at the commit keep their numbers, found again by their execution's id, which a snapshot keeps.
 - **A stack running out in a hook,** or in the listener, is said again from the hook's call: a trace reads the program's frames off the innermost few of the stack (`natives/panic.ts` `exhaustedHere`).
 - **Panics.** Nothing tells a frame a panic leaves, so each place that knows a frame is the innermost running (its next statement, its return, the end of the resumption it ran in) ends those above it as `unwound`.
@@ -395,8 +395,9 @@ snapshot another program runs is `translated` into its terms.
   gave the call its result); `waiting`, a live run's waits each time they change,
   since it commits nothing; `delegated`, a job with the author's line that led to it, told at its
   commit. A wait (`Wait`, `run/executions/waits.ts`) is a parked
-  call's on something outside its run, at the nearest line of the author's own code (`Site`: the
-  function, the module, a line and a column), on a timer, another instance, a host's answer to an
+  call's on something outside its run, at the nearest line of the program's own code, the line that really ran (`Site`: the
+  function, the module, a line and a column, and `library` where the module is a library's, built in
+  one place, `run/compiled/traces/sites.ts`; only the std's code stands at the line that called it), on a timer, another instance, a host's answer to an
   extern, or the job it delegated, by the job's number, which a snapshot keeps on the call
   (`Execution.awaitsJob`). That number, with the instance, is the job's link (`JobLink`): the
   delegation carries it, and so does each call the job makes as live code (`HostCall.job`), which

@@ -95,8 +95,8 @@ function codeIssues(scope: PartScope, at: (...within: Path) => string): readonly
   if (!isToldByStatement(entry) && instructions.some(({ kind }) => kind === 'statement')) {
     issues.push(`${where}: it says where statements begin, yet lists no variables.`);
   }
-  if (entry.variables !== undefined && entry.authored !== true) {
-    issues.push(`${where}: it lists variables, yet is no code of the program's author.`);
+  if (entry.variables !== undefined && entry.written !== true) {
+    issues.push(`${where}: it lists variables, yet nobody wrote it in the program's own packages.`);
   }
   if (entry.wrapping === true && entry.captures.length === 0) {
     issues.push(`${where}: it wraps a function value, yet captures none.`);

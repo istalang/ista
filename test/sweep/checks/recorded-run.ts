@@ -9,8 +9,9 @@
  *   changes nothing the program does.
  * - **Each stream** reads in order with nothing missing: a frame is told once, before anything is
  *   told of it, by a caller told before it; nothing is told of a frame once it returned or was
- *   unwound; a statement and a variable are those of an entry told by statement, at a `statement`
- *   instruction and among its variables; a library frame tells no statement and no variable.
+ *   unwound; a statement and a variable are those of an entry told by statement, the person's
+ *   or a library's, at a `statement` instruction and among its variables; any other frame tells
+ *   none; a frame says whose its entry is.
  *
  * What it holds of a program is the events its run told.
  */
@@ -23,6 +24,7 @@ import type { Definition } from '../../../src/definition/tables/index.ts';
 import { validationIssues } from '../../../src/definition/validation/index.ts';
 import type { RecordEvent } from '../../../src/runtime/run/compiled/recording/events.ts';
 import { keptStreams } from '../../../src/runtime/run/compiled/recording/recording.test-kit.ts';
+import { whoseEntry } from '../../../src/runtime/run/compiled/traces/code-owners.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
 import {
   type Check,
@@ -74,16 +76,15 @@ class Reading {
   }
 
   #called(event: Told<'call'>): string[] {
-    const entry = this.#definition.functions[event.function];
     const name = this.#named(event.function);
     const issues = [
       ...(this.#frames.has(event.frame) ? [`frame ${event.frame} is told twice`] : []),
       ...(event.parent !== undefined && !this.#frames.has(event.parent)
         ? [`${name} is called by a frame never told`]
         : []),
-      ...(entry === undefined || isToldByStatement(entry) === event.library
-        ? [`${name} is told as ${event.library ? 'library' : "the person's"} code`]
-        : []),
+      ...(whoseEntry(this.#definition, event.function) === event.whose
+        ? []
+        : [`${name} is told as whose it is not, '${event.whose}'`]),
     ];
     this.#frames.set(event.frame, { called: event.function, ended: false });
     return issues;
@@ -102,12 +103,12 @@ class Reading {
     }
     const entry = this.#definition.functions[frame.called];
     if (event.kind === 'of') {
-      // What a future made inside it is of is a library frame's alone to say (events.ts).
-      const library = entry !== undefined && !isToldByStatement(entry);
-      return library ? issues : [...issues, `an of in the person's code, ${name}`];
+      // What a future made inside it is of is for a frame whose lines are untold to say (events.ts).
+      const untold = entry !== undefined && !isToldByStatement(entry);
+      return untold ? issues : [...issues, `an of in code told by statement, ${name}`];
     }
     if (entry === undefined || !isToldByStatement(entry)) {
-      return [...issues, `a ${event.kind} in library code, ${name}`];
+      return [...issues, `a ${event.kind} in code never told by statement, ${name}`];
     }
     if (event.kind === 'statement' && entry.instructions[event.at]?.kind !== 'statement') {
       return [...issues, `${name} begins no statement at ${event.at}`];
