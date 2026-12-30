@@ -41,7 +41,7 @@ export {
   type WorkspaceBuild,
 } from './build/workspace-build.ts';
 export { nothingProjected, type Projected, projected } from './page/held/projection.ts';
-export { type RunThere, runThere } from './page/held/run-there.ts';
+export { type Position, type RunThere, runThere } from './page/held/run-there.ts';
 export { type HttpSeams, httpTransport } from './page/http-transport.ts';
 export { localAddresses, panelKey } from './page/local-addresses.ts';
 export {
@@ -68,7 +68,6 @@ export { type Store, type Stored, stored } from './page/store.ts';
 export type { Transport } from './page/transport.ts';
 export {
   type OpenedPanel,
-  type Position,
   type SourceLine,
   type View,
   type Viewed,

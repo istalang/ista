@@ -314,6 +314,8 @@ It replaces the `save` event: a save is a moment.
     readonly at: number;
     readonly site: Site | undefined;
     readonly what: MomentWhat;
+    /** How its stream stood from it, until its next moment (§7.6). */
+    readonly stood: Standing;
   }
 
 export type MomentWhat =
@@ -545,9 +547,8 @@ is `viewed` itself. Memoized on `viewed`.
   anything else where `before <= m`. So at a line, what that line did is not there yet, as its
   variables are not: a log shows from the next line.
 - **A start or a context** is there from its first moment, standing as its last moment by the
-  place left it (`running`, `waiting` on what the moment awaited, `returned` with the
-  value, `failed`, `unsettled`); in its own stretch looked at by a step, `running`. Where that is
-  its last moment of all and the session tells it so, the event as told (its whole waits, trace).
+  place says it left it (`moment.stood`, §7.6): the session's telling, whole, nothing of a
+  standing worked out by the page. In its own stretch looked at by a step, `running`.
 - **A call** is there once asked; one answered later is `open`, with no outcome, `toAnswer`
   where the person answered it; one answered whose answer passed later is `held`.
 - **Timers:** what the streams waiting there await, each run's earliest, `due` by the clock there.
@@ -569,15 +570,41 @@ take `runThere(session.viewed)` for the logs, calls, timers and clock. `BaseSess
 - **`start` is answered `{ ran: RanBy }`,** what it began: `{ start }` for live code, `{ context }`
   for an `ista` function (was `{ name }`, which the page read as a start). The Start panel selects
   it as given.
-- **A context a person began** is the one with no `parent`. Its `name` is the session's key
-  (`<start key>#<n>`), never shown: beside its words (`requestLeave, sara`) is its function and its
-  number among those a person began, `requestLeave 1` (`contextOwnName(context, { contexts })`).
+- **A context a start of the session's made** says who asked that start (`startedBy`, §7.6). Its
+  `name` is the session's key (`<start key>#<n>`), never shown: beside its words
+  (`requestLeave, sara`) is its function and its number among those so started, `requestLeave 1`
+  (`contextOwnName(context, { contexts })`).
 - **The clock of a run** is set to the real time as the first start of a clean state comes; one a
   person moved before that stays. `clock.started` follows.
 - **A start left `unsettled` on no wait** was running as its run ended: "running, ended", where
   one with a wait is "awaiting, ended" (`standingWords`).
 
-### 7.6 Names a person reads (P5c reopened; `debts.md`, the reviewer's fourth recheck)
+### 7.6 P5a's debts paid (P5a reopened again; consumers P5b, P5e)
+
+- **A `moment` says how its stream stood from it:** `stood: Standing`, until the stream's next
+  moment. The last moment of a change and its `saved` carry the standing the session keeps by
+  that change (state, `returned`, `error`, and the waits as a `start` or `context` event tells
+  them: `since`, `site`, `waypoint`, `frame`, the call and stand-in each is on, read as the moment
+  is told); a moment before them in the same change is `running`, or `returned` with its value
+  until the call after it. So how a start or a context stands is derived once, by the session
+  (`session/run/starts-and-contexts.ts`), and `runThere` reads it. `what` still says what
+  happened; `awaited.on`, `returned.value` and `failed.message` say again what `stood` holds.
+- **`runThere`'s shape is unchanged** (`RunThere`), and so is every panel's reading of it. What
+  changed in what it gives: a standing looked back at holds all a `start` or `context` event does
+  (a wait's `frame` and `waypoint`, a failure's trace), a context stands `resting` where it did,
+  and one whose commit left a call of it open stands `running` after a `returned` moment.
+- **`Position`** (`{ run, moment, step? }`) is defined beside `runThere`
+  (`page/held/run-there.ts`), which takes it; `@istalang/ista/playground` exports it as before.
+- **`context.startedBy?: StartedBy`** (`'person' | { standIn }`, `protocol/ran-by.ts`): who asked
+  the start that made it, where a start of the session's did. None for one the program made,
+  whatever its `parent`. `parent` alone no longer says a person began it.
+- **A call's `asked` and `answered`** are the clock's time, to show; `askedWhere`,
+  `answeredWhere` and `endedWhere` order it (the event's doc says so).
+- **Already paid by P5f:** what a stream returned has one shape (`Standing.returned`, a `returned`
+  moment's `value`, both a `RecordedValue`), told by the context's commit (runtime
+  `Commit.calls`); the own-call tracker (`session/record/own-calls.ts`) is gone.
+
+### 7.7 Names a person reads (P5c reopened; `debts.md`, the reviewer's fourth recheck)
 
 - **A named type's schema lists its type arguments:** `types.read|write[<key>].typeArguments`, the
   schema of each, in order; absent where it has none. `shapeOf` gives them on a `struct` and an

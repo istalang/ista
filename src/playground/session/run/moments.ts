@@ -24,10 +24,14 @@
  *   never saved.
  * - **A stretch ends once:** a stream told again as it stood (the runtime's bookkeeping commits)
  *   tells nothing.
+ * - **Each says how its stream stood from it** (`stood`), so a page looking back derives no
+ *   standing of its own: the last moment of a change and its save as the session keeps the
+ *   stream by that change (`Stood.as`), its waits read as the moment is told; one before them
+ *   running, or returned until the call after it, since the change went on at once.
  */
 
-import type { Awaited } from '../../protocol/awaited.ts';
-import type { EventOf, MomentWhat } from '../../protocol/page-events.ts';
+import type { Awaited, WaitShown } from '../../protocol/awaited.ts';
+import type { EventOf, MomentWhat, Standing } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf, type TimerNamed } from '../../protocol/ran-by.ts';
 import type { Outcome, WaitTold } from '../../protocol/runner-told.ts';
 import type { StoodAt } from '../record/statement-record.ts';
@@ -65,7 +69,12 @@ export interface Stood {
   readonly failedAt?: WaitHeard;
   /** Whether it stands so by a commit of its own. */
   readonly saved: boolean;
+  /** How the session keeps it standing by this, beside its waits. */
+  readonly as: StoodAs;
 }
+
+/** How a start or a context stands, but for where it waits. */
+export type StoodAs = Pick<Standing, 'state' | 'returned' | 'error'>;
 
 interface MomentSeams {
   readonly emit: (event: EventOf<'moment'>) => void;
@@ -74,6 +83,8 @@ interface MomentSeams {
   readonly momentAt: (of: RanBy) => StoodAt;
   /** What `of` awaits by `wait`, as known now. */
   readonly awaited: (of: RanBy, wait: WaitTold) => Awaited;
+  /** The wait `heard` of `of` as a page is told it, as known now. */
+  readonly shown: (of: RanBy, heard: WaitHeard) => WaitShown;
   /** How the call `call` was answered, once its answer passed. */
   readonly passed: (call: number) => Outcome | undefined;
   /** Whether the context `name` stands at rest or is over. */
@@ -81,9 +92,22 @@ interface MomentSeams {
 }
 
 /** A moment that happened, with what is read of it only as it is told. */
-interface Happened extends Omit<EventOf<'moment'>, 'kind' | 'moment' | 'what'> {
+interface Happened extends Omit<EventOf<'moment'>, 'kind' | 'moment' | 'what' | 'stood'> {
   readonly what: () => MomentWhat;
+  readonly stood: () => Standing;
 }
+
+const running: Standing = { state: 'running', waits: [] };
+
+/** How what ran or was answered leaves its stream where its change goes on (the banner). */
+const goingOn = (what: Ran | Extract<MomentWhat, { readonly kind: 'answered' }>): Standing =>
+  what.kind === 'returned'
+    ? {
+        state: 'returned',
+        waits: [],
+        ...(what.value === undefined ? {} : { returned: what.value }),
+      }
+    : running;
 
 /** A stream between its moments. */
 interface Stream {
@@ -127,52 +151,59 @@ export class Moments {
     const lead = firstReturn < 0 ? stood.ran : stood.ran.slice(0, firstReturn);
     const rest = stood.ran.slice(lead.length);
     const answered = this.#answered(of, stood.gone, stood.end === undefined);
-    for (const what of lead) {
-      this.#happens(of, before, () => what);
-    }
-    for (const { wait, on, outcome } of answered) {
-      const what = { kind: 'answered', on, ...(outcome === undefined ? {} : { outcome }) } as const;
-      this.#happens(of, { ...before, site: wait.site }, () => what);
-    }
-    for (const what of rest) {
-      this.#happens(of, now, () => what);
-    }
-    const ran = stream.runs || stood.ran.length > 0 || answered.length > 0;
-    this.#stopped(of, now, stood, {
-      // A stretch a return ended stopped at no wait: one still standing was awaited before it.
-      stopped: ran && stood.ran.at(-1)?.kind !== 'returned',
-      saved: stood.saved ? savedAfter(answered[0]) : undefined,
+    const left = (): Standing => ({
+      ...stood.as,
+      waits: stood.waits.map((heard) => this.#seams.shown(of, heard)),
     });
+    const ran = stream.runs || stood.ran.length > 0 || answered.length > 0;
+    // A stretch a return ended stopped at no wait: one still standing was awaited before it.
+    const stopped = ran && stood.ran.at(-1)?.kind !== 'returned';
+    const stops =
+      stood.end !== undefined || (stood.waits.length > 0 && (stopped || stood.awaitsMore));
+    const went = [
+      ...lead.map((what) => ({ what, at: before })),
+      ...answered.map(({ wait, on, outcome }) => ({
+        what: { kind: 'answered', on, ...(outcome === undefined ? {} : { outcome }) } as const,
+        at: { ...before, site: wait.site },
+      })),
+      ...rest.map((what) => ({ what, at: now })),
+    ];
+    for (const [index, { what, at }] of went.entries()) {
+      // With no stop told, the last of them is the change's last: the stream stands as left.
+      const isLast = !stops && index === went.length - 1;
+      this.#happens(of, at, () => what, isLast ? left : () => goingOn(what));
+    }
+    const saved = stood.saved ? savedAfter(answered[0]) : undefined;
+    this.#stopped(of, now, stood, { stops, saved, left });
   }
 
   /**
-   * How the stream of `of` stands at `now`: its end or what it awaits, where a stretch `stopped`
-   * there or it awaits more, then the save of the stretch, its own (`saved`) or one held for it.
+   * How the stream of `of` stands at `now`: its end or what it awaits, where its stop is told
+   * (`stops`), then the save of the stretch, its own (`saved`) or one held for it. Each leaves it
+   * standing as `left` says.
    */
   #stopped(
     of: RanBy,
     now: StoodAt,
-    { waits, awaitsMore, end, failedAt, runs }: Stood,
-    { stopped, saved }: { readonly stopped: boolean; readonly saved: MomentWhat | undefined },
+    { waits, end, failedAt, runs }: Stood,
+    { stops, saved, left }: Stopping,
   ): void {
     const stream = this.#stream(of);
     const at = { ...now, site: waits[0]?.wait.site ?? now.site };
     if (end !== undefined) {
       const ended = failedAt === undefined ? now : { step: stream.step, site: failedAt.wait.site };
-      this.#happens(of, ended, () => end);
-    } else if (waits.length > 0 && (stopped || awaitsMore)) {
+      this.#happens(of, ended, () => end, left);
+    } else if (stops) {
       const { awaited } = this.#seams;
-      this.#happens(of, at, () => ({
-        kind: 'awaited',
-        on: waits.map(({ wait }) => awaited(of, wait)),
-      }));
+      const on = () => waits.map(({ wait }) => awaited(of, wait));
+      this.#happens(of, at, () => ({ kind: 'awaited', on: on() }), left);
     }
     stream.runs = runs;
     stream.step = now.step;
     const what = saved ?? stream.saved;
     stream.saved = stream.runs ? what : undefined;
     if (what !== undefined && !stream.runs && end?.kind !== 'failed') {
-      this.#happens(of, at, () => what);
+      this.#happens(of, at, () => what, left);
     }
   }
 
@@ -180,8 +211,9 @@ export class Moments {
   tell(): void {
     const happened = this.#happened;
     this.#happened = [];
-    for (const { what, ...moment } of happened) {
-      this.#seams.emit({ kind: 'moment', moment: this.#count, ...moment, what: what() });
+    for (const { what, stood, ...moment } of happened) {
+      const told = { ...moment, what: what(), stood: stood() };
+      this.#seams.emit({ kind: 'moment', moment: this.#count, ...told });
       this.#count += 1;
     }
   }
@@ -198,8 +230,13 @@ export class Moments {
     return stream;
   }
 
-  #happens(of: RanBy, { step, site }: StoodAt, what: () => MomentWhat): void {
-    this.#happened.push({ stream: streamOf(of), step, at: this.#seams.now(), site, what });
+  #happens(
+    of: RanBy,
+    { step, site }: StoodAt,
+    what: () => MomentWhat,
+    stood: () => Standing,
+  ): void {
+    this.#happened.push({ stream: streamOf(of), step, at: this.#seams.now(), site, what, stood });
   }
 
   /**
@@ -221,6 +258,13 @@ export class Moments {
     const known = each.filter(({ isKnown }) => isKnown);
     return known.length > 0 || !ranOn ? known : each;
   }
+}
+
+/** How a stream's stop is told: whether its end or what it awaits is, its own save, and how it is left standing. */
+interface Stopping {
+  readonly stops: boolean;
+  readonly saved: MomentWhat | undefined;
+  readonly left: () => Standing;
 }
 
 /** A save, of the stretch `answered` began where an answer did. */

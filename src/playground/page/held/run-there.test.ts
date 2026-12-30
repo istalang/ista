@@ -207,10 +207,12 @@ describe('a run looked back at, from what a page holds', () => {
     at: number,
     site: undefined,
     what: { kind: 'began' },
+    stood: { state: 'running', waits: [] },
   });
   const held = { ...nothingProjected, moments: [0, 1, 2, 3].map(moment) };
+  const one = { kind: 'int', text: '1' } as const;
   const at = (place: number, more: Partial<typeof held>) =>
-    runThere({ ...held, ...more, position: { moment: place } });
+    runThere({ ...held, ...more, position: { run: 1, moment: place } });
 
   it('has a call open until it was answered, held until its answer passed', () => {
     const call: EventOf<'call'> = {
@@ -240,6 +242,40 @@ describe('a run looked back at, from what a page holds', () => {
     expect(stood(2)).toMatchObject({ state: 'held', outcome: call.outcome });
     expect(stood(2)?.endedWhere).toBeUndefined();
     expect(stood(3)).toBe(call);
+  });
+
+  it('has a start and a context standing as their last moment by the place left them, whole', () => {
+    const wait = {
+      kind: 'timer',
+      until: 9,
+      since: 1,
+      site: undefined,
+      waypoint: 'w4',
+      frame: 2,
+    } as const;
+    const waited = { state: 'waiting', waits: [wait] } as const;
+    const rested = { state: 'resting', waits: [] } as const;
+    const moments = [
+      { ...moment(0), stood: waited },
+      { ...moment(1), stream: 'context:job', stood: rested },
+      // A save says how its stream stands as any moment does.
+      { ...moment(2), what: { kind: 'saved', awaited: undefined }, stood: waited } as const,
+      moment(3),
+    ];
+    const named = { kind: 'start', name: 'main', function: '/pkg/main.main()' } as const;
+    const job = { kind: 'context', name: 'job', parent: undefined } as const;
+    const more = {
+      moments,
+      starts: new Map([
+        ['main', { ...named, state: 'returned', waits: [], returned: one } as const],
+      ]),
+      contexts: new Map([['job', { ...job, state: 'returned', waits: [] } as const]]),
+    };
+    expect(at(0, more).starts.get('main')).toEqual({ ...named, ...waited });
+    expect(at(0, more).contexts.has('job')).toBe(false);
+    expect(at(2, more).starts.get('main')).toEqual({ ...named, ...waited });
+    expect(at(2, more).contexts.get('job')).toEqual({ ...job, ...rested });
+    expect(at(3, more).starts.get('main')).toEqual({ ...named, state: 'running', waits: [] });
   });
 
   it('has no stand-in whose telling of then was let go of, never one with no state', () => {
@@ -295,14 +331,23 @@ async function walked() {
     return runThere(view.get());
   });
   view.look(undefined);
-  return { places, now: runThere(view.get()) };
+  return { places, moments, now: runThere(view.get()) };
 }
 
 const standings = ({
   starts,
   contexts,
 }: Pick<ReturnType<typeof runThere>, 'starts' | 'contexts'>) =>
-  [...starts.values(), ...contexts.values()].map(({ kind, name, state }) => [kind, name, state]);
+  [...starts.values(), ...contexts.values()].map(
+    ({ kind, name, state, waits, returned, error }) => ({
+      kind,
+      name,
+      state,
+      waits,
+      returned,
+      error,
+    }),
+  );
 
 describe('every moment of a run, in order', () => {
   it('loses nothing that was there, and comes to what the session tells', async () => {
@@ -321,6 +366,18 @@ describe('every moment of a run, in order', () => {
     expect(last?.logs).toEqual(now.logs);
     expect([...(last?.calls.values() ?? [])]).toEqual([...now.calls.values()]);
     expect(last && standings(last)).toEqual(standings(now));
+  });
+
+  it('says by each moment how its stream stood from it, its last as the session tells it standing', async () => {
+    const { moments, now } = await walked();
+    const last = [...now.starts.values(), ...now.contexts.values()].map(({ kind, name }) => {
+      const { stood } = moments.findLast(({ stream }) => stream === `${kind}:${name}`) ?? {};
+      return { kind, name, waits: [], returned: undefined, error: undefined, ...stood };
+    });
+    expect(last).toEqual(standings(now));
+    // A stream runs from what set it going.
+    const set = moments.filter(({ what }) => what.kind === 'began' || what.kind === 'answered');
+    expect(set.map(({ stood }) => stood)).toEqual(set.map(() => ({ state: 'running', waits: [] })));
   });
 
   it('has each call a context stands awaiting there, open: a question is seen before its answer', async () => {

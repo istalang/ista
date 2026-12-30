@@ -144,6 +144,22 @@ describe("a start asked by a stand-in's host half", () => {
     expect(started.run?.life).toBe('live');
   });
 
+  it('into a context is told as the stand-in having started it, no person', async () => {
+    const { done, until } = testing(buildOf(waiting, [asking()]));
+    await until('the stand-in to load', ({ standIns }) => standIns.has('asking'));
+    await done({
+      kind: 'standIn',
+      id: 'asking',
+      command: { kind: 'start', function: '/pkg/main.taking()' },
+    });
+    const { contexts } = await until('its context to wait', (viewed) =>
+      [...viewed.contexts.values()].some(({ state }) => state === 'waiting'),
+    );
+    expect([...contexts.values()].map(({ parent, startedBy }) => ({ parent, startedBy }))).toEqual([
+      { parent: undefined, startedBy: { standIn: 'asking' } },
+    ]);
+  });
+
   it('that is refused is told as a log of the stand-in, never dropped', async () => {
     const { done, until } = testing(buildOf(waiting, [asking()]));
     await until('the stand-in to load', ({ standIns }) => standIns.has('asking'));

@@ -96,7 +96,7 @@ SHIPPED:
 - Debt 1: a named type's schema in the interface lists `typeArguments`, the schema of each (`json-schemas.ts`); `shapeOf` gives them on a struct and an enum shape; `typeWords` writes `Result<String, String>`, `Box<Leave>`; `returnWords` is deleted. Tests: `src/cli/program-interface.test.ts` (a real build), `playground/kit/words/values.test.ts`, `to-answer.test.tsx`.
 - Debt 2, as the lead chose (D): the message is worded where it is written. The runtime's five messages of a host's extern and the session's "gave what doesn't fit" name the extern through `functionName` (`The host's askManager rejected: x`); `failure-words.ts`, its tests and the `qualifiedName` alias are deleted; the page shows a failure's message as told. `functionName`/`modulePath` moved to `src/definition/keys/function-names.ts`, exported from `@istalang/ista/playground`.
 - Debt 3: `playground/panels/debugger` is back to 10 entries by that deletion; `npm run cohesion` passes.
-- `contracts.md` §7.6 states both shapes; `boundary.md` and the reuse index amended; both debts ticked.
+- `contracts.md` §7.7 states both shapes; `boundary.md` and the reuse index amended; both debts ticked.
 DEVIATED:     debt 2 was briefed as "a failure carries its function as data"; that meant a field through the runtime's persisted status and host API (~20 files), so the lead chose wording at the source instead. No field, no format change.
 PLAN IMPACT:  a hand-written interface in a test lists `typeArguments` for a generic type to read whole (`leave-interface.test-kit.ts` does). A test matching "The host's /pkg/…" must match the bare name.
 DEFERRED:     none

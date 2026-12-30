@@ -2,8 +2,9 @@
  * How the page names what ran (playground/README.md, Page rules; the canvas, Words): a start by
  * its function, numbered among the starts of that function where it is not `main`; a context by
  * its function and its first input in a few words, `requestLeave, sara`, where its record told
- * them, with the name its program gave it shown beside, never inside. One a person began was
- * named by no program: beside it is its function and its number among those, as a start's.
+ * them, with the name its program gave it shown beside, never inside. One a start of the page's
+ * made (`startedBy`) was named by no program: beside it is its function and its number among
+ * those, as a start's.
  *
  * A function is named as its author wrote it (function-name.ts).
  */
@@ -63,22 +64,22 @@ export function contextWords({ name, function: called, input }: EventOf<'context
 
 /**
  * The name shown beside a context's words, where they are not that name already: the one its
- * program gave it. A context nothing of the program made (`parent`) a person began, and its name
- * is the session's key for it: `requestLeave 1`, its number among those the person began.
+ * program gave it. One a start of the page's made (`startedBy`), a person's or a stand-in's, has
+ * the session's key for a name: `requestLeave 1`, its number among those so started.
  */
 export function contextOwnName(
   context: EventOf<'context'>,
   { contexts }: Pick<Ran, 'contexts'>,
 ): string | undefined {
-  const { name, function: called, parent } = context;
+  const { name, function: called, startedBy } = context;
   if (called === undefined) {
     return undefined;
   }
-  if (parent !== undefined) {
+  if (startedBy === undefined) {
     return name;
   }
-  const begun = [...contexts.values()].filter((each) => each.parent === undefined);
-  return `${functionName(called)} ${numberAmong(context, begun)}`;
+  const started = [...contexts.values()].filter((each) => each.startedBy !== undefined);
+  return `${functionName(called)} ${numberAmong(context, started)}`;
 }
 
 /** How `ran` stands, as the page last heard; undefined where it holds nothing of it. */

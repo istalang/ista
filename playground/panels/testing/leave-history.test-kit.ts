@@ -27,6 +27,15 @@ const requestLine = 12;
 
 type Moment = EventOf<'moment'>;
 
+/** How a stream stood from a moment of these fixtures: waiting on what it awaited, else running. */
+export const stoodAfter = (what: Moment['what'], at?: Moment['site']): Moment['stood'] =>
+  what.kind === 'awaited'
+    ? {
+        state: 'waiting',
+        waits: what.on.map((on) => ({ ...on, since: dawn, site: at, waypoint: undefined })),
+      }
+    : { state: 'running', waits: [] };
+
 const moment = (
   number: number,
   stream: string,
@@ -40,12 +49,14 @@ const moment = (
   at: dawn,
   site: undefined,
   what,
+  stood: stoodAfter(what, more.site),
   ...more,
 });
 
 const START = 'start:requestLeave#1';
 const CONTEXT = 'context:welcome';
 const stopped = { step: welcomeStop, site: site(welcomeLine) };
+const onTimer = { kind: 'awaited', on: [{ kind: 'timer', until: timerDue }] } as const;
 
 /**
  * What happened so far, in order: the start began, its context began, ran to its timer and
@@ -54,8 +65,14 @@ const stopped = { step: welcomeStop, site: site(welcomeLine) };
 export const history: readonly Moment[] = [
   moment(0, START, { kind: 'began' }),
   moment(1, CONTEXT, { kind: 'began' }),
-  moment(2, CONTEXT, { kind: 'awaited', on: [{ kind: 'timer', until: timerDue }] }, stopped),
-  moment(3, CONTEXT, { kind: 'saved', awaited: undefined }, stopped),
+  moment(2, CONTEXT, onTimer, stopped),
+  // A save leaves its stream as its stop did.
+  moment(
+    3,
+    CONTEXT,
+    { kind: 'saved', awaited: undefined },
+    { ...stopped, stood: stoodAfter(onTimer, stopped.site) },
+  ),
   moment(
     4,
     START,

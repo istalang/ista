@@ -19,6 +19,7 @@
 import type { Site } from '../../runtime/instance-state.ts';
 import { type RanBy, ranOf } from '../protocol/ran-by.ts';
 import { nothingProjected, type Projected, projected } from './held/projection.ts';
+import type { Position } from './held/run-there.ts';
 import { type Stored, stored } from './store.ts';
 import type { Transport } from './transport.ts';
 
@@ -29,13 +30,6 @@ export type SourceLine = Pick<Site, 'module' | 'line' | 'column'>;
 export interface OpenedPanel {
   readonly panel: string;
   readonly item: unknown;
-}
-
-/** A place looked at in what already ran: a moment, or a step its moment owns, before it. */
-export interface Position {
-  readonly run: number;
-  readonly moment: number;
-  readonly step?: number;
 }
 
 /** What a page shows: what it holds of its session, and what is its own. */
