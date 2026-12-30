@@ -20,24 +20,29 @@ export function useMargin(
 ) {
   const { command, now } = session;
   const key = module === undefined ? undefined : `${now.build?.latest}:${module}`;
+  // Answered with nothing where no build has the file, which is not the same as not yet.
   const built = useAsked(key, async () => {
     const answer = module === undefined ? undefined : await command({ kind: 'built', module });
-    return answer?.kind === 'done' ? answer.result?.text : undefined;
+    return { text: answer?.kind === 'done' ? answer.result?.text : undefined };
   });
   const { breakpoints } = now;
   const dots = useMemo(
-    () => dotsOver(dotsIn({ breakpoints }, module), built, shown ?? ''),
+    () =>
+      built === undefined
+        ? undefined
+        : dotsOver(dotsIn({ breakpoints }, module), built.text, shown ?? ''),
     [breakpoints, module, built, shown],
   );
   const latest = useRef({ session, module, shown, built });
   latest.current = { session, module, shown, built };
   const onMargin = useCallback((line: number) => {
     const { module: its, shown: text = '', built: of, session: asked } = latest.current;
-    if (its !== undefined) {
+    // Until the build's text is read, whose line was pressed is not known.
+    if (its !== undefined && of !== undefined) {
       tell(asked, {
         kind: 'breakpoint',
         module: its,
-        line: lineBuilt(line, text, of),
+        line: lineBuilt(line, text, of.text),
         change: 'toggle',
       });
     }

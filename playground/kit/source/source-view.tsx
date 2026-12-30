@@ -163,7 +163,7 @@ export function SourceView({
   onMargin,
 }: {
   /** The breakpoints, by line. */
-  readonly dots?: ReadonlyMap<number, BreakpointDot>;
+  readonly dots?: ReadonlyMap<number, BreakpointDot> | undefined;
   /** Sets a breakpoint on a line, or takes it away: the same one from draw to draw. */
   readonly onMargin?: (line: number) => void;
   readonly text: string;

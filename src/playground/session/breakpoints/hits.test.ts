@@ -1,6 +1,6 @@
 /**
  * The breakpoints a run came to, over a run far longer than a session's test would wait for: what
- * it came to first is found by reading the run once, however often its lines began.
+ * it came to first is found by reading the run once, never once for each.
  */
 
 import { expect, it } from 'vitest';
@@ -40,10 +40,20 @@ it('gives each pass after the one before it, and none after the last', () => {
   expect(hits.after({ moment: 2, step: 2 })).toBeUndefined();
 });
 
-it('is found at once among tens of thousands', () => {
-  const hits = new Hits(looped(30_000), () => () => true);
-  const began = performance.now();
-  expect(hits.after({ moment: 29_998, step: 29_998 })).toEqual({ moment: 29_999, step: 29_999 });
-  // A search reading the run again for each took half a second at two thousand.
-  expect(performance.now() - began).toBeLessThan(1000);
+it('is found by reading what was told a few times over, however long the run', () => {
+  const [short, long] = [10, 10_000].map((passes) => {
+    const { record, moments } = looped(passes);
+    let reads = 0;
+    const counted = {
+      get told() {
+        reads += 1;
+        return moments.told;
+      },
+    };
+    const hits = new Hits({ record, moments: counted } as unknown as RunKept, () => () => true);
+    const last = passes - 1;
+    expect(hits.after({ moment: last - 1, step: last - 1 })).toEqual({ moment: last, step: last });
+    return reads;
+  });
+  expect(long).toBe(short);
 });

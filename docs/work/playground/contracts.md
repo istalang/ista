@@ -466,7 +466,7 @@ Additive, made by P5e (approved amendments):
   it inside `Session.building(make)`, which says it is under way until the making ends, however
   it ends. A `BuildMade` carries `told`, what its maker tells builds apart by; one whose `told`
   is that of the build in use is counted and never offered.
-- A wait on a timer says where the timer was made (`WaitShown.set?: TimerSet`, §7.7): when the
+- A wait on a timer says where the timer was made (`WaitShown.set?: TimerSet`, §7.8): when the
   record heard it made and the line of the person's code that made it. One derivation, in the
   session's record (`session/record/timers-set.ts`); absent where the record told nothing.
 - A `clock` event gains `started: number`, the time the run's clock began at.
