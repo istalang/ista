@@ -29,7 +29,7 @@ const days = /^days/u;
 const reason = /^reason/u;
 const by = /^by/u;
 
-describe('Start', () => {
+describe('Start, by what the program declares', () => {
   it('waits for a build that works', () => {
     paneled(panel, [builds.compiling]);
     expect(text()).toContain('Waiting for a build that works');
@@ -59,7 +59,9 @@ describe('Start', () => {
     expect(screen.getByRole('button', { name: 'Start Desk.request' })).toBeTruthy();
     expect(text()).not.toContain('requestLeave');
   });
+});
 
+describe('Start, by what is started', () => {
   it('runs main, which takes no inputs', () => {
     const { sentOf } = paneled(panel, ready);
     press('Run main');
