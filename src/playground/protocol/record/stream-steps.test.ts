@@ -347,6 +347,19 @@ describe('what a future is of', () => {
     expect(again.causeOf(1)).toEqual(of);
   });
 
+  it('is said of each value of a stack taken to be kept past its step', () => {
+    const stream = streamOf(2, [
+      call(0),
+      call(1, 0, true),
+      { kind: 'of', frame: 1, of },
+      statement(0, 1),
+      { kind: 'set', frame: 0, variable: 0, value: future },
+    ]);
+    expect(stream.stackAt(2)?.[0]?.variables.get(0)).toEqual(future);
+    expect(stream.stackKept(2)?.[0]?.variables.get(0)).toEqual({ ...future, of });
+    expect(stream.stackKept(9)).toBeUndefined();
+  });
+
   it("is kept while a step told before its call's end is held, that end long gone", () => {
     const stream = streamOf(2, [
       call(0),

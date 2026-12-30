@@ -425,6 +425,19 @@ export class StreamSteps {
   }
 
   /**
+   * `stackAt(step)` for a holder that keeps it past the step's drop: each value says what its
+   * futures are of as known now, which the stream forgets once their calls ended and left it.
+   */
+  stackKept(step: number): readonly FrameHeld[] | undefined {
+    return this.stackAt(step)?.map((held) => ({
+      ...held,
+      variables: new Map(
+        [...held.variables].map(([variable, value]) => [variable, this.#causes.known(value)]),
+      ),
+    }));
+  }
+
+  /**
    * The stack of the running frame `frame` as it stands now, innermost first: itself, then each
    * that called it; none for a frame that runs no more. Kept whatever steps were dropped.
    */
