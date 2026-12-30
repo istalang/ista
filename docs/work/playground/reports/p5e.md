@@ -37,7 +37,7 @@ DEVIATED (all additive, written in contracts.md §7.2):
 PLAN IMPACT:
 - P5b: Source following the replay is yours (plan § P5e amended). A failure's frames are in
   `standing.error.trace`; `RunEnd` panicked still carries text, which no page reads.
-- The task branch moved since my merge (P5f): `herd phase update p5e` again before merging.
+- The branch holds the task branch with P5a, P5d, P5f and P5c merged. Seams settled there: P5c's `functionName` replaces mine (my `moduleOfKey` is gone, Source reads `main`'s module from the interface); a statement's parameters go through `writtenValue(…, untyped)`; the shop's nightly test reads the receipt's total as the `decimal` the record now tells (it fails on the task branch until this merges).
 - Shell authors call `pending()` then `session.building(make)`; `Session.made` is unchanged.
 
 DEFERRED: W14 → P5d; R5's replay clause → P5b (both ruled by komu, in plan.md).
@@ -55,6 +55,8 @@ QA, recheck: "P5e recheck: pass, approved. (1) functionName reads a generic fram
 REVIEW (nona, r53), first verdict: "VERDICT: changes required" — six must-fix (build under way paired by hand in two shells; build identity in two homes; a trace printed in the runtime and read by a regex in the page; "opened at X" solved twice; a host's name in two spellings; a key parsed in two files), one debt, four correctness notes.
 REVIEW, after the merge: "VERDICT: changes required, one item, small … `moduleOfKey(build.main)` … parses out of the key what the interface says outright."
 REVIEW, final: "REVIEW: phase P5e, re-examined 342b4af61a. VERDICT: approve. Source reads main`s module from the interface, moduleOfKey and its tests are gone, the reuse doc states the rule, the start.tsx note is in debts.md. Nothing further. Not run by me: verify, tests, browser."
+
+After the merges of P5f and P5c, both examiners rechecked: REVIEW "VERDICT: approve. `cellWords` is gone; a statement`s parameters go through `writtenValue(parameter, untyped)`, both already of the package, so the kit grew nothing. Nothing further." QA "P5e recheck after the P5c merge: pass, approved. Session, dev, kit, panels, frame, Db panel and trace tests pass (429), typecheck clean. … No browser pass this time."
 
 RISK:
 - Not seen in a browser by me or QA: the Clock with timers waiting (unit tests and QA's
