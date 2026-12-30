@@ -58,7 +58,12 @@ export function pageProgram(text = '', files: Readonly<Record<string, string>> =
     lay,
     built: (hosts, named) => {
       const { workspace, documents } = projects.of(programDocument);
-      return builds.build({ workspace, entry: documents.moduleOf(programDocument), hosts, named });
+      return builds.build({
+        workspace,
+        entry: documents.moduleOf(programDocument),
+        hosts,
+        ...(named !== undefined && { named }),
+      });
     },
     source: builds.source,
   };
