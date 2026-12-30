@@ -79,6 +79,7 @@ async function mailHeld(page: Page): Promise<void> {
 }
 
 const play = /^Play: /u;
+const stop = /^Stop: /u;
 const toTheEnd = /^To the end: /u;
 const stepOver = /^Step over: /u;
 const replay = /^Replay/u;
@@ -334,12 +335,12 @@ export function bothShellsTests(shell: ShellOpened): void {
     const switchOf25 = debugging.getByRole('button', { name: 'Stop at main.ista:25' });
     await switchOf25.click();
     await expect.poll(() => switchOf25.getAttribute('aria-pressed')).toBe('false');
+    // The local shell's run goes on past a reload: `main` runs again once it is stopped.
+    await control(page, stop).click();
     await page.reload();
     await ready(page);
     await expect.poll(() => shell.breakpoints(page)).toEqual(['25']);
     await runMain(page).click();
-    // The local shell's page stands where the run before stopped until this one begins.
-    await expect.poll(() => paceLine(page), { timeout: 20_000 }).not.toContain('At a breakpoint');
     await contextStands(page, MAIN_RETURNED);
     expect(await paceLine(page)).not.toContain('At a breakpoint');
   });
