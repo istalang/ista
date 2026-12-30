@@ -150,7 +150,7 @@ PHASE p1c — done
 
 SHIPPED: a clock moved by hand while playing no longer jumps past the timers a program sets after a module's answer. Cause: `Pacing.#paced` read "no timer is known before the target" as arrived, while a module's answer, and the timer set after it, was still on its way; a later timer already known was let through too early in the same way. Now the clock on its way stays up to a second of real time (`answersWithin`, a session's seam) once for each call a module may be answering, then goes on. Calls left for the person, and those of a stand-in that says it waits for the person, get no stay. Commits bcd80ce413, f66d0bb15f, 976a5380bc, QA's 5fb691b637.
 
-TESTS (`session/pacing.test.ts`): the timers set after each answer fire at their own times, with none known and with a later one known (both red before the fix); a silent call is stayed for once and passed; a stand-in waiting for the person does not keep the clock; QA's deadline over a silent call. Not replayed: the Leave example itself.
+TESTS (`session/pacing.test.ts`): the timers set after each answer fire at their own times, with none known and with a later one known (both red before the fix); a silent call is stayed for once and passed; a stand-in waiting for the person does not keep the clock; QA's deadline over a silent call.
 
 CHECKS: quick tests of `src/playground`, root typecheck, Biome on `src/playground` on the last commit; cohesion and citations on the same source before its last test edit. No build, no slow tests, no full verify.
 
@@ -158,7 +158,9 @@ DEVIATED: none from the plan. The bound is my choice: my first fix waited for th
 
 PLAN IMPACT: `PaceWatching.answersWithin` (default 1000 ms, 0 stays for none); `sessionTest` sets 0, so a test of the stay gives its own.
 
-DEBT FILED: no event tells where a moving clock is going; the two waits of `Pacing` should be one unit.
+DEBT PAID, none left: the two waits of `Pacing` are one unit, `Stays` (`session/pacing/stays.ts`; the pacing files now have a folder, `session/pacing/`), a wait called off once nothing is left to stay for. By your ruling no event tells where a moving clock is going; the banner says so.
+
+REPLAYED: the site's Leave example on its own hosts, sara answered, +7 days while playing, with real timers: reza's saves at days 0, 2, 2, 4, 4, 6, 6. With the stay set to 0, the reported 0, 2, 7.
 
 RISK: a module slower than a second still answers late, and the timers set after it fire at the clock's present, as in the bug reported. The session cannot tell a slow call from one never answered. I corrected one assertion of QA's test (the clock at +1d, where the run ends by itself, not +3d); 2b39dd732c gives +1d too, QA was told and approved.
 
