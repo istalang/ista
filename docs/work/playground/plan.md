@@ -342,7 +342,8 @@ human approved these buttons, in this order in the timeline's toolbar:
   and stand there. A step ends, and the page says so, where
   its context waits for the person: alone, or through a context it awaits. What another context waits
   for never holds it back, and Pause ends it. Next context at
-  the end lets through what is next, and stands where that ran.
+  the end lets through what is next, in order, until another context has run a line, and stands there;
+  the selected one's own work runs meanwhile. With nothing else to run, it says so.
 - **At the newest place the pace says Paused,** never Replay.
 - **The library toggle is "Step into libraries"** and changes Step into alone: off, into passes a
   library's code and still enters the person's block a library calls. Over, out and back work in
@@ -482,6 +483,12 @@ which call ran in a context nor how it ended, so the session infers `called` and
 program itself makes into a context, a returned value where the record dropped its step, a
 failed context for a crash in its delegated job, and `unsettled` for a start stopped with work
 open; `own-calls.ts` is gone; and both "P5a review" lines of `debts.md` are ticked.
+
+## The third QA's findings (`research/exploratory-qa-3.md`)
+
+- **P5a, reopened:** B2, B3, W2, W3, R4.
+- **P5b, still open:** B1, B4, W1, W4, W5, W6, R1, R2, R3, R5, R6, and Next context as ruled above.
+  A step's message ends with the next move, run or program, and moves nothing on the page.
 
 ## P5g · Breakpoints
 
