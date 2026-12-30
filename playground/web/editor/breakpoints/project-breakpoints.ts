@@ -6,6 +6,9 @@
  * - **Read together** (`reads`): a session's lines are of the newest build's text, each file's own,
  *   and one read without the other, after a build, would be the lines of one text over another.
  * - **Kept by the lines of the files as they stand,** which is the text kept with them.
+ * - **Before the session holds them, those the page was left with stand:** a session just begun says
+ *   it has none, which is not that there are none. They are given to it first (`restored`), and
+ *   nothing is read of it until it answered.
  * - **A file's go with it:** renamed, it is another module to a build, so they are set again on its
  *   lines as they stand; deleted, it has none.
  */
@@ -43,15 +46,51 @@ export async function builtTexts(
   return new Map(texts.flat());
 }
 
+/** The texts of `project`'s files that `at` names lines of, by module. */
+const textsOf = (
+  at: Breakpoints['at'] | NonNullable<KeptCode['breakpoints']>['at'],
+  files: Readonly<Record<string, string>>,
+): Readonly<Record<string, string>> => {
+  const named = new Set(at.map(({ module }) => module));
+  return Object.fromEntries(
+    Object.entries(files)
+      .map(([file, text]) => [projectModule(file), text] as const)
+      .filter(([module]) => named.has(module)),
+  );
+};
+
+/** The breakpoints a page was left with, as they are read before its session holds them. */
+function leftRead(left: KeptCode | undefined): Read {
+  const { at, on } = left?.breakpoints ?? { at: [], on: true };
+  return {
+    breakpoints: { at: at.map((each) => ({ ...each, stands: true })), on },
+    built: new Map(Object.entries(textsOf(at, left?.files ?? {}))),
+  };
+}
+
+/** Gives `view`'s session what the page was left with, of the texts it was left with; once it holds them. */
+async function restoredIn(view: View, left: KeptCode | undefined): Promise<void> {
+  if (left?.breakpoints !== undefined) {
+    const { breakpoints, files } = left;
+    await view.send({ kind: 'breakpoints', ...breakpoints, texts: textsOf(breakpoints.at, files) });
+  }
+}
+
 /** What `view`'s session holds, read again as often as `reads` is called; `isRead` once it is. */
-function reading(view: View, shown: () => string | undefined, isRead: () => void) {
+function reading(
+  view: View,
+  left: KeptCode | undefined,
+  { shown, isRead }: { readonly shown: () => string | undefined; readonly isRead: () => void },
+) {
   let asks = 0;
-  let last: Read = { breakpoints: view.get().breakpoints, built: new Map() };
+  let last = leftRead(left);
+  const restored = restoredIn(view, left);
   return {
     read: () => last,
     reads: async () => {
       asks += 1;
       const mine = asks;
+      await restored;
       const its = shown();
       const modules = view.get().breakpoints.at.map(({ module }) => module);
       const built = await builtTexts(
@@ -91,26 +130,21 @@ function kept(
   };
 }
 
-/** The texts of `project`'s files that `at` names lines of, by module. */
-export const textsOf = (
-  at: Breakpoints['at'] | NonNullable<KeptCode['breakpoints']>['at'],
-  files: Readonly<Record<string, string>>,
-): Readonly<Record<string, string>> => {
-  const named = new Set(at.map(({ module }) => module));
-  return Object.fromEntries(
-    Object.entries(files)
-      .map(([file, text]) => [projectModule(file), text] as const)
-      .filter(([module]) => named.has(module)),
-  );
-};
-
 /** The breakpoints of `project`, its session `view`'s; `isRead` is told once they are read again. */
 export function projectBreakpoints(
   view: View,
   project: ProjectDocuments,
-  { shown, isRead }: { readonly shown: () => string | undefined; readonly isRead: () => void },
+  {
+    left,
+    ...seams
+  }: {
+    /** The project as it was left before a reload; none where it opens anew. */
+    readonly left: KeptCode | undefined;
+    readonly shown: () => string | undefined;
+    readonly isRead: () => void;
+  },
 ) {
-  const { read, reads } = reading(view, shown, isRead);
+  const { read, reads } = reading(view, left, seams);
   /** The files at `path`, and beneath it where a folder is, by the module each is. */
   const at = (path: string) =>
     new Map(

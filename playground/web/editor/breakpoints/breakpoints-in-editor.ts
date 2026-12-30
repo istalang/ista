@@ -13,13 +13,16 @@
 import type { View } from '@istalang/ista/playground';
 import type { OpenFiles } from '../../../frame/code/open-files.ts';
 import { moduleShown } from '../../../kit/words/sites.ts';
-import { dotsIn, dotsOver, lineBuilt, textGiven } from '../../../view/pace/breakpoints.ts';
+import { dotsIn, dotsOver, pressedAt } from '../../../view/pace/breakpoints.ts';
+import type { KeptCode } from '../../examples/kept-code.ts';
 import type { ProjectDocuments } from '../project-documents.ts';
 import type { ShownFile } from '../shown-file.ts';
 import { builtTexts, projectBreakpoints, projectModule } from './project-breakpoints.ts';
 
 interface Seams {
   readonly project: ProjectDocuments;
+  /** The project as it was left before a reload; none where it opens anew. */
+  readonly left: KeptCode | undefined;
   readonly open: OpenFiles;
   readonly editor: ShownFile;
   /** Has the texts as they stand built, once they are; nothing where they already were. */
@@ -29,7 +32,10 @@ interface Seams {
 }
 
 /** Draws in the editor the breakpoints `view`'s session holds, and sets and takes them away there. */
-export function breakpointsInEditor(view: View, { project, open, editor, build, moved }: Seams) {
+export function breakpointsInEditor(
+  view: View,
+  { project, left, open, editor, build, moved }: Seams,
+) {
   /** The module of the file shown: the project's own is known whatever is built. */
   const shown = (): string | undefined => {
     const file = open.get().shown;
@@ -44,6 +50,7 @@ export function breakpointsInEditor(view: View, { project, open, editor, build, 
     editor.margin.draw(dotsOver(dots, its && built.get(its), editor.shown.text()));
   };
   const { read, reads, ...held } = projectBreakpoints(view, project, {
+    left,
     shown,
     isRead: () => {
       draw();
@@ -57,10 +64,8 @@ export function breakpointsInEditor(view: View, { project, open, editor, build, 
     }
     const pressed = editor.shown.text();
     await build();
-    const text = (await builtTexts(view, new Set([its]))).get(its);
-    const line = lineBuilt(at, pressed, text);
-    const given = textGiven(its, pressed, text);
-    view.send({ kind: 'breakpoint', module: its, line, change: 'toggle', ...given });
+    const built = (await builtTexts(view, new Set([its]))).get(its);
+    view.send(pressedAt(its, at, { shown: pressed, built }));
   };
   let last = view.get();
   const listening = [

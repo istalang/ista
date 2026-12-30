@@ -10,7 +10,7 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { useAsked } from '../../../kit/session/use-asked.ts';
 import { type BaseSession, tell } from '../../../view/base-session.ts';
-import { dotsIn, dotsOver, lineBuilt, textGiven } from '../../../view/pace/breakpoints.ts';
+import { dotsIn, dotsOver, pressedAt } from '../../../view/pace/breakpoints.ts';
 
 /** The margin of the file `module`, whose text is shown as `shown`. */
 export function useMargin(
@@ -39,13 +39,7 @@ export function useMargin(
     const { module: its, shown: text = '', built: of, session: asked } = latest.current;
     // Until the build's text is read, whose line was pressed is not known.
     if (its !== undefined && of !== undefined) {
-      tell(asked, {
-        kind: 'breakpoint',
-        module: its,
-        line: lineBuilt(line, text, of.text),
-        change: 'toggle',
-        ...textGiven(its, text, of.text),
-      });
+      tell(asked, pressedAt(its, line, { shown: text, built: of.text }));
     }
   }, []);
   return { dots, onMargin };

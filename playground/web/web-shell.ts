@@ -27,7 +27,6 @@ import type { ProjectFiles } from '../frame/code/project-files.ts';
 import { browserStorage, type KeepingStorage } from '../frame/layout/browser-storage.ts';
 import type { LoadPanel, PanelModule } from '../kit/panel.ts';
 import { breakpointsInEditor } from './editor/breakpoints/breakpoints-in-editor.ts';
-import { textsOf } from './editor/breakpoints/project-breakpoints.ts';
 import { editorMarks } from './editor/editor-marks.ts';
 import { languageClient } from './editor/language/language-client.ts';
 import {
@@ -290,13 +289,15 @@ function codeKept(
 ) {
   const keep = () =>
     keepCode(storage, { example: example(), ...project.held(), breakpoints: stops.kept() });
-  const stops = breakpointsInEditor(view, { project, open, editor, build, moved: keep });
+  const stops = breakpointsInEditor(view, {
+    project,
+    left,
+    open,
+    editor,
+    build,
+    moved: keep,
+  });
   const stopListening = project.onChange(keep);
-  if (left?.breakpoints !== undefined) {
-    // Before the first build, whenever one works: they are of the texts as they were left.
-    const { breakpoints, files } = left;
-    view.send({ kind: 'breakpoints', ...breakpoints, texts: textsOf(breakpoints.at, files) });
-  }
   return {
     /** The project's files as the page changes them, each file's breakpoints going with it. */
     files: {
