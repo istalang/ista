@@ -49,3 +49,14 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 - **Decided:** no; the line is closed.
 - **Why:** it is the runtime's own call, not one the program wrote.
 - **Alternatives:** tell it as a library call.
+
+## P1c reaches three files outside its list
+
+- **Question:** P1c's dev asked to (1) convert the two other users of `LastKept`
+  (`statement-record.ts`, `future-causes.ts`), (2) put the one reload of a page of another version in
+  `playground/main.tsx`, (3) drop `Runner {link, loaded}` so a run holds its link.
+- **Decided:** yes to all three.
+- **Why:** each is the phase's own debt paid whole (one `LastKept`, no second copy), a few lines, in
+  files no other phase of wave 1 owns.
+- **Alternatives:** leave (1) to P4b in wave 3, with two copies standing until then.
+- **Shows in:** P1c's report.
