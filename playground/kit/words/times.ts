@@ -11,7 +11,8 @@
 
 import { counted } from '@istalang/ista/playground';
 
-const second = 1000;
+/** A second, in milliseconds. */
+export const second = 1000;
 const minute = 60_000;
 const minutesPerHour = 60;
 const minutesPerDay = 1440;
@@ -119,9 +120,14 @@ export const elapsed = (milliseconds: number): string =>
     ? counted(Math.max(0, Math.floor(milliseconds / second)), 'second')
     : span(milliseconds);
 
-/** How far ahead `milliseconds` is: `Due now` under a minute, else `In 2 days`. */
-export const untilWords = (milliseconds: number): string =>
-  milliseconds < minute ? 'Due now' : `In ${span(milliseconds)}`;
+/**
+ * How far ahead `milliseconds`, above none, is: `In 2 seconds` under a minute, else `In 2 days`.
+ * A part of a second is one: what is ahead never reads `In 0 seconds`.
+ */
+export function aheadWords(milliseconds: number): string {
+  const seconds = Math.ceil(milliseconds / second);
+  return `In ${seconds * second < minute ? counted(seconds, 'second') : span(seconds * second)}`;
+}
 
 /** The amounts the clock moves by, in milliseconds. */
 export const durations = {

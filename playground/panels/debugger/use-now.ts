@@ -6,8 +6,7 @@
  */
 
 import { useEffect, useState } from 'react';
-
-const second = 1000;
+import { second } from '../../kit/words/times.ts';
 
 /** The time now, kept to the second while `ticking`. */
 export function useNow(ticking: boolean): number {

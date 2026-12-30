@@ -7,7 +7,7 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { builds, dueHeld, ended, held, ready, waiting } from '../testing/leave.test-kit.ts';
-import { timerDue } from '../testing/leave-history.test-kit.ts';
+import { dawn, timerDue } from '../testing/leave-history.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
 import { Clock } from './clock.tsx';
 import { clockReport } from './timers-due.ts';
@@ -23,6 +23,8 @@ const type = (label: RegExp, value: string) =>
 const lineOfWait = { function: '/pkg/main.welcome', module: '/pkg/main', line: 18, column: 3 };
 const amount = /amount/u;
 const monthDayAndTime = /date and time/u;
+const second = 1000;
+const secondsShort = 2;
 const minute = 60_000;
 const hour = 60 * minute;
 const typedMinutes = 90;
@@ -88,6 +90,21 @@ describe('Clock, by its timers', () => {
     expect(text()).toContain('Due, held');
     expect(screen.queryByRole('button', { name: 'Move to it' })).toBeNull();
     expect(report()?.count).toBe(1);
+  });
+
+  it('says how far a timer seconds ahead is, as it offers to move to it', () => {
+    // Paused two seconds short of the timer: not due, by its words and by its button alike.
+    const short = { kind: 'clock', now: timerDue - secondsShort * second, started: dawn } as const;
+    paneled(panel, [...waiting, short]);
+    expect(text()).toContain('In 2 seconds');
+    expect(text()).not.toContain('Due now');
+    expect(screen.getByRole('button', { name: 'Move to it' })).toBeTruthy();
+  });
+
+  it('says a timer is due now at its time, and no longer offers to move to it', () => {
+    paneled(panel, [...waiting, { kind: 'clock', now: timerDue, started: dawn }]);
+    expect(text()).toContain('Due now');
+    expect(screen.queryByRole('button', { name: 'Move to it' })).toBeNull();
   });
 
   it('after the run ended is read only, and says which timer never went off', () => {

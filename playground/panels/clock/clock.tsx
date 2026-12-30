@@ -23,11 +23,11 @@ import { ScopedList } from '../../kit/blocks/scoped-list.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import {
+  aheadWords,
   dayAndTime,
   durations,
   TIME_TYPED_FORM,
   timeTyped,
-  untilWords,
   yearOf,
 } from '../../kit/words/times.ts';
 import { type BaseSession, isOverThere, tell } from '../../view/base-session.ts';
@@ -72,6 +72,7 @@ const DATE_AND_TIME = 'date and time';
 const GO = 'Go';
 const MOVE_TO_IT = 'Move to it';
 const NEVER_WENT_OFF = 'Never went off';
+const DUE_NOW = 'Due now';
 
 function MoveForms({
   session,
@@ -185,12 +186,15 @@ function TimerRow({
   const { wait } = timer;
   const made = wait && (wait.set ?? { at: wait.since, site: wait.site });
   const set = made === undefined ? '' : `set ${dayAndTime(made.at, year)}`;
-  const until = ended ? '' : untilWords(timer.at - now);
+  // Whether it is still ahead is read once: its words and the way to move to it never disagree.
+  const ahead = timer.at - now;
+  const isAhead = ahead > 0;
+  const until = isAhead ? aheadWords(ahead) : DUE_NOW;
   const { of, at } = timer;
   return (
     <Item
       actions={
-        canMove && timer.at > now ? (
+        canMove && isAhead ? (
           <Button onPress={() => tell(session, { kind: 'clock', move: { timer: { of, at } } })}>
             {MOVE_TO_IT}
           </Button>
@@ -203,7 +207,7 @@ function TimerRow({
           <RanLink ran={timer.of} session={session} />
         </>
       }
-      sub={[until, set].filter((part) => part !== '').join(', ')}
+      sub={[ended ? '' : until, set].filter((part) => part !== '').join(', ')}
       title={dayAndTime(timer.at, year)}
     />
   );
