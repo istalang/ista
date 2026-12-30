@@ -21,7 +21,7 @@ import {
   linesOf,
   type StepOutline,
 } from '../../history/lines.ts';
-import { type Standing, stepLanded } from '../../history/stepping.ts';
+import { type StoodOn, stepLanded } from '../../history/stepping.ts';
 import {
   type Moment,
   momentsOf,
@@ -43,7 +43,7 @@ interface Seams {
   readonly stackAt: (stream: string, step: number) => readonly FrameOf[];
 }
 
-const nowhere: Standing = { line: undefined, after: -1, stack: [] };
+const nowhere: StoodOn = { line: undefined, after: -1, stack: [] };
 
 export class PlacesStepped {
   readonly #seams: Seams;
@@ -71,7 +71,7 @@ export class PlacesStepped {
   }
 
   /** Where `from` stands in `stream`, `steps` those held of it. */
-  #standing(stream: string, steps: readonly StepOutline[], from: Place | undefined): Standing {
+  #standing(stream: string, steps: readonly StepOutline[], from: Place | undefined): StoodOn {
     const moment = from && this.#seams.moments()[from.moment];
     const after = from?.step ?? moment?.step;
     if (after === undefined) {

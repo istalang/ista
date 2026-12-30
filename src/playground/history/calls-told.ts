@@ -13,7 +13,7 @@ export interface FrameOf {
 }
 
 /** What the steps held of a stream tell of its calls. */
-export interface Calls {
+export interface CallsTold {
   /** The frame each frame was called in. */
   readonly parents: ReadonlyMap<number, number | undefined>;
   readonly whose: ReadonlyMap<number, CodeOwner>;
@@ -22,7 +22,7 @@ export interface Calls {
 }
 
 /** The calls `steps` tell, with those `stack` holds of frames whose calls were dropped. */
-export function callsIn(steps: readonly StepOutline[], stack: readonly FrameOf[] = []): Calls {
+export function callsIn(steps: readonly StepOutline[], stack: readonly FrameOf[] = []): CallsTold {
   const calls = steps.flatMap((step) => (step.kind === 'call' ? [step] : []));
   const ends = new Map(
     steps.flatMap(({ kind, frame, step }) =>
@@ -40,7 +40,7 @@ export function callsIn(steps: readonly StepOutline[], stack: readonly FrameOf[]
 }
 
 /** The frames that led to `own`, the nearest first. */
-export function leadingTo(own: number, { parents }: Calls): readonly number[] {
+export function leadingTo(own: number, { parents }: CallsTold): readonly number[] {
   const above: number[] = [];
   for (let at = parents.get(own); at !== undefined; at = parents.get(at)) {
     above.push(at);

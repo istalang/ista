@@ -4,17 +4,14 @@
  * contexts and awaits a timer, run to its end, with the places of its lines and moments.
  */
 
-import { afterEach } from 'vitest';
+import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { whenTestDone } from '../../../../test/teardowns.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { sessionTest } from '../../session/session.test-kit.ts';
 import type { MailState } from '../../testing/fixture/host/mail.ts';
 import { buildOf, mailHost, program } from '../../testing/fixture.test-kit.ts';
 import { type PanelSession, panelSessionOf } from '../panel-session.ts';
 import { runThere } from './run-there.ts';
-
-let walked: ReturnType<typeof sessionTest> | undefined;
-
-afterEach(() => walked?.close());
 
 export const hour = 3_600_000;
 
@@ -24,7 +21,7 @@ export const hour = 3_600_000;
  */
 const leave = program(
   "from '/std/log' import * as log",
-  "from '/std/runtime' import * as runtime",
+  runtimeImport,
   "from '/std/time' import * as time",
   '',
   'struct Receipt { id: Int }',
@@ -55,9 +52,16 @@ export const [main, asker] = ['start:main', 'context:leave'];
 /** The calls, in the order asked: the approval, then the mail. */
 const mailed = 2;
 
+/** A session over the program, closed as its test ends. */
+function walkedTest(): ReturnType<typeof sessionTest> {
+  const test = sessionTest(buildOf(leave, [mailHost()]));
+  whenTestDone(test.close);
+  return test;
+}
+
 /** The run to its end: the reminder's hour passed, then the person approved. */
 export async function ran() {
-  walked = sessionTest(buildOf(leave, [mailHost()]));
+  const walked = walkedTest();
   const { startMain, leftToPerson, until, done, ended } = walked;
   await startMain();
   await leftToPerson(1);
@@ -75,7 +79,7 @@ export async function ran() {
  * to them too, waits.
  */
 export async function ranOn() {
-  walked = sessionTest(buildOf(leave, [mailHost()]));
+  const walked = walkedTest();
   const { startMain, leftToPerson, done, view } = walked;
   await startMain();
   await leftToPerson(1);

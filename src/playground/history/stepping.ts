@@ -21,14 +21,14 @@
  * - None where the record holds no such line, yet or any more.
  */
 
-import { type Calls, callsIn, type FrameOf, leadingTo } from './calls-told.ts';
+import { type CallsTold, callsIn, type FrameOf, leadingTo } from './calls-told.ts';
 import { isSameLine, type LineOf, linesOf, type StepOutline } from './lines.ts';
 
 /** The ways of stepping that stay in a stream. */
 export type StepWay = 'back' | 'over' | 'into' | 'out';
 
 /** Where a stream is stood in, among its steps. */
-export interface Standing {
+export interface StoodOn {
   /** The line stood on; none where it has begun none. */
   readonly line: LineOf<StepOutline> | undefined;
   /** The last step that ran by then: what is after it is still to come. */
@@ -38,14 +38,14 @@ export interface Standing {
 }
 
 /** Whether `caller` is a frame a step from `own` goes on in: the person's, or a library's from a library's. */
-const counts = (own: number, caller: number, { whose }: Calls): boolean =>
+const counts = (own: number, caller: number, { whose }: CallsTold): boolean =>
   whose.get(caller) === 'author' ||
   (whose.get(own) === 'library' && whose.get(caller) === 'library');
 
 /** The frame waiting for `own` and what it waits for, the last to end between them; none where none does. */
 function waitedBy(
   own: number,
-  calls: Calls,
+  calls: CallsTold,
 ): { readonly caller: number; readonly called: number } | undefined {
   let called = own;
   for (const frame of leadingTo(own, calls)) {
@@ -72,7 +72,7 @@ export function framesWaitedFor(
 }
 
 /** Whether `line` is the one stood on, begun again. */
-const isStoodOn = ({ line: stood }: Standing, line: LineOf<StepOutline>): boolean =>
+const isStoodOn = ({ line: stood }: StoodOn, line: LineOf<StepOutline>): boolean =>
   stood !== undefined && stood.frame === line.frame && isSameLine(line.site, stood.site);
 
 /** Whether the frame `frame` runs under one of `above`, by the calls told. */
@@ -91,7 +91,7 @@ function isUnder(
 
 function back(
   lines: readonly LineOf<StepOutline>[],
-  standing: Standing,
+  standing: StoodOn,
   frames: ReadonlySet<number>,
 ): number | undefined {
   const { line: stood } = standing;
@@ -111,7 +111,7 @@ function back(
 /** The step `way` lands on from `standing`, among `steps`; none where none is held. */
 export function stepLanded(
   steps: readonly StepOutline[],
-  standing: Standing,
+  standing: StoodOn,
   way: StepWay,
   libraries: boolean,
 ): number | undefined {

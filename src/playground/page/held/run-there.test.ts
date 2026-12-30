@@ -4,6 +4,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { sessionTest, startedAt } from '../../session/session.test-kit.ts';
 import { buildOf, program } from '../../testing/fixture.test-kit.ts';
@@ -220,7 +221,7 @@ describe('a run looked back at, from what a page holds', () => {
 /** Two contexts going at once, each asking a person and logging either side of the answer. */
 const two = program(
   "from '/std/log' import * as log",
-  "from '/std/runtime' import * as runtime",
+  runtimeImport,
   'extern live async fn ask(question: String) -> Int',
   'ista async fn work(name: String) -> Int:',
   '  log.info(`in ${name}`)',
