@@ -22,7 +22,7 @@ const type = (label: RegExp, value: string) =>
 
 const lineOfWait = { function: '/pkg/main.welcome', module: '/pkg/main', line: 18, column: 3 };
 const amount = /amount/u;
-const dateAndTime = /date and time/u;
+const monthDayAndTime = /date and time/u;
 const minute = 60_000;
 const hour = 60 * minute;
 const typedMinutes = 90;
@@ -114,7 +114,7 @@ describe('Clock, by how it is moved', () => {
 
   it('goes to a date and time', () => {
     const { sentOf } = paneled(panel, ready);
-    type(dateAndTime, '2026-03-04 12:30');
+    type(monthDayAndTime, '2026-03-04 12:30');
     press('Go');
     expect(sentOf('clock')).toEqual([{ kind: 'clock', move: { to: wednesdayNoon } }]);
   });

@@ -28,8 +28,9 @@ const leftOf = (column: number) => edge + column * columnWidth;
 const middleOf = (column: number) => leftOf(column) + columnWidth / 2;
 /** Where the present is: the left of the first column still to come. */
 const presentOf = (now: number) => leftOf(now);
+const isSaid = (step: number | undefined) => step !== undefined;
 /** Where the line stands: at the present, or `along` its column towards the column's mark. */
-const lineOf = ({ column, along, stream }: LineAt) =>
+const lineLeft = ({ column, along, stream }: LineAt) =>
   stream === undefined ? presentOf(column) : leftOf(column) + (along * columnWidth) / 2;
 
 const marks: Readonly<Record<Mark['kind'], string>> = {
@@ -201,7 +202,7 @@ export function Tracks({
 }): ReactNode {
   const { labels, tracks, now, line } = timeline;
   const width = edge * 2 + Math.max(1, labels.length) * columnWidth;
-  const at = lineOf(line);
+  const at = lineLeft(line);
   const box = useRef<HTMLDivElement>(null);
   useFollowing(
     box,
@@ -258,7 +259,7 @@ export function Tracks({
             aria-hidden="true"
             className="pointer-events-none absolute top-6 bottom-0 z-1 -ml-px w-0.5 translate-x-(--head) bg-ink"
             data-line={line.stream === undefined ? 'present' : 'position'}
-            data-place={line.place}
+            data-place={line.place && [line.place.moment, line.place.step].filter(isSaid).join(':')}
             style={{ left: at }}
           />
         )}

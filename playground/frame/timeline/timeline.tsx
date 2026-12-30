@@ -128,7 +128,6 @@ function RunControls({
   const isPlaying = isLive && !run.paused && position === undefined;
   const canStep = isLive && viewed.next?.step !== undefined;
   const read = stepsRead(session.command);
-  /** Goes where a walk leads once its steps are read: a place, or the present past the last. */
   /** Shows `place`; where the walk leads nowhere, `none` says what then. */
   const walk = (place: ReturnType<typeof placeAfter>, none: () => void) => {
     place

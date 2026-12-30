@@ -54,7 +54,7 @@ export function dayAndTime(time: number, year?: number): string {
 }
 
 /** `time` as a ruler labels it: `29 Dec, 10:00`, the weekday left to where there is room for it. */
-export function dateAndTime(time: number): string {
+export function monthDayAndTime(time: number): string {
   const date = new Date(time);
   return `${date.getDate()} ${months[date.getMonth()]}, ${clockTime(time)}`;
 }

@@ -16,8 +16,9 @@
 
 import { type RanBy, sameRan, type TimerNamed, type Viewed } from '@istalang/ista/playground';
 import { scopeOf } from '../../kit/session/scope.ts';
-import { clockTime, dateAndTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
+import { clockTime, dayAndTime, dayOf, monthDayAndTime, yearOf } from '../../kit/words/times.ts';
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
+import type { Place } from '../../view/history/line-stood.ts';
 import { stretchWords } from '../../view/history/moment-words.ts';
 import { lookedAt, type Position, ranOf } from '../../view/history/position.ts';
 import {
@@ -69,8 +70,8 @@ export interface LineAt {
   readonly along: number;
   /** Whose track the place looked at is on; none for the present. */
   readonly stream: string | undefined;
-  /** The place looked at, by its moment and its step, as the page names one; none for the present. */
-  readonly place: string | undefined;
+  /** The place looked at; none for the present. */
+  readonly place: Place | undefined;
 }
 
 export interface Timeline {
@@ -176,7 +177,7 @@ function labelsOf(times: readonly number[]): string[] {
     const before = times[at - 1];
     return before !== undefined && dayOf(before) === dayOf(time)
       ? clockTime(time)
-      : dateAndTime(time);
+      : monthDayAndTime(time);
   });
 }
 
@@ -195,7 +196,7 @@ function lineOf(
   }
   const { stream, moment } = looked.moment;
   const { step } = position ?? {};
-  const at = { column, stream, place: step === undefined ? `${moment}` : `${moment}:${step}` };
+  const at = { column, stream, place: step === undefined ? { moment } : { moment, step } };
   if (stretch.going.includes(looked.moment)) {
     return { ...at, along: 0 };
   }
