@@ -152,3 +152,39 @@ describe('a variable holding a timer', () => {
     });
   });
 });
+
+describe("a stream that dropped the person's steps behind an older step of a library's", () => {
+  // plan.md § P4b: "see 'earlier steps are no longer kept' once the size is passed". The page says
+  // so of a stretch that began before `record.first` (playground/panels/debugger/status.ts
+  // `replaying`), the one thing a `record` event tells it of where steps were dropped. Should the
+  // event come to say it another way, this reads that, and the page with it.
+  it('says where they were dropped: none of them is numbered from its first step on', async () => {
+    const counting = program(
+      'extern live async fn ask(question: String) -> Int',
+      'live async fn main() -> Int:',
+      '  const text = "ab".repeat(2)',
+      '  const upTo = await ask("how many?")',
+      '  let total = 0',
+      '  for each in 0..upTo:',
+      '    total = total + each',
+      '  total + await ask("more?")',
+    );
+    const stream = 'start:main';
+    const lines = async (stepsKept: number) => {
+      const { startMain, leftToPerson, done } = testing(buildOf(counting), { stepsKept });
+      await startMain();
+      await leftToPerson(1);
+      await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '20' } });
+      const record = (await leftToPerson(2)).records.get(stream);
+      const { steps } = await done({ kind: 'steps', stream, from: 0, to: record?.last ?? -1 });
+      const held = steps.flatMap(({ kind, step }) => (kind === 'statement' ? [step] : []));
+      return { record, held };
+    };
+    const whole = await lines(10_000);
+    const ring = await lines(6);
+    const dropped = whole.held.filter((step) => !ring.held.includes(step));
+    expect(ring.record).toMatchObject({ dropped: true, last: whole.record?.last });
+    expect(dropped.length).toBeGreaterThan(30);
+    expect(dropped.filter((step) => step >= (ring.record?.first ?? 0))).toEqual([]);
+  });
+});
