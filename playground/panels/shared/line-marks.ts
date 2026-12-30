@@ -14,7 +14,7 @@
 import { type RecordedStep, streamOf, type Viewed } from '@istalang/ista/playground';
 import { scopeOf } from '../../kit/session/scope.ts';
 import type { LineMark } from '../../kit/source/line-mark.ts';
-import { type AwaitedWords, recordedWords } from '../../kit/words/recorded.ts';
+import { type FutureWords, recordedWords } from '../../kit/words/recorded.ts';
 import { ranTree } from '../../view/ran.ts';
 
 /** The marks of one file's lines. */
@@ -94,7 +94,7 @@ export function standingMarks(viewed: Viewed): CodeMarks {
  * The marks looking at the last of `steps`: that statement's line, the lines the steps before it
  * ran with what each changed, and every other line dimmed.
  */
-export function lookedMarks(steps: readonly RecordedStep[], awaited: AwaitedWords): CodeMarks {
+export function lookedMarks(steps: readonly RecordedStep[], futures: FutureWords): CodeMarks {
   const { byModule, of } = gathering();
   const statements = steps.flatMap((step) =>
     step.kind === 'statement' && step.site !== undefined
@@ -106,7 +106,7 @@ export function lookedMarks(steps: readonly RecordedStep[], awaited: AwaitedWord
     lines.marked.set(site.line, at === statements.length - 1 ? 'replay' : 'ran');
     lines.values.set(
       site.line,
-      changed.map(({ name, value }) => `${name} = ${recordedWords(value, awaited)}`),
+      changed.map(({ name, value }) => `${name} = ${recordedWords(value, futures)}`),
     );
   }
   return { byModule, rest: 'dim' };

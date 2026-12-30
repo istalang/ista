@@ -38,6 +38,7 @@ type Answered =
 /** One call of a function another instance holds (the banner). */
 export class HeldCall implements Invocation {
   readonly root = false;
+  readonly bookkeeping = 'heldCall';
   readonly hears = callerHearsNothing;
   readonly #holder: string;
   readonly #target: number;

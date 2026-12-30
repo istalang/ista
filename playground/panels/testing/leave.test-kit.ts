@@ -272,7 +272,7 @@ export const contextFailed: readonly EventBody[] = [
 /** The context returned while what started it still waits. */
 export const contextReturned: readonly EventBody[] = [
   ...waiting,
-  welcome({ state: 'returned', waits: [], result: 'null' }),
+  welcome({ state: 'returned', waits: [], returned: null }),
   { kind: 'timer', timers: [] },
   { kind: 'next', step: undefined, held: [] },
 ];
@@ -307,8 +307,8 @@ export const ended = {
   finished: [
     ...waiting,
     approved,
-    requested({ state: 'returned', waits: [], result: '"declined"' }),
-    welcome({ state: 'returned', waits: [], result: 'null' }),
+    requested({ state: 'returned', waits: [], returned: 'declined' }),
+    welcome({ state: 'returned', waits: [], returned: null }),
     { kind: 'timer', timers: [] },
     { kind: 'next', step: undefined, held: [] },
     over({ how: 'finished' }),

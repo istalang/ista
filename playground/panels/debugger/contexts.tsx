@@ -17,11 +17,17 @@ import { Row, type RowTone } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { clockTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { hideReturnedKey, NOT_SAVED, ranTree, standingState, stateWord } from '../../view/ran.ts';
-import { isEnded } from '../../view/run.ts';
+import {
+  hideReturnedKey,
+  NOT_SAVED,
+  ranTree,
+  standingState,
+  standingWords,
+} from '../../view/ran.ts';
+import { isEnded, runEnd } from '../../view/run.ts';
 import { timerOf } from '../../view/timers.ts';
 import { builtInIds } from '../built-in-ids.ts';
-import { awaitedWords } from '../shared/awaited.ts';
+import { awaitedWords } from '../shared/awaited-words.ts';
 import { callStanding, DUE_HELD } from '../shared/standing-words.ts';
 
 const EVERYTHING = 'Everything';
@@ -125,14 +131,14 @@ export function Contexts({
           <div key={streamOf(node.ran)}>
             <Row
               depth={node.depth}
-              end={stateWord(standingState(node.standing, ended))}
+              end={standingWords(node.standing, runEnd(viewed))}
               endTone={failed ? 'fail' : 'mute'}
               glyph={<Glyph square={node.isStart} state={standingState(node.standing, ended)} />}
               isCurrent={isOn}
               isOn={isOn}
               onPress={() => session.select(node.ran)}
               title={node.words}
-              value={node.isStart ? NOT_SAVED : undefined}
+              value={node.isStart ? NOT_SAVED : node.ownName}
             />
             {node.standing.waits.map((wait) => {
               const row = waitRow(session, node.ran, wait);

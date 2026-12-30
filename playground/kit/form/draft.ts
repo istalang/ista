@@ -67,6 +67,7 @@ const emptyOf: {
 } = {
   int: () => ({ kind: 'text', text: '' }),
   float: () => ({ kind: 'text', text: '' }),
+  decimal: () => ({ kind: 'text', text: '' }),
   string: () => ({ kind: 'text', text: '' }),
   any: () => ({ kind: 'text', text: '' }),
   literals: () => ({ kind: 'text', text: '' }),
@@ -128,6 +129,7 @@ export function draftOf(value: unknown, typed: Typed): Draft {
   switch (shape.kind) {
     case 'int':
     case 'float':
+    case 'decimal':
     case 'string':
       return { kind: 'text', text: String(value) };
     case 'any':
@@ -189,6 +191,8 @@ export const under = (path: string, part: string | number): string =>
   path === '' ? String(part) : `${path}.${part}`;
 
 const whole = /^-?\d+$/u;
+/** A `Decimal` as `Decimal.parse` reads one (decimal.ista): digits, a `-` and a fraction at most. */
+const decimalDigits = /^-?\d+(?:\.\d+)?$/u;
 // Digits with a point or an exponent, as a Float is written. Never `Number` alone as the test:
 // it reads `0x10`, `0b1` and `Infinity` too.
 const decimal = /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu;
@@ -216,6 +220,8 @@ class Reading {
         return decimal.test(typed) && Number.isFinite(Number(typed))
           ? Number(typed)
           : this.#problem(path, 'A Float, like 2.5');
+      case 'decimal':
+        return decimalDigits.test(typed) ? typed : this.#problem(path, 'A Decimal, like 84.80');
       case 'string':
         return text;
       case 'literals':

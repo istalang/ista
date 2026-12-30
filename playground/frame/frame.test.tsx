@@ -33,7 +33,7 @@ const forward = /^Forward/u;
 const heldAnswer = /An answer, held/u;
 const timerToCome = /Timer due .* Move to it/u;
 const requestTrack = /^requestLeave 1, not saved, /u;
-const welcomeTrack = /^welcome.*, (?:waiting|returned)$/u;
+const welcomeTrack = /^welcome.*, (?:awaiting|returned)$/u;
 const heldTimer = /held/iu;
 const EXAMPLE = 'Leave requests';
 

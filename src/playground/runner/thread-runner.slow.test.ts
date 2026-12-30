@@ -7,6 +7,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { built } from '../../../test/built-modules.test-kit.ts';
+import { int } from '../session/record/statement-record.test-kit.ts';
 import { sessionTest } from '../session/session.test-kit.ts';
 import { buildOf, fixtureBuild, program } from '../testing/fixture.test-kit.ts';
 
@@ -39,7 +40,7 @@ describe('a runner in a thread', () => {
     const { startMain, ended, until } = testing(fixtureBuild(), { runners: threadRunner });
     await startMain();
     const first = await ended();
-    expect(first.starts.get('main')?.result).toBe('2');
+    expect(first.starts.get('main')?.returned).toEqual(int(2));
     expect(first.standIns.get('mail')?.state).toMatchObject({ sent: [{}, {}] });
     await startMain();
     const second = await until(
@@ -47,7 +48,7 @@ describe('a runner in a thread', () => {
       ({ run }) => run?.life === 'ended' && run.run !== first.run?.run,
     );
     // The same mail as the first run's, counted from none.
-    expect(second.starts.get('main')?.result).toBe('2');
+    expect(second.starts.get('main')?.returned).toEqual(int(2));
     expect(second.standIns.get('mail')?.state).toMatchObject({ sent: [{}, {}] });
   });
 
@@ -80,7 +81,7 @@ describe('a runner in a thread', () => {
       ({ run }) => run?.life === 'ended' && run.run !== stopped.run?.run,
     );
     expect(again.run?.end).toEqual({ how: 'finished' });
-    expect([...again.starts.values()].map(({ result }) => result)).toEqual(['7']);
+    expect([...again.starts.values()].map(({ returned }) => returned)).toEqual([int(7)]);
   });
 
   // The loop tells its record as fast as it spins and never hears its session: what it posts is

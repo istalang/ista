@@ -87,7 +87,7 @@ describe('stepping', () => {
     expect(
       mains.flatMap((step) => (step.kind === 'statement' ? [named(step.changed)] : [])),
     ).toEqual([
-      { order: expect.objectContaining({ kind: 'struct', type: '/pkg/main.Order' }) },
+      { order: expect.objectContaining({ kind: 'struct', type: 'Order' }) },
       { pending: expect.objectContaining({ kind: 'future' }) },
       { small: int(6) },
       { twice: int(6) },
@@ -120,7 +120,7 @@ describe('stepping', () => {
     expect(savedBy(viewed)).toContain('context:job');
     expect(viewed.contexts.get('job')).toMatchObject({
       function: '/pkg/main.work',
-      input: { kind: 'struct', type: '/pkg/main.Order' },
+      input: { kind: 'struct', type: 'Order' },
     });
     const { steps } = await all('context:job');
     const lines = steps.flatMap((step) => (step.kind === 'statement' ? [step.site?.line] : []));
@@ -327,11 +327,11 @@ describe('a variable holding a context', () => {
     const name = held !== null && typeof held === 'object' && 'name' in held ? held.name : '';
     expect(held).toMatchObject({ kind: 'instance' });
     expect(contexts.get(String(name))).toMatchObject({ function: '/pkg/main.work', input: int(4) });
-    expect(contexts.get(String(name))?.result).toBeUndefined();
+    expect(contexts.get(String(name))?.returned).toBeUndefined();
     await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '3' } });
     const over = await ended();
     // The context the variable names stands finished now, with its result.
-    expect(over.contexts.get(String(name))).toMatchObject({ state: 'returned', result: '7' });
+    expect(over.contexts.get(String(name))).toMatchObject({ state: 'returned', returned: int(7) });
   });
 });
 

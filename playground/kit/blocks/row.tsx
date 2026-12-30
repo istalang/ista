@@ -29,6 +29,7 @@ export function Row({
   isCurrent = false,
   isOn = false,
   wraps = false,
+  valueWraps = false,
   onPress,
 }: {
   readonly title: string;
@@ -47,6 +48,8 @@ export function Row({
   readonly isOn?: boolean;
   /** A sentence, shown whole. */
   readonly wraps?: boolean;
+  /** The value is shown whole, on as many lines as it takes, where it is cut to one otherwise. */
+  readonly valueWraps?: boolean;
   readonly onPress?: (() => void) | undefined;
 }): ReactNode {
   const indent = 14;
@@ -61,13 +64,13 @@ export function Row({
       <span className="flex min-w-0 items-center gap-2" style={{ paddingLeft: depth * indent }}>
         {glyph}
         <span
-          className={`${wraps ? 'flex-1 text-pretty' : 'flex-none whitespace-nowrap'} ${mono ? 'font-mono text-[12.5px]' : ''} ${tones[tone]}`}
+          className={`${wraps ? 'flex-1 text-pretty' : 'max-w-full flex-none truncate'} ${mono ? 'font-mono text-[12.5px]' : ''} ${tones[tone]}`}
         >
           {title}
         </span>
         {value === undefined ? null : (
           <span
-            className={`min-w-0 truncate small:whitespace-normal ${mono ? 'font-mono text-[12.5px] text-text' : 'text-mute'}`}
+            className={`min-w-0 ${valueWraps ? 'wrap-anywhere whitespace-pre-wrap' : 'truncate small:whitespace-normal'} ${mono ? 'font-mono text-[12.5px] text-text' : 'text-mute'}`}
           >
             {value}
           </span>

@@ -14,6 +14,8 @@ export function typeWords(typed: Typed): string {
       return 'Int';
     case 'float':
       return 'Float';
+    case 'decimal':
+      return 'Decimal';
     case 'bool':
       return 'Bool';
     case 'string':

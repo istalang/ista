@@ -18,6 +18,7 @@ import type { Delegation } from '../natives/instance-capabilities.ts';
 import type { Recordings } from '../run/compiled/recording/recordings.ts';
 import type { Wait } from '../run/executions/waits.ts';
 import type { HolderTestMode } from '../run/holders/lifetimes/index.ts';
+import type { CallRan } from '../run/instances/invocations.ts';
 import type { InstanceStore } from '../store.ts';
 import type { HostExterns } from './boundary/host-natives.ts';
 
@@ -79,6 +80,17 @@ export interface Commit {
   readonly state: Exclude<InstanceState, { kind: 'waiting' }> | { readonly kind: 'waiting' };
   /** Where it waits now, in the order its calls were made. */
   readonly waits: readonly Wait[];
+  /**
+   * What the calls into it did in the segment, in order (run/instances/invocations.ts `CallRan`),
+   * a job loop's left out; of a panicked segment, the calls it began, which never happened (§14)
+   * but are what failed.
+   */
+  readonly calls: readonly CallRan[];
+  /**
+   * How many calls into it still run as it commits, begun and not returned: with one, an instance
+   * `waiting` with no wait runs on under an await of the std's own (a block's of its one call).
+   */
+  readonly open: number;
 }
 
 /** What a host hears of the instances it doesn't advance itself: their log records and panics. */

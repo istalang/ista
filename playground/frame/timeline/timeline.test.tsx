@@ -32,7 +32,7 @@ const play = /^Play/u;
 const outboxTab = /^Outbox/u;
 const SELECT_MAIN = 'Whole of main';
 const NEXT = 'Next line';
-const startAwait = /^requestLeave 1: Awaiting call approve, /u;
+const startAwait = /^requestLeave 1: Awaiting approve, /u;
 const returnedMark = /^welcome.*: Returned, /u;
 /**
  * How many presses of Back lead from the present to a place: the start's stop, the context's
@@ -45,7 +45,7 @@ const toFirst = toLineBefore + 2;
 const minutesOn = 5;
 const OF_START = 'Replay of requestLeave 1';
 const OF_CONTEXT = 'Replay of welcome';
-const savedMark = /^welcome.*: Awaiting a timer, saved/u;
+const savedMark = /^welcome.*: Awaiting timer, saved/u;
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const timeline = () => screen.getByRole('region', { name: 'Timeline' }).textContent ?? '';
 const marksOf = (mark: string) =>

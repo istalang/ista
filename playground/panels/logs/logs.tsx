@@ -9,7 +9,7 @@
  * - The filter is the page's own, kept while the panel is away.
  */
 
-import { untyped } from '@istalang/ista/playground';
+import { things, untyped } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { Button } from '../../kit/blocks/button.tsx';
@@ -201,7 +201,7 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
         session={session}
         why={emptyWhy(session, inside.length)}
       />
-      <Elsewhere count={elsewhere} session={session} what="lines" />
+      <Elsewhere count={elsewhere} session={session} what={things(elsewhere, 'line')} />
     </Panel>
   );
 }

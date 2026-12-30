@@ -23,7 +23,7 @@ import {
 } from '@istalang/ista/playground';
 import { scopeOf } from '../../kit/session/scope.ts';
 import { clockTime, dateAndTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
-import { awaitedWords } from '../../panels/shared/awaited.ts';
+import { awaitedWords } from '../../panels/shared/awaited-words.ts';
 import { stretchWords } from '../../panels/shared/moment-words.ts';
 import { lookedAt, type Position } from '../../view/history/position.ts';
 import {

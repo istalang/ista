@@ -29,13 +29,13 @@ import type { Run } from '../../run/run.ts';
 export interface Hearing {
   readonly hears: () => boolean;
   readonly host?: HostCallInto;
-  /** Set on a job loop's call (`Invocation.ofJobLoop`). */
-  readonly ofJobLoop?: true;
+  /** Set on a job loop's call (`Invocation.bookkeeping`). */
+  readonly bookkeeping?: 'jobLoop';
 }
 
 /** The invocation of a call into an instance heard as `hearing` says, `answer` told how it ended. */
 export function invocationOf(
-  { hears, host, ofJobLoop }: Hearing,
+  { hears, host, bookkeeping }: Hearing,
   answer: (end: InvocationEnd) => void,
 ): Invocation {
   return {
@@ -43,7 +43,7 @@ export function invocationOf(
     root: false,
     hears,
     ...(host === undefined ? {} : { host }),
-    ...(ofJobLoop === undefined ? {} : { ofJobLoop }),
+    ...(bookkeeping === undefined ? {} : { bookkeeping }),
   };
 }
 

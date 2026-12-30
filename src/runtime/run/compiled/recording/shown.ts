@@ -59,6 +59,30 @@ function shownText(text: string): string | CutText {
     : text;
 }
 
+/** How many parts of an extern value's payload are shown: a `Decimal` holds two. */
+const payloadParts = 8;
+
+/** `payload` where it is plain data, a few parts at most: a number, a text, or a list of those. */
+function plainOf(payload: unknown): Shown | undefined {
+  if (typeof payload === 'string') {
+    return shownText(payload);
+  }
+  if (typeof payload === 'bigint' || typeof payload === 'number' || typeof payload === 'boolean') {
+    return payload;
+  }
+  if (!Array.isArray(payload) || payload.length > payloadParts) {
+    return undefined;
+  }
+  const items = payload.map(plainOf);
+  return items.every((item) => item !== undefined) ? { kind: 'tuple', items } : undefined;
+}
+
+/** An extern value: its type, with what it holds where that is plain data, never a host's object. */
+function externShown(type: number, payload: unknown): Shown {
+  const plain = plainOf(payload);
+  return { kind: 'object', type, ...(plain === undefined ? {} : { payload: plain }) };
+}
+
 const absent: Shown = { kind: 'absent' };
 const cut: Shown = { kind: 'cut' };
 
@@ -158,7 +182,7 @@ class Sized {
       case 'extern':
         return hasRole(this.#showing.types, value.type, 'instance')
           ? { kind: 'instance', type: value.type, name: shownText(instanceNameOf(value)) }
-          : { kind: 'object', type: value.type };
+          : externShown(value.type, value.payload);
       default:
         return { kind: 'object', id: value.object };
     }

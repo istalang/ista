@@ -19,8 +19,9 @@
  *   (`Wait.frame`), and the stream reads the calls running now from it, which it keeps whatever
  *   it dropped. Rejected: the wait saying a step, a number of the window's that leaves it while
  *   the wait stands.
- * - **What a stream's own calls did** (own-calls.ts) is asked for as the stream next stands
- *   (`ownSince`): the one telling of what a context at rest returned, and of a call into one.
+ * - **What a call began or returned is the commit's to tell** (runtime `Commit.calls`), never
+ *   read off the stream, which drops steps: this only names the function and reads the value
+ *   (`functionCalled`, `shown`), as it does a step's.
  */
 
 import type { Site } from '../../../runtime/instance-state.ts';
@@ -44,7 +45,6 @@ import {
 } from '../../protocol/record/stream-steps.ts';
 import type { TimeTold } from '../../protocol/time-told.ts';
 import { functionName, statementSite, variableName } from './named.ts';
-import { OwnCalls } from './own-calls.ts';
 import { type Reading, readValue } from './shown-values.ts';
 
 export interface RecordSeams {
@@ -53,7 +53,7 @@ export interface RecordSeams {
   readonly names: RecordNames | undefined;
   /** How many steps of each stream are kept. */
   readonly size: number;
-  /** What the runs of `of` await by `cause`, as a wait on it is told. */
+  /** What a future the runs of `of` hold is of by `cause`, said as what is awaited is. */
   readonly awaited: (of: RanBy, cause: TimeTold<WaitCause>) => Awaited;
   /** The context `name` runs `function_`, given `input` first, if anything. */
   readonly contextRuns: (name: string, function_: string, input: RecordedValue | undefined) => void;
@@ -64,13 +64,6 @@ interface Kept {
   readonly stream: StreamSteps;
   /** Whether what its context runs was said, and the block's frame while its one call is to come. */
   named: 'no' | 'yes' | { readonly block: number; readonly calls: number };
-  readonly own: OwnCalls;
-}
-
-/** What became of a stream's own calls since it last stood, a return's value as a page reads it. */
-export interface OwnSinceRead {
-  readonly began: boolean;
-  readonly returned: { readonly value: RecordedValue | undefined } | undefined;
 }
 
 /** Where a stream stands: its last step, and the line of the person's code it is at. */
@@ -93,7 +86,6 @@ export class StatementRecord {
     for (const event of events) {
       kept.stream.heard(event);
       this.#names(kept, event);
-      kept.own.heard(event);
     }
     this.#told(kept);
   }
@@ -102,7 +94,6 @@ export class StatementRecord {
   stands(of: RanBy, state: StreamState): void {
     const kept = this.#kept(of);
     kept.stream.stands(state);
-    kept.own.stands();
     this.#told(kept);
   }
 
@@ -122,20 +113,21 @@ export class StatementRecord {
     return { step: last, site };
   }
 
+  /** `value`, a value the runs of `of` showed, as a page reads it; none with no build's names. */
+  shown(of: RanBy, value: Shown | undefined): RecordedValue | undefined {
+    const reading = value === undefined ? undefined : this.#reading(this.#kept(of));
+    return value === undefined || reading === undefined ? undefined : readValue(value, reading);
+  }
+
   /**
-   * What became of the own calls of `of`'s stream since this was last asked (own-calls.ts): asked
-   * as the stream stands, by a commit or a start's end.
+   * The function a call of the function numbered `started` calls, by name: the one a block is the
+   * one call of (the banner), else itself; its number with no build's names.
    */
-  ownSince(of: RanBy): OwnSinceRead {
-    const kept = this.#streams.get(streamOf(of));
-    if (kept === undefined) {
-      return { began: false, returned: undefined };
-    }
-    const { began, returned } = kept.own.take();
-    const reading = this.#reading(kept);
-    const read = (value: Shown | undefined) =>
-      value === undefined || reading === undefined ? undefined : readValue(value, reading);
-    return { began, returned: returned && { value: read(returned.value) } };
+  functionCalled(started: number): string {
+    const { names } = this.#seams;
+    return names === undefined
+      ? `function ${started}`
+      : functionName(names, names.soleCalls[started] ?? started);
   }
 
   /** `of`'s stream, begun where it is the first heard of it. */
@@ -150,7 +142,6 @@ export class StatementRecord {
       of,
       stream,
       named: 'context' in of ? 'no' : 'yes',
-      own: new OwnCalls(stream),
     };
     this.#streams.set(name, kept);
     return kept;

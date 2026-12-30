@@ -8,6 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { buildOf, fixtureBuild, program, writtenHost } from '../testing/fixture.test-kit.ts';
+import { int } from './record/statement-record.test-kit.ts';
 import { savedBy, sessionTest, startedAt } from './session.test-kit.ts';
 
 let tested: ReturnType<typeof sessionTest> | undefined;
@@ -85,7 +86,7 @@ describe('answers given while paused', () => {
     await done({ kind: 'step' });
     await callIs(1, 'done');
     await done({ kind: 'play' });
-    expect((await ended()).starts.get('main')?.result).toBe('42');
+    expect((await ended()).starts.get('main')?.returned).toEqual(int(42));
   });
 });
 
@@ -121,7 +122,7 @@ describe('a stand-in that says something of its own waits for the person', () =>
     await done({ kind: 'standIn', id: 'waiting', command: false });
     const { clock, starts } = await ended();
     expect(clock).toBe(startedAt + 1000);
-    expect(starts.get('main')?.result).toBe('1');
+    expect(starts.get('main')?.returned).toEqual(int(1));
   });
 });
 
@@ -155,7 +156,7 @@ describe('a context that panics', () => {
     await done({ kind: 'answer', call: 1, outcome: value('2') });
     const over = await ended();
     expect(over.run?.end).toEqual({ how: 'finished' });
-    expect(over.starts.get('main')?.result).toBe('3');
+    expect(over.starts.get('main')?.returned).toEqual(int(3));
   });
 
   it('panics main with it where main awaits it, which ends the run', async () => {
@@ -190,7 +191,7 @@ describe('a call the program let go of', () => {
     await done({ kind: 'clock', move: { by: 1000 } });
     const { calls, starts, run } = await ended();
     expect(calls.get(1)).toMatchObject({ state: 'withdrawn', toAnswer: false });
-    expect(starts.get('main')?.result).toBe('0');
+    expect(starts.get('main')?.returned).toEqual(int(0));
     expect(run?.end).toEqual({ how: 'finished' });
     const late = await send({ kind: 'answer', call: 1, outcome: value('1') });
     expect(late).toMatchObject({ kind: 'refused' });
@@ -288,7 +289,7 @@ describe('a start or a call a page asks with what the program cannot take', () =
     await done({ kind: 'answer', call: 1, outcome: value('40') });
     const over = await ended();
     expect(over.run?.end).toEqual({ how: 'finished' });
-    expect(over.starts.get('main')?.result).toBe('42');
+    expect(over.starts.get('main')?.returned).toEqual(int(42));
   });
 });
 
@@ -326,7 +327,7 @@ describe("a start or a call a stand-in's host half asks with what the program ca
     await done({ kind: 'answer', call: 1, outcome: value('40') });
     const over = await ended();
     expect(over.run?.end).toEqual({ how: 'finished' });
-    expect(over.starts.get('main')?.result).toBe('42');
+    expect(over.starts.get('main')?.returned).toEqual(int(42));
   });
 });
 

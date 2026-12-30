@@ -68,7 +68,7 @@ async function mailHeld(page: Page): Promise<void> {
 const play = /^Play: /u;
 const replay = /^Replay/u;
 const MAIN_RETURNED = 'main, not saved, returned';
-const MAIN_WAITING = 'main, not saved, waiting';
+const MAIN_WAITING = 'main, not saved, awaiting';
 const OF_WELCOME = 'Replay of welcome';
 const savedMark = /^welcome.*, saved/u;
 /** The first row of the debugger's saves: its number, then what it awaited. */
@@ -185,7 +185,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     expect(ended.length).toBeGreaterThan(held.length);
 
     // A save pressed in the debugger stands as the replay there, as its mark on the timeline does.
-    await selected(page, 'welcome("ada@example.com")');
+    await selected(page, 'welcome, ada@example.com');
     const debugging = await panel(page, 'Debugger');
     await debugging.getByRole('button', { name: firstSave }).click();
     await debuggerShows(page, replay);
@@ -207,7 +207,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     await mailHeld(page);
     // `main` waits for the person's answer: the run is alive, and playing.
     await selected(page, 'main');
-    await debuggerShows(page, 'Waiting');
+    await debuggerShows(page, 'Awaiting');
     expect(await saysPaused(page)).toBe(false);
     // The last thing that happened, whoever did it: the look back is over every context.
     await steppedBack(page);
@@ -216,7 +216,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     // Looking back pauses: nothing passes while what already ran is read.
     const paused = await comesToPause(page);
     await control(page, play).click();
-    expect((await replayLeft(page)).pill).toBe('Waiting');
+    expect((await replayLeft(page)).pill).toBe('Awaiting');
     expect(await paceLine(page)).toContain('Playing');
     expect(paused).toBe(true);
   });

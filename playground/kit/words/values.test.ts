@@ -56,7 +56,13 @@ describe('a value as Ista writes it', () => {
         '{"days":3,"employee":"sara","note":null,"ratio":2,"tags":["a"]}',
         named('/pkg/main.Leave'),
       ),
-    ).toBe('Leave{days: 3, employee: "sara", note: none, ratio: 2.0, tags: ["a"]}');
+    ).toBe('Leave{employee: "sara", days: 3, ratio: 2.0, note: none, tags: ["a"]}');
+  });
+
+  it('writes a field its type lets be left out, and the JSON leaves out, as none', () => {
+    expect(
+      written('{"days":3,"employee":"sara","ratio":2,"tags":[]}', named('/pkg/main.Leave')),
+    ).toBe('Leave{employee: "sara", days: 3, ratio: 2.0, note: none, tags: []}');
   });
 
   it('writes the unit as (), though JSON gives it the null of an optional left empty', () => {
@@ -70,7 +76,7 @@ describe('a value as Ista writes it', () => {
       written('{"_type":"Ok","value":"sent"}', named('/std/prelude.Result<String, String>')),
     ).toBe('Ok("sent")');
     expect(written('{"_type":"Rect","h":2,"w":1}', named('/pkg/main.Shape'))).toBe(
-      'Rect(h: 2, w: 1)',
+      'Rect(w: 1, h: 2)',
     );
     expect(written('{"_type":"Square"}', named('/pkg/main.Shape'))).toBe('Square');
   });

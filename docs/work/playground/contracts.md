@@ -309,7 +309,7 @@ It replaces the `save` event: a save is a moment.
 export type MomentWhat =
   /** The stream began running: a start begun, a context made, by a host's call too. */
   | { readonly kind: 'began' }
-  /** A call into a context that already stood began running in it. */
+  /** A call into a context that already stood began running in it: the function, as its record names it. */
   | { readonly kind: 'called'; readonly function: string }
   /** It stopped, awaiting these: one moment a stop, several where it chooses (`select`). */
   | { readonly kind: 'awaited'; readonly on: readonly Awaited[] }
@@ -317,7 +317,7 @@ export type MomentWhat =
   | { readonly kind: 'answered'; readonly on: Awaited; readonly outcome?: Outcome }
   /** A context's commit: what it had awaited, where the stretch saved began by an answer. */
   | { readonly kind: 'saved'; readonly awaited: Awaited | undefined; readonly outcome?: Outcome }
-  /** Its function returned `value`, as the record wrote it; none where the record lost it. */
+  /** A call of it returned `value`, as its record shows one; none where its run tells no record. */
   | { readonly kind: 'returned'; readonly value: RecordedValue | undefined }
   /** The stretch failed: a panic, or a crash answered into it. Never also a `saved`. */
   | { readonly kind: 'failed'; readonly message: string }
@@ -331,6 +331,16 @@ export type MomentWhat =
 - **In a stream's change, in this order:** `began` or `called`, each `answered`, then its end
   (`returned`, `failed`, `unsettled`) or `awaited`, then `saved`. `answered` and `called` stand
   at the step of the stream's moment before them.
+- **What ran is the runtime's to tell** (P5f): a context's commit says each call into it that
+  began, by its function, and each that returned, with its value, and how many still run
+  (runtime `Commit.calls`, `Commit.open`); a
+  start's end says what it gave. Nothing is read off the statement record, so a return whose
+  step the record dropped keeps its value, and a call the program makes into a context is
+  `called` as one a page makes is. `called.function` is the function as the record names it
+  (`/pkg/main.twice`, as a context's `function`), never a start key.
+- **A save is told after the end of the stretch it saved:** the runtime often commits once more
+  before a call's return is told (the std's own await under it), and the save is told behind
+  that return.
 - **Immutable and whole:** a moment is told once, in order, and never changes; the session keeps
   every moment of a run until the next clean start, whatever steps a record drops. A `run` event
   with a new number drops them on the page.
@@ -347,10 +357,14 @@ export type MomentWhat =
   'failed'`. `resting` is a context alive with no wait and no return known, until a call comes;
   `returned` is a start or a context whose function returned (it replaces `finished`);
   `unsettled` is a start that ended with what it began still open. `waiting` always has a wait.
-- **What it returned is one of two, never both:** `result: JsonText` for a start and for a
-  context that ended (the runtime gives its JSON), `returned: RecordedValue` for a context at
-  rest, whose value only the record holds. A context called again stands `returned` with what
-  the last call gave.
+- **What it returned has one shape** (P5f): `returned: RecordedValue`, for a start, a context at
+  rest and one that ended alike, a value as the record shows one; `Standing.result` is gone (a
+  `call` command still answers `json`). A context called again stands `returned` with what the
+  last call gave; one whose commit says a call into it is still open (runtime `Commit.open`),
+  waiting on nothing told, is `running`.
+- **What a run's end leaves open:** a start not over is `unsettled`, with an `unsettled` moment;
+  a crash let through to a call a context's job made fails that context, `answered` by the crash
+  then `failed`.
 - A `call` event's `state` gains `'unanswered'`: open when the run ended, by a crash or a stop.
   It keeps `asked` and has no `answered`.
 - A `timer` event lists only timers something awaits.
@@ -374,6 +388,11 @@ The session holds no position: replay is the page's (design §2.4).
   that stream's moments whose `step` is at least `s`. Forward and Back walk steps within a
   stretch, then cross to the next or the previous moment in `moment` order, whatever stream it
   is of. One derivation, in the frame, for the timeline, the debugger and the code.
+- **A step looked at is a stop** (added by P5c, which built it ahead of the position):
+  `isStop` in `playground/frame/timeline/replay-steps.ts` says which steps of a record a person
+  stands on, a `statement` alone, so one press is one line; `useStops` asks the record for the
+  stops around a step. Forward and Back walk stops, never `step ± 1`; P5b's position keeps that
+  function and replaces the `Replay` it walks over.
 - **Selecting a context** changes which stream's stack and variables are read, at that stream's
   last moment at or before the position; it never moves the position.
 - **A save or any mark pressed** sets the position to that moment.

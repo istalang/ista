@@ -702,6 +702,9 @@
       "src/definition/tables/functions.ts=14",
       // One id schema and its type per table a Definition or a snapshot refers into.
       "src/definition/table-ids.ts=12",
+      // A value as Ista writes it: the tree, its two printers, and one constructor per kind of
+      // value, which both readers of a value build through so neither spells a rule of its own.
+      "playground/kit/words/written.ts=15",
       // A trait by identity: the union of declared and converted traits, a converted one's parts and
       // its one constructor, and the readers every rule asks instead of reading a trait as syntax.
       "src/compiler/checker/types/type/traits/trait.ts=11",

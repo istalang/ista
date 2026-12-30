@@ -170,7 +170,7 @@ function live(viewed: Viewed, now: number): Status | undefined {
 function standing(viewed: Viewed, hasEditor: boolean): Status {
   const waiting = ranTree(viewed).filter((node) => node.standing.state === 'waiting').length;
   if (hasRan(viewed)) {
-    return { pill: { words: `${waiting} waiting`, tone: 'wait' } };
+    return { pill: { words: `${waiting} awaiting`, tone: 'wait' } };
   }
   if (!hasEditor) {
     return { message: 'The build is ready. Start a function of the program in Start.' };

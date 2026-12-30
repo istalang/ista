@@ -33,6 +33,7 @@ export function calledWithin(run: Run, target: number, passed: readonly Value[])
 /** A future of the caller's following `answer`, its own: the invocation answering it (the banner). */
 class WithinFollow implements Invocation {
   readonly root = false;
+  readonly bookkeeping = 'heldCall';
   readonly hears = callerHearsNothing;
   #run: Run;
   #follower: Future;

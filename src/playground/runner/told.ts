@@ -12,6 +12,7 @@ import type { HostCall } from '../../runtime/host/boundary/host-natives.ts';
 import type { WaitingTimer } from '../../runtime/host/driving/world-timers.ts';
 import type { Answer, LogRecord, RunNamed } from '../../runtime/instance-state.ts';
 import type { JobLink } from '../../runtime/natives/instance-capabilities.ts';
+import type { Shown } from '../../runtime/run/compiled/recording/events.ts';
 import type { RanBy, TimerNamed } from '../protocol/ran-by.ts';
 import type { ContextState, LogTold, StartEnd, Told } from '../protocol/runner-told.ts';
 
@@ -50,10 +51,11 @@ export const timerFired = ({ of, at }: TimerNamed): WaitingTimer => ({
   at: BigInt(at),
 });
 
-export function startEnd(end: LiveEnd): StartEnd {
+/** How a start ended, as told: what it gave is `returned`, as its record shows a value. */
+export function startEnd(end: LiveEnd, returned: Shown | undefined): StartEnd {
   switch (end.kind) {
     case 'finished':
-      return { kind: 'finished', json: end.encoded?.text };
+      return { kind: 'finished', value: returned };
     case 'failed':
       return { kind: 'failed', message: failureMessage(end.failure), trace: end.failure.trace };
     default:
@@ -61,15 +63,8 @@ export function startEnd(end: LiveEnd): StartEnd {
   }
 }
 
-export function contextState(state: Commit['state']): ContextState {
-  if (state.kind !== 'finished') {
-    return state;
-  }
-  return {
-    kind: 'finished',
-    json: state.encoded === undefined ? undefined : encodeJson(state.encoded),
-  };
-}
+export const contextState = (state: Commit['state']): ContextState =>
+  state.kind === 'finished' ? { kind: 'finished' } : state;
 
 /** How a call into a context ended. */
 export function callEnd(answer: Answer): Extract<Told, { kind: 'returned' }>['end'] {

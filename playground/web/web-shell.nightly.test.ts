@@ -53,7 +53,7 @@ it('runs the program and shows its events, its panels the fixture’s', { timeou
   const page = await opened();
   await page.getByRole('button', { name: 'Start main' }).click();
   await page.getByLabel('Logs').getByText('welcoming').waitFor();
-  await page.getByLabel('Starts').getByText('main finished 2').waitFor();
+  await page.getByLabel('Starts').getByText('main returned 2').waitFor();
   await page.getByLabel('Outbox').getByText('ada@example.com: Welcome').waitFor();
   // The fixture's reminder outlives `main`: the run ends by itself once it is over too.
   const ended = page.getByLabel('Run').getByText('ended finished');
@@ -66,7 +66,7 @@ it('runs the program as it was edited', { timeout }, async () => {
   await typed(page, 'live async fn main() -> Int: 41\n');
   await page.getByLabel('Build').getByText('build 2 of 2').waitFor();
   await page.getByRole('button', { name: 'Start main' }).click();
-  const finished = page.getByLabel('Starts').getByText('main finished 41');
+  const finished = page.getByLabel('Starts').getByText('main returned 41');
   await finished.waitFor();
   expect(await finished.count()).toBe(1);
 });
@@ -91,7 +91,7 @@ it('replaces one example’s host modules with another’s', { timeout }, async 
   expect(await page.getByLabel('Outbox').count()).toBe(0);
   await page.getByRole('button', { name: 'Start main' }).click();
   await page.getByLabel('Notes').getByText('noted: second').waitFor();
-  await page.getByLabel('Starts').getByText('main finished 2').waitFor();
+  await page.getByLabel('Starts').getByText('main returned 2').waitFor();
 });
 
 it('goes to a source line in the editor: another module’s read only, the program’s again', {
@@ -139,7 +139,7 @@ it('starts clean on another example’s host modules while a run lives', { timeo
   expect(await page.getByLabel('Run').textContent()).toBe('none');
   expect(await page.getByLabel('Starts').getByRole('listitem').count()).toBe(0);
   await page.getByRole('button', { name: 'Start main' }).click();
-  await page.getByLabel('Starts').getByText('main finished 2').waitFor();
+  await page.getByLabel('Starts').getByText('main returned 2').waitFor();
 });
 
 it('opens the example picked last, asking nothing where no code was edited', {

@@ -7,6 +7,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { rootHost } from '../../runtime/host/boundary/host-modules.ts';
 import { platformImport } from '../../runtime/host/boundary/module-import.ts';
+import { int } from '../session/record/statement-record.test-kit.ts';
 import { sessionTest } from '../session/session.test-kit.ts';
 import { buildOf, program } from '../testing/fixture.test-kit.ts';
 import { pairedRunner } from './paired-runner.test-kit.ts';
@@ -30,6 +31,6 @@ it('loads a host module through the import it is given, by the address the build
       }),
   });
   await tested.startMain();
-  expect((await tested.startIs('main', 'returned')).starts.get('main')?.result).toBe('42');
+  expect((await tested.startIs('main', 'returned')).starts.get('main')?.returned).toEqual(int(42));
   expect(asked).toContain(address);
 });

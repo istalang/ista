@@ -105,7 +105,7 @@ describe("a plug-in's panel that fails", () => {
     fireEvent.click(tab());
     await waitFor(() => expect(text()).toContain('This panel stopped working'));
     expect(text()).toContain('the outbox is torn');
-    expect(screen.getByRole('article', { name: 'Debugger' }).textContent).toContain('2 waiting');
+    expect(screen.getByRole('article', { name: 'Debugger' }).textContent).toContain('2 awaiting');
     press('Stop the program');
     expect(script.sentOf('stop')).toHaveLength(1);
     press('Reload this panel');

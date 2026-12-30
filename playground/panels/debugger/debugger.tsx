@@ -21,6 +21,7 @@ import { usePageState } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
 import { functionName } from '../../kit/words/function-name.ts';
 import { standingOf } from '../../kit/words/names.ts';
+import { recordedWords } from '../../kit/words/recorded.ts';
 import { fileOf } from '../../kit/words/sites.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { errorsOf } from '../../view/build.ts';
@@ -32,7 +33,6 @@ import { recordOf } from '../shared/record-of.ts';
 import { useSource } from '../shared/use-source.ts';
 import { Contexts } from './contexts.tsx';
 import { CallStack, Variables } from './frames.tsx';
-import { returnedWords } from './returned-words.ts';
 import { Stops } from './saves.tsx';
 import { shownFrame, standingPlace, stoodThen, useStack, useStoodPlace } from './stack-asked.ts';
 import { statusOf } from './status.ts';
@@ -175,7 +175,10 @@ function Selected({
   const then = looked && stoodThen(viewed, looked, ran);
   // What is looked at in the past has not returned or failed yet.
   const now = then === undefined ? standing : undefined;
-  const returned = now && returnedWords(now, session.manifest);
+  const returned =
+    now?.state === 'returned' && now.returned !== undefined
+      ? recordedWords(now.returned)
+      : undefined;
   const stood = useStoodPlace(session, ran, then?.step);
   const place = then === undefined ? standingPlace(standing, recordOf(viewed, ran)?.last) : stood;
   const stack = useStack(session, ran, place);

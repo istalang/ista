@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { whenTestDone } from '../../../../test/teardowns.ts';
 import { localAddresses, panelKey } from '../../../playground/page/local-addresses.ts';
 import type { Viewed } from '../../../playground/page/view.ts';
+import { int } from '../../../playground/session/record/statement-record.test-kit.ts';
 import { sessionTest } from '../../../playground/session/session.test-kit.ts';
 import { fixtureBuild } from '../../../playground/testing/fixture.test-kit.ts';
 import { asked, builtPage, pageAt, pageOutputs } from './dev.test-kit.ts';
@@ -46,7 +47,7 @@ describe("ista dev's server", () => {
     const local = await ended();
     const remote = await page.until('the run to end', ({ last }) => last === local.last);
     expect(ownOf(remote)).toEqual(ownOf(view.get()));
-    expect(remote.starts.get('main')?.result).toBe('2');
+    expect(remote.starts.get('main')?.returned).toEqual(int(2));
     const main = remote.build?.taken?.main ?? '';
     // A command from the page: its answer comes back whole, a refusal with its reason.
     expect(await page.view.send({ kind: 'start', function: main, arguments: '[]' })).toEqual({

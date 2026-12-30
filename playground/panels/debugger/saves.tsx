@@ -11,7 +11,7 @@ import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { usePositionControl } from '../../view/history/position.ts';
 import { type Moment, momentsOf, type Stretch, stretchesOf } from '../../view/history/stretches.ts';
-import { awaitedWords } from '../shared/awaited.ts';
+import { awaitedWords } from '../shared/awaited-words.ts';
 import { stretchWords } from '../shared/moment-words.ts';
 
 const NONE = 'None yet';

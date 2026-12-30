@@ -92,6 +92,29 @@ describe('a draft over an interface the compiler wrote', () => {
     );
   });
 
+  it("reads a struct's and a variant's fields in the order declared, by their JSON keys", () => {
+    const typed = inputOf('echoPerson');
+    const person = shapeOf(typed);
+    const fields = person.kind === 'struct' ? person.fields : [];
+    expect(fields.map(({ name }) => name)).toEqual([
+      'name',
+      'years',
+      'id',
+      'ratio',
+      'flag',
+      'nothing',
+      'tags',
+      'scores',
+      'pair',
+      'level',
+      'shape',
+    ]);
+    const shape = shapeOf({ ...typed, schema: fields.at(-1)?.schema ?? {} });
+    const box =
+      shape.kind === 'enum' ? shape.variants.find(({ name }) => name === 'Box') : undefined;
+    expect(box?.fields.map(({ name }) => name)).toEqual(['width', 'height']);
+  });
+
   it.each<[string, Record<string, unknown>]>([
     ['an empty text', { note: '' }],
     ['an empty array', { tags: [] }],

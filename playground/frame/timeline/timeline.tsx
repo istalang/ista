@@ -23,7 +23,7 @@ import { lookedAt, REPLAY, usePositionControl } from '../../view/history/positio
 import { stepsRead } from '../../view/history/steps-read.ts';
 import { PAUSED } from '../../view/pace.ts';
 import { hideReturnedKey } from '../../view/ran.ts';
-import { isEnded } from '../../view/run.ts';
+import { runEnd } from '../../view/run.ts';
 import { nextWords, paceWords } from './pace-words.ts';
 import { canGoBack, placeAfter, placeBefore } from './position-walk.ts';
 import { type MarkPress, timelineOf } from './timeline-model.ts';
@@ -232,7 +232,7 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
         <HideReturned session={session} />
       </div>
       <Tracks
-        ended={isEnded(viewed)}
+        end={runEnd(viewed)}
         onPress={(press) => pressed(session, control, press)}
         onSelect={({ node }) => session.select(node.ran)}
         timeline={timelineOf(viewed, hideReturned, position)}

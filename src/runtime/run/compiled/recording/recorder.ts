@@ -29,7 +29,7 @@ import type { Cell } from '../../objects/cell.ts';
 import { Future } from '../../objects/future.ts';
 import type { Reference } from '../../objects/reference.ts';
 import type { Run } from '../../run.ts';
-import type { RecordEvent } from './events.ts';
+import type { RecordEvent, Shown } from './events.ts';
 import type { FrameNote, Recording } from './recording.ts';
 import type { Recordings } from './recordings.ts';
 import { type Showing, shownOf } from './shown.ts';
@@ -66,7 +66,7 @@ export class Recorder {
     this.#showing = {
       types: run.tables.types,
       deref: (reference) => run.places.deref(reference),
-      matterOf: (future) => causeOf(run, future) ?? this.#derived.get(future),
+      matterOf: (future) => causeOf(run, future) ?? jobOf(future) ?? this.#derived.get(future),
       frameOf: (execution) => this.toldFrame(execution),
     };
   }
@@ -247,6 +247,11 @@ export class Recorder {
     return future;
   }
 
+  /** `value` as the stream shows one; none where the run tells no stream. */
+  shown(value: unknown): Shown | undefined {
+    return this.#to === undefined ? undefined : this.#shown(value);
+  }
+
   /** The instance committed. */
   saved(): void {
     this.#to?.saved();
@@ -361,4 +366,10 @@ export class Recorder {
       this.#tell({ kind: 'unwound', frame: frame.id });
     }
   }
+}
+
+/** The job the call giving `future` delegated and awaits the result of: what the future is of. */
+function jobOf(future: Future): WaitCause | undefined {
+  const job = future.execution?.awaitsJob;
+  return job === undefined ? undefined : { kind: 'job', job };
 }

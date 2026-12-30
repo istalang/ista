@@ -9,11 +9,11 @@
  * what is held.
  */
 
-import { streamOf } from '@istalang/ista/playground';
+import { type RunEnd, streamOf } from '@istalang/ista/playground';
 import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Button } from 'react-aria-components';
 import { Glyph } from '../../kit/blocks/badge.tsx';
-import { NOT_SAVED, standingState, stateWord } from '../../view/ran.ts';
+import { NOT_SAVED, standingState, standingWords } from '../../view/ran.ts';
 import type { LineAt, Mark, MarkPress, Timeline, Track } from './timeline-model.ts';
 
 const columnWidth = 84;
@@ -72,21 +72,22 @@ function Ran({
 function TrackRow({
   track,
   now,
-  ended,
+  end,
   looked,
   onSelect,
   onPress,
 }: {
   readonly track: Track;
   readonly now: number;
-  readonly ended: boolean;
+  /** How the run ended, if it has. */
+  readonly end: RunEnd | undefined;
   /** Where the place looked at is on this track; none where it is on another, or the present. */
   readonly looked: number | undefined;
   readonly onSelect: () => void;
   readonly onPress: (press: MarkPress) => void;
 }): ReactNode {
   const { node, inScope, isSelected } = track;
-  const state = standingState(node.standing, ended);
+  const state = standingState(node.standing, end !== undefined);
   const from = track.from < now ? leftOf(track.from) : presentOf(now) - edge;
   const to = track.to < now ? middleOf(track.to) : presentOf(now);
   const hasComing = track.marks.some(({ column }) => column >= now);
@@ -99,7 +100,7 @@ function TrackRow({
     <div className="flex" data-selected={isSelected} style={{ height: rowHeight }}>
       <Button
         // Its state is a glyph to the eye alone: the name says it.
-        aria-label={`${node.words}${node.isStart ? `, ${NOT_SAVED}` : ''}, ${stateWord(state)}`}
+        aria-label={`${node.words}${node.isStart ? `, ${NOT_SAVED}` : ''}, ${standingWords(node.standing, end)}`}
         aria-pressed={isSelected}
         className={`${head} cursor-pointer hover:bg-card ${inScope ? 'text-ink' : 'text-mute'} ${isSelected ? 'bg-[color-mix(in_oklab,var(--color-ice)_14%,var(--color-pane))]' : ''}`}
         onPress={onSelect}
@@ -188,12 +189,13 @@ function useFollowing(
 
 export function Tracks({
   timeline,
-  ended,
+  end,
   onSelect,
   onPress,
 }: {
   readonly timeline: Timeline;
-  readonly ended: boolean;
+  /** How the run ended, if it has. */
+  readonly end: RunEnd | undefined;
   readonly onSelect: (track: Track) => void;
   readonly onPress: (press: MarkPress) => void;
 }): ReactNode {
@@ -242,7 +244,7 @@ export function Tracks({
         ) : null}
         {tracks.map((track) => (
           <TrackRow
-            ended={ended}
+            end={end}
             key={streamOf(track.node.ran)}
             looked={line.stream === streamOf(track.node.ran) ? at : undefined}
             now={now}
