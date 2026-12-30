@@ -28,11 +28,8 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 
 ## P5e
 
-- [ ] Merge re-review, not blocking: capitalising a word is written twice in the panels (`capital`, `playground/panels/debugger/status.ts`; `titled`, `playground/panels/logs/logs.tsx`).
-- [ ] P5e QA, outside the criteria: a timer due seconds ahead reads "Due now" in Clock while its "Move to it" is offered (the shop's `time.delay(2s)`, paused): `untilWords` rounds to the minute, the button compares exactly. One of the two decides whether a timer is due.
-- [ ] P5c QA, outside its criteria: a `Time` held in a variable reads `Time{value: 1798622718006}` (the shop's `customer.since`, `placed.placedAt`), a struct of the std's own field, where W13 has `2026-12-29 10:00` for the same value in Database; and a struct with no name (`struct{…}`, a query's row) reads `{id: 2, name: "chair", price: 45}`.
-- [ ] P5e review, for the lead: `functionName(start.key)` in `playground/panels/start/start.tsx` reads off a key what the interface now says as `start.name` (P5a).
-- [ ] P3, for the lead to place: the fixture's two panels count what is outside the selection by `sameRan` (`src/playground/testing/fixture/host/held-panel.ts`, `outbox-panel.ts`), where the built-in panels and the ORM's count by the kit's `scopeOf` (a context a start began is inside it); the fixture is in the package, which cannot import the kit from the workspace, so the rule has two spellings until `scope.ts` has its home in the package.
+- [ ] P5e (the refactor), for the lead to place: a `Time` that crossed as JSON (a call's arguments and answer, a start's result) still reads as its text, `"2026-12-29T10:00:00.000Z"`: its schema is `{type: "string"}` with nothing saying it is a time, so `playground/kit/words/values.ts` cannot tell it from a `String`. The interface's schema would mark it (`format`), then the reader writes it by `stamp` as the record's reader does.
+- [ ] P5e (the refactor), for the lead to place: the record names a type by its own name alone (`src/playground/session/record/shown-values.ts`, `typeName`), so `playground/kit/words/recorded.ts` tells the std's `Time` by the name `Time` and its one whole-number field `value`: a program's own `struct Time: value: Int` reads as a date too. A qualified name in the record deletes the guess.
 
 ## P2b
 
@@ -78,7 +75,7 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 
 ## P5b
 
-- [ ] P2a re-review nits, left so both approvals stand: `Transport.retry` is required though two of three transports stub it, beside an optional `lost` (`src/playground/page/transport.ts`); `{...outOfReach(lost)} className={…}` is written three times in `playground/frame/frame.tsx`; `second = 1000` is in `playground/kit/words/times.ts` and `playground/panels/debugger/use-now.ts`; a `defaulted` draft left to its default reads as missing with no problem noted, safe only while a struct reads it (`playground/kit/form/draft.ts`).
+- [ ] P2a re-review nits, left so both approvals stand: `Transport.retry` is required though two of three transports stub it, beside an optional `lost` (`src/playground/page/transport.ts`); `{...outOfReach(lost)} className={…}` is written three times in `playground/frame/frame.tsx`.
 - [ ] Reopened P2a, reviewer's note, not blocking: a `BaseSession` holds `selection`, `starts`, `contexts` and `build` twice, as the `PageSession` names them and under `viewed`, and the frame and its panels still read them off `viewed` (`viewed.selection` in a dozen places: `playground/panels/debugger/`, `playground/frame/timeline/`, `header.tsx`, `logs/lines-logged.ts`), where the banner of `playground/view/base-session.ts` says what the contract names is read by its name. One snapshot, so they cannot disagree; the rule is kept for `manifest`, `item`, `start` and `select` alone. Either read all of them by the contract's name, or say in the banner which the rule covers.
 - [ ] After an example is picked, the Debugger flashes "Stopped · Panels show what they last held" for ~75 ms, even when nothing ran (P5d QA).
 - [ ] At 390 px the header is 61 px and the picker's button loses the word "Example", its accessible name with it (P5d QA).

@@ -3,8 +3,8 @@ description: what a playground plug-in is — a host module's `playground` expor
 owner: tech-lead
 status: active
 applies_to: ista
-last_verified: 2026-12-30
-last_updated: 2026-12-30
+last_verified: 2026-12-31
+last_updated: 2026-12-31
 tags: [playground, plug-ins, host-modules, panels, kit]
 ---
 
@@ -134,8 +134,11 @@ needs of the package's logic is the kit's to export.
 The kit (`playground/kit/kit.ts`) is what the frame's own panels are built from: the blocks, the
 form for a value of any type of the interface (`Form`), how values, times and who ran something
 are written (`written`, `ranWords`), the links from a row to its source line and to what ran it
-(`SiteLink`, `CallLink`, `RanLink`, `Elsewhere`) and what a selection covers (`scopeOf`). A plug-in's rows
-lead, count and read as the built-in ones do by using them.
+(`SiteLink`, `CallLink`, `RanLink`), a call as an item of a list (`CallItem`) and a list as the
+selection splits it (`scoped`, drawn by `ScopedList`, counted for the tab by `reportOf`). The rule of
+what a selection covers is the package's (`src/playground/page/scope.ts`), so the fixture's panels,
+which cannot import the kit, count by it too. A plug-in's rows lead, count and read as the built-in
+ones do by using them.
 
 What a plug-in's two halves share (the published state's shape, a command, a page size) sits in a
 module importing nothing of the host half, so the panel's bundle holds no driver.
