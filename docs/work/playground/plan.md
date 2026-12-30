@@ -354,6 +354,36 @@ block of the person's, and two contexts, in the past and at the end; a step at t
 at a call waiting for the person; To the end running nothing; and browser tests of the drag, the
 keys, and the shop and the leave example stepped through.
 
+### Panels at the place looked at (P5a and P5e reopened)
+
+Why: moving back in the timeline moves the code and the stack, while every other panel still
+shows the end of the run (the human). One place is looked at, and the whole page is of it.
+
+P5a, reopened, makes what the page holds readable as of a place:
+
+- A log, a call being asked and a call being answered each tell where they happened, exactly
+  enough to order them against a line, not only a moment (many share one clock time).
+- **One derivation in the page's view,** which every panel reads, a plug-in's too, instead of each
+  filtering by itself: at a place, the logs told, the calls asked and how each stood, the starts
+  and contexts and how each stood, the timers waiting, the clock, and a stand-in's state as it was
+  published then (its past states kept, bounded). At the end it is what the session tells.
+- The timeline alone keeps the whole run, whatever the place.
+
+P5e, reopened after it, has the panels follow:
+
+- Tabs in the order Start, Debugger, Logs, Calls, To answer, Clock, then the plug-ins';
+  the Debugger is the one open at first. Counts on the tabs are of the place.
+- **To answer keeps what was answered:** under what waits, each answered call with its answer, who
+  gave it and when, up to the place looked at. In the past a call still open then is shown with no
+  form, unless it is still open now.
+- What cannot be shown as it was says so: the Database panel's rows are the database's now; its
+  statements are of the place.
+
+**Done when** tests show, over one run walked back line by line: a log gone before the line that
+wrote it, a call not there before it was asked and open before it was answered, a context not
+there before it began, a timer waiting then, an answer in To answer's history only after it was
+given, a plug-in's panel reading the state of then; and at the end, all of it.
+
 ## P5a · Moments, states and starts
 
 - The session tells a history of moments, one order over every stream: awaited, answered,
