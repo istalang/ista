@@ -5,7 +5,7 @@
  *
  * - **Order, not scale:** a run waits for days between events a second apart, so a column is a
  *   stretch some stream ran, labelled with its time, never a span of time drawn to scale.
- * - **Everything that happened stays:** the columns are the run's moments (view/history/stretches.ts),
+ * - **Everything that happened stays:** the columns are the run's moments (src/playground/history/stretches.ts),
  *   which the session keeps whole, so a wait answered long ago is still on its track.
  * - **A column holds one mark:** how its stretch stopped (it awaited, returned, failed), drawn as
  *   a save where the context committed there. What set the stretch going is where its bar starts.

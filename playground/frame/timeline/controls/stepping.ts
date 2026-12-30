@@ -7,6 +7,7 @@
 
 import {
   hasCaller,
+  nextOfAnother,
   type Place,
   type RanBy,
   ranOf,
@@ -62,13 +63,7 @@ export function steppedFrom(viewed: Viewed): SteppedFrom | undefined {
 /** The other context a step goes to next: the one that ran next, or that the next let through is of. */
 export function nextContext(viewed: Viewed, { of }: SteppedFrom): RanBy | undefined {
   const { position, moments, calls, next, timers = [], run } = viewed;
-  const stream = streamOf(of);
-  const ran = moments.find(
-    (moment) =>
-      moment !== undefined &&
-      moment.moment > (position?.moment ?? moments.length) &&
-      moment.stream !== stream,
-  );
+  const ran = position && nextOfAnother(moments, streamOf(of), position.moment);
   if (ran !== undefined) {
     return ranOf(ran.stream);
   }
@@ -121,7 +116,7 @@ function shortWords(viewed: Viewed, short: NonNullable<Stepped['short']>): strin
  */
 const isStanding = (viewed: Viewed, { moment, step }: Place): boolean => {
   const stream = viewed.moments[moment]?.stream;
-  const last = viewed.moments.findLast((each) => each?.stream === stream);
+  const last = stream === undefined ? undefined : lastOf(viewed, ranOf(stream));
   return viewed.position === undefined && step === undefined && last?.moment === moment;
 };
 
@@ -131,6 +126,7 @@ export function useStepping(session: BaseSession, libraries: boolean) {
   // What a step ran is heard by the time it is answered: what to say of it is read then.
   const latest = useRef(viewed);
   latest.current = viewed;
+  const asks = useRef(0);
   const stepped = steppedFrom(viewed);
   const place = useStoodPlace(session, stepped?.of, stepped?.from);
   const stack = useStack(session, stepped?.of, place)?.stack ?? [];
@@ -155,6 +151,8 @@ export function useStepping(session: BaseSession, libraries: boolean) {
       return;
     }
     const { of } = stepped;
+    asks.current += 1;
+    const mine = asks.current;
     // Another context's next line is the next after where the page looks, whoever is selected.
     const from =
       way === 'context' ? (lookedAt(viewed)?.place ?? newestPlace(viewed)) : stepped.from;
@@ -162,6 +160,11 @@ export function useStepping(session: BaseSession, libraries: boolean) {
     session
       .command({ kind: 'stepTo', way, of, libraries, ...asked })
       .then((answer) => {
+        // A step is under way for as long as the run takes: the page may look elsewhere by now, or
+        // have asked for another, and is not taken from there.
+        if (mine !== asks.current || latest.current.position !== viewed.position) {
+          return;
+        }
         if (answer.kind === 'done') {
           stand(of, answer.result);
         } else if (answer.kind === 'refused') {

@@ -6,7 +6,7 @@
  */
 
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { waiting } from '../../../panels/testing/leave.test-kit.ts';
 import { waitingInLibrary } from '../../../panels/testing/leave-library.test-kit.ts';
 import {
@@ -20,6 +20,7 @@ import {
   noPanel,
   place,
   press,
+  savedMark,
   startLit,
   stepInto,
   stepOut,
@@ -108,5 +109,60 @@ describe('the steps, by what they lead to', () => {
     expect(script.sentOf('stepTo')).toEqual([]);
     expect(script.sentOf('play')).toEqual([]);
     expect(screen.getByRole('button', { name: toTheEnd })).toHaveProperty('disabled', true);
+  });
+});
+
+describe('a look while a step is under way', () => {
+  /** The frame with a step asked for, and what answers it once called: the run plays meanwhile. */
+  function stepUnderWay() {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    const script = looking();
+    const { send } = script.transport;
+    vi.spyOn(script.transport, 'send').mockImplementation(async (command) => {
+      const answer = await send(command);
+      if (command.kind !== 'stepTo') {
+        return answer;
+      }
+      await promise;
+      return { kind: 'done', result: { place: { moment: 3 }, short: 'left' } } as typeof answer;
+    });
+    const plays = () => {
+      const { run } = script.view.get();
+      script.tell({ ...(run as NonNullable<typeof run>), paused: false });
+    };
+    return { script, plays, answer: () => act(async () => resolve()) };
+  }
+
+  it('from the present, stays where it looks as the step ends', async () => {
+    const { script, plays, answer } = stepUnderWay();
+    press(stepOver);
+    plays();
+    press(savedMark);
+    const at = place();
+    expect(at).toBeDefined();
+    expect(script.sentOf('pause')).toHaveLength(1);
+    await answer();
+    expect(place()).toBe(at);
+  });
+
+  it('from the past, pauses the run too, and stays', async () => {
+    const { script, plays, answer } = stepUnderWay();
+    await movedBack(toStop);
+    const before = script.sentOf('pause').length;
+    press(stepOver);
+    plays();
+    press(savedMark);
+    const at = place();
+    expect(script.sentOf('pause')).toHaveLength(before + 1);
+    await answer();
+    expect(place()).toBe(at);
+  });
+
+  it('with none, a pause leaves the page at the present', async () => {
+    const { answer } = stepUnderWay();
+    await movedBack(toStop);
+    press(stepOver);
+    await answer();
+    await waitFor(() => expect(place()).toBeUndefined());
   });
 });

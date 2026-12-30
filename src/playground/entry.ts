@@ -51,6 +51,7 @@ export { hasCaller } from './history/stepping.ts';
 export {
   type Moment,
   momentsOf,
+  nextOfAnother,
   type Steps,
   type Stretch,
   stepsLeadingTo,

@@ -105,3 +105,11 @@ export function stepsOwned(stretches: readonly Stretch[], moment: number): Steps
     ? stepsLeadingTo(stretches, moment)
     : undefined;
 }
+
+/** The next moment after the one numbered `after` that another stream than `stream` ran; none where none did. */
+export const nextOfAnother = (
+  moments: readonly Moment[],
+  stream: string,
+  after: number,
+): Moment | undefined =>
+  moments.slice(after + 1).find((moment) => moment !== undefined && moment.stream !== stream);

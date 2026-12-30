@@ -61,8 +61,8 @@ export function lookBack(
   session: Pick<BaseSession, 'viewed' | 'command' | 'say' | 'look'>,
   position: Position,
 ): void {
-  const { run, position: before } = session.viewed;
-  if (before === undefined && run?.life === 'live' && !run.paused) {
+  const { run } = session.viewed;
+  if (run?.life === 'live' && !run.paused) {
     tell(session, { kind: 'pause' });
   }
   session.look(position);

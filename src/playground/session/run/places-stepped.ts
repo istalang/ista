@@ -24,6 +24,7 @@ import { type FrameOf, type Standing, stepLanded } from '../../history/stepping.
 import {
   type Moment,
   momentsOf,
+  nextOfAnother,
   type Stretch,
   stepsOwned,
   stretchesOf,
@@ -115,9 +116,7 @@ export class PlacesStepped {
   /** The next that another stream than `stream` ran after `from`; none where none did. */
   #another(stream: string, from: Place | undefined): Place | undefined {
     const moments = this.#seams.moments();
-    const next = moments.find(
-      (moment) => moment.moment > (from?.moment ?? -1) && moment.stream !== stream,
-    );
+    const next = nextOfAnother(moments, stream, from?.moment ?? -1);
     const stretches = stretchesOf(moments);
     const stretch = next && stretchOf(stretches, next.moment);
     if (next === undefined || stretch === undefined) {
