@@ -126,10 +126,10 @@ describe("ista dev on the shop's playground program", { timeout: 2 * longTestTim
 
     const first = await ranMain();
     expect(first.run?.end).toEqual({ how: 'finished' });
-    // The receipt `main` gives: its order, and a total the record shows by its type.
+    // The receipt `main` gives: its order, and a total the record tells as the decimal it is.
     const receipt = JSON.stringify(first.starts.get('main')?.returned);
     expect(receipt).toContain('{"name":"order","value":{"kind":"int","text":"1"}}');
-    expect(receipt).toContain('/std/decimal.Decimal');
+    expect(receipt).toContain('{"name":"total","value":{"kind":"decimal","text":"84.8"}}');
 
     // Tables: what the database holds, with rows of a first page.
     expect(totals(session().state)).toEqual(sold);
