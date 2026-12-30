@@ -115,3 +115,9 @@ WHAT /playground/ WEIGHS (built, 10 requests until an example ran): 10.45 MB raw
 - `website/dist/_astro` is 20 MB on disk: the rest is Monaco's languages and their workers, lazy chunks no page asks for (the Monaco debt).
 
 RISK: no test opens the built page; the check above was by hand.
+
+REVIEW, fourth recheck (the reopening):
+> VERDICT: approve. The shim fix is at the level that owns the cause: resolve.alias reached the server side of the Astro build, so the alias became a pre plugin that skips ssr and is given to the workers too; it still reads the one table (browserShims.alias), so nothing is restated. Excluding website/dist/ from dependency-cruiser is right, as examples build/ already is. Nit, no action required: the plugin spells the own-key lookup (Object.hasOwn ? x[k] : undefined) again; heldAt lives in the playground workspace, which a config file cannot sensibly import, so it is fine as it is. No new debt. ROOT CAUSES: none.
+
+QA, recheck (the reopening):
+> P2c re-examined at 7a0458af52: approve. The shims fix is config only and touches none of my earlier findings. I opened the built website/dist /playground/ (built 05:48, just before the commit) in Chromium myself: editor and language server work (a diagnostic appears), Order runs to its end (2 calls, 1 log), switching to A timer starts clean and runs, no page, console or request errors. Lint on the two changed files, the site playground typecheck and its 3 tests pass. Not done: I did not rebuild the site or rerun the nightly suite; still no test opens the built page.
