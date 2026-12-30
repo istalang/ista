@@ -229,14 +229,16 @@ export function bothShellsTests(shell: ShellOpened): void {
   }, async () => {
     const page = await shell.fixture();
     await mailHeld(page);
+    // How things stand is told before the moments it comes of: the marks are waited for.
+    await expect
+      .poll(async () => (await marksDrawn(page)).some((mark) => savedMark.test(mark)))
+      .toBe(true);
     const held = await marksDrawn(page);
-    expect(held.some((mark) => savedMark.test(mark))).toBe(true);
     await answeredWithReceipt(page, '7');
     await contextStands(page, MAIN_RETURNED);
     // What was drawn while it waited is drawn still, with what happened since.
-    const ended = await marksDrawn(page);
-    expect(ended).toEqual(expect.arrayContaining([...held]));
-    expect(ended.length).toBeGreaterThan(held.length);
+    await expect.poll(async () => (await marksDrawn(page)).length).toBeGreaterThan(held.length);
+    expect(await marksDrawn(page)).toEqual(expect.arrayContaining([...held]));
 
     // A save pressed in the debugger stands as the replay there, as its mark on the timeline does.
     await selected(page, 'welcome, ada@example.com');

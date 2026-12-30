@@ -296,3 +296,23 @@ DEBT FILED: what is left of that second one (deriving again at each call).
 
 RISK:
 - The human's own look at the drag, in both shells, is still owed.
+
+After the review: the present is always the drag's right end (it could be missed while a context had
+begun and not stopped); every place of a long run is read in one pass (1200 waits: 2095 ms, now 6);
+a line is kept in sight through a resize by one rule. After QA: the local page's flaky test, caught.
+
+REVIEW (gima, r61), after two rounds:
+> recheck at b8be456f2e. VERDICT: approve (recorded). The debt is paid: among is one slice over
+> lastIndexAtMost, with the same bounds as before. Nothing new; architecture doc accurate; root causes:
+> none. Ran: vitest over src/playground and playground/frame, 44 files, 359 tests pass; playground
+> typecheck clean. Not run: nightly and browser tests, lint, cohesion, full verify.
+
+QA (nuka, r62):
+> p5b recheck (255bb5cc3b..b8be456f2e, the drag over every place and the third QA findings): approve.
+> Green: quick playground + src/playground + orm playground 720, playground typecheck, web end-to-end +
+> site page + shop page 25/25. Probed and holding: W1 (standing on a line, its writes are not there yet,
+> in a loop too), W6 (900 px, looking back: nothing cut, where one stands said), B4 (a step message gone
+> at the next move and at a new run). No test added: each item I checked has one. One flake, filed in
+> debts.md: local dev-page "keeps every past moment drawn" failed once in 3.9 s (an assertion) in a
+> whole-file run, then 4 of 4 passed; message not kept. Not exercised: R2. Not judged: merged p5a and p5g
+> commits. Still owed: the human look at the drag, toolbar and artboards.
