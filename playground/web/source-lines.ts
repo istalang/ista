@@ -1,7 +1,7 @@
 /**
  * The run in a page's editor (docs/arch/playground-plugins.md, `openSource`): the editor is where
  * the page's code is, so a line gone to is shown in it, and the code follows what the page looks
- * at (../panels/shared/code-looked.ts) with the run's marks on its lines.
+ * at (../view/history/code-looked.ts) with the run's marks on its lines.
  *
  * - **A line of the program** is gone to as it stands in the editor, edited or not: the lines of
  *   a build older than the code may have moved, which whoever links one says (kit/words/sites.ts).
