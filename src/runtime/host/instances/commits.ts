@@ -66,6 +66,7 @@ export function commit(resident: Resident, seams: CommitSeams): boolean {
   resident.unstarted = false;
   resident.replay = undefined;
   resident.run.executions.committed();
+  resident.run.invocations.committed();
   const running = resident.run.invocations.persisted();
   for (const { invocation } of running) {
     invocation.committed?.();
@@ -92,6 +93,10 @@ function tell(resident: Resident, reports: HostReports | undefined): void {
     own: run.executions.ranOwn() || status.kind !== 'active',
     state: state.kind === 'waiting' ? { kind: 'waiting' } : state,
     waits: status.kind === 'active' ? run.waits() : [],
+    calls:
+      status.kind === 'panicked'
+        ? run.invocations.ran.filter(({ kind }) => kind === 'began')
+        : run.invocations.ran,
   });
 }
 

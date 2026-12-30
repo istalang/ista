@@ -1,12 +1,13 @@
 /**
  * What a host hears of a paced run as it happens (binding.ts `HostReports`): each commit of a
- * context with where it waits and what made it, the runtime's bookkeeping told apart; each wait
- * of live code; and a context's panic.
+ * context with where it waits, what made it and what the calls into it did, the runtime's
+ * bookkeeping told apart; each wait of live code; and a context's panic.
  */
 
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { encodedLines } from '../../compiler/compile.test-kit.ts';
+import { Recordings } from '../run/compiled/recording/recordings.ts';
 import type { Wait } from '../run/executions/waits.ts';
 import type { Commit } from './binding.ts';
 import { byClockAndHost } from './driving/world-driving.ts';
@@ -30,11 +31,12 @@ const program = encodedLines(
 );
 
 /** What a host hears of the start `start` of the program, run to its end. */
-async function heardOf(start: string | undefined) {
+async function heardOf(start: string | undefined, recording?: Recordings) {
   const commits: Commit[] = [];
   const waits: (readonly [string, readonly Wait[]])[] = [];
   const { run } = pacedTest(program, {
     externs: { '/pkg/main.ask(String)': (who: string) => Promise.resolve(`for ${who}`) },
+    ...(recording === undefined ? {} : { recording }),
     reports: {
       logs: () => undefined,
       panicked: () => undefined,
@@ -100,6 +102,34 @@ describe('what a host hears of a run', () => {
     expect(own.map(({ instance, parent, waits }) => [instance, parent, waits])).toEqual([
       ['p', { kind: 'live', name: 'main' }, []],
     ]);
+  });
+
+  it('says what the calls into a context did, each in the segment it did it', async () => {
+    const { commits } = await heardOf(undefined);
+    const told = commits.flatMap(({ own, calls }) => calls.map(({ kind }) => [kind, own]));
+    // One call, begun by the first segment and returned two waits later: once the std's own step
+    // under its last wait gave it its job's result, which is no work of the program's. A job
+    // loop's calls are the runtime's own, and no commit tells them.
+    expect(told).toEqual([
+      ['began', true],
+      ['returned', false],
+    ]);
+  });
+
+  it('shows what a call returned as its record does, and nothing where it tells none', async () => {
+    const calls = async (recording?: Recordings) =>
+      (await heardOf('/pkg/main.plainly()', recording)).commits.flatMap((commit) => commit.calls);
+    expect(await calls()).toEqual([
+      { kind: 'began', function: expect.any(Number) },
+      { kind: 'returned', value: undefined },
+    ]);
+    const listened = await calls(new Recordings(() => () => undefined));
+    expect(listened[1]).toEqual({ kind: 'returned', value: 4n });
+  });
+
+  it('tells of a panicked segment the calls it began alone', async () => {
+    const { commits } = await heardOf('/pkg/main.failing()');
+    expect(commits.map(({ calls }) => calls.map(({ kind }) => kind))).toEqual([['began']]);
   });
 
   it("is a context's panic, as the commit that failed, though a call heard it", async () => {

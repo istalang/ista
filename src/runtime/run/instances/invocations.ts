@@ -11,14 +11,28 @@
  *   taken what it needs (a context's copies the value out, §17.1). Not in the answer itself, since an
  *   invocation outlives the run it started in when a segment runs again. A call still running as
  *   the instance ends is let go of then, so only what else holds it keeps it going.
+ * - **What the calls did since the instance last committed** (`ran`) is the commit's to tell a
+ *   host (host/binding.ts `Commit.calls`): each that began, by its function, and each that
+ *   returned, its value shown as the run's record shows one, taken as it returns, while it is
+ *   held. A job loop's are left out, the runtime's own bookkeeping. Kept by the run, so a segment
+ *   run again tells its own, and a call begun in a run read back since returns with no beginning
+ *   told again. No id pairs the two: nothing asks which call returned.
  */
 
 import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
 import type { Value } from '../../../definition/values/values.ts';
+import type { Shown } from '../compiled/recording/events.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Future } from '../objects/future.ts';
 import type { Run } from '../run.ts';
 import type { Instance, InvocationEnd } from './instances.ts';
+
+/** What a call into an instance did in a segment, as its commit tells a host. */
+export type CallRan =
+  /** It began, a call of the function `function`: the one started, whatever wraps it. */
+  | { readonly kind: 'began'; readonly function: number }
+  /** It returned `value`; none where its run tells no record, so shows no value. */
+  | { readonly kind: 'returned'; readonly value: Shown | undefined };
 
 /**
  * An invocation's answer: told how the call into the instance ended. Its caller hears the
@@ -69,11 +83,36 @@ export interface RunningInvocation {
 export class Invocations {
   readonly #instance: Instance;
   readonly #lifetimes: Lifetimes;
+  readonly #shown: (value: Value) => Shown | undefined;
   readonly #running = new Map<Future, Invocation>();
+  #ran: CallRan[] = [];
 
-  constructor(instance: Instance, lifetimes: Lifetimes) {
+  /** Those of `instance`; `shown` is a value as the run's record shows it, none with no record. */
+  constructor(
+    instance: Instance,
+    lifetimes: Lifetimes,
+    shown: (value: Value) => Shown | undefined,
+  ) {
     this.#instance = instance;
     this.#lifetimes = lifetimes;
+    this.#shown = shown;
+  }
+
+  /** What the calls did since the instance last committed, in order (the banner). */
+  get ran(): readonly CallRan[] {
+    return this.#ran;
+  }
+
+  /** Begins what the next commit tells. */
+  committed(): void {
+    this.#ran = [];
+  }
+
+  /** `invocation` begins, a call of `started`. */
+  began(invocation: Invocation, started: number): void {
+    if (invocation.ofJobLoop !== true) {
+      this.#ran.push({ kind: 'began', function: started });
+    }
   }
 
   /** Has `invocation` hear the instance's end until its call returns. */
@@ -108,6 +147,9 @@ export class Invocations {
     const at = endWatchers.indexOf(invocation);
     if (at >= 0) {
       endWatchers.splice(at, 1);
+    }
+    if (invocation.ofJobLoop !== true) {
+      this.#ran.push({ kind: 'returned', value: this.#shown(value) });
     }
     invocation.answer({ kind: 'returned', value, holder });
     if (!invocation.root) {

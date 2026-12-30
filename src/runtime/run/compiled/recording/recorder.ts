@@ -29,7 +29,7 @@ import type { Cell } from '../../objects/cell.ts';
 import { Future } from '../../objects/future.ts';
 import type { Reference } from '../../objects/reference.ts';
 import type { Run } from '../../run.ts';
-import type { RecordEvent } from './events.ts';
+import type { RecordEvent, Shown } from './events.ts';
 import type { FrameNote, Recording } from './recording.ts';
 import type { Recordings } from './recordings.ts';
 import { type Showing, shownOf } from './shown.ts';
@@ -245,6 +245,11 @@ export class Recorder {
       this.#tell({ kind: 'of', frame: within.id, of });
     }
     return future;
+  }
+
+  /** `value` as the stream shows one; none where the run tells no stream. */
+  shown(value: unknown): Shown | undefined {
+    return this.#to === undefined ? undefined : this.#shown(value);
   }
 
   /** The instance committed. */

@@ -2,8 +2,13 @@
  * The moments of a run, as its session tells them (docs/arch/playground.md, The run): what
  * happened in each stream, in the one order over all of them, kept for the run's life.
  *
- * - **Read off how a stream stood and stands** (starts-and-contexts.ts): which waits are gone, what
- *   it awaits now, how it ended, whether it saved. Nothing of the runtime tells a moment itself.
+ * - **Read off what a stream's change tells** (starts-and-contexts.ts): the calls that began and
+ *   returned in it, which its commit says (runtime `Commit.calls`), a start's end, the waits
+ *   gone and those it stands on now, whether it saved.
+ * - **In a change, in this order:** how it came to run and the calls that began before any
+ *   returned, each answer, then the returns and the calls after them as they came, its end or
+ *   what it awaits, the save. Which of a call and an answer came first in one segment is not
+ *   told, and nothing reads it.
  * - **Told as the runner next goes quiet** (`tell`), in the order they happened, each with the
  *   step and the time of when it did. What a wait is on is read only then: the call a delegated
  *   job's live code makes is made after the commit that awaits the job, and a moment told is
@@ -13,6 +18,9 @@
  *   others, which are not told answered. With none known, every wait gone is: something ran it
  *   on, and what did is not the session's to know (a wait told `other`, a future of live code
  *   that is no call's). A `select` among such alone tells each of them answered.
+ * - **A save is told after the end of the stretch it saved:** a commit taken while a call runs on
+ *   under no wait of the person's (starts-and-contexts.ts) saves a stretch whose return a later
+ *   commit tells, and the save is told behind that. A stretch that failed never saved.
  * - **A stretch ends once:** a stream told again as it stood (the runtime's bookkeeping commits)
  *   tells nothing.
  */
@@ -20,7 +28,6 @@
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventOf, MomentWhat } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf, type TimerNamed } from '../../protocol/ran-by.ts';
-import type { RecordedValue } from '../../protocol/record/record-protocol.ts';
 import type { Outcome, WaitTold } from '../../protocol/runner-told.ts';
 import type { StoodAt } from '../record/statement-record.ts';
 
@@ -33,20 +40,21 @@ export interface WaitHeard {
   readonly since: number;
 }
 
+/** What ran in a stream: it began, a call into it began, or a call of it returned. */
+export type Ran = Extract<MomentWhat, { readonly kind: 'began' | 'called' | 'returned' }>;
+
 /** How a stream came to stand as it does. */
 export interface Stood {
-  /** How it came to run, where it stood at rest or not at all. */
-  readonly began?: Extract<MomentWhat, { readonly kind: 'began' | 'called' }>;
+  /** What ran in it since it last stood, in order. */
+  readonly ran: readonly Ran[];
   /** The waits it stood on that it stands on no more. */
   readonly gone: readonly WaitHeard[];
   /** The waits it stands on. */
   readonly waits: readonly WaitHeard[];
   /** Whether any of `waits` is one it did not stand on before. */
   readonly awaitsMore: boolean;
-  readonly end?:
-    | { readonly kind: 'returned'; readonly value: RecordedValue | undefined }
-    | { readonly kind: 'failed'; readonly message: string }
-    | { readonly kind: 'unsettled' };
+  /** How it ended, where it did by no return. */
+  readonly end?: Extract<MomentWhat, { readonly kind: 'failed' | 'unsettled' }>;
   /** Whether it stands so by a commit of its own. */
   readonly saved: boolean;
 }
@@ -77,6 +85,8 @@ interface Stream {
   step: number | undefined;
   /** The latest instant the session fired its timers through. */
   firedThrough: number | undefined;
+  /** The save of the stretch running, told once it ends (the banner). */
+  saved: MomentWhat | undefined;
 }
 
 export class Moments {
@@ -96,32 +106,60 @@ export class Moments {
   }
 
   /** The stream of `of` stands as `stood` says: the moments that took it there happened now. */
-  stood(of: RanBy, { began, gone, waits, awaitsMore, end, saved }: Stood): void {
+  stood(of: RanBy, stood: Stood): void {
     const stream = this.#stream(of);
     const before = { step: stream.step, site: undefined };
     const now = this.#seams.stoodAt(of);
-    if (began !== undefined) {
-      this.#happens(of, before, () => began);
+    const firstReturn = stood.ran.findIndex(({ kind }) => kind === 'returned');
+    const lead = firstReturn < 0 ? stood.ran : stood.ran.slice(0, firstReturn);
+    const rest = stood.ran.slice(lead.length);
+    const answered = this.#answered(of, stood.gone, stood.end === undefined);
+    for (const what of lead) {
+      this.#happens(of, before, () => what);
     }
-    const answered = this.#answered(of, gone, end === undefined);
     for (const { wait, on, outcome } of answered) {
       const what = { kind: 'answered', on, ...(outcome === undefined ? {} : { outcome }) } as const;
       this.#happens(of, { ...before, site: wait.site }, () => what);
     }
-    const ran = stream.runs || began !== undefined || answered.length > 0;
+    for (const what of rest) {
+      this.#happens(of, now, () => what);
+    }
+    const ranOn = stream.runs || lead.length > 0 || answered.length > 0;
+    // A call that returned last ended the stretch; one that began after a return runs on.
+    const runs = rest.length === 0 ? ranOn : rest.at(-1)?.kind !== 'returned';
+    this.#stopped(of, now, stood, {
+      runs,
+      saved: stood.saved ? savedAfter(answered[0]) : undefined,
+    });
+  }
+
+  /**
+   * How the stream of `of` stands at `now` after what ran in it: its end or what it awaits, where
+   * it `runs` or awaits more, then the save of the stretch, its own (`saved`) or one held for it.
+   */
+  #stopped(
+    of: RanBy,
+    now: StoodAt,
+    { waits, awaitsMore, end }: Stood,
+    { runs, saved }: { readonly runs: boolean; readonly saved: MomentWhat | undefined },
+  ): void {
+    const stream = this.#stream(of);
+    const at = { ...now, site: waits[0]?.wait.site ?? now.site };
     if (end !== undefined) {
       this.#happens(of, now, () => end);
-    } else if (waits.length > 0 && (ran || awaitsMore)) {
+    } else if (waits.length > 0 && (runs || awaitsMore)) {
       const { awaited } = this.#seams;
-      const what = () =>
-        ({ kind: 'awaited', on: waits.map(({ wait }) => awaited(of, wait)) }) as const;
-      this.#happens(of, { ...now, site: waits[0]?.wait.site ?? now.site }, what);
+      this.#happens(of, at, () => ({
+        kind: 'awaited',
+        on: waits.map(({ wait }) => awaited(of, wait)),
+      }));
     }
-    stream.runs = ran && end === undefined && waits.length === 0;
+    stream.runs = runs && end === undefined && waits.length === 0;
     stream.step = now.step;
-    if (saved && end?.kind !== 'failed') {
-      const what = savedAfter(answered[0]);
-      this.#happens(of, { ...now, site: waits[0]?.wait.site ?? now.site }, () => what);
+    const what = saved ?? stream.saved;
+    stream.saved = stream.runs ? what : undefined;
+    if (what !== undefined && !stream.runs && end?.kind !== 'failed') {
+      this.#happens(of, at, () => what);
     }
   }
 
@@ -141,6 +179,7 @@ export class Moments {
       runs: false,
       step: undefined,
       firedThrough: undefined,
+      saved: undefined,
     };
     this.#streams.set(name, stream);
     return stream;

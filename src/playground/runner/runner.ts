@@ -192,7 +192,7 @@ class RunnerLoop {
             }),
           // Its commit tells the same of it, heard by a call or not.
           panicked: () => undefined,
-          committed: ({ instance, parent, own, state, waits }) =>
+          committed: ({ instance, parent, own, state, waits, calls }) =>
             send({
               kind: 'committed',
               instance,
@@ -200,6 +200,7 @@ class RunnerLoop {
               own,
               state: contextState(state),
               waits: waits.map((wait) => timeTold(wait)),
+              calls,
             }),
           waiting: (start, waits) =>
             send({ kind: 'waiting', start, waits: waits.map((wait) => timeTold(wait)) }),
@@ -208,7 +209,8 @@ class RunnerLoop {
       },
       { code: held.program.code },
       {
-        ended: (start, end) => send({ kind: 'ended', start, end: startEnd(end) }),
+        ended: (start, end, returned) =>
+          send({ kind: 'ended', start, end: startEnd(end, returned) }),
         logged: (record) =>
           send({ kind: 'logged', records: [logTold(record, { start: record.instance })] }),
         answered: (answer) => this.#returned(answer),

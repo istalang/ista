@@ -25,7 +25,7 @@ function answering(root: boolean) {
     valueSemanticsOf([]),
     unlimitedFuel.spend,
   );
-  const invocations = new Invocations(new Instance('c', true), lifetimes);
+  const invocations = new Invocations(new Instance('c', true), lifetimes, () => undefined);
   const future = new Future(1);
   addHolders(future, 1);
   future.settled = true;
