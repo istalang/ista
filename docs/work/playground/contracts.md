@@ -31,7 +31,7 @@ change is asked of the lead. Source of each shape: `reports/p0.md` and the spike
 | `playground/web/` (workers, Monaco, `createPlayground`) | P2c | — |
 | `src/cli/commands/dev/` (server, watch, panel bundling) | P2b | — |
 | `examples/orm/library/host/` | P3 | — |
-| `definition/` debug information, `codegen/` hooks | P4a, but for the authored mark (§5), P1b's | P4b reads the stream |
+| `definition/` debug information, `codegen/` hooks | P4a, but for the mark of written code (§5), P1b's | P4b reads the stream |
 
 - The playground layer sits below `cli` and above `hosting`, `live`, `runtime`, `project` and
   `editor/language-service`. The workspace imports the package by its exports only. Its tests may also import the root's `test/` kits, as the examples' do.
@@ -146,19 +146,21 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
 - One stream per (instance, durable or live): a ring of events with a folded state at both ends
   (stack, variables, step number), so a dropped start never loses the present.
 - Events, as P4a built them (`src/runtime/run/compiled/recording/events.ts` is the exact shape):
-  - `call { frame, function, parent?, inputs?, library }`: frames numbered per stream, the stack
-    the chain of `parent`; `inputs` absent on a library frame told late.
+  - `call { frame, function, parent?, inputs?, whose }`: frames numbered per stream, the stack
+    the chain of `parent`; `whose` the function called is, `author`, `library` or
+    `std`: by its module, or for an extern by the module declaring it (§7.1a); `inputs` absent on a frame of the
+    std's told late.
   - `statement { frame, at }`: `at` an instruction of the frame's function; its line from the
     Definition's spans.
   - `set { frame, variable, value }`: the variable by position in the entry's `variables`, after
     the statement that wrote it. P4b folds what a statement changed.
   - `return { frame, value }`; `unwound { frame }` (stopped, or left by a panic).
   - `restored { kept }`: only the stream's first `kept` events stand.
-  - `of { frame, of }`: code in a library frame made a future; `of` is the runtime's `WaitCause`
+  - `of { frame, of }`: code in a frame whose statements are untold (the std's) made a future; `of` is the runtime's `WaitCause`
     (`run/executions/waits.ts`, the one a wait's reading uses): `timer { until }`,
     `instance { instance }`, `call { extern, future }`, the future's id in its run, which the
     host's extern is given too (`HostCall.future`). A future carrying `frame` leads to its cause
-    through this event, so no reader knows a std function by name. A library async call given
+    through this event, so no reader knows a std function by name. An async call of the std's given
     one noted future gives a future of the same matter; given several in a collection, of none.
     What a future is of is kept per run: a durable run read back has lost it for a call parked
     before the commit. The session's stream keeps a cause by its frame, so this shows only on a
@@ -173,15 +175,17 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
   across the worlds of its runtime; a record bound anew begins afresh. P4b owns the ring and the
   fold (`src/playground/session/record/`): the last steps of a stream, with the calls' state
   before them.
-- Definition, recording builds only: a `statement` instruction, `variables` on authored entries
-  (names in `ProgramDebug.functions[].variables`), and `written: true` on a call the author
+- Definition, recording builds only: a `statement` instruction, `variables` on recorded entries
+  (names in `ProgramDebug.functions[].variables`), and `written: true` on a call its author
   wrote, so the frames of operators, conversions and loop cursors are left out. Recorded is an
-  entry whose header is `authored` (P1b's mark: function and nested entries), so a constant's
-  initializer and a context constant's accessor are not told. Those entries
+  entry written from a body in the program's own packages, marked `written` (in place of P1b's
+  `authored`; Library lines): the person's code and a library's alike, which of the two its
+  module says, so a constant's initializer and a context constant's
+  accessor are not told. Definition v33, run tables v12. Those entries
   stay unoptimized because the build records, not because they have names.
 - Known and accepted: a library call that calls another tells both frames (`find`, `findIndex`),
-  so a stack has no hole; a struct's entry computing field defaults is a frame alone, told as
-  library; a `for` line steps where it stands and again per pass; a variable out of scope keeps
+  so a stack has no hole; a struct's entry computing field defaults is a frame alone, with no
+  statement of its own, the person's struct's too; a `for` line steps where it stands and again per pass; a variable out of scope keeps
   its last value (no event says it left; none is planned).
 - A run cannot outrun its reader: a stream is told by itself at most once in a quarter of a
   second, its first stretch at once, and before anything else the runner tells. What gathers
@@ -193,8 +197,8 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
 - Settled by P4b: a stream's state is its record's, which a host binds (the seam above); a
   future `of` a call is tied to the session's `called { call }` by the run and the future's id
   (`fills`, §2); a wait is tied to its stack by the frame it names (`Wait.frame`), never by a step, which leaves the window while the wait stands.
-- A plain build's emitted code, run tables and program hash are what they were; its encoded
-  Definition is a new format version (the optional fields' absent marks).
+- A plain build's emitted code is what it was. Its encoded Definition and its run tables are new
+  format versions (the optional fields' absent marks, the mark `written`), so its hash is new too.
 
 ## 5. Toolchain entries (spikes 1, 3, 4)
 
@@ -209,9 +213,9 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
 | One browser-shim fragment, exported, for the examples, the site and the playground | P1d | P2c |
 | Hosts composition below the CLI: addresses in; externs, playgrounds and problems out, as data | P1a | P1c, `ista run` |
 | `Driving.admit`, one world per run, `PacedRun.timers()`, `PacedRun.fire(timer)` | P1b | P1c |
-| **The authored mark:** one predicate at lowering (the entry's module is of the root package), written as a mark of its own on the Definition's entries in every build | P1b | the nearest line (P1b), the record (P4a, which stubs the predicate until P1b merges) |
+| **The authored mark,** now `written` (Library lines): one predicate at lowering (the entry is written from a body of the root package or one it links), a mark of its own on the Definition's entries in every build, its module saying which | P1b | the nearest line (P1b), the record (P4a, which stubs the predicate until P1b merges) |
 | `HostReports.committed(Commit { instance, parent, own, state, waits })` (`host/binding.ts`); `parent` is `Maker = { instance } \| { live }`, what made it (the instance that spawned it or whose job called into it first, else the live run), since an instance and a live run may bear one name; a context's panic is a commit whose `state.kind` is `panicked`; `own` is false for the job loop's bookkeeping and counts library code as well as authored; a waiting commit's timers and watched instances are in `waits` only | P1b | P1c |
-| `Site { function, module, line, column }`, one-based, undefined in a release build: `HostCall.site()`, `LogRecord.site`, `Delegation.site`, `Wait.site` | P1b | P1c |
+| `Site { function, module, line, column, library? }` (§7.1a), one-based, undefined in a release build: `HostCall.site()`, `LogRecord.site`, `Delegation.site`, `Wait.site` | P1b | P1c |
 | `Wait = { site, waypoint }` with a kind: `timer { until }`, `instance { instance }`, `call { extern }` (the extern's key, as `called.key` and `HostExterns` carry), `job { job }`, other. It carries no time: the session stamps `since` when it hears the wait | P1b | P1c |
 | The job link `JobLink { instance, job }`: `HostCall.job()`, `HostReports.delegated(Delegation)`, and a wait of kind `job` carrying the same number | P1b | P1c, P4b |
 | An interface build of every exportable public constant: `--public-consts`, `describe.constants { named, everyPublic }` | P1b | P1c, P3 |
@@ -350,6 +354,51 @@ export type MomentWhat =
 - **A failed stretch that runs again** (§4) tells `failed`, then `answered` again from the save
   it went back to: the history keeps the failure, the record drops its steps.
 - **A save with no wait** has its commit's line as `site`.
+
+### 7.1a Whose line a site is (Library lines; owner P4a, consumer P5b)
+
+One rule for every `Site` the page is given: a moment's, a wait's, a log's, a call's, a
+`timer.set`'s, a statement step's and a frame's.
+
+```ts
+export interface Site {
+  readonly function: string;
+  readonly module: string;
+  readonly line: number;
+  readonly column: number;
+  /** Set where the module is a library's, a package the program links. */
+  readonly library?: true;
+}
+```
+
+- **A site is the line that really ran:** the nearest frame of the program's own code, the
+  person's or a library's. Only the std's code stands at the line that called it. So a wait, a
+  save or a log made inside a library stands on the library's line, `library: true`.
+- **`library` is the module's:** read off `module` in the one place a site is built
+  (`runtime/run/compiled/traces/sites.ts`, `ownerOf`), so a trace's text read back says
+  the same. Absent, never `false`.
+- **Only a line somebody wrote:** a site is never in code lowering built (an extern's wrapper),
+  nor a wait's frame; `HostCall.site()`, `LogRecord.site`, `Delegation.site` and `Wait.site`
+  follow the same rule, so an extern a library calls is told at the library's line.
+- **A statement step** (`RecordedStep`, `statement.site`) of a library's frame is a step like
+  any other, its site saying `library`. The std tells no statement.
+- **A frame** (`FrameShown`), a call step (`RecordedStep`) and the runtime's `call` event say
+  `whose: 'author' | 'library' | 'std'` (`CodeOwner`, `foundation/language/names/code-owner.ts`),
+  in place of `library: boolean`. `site` is the line a frame stands on, a library's too, its
+  variables told as the person's are; none for a frame whose lines are never told (the std's, an
+  extern's, a struct's computing its defaults) and for one with no line in the record yet, or any
+  more. So `whose` says whether a frame can be stood on, `site` where it stands.
+- **Why the two differ:** a frame may be the std's, so it needs three values, and under a
+  `library` true of the std's too, a library's frame with no line yet would read as the std's. A
+  site and a file are never the std's, so one mark says all there is: `library?: true`, always a
+  linked package's, the one meaning the word has.
+- **A wait's `frame`** (`WaitShown.frame`) is the frame it really stands in, a library's where
+  the wait was made there.
+- **A build's files** (`BuildShown.files`) list a library's among the person's, each
+  `library: true`, in both modes; `source` reads one as any other, and nothing edits it.
+- **A wait no written code led to** (the runtime's own job loop) is left out. One a library's
+  function makes is told though the person's code is nowhere in its context: `once("job")` may
+  run a library's function alone, and that context is named by it (`function`, `input`).
 
 ### 7.2 Standings and calls
 

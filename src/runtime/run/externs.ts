@@ -210,7 +210,7 @@ function contextOf(
     spend: run.fuel.spend,
     trace: () => run.traces.here(),
     callerTrace: () => run.traces.callerHere(),
-    site: () => run.traces.authored(),
+    site: () => run.traces.site(),
   };
 }
 

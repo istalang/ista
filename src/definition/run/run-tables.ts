@@ -46,8 +46,8 @@ const runCode = z.strictObject({
   module: moduleId,
   /** Set on a function value widened (tables/functions.ts). */
   wrapping: z.literal(true).optional(),
-  /** Set on its program's author's own code (tables/functions.ts `authored`). */
-  authored: z.literal(true).optional(),
+  /** Set on code written in its program's own packages (tables/functions.ts `written`). */
+  written: z.literal(true).optional(),
   /** Its frame, where a call of it starts an execution; absent on a plain entry. */
   frame: frame.optional(),
   /**
@@ -148,7 +148,7 @@ function runFunctionOf(entry: FunctionDefinition): RunFunction {
     ...body,
     module: entry.module,
     ...(entry.wrapping === undefined ? {} : { wrapping: entry.wrapping }),
-    ...(entry.authored === undefined ? {} : { authored: entry.authored }),
+    ...(entry.written === undefined ? {} : { written: entry.written }),
     ...(startsExecution(entry) ? { frame: projectedFrame(entry) } : {}),
     ...(owns.length === 0 ? {} : { owns }),
   };
@@ -172,7 +172,7 @@ function arityOf(entry: FunctionDefinition | undefined): number {
 }
 
 /** The run tables' format version, bumped with every change to their shape. */
-const runTablesVersion = 11;
+const runTablesVersion = 12;
 
 export const runTablesFormat = defineFormat('ista-run-tables', runTablesVersion, runTables);
 

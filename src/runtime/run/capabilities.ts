@@ -62,7 +62,7 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
     effects: { key: () => effectKeyOf(run), job: () => run.executions.jobRunning() },
     logs: {
       write: (record) => {
-        const site = seams.sited === true ? { site: run.traces.authored() } : {};
+        const site = seams.sited === true ? { site: run.traces.site() } : {};
         seams.log({ instance: run.instance.name, time: seams.clock.now(), ...record, ...site });
       },
     },
@@ -137,7 +137,7 @@ function contextsOf(run: Run, { delegated, sited }: CapabilitySeams): NativeCont
       run.executions.awaitsJob(job);
       if (delegated !== undefined) {
         // Where its `delegate` stands is read now, off the stack; a discarded segment's never leaves.
-        const site = sited === true ? run.traces.authored() : undefined;
+        const site = sited === true ? run.traces.site() : undefined;
         const delegation = { instance: run.instance.name, job, site };
         run.world.whenCommitted(run, () => delegated(delegation));
       }

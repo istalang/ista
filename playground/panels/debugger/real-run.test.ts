@@ -178,15 +178,17 @@ describe('a real run, in the lines a replay stands on', () => {
     const frames = stacks.flat().flatMap(({ stack }) => stack);
     expect(frames.length).toBeGreaterThan(0);
     // The frame a line is of is the person's own.
-    expect(stacks.flat().map(({ stack }) => stack[0]?.library)).not.toContain(true);
+    expect(stacks.flat().map(({ stack }) => stack[0]?.whose)).not.toContain('std');
     // A name as its author wrote it: no module's path, no type argument.
     const misnamed = frames
       .map((frame) => functionName(frame.function))
       .filter((name) => !authored.test(name));
     expect(misnamed).toEqual([]);
-    expect(frames.filter((frame) => (frame.site === undefined) !== frame.library)).toEqual([]);
+    expect(
+      frames.filter((frame) => (frame.site === undefined) !== (frame.whose === 'std')),
+    ).toEqual([]);
     const whose = frames
-      .filter((frame) => frame.library)
+      .filter((frame) => frame.whose !== 'author')
       .map((frame) => libraryWords(frame.function, described));
     expect(new Set(whose)).toEqual(new Set(['library std']));
   });

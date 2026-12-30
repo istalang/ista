@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-13
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 tags: [reuse, language, modules, program, binder, names]
 ---
 
@@ -106,6 +106,7 @@ tags: [reuse, language, modules, program, binder, names]
 - ask whether names may follow an entity and a dot (a namespace, or an enum's variants) → `qualifies`, `Qualifier`, and `isAlias` for an alias that may stand for one (`src/compiler/binder/entities/index.ts`); once linked, what an entity qualifies through, an alias of an enum the enum → `qualifierOf` (`src/compiler/binder/link/qualifiers.ts`)
 - collect all phase diagnostics or compile a program or its tests to a `Definition` → `diagnose`, `compileProgram`, `compileTests` (`src/compiler/compile.ts`)
 - test one segment of any path (an import's, a mount's, a link key's), or whether a root is fixed (`/std`, `/pkg`, `/ista`) → `isPathSegment`, `reservedRoots`; any path's parts, one trailing `/` dropped, and its normal form by position with the segment rule passed in (an import's, a package folder's) → `pathParts`, `normalPathOf`, `NormalPath`; the std's and a package's own roots, which module ids and copy paths start with → `stdRoot`, `packageRoot` (`src/foundation/language/names/path-segments.ts`)
+- tell whose code a canonical path, a function's qualified name or an extern's key is of, the author's, a library's (a package the program links) or the std's → `ownerOf`, a `CodeOwner` (`src/foundation/language/names/code-owner.ts`); never a prefix test of your own
 - read a manifest's link key or symlink target (`/lib/a`, `/lib/a:/lib/b`, a trailing `/` dropped), or build a package copy's path → `linkKeyOf`, `mountsOf`, `copyIn`, `copyAt` and its inverse `keyAt`, `isBelow`, `rootCopy` (`src/foundation/language/names/package-paths.ts`); a package's name or version in canonical form → `packageNameOf`, `versionOf` (`src/packages/manifest.ts`)
 - resolve a root manifest's package graph over the copies a driver knows, round by round (a known copy whose pin no longer answers its link is asked for again), or find the copy an importer's mount names → `resolveGraph`, `copyOf` (`src/packages/graph/graph.ts`); the lock it calls for and how a written lock differs → `lockOf`, `staleEntriesOf` (`src/packages/graph/lock-state.ts`); whether a pin still answers a source → `pins` (`src/packages/lock.ts`)
 - hash a vendored package's files, or find the folder a lock entry's files lie in (`vendor/<name>@<version>-<hash8>` for a fetched copy, its own folder for a root `Path` package) → `contentHash`, `packageFolderOf`, `vendorFolderName` (`src/packages/hash.ts`); whether two sources are one → `sameSource` (`src/packages/lock.ts`); the sharing symlinks the package manager writes, and their renames → `withoutSharing`, `sharingOf` (`src/packages/graph/sharing.ts`)

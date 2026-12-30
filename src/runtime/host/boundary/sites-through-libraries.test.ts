@@ -1,7 +1,7 @@
 /**
- * The author's line where a library stands between it and what happened (instance-state.ts
- * `Site`): an extern a library calls, a wait parked inside a library, in live code and in a
- * context; and a release build, which keeps no lines, so every site is none while its host still
+ * The line that really ran where what happened was made inside a library (instance-state.ts
+ * `Site`): the library's own, saying so, for an extern a library calls and a wait parked inside
+ * a library, in live code and in a context; and a release build, which keeps no lines, so every site is none while its host still
  * hears the same calls, waits and commits, told apart by the Definition's mark alone.
  */
 
@@ -43,11 +43,12 @@ const program = encodedFiles({
   '/lib/kit/api': library,
 });
 
-/** A site as its function and place, or none. */
+/** A site as its function and place, a library's saying so, or none. */
 const at = (site: Site | undefined) =>
-  site && `${site.function} ${site.module}:${String(site.line)}:${String(site.column)}`;
+  site &&
+  `${site.function} ${site.module}:${String(site.line)}:${String(site.column)}${site.library ? ' library' : ''}`;
 
-/** A wait as its kind, where the author's code stands at it, and the extern's key for a call's. */
+/** A wait as its kind, where the program's code stands at it, and the extern's key for a call's. */
 const placed = (wait: Wait) => [wait.kind, at(wait.site), wait.kind === 'call' ? wait.extern : ''];
 
 /** What a host hears of one run of the program to its end, built for release or not. */
@@ -93,22 +94,25 @@ async function heard(release: boolean) {
   return { calls, waits, ends, own: own.map(({ waits: where }) => where.map(placed)) };
 }
 
-describe("where the author's code stood, a library between", () => {
-  it('is the line that called the library, for an extern the library calls', async () => {
+describe("where the program's code stood, inside a library", () => {
+  it("is the library's own line, for an extern the library calls", async () => {
     const { calls, ends } = await heard(false);
     expect([...ends]).toEqual([['main', 'finished']]);
     expect(calls).toEqual([
-      ['in live code', '/pkg/main.main /pkg/main:7:7'],
-      ['in a context', '/pkg/main.order /pkg/main:5:3'],
-      ['held', '/pkg/main.main /pkg/main:9:9'],
+      ['in live code', '/lib/kit/api.stamped /lib/kit/api:5:34 library'],
+      ['in a context', '/lib/kit/api.stamped /lib/kit/api:5:34 library'],
+      ['held', '/lib/kit/api.asked /lib/kit/api:9:9 library'],
     ]);
   });
 
-  it('is the line that called the library, for a wait parked inside it', async () => {
+  it("is the library's own line, for a wait parked inside it", async () => {
     const { waits, own } = await heard(false);
-    expect(own).toEqual([[['timer', '/pkg/main.order /pkg/main:4:3', '']], []]);
+    expect(own).toEqual([
+      [['timer', '/lib/kit/api.paused<#/std/prelude.Ista<>> /lib/kit/api:7:3 library', '']],
+      [],
+    ]);
     expect(waits.at(-2)).toEqual([
-      ['call', '/pkg/main.main /pkg/main:9:3', '/lib/kit/api.send(String)'],
+      ['call', '/lib/kit/api.asked /lib/kit/api:9:3 library', '/lib/kit/api.send(String)'],
     ]);
   });
 

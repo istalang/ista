@@ -11,15 +11,21 @@ const named = fc
   .map((text) => text.replaceAll('\n', ' ').replaceAll(' (', '(').trim())
   .filter((text) => text !== '');
 
-const frame = fc.record({
-  function: named,
-  module: named,
-  line: fc.nat(),
-  column: fc.nat(),
-});
+/** A module, and what a site in it says of whose it is: a linked package's alone says `library`. */
+const owned = fc.oneof(
+  named.map((name) => ({ module: `/pkg/${name}` })),
+  named.map((name) => ({ module: `/std/${name}` })),
+  named.map((name) => ({ module: `/lib/${name}`, library: true as const })),
+  // An unsaved buffer's, which no path names.
+  named.map((name) => ({ module: `untitled:${name}` })),
+);
+
+const frame = fc
+  .record({ function: named, owned, line: fc.nat(), column: fc.nat() })
+  .map(({ owned: module, ...place }) => ({ ...place, ...module }));
 
 describe('a trace', () => {
-  it('reads back each frame it wrote, innermost first, whatever its names hold', () => {
+  it('reads back each frame it wrote, innermost first, whatever its names hold, a library saying so', () => {
     fc.assert(
       fc.property(fc.array(frame), (frames) => {
         const trace = frames

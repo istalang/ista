@@ -273,7 +273,7 @@ export class Run {
     return future;
   }
 
-  /** Where each of its calls waits that the author's code led to (executions/waits.ts). */
+  /** Where each of its calls waits that the program's own code led to (executions/waits.ts). */
   waits(): readonly Wait[] {
     return waitsOf(this);
   }

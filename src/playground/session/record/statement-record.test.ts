@@ -38,7 +38,7 @@ const ordering = program(
 const brief = (step: RecordedStep): string => {
   switch (step.kind) {
     case 'call':
-      return `> ${step.function}${step.library ? ' library' : ''}`;
+      return `> ${step.function}${step.whose === 'author' ? '' : ` ${step.whose}`}`;
     case 'statement':
       return `${step.site?.line}`;
     default:
@@ -75,7 +75,7 @@ describe('stepping', () => {
       '> /pkg/main.main',
       '13',
       '14',
-      '> /std/runtime.once<Int> library',
+      '> /std/runtime.once<Int> std',
       '15',
       '> /pkg/main.double',
       '10',
@@ -145,33 +145,33 @@ describe('a waiting context', () => {
       frame: wait?.frame ?? -1,
     });
     // The block that called it gave its future and returned: `work` alone still runs.
-    expect(stack.map((frame) => [frame.function, frame.library, frame.site?.line])).toEqual([
-      ['/pkg/main.work', false, 6],
+    expect(stack.map((frame) => [frame.function, frame.whose, frame.site?.line])).toEqual([
+      ['/pkg/main.work', 'author', 6],
     ]);
     expect(named(stack[0]?.variables ?? [])).toMatchObject({ total: int(4) });
   });
 
-  it('has the library frames in its call stack, each with no line of its own', async () => {
+  it("has the std's frames in its call stack, each with no line of its own", async () => {
     const { all, stackAt } = await orderingWaits();
     const called = (await all('context:job')).steps.find(
-      (step) => step.kind === 'call' && step.library,
+      (step) => step.kind === 'call' && step.whose === 'std',
     );
     const stack = await stackAt('context:job', called?.step ?? -1);
-    expect(stack.map((frame) => [frame.function, frame.library, frame.site?.line])).toEqual([
-      ['/std/runtime.delegate<Int>', true, undefined],
-      ['/pkg/main.work', false, 6],
-      ['/pkg/main.main.lambda', false, 14],
+    expect(stack.map((frame) => [frame.function, frame.whose, frame.site?.line])).toEqual([
+      ['/std/runtime.delegate<Int>', 'std', undefined],
+      ['/pkg/main.work', 'author', 6],
+      ['/pkg/main.main.lambda', 'author', 14],
     ]);
     // The job's live code runs in the start's run, under the library frames serving it.
     const serving = (await all('start:main')).steps.find(
       (step) => step.kind === 'call' && step.function === '/pkg/main.work.lambda',
     );
     const served = await stackAt('start:main', serving?.step ?? -1);
-    expect(served.at(0)).toMatchObject({ function: '/pkg/main.work.lambda', library: false });
-    expect(served.at(-1)).toMatchObject({ function: '/pkg/main.main', library: false });
-    expect(served.slice(1, -1).every((frame) => frame.library && frame.site === undefined)).toBe(
-      true,
-    );
+    expect(served.at(0)).toMatchObject({ function: '/pkg/main.work.lambda', whose: 'author' });
+    expect(served.at(-1)).toMatchObject({ function: '/pkg/main.main', whose: 'author' });
+    expect(
+      served.slice(1, -1).every((frame) => frame.whose === 'std' && frame.site === undefined),
+    ).toBe(true);
     expect(served.length).toBeGreaterThan(3);
   });
 });

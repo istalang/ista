@@ -58,15 +58,15 @@ describe('a recording build of main', () => {
       '    total = 6',
       '  6| for x in xs:',
       '  8| xs.push(total)',
-      '  > /std/prelude.push<Int>([1, 2], 6) library',
+      '  > /std/prelude.push<Int>([1, 2], 6) std',
       '  < /std/prelude.push<Int> ()',
       '    xs = [1, 2, 6]',
       '  9| let text = "ab".repeat(2)',
-      '  > /std/strings.repeat("ab", 2) library',
+      '  > /std/strings.repeat("ab", 2) std',
       '  < /std/strings.repeat "abab"',
       '    text = "abab"',
       '  10| let doubled = xs.map(double)',
-      '  > /std/prelude.map<Int, Int, Never>([1, 2, 6], fn /pkg/main.double) library',
+      '  > /std/prelude.map<Int, Int, Never>([1, 2, 6], fn /pkg/main.double) std',
       '    > /pkg/main.double(1)',
       '        n = 1',
       '      2| n * 2',
@@ -86,20 +86,22 @@ describe('a recording build of main', () => {
     ]);
   });
 
-  it('tells a library call as one frame, whatever it calls, and none of its statements', async () => {
+  it("tells a call of the std's as one frame, whatever it calls, and none of its statements", async () => {
     const recorded = recordedProgram(summing);
     await runMain(recorded);
     const events = recorded.events('main');
-    const library = new Set(
-      events.flatMap((event) => (event.kind === 'call' && event.library ? [event.frame] : [])),
+    const std = new Set(
+      events.flatMap((event) =>
+        event.kind === 'call' && event.whose === 'std' ? [event.frame] : [],
+      ),
     );
     const beneath = events.filter(
-      (event) => event.kind === 'call' && event.library && library.has(event.parent ?? -1),
+      (event) => event.kind === 'call' && event.whose === 'std' && std.has(event.parent ?? -1),
     );
     const within = events.filter(
-      (event) => (event.kind === 'statement' || event.kind === 'set') && library.has(event.frame),
+      (event) => (event.kind === 'statement' || event.kind === 'set') && std.has(event.frame),
     );
-    expect([library.size, beneath, within]).toEqual([3, [], []]);
+    expect([std.size, beneath, within]).toEqual([3, [], []]);
   });
 
   it('cuts a large value at a size, saying how large it is', async () => {
@@ -304,7 +306,7 @@ describe('a call that waited, saved, failed and ran again', () => {
       '      after = 202',
       '    7| if after > 100:',
       '    8| panic("too many")',
-      '    > /std/prelude.panic("too many") library',
+      '    > /std/prelude.panic("too many") std',
       '    x /std/prelude.panic',
       '  x /pkg/main.slow',
     ]);
