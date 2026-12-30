@@ -12,6 +12,7 @@ import {
   program,
   writtenHost,
 } from '../../testing/fixture.test-kit.ts';
+import { int } from '../record/statement-record.test-kit.ts';
 import { sessionTest } from '../session.test-kit.ts';
 
 const send = '/pkg/main.send(String, String)';
@@ -94,7 +95,7 @@ describe('an external call', () => {
     await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '42' } });
     const { starts, run, calls: answered } = await ended();
     expect(run?.end).toEqual({ how: 'finished' });
-    expect(starts.get('main')).toMatchObject({ state: 'returned', result: '42' });
+    expect(starts.get('main')).toMatchObject({ state: 'returned', returned: int(42) });
     expect(answered.get(1)).toMatchObject({ state: 'done', answerer: { kind: 'person' } });
   });
 
@@ -111,7 +112,7 @@ describe('an external call', () => {
       'main to end',
       (viewed) => viewed.starts.get('main')?.state === 'returned',
     );
-    expect(starts.get('main')?.result).toBe('7');
+    expect(starts.get('main')?.returned).toEqual(int(7));
     await done({ kind: 'stop' });
     await ended();
   });
@@ -128,7 +129,7 @@ describe('an external call', () => {
       'main to end',
       (viewed) => viewed.starts.get('main')?.state === 'returned',
     );
-    expect(starts.get('main')?.result).toBe('0');
+    expect(starts.get('main')?.returned).toEqual(int(0));
     expect(run?.life).toBe('live');
   });
 

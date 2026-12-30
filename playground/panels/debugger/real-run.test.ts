@@ -22,7 +22,6 @@ import { outcomeWords } from '../calls/outcome-words.ts';
 import { futureWords } from '../shared/awaited.ts';
 import { askedWords } from '../shared/call-values.ts';
 import { libraryWords } from './library-words.ts';
-import { returnedWords } from './returned-words.ts';
 
 const testing = closedAfterEach();
 
@@ -83,7 +82,7 @@ async function awaiting() {
     await session.done({ kind: 'answer', call: 1, outcome });
     return session.until(
       'main to return',
-      ({ starts }) => starts.get('main')?.result !== undefined,
+      ({ starts }) => starts.get('main')?.state === 'returned',
     );
   };
   return { session, described: made.interface, stepsOf, variables, answered };
@@ -138,15 +137,15 @@ describe('a real run, in the values the page writes', () => {
   });
 
   it('writes what a start and what a context returned the same, as the record writes it', async () => {
-    const { answered, described, stepsOf } = await awaiting();
+    const { answered, stepsOf } = await awaiting();
     const { starts, contexts } = await answered();
     const returned = (await stepsOf(context)).findLast((step) => step.kind === 'return');
     const main = starts.get('main');
     const sara = contexts.get('leave-sara');
     expect({
       record: returned?.kind === 'return' ? recordedWords(returned.value) : undefined,
-      start: main && returnedWords(main, described),
-      context: sara && returnedWords(sara, described),
+      start: main?.returned === undefined ? undefined : recordedWords(main.returned),
+      context: sara?.returned === undefined ? undefined : recordedWords(sara.returned),
     }).toEqual({ record: grantedWords, start: grantedWords, context: grantedWords });
   });
 });

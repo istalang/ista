@@ -334,7 +334,7 @@ describe('the debugger, by the frames of a call stack', () => {
 });
 
 describe('the debugger, by what a start returned', () => {
-  it('writes what a start returned as a value of the type it returns, as Calls writes a result', () => {
+  it('writes what a start returned as its record shows the value', () => {
     const { view } = paneled(panel, [
       ...ended.finished,
       {
@@ -343,11 +343,11 @@ describe('the debugger, by what a start returned', () => {
         function: keys.main,
         state: 'returned',
         waits: [],
-        result: 'null',
+        returned: null,
       },
     ]);
     act(() => view.select({ start: 'main' }));
-    // `main` returns nothing: the unit is written `()` wherever its type is known.
+    // `main` returns nothing: the unit is written `()`.
     expect(text()).toContain('returned:()');
   });
 });

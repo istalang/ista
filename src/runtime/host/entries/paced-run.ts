@@ -21,6 +21,7 @@
 
 import type { LiveEnd } from '../../../definition/run/live-ends.ts';
 import type { Answer, LogRecord } from '../../instance-state.ts';
+import type { Shown } from '../../run/compiled/recording/events.ts';
 import type { Future } from '../../run/objects/future.ts';
 import type { Run } from '../../run/run.ts';
 import { type Admit, type Driven, runUntil } from '../driving/world-driving.ts';
@@ -32,8 +33,11 @@ import { endOf, type Started, type StartRequest, starting } from './live-start.t
 
 /** What a paced run tells its host, beside what its world reports (../binding.ts `HostReports`). */
 export interface PacedTold {
-  /** A start ended, by its name. */
-  readonly ended: (start: string, end: LiveEnd) => void;
+  /**
+   * A start ended, by its name; `returned` is what it gave as its run's record shows a value, none
+   * where it gave nothing or its run tells no record.
+   */
+  readonly ended: (start: string, end: LiveEnd, returned: Shown | undefined) => void;
   /** Live code logged a record, told as it logs it: no commit holds a live run's records back. */
   readonly logged: (record: LogRecord) => void;
   /** A host's call into a context ended, told once the context committed it. */
@@ -70,7 +74,7 @@ export class PacedRun {
     const pending = steps.next();
     if (pending.done === true) {
       // Refused, or simple code, which gave its outcome at once.
-      this.#told.ended(name, pending.value);
+      this.#tellEnd(name, run, pending.value);
     } else {
       this.#going.add({ name, steps, given: pending.value, run });
     }
@@ -161,7 +165,12 @@ export class PacedRun {
 
   #end(start: Going, step: IteratorResult<Future, LiveEnd>): void {
     this.#going.delete(start);
-    this.#told.ended(start.name, endOf(step, 'A start yields its future once.'));
+    this.#tellEnd(start.name, start.run, endOf(step, 'A start yields its future once.'));
+  }
+
+  #tellEnd(name: string, run: Run, end: LiveEnd): void {
+    const returned = end.kind === 'finished' ? run.recorder.shown(end.value) : undefined;
+    this.#told.ended(name, end, returned);
   }
 
   #startOf(run: Run | undefined): Going | undefined {

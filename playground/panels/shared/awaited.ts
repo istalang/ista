@@ -29,7 +29,7 @@ export const futureWords =
       return calls.get(of.call)?.state === 'done' ? ANSWERED : NO_ANSWER;
     }
     if (of?.instance !== undefined) {
-      const returned = contexts.get(of.instance)?.result !== undefined;
+      const returned = contexts.get(of.instance)?.state === 'returned';
       return `context ${of.instance}, ${returned ? RETURNED : NO_ANSWER}`;
     }
     return futurePlainly(of);

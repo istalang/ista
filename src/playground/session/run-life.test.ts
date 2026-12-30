@@ -14,6 +14,7 @@ import {
   program,
   writtenHost,
 } from '../testing/fixture.test-kit.ts';
+import { int } from './record/statement-record.test-kit.ts';
 import { savedBy, sessionTest } from './session.test-kit.ts';
 
 const outboxPage = /\/fixture\/host\/outbox-panel\.ts$/u;
@@ -45,7 +46,7 @@ describe('a run', () => {
     expect(run?.end).toEqual({ how: 'finished' });
     expect(contexts.get('welcome/1')).toMatchObject({
       state: 'returned',
-      result: '"reminded as 2"',
+      returned: 'reminded as 2',
     });
     expect(contexts.get('welcome')).toMatchObject({ parent: { start: 'main' } });
     expect(savedBy({ moments })).toContain('context:welcome/1');
@@ -103,7 +104,7 @@ describe('a run', () => {
     await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '3' } });
     const { starts, run } = await ended();
     expect(run?.end).toEqual({ how: 'finished' });
-    expect(starts.get('main')?.result).toBe('3');
+    expect(starts.get('main')?.returned).toEqual(int(3));
   });
 
   it('ends when main panics, with its message and trace', async () => {
@@ -156,7 +157,7 @@ describe('a start and a context of one name', () => {
     const { startMain, ended } = testing(buildOf(named));
     await startMain();
     const { starts, contexts, logs } = await ended();
-    expect(starts.get('main')).toMatchObject({ state: 'returned', result: '6' });
+    expect(starts.get('main')).toMatchObject({ state: 'returned', returned: int(6) });
     expect(contexts.get('main')).toMatchObject({
       parent: { start: 'main' },
       state: 'returned',
@@ -200,7 +201,7 @@ describe('a connect that threw', () => {
       (viewed) => viewed.run?.refused === undefined && viewed.standIns.has('unsteady'),
     );
     await startMain();
-    expect((await ended()).starts.get('main')?.result).toBe('4');
+    expect((await ended()).starts.get('main')?.returned).toEqual(int(4));
   });
 });
 
@@ -252,7 +253,7 @@ describe('the builds', () => {
     session.made(buildOf(counting(2)));
     expect(view.get().build).toMatchObject({ taken: { number: 2 }, offered: undefined, latest: 2 });
     await startMain();
-    expect((await ended()).starts.get('main')?.result).toBe('2');
+    expect((await ended()).starts.get('main')?.returned).toEqual(int(2));
     session.made(buildOf(counting(3)));
     const offered = view.get();
     expect(offered.build).toMatchObject({ taken: { number: 2 }, offered: { number: 3 } });
@@ -263,7 +264,7 @@ describe('the builds', () => {
     expect(taken.run).toMatchObject({ life: 'none', build: 3 });
     expect(taken.starts.size + taken.contexts.size).toBe(0);
     await startMain();
-    expect((await ended()).starts.get('main')?.result).toBe('3');
+    expect((await ended()).starts.get('main')?.returned).toEqual(int(3));
     expect(await send({ kind: 'takeBuild' })).toMatchObject({ kind: 'refused' });
   });
 
@@ -281,7 +282,7 @@ describe('the builds', () => {
       { severity: 'error', at: { module: '/pkg/main', line: 1 } },
     ]);
     await startMain();
-    expect((await ended()).starts.get('main')?.result).toBe('1');
+    expect((await ended()).starts.get('main')?.returned).toEqual(int(1));
   });
 });
 

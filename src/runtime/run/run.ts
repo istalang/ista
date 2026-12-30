@@ -143,7 +143,9 @@ export class Run {
       (callback, value) => this.callValue(callback, [value]),
       this.lifetimes,
     );
-    this.invocations = new Invocations(this.instance, this.lifetimes);
+    this.invocations = new Invocations(this.instance, this.lifetimes, (value) =>
+      this.recorder.shown(value),
+    );
     this.endWatches = new EndWatches({
       ask: ({ future, instance }) => this.world.watchEnd(this, instance, future),
       settle: (future, value) => this.settleArrived(future, value),
@@ -398,6 +400,7 @@ export class Run {
     // Run as a call of its own, as a readied callback is: a plain function's waits (an inbox's
     // `select`) name the call they stand in (`currentCall`), and none runs outside it.
     this.executions.invoked(invocation);
+    this.invocations.began(invocation, this.slots.startedFunction(closure));
     const given = this.executions.asCall(() => this.slots.started(closure, passed));
     if (given instanceof Future) {
       this.invocations.attach(given, invocation);

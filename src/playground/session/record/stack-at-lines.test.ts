@@ -35,7 +35,7 @@ describe('the call stack at a line', () => {
     await session.leftToPerson(1);
     const paid = { kind: 'value', json: '{"_type":"Ok","value":{"id":7}}' } as const;
     await session.done({ kind: 'answer', call: 1, outcome: paid });
-    await session.until('main to return', ({ starts }) => starts.get('main')?.result !== undefined);
+    await session.until('main to return', ({ starts }) => starts.get('main')?.state === 'returned');
     const stream = 'start:main';
     const { steps } = await session.done({ kind: 'steps', stream, from: 0, to: 99 });
     const lines = steps.filter(({ kind }) => kind === 'statement');

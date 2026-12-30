@@ -327,11 +327,11 @@ describe('a variable holding a context', () => {
     const name = held !== null && typeof held === 'object' && 'name' in held ? held.name : '';
     expect(held).toMatchObject({ kind: 'instance' });
     expect(contexts.get(String(name))).toMatchObject({ function: '/pkg/main.work', input: int(4) });
-    expect(contexts.get(String(name))?.result).toBeUndefined();
+    expect(contexts.get(String(name))?.returned).toBeUndefined();
     await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '3' } });
     const over = await ended();
     // The context the variable names stands finished now, with its result.
-    expect(over.contexts.get(String(name))).toMatchObject({ state: 'returned', result: '7' });
+    expect(over.contexts.get(String(name))).toMatchObject({ state: 'returned', returned: int(7) });
   });
 });
 

@@ -115,7 +115,7 @@ export class Slots {
 
   /** What `closure`'s function gives, started as an invocation: no binding replaces it. */
   started(closure: Value, passed: readonly Value[]): unknown {
-    this.#starting = this.#startedFunction(closure as Closure);
+    this.#starting = this.startedFunction(closure);
     try {
       return this.#run.callValue(closure, passed);
     } finally {
@@ -124,14 +124,13 @@ export class Slots {
   }
 
   /** The function a start of `closure` starts: its own, or, widened, the one it wraps. */
-  #startedFunction(closure: Closure): number {
-    const entry = this.#run.tables.functions[closure.function];
+  startedFunction(closure: Value): number {
+    const { function: started, captures } = closure as Closure;
+    const entry = this.#run.tables.functions[started];
     if (entry?.kind !== 'code' || entry.wrapping !== true) {
-      return closure.function;
+      return started;
     }
-    const [wrapped] = closure.captures;
-    return this.#startedFunction(
-      (wrapped as Closure | undefined) ?? unreachable('A wrapping entry captures what it wraps.'),
-    );
+    const [wrapped] = captures;
+    return this.startedFunction(wrapped ?? unreachable('A wrapping entry captures what it wraps.'));
   }
 }

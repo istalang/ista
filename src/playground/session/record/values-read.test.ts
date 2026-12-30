@@ -30,7 +30,7 @@ describe('a value of the record', () => {
   it('has its fields as declared, a Decimal as its digits and a shared struct by its name', async () => {
     const session = testing(buildOf(deciding));
     await session.startMain();
-    await session.until('main to return', ({ starts }) => starts.get('main')?.result !== undefined);
+    await session.until('main to return', ({ starts }) => starts.get('main')?.state === 'returned');
     const { steps } = await session.done({ kind: 'steps', stream: 'start:main', from: 0, to: 99 });
     const changed = named(steps.flatMap((step) => (step.kind === 'statement' ? step.changed : [])));
     expect(changed.decision).toMatchObject({
