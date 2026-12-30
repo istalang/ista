@@ -28,7 +28,7 @@ import type { RecordEvent } from '../../runtime/run/compiled/recording/events.ts
 import type { Wait } from '../../runtime/run/executions/waits.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
-import type { StreamState } from './stream-steps.ts';
+import type { StreamState } from './record/stream-steps.ts';
 import type { TimeTold } from './time-told.ts';
 
 /**

@@ -4,7 +4,7 @@
  */
 
 import { afterEach } from 'vitest';
-import type { RecordedField, RecordedValue } from '../../protocol/record-protocol.ts';
+import type { RecordedField, RecordedValue } from '../../protocol/record/record-protocol.ts';
 import { sessionTest } from '../session.test-kit.ts';
 
 /** `sessionTest`, each session it makes closed after the test that made it. */

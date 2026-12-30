@@ -1,5 +1,5 @@
 /**
- * A value of the statement record as a page reads it (protocol/record-protocol.ts
+ * A value of the statement record as a page reads it (protocol/record/record-protocol.ts
  * `RecordedValue`), from the run's own (`Shown`): each number of the build's turned into its name,
  * a whole number into its digits, and a future into what it is of as its session knows it.
  */
@@ -9,8 +9,8 @@ import type { Shown, ShownByKind } from '../../../runtime/run/compiled/recording
 import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
 import type { RecordNames } from '../../build/record-names.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
-import type { RecordedField, RecordedValue } from '../../protocol/record-protocol.ts';
-import { type CauseTold, timeTold } from '../../protocol/time-told.ts';
+import type { RecordedField, RecordedValue } from '../../protocol/record/record-protocol.ts';
+import { type TimeTold, timeTold } from '../../protocol/time-told.ts';
 import { functionName } from './named.ts';
 
 /** What reading a value asks of the stream it is of. */
@@ -19,7 +19,7 @@ export interface Reading {
   /** What the frame `frame`'s future is of, where its code said. */
   readonly causeOf: (frame: number) => WaitCause | undefined;
   /** `cause` as a page is told what is awaited, a wait on it alike. */
-  readonly awaited: (cause: CauseTold) => Awaited;
+  readonly awaited: (cause: TimeTold<WaitCause>) => Awaited;
 }
 
 /** `values` as the parts named `names`, one past the names by its position. */

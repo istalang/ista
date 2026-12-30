@@ -22,7 +22,7 @@ import type { BuildDiagnostic } from '../build/workspace-build.ts';
 import type { Awaited } from './awaited.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
-import type { RecordedValue } from './record-protocol.ts';
+import type { RecordedValue } from './record/record-protocol.ts';
 import type { CallWords, Outcome, PanelListed } from './runner-told.ts';
 
 /** A highlighted span of a source text, as the language service colours it. */

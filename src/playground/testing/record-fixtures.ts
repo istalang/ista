@@ -1,10 +1,10 @@
 /**
- * Fixtures of what a stream's statement record answers (protocol/record-protocol.ts), for a panel
+ * Fixtures of what a stream's statement record answers (protocol/record/record-protocol.ts), for a panel
  * that steps through one with no run: a few steps of the fixture program's
  * `welcome` (testing/fixture/main.ista), and the stack at the last of them.
  */
 
-import type { StepsAnswer, VariablesAnswer } from '../protocol/record-protocol.ts';
+import type { StepsAnswer, VariablesAnswer } from '../protocol/record/record-protocol.ts';
 
 const main = '/pkg/main';
 

@@ -5,8 +5,8 @@
 
 import { describe, expect, it } from 'vitest';
 import type { RecordEvent } from '../../runtime/run/compiled/recording/events.ts';
+import { StreamSteps } from '../protocol/record/stream-steps.ts';
 import type { Told } from '../protocol/runner-told.ts';
-import { StreamSteps } from '../protocol/stream-steps.ts';
 import { toldRecord } from './told-record.ts';
 
 const statement = (at: number): RecordEvent => ({ kind: 'statement', frame: 1, at });

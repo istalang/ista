@@ -25,8 +25,8 @@
 import type { RecordEvent } from '../../runtime/run/compiled/recording/events.ts';
 import type { Listening } from '../../runtime/run/compiled/recording/recordings.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
+import { StreamSteps } from '../protocol/record/stream-steps.ts';
 import type { Told } from '../protocol/runner-told.ts';
-import { StreamSteps } from '../protocol/stream-steps.ts';
 import { ranBy } from './told.ts';
 
 /** How many events of one stream are gathered before its telling is considered. */

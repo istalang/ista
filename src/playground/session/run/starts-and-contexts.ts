@@ -14,12 +14,13 @@
  *   code made, known only once that call is: its waits are told again then (`callChanged`).
  */
 
+import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing, WaitShown } from '../../protocol/page-events.ts';
 import type { RanBy } from '../../protocol/ran-by.ts';
-import type { RecordedValue } from '../../protocol/record-protocol.ts';
+import type { RecordedValue } from '../../protocol/record/record-protocol.ts';
 import type { ContextState, StartEnd, Told, WaitTold } from '../../protocol/runner-told.ts';
-import type { CauseTold } from '../../protocol/time-told.ts';
+import type { TimeTold } from '../../protocol/time-told.ts';
 import type { Calls } from './calls.ts';
 
 type Committed = Extract<Told, { kind: 'committed' }>;
@@ -157,7 +158,7 @@ export class StartsAndContexts {
    * What `by` awaits by `cause`, as a page is told it: a wait's, or a future's a variable holds.
    * A call is the one filling the future awaited, or its job's open one.
    */
-  awaited(by: RanBy, cause: CauseTold): Awaited {
+  awaited(by: RanBy, cause: TimeTold<WaitCause>): Awaited {
     const { calls, standInOf } = this.#seams;
     switch (cause.kind) {
       case 'timer':

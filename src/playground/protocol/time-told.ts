@@ -18,9 +18,6 @@ export type TimeTold<Waiting> = Waiting extends { readonly kind: 'timer' }
   ? Omit<Waiting, 'until'> & { readonly until: number }
   : Waiting;
 
-/** What a wait is on, as told. */
-export type CauseTold = TimeTold<WaitCause>;
-
 /** `waiting` as told. */
 export function timeTold<Waiting extends Wait | WaitCause>(waiting: Waiting): TimeTold<Waiting>;
 export function timeTold(waiting: Wait | WaitCause): TimeTold<Wait | WaitCause> {

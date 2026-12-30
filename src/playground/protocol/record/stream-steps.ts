@@ -32,9 +32,9 @@
  *   session/record/shown-values.ts's.
  */
 
-import type { RecordEvent, Shown } from '../../runtime/run/compiled/recording/events.ts';
-import { withParts } from '../../runtime/run/compiled/recording/shown-parts.ts';
-import type { WaitCause } from '../../runtime/run/executions/waits.ts';
+import type { RecordEvent, Shown } from '../../../runtime/run/compiled/recording/events.ts';
+import { withParts } from '../../../runtime/run/compiled/recording/shown-parts.ts';
+import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
 
 type RecordEventOf<Kind extends RecordEvent['kind']> = Extract<
   RecordEvent,
