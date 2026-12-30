@@ -165,7 +165,8 @@ build that does not record emits the code it did before.
   person's frames (10,000 unless the session's seams say) and as many of every other's, a
   library's lines and the std's calls, so a library's loop never pushes out the lines the person
   wrote. A step is numbered in the order told and keeps its number for the stream's life, so the
-  numbers kept have holes where steps were dropped, between them as before them. What a dropped
+  numbers kept have holes where steps were dropped, between them as before them; a stream says
+  from which number every step of the person's is kept (`authorsFrom`). What a dropped
   step did stays with the step kept before it, or with the state of the calls before them all: the
   stack at any step kept is found by applying those up to it, the present stack and variables are
   kept whatever is dropped, and all of it outlives the run's end.

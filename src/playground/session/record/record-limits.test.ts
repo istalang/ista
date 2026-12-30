@@ -155,10 +155,9 @@ describe('a variable holding a timer', () => {
 
 describe("a stream that dropped the person's steps behind an older step of a library's", () => {
   // plan.md § P4b: "see 'earlier steps are no longer kept' once the size is passed". The page says
-  // so of a stretch that began before `record.first` (playground/panels/debugger/status.ts
-  // `replaying`), the one thing a `record` event tells it of where steps were dropped. Should the
-  // event come to say it another way, this reads that, and the page with it.
-  it('says where they were dropped: none of them is numbered from its first step on', async () => {
+  // so of a stretch that began before `record.authorsFrom`, which a `record` event says for it:
+  // `first` is the oldest step held, a library's here, and says nothing of the person's.
+  it('says where they were dropped: none of them is numbered from `authorsFrom` on', async () => {
     const counting = program(
       'extern live async fn ask(question: String) -> Int',
       'live async fn main() -> Int:',
@@ -185,6 +184,9 @@ describe("a stream that dropped the person's steps behind an older step of a lib
     const dropped = whole.held.filter((step) => !ring.held.includes(step));
     expect(ring.record).toMatchObject({ dropped: true, last: whole.record?.last });
     expect(dropped.length).toBeGreaterThan(30);
-    expect(dropped.filter((step) => step >= (ring.record?.first ?? 0))).toEqual([]);
+    expect(ring.record?.first).toBeLessThan(ring.record?.authorsFrom ?? 0);
+    expect(dropped.filter((step) => step >= (ring.record?.authorsFrom ?? 0))).toEqual([]);
+    expect(ring.held.filter((step) => step < (ring.record?.authorsFrom ?? 0))).toEqual([]);
+    expect(whole.record).toMatchObject({ dropped: false, authorsFrom: 0 });
   });
 });

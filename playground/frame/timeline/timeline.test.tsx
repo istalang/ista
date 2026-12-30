@@ -206,6 +206,7 @@ describe('a record that dropped its earlier steps', () => {
       first: 3,
       last: welcomeStop,
       dropped: true,
+      authorsFrom: 3,
     });
     await pressBack(toStop);
     expect(document.body.textContent).toContain(

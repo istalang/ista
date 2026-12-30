@@ -271,7 +271,9 @@ export type EventBody =
   /**
    * A stream's statement record (`streamOf`, ran-by.ts): the numbers of the oldest and the newest
    * step it holds, `last` below `first` with none, and whether steps were dropped, before `first`
-   * or between the two: a step keeps its number, so those held have holes.
+   * or between the two: a step keeps its number, so those held have holes. `authorsFrom` is the
+   * number from which every step of the person's own code is held: below it some were dropped,
+   * 0 with none, whatever was dropped of a library's.
    */
   | {
       readonly kind: 'record';
@@ -279,6 +281,7 @@ export type EventBody =
       readonly first: number;
       readonly last: number;
       readonly dropped: boolean;
+      readonly authorsFrom: number;
     }
   /** A panel's file changed: the frame loads it again, with this attempt. */
   | { readonly kind: 'panel'; readonly panel: string; readonly attempt: number };
