@@ -1,20 +1,28 @@
 /**
- * A function and a type as their author wrote them: a start key, an extern key, a trace and the
- * statement record spell each whole (`/pkg/main.requestLeave(/pkg/main.Leave)`,
+ * A function as its author wrote it: a start key, an extern key, a trace and the statement record
+ * spell each whole (`/pkg/main.requestLeave(/pkg/main.Leave)`,
  * `/std/runtime.delegate<#/std/prelude.Result<#/pkg/main.Receipt<>,String>>.lambda`), and a
- * person reads `requestLeave` and `Result<Receipt, String>`.
+ * person reads `requestLeave`. A type's name is no reading of this module's: the build gives it
+ * as written (the record's names, the interface's shapes).
  *
  * - **A name is read by its structure, never cut at a dot:** type arguments hold modules' dots and
- *   parameters' brackets of their own, so they are taken off by their brackets first.
- * - **A module's path ends at its first dot:** `/pkg/main.Leave.approve` is `Leave.approve` of
- *   `/pkg/main`. A file named with a dot of its own would be misread, and the toolchain names none.
+ *   parameters' brackets of their own, so they are taken off by their brackets first, which
+ *   leaves one module path, at the start.
+ * - **A module's path ends at the first dot after its last slash:** `/pkg/main.Leave.approve` is
+ *   `Leave.approve` of `/pkg/main`, a folder's dots (`/pkg/a.b/main`) being the path's. A file
+ *   named with a dot of its own would be misread, and the toolchain names none.
  */
 
-/** A module's path with the dot after it, wherever a name is qualified by one. */
-const qualifier = /#?(?:\/[^/.<>(),|\s]+)+\./gu;
+/** The module's path with the dot after it, which a name with no brackets begins with. */
+const qualifier = /^#?(?<path>\/(?:.*\/)?[^/.]*)\./u;
 
-/** The path of the module `key` is declared in: what stands before its first dot. */
-export const modulePath = (key: string): string => key.slice(0, Math.max(0, key.indexOf('.')));
+/** `key` with nothing between brackets: what stands outside its type arguments and parameters. */
+const unbracketed = (key: string): string =>
+  withoutBracketed(withoutBracketed(key, '<', '>'), '(', ')');
+
+/** The path of the module the function `key` spells is declared in. */
+export const modulePath = (key: string): string =>
+  qualifier.exec(unbracketed(key))?.groups?.path ?? '';
 
 /** `text` without what stands between `open` and `close`, nested ones too, at every depth. */
 function withoutBracketed(text: string, open: string, close: string): string {
@@ -41,31 +49,6 @@ const block = /\.lambda$/u;
  * function, a block or a lambda, as `block in main`.
  */
 export function functionName(key: string): string {
-  const bare = withoutBracketed(withoutBracketed(key, '<', '>'), '(', ')').replace(qualifier, '');
+  const bare = unbracketed(key).replace(qualifier, '');
   return block.test(bare) ? `block in ${functionName(bare.replace(block, ''))}` : bare;
-}
-
-/** A union of types as the record names it: `|<None,String>`, its members by commas, none nested. */
-const union = /\|<(?<members>[^<>]*)>/gu;
-
-const none = 'None';
-
-/** A union's members as Ista writes the type: `String?`, `Int | String`. */
-function unionWords(members: string): string {
-  const all = members.split(',');
-  const others = all.filter((member) => member !== none);
-  const written = others.join(' | ');
-  if (others.length === all.length) {
-    return written;
-  }
-  return others.length === 1 ? `${written}?` : `(${written})?`;
-}
-
-/** The name of the type `key` spells, its arguments with it: `Result<Receipt, String>`, `String?`. */
-export function typeName(key: string): string {
-  return key
-    .replace(qualifier, '')
-    .replaceAll('<>', '')
-    .replace(union, (_, members: string) => unionWords(members))
-    .replaceAll(',', ', ');
 }

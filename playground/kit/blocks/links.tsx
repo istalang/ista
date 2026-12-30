@@ -50,9 +50,6 @@ export function RanLink({
 
 const EVERYTHING = 'Show everything';
 
-/** The `s` a thing counted takes when there are several (foundation/text/counted.ts: no other plural). */
-const plural = /s$/u;
-
 /** How many more the selection leaves out, with the way to see them; nothing where none. */
 export function Elsewhere({
   session,
@@ -61,16 +58,14 @@ export function Elsewhere({
 }: {
   readonly session: Pick<Linked, 'select'>;
   readonly count: number;
-  /** What they are, as the note counts several: `calls`, `lines`, `to answer`. One drops its `s`. */
+  /** What they are, as the note counts them: `things(count, 'call')`, `to answer`. */
   readonly what: string;
 }): ReactNode {
   if (count === 0) {
     return null;
   }
   return (
-    <Actions
-      note={`${count} more ${count === 1 ? what.replace(plural, '') : what} in other contexts`}
-    >
+    <Actions note={`${count} more ${what} in other contexts`}>
       <Button onPress={() => session.select(undefined)} tone="ghost">
         {EVERYTHING}
       </Button>

@@ -44,7 +44,7 @@ const held: Ran = {
 
 const sara: RecordedValue = {
   kind: 'struct',
-  type: '/pkg/main.LeaveRequest',
+  type: 'LeaveRequest',
   fields: [
     { name: 'employee', value: 'sara' },
     { name: 'days', value: { kind: 'int', text: '3' } },

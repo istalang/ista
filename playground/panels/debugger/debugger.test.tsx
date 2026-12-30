@@ -224,13 +224,13 @@ describe('the debugger, by what holds a context up', () => {
 describe('the debugger, by the values of a frame', () => {
   const decision = {
     kind: 'struct',
-    type: '/pkg/main.Decision',
+    type: 'Decision',
     fields: [
       { name: 'approved', value: true },
       { name: 'by', value: 'omid' },
       {
         name: 'note',
-        value: { kind: 'variant', type: '|<None,String>', variant: 'None', fields: [] },
+        value: { kind: 'none' },
       },
     ],
   };

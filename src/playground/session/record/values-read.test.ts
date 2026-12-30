@@ -42,13 +42,13 @@ describe('a value of the record', () => {
       fields: [{ name: 'width' }, { name: 'height' }, { name: 'depth' }],
     });
     expect([changed.total, changed.owed, changed.whole]).toMatchObject([
-      { kind: 'object', type: '/std/decimal.Decimal', text: '84.8' },
+      { kind: 'decimal', text: '84.8' },
       { text: '-0.05' },
       { text: '1200' },
     ]);
     expect(changed.store).toMatchObject({
       kind: 'shared',
-      value: { kind: 'struct', type: '/std/runtime.Runtime' },
+      value: { kind: 'struct', type: 'Runtime' },
     });
   });
 });

@@ -8,17 +8,23 @@
  * - A function's source is the trace's own (codegen/program-debug.ts `sourcesOf`), so a step and a
  *   trace name a function and place a line alike.
  * - **A struct's fields are shown as declared.** The Definition holds a row's fields in its own
- *   canonical order, where a declaration's order is the author's, so it is read from the program's
- *   trees. Rejected: the Definition carrying the declared order, a fact no run reads, in every
- *   build's format.
+ *   canonical order, where a declaration's order is the author's, so it is read from the program
+ *   (compiler/program/declared-fields.ts). Rejected: the Definition carrying the declared order, a
+ *   fact no run reads, in every build's format.
+ * - **A type is named for a person here,** by its own name and whether it is a union, so nothing
+ *   past the build reads a type's key for what it says.
  */
 
 import { type ProgramDebug, sourcesOf } from '../../codegen/program-debug.ts';
+import {
+  declaredFieldNames,
+  inDeclaredOrder,
+  variantName,
+} from '../../compiler/program/declared-fields.ts';
 import type { Program } from '../../compiler/program/program.ts';
-import { writtenFieldGroups } from '../../compiler/syntax/declarations/field-defaults.ts';
+import { declaredName, ownName } from '../../definition/keys/type-names.ts';
 import { type FunctionDefinition, isToldByStatement } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
-import { qualifiedName } from '../../foundation/language/well-known/index.ts';
 
 /** A row's fields: each one's name by its position in a value, and the positions as declared. */
 export interface FieldNames {
@@ -29,8 +35,13 @@ export interface FieldNames {
 
 /** A type's name, and its parts' where it has parts: a struct's fields, an enum's variants. */
 interface TypeNames extends Partial<FieldNames> {
+  /** As the Definition names it: a declared type's module-qualified name with its arguments. */
   readonly name: string;
+  /** As its author wrote it, `Leave`; none for a type no declaration names. */
+  readonly own: string | undefined;
   readonly variants?: readonly ({ readonly name: string } & FieldNames)[];
+  /** A union of types (§4.2), each variant one member: which one is `none`, where one is. */
+  readonly union?: { readonly none: number | undefined };
 }
 
 export interface RecordNames {
@@ -50,7 +61,7 @@ export interface RecordNames {
 
 /** The names of what `definition` records, the fields of `program`'s types as it declares them. */
 export function recordNamesOf(definition: Definition, program: Program): RecordNames {
-  const written = writtenFieldsOf(program);
+  const written = declaredFieldNames(program);
   const row = (owner: string, fields: readonly { readonly name: string }[]): FieldNames => {
     const names = fields.map(({ name }) => name);
     const declared = declaredPositions(names, written.get(owner));
@@ -65,68 +76,35 @@ export function recordNamesOf(definition: Definition, program: Program): RecordN
     modules: definition.modules.map(({ id }) => id),
     types: definition.types.map((type) => ({
       name: type.name,
+      own: isDeclared(type.name) ? ownName(type.name) : undefined,
       ...(type.kind === 'struct' ? row(declaredName(type.name), type.fields) : {}),
       ...(type.kind === 'enum'
         ? {
             variants: type.variants.map(({ name, fields }) => ({
               name,
-              ...row(qualifiedName({ module: declaredName(type.name), name }), fields),
+              ...row(variantName(declaredName(type.name), name), fields),
             })),
+            ...(isDeclared(type.name) ? {} : { union: { none: type.none } }),
           }
         : {}),
     })),
   };
 }
 
-/** A type entry's name without its type arguments: the name its declaration has. */
-const typeArguments = /<.*$/su;
-const declaredName = (entry: string): string => entry.replace(typeArguments, '');
-
-/** Each struct's and each variant's field names as written, by its qualified name. */
-function writtenFieldsOf(program: Program): ReadonlyMap<string, readonly string[]> {
-  const written = new Map<string, readonly string[]>();
-  for (const [module, { tree }] of program.modules) {
-    for (const item of tree.root.items) {
-      if (item.kind === 'StructDeclaration' || item.kind === 'SharedStructDeclaration') {
-        const owner = qualifiedName({ module, name: item.name.text });
-        written.set(
-          owner,
-          writtenFieldGroups(item).flatMap(({ fields }) => fieldNames(fields)),
-        );
-      } else if (item.kind === 'EnumDeclaration') {
-        const owner = qualifiedName({ module, name: item.name.text });
-        for (const { name, fields } of writtenFieldGroups(item)) {
-          written.set(qualifiedName({ module: owner, name }), fieldNames(fields));
-        }
-      }
-    }
-  }
-  return written;
-}
-
-const fieldNames = (fields: readonly { readonly name: { readonly text: string } }[]) =>
-  fields.map(({ name }) => name.text);
+/** Whether a type entry's name is a declaration's: module-qualified, where any other is a table key. */
+const isDeclared = (name: string): boolean => name.startsWith('/');
 
 /**
- * The positions of `names` in the order `written` has them, one it lacks after the rest; none
- * where nothing declares them, or that is the order they stand in.
+ * The positions of `names` in the order `written` has them; none where nothing declares them, or
+ * that is the order they stand in.
  */
 function declaredPositions(
   names: readonly string[],
   written: readonly string[] | undefined,
 ): readonly number[] | undefined {
-  if (written === undefined) {
-    return undefined;
-  }
-  const rank = (name: string): number => {
-    const at = written.indexOf(name);
-    return at < 0 ? written.length : at;
-  };
   const positions = names.map((_, position) => position);
-  const declared = positions.toSorted(
-    (first, second) => rank(names[first] ?? '') - rank(names[second] ?? ''),
-  );
-  return declared.every((position, at) => position === at) ? undefined : declared;
+  const ordered = inDeclaredOrder(positions, (position) => names[position] ?? '', written);
+  return ordered.every((position, at) => position === at) ? undefined : ordered;
 }
 
 /** The function `entry`'s body calls, where that call is all its author wrote there (`soleCalls`). */

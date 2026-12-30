@@ -10,8 +10,9 @@
  *   makes; and every widget and template would be replaced to draw the canvas's form.
  * - **Each field says its name and its type,** and its problem beside it once the form was sent.
  * - **An optional is one field where its value is typed as text** (the canvas, PanelAnswer:
- *   `note`, "String, optional"): left empty it is none. Any other optional is chosen, none or a
- *   value. A field the type lets be left out is asked once, never as "its default" and then as an
+ *   `note`, "String, optional"): left empty it is none, so an empty text is not said in one, the
+ *   price of one field. Rejected: a choice drawn for a held empty text, which became the one field
+ *   at the first key typed and lost the focus. Any other optional is chosen, none or a value. A field the type lets be left out is asked once, never as "its default" and then as an
  *   optional: left out, an optional holds none unless its declaration says otherwise.
  * - **A value that is all its form asks for stands as the form's own fields** (`isWhole`): a
  *   struct's fields are not put under a name the person never wrote.
@@ -64,14 +65,7 @@ function FieldsOf({
     return of.kind === 'optional' ? (
       <LeftOutOptional {...field} draft={draft} key={name} of={within(typed, of.of)} />
     ) : (
-      <Settable
-        {...field}
-        draft={draft}
-        key={name}
-        kind="defaulted"
-        of={field.typed}
-        unset={DEFAULT}
-      />
+      <Defaulted {...field} draft={draft} key={name} of={field.typed} />
     );
   });
 }
@@ -79,7 +73,7 @@ function FieldsOf({
 /** Whether a value of `typed` is typed as one line of text. */
 function isTyped(typed: Typed): boolean {
   const { kind } = shapeOf(typed);
-  return kind === 'string' || kind === 'int' || kind === 'float';
+  return kind === 'string' || kind === 'int' || kind === 'float' || kind === 'decimal';
 }
 
 const OPTIONAL = 'optional';
@@ -96,9 +90,7 @@ function Optional(
   },
 ): ReactNode {
   const { label, path, problems, of, inner, onSet } = props;
-  // An empty text that is held is no none: one field cannot say it, so it is drawn as a choice.
-  const isEmptyText = inner?.kind === 'text' && inner.text === '';
-  if (isTyped(of) && !isEmptyText) {
+  if (isTyped(of)) {
     return (
       <TextInput
         hint={`${typeWords(of)}, ${OPTIONAL}`}
@@ -149,21 +141,16 @@ const SET = 'a value';
 const REMOVE = 'Remove';
 
 /** A field with a default: left to it, or typed in as a value of `of`. */
-function Settable(
-  props: FieldProps & {
-    readonly kind: 'defaulted';
-    readonly of: Typed;
-    readonly unset: string;
-  },
-): ReactNode {
-  const { label, draft, onChange, kind, of, unset } = props;
+function Defaulted(props: FieldProps & { readonly of: Typed }): ReactNode {
+  const { label, draft, onChange, of } = props;
+  const kind = 'defaulted';
   const inner = draft.kind === kind ? draft.of : undefined;
   return (
     <Chosen
       {...props}
-      choices={[unset, SET]}
-      chosen={inner === undefined ? unset : SET}
-      onChoose={(choice) => onChange({ kind, of: choice === unset ? undefined : emptyDraft(of) })}
+      choices={[DEFAULT, SET]}
+      chosen={inner === undefined ? DEFAULT : SET}
+      onChoose={(choice) => onChange({ kind, of: choice === DEFAULT ? undefined : emptyDraft(of) })}
     >
       {inner === undefined ? null : (
         <Nested>

@@ -12,7 +12,7 @@
  */
 
 import type { Awaited, RecordedField, RecordedValue } from '@istalang/ista/playground';
-import { functionName, typeName } from './function-name.ts';
+import { functionName } from './function-name.ts';
 import { dayAndTime } from './times.ts';
 import {
   array,
@@ -73,9 +73,6 @@ const isOwn = ({ name }: RecordedField): boolean => !name.startsWith('_');
 const named = (fields: readonly RecordedField[], tree: Tree): WrittenPart[] =>
   fields.filter(isOwn).map(({ name, value }) => ({ label: name, value: tree(value) }));
 
-/** A union's type, as the record names one: its value is a member's, or `none`. */
-const isUnion = (type: string): boolean => type.startsWith('|<');
-
 const kinds: {
   readonly [Kind in Kinded['kind']]: (
     value: Kinded & { kind: Kind },
@@ -85,6 +82,8 @@ const kinds: {
 } = {
   float: ({ special }) => plain(special),
   int: ({ text: digits }) => number(digits),
+  decimal: ({ text: digits }) => number(digits),
+  none: () => plain(NONE),
   cutInt: ({ negative, digits }) => plain(`${negative ? '-' : ''}… (${digits} digits)`),
   cutText: ({ start, length }) => ({
     kind: 'plain',
@@ -102,29 +101,16 @@ const kinds: {
   tuple: ({ items }, tree) => tuple(items.map(tree)),
   struct: ({ type, fields }, tree) => {
     const own = named(fields, tree);
-    return own.length === 0 && fields.length > 0
-      ? plain(typeName(type))
-      : struct(typeName(type), own);
+    return own.length === 0 && fields.length > 0 ? plain(type) : struct(type, own);
   },
-  variant: ({ type, variant: name, fields }, tree) => {
-    if (!isUnion(type)) {
-      return variant(name, named(fields, tree));
-    }
-    const [member] = fields;
-    return member === undefined ? plain(NONE) : tree(member.value);
-  },
+  variant: ({ variant: name, fields }, tree) => variant(name, named(fields, tree)),
   function: ({ name }) => plain(`fn ${functionName(name)}`),
   future: ({ of }, _tree, futures) => plain(futures(of)),
   // A shared struct is written as the struct it holds: its identity is no part of its literal.
   shared: ({ value }, tree) => tree(value),
   instance: ({ name }, tree) =>
     plain(`context ${typeof name === 'string' ? name : wordsOf(tree(name))}`),
-  object: ({ type, text: literal }) => {
-    if (literal !== undefined) {
-      return number(literal);
-    }
-    return plain(type === undefined ? 'an object' : typeName(type));
-  },
+  object: ({ type }) => plain(type ?? 'an object'),
 };
 
 /** `value` as the written tree; `futures` says what a future is of, and how that stands. */

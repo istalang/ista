@@ -111,7 +111,8 @@ export function writtenTree(value: unknown, typed: Typed): Written {
     return number(shape.kind === 'float' ? float(value) : String(value));
   }
   if (typeof value === 'string') {
-    return text(value);
+    // A `Decimal` crosses as its text, which is its literal.
+    return shape.kind === 'decimal' ? number(value) : text(value);
   }
   if (Array.isArray(value)) {
     return list(value, shape, typed);

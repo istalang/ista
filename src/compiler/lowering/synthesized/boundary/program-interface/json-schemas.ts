@@ -11,14 +11,15 @@
  *   without as read; an enum one
  *   object per variant, tagged by `_type`; a tuple an array of exactly its length; a literal, or a
  *   union of them, its values; a difference its left side's; a host type anything its host gives.
- *   Unknown keys are allowed, since readers ignore them. An object of fields lists their keys in
- *   the order their declaration writes them, as `propertyOrder`: a struct lays its fields out by
- *   name (§5.2) and the interface is written with its keys sorted, so nothing else says it, and
- *   what writes a value for a person writes it as its author did. No validator reads the keyword;
- *   the name is the one other tools know it by.
+ *   Unknown keys are allowed, since readers ignore them. A named type's object lists its keys in
+ *   the order its declaration writes its fields (program/declared-fields.ts), as `propertyOrder`:
+ *   a struct lays its fields out by name (§5.2) and the interface is written with its keys sorted,
+ *   so nothing else says it, and what writes a value for a person writes it as its author did. No
+ *   validator reads the keyword; the name is the one other tools know it by.
  * - **Declared codecs** are the json module's and the std's (§17.4's table): primitives, an
  *   optional, an array, a map, a type crossing as its text, its reader the json module's
- *   `decodeText` (`crossesAsText`), and `Json`, which is anything. Any other
+ *   `decodeText` (`crossesAsText`), a `Decimal` among them saying so by its `format`, since its
+ *   text is its literal and a reader writes it bare, and `Json`, which is anything. Any other
  *   declared codec may write anything, so its schema is `{}`.
  * - **A named type** (a struct, an enum, a recursive alias) is written once, under its key in
  *   `types`, and referred to as `{"$ref": "#/$defs/<key>"}`: the key a host binds it by, its
@@ -30,6 +31,7 @@
  */
 
 import type { JsonValue } from '../../../../../definition/formats/interface.ts';
+import { decimalFormat } from '../../../../../definition/formats/interface-shape.ts';
 import type { KeyType } from '../../../../../definition/keys/extern-key.ts';
 import { keyTypeText } from '../../../../../definition/keys/extern-key.ts';
 import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
@@ -47,9 +49,12 @@ import { optionalInner } from '../../../../checker/types/identity/identity.ts';
 import type { LiteralType, Type } from '../../../../checker/types/type/index.ts';
 import { unfolded } from '../../../../checker/types/type/recursive-types.ts';
 import { arrayElement, wellKnownArguments } from '../../../../checker/types/type/well-known.ts';
+import {
+  declaredFieldNames,
+  inDeclaredOrder,
+  variantName,
+} from '../../../../program/declared-fields.ts';
 import { stdModuleId } from '../../../../program/module-ids.ts';
-import { programModule } from '../../../../program/modules.ts';
-import { spanIn } from '../../../../syntax/tree/positions.ts';
 import type { LoweringChecker } from '../../../declared-types.ts';
 import { keyType } from '../../../tables/keys/extern-keys.ts';
 
@@ -63,6 +68,8 @@ function keyNameOf({ role, name }: WellKnownDeclaration): string {
 
 /** The key name of `Json`, whose codecs are the identity, so its schema is anything. */
 const jsonKey = keyNameOf(wellKnown.json);
+const decimalKey = keyNameOf(wellKnown.decimal);
+const decimalSchema: JsonSchema = { type: 'string', format: decimalFormat };
 
 const anything: JsonSchema = {};
 
@@ -123,7 +130,7 @@ export class JsonSchemas {
       return functionSchemas[this.#direction];
     }
     if (checker.json.crossesAsText(type)) {
-      return { type: 'string' };
+      return key.kind === 'named' && key.name === decimalKey ? decimalSchema : { type: 'string' };
     }
     const inner = optionalInner(type);
     if (inner !== undefined) {
@@ -146,25 +153,30 @@ export class JsonSchemas {
       return undefined;
     }
     if (key.kind !== 'named') {
-      return this.#formSchema(form);
+      return this.#formSchema(form, undefined);
     }
     const name = keyTypeText(key);
     if (!this.#types.has(name)) {
       // Listed before it is written, so a type holding itself refers to itself.
       this.#types.set(name, { type, schema: anything });
-      this.#types.set(name, { type, schema: this.#formSchema(form) });
+      this.#types.set(name, { type, schema: this.#formSchema(form, key.name) });
     }
     return { $ref: `#/$defs/${pointerToken(name)}` };
   }
 
-  #formSchema(form: DerivedForm): JsonSchema {
+  /** The schema of `form`; `declared` is the qualified name of the type declaring it, if one does. */
+  #formSchema(form: DerivedForm, declared: string | undefined): JsonSchema {
     switch (form.kind) {
       case 'record':
-        return this.#object(form.fields, {});
+        return this.#object(form.fields, {}, declared);
       case 'enum':
         return {
           oneOf: form.variants.map((variant) =>
-            this.#object(variant.fields, { [variantTagKey]: { const: variant.name } }),
+            this.#object(
+              variant.fields,
+              { [variantTagKey]: { const: variant.name } },
+              declared === undefined ? undefined : variantName(declared, variant.name),
+            ),
           ),
         };
       case 'tuple': {
@@ -189,8 +201,15 @@ export class JsonSchemas {
     }
   }
 
-  /** An object of `fields` by their keys, beside the `fixed` ones (an enum's tag), all required. */
-  #object(fields: readonly JsonField[], fixed: Record<string, JsonSchema>): JsonSchema {
+  /**
+   * An object of `fields` by their keys, beside the `fixed` ones (an enum's tag), all required;
+   * `declared` names the struct or the variant whose declaration wrote them, if one did.
+   */
+  #object(
+    fields: readonly JsonField[],
+    fixed: Record<string, JsonSchema>,
+    declared: string | undefined,
+  ): JsonSchema {
     const crossing = fields.filter((field) => field.kind === 'key');
     const properties: Record<string, JsonSchema> = { ...fixed };
     for (const field of crossing) {
@@ -202,29 +221,17 @@ export class JsonSchemas {
         ? crossing
         : crossing.filter((field) => field.missing.kind === 'required');
     const required = [...Object.keys(fixed), ...needed.map(({ key }) => key)].sort(compareOrdered);
-    const propertyOrder = this.#declaredOrder(crossing);
+    const written =
+      declared === undefined ? undefined : declaredFieldNames(this.#checker.program).get(declared);
+    const propertyOrder = inDeclaredOrder(crossing, ({ name }) => name, written).map(
+      ({ key }) => key,
+    );
     return {
       type: 'object',
       properties,
-      ...(propertyOrder === undefined ? {} : { propertyOrder }),
+      ...(written === undefined ? {} : { propertyOrder }),
       required,
     };
-  }
-
-  /**
-   * The keys of `fields` in the order their declaration writes them; none where no one module's
-   * declarations wrote them all (an anonymous struct's fields have no order but their names').
-   */
-  #declaredOrder(fields: readonly JsonField[]): string[] | undefined {
-    const sources = new Set(fields.map(({ declared }) => declared?.module));
-    const [module] = sources;
-    if (sources.size !== 1 || module === undefined) {
-      return undefined;
-    }
-    const { tree } = programModule(this.#checker.program, module);
-    const startOf = ({ declared }: JsonField): number =>
-      declared === undefined ? 0 : spanIn(tree, declared.node.span).start;
-    return fields.toSorted((one, other) => startOf(one) - startOf(other)).map(({ key }) => key);
   }
 }
 

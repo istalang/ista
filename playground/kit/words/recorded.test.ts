@@ -11,7 +11,7 @@ import { shortWords } from './written.ts';
 
 const leave: RecordedValue = {
   kind: 'struct',
-  type: '/pkg/main.Leave',
+  type: 'Leave',
   fields: [
     { name: 'employee', value: 'ada' },
     { name: 'days', value: { kind: 'int', text: '3' } },
@@ -41,11 +41,7 @@ describe('a recorded value', () => {
     ['a map shown in part', { kind: 'map', entries: [['a', true]], size: 3 }, '["a": true, …]'],
     ['a tuple', { kind: 'tuple', items: ['a', null] }, '("a", ())'],
     ['a struct, by its own name', leave, 'Leave{employee: "ada", days: 3}'],
-    [
-      'a variant alone',
-      { kind: 'variant', type: '/pkg/main.State', variant: 'Open', fields: [] },
-      'Open',
-    ],
+    ['a variant alone', { kind: 'variant', type: 'State', variant: 'Open', fields: [] }, 'Open'],
     [
       'a variant of one field',
       {
@@ -60,7 +56,7 @@ describe('a recorded value', () => {
       'a variant of several',
       {
         kind: 'variant',
-        type: '/pkg/main.Shape',
+        type: 'Shape',
         variant: 'Box',
         fields: [
           { name: 'wide', value: 1.5 },
@@ -72,7 +68,7 @@ describe('a recorded value', () => {
     ['a function', { kind: 'function', name: '/pkg/main.welcome' }, 'fn welcome'],
     [
       'a shared struct, as the struct it holds',
-      { kind: 'shared', id: 4, type: '/pkg/main.Leave', value: leave },
+      { kind: 'shared', id: 4, type: 'Leave', value: leave },
       'Leave{employee: "ada", days: 3}',
     ],
     [
@@ -80,46 +76,23 @@ describe('a recorded value', () => {
       {
         kind: 'shared',
         id: 5,
-        type: '/std/runtime.Runtime',
+        type: 'Runtime',
         value: {
           kind: 'struct',
-          type: '/std/runtime.Runtime',
+          type: 'Runtime',
           fields: [{ name: '_host', value: { kind: 'object', id: 2, type: undefined } }],
         },
       },
       'Runtime',
     ],
-    [
-      'a struct of type arguments by its name with them',
-      { kind: 'struct', type: '/pkg/main.Box<#/pkg/main.Leave<>>', fields: [] },
-      'Box<Leave>{}',
-    ],
-    [
-      'an optional left empty',
-      { kind: 'variant', type: '|<None,String>', variant: 'None', fields: [] },
-      'none',
-    ],
-    [
-      'an optional holding a value, as the value',
-      {
-        kind: 'variant',
-        type: '|<None,String>',
-        variant: 'String',
-        fields: [{ name: '0', value: 'late' }],
-      },
-      '"late"',
-    ],
-    [
-      'a Decimal by its digits',
-      { kind: 'object', id: undefined, type: '/std/decimal.Decimal', text: '84.8' },
-      '84.8',
-    ],
+    ['an optional left empty', { kind: 'none' }, 'none'],
+    ['a Decimal by its digits', { kind: 'decimal', text: '84.8' }, '84.8'],
     [
       'a handle to a context',
       { kind: 'instance', type: '/pkg/main.welcome', name: 'welcome' },
       'context welcome',
     ],
-    ['an object of the host', { kind: 'object', id: 1, type: '/pkg/mail.Outbox' }, 'Outbox'],
+    ['an object of the host', { kind: 'object', id: 1, type: 'Outbox' }, 'Outbox'],
     ['a future of nothing known', { kind: 'future', id: 1, of: undefined }, 'a future'],
     [
       'a future of a timer, by when it is due',

@@ -45,8 +45,8 @@ function fieldsOf(
 
 const decimal = wellKnownName(wellKnown.decimal);
 
-/** How Ista writes the extern value of type `type` holding `payload`, where it has a literal. */
-function literalOf(type: string | undefined, payload: Shown | undefined): string | undefined {
+/** The digits of the `Decimal` an extern value of type `type` holding `payload` is; none for any other. */
+function decimalOf(type: string | undefined, payload: Shown | undefined): string | undefined {
   if (type !== decimal || payload === null || typeof payload !== 'object') {
     return undefined;
   }
@@ -60,7 +60,14 @@ function literalOf(type: string | undefined, payload: Shown | undefined): string
 const cutText = ({ start, length }: Extract<ShownByKind, { kind: 'text' }>) =>
   ({ kind: 'cutText', start, length }) as const;
 
-const typeName = ({ names }: Reading, type: number) => names.types[type]?.name ?? `type ${type}`;
+/**
+ * The type `type` as a page names it: as its author wrote it, `Leave`, and as the build names one
+ * no declaration does.
+ */
+function typeName({ names }: Reading, type: number): string {
+  const held = names.types[type];
+  return held?.own ?? held?.name ?? `type ${type}`;
+}
 
 /** The names of the struct `type`'s fields, where the build holds them. */
 function structNames({ names }: Reading, type: number): FieldNames | undefined {
@@ -96,12 +103,24 @@ const composites: Handlers<Reading, ShownByKind, [], RecordedValue> = {
     fields: fieldsOf(fields, structNames(reading, type), reading),
   }),
   variant: (reading, value) => {
-    const variant = reading.names.types[value.type]?.variants?.[value.variant];
+    const held = reading.names.types[value.type];
+    const variant = held?.variants?.[value.variant];
+    const fields = fieldsOf(value.fields, variant, reading);
+    if (held?.union !== undefined) {
+      // A union of types holds one of its members, which is the value, or nothing (§4.2).
+      const [member] = fields;
+      if (value.variant === held.union.none) {
+        return { kind: 'none' };
+      }
+      if (member !== undefined) {
+        return member.value;
+      }
+    }
     return {
       kind: 'variant',
       type: typeName(reading, value.type),
       variant: variant?.name ?? String(value.variant),
-      fields: fieldsOf(value.fields, variant, reading),
+      fields,
     };
   },
   function: (reading, value) => ({
@@ -115,9 +134,9 @@ const composites: Handlers<Reading, ShownByKind, [], RecordedValue> = {
   shared: (reading, { id, type, value }) => {
     const name = typeName(reading, type);
     const held = readValue(value, reading);
-    // The struct a shared one holds is told under a type of no name: it is the shared struct's.
-    const isUnnamed = typeof held === 'object' && held?.kind === 'struct' && held.type === '';
-    return { kind: 'shared', id, type: name, value: isUnnamed ? { ...held, type: name } : held };
+    // The struct a shared one holds is told under a type no declaration names: it is the shared one's.
+    const isStruct = typeof held === 'object' && held?.kind === 'struct';
+    return { kind: 'shared', id, type: name, value: isStruct ? { ...held, type: name } : held };
   },
   instance: (reading, { type, name }) => ({
     kind: 'instance',
@@ -125,9 +144,13 @@ const composites: Handlers<Reading, ShownByKind, [], RecordedValue> = {
     name: typeof name === 'string' ? name : cutText(name),
   }),
   object: (reading, { id, type, payload }) => {
-    const name = type === undefined ? undefined : typeName(reading, type);
-    const text = literalOf(name, payload);
-    return { kind: 'object', id, type: name, ...(text === undefined ? {} : { text }) };
+    const digits = decimalOf(
+      type === undefined ? undefined : reading.names.types[type]?.name,
+      payload,
+    );
+    return digits === undefined
+      ? { kind: 'object', id, type: type === undefined ? undefined : typeName(reading, type) }
+      : { kind: 'decimal', text: digits };
   },
 };
 

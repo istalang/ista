@@ -47,6 +47,10 @@ export type RecordedValue =
   /** A float JSON has no number for. */
   | { readonly kind: 'float'; readonly special: SpecialFloat }
   | { readonly kind: 'int'; readonly text: string }
+  /** A `Decimal`, by its literal's digits. */
+  | { readonly kind: 'decimal'; readonly text: string }
+  /** An optional left empty: the `none` of a union of types. */
+  | { readonly kind: 'none' }
   /** A whole number past the record's size: its sign, and how many digits, to within one. */
   | { readonly kind: 'cutInt'; readonly negative: boolean; readonly digits: number }
   | CutText
@@ -78,13 +82,8 @@ export type RecordedValue =
     }
   /** A handle to a context, by the context's name. */
   | { readonly kind: 'instance'; readonly type: string; readonly name: string | CutText }
-  /** Anything else, by its type; `text` is how Ista writes it, where it has a literal: a `Decimal`. */
-  | {
-      readonly kind: 'object';
-      readonly id: number | undefined;
-      readonly type: string | undefined;
-      readonly text?: string;
-    };
+  /** Anything else, by its type. */
+  | { readonly kind: 'object'; readonly id: number | undefined; readonly type: string | undefined };
 
 /** One step of a stream's record, as a page steps through it. */
 export type RecordedStep = {

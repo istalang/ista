@@ -149,9 +149,6 @@ export const layers = {
     'compiler/program',
     'compiler/compile',
     'compiler/module-diagnostics',
-    // The order a struct's fields are declared in, which the record shows them by and only the
-    // trees hold (playground/build/record-names.ts).
-    'compiler/syntax',
     'definition',
     'codegen',
     'stdlib',

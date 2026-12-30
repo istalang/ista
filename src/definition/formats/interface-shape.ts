@@ -9,12 +9,18 @@
  *   where a struct's and an enum's names come from: the JSON of a value carries neither.
  * - **A struct's and a variant's fields are in the order declared,** which `propertyOrder` lists:
  *   `properties` is in the order of its keys, as every object of a persisted format is.
+ * - **A `Decimal` is a string of the format `decimalFormat`:** it crosses as its text, which is
+ *   its literal, so it is written bare where any other text is quoted.
  * - **An optional is `anyOf` of a schema and `null`;** an integer that may be the string of its
  *   digits (`@JsonBigInt`) is an integer here, since the page keeps every integer as its digits.
  */
 
 import { variantTagKey } from '../../foundation/language/well-known/variants.ts';
+import { ownName } from '../keys/type-names.ts';
 import type { JsonValue, ProgramInterface } from './interface.ts';
+
+/** The `format` of the string a `Decimal` crosses as. */
+export const decimalFormat = 'decimal';
 
 /** A schema with the named types its `$ref`s lead to: one direction of an interface's. */
 export interface Typed {
@@ -35,7 +41,7 @@ interface VariantShape {
 }
 
 export type Shape =
-  | { readonly kind: 'int' | 'float' | 'bool' | 'string' | 'none' | 'any' }
+  | { readonly kind: 'int' | 'float' | 'decimal' | 'bool' | 'string' | 'none' | 'any' }
   | { readonly kind: 'optional'; readonly of: JsonValue }
   | { readonly kind: 'array'; readonly items: JsonValue }
   | { readonly kind: 'map'; readonly values: JsonValue }
@@ -67,14 +73,6 @@ const refPrefix = '#/$defs/';
 /** The key of the named type a `$ref` leads to: a JSON pointer's last part, unescaped. */
 function referred(ref: string): string {
   return ref.slice(refPrefix.length).replaceAll('~1', '/').replaceAll('~0', '~');
-}
-
-const typeArguments = /<.*$/su;
-const moduleOf = /^.*\./u;
-
-/** A named type's own name, as its author wrote it: `/pkg/main.Leave` is `Leave`. */
-function ownName(key: string): string {
-  return key.replace(typeArguments, '').replace(moduleOf, '');
 }
 
 /** The fields of an object schema but the tag `but`: as `propertyOrder` lists them, then any other. */
@@ -127,6 +125,9 @@ function typedShape(schema: Stated, name: string | undefined): Shape {
   // A float as written may be `null`, its NaN: the type is a list of the two.
   const type = Array.isArray(schema.type) ? schema.type[0] : schema.type;
   if (type === 'string') {
+    if (schema.format === decimalFormat) {
+      return { kind: 'decimal' };
+    }
     return digits(schema) ? { kind: 'int' } : { kind: 'string' };
   }
   if (type === 'array') {

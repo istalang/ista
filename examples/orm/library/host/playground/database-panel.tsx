@@ -26,6 +26,7 @@ import {
   Segmented,
   SiteLink,
   Table,
+  things,
   useAsked,
   usePageState,
 } from '@istalang/ista/playground/kit';
@@ -233,7 +234,7 @@ function Statements({ session }: { readonly session: Session }): ReactNode {
           </List>
         </Card>
       )}
-      <Elsewhere count={elsewhere} session={session} what="statements" />
+      <Elsewhere count={elsewhere} session={session} what={things(elsewhere, 'statement')} />
     </>
   );
 }

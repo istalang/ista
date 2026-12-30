@@ -1,7 +1,7 @@
-/** A function's and a type's name as their author wrote them, from what the toolchain spells. */
+/** A function's name as its author wrote it, from what the toolchain spells. */
 
 import { describe, expect, it } from 'vitest';
-import { functionName, typeName } from './function-name.ts';
+import { functionName, modulePath } from './function-name.ts';
 
 describe('a function as its author wrote it', () => {
   it('drops the module, the parameters and the type arguments, whatever they hold', () => {
@@ -30,18 +30,9 @@ describe('a function as its author wrote it', () => {
   });
 });
 
-describe('a type as its author wrote it', () => {
-  it('drops the modules and keeps the arguments', () => {
-    expect(typeName('/pkg/main.Decision')).toBe('Decision');
-    expect(typeName('/std/prelude.Result<#/pkg/main.Receipt<>,String>')).toBe(
-      'Result<Receipt, String>',
-    );
-    expect(typeName('/std/prelude.Future<Unit,#/std/prelude.Live<>>')).toBe('Future<Unit, Live>');
-  });
-
-  it('writes a union with none as an optional', () => {
-    expect(typeName('|<None,String>')).toBe('String?');
-    expect(typeName('|<Int,None,String>')).toBe('(Int | String)?');
-    expect(typeName('|<Int,String>')).toBe('Int | String');
+describe('a module with a dot in its folder', () => {
+  it('keeps the whole path as the module', () => {
+    expect(functionName('/pkg/a.b/main.f()')).toBe('f');
+    expect(modulePath('/pkg/a.b/main.Leave.approve(/pkg/a.b/main.Leave)')).toBe('/pkg/a.b/main');
   });
 });
