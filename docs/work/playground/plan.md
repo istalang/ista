@@ -490,6 +490,18 @@ open; `own-calls.ts` is gone; and both "P5a review" lines of `debts.md` are tick
 - **P5b, still open:** B1, B4, W1, W4, W5, W6, R1, R2, R3, R5, R6, and Next context as ruled above.
   A step's message ends with the next move, run or program, and moves nothing on the page.
 
+## The quality review's findings (`research/quality-review.md`)
+
+Structure alone, nothing a person sees changes; before the final QA, so it tests what ships. In this
+order, each a reopening:
+
+- **P4a**, toolchain: E1, E2, E3, E7, D5, D6, D8, D14, Q2-a, Q2-b, Q1-b's sentence. What a host may hear is one
+  folder of types and one registration, and what is done for a listener is done only with one.
+  `_delegated` and `_jobBegan` stay: a job's context names its parent by them in every build.
+- **P4b**, session and protocol, after P5h and P4a merge: E5, E6, Q3-c, Q3-d, Q4-a, D1, D2, D3, D4, D9, D10, D15, D16.
+- **P5e**, page and kit, beside P4b: Q4-b, D7, D11, D12, D13, and the unused `draftOf`.
+- The rest are notes: left, or P6's.
+
 ## P5g · Breakpoints
 
 The human asked: a breakpoint on a line, where the run stops.
