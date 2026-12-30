@@ -15,8 +15,7 @@
  * - Every result passes the verifiers (definition/validation/), which the tests hold it to.
  */
 
-import type { CodeFunction } from '../../definition/tables/functions.ts';
-import { isToldByStatement } from '../../definition/tables/functions.ts';
+import { type CodeFunction, isToldByStatement } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { withReferencedConstants } from '../../definition/tables/referenced-constants.ts';
 import type { RunType } from '../../definition/tables/types.ts';

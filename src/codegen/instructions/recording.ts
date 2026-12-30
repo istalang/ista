@@ -24,8 +24,7 @@
 import { writtenGoingOn } from '../../definition/instructions/effects.ts';
 import { endsBlock, type Instruction } from '../../definition/instructions/instruction.ts';
 import type { Register } from '../../definition/operands.ts';
-import type { CodeFunction } from '../../definition/tables/functions.ts';
-import { isToldByStatement } from '../../definition/tables/functions.ts';
+import { type CodeFunction, isToldByStatement } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { hasRole } from '../../definition/tables/type-facts.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';

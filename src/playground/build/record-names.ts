@@ -23,8 +23,7 @@ import {
 } from '../../compiler/program/declared-fields.ts';
 import type { Program } from '../../compiler/program/program.ts';
 import { declaredName, ownName } from '../../definition/keys/type-names.ts';
-import type { FunctionDefinition } from '../../definition/tables/functions.ts';
-import { isToldByStatement } from '../../definition/tables/functions.ts';
+import { type FunctionDefinition, isToldByStatement } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 
 /** A row's fields: each one's name by its position in a value, and the positions as declared. */

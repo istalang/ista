@@ -31,7 +31,7 @@ change is asked of the lead. Source of each shape: `reports/p0.md` and the spike
 | `playground/web/` (workers, Monaco, `createPlayground`) | P2c | — |
 | `src/cli/commands/dev/` (server, watch, panel bundling) | P2b | — |
 | `examples/orm/library/host/` | P3 | — |
-| `definition/` debug information, `codegen/` hooks | P4a, but for the authored mark (§5), P1b's | P4b reads the stream |
+| `definition/` debug information, `codegen/` hooks | P4a, but for the mark of written code (§5), P1b's | P4b reads the stream |
 
 - The playground layer sits below `cli` and above `hosting`, `live`, `runtime`, `project` and
   `editor/language-service`. The workspace imports the package by its exports only. Its tests may also import the root's `test/` kits, as the examples' do.
