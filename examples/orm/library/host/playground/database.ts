@@ -1,5 +1,5 @@
 /**
- * The library's playground part (docs/work/done/playground/design.md §4): a program's database as a stand-in, over any
+ * The library's playground part (docs/work/playground/design.md §4): a program's database as a stand-in, over any
  * driver, so one part serves a scratch file under `ista dev` (../sqlite/playground.ts) and a database in memory in a
  * page (../sqlite-wasm/playground.ts). It names no database: what differs is the driver its host file gives.
  *

@@ -58,7 +58,7 @@ describe('the examples package', () => {
     runPreparations(copy);
     await build({ ...examplesConfig(copy), configFile: false, logLevel: 'silent' });
     const pages = examplePages(copy);
-    expect(pages.map(({ folder }) => folder)).toEqual(['FormBuilder', 'hosted-app']);
+    expect(pages.map(({ folder }) => folder)).toEqual(['FormBuilder', 'hosted-app', 'orm']);
     const landing = readFileSync(join(copy, buildFolder, 'index.html'), 'utf8');
     for (const { folder } of pages) {
       expect(existsSync(join(copy, buildFolder, folder, 'index.html'))).toBe(true);

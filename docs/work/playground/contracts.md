@@ -3,8 +3,8 @@ description: what two or more phases of the playground task share — the two pr
 owner: toolchain
 status: active
 applies_to: playground base
-last_verified: 2026-12-29
-last_updated: 2026-12-29
+last_verified: 2026-12-30
+last_updated: 2026-12-30
 tags: [playground, contracts, plan]
 ---
 
@@ -231,6 +231,10 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
 
 - Default export `Panel({ session })`; optional `report(session)`; `design.md` §4.2 is the
   `session`. `session.send(command)` returns a promise of the answer.
+- A panel takes values from the kit and React only; of `@istalang/ista/playground` it imports
+  types alone. A value imported from that entry is bundled into the panel whole (the session, the
+  runner, the build), which a page cannot run. What a panel needs of the package's logic is the
+  kit's to export (`scopeOf`, `decoded`).
 - React and the kit are shared, never bundled into a panel: locally by an import map the page
   build writes, in the web by one build graph. `ista dev` bundles each panel with rolldown,
   React and the kit external.

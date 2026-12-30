@@ -72,6 +72,10 @@ session's events (`viewOf`).
 - **The page writes both workers' modules,** two lines each, so its bundler finds them and puts
   the host modules in the runner's graph: an example lists its host modules by an address, and the
   runner's worker and the page's table of panels hold each module at that address.
+- **An example may be a project,** not one text: `files` gives what lies beside the editor's
+  module (its package's manifest and lock, its other modules, a library it links, by paths from
+  the package's folder), and `linked` the host modules of each package it links, by its mount
+  (`web/examples/examples.ts`; `examples/orm/page/` is one). The editor still holds one module.
 - **The editor is the one writer of the text.** It sends ranged edits to the language server; a
   build is asked of a document version and waits for the server to hold it. Opening an example is
   the editor's own edit, after the session is told whose host modules the next build lists.

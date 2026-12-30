@@ -29,7 +29,8 @@ How the parts fit: `docs/arch/playground.md`.
 - put a playground in a page → `createPlayground` (`playground/web/create-playground.tsx`), its two workers' bodies `serveSession` (`playground/web/session/session-host.ts`) and `serveRunner` (`playground/web/runner-host.ts`); hold one with no frame → `webShell` (`playground/web/web-shell.ts`)
 - reach a session in a worker → `workerTransport` (`playground/web/session/worker-transport.ts`); answer one in a worker, or pair the two sides in a test → `sessionDispatch` (`playground/web/session/session-dispatch.ts`)
 - hold a runner wherever it runs (a thread, a worker, a pair), a killed one saying nothing → `runnerAt` (`src/playground/runner/runner-handle.ts`); never the killed flag again
-- build a page's one-document program as its session does → `pageProgram` (`playground/web/session/page-program.ts`)
+- build a page's program as its session does, the editor's one document alone or among the files its example gives (`Example.files`: a manifest, other modules, a linked library) → `pageProgram` (`playground/web/session/page-program.ts`)
+- tell a runner whose each host module of an example is, the program's own or a linked package's (`Example.linked`) → `hostsOf` (`playground/web/examples/examples.ts`)
 - hold a value a page shows, for `useSyncExternalStore` → `stored` (`src/playground/page/store.ts`), which a `View` is
 - find what a bundle holds at an address → `heldAt`, `BundledModules` (`playground/web/held-modules.ts`); import a runner's host modules from one → `bundleImport` (`playground/web/runner-host.ts`)
 - name a std module's document or ask its text from a client that is no VS Code's → `isStdDocument`, `stdSourceMethod` (`src/editor/lsp/std-documents.ts`), the entry `@istalang/ista/language-client`
@@ -100,6 +101,7 @@ How the parts fit: `docs/arch/playground.md`.
 - Run state is the session's; what a person set on the page is page state (`usePageState`); a component's own state is only what dies with it.
 
 - In a page, the editor alone writes the program's text: the session builds what the language server's workspace holds and never writes it (`playground/web/session/session-host.ts`).
+- A plug-in's panel takes values from `@istalang/ista/playground/kit` and React alone, both shared with the page; from `@istalang/ista/playground` it takes types only, since a value import bundles the whole entry into the panel (`docs/work/playground/contracts.md` §6). What its two halves share (the published state's shape, a page size) sits in a module that imports nothing of the host half, as `examples/orm/library/host/playground/shown.ts`.
 
 ## Recipes
 

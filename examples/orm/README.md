@@ -1,10 +1,10 @@
 ---
-description: the ORM example — tables declared as structs, typed queries, joins and writes, writes from durable code that happen once, and migrations; how to use it, how its host is given, and what it promises and doesn't — read before using or changing examples/orm
+description: the ORM example — tables declared as structs, typed queries, joins and writes, writes from durable code that happen once, and migrations; how to use it, how its host is given, its playground part and Database panel, and what it promises and doesn't — read before using or changing examples/orm
 owner: tech-lead
 status: active
 applies_to: examples/orm
-last_verified: 2026-12-25
-last_updated: 2026-12-25
+last_verified: 2026-12-30
+last_updated: 2026-12-30
 tags: [examples, orm, sql, durable]
 ---
 
@@ -312,7 +312,8 @@ other name is a database the program declares by an extern of its own.
 
 ## The shop
 
-`shop/main.ista` is a durable purchase: it prices what is wanted, waits for the payment, and writes the order once. In `shop/`:
+`shop/purchase.ista` is a durable purchase: it prices what is wanted, waits for the payment, and writes the order once;
+`shop/main.ista` begins one on a migrated database. In `shop/`:
 
 ```sh
 DATABASE_URL=sqlite:shop.db ista run migrate -- apply
@@ -320,6 +321,27 @@ DATABASE_URL=sqlite:shop.db ista run --store saved
 ```
 
 Stop it while it waits and run it again: it goes on where it was, and the order is there once.
+
+## The playground
+
+The library is a playground plug-in (`docs/arch/playground.md`): a host module made by `playgroundDatabase(driver)`
+(`library/host/playground/`) gives the same externs as `databaseExterns`, and a `playground` part with a Database panel:
+the tables with their rows by page, each statement run with its parameters, result, time, line and context, and the
+schema the program declares as a diagram.
+
+- **Over any driver, by the driver seam alone:** it listens to the externs' calls and reads the database through the
+  driver the program writes through. Tables and columns come from the dialect's catalog and the declared schema from the
+  program's `Schema` constants, both read in the build's interface, so the part names no table and no database.
+- **Two host files:** `host/sqlite/playground.ts` on a scratch file, emptied whenever a runner loads it, for `ista dev`;
+  `host/sqlite-wasm/playground.ts` on SQLite's WebAssembly build in memory, for a page. The second holds every
+  connection in one thread, so it waits for no lock: a read while a transaction is open is refused and made again after.
+- **`shop/playground.ista`** is the shop's program for it (`programs: "playground"`): its `main` applies the
+  migrations, then begins the purchase, so every clean start is a new database. In `shop/`: `ista dev playground`.
+- **In a page:** `examples/orm/index.html` (`page/`) is the same program in the web playground, among the examples'
+  pages (`npm run examples`).
+
+A panel imports values from `@istalang/ista/playground/kit` only, and what it shares with its host half from
+`host/playground/shown.ts`, which imports no driver.
 
 ## Speed of checking
 
@@ -330,3 +352,8 @@ costs about a tenth of a second each. `npm run orm:check-speed` in `examples/` t
 
 A test of what a database does is written once, over any driver (`*.test-kit.ts`), and runs on SQLite in the quick tier and on a
 real Postgres in `*.nightly.test.ts`, which only a night's run takes: `ISTA_NIGHTLY=1 npx vitest run --project quick examples/orm`.
+
+The playground part is tested where each half runs: the WebAssembly driver by the drivers' kit
+(`host/sqlite-wasm/driver.test.ts`), the host half on a recording base (`host/playground/database.test.ts`), the panel on a
+recording session (`host/playground/database-panel.test.tsx`), and the shop as a page runs it in the slow tier
+(`page/shop-example.slow.test.ts`).
