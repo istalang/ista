@@ -31,7 +31,8 @@ export function Button({
   children,
 }: {
   readonly tone?: ButtonTone;
-  readonly onPress: () => void;
+  /** What a press does; none where it opens what it is the trigger of, which the press is then. */
+  readonly onPress?: () => void;
   readonly isDisabled?: boolean;
   /** Its name where its content is no text. */
   readonly label?: string;
@@ -41,7 +42,7 @@ export function Button({
     <AriaButton
       className={`${shape} ${tones[tone]}`}
       isDisabled={isDisabled}
-      onPress={onPress}
+      {...(onPress === undefined ? {} : { onPress })}
       {...(label === undefined ? {} : { 'aria-label': label })}
     >
       {children}

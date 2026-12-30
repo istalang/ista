@@ -16,7 +16,10 @@ import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal
 import monoLatinExt from '@fontsource-variable/geist-mono/files/geist-mono-latin-ext-wght-normal.woff2?url';
 import monoLatin from '@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url';
 
-/** The ranges of the two Latin files, as the families' own stylesheets give them. */
+/**
+ * The ranges of the two Latin files, copied from the families' own stylesheets (`index.css` of
+ * each package, at the version playground/package.json pins): a bump of either reads them again.
+ */
 const ranges = {
   latin:
     'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD',

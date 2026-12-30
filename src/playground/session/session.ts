@@ -138,6 +138,7 @@ export class Session {
   close(): void {
     runnerOf(this.#run)?.link.kill();
     this.#run = { life: 'none', runner: undefined };
+    this.#pacing.close();
   }
 
   /** Does `command`, sent for the session `session`. */
@@ -181,14 +182,8 @@ export class Session {
       this.#pacing.pace();
       return why === undefined ? done(undefined) : refused(why);
     },
-    play: () =>
-      this.#paced(() => {
-        this.#pacing.play();
-      }),
-    pause: () =>
-      this.#paced(() => {
-        this.#pacing.pause();
-      }),
+    play: () => this.#paced(() => this.#pacing.play()),
+    pause: () => this.#paced(() => this.#pacing.pause()),
     step: () => this.#paced(() => this.#pacing.step()),
     clock: ({ move }) => this.#paced(() => this.#pacing.move(move)),
     stop: () => {

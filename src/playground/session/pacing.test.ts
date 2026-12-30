@@ -207,4 +207,16 @@ describe('playing, with a person watching', () => {
     const paused = await until('the pause', ({ run }) => run?.paused === true);
     expect(paused.clock).toBe(startedAt);
   });
+
+  it('calls the jump off when the session is closed, and tells nothing after', async () => {
+    const { startMain, until, session, view, waits } = lingering();
+    await startMain();
+    await until('the timer to be next', ({ next }) => next?.step?.kind === 'timer');
+    await expect.poll(() => waits.length).toBe(1);
+    session.close();
+    expect(waits[0]?.called).toBe('off');
+    const before = view.get();
+    waits[0]?.end();
+    expect(view.get()).toBe(before);
+  });
 });

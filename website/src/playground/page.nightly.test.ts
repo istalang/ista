@@ -21,6 +21,7 @@ import {
 } from '../../../playground/frame/frame-driven.test-kit.ts';
 import { pageConfig } from '../../../playground/vite.config.ts';
 import {
+  exampleMenu,
   examplePicker,
   pickExample,
 } from '../../../playground/web/testing/example-picked.test-kit.ts';
@@ -56,12 +57,11 @@ it('opens on the first example, its picker a menu saying what each does', { time
   expect(await examplePicker(page).textContent()).toContain(first.title);
   expect(await page.getByText(COSTS).count()).toBe(0);
   await examplePicker(page).click();
-  const menu = examplePicker(page).locator('xpath=..');
-  await menu.getByText(COSTS).waitFor();
-  const choices = await menu
-    .getByRole('button')
-    .evaluateAll((buttons) =>
-      buttons.slice(1).map((button) => [...button.children].map((part) => part.textContent)),
+  await page.getByText(COSTS).waitFor();
+  const choices = await exampleMenu(page)
+    .getByRole('menuitem')
+    .evaluateAll((items) =>
+      items.map((item) => [...item.children].map((part) => part.textContent)),
     );
   expect(choices).toEqual(examples.map(({ title, description }) => [title, description]));
   await page.keyboard.press('Escape');

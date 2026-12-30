@@ -157,7 +157,7 @@ it('opens the example picked last, asking nothing where no code was edited', {
       }
     }).observe(document.body, { subtree: true, childList: true });
   });
-  // One pick straight after another, as arrow keys on the list make them: the second lands
+  // One pick straight after another, as a quick second choice makes them: the second lands
   // while the first example is still opening.
   await pickExample(page, 'Notes');
   await pickExample(page, 'Loop');

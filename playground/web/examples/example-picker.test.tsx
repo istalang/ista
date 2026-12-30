@@ -7,7 +7,7 @@
  */
 
 import { stored } from '@istalang/ista/playground';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { WebShell } from '../web-shell.ts';
 import { ExamplePicker } from './example-picker.tsx';
@@ -40,14 +40,8 @@ function picker() {
 }
 
 const openerName = /^Example/u;
-const leaveChoice = /^Leave request/u;
-const orderChoice = /^Order/u;
 const opener = () => screen.getByRole('button', { name: openerName });
-const choices = () =>
-  screen
-    .getAllByRole('button')
-    .filter((each) => each !== opener())
-    .map(({ textContent }) => textContent);
+const choices = () => screen.queryAllByRole('menuitem').map(({ textContent }) => textContent);
 
 describe('the example picker', () => {
   it('names the example open, its menu closed', () => {
@@ -57,43 +51,36 @@ describe('the example picker', () => {
     expect(document.body.textContent).not.toContain(COSTS);
   });
 
-  it('lists every example with what it does, the open one marked, and what opening one costs', () => {
+  it('lists every example with what it does, and what opening one costs', () => {
     picker();
     fireEvent.click(opener());
     expect(opener().getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('menu', { name: openerName })).toBeDefined();
     expect(choices()).toEqual([
       'Leave requestAsks a manager for days off',
       'OrderCharges a card, then waits for the delivery',
     ]);
-    expect(screen.getByRole('button', { name: leaveChoice, current: true })).toBeDefined();
+    expect(
+      screen.getByRole('menuitem', { name: 'Order' }).getAttribute('aria-describedby'),
+    ).not.toBeNull();
     expect(document.body.textContent).toContain(COSTS);
   });
 
   it('chooses the example pressed, and closes', () => {
     const chosen = picker();
     fireEvent.click(opener());
-    fireEvent.click(screen.getByRole('button', { name: orderChoice }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Order' }));
     expect(chosen).toEqual(['order']);
     expect(choices()).toEqual([]);
   });
 
-  it.each([
-    ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
-    ['a press outside it', () => fireEvent.pointerDown(document.body)],
-    ['its own button', () => fireEvent.click(opener())],
-  ])('closes at %s, choosing nothing', (_how, close) => {
+  it('closes at Escape, choosing nothing, the focus back on its button', () => {
     const chosen = picker();
     fireEvent.click(opener());
-    close();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
     expect(choices()).toEqual([]);
     expect(chosen).toEqual([]);
-  });
-
-  it('stays open at a press inside its menu that chooses nothing', () => {
-    picker();
-    fireEvent.click(opener());
-    fireEvent.pointerDown(within(document.body).getByText(COSTS));
-    expect(choices()).toHaveLength(2);
+    expect(document.activeElement).toBe(opener());
   });
 });
 

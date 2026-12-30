@@ -117,14 +117,20 @@ export class Pacing {
     });
   }
 
-  play(): void {
+  /** Nothing refuses a pace: `undefined`, as a step that went through says it. */
+  play(): undefined {
     this.#pace = 'playing';
     this.pace();
   }
 
-  pause(): void {
+  pause(): undefined {
     this.#pace = 'paused';
     this.#target = undefined;
+    this.#stay();
+  }
+
+  /** The session is closed: nothing more is paced, and the jump waited for is called off. */
+  close(): void {
     this.#stay();
   }
 
