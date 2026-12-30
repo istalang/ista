@@ -31,7 +31,7 @@ import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { Position } from '../../history/looking.ts';
 import type { Awaited, WaitShown } from '../../protocol/awaited.ts';
 import type { EventOf, Standing } from '../../protocol/page-events.ts';
-import { type RanBy, sameRan, streamOf, type Where } from '../../protocol/ran-by.ts';
+import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';
 import type { Projected } from './projection.ts';
 
 type Moment = EventOf<'moment'>;
@@ -88,7 +88,7 @@ function stoodAt(held: Projected, place: Place): RunThere {
     clock,
     starts,
     contexts,
-    timers: timersOf(held.timers, clock, [
+    timers: timersOf(clock, [
       ...[...starts].map(([name, { waits }]) => ({ of: { start: name }, waits })),
       ...[...contexts].map(([name, { waits }]) => ({ of: { context: name }, waits })),
     ]),
@@ -161,12 +161,8 @@ function standingThere<Told extends Standing>(
 
 type Timer = Projected['timers'][number];
 
-/**
- * The timers the streams `waiting` there await, each run's earliest, in firing order: one the
- * session still tells keeps where it was set.
- */
+/** The timers the streams `waiting` there await, each run's earliest, in firing order. */
 function timersOf(
-  told: readonly Timer[],
   clock: number,
   waiting: readonly { readonly of: RanBy; readonly waits: readonly (WaitShown | Awaited)[] }[],
 ): readonly Timer[] {
@@ -175,11 +171,7 @@ function timersOf(
       const due = waits.flatMap(({ kind, until }) =>
         kind === 'timer' && until !== undefined ? [until] : [],
       );
-      return due.length === 0 ? [] : [{ of, at: Math.min(...due) }];
-    })
-    .map(({ of, at }) => {
-      const { set } = told.find((timer) => timer.at === at && sameRan(timer.of, of)) ?? {};
-      return { of, at, due: at <= clock, ...(set === undefined ? {} : { set }) };
+      return due.length === 0 ? [] : [Math.min(...due)].map((at) => ({ of, at, due: at <= clock }));
     })
     .sort((first, second) => first.at - second.at);
 }

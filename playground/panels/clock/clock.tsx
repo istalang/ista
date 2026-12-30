@@ -186,7 +186,8 @@ function TimerRow({
 }): ReactNode {
   const year = yearOf(now);
   // Where and when it was made, as the record told; else where and since when it is waited for.
-  const made = timer.set ?? (timer.wait && { at: timer.wait.since, site: timer.wait.site });
+  const { wait } = timer;
+  const made = wait && (wait.set ?? { at: wait.since, site: wait.site });
   const set = made === undefined ? '' : `set ${dayAndTime(made.at, year)}`;
   const until = ended ? '' : untilWords(timer.at - now);
   const { of, at } = timer;

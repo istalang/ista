@@ -84,7 +84,7 @@ export type Answerer =
  *   call into a context that returned, the context at rest since or over; none where its run
  *   tells no record.
  * - `unsettled` is a start that ended with what it began still open: nothing it waits on can
- *   come, or its run ended first.
+ *   come, or its run ended first. It keeps the waits it stood on.
  */
 export interface Standing {
   readonly state: 'running' | 'waiting' | 'resting' | 'returned' | 'unsettled' | 'failed';
@@ -262,15 +262,11 @@ export type EventBody =
   | { readonly kind: 'clock'; readonly now: number; readonly started: number }
   /**
    * Every run awaiting a timer, in firing order; `due` ones are held. One nothing awaits is not
-   * told. `set` is when and at which statement of the person's the timer was made, where the
-   * statement record told.
+   * told. Where a timer was made is said by the wait on it (`WaitShown.set`).
    */
   | {
       readonly kind: 'timer';
-      readonly timers: readonly (TimerNamed & {
-        readonly due: boolean;
-        readonly set?: { readonly at: number; readonly site: Site | undefined };
-      })[];
+      readonly timers: readonly (TimerNamed & { readonly due: boolean })[];
     }
   | {
       readonly kind: 'log';

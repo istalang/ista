@@ -345,9 +345,7 @@ export class Session {
         this.#contextCalls.returned(told.id, told.end);
         return;
       case 'quiet':
-        // A run it ends tells its moments as it ends; else they follow what stands by the pace.
         this.#quiet(told.running);
-        this.#kept.moments.tell();
         return;
       default:
         this.#kept.heard(told);
@@ -388,12 +386,15 @@ export class Session {
         return;
       }
       if (isIdle && !run.isServing && this.#kept.standing.anyContextGoing) {
+        // Set going again, the runner is not quiet: the moments wait for what the serving tells.
         run.isServing = true;
         run.runner.link.turn({ kind: 'serve', name: servingName });
         return;
       }
     }
     this.#pacing.pace();
+    // A run that ended told its moments as it did; else they follow what stands by the pace.
+    this.#kept.moments.tell();
   }
 
   /** The run ended as `end` says: its runner is killed, and what was told of it stays. */
