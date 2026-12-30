@@ -6,7 +6,7 @@
  * own, is dragged from where it stands.
  */
 
-import { type PointerEvent, type ReactNode, useRef } from 'react';
+import { type PointerEvent, type ReactNode, useRef, useState } from 'react';
 import { limits, type Part, useDivision } from './sizes.ts';
 
 /** How far an arrow key moves an edge, in pixels. */
@@ -63,6 +63,8 @@ export function Edge({ part }: { readonly part: Part }): ReactNode {
   const [division, setDivision] = useDivision();
   const { title, isAcross, grows, place } = edges[part];
   const { least, most } = limits[part];
+  /** The size it had as the keyboard came to it: a part never set has no other to say. */
+  const [measured, setMeasured] = useState<number>(least);
   /** Where the drag under way began, and the size there. */
   const from = useRef<{ readonly at: number; readonly size: number } | undefined>(undefined);
   const sizeOf = (edge: HTMLElement): number => {
@@ -87,9 +89,10 @@ export function Edge({ part }: { readonly part: Part }): ReactNode {
       aria-label={title}
       aria-orientation={isAcross ? 'horizontal' : 'vertical'}
       aria-valuemin={least}
-      aria-valuenow={division[part] ?? least}
+      aria-valuenow={division[part] ?? measured}
       className={`absolute z-4 touch-none select-none hover:bg-ice-l focus-visible:bg-ice-l active:bg-ice-l ${place}`}
       onDoubleClick={() => setDivision(part, undefined)}
+      onFocus={({ currentTarget }) => setMeasured(sizeOf(currentTarget))}
       onKeyDown={(event) => {
         const way = keysOf(isAcross).get(event.key);
         if (way !== undefined) {

@@ -94,4 +94,25 @@ describe('the code following the page', () => {
     stands('a');
     expect(went).toEqual(['a.ista:1']);
   });
+
+  it('leaves a file opened while the program plays, until it is paused or started again', () => {
+    const { stands, sees, open } = following();
+    const plays = (life: string, paused = false) =>
+      sees({ run: { life, paused } as Viewed['run'] });
+    plays('live');
+    stands('a');
+    open.look('b.ista');
+    stands();
+    stands('a');
+    expect(open.get().shown).toBe('b.ista');
+    plays('live', true);
+    stands('a');
+    expect(open.get().shown).toBe('a.ista');
+    open.look('b.ista');
+    plays('none');
+    stands();
+    plays('live');
+    stands('a');
+    expect(open.get().shown).toBe('a.ista');
+  });
 });

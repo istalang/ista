@@ -26,7 +26,7 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
 | Page | the browser tab | the browser tab |
 | Session, compiler and language server, on one workspace | a worker | the CLI's process |
 | Runner: the program, its host modules and their host halves | a second worker | a worker thread |
-| Source | Monaco in the page, its own language-server client | the project's files, watched; shown read only |
+| Source | the project's files, edited in Monaco with its own language-server client | the project's files, watched; shown read only |
 | Programs | the examples the page gives, each with its host modules | the project's, its manifest's hosts |
 
 The language service's workspace is the one owner of the texts and their checked program; a build
@@ -265,8 +265,9 @@ build that does not record emits the code it did before.
 - **The code follows the line stood on, read once for every shell**
   (`playground/frame/code/code-looked.ts`): looking back, the place's line, the lines its stream ran
   before with what each wrote, every other line dimmed; at the present, where what is selected
-  waits or failed, or whoever stopped last (`standingLine`). The page's editor, the files read only
-  and the debugger's lines draw it by the same classes. A link's line has a mark of its own, held
+  waits or failed, or whoever stopped last (`standingLine`). The page's editor and the files read
+  only draw it by the same classes, and either opens the line's file in the preview tab
+  (`playground/frame/code/code-followed.ts`). A link's line has a mark of its own, held
   by the view until the page or the line stood on moves; a program that plays takes nobody from
   the code they type at.
 

@@ -12,7 +12,8 @@
  *   led to another file: a library's line is come to by walking, and left by it. A file a link or
  *   the person opened stays.
  * - **The later wins,** a link or the line stood on moving; but a program that plays takes nobody
- *   from the code they type at.
+ *   from the code they type at, nor from another file they opened since it led them: its line
+ *   comes and goes with every await. Paused, stepped or started again, it leads.
  */
 
 import type { View } from '@istalang/ista/playground';
@@ -43,6 +44,8 @@ export function codeFollowed(
   let stoodOn: string | undefined;
   /** The file the position led to, and the one shown before it did. */
   let led: { readonly to: string; readonly from: string | undefined } | undefined;
+  /** The file shown once the position last led, in the run there is. */
+  let leftOn: string | undefined;
   /** Goes to `line`, a link's (`focus`) or the position's. */
   const goTo = (line: Line, focus: boolean) => {
     // A site is of what runs: the build in use names its file, or an error of the code its own.
@@ -75,7 +78,8 @@ export function codeFollowed(
     }
     const { run, position } = view.get();
     const isPlaying = run?.life === 'live' && !run.paused && position === undefined;
-    if (isPlaying && place.isTypedIn()) {
+    const isElsewhere = leftOn !== undefined && leftOn !== open.get().shown;
+    if (isPlaying && (isElsewhere || place.isTypedIn())) {
       stoodOn = undefined;
       return;
     }
@@ -85,10 +89,14 @@ export function codeFollowed(
     } else {
       goTo(at, false);
     }
+    leftOn = open.get().shown;
   };
   return ({ at }) => {
+    const { source, run } = view.get();
+    if (run?.life !== 'live') {
+      leftOn = undefined;
+    }
     follow(at);
-    const { source } = view.get();
     if (source !== gone) {
       gone = source;
       if (source !== undefined) {
