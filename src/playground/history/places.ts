@@ -10,6 +10,7 @@
  * - What set a stretch going is a place too, but for a beginning, which stands on no line.
  */
 
+import { lastIndexAtMost } from '../../foundation/structures/collections/sorted.ts';
 import type { Place } from '../protocol/page-commands.ts';
 import { type CallsTold, callsIn } from './calls-told.ts';
 import { isSameLine, type LineOf, linesOf, type StepOutline } from './lines.ts';
@@ -55,19 +56,8 @@ export function among<Numbered extends { readonly step: number }>(
   if (steps === undefined) {
     return [];
   }
-  const firstFrom = (step: number): number => {
-    let [low, high] = [0, numbered.length];
-    while (low < high) {
-      const middle = Math.floor((low + high) / 2);
-      if ((numbered[middle]?.step ?? step) < step) {
-        low = middle + 1;
-      } else {
-        high = middle;
-      }
-    }
-    return low;
-  };
-  return numbered.slice(firstFrom(steps.from), firstFrom(steps.to + 1));
+  const after = (step: number) => lastIndexAtMost(numbered, (each) => each.step, step) + 1;
+  return numbered.slice(after(steps.from - 1), after(steps.to));
 }
 
 /** The lines a step may stand on, of those `steps` began: a library's only with `libraries`. */
