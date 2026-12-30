@@ -43,7 +43,7 @@ How the parts fit: `docs/arch/playground.md`; a plug-in's contract: `docs/arch/p
 - apply a document's changes as a client sent them, ranges or whole → `changedText` (`src/editor/lsp/document-changes.ts`); a range to a span → `spanOfRange` (`src/editor/lsp/locations.ts`)
 - reach a session from a page or a test → `sessionTransport` (`src/playground/page/session-transport.ts`), any `Transport` (`src/playground/page/transport.ts`)
 - name the program a build is of to a person → `programName` (`src/playground/build/program-name.ts`); never `interface.program`, the build's hash
-- read a run as it stood at the place a page looks at (logs, calls, starts, contexts, timers, clock, stand-ins) → `runThere` (`src/playground/page/held/run-there.ts`); never a filter by time or by moment of a panel's own
+- read a run as it stood at the place a page looks at (logs, calls, starts, contexts, timers, clock, stand-ins) → `runThere` (`src/playground/page/held/run-there.ts`); never a filter by time or by moment of a panel's own; how a start or a context stood from a moment → that moment's `stood`, the session's telling, never worked out from its `what`
 - read a session as a page does → `viewOf` (`src/playground/page/view.ts`); fold events yourself → `projected` (`src/playground/page/held/projection.ts`); never a second fold
 - give a panel or its `report` its `session` → `panelSessionOf` (`src/playground/page/panel-session.ts`)
 - show a source read-only with an editor's colours → `sourceShown` (`src/playground/build/source-shown.ts`)
