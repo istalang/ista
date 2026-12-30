@@ -7,6 +7,7 @@
  * the files they come from.
  */
 
+import fc from 'fast-check';
 import { modulePlaceOf, type PackageMounts } from '../../foundation/language/names/import-paths.ts';
 import {
   type CopyPath,
@@ -146,4 +147,25 @@ export function textSpanOf(
 /** The keys of the loaded modules, in load order. */
 export function loadedPaths(program: Program): readonly string[] {
   return [...program.modules.values()].map((module) => module.tree.source.path);
+}
+
+/** Modules 0..count-1; module i imports the indexes in imports[i], some of which don't exist. */
+export const importGraph = fc.integer({ min: 1, max: 6 }).chain((count) =>
+  fc.tuple(
+    fc.constant(count),
+    fc.array(fc.array(fc.nat({ max: count + 1 }), { maxLength: 3 }), {
+      minLength: count,
+      maxLength: count,
+    }),
+  ),
+);
+
+/** The files of an `importGraph`: `m<i>` importing each module `imports[i]` names. */
+export function filesImporting(imports: readonly (readonly number[])[]): Files {
+  return Object.fromEntries(
+    imports.map((targets, index) => [
+      `m${index}`,
+      targets.map((target) => `from './m${target}' import x`).join('\n'),
+    ]),
+  );
 }

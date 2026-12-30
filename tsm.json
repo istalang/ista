@@ -62,11 +62,6 @@
       // The kit, `@istalang/ista/playground/kit`: what a plug-in's panel is built from, whoever
       // writes one. Its users here are the frame's own panels, the first of them.
       "playground/kit/**",
-      // The playground workspace's exports to a page outside it (playground/package.json), which
-      // the site's page is the one user of beside the workspace's own test page.
-      "playground/web/create-playground.tsx",
-      "playground/web/runner-host.ts",
-      "playground/web/session/session-host.ts",
       // The one reader of the interface's schema dialect as a shape, beside the schemas: the
       // playground's page reads it through the package's entry (the kit's forms and words), and
       // inside the package the Result's sides are its one user.

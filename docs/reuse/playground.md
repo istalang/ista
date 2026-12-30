@@ -29,6 +29,7 @@ How the parts fit: `docs/arch/playground.md`.
 - put a playground in a page → `createPlayground` (`playground/web/create-playground.tsx`), its two workers' bodies `serveSession` (`playground/web/session/session-host.ts`) and `serveRunner` (`playground/web/runner-host.ts`); hold one with no frame → `webShell` (`playground/web/web-shell.ts`)
 - reach a session in a worker → `workerTransport` (`playground/web/session/worker-transport.ts`); answer one in a worker, or pair the two sides in a test → `sessionDispatch` (`playground/web/session/session-dispatch.ts`)
 - hold a runner wherever it runs (a thread, a worker, a pair), a killed one saying nothing → `runnerAt` (`src/playground/runner/runner-handle.ts`); never the killed flag again
+- build one program of a workspace holding several, its starts, externs and constants its own → `programRootedAt` (`src/playground/build/rooted-program.ts`), the same program back where it already is the whole
 - build a page's program as its session does, the editor's one document alone or among the files its example gives (`Example.files`: a manifest, other modules, a linked library) → `pageProgram` (`playground/web/session/page-program.ts`)
 - tell a runner whose each host module of an example is, the program's own or a linked package's (`Example.linked`) → `hostsOf` (`playground/web/examples/examples.ts`)
 - hold a value a page shows, for `useSyncExternalStore` → `stored` (`src/playground/page/store.ts`), which a `View` is
@@ -51,7 +52,7 @@ How the parts fit: `docs/arch/playground.md`.
 - render the record's answers before a session keeps a record → `stepsFixture`, `variablesFixture` (`src/playground/testing/record-fixtures.ts`)
 - name the stream of a start's or a context's statement record → `streamOf` (`src/playground/protocol/ran-by.ts`)
 - read the two sides of a `Result` in a program's interface, or build its JSON → `resultSidesOf`, `successOf`, `failureOf` (`src/playground/page/result-sides.ts`)
-- bind a session to React → `usePlayground`, over a view its page's entry made (`playground/kit/use-playground.ts`)
+- bind a session to React → `usePlayground`, over a view its page's entry made (`playground/kit/session/use-playground.ts`)
 - draw a page around a session → `Frame` (`playground/frame/frame.tsx`); the page `ista dev` serves → `LocalPage` (`playground/local/local-page.tsx`)
 - build a panel from the page's own blocks → `playground/kit/blocks/` (`Panel`, `Button`, `Badge`, `Pill`, `Segmented`, `Card`, `Empty`, `ErrorBox`, `List`, `Item`, `Table`, `Fold`, `Row`, `TextInput`, `Labelled`); never a button, a text field or a panel's head and scroll box styled again
 - ask a person for one value or several of types of the interface, kept by the page, with a refusal said in it → `Form` (`playground/kit/form/form.tsx`), the page's one form; a field inside another → `ValueFields` with `emptyDraft`, `draftOf`, `filled` (`playground/kit/form/draft.ts`)
@@ -60,8 +61,8 @@ How the parts fit: `docs/arch/playground.md`.
 - show source read only, with marked lines → `SourceView` (`playground/kit/source/source-view.tsx`); colour a kind of token as the design does → `codeTones` (`playground/kit/source/code-tones.ts`), never a second table
 - put a playground in a page → `createPlayground` with `Frame` (`playground/web/create-playground.tsx`); read the frame's theme inside it → `useTheme` (`playground/frame/layout.ts`)
 - keep what a person set on the page across a panel's unmounting → `usePageState` (`playground/kit/page-state.ts`), set from what is held (`(held) => …`) once an answer comes back; never component state for it. A part of it for code of another author → `PageStateScope`
-- ask the session something by a key and hold the answer → `useAsked` (`playground/kit/use-asked.ts`)
-- read what the selection covers of a list, and count the rest → `scopeOf`, `scoped` (`playground/kit/scope.ts`), the kit's, so a plug-in's panel counts as the built-in ones do
+- ask the session something by a key and hold the answer → `useAsked` (`playground/kit/session/use-asked.ts`)
+- read what the selection covers of a list, and count the rest → `scopeOf`, `scoped` (`playground/kit/session/scope.ts`), the kit's, so a plug-in's panel counts as the built-in ones do
 - send a command whose only answer worth showing is a refusal → `tell`; read the item another panel opened one at → `openedItem` (`playground/view/base-session.ts`)
 - read how the build stands → `buildStanding`, `errorsOf` (`playground/view/build.ts`); how the run stands, how it ended, → `isEnded`, `runEnd`, `endedWords` (`playground/view/run.ts`); what refuses every start → `startRefusal`, `refusalWords` (`playground/view/start-refusal.ts`)
 - list what a run started as a tree, and say how each stands → `ranTree`, `standingState`, `stateWord`, `hasRan` (`playground/view/ran.ts`); look one up → `standingOf` (`playground/kit/words/names.ts`)

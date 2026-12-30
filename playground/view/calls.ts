@@ -5,7 +5,7 @@
  */
 
 import type { EventOf, Viewed } from '@istalang/ista/playground';
-import { scoped, scopeOf } from '../kit/scope.ts';
+import { scoped, scopeOf } from '../kit/session/scope.ts';
 
 /** The calls waiting for the person that the selection covers, oldest first, and how many it leaves out. */
 export function openCalls(viewed: Viewed): {

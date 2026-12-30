@@ -12,7 +12,7 @@
 
 import type { Site } from '@istalang/ista/playground';
 import { type RanBy, sameRan, type TimerNamed, type Viewed } from '@istalang/ista/playground';
-import { scopeOf } from '../../kit/scope.ts';
+import { scopeOf } from '../../kit/session/scope.ts';
 import { clockTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
 import { type RanNode, ranTree } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';

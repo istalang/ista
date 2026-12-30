@@ -8,9 +8,9 @@ import type { Base, EventOf } from '@istalang/ista/playground';
 type Manifest = Base['manifest'];
 
 /** The library as a program mounts it. */
-export const library = '/lib/orm';
+const library = '/lib/orm';
 
-export const executeKey = `${library}/running/externs.execute(${library}/running/externs.Session, String, /std/prelude.Array</std/json.Json>)`;
+const executeKey = `${library}/running/externs.execute(${library}/running/externs.Session, String, /std/prelude.Array</std/json.Json>)`;
 
 /** The columns of every table, in the order sql/catalogs.ista names them, as SQLite answers. */
 const columns =

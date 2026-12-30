@@ -50,7 +50,7 @@ export interface SqliteDatabase {
 }
 
 /** An error of SQLite's, as an engine reads its own. */
-export interface SqliteFault {
+interface SqliteFault {
   /** The extended result code, whose low byte is the primary one. */
   readonly errcode: number;
   readonly message: string;

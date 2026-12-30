@@ -20,10 +20,11 @@ import { diagnoseModule } from '../compile.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
 import { programDiagnostics } from './diagnostics.ts';
 import { type ModuleId, projectModuleId } from './module-ids.ts';
-import { modulesLoadedWith, programRootedAt } from './modules.ts';
+import { modulesLoadedWith } from './modules.ts';
 import {
-  type Files,
+  filesImporting,
   idOf,
+  importGraph,
   loadedPaths,
   memoryLoader,
   moduleAt,
@@ -186,26 +187,6 @@ describe('reading', () => {
 });
 
 describe('a random module graph', () => {
-  /** Modules 0..count-1; module i imports the indexes in imports[i], some of which don't exist. */
-  const graph = fc.integer({ min: 1, max: 6 }).chain((count) =>
-    fc.tuple(
-      fc.constant(count),
-      fc.array(fc.array(fc.nat({ max: count + 1 }), { maxLength: 3 }), {
-        minLength: count,
-        maxLength: count,
-      }),
-    ),
-  );
-
-  function filesOf(imports: readonly (readonly number[])[]): Files {
-    return Object.fromEntries(
-      imports.map((targets, index) => [
-        `m${index}`,
-        targets.map((target) => `from './m${target}' import x`).join('\n'),
-      ]),
-    );
-  }
-
   function reachableFrom0(count: number, imports: readonly (readonly number[])[]): Set<number> {
     const seen = new Set([0]);
     for (const index of seen) {
@@ -220,8 +201,8 @@ describe('a random module graph', () => {
 
   it('loads exactly the modules reachable from the root, and reports every missing target', () => {
     fc.assert(
-      fc.property(graph, ([count, imports]) => {
-        const program = programOf(filesOf(imports), { roots: ['m0'] });
+      fc.property(importGraph, ([count, imports]) => {
+        const program = programOf(filesImporting(imports), { roots: ['m0'] });
         const reachable = reachableFrom0(count, imports);
         expect(new Set(program.modules.keys())).toEqual(
           new Set([...reachable].map((index) => idOf(`m${index}`))),
@@ -237,8 +218,8 @@ describe('a random module graph', () => {
 
   it('says a module loads with it exactly what a program of it alone holds', () => {
     fc.assert(
-      fc.property(graph, ([, imports]) => {
-        const files = filesOf(imports);
+      fc.property(importGraph, ([, imports]) => {
+        const files = filesImporting(imports);
         const whole = programOf(files, { roots: Object.keys(files) });
         for (const key of Object.keys(files)) {
           const alone = programOf(files, { roots: [key] });
@@ -248,31 +229,11 @@ describe('a random module graph', () => {
     );
   });
 
-  it('takes out of a program the program of one of its modules alone, trees and all', () => {
-    fc.assert(
-      fc.property(graph, ([, imports]) => {
-        const files = filesOf(imports);
-        const whole = programOf(files, { roots: Object.keys(files) });
-        for (const key of Object.keys(files)) {
-          const alone = programOf(files, { roots: [key] });
-          const rooted = programRootedAt(whole, idOf(key));
-          expect(new Set(rooted.modules.keys())).toEqual(new Set(alone.modules.keys()));
-          // One that holds no more than the whole is the whole: its checker serves both.
-          expect(rooted === whole).toBe(alone.modules.size === whole.modules.size);
-          for (const [id, module] of rooted.modules) {
-            expect(module).toBe(whole.modules.get(id));
-          }
-          expect(programRootedAt(whole, idOf(key))).toBe(rooted);
-        }
-      }),
-    );
-  });
-
   it('never throws, whatever a second loader answers', () => {
     const answer = fc.option(fc.constantFrom('m0', 'm1', 'elsewhere'), { nil: undefined });
     fc.assert(
-      fc.property(graph, answer, ([, imports], key) => {
-        const files = filesOf(imports);
+      fc.property(importGraph, answer, ([, imports], key) => {
+        const files = filesImporting(imports);
         const extra: ModuleLoader = () =>
           key === undefined
             ? undefined

@@ -62,7 +62,8 @@
         "FormBuilder/form-builder/schema/*.ts",
         "FormBuilder/src/forms/*/*.app.ts",
         "FormBuilder/src/forms/*/*-demo.host.mjs",
-        "orm/library/host/{environment,files}.ts"
+        "orm/library/host/{environment,files}.ts",
+        "orm/library/host/sqlite/playground.ts"
       ],
       // `buffer` and `util` are the browser ports `@istalang/ista/live` needs, which vite.config.ts
       // aliases by name: no module imports them.

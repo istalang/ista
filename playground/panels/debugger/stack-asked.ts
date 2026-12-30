@@ -11,7 +11,7 @@ import {
   streamOf,
   type VariablesAnswer,
 } from '@istalang/ista/playground';
-import { useAsked } from '../../kit/use-asked.ts';
+import { useAsked } from '../../kit/session/use-asked.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 
 /** Where a stack is read in a stream: at a step of it, or in a frame as it stands. */

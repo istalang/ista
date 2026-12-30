@@ -6,7 +6,7 @@
 import { type ReactNode, useState } from 'react';
 import { emptyPageState, PageStateContext } from '../../kit/page-state.ts';
 import type { Scripted } from '../../kit/scripted.test-kit.ts';
-import { usePlayground } from '../../kit/use-playground.ts';
+import { usePlayground } from '../../kit/session/use-playground.ts';
 import { baseSessionOf, type ReadSource } from '../../view/base-session.ts';
 import type { BasePanel } from '../built-in.ts';
 

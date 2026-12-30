@@ -17,7 +17,7 @@ import { Button } from '../kit/blocks/button.tsx';
 import { Segmented } from '../kit/blocks/segmented.tsx';
 import { emptyPageState, PageStateContext, usePageState } from '../kit/page-state.ts';
 import type { LoadPanel } from '../kit/panel.ts';
-import { usePlayground } from '../kit/use-playground.ts';
+import { usePlayground } from '../kit/session/use-playground.ts';
 import { builtInIds } from '../panels/built-in-ids.ts';
 import { type BaseSession, baseSessionOf, type ReadSource, tell } from '../view/base-session.ts';
 import { useViewLeavingReplay } from '../view/replay.ts';

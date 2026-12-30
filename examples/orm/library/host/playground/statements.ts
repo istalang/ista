@@ -68,7 +68,7 @@ function statementOf(call: Call): Statement {
 }
 
 /** The statements run so far, in the order run. */
-export const statementsOf = ({ calls }: Pick<Session, 'calls'>): readonly Statement[] =>
+const statementsOf = ({ calls }: Pick<Session, 'calls'>): readonly Statement[] =>
   calls.filter(isExecute).map(statementOf);
 
 /** A session's starts and contexts by name, as the kit's words and scope read them. */

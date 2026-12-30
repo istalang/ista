@@ -5,7 +5,7 @@
  */
 
 import { type RecordedStep, streamOf } from '@istalang/ista/playground';
-import { useAsked } from '../../kit/use-asked.ts';
+import { useAsked } from '../../kit/session/use-asked.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import type { Replay } from '../../view/replay.ts';
 
