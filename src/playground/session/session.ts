@@ -33,17 +33,18 @@ import type { EventBody, Hello, RunEnd, SessionEvent } from '../protocol/page-ev
 import type { StartedBy } from '../protocol/ran-by.ts';
 import type { RunnerHandle } from '../protocol/runner-channel.ts';
 import type { Told } from '../protocol/runner-told.ts';
+import { Breakpoints, breakpointCommands } from './breakpoints/breakpoints.ts';
 import { type BuildHeld, Builds, startKind } from './builds.ts';
-import { done, heldOr, refused } from './command-answers.ts';
+import { done, heldOr, refused } from './commands/command-answers.ts';
+import { type Shell, shellCommands } from './commands/shell-commands.ts';
 import { EventLog } from './event-log.ts';
-import { Breakpoints, breakpointCommands } from './pacing/breakpoints.ts';
-import { type PaceWatching, Pacing } from './pacing/index.ts';
+import { Pacing } from './pacing/index.ts';
+import type { PaceWatching } from './pacing/pace-watching.ts';
 import { stepTo } from './pacing/step-to.ts';
 import { ContextCalls } from './run/context-calls.ts';
 import { RunKept } from './run/run-kept.ts';
 import { type Run, type Runner, runnerOf, runShown } from './run-state.ts';
 import { RunnerLink, type Watching } from './runner-link.ts';
-import { type Shell, shellCommands } from './shell-commands.ts';
 
 /** What a session is given of where it runs. */
 export interface SessionSeams extends Watching, PaceWatching {
@@ -80,6 +81,7 @@ export class Session {
     this.#pacing = new Pacing({
       emit: this.#tell,
       kept: () => this.#kept,
+      hits: () => this.#breakpoints.cameToIn(this.#kept, () => this.#builds.taken),
       link: () => runnerOf(this.#run)?.link,
       paceChanged: () => this.#tellRun(),
       watching: seams,
@@ -296,7 +298,6 @@ export class Session {
       now: () => this.#pacing.now,
       build: this.#builds.taken,
       stepsKept: this.#seams.stepsKept,
-      stopsAt: () => this.#breakpoints.of(this.#builds.taken),
     });
   }
 
@@ -348,10 +349,12 @@ export class Session {
         this.#contextCalls.returned(told.id, told.end);
         return;
       case 'quiet':
-        // A run it ends tells its moments as it ends; else they follow what stands by the pace.
-        this.#quiet(told.running);
+        // What ran is told first, what waits before what happened, and a breakpoint in it stops
+        // the run before anything passes.
+        this.#pacing.heard();
         this.#kept.moments.tell();
         this.#pacing.cameTo();
+        this.#quiet(told.running);
         return;
       default:
         this.#kept.heard(told);

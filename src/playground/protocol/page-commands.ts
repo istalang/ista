@@ -95,11 +95,19 @@ export interface Commands {
    */
   readonly play: { readonly command: { readonly from?: Place }; readonly result: undefined };
   /**
-   * The lines the run stops at, all of them, in place of those that were; with `on` false it stops
-   * at none. One where no statement begins goes to the next line where one does.
+   * One line the run stops at: `toggle` sets it, or takes away the one there, and has the run stop
+   * at them again where it stopped at none; `switch` turns the one there on or off. Set where no
+   * statement begins it goes to the next line where one does.
    */
+  readonly breakpoint: {
+    readonly command: Pick<Breakpoint, 'module' | 'line'> & {
+      readonly change: 'toggle' | 'switch';
+    };
+    readonly result: undefined;
+  };
+  /** Whether the run stops at any, and with `at` which there are, in place of those that were. */
   readonly breakpoints: {
-    readonly command: { readonly at: readonly Breakpoint[]; readonly on: boolean };
+    readonly command: { readonly on: boolean; readonly at?: readonly Breakpoint[] };
     readonly result: undefined;
   };
   /**

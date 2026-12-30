@@ -21,10 +21,8 @@ import type { StepsKept } from '../../protocol/record/stream-steps.ts';
 import type { StandInLoaded, Told } from '../../protocol/runner-told.ts';
 import type { Turn } from '../../protocol/runner-turns.ts';
 import type { BuildHeld } from '../builds.ts';
-import type { StopsAt } from '../pacing/breakpoints.ts';
 import { StatementRecord } from '../record/statement-record.ts';
 import { Calls } from './calls.ts';
-import { Hits } from './hits.ts';
 import { Moments } from './moments.ts';
 import { PlacesStepped } from './places-stepped.ts';
 import { StartsAndContexts } from './starts-and-contexts.ts';
@@ -61,8 +59,6 @@ interface KeptSeams {
   readonly build: BuildHeld | undefined;
   /** How many steps of each window of each stream of the statement record are kept, where said. */
   readonly stepsKept: number | undefined;
-  /** What the run stops at; none where it stops at nothing. */
-  readonly stopsAt: () => StopsAt | undefined;
 }
 
 /** A stand-in as it stands. */
@@ -94,8 +90,6 @@ export class RunKept {
   readonly record: StatementRecord;
   /** Where a step of the person's stands, by what ran so far. */
   readonly places: PlacesStepped;
-  /** The breakpoints it came to. */
-  readonly hits: Hits;
   /** The checks of what is given to the build it runs, one reader for every input of the run. */
   readonly checks: InputChecks | undefined;
   readonly #seams: KeptSeams;
@@ -147,12 +141,6 @@ export class RunKept {
       moments: () => this.moments.told,
       outline: (stream) => this.record.outline(stream),
       stackAt: (stream, step) => this.record.framesAt(stream, step),
-    });
-    this.hits = new Hits({
-      record: this.record,
-      places: this.places,
-      moments: () => this.moments.told,
-      stopsAt: seams.stopsAt,
     });
   }
 

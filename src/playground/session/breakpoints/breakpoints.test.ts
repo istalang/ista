@@ -5,6 +5,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { sessionTransport } from '../../page/session-transport.ts';
+import { viewOf } from '../../page/view.ts';
 import type { Place } from '../../protocol/page-commands.ts';
 import { buildOf, program } from '../../testing/fixture.test-kit.ts';
 import { closedAfterEach } from '../record/statement-record.test-kit.ts';
@@ -176,16 +178,81 @@ describe('the lines stopped at', () => {
   });
 
   it('are stopped at where they are in the older build that still runs', async () => {
-    const tested = stepped(testing);
-    await stopAt(tested, [13]);
+    const waitingFirst = program(
+      "from '/std/time' import * as time",
+      'live async fn main() -> Int:',
+      '  await time.delay(1h)',
+      '  const one = 1',
+      '  one + 1',
+    );
+    const tested = stepped(testing, waitingFirst);
+    tested.session.made(withFiles(waitingFirst));
     await tested.done({ kind: 'pause' });
     await tested.startMain();
-    await tested.contextIs('b', 'waiting');
-    const { view, session } = tested;
-    session.made(withFiles(program('# A line above.', ...text)));
-    expect(view.get().build?.offered).toBeDefined();
-    await stopAt(tested, [5]);
-    // Line 5 of the new text is none the old one runs still: what follows it there is.
-    expect(lines(tested)).toEqual([5]);
+    await tested.startIs('main', 'waiting');
+    tested.session.made(withFiles(`# A line above.\n${waitingFirst}`));
+    expect(tested.view.get().build?.offered).toBeDefined();
+    // Line 6 of the new text is line 5 of the one that runs.
+    await stopAt(tested, [6]);
+    await tested.done({ kind: 'play' });
+    expect(await stops(tested)).toEqual(['start:main 5']);
+  });
+});
+
+describe('a stop at a breakpoint', () => {
+  const goingOn = program(
+    runtimeImport,
+    "from '/std/time' import * as time",
+    'ista async fn job(n: Int) -> Int:',
+    '  await time.delay(1h)',
+    '  n + 1',
+    'live async fn main() -> Int:',
+    '  const a = runtime.once("a") job(1)',
+    '  await time.delay(1ms)',
+    '  const five = 5',
+    '  five',
+  );
+
+  it('holds what goes on after main, whose last stretch it is in', async () => {
+    const tested = stepped(testing, goingOn);
+    await stopAt(tested, [9]);
+    await tested.startMain();
+    await hitOf(tested, () => true);
+    const { clock } = await tested.startIs('main', 'returned');
+    expect(tested.view.get().run).toMatchObject({ life: 'live', paused: true });
+    // Nothing passes: the context waits its hour still, the clock where it was.
+    await tested.done({ kind: 'breakpoints', on: true });
+    expect(tested.view.get().contexts.get('a')?.state).toBe('waiting');
+    expect(tested.view.get().clock).toBe(clock);
+    await tested.done({ kind: 'play' });
+    await tested.ended();
+  });
+
+  it('is over once anything passes, so a page that comes later is not put there', async () => {
+    const tested = stepped(testing, goingOn);
+    await stopAt(tested, [9]);
+    await tested.startMain();
+    await hitOf(tested, () => true);
+    await tested.startIs('main', 'returned');
+    await tested.done({ kind: 'step' });
+    const { hit } = await tested.ended();
+    expect(hit).toBeUndefined();
+    const late = viewOf(sessionTransport(tested.session));
+    expect(late.get().position).toBeUndefined();
+    late.close();
+  });
+
+  it('is no pause of the person’s, played to from a place they paused at', async () => {
+    const tested = stepped(testing, goingOn);
+    await tested.startMain();
+    await tested.ended();
+    await stopAt(tested, [9]);
+    await tested.done({ kind: 'pause' });
+    await tested.done({ kind: 'play', from: { moment: 0 } });
+    expect(await tested.lineAt(tested.view.get().hit)).toBe('9');
+    await stopAt(tested, []);
+    await tested.startMain();
+    const { run } = await tested.ended();
+    expect(run).toMatchObject({ paused: false });
   });
 });

@@ -4,7 +4,7 @@
  * whose shell has no such part refuses the command, saying so.
  */
 
-import type { Answered, CommandOf, Commands } from '../protocol/page-commands.ts';
+import type { Answered, CommandOf, Commands } from '../../protocol/page-commands.ts';
 import { done, refused } from './command-answers.ts';
 
 type ShellKind = 'build' | 'example' | 'source';

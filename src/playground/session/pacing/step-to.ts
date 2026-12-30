@@ -7,19 +7,23 @@
 
 import type { Answered, Place, StepAsked } from '../../protocol/page-commands.ts';
 import { sameRan, streamOf } from '../../protocol/ran-by.ts';
-import { done, refused } from '../command-answers.ts';
+import { done, refused } from '../commands/command-answers.ts';
 import type { Pacing } from './index.ts';
 
 /** Where the step `asked` stands, in the run `pacing` paces. */
 export async function stepTo(asked: StepAsked, pacing: Pacing): Promise<Answered<'stepTo'>> {
   const { kept } = pacing;
   const { way, of } = asked;
-  const { places, standing, hits } = kept;
+  const { places, standing } = kept;
   pacing.hold();
   /** Where it stands in what ran: the breakpoint come to first on the way there, or there. */
   const landed = (): Place | undefined => {
     const place = places.of(asked);
-    return way === 'back' ? place : (hits.after(asked.from, place) ?? place);
+    const hit = way === 'back' ? undefined : pacing.hits.after(asked.from, place);
+    if (hit !== undefined) {
+      pacing.standAt(hit, 'paused');
+    }
+    return hit ?? place;
   };
   const ran = landed();
   if (ran !== undefined) {

@@ -8,9 +8,10 @@ import { usePageState } from '../../../kit/page-state.ts';
 import { ranWords } from '../../../kit/words/names.ts';
 import { type BaseSession, tell } from '../../../view/base-session.ts';
 import { intoLibrariesKey, lookedAt } from '../../../view/history/position.ts';
+import { playOn } from '../../../view/pace/breakpoints.ts';
 import { newestPlace } from '../seek.ts';
 import { Control, type ControlProps } from './control.tsx';
-import { placeOf, useStepping } from './stepping.ts';
+import { useStepping } from './stepping.ts';
 
 /** The steps that stay in the context selected, in their order. */
 const steps: readonly (Pick<ControlProps, 'title' | 'about' | 'keys'> & {
@@ -109,14 +110,12 @@ export function RunControls({ session }: { readonly session: BaseSession }): Rea
         keys="F8"
         look="main"
         onPress={() => {
-          session.look(undefined);
-          const from = looked && placeOf(looked.place);
-          tell(
-            session,
-            isPlaying
-              ? { kind: 'pause' }
-              : { kind: 'play', ...(from === undefined ? {} : { from }) },
-          );
+          if (isPlaying) {
+            session.look(undefined);
+            tell(session, { kind: 'pause' });
+          } else {
+            playOn(session);
+          }
         }}
         title={isPlaying ? 'Pause' : 'Play'}
       />

@@ -27,7 +27,7 @@ export { type HostAddress, packageHost, rootHost } from '../runtime/host/boundar
 export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
 export type { Site } from '../runtime/instance-state.ts';
 export type { TraceLine } from '../runtime/run/compiled/traces/trace-lines.ts';
-export { lineMoved } from './build/lines-moved.ts';
+export { linesMoved } from './build/lines-moved.ts';
 export { ownStarts } from './build/own-starts.ts';
 export {
   type BuildMade,
@@ -140,6 +140,6 @@ export type { Ask } from './protocol/runner-turns.ts';
 export { runner } from './runner/runner.ts';
 export { type RunnerPlace, runnerAt } from './runner/runner-handle.ts';
 export type { Base, PlaygroundPart } from './runner/stand-in.ts';
+export type { Shell } from './session/commands/shell-commands.ts';
 export type { Watching } from './session/runner-link.ts';
 export { Session, type SessionSeams } from './session/session.ts';
-export type { Shell } from './session/shell-commands.ts';

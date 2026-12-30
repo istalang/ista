@@ -9,14 +9,14 @@
 
 import { type ChangeObject, diffArrays } from 'diff';
 
-/** How many lines stand in place of those `part` had, where they were replaced: `next`'s. */
+/** How many lines stand in place of those a part had, where they were replaced: `next`'s. */
 const inPlace = (next: ChangeObject<string[]> | undefined): number =>
   next?.added === true ? next.count : 0;
 
-/** Where the line `line` of `from` is in `to`, both from one. */
-export function lineMoved(from: string, to: string, line: number): number {
+/** Where each line of `from` is in `to`, both from one: the two texts compared once for them all. */
+export function linesMoved(from: string, to: string): (line: number) => number {
   if (from === to) {
-    return line;
+    return (line) => line;
   }
   const parts = diffArrays(from.split('\n'), to.split('\n'));
   /** By each line of `from`, the one of `to`; and the line of `to` the next part begins at. */
@@ -30,5 +30,5 @@ export function lineMoved(from: string, to: string, line: number): number {
     now += removed ? 0 : count;
   }
   const last = now - 1;
-  return Math.min(went[line - 1] ?? last, last);
+  return (line) => Math.min(went[line - 1] ?? last, last);
 }

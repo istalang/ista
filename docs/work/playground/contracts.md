@@ -635,16 +635,19 @@ as waiting. Whether a call can be answered is asked of the present alone (`waits
 
 ### 7.8 Breakpoints (P5g)
 
-- **Command `breakpoints { at: Breakpoint[], on }`** replaces them all; `Breakpoint` is
-  `{ module, line, on }`, the line of the newest build's text. Outlives a run.
+- **Command `breakpoint { module, line, change: 'toggle' | 'switch' }`** changes one line's: set or
+  taken away, turned on or off. **Command `breakpoints { on, at? }`** says whether the run stops at
+  any, and with `at` replaces them all, `{ module, line, on }` each: a page restoring what it kept.
+  Lines are of the newest build's text. They outlive a run.
 - **Event `breakpoints { at: (Breakpoint & { stands })[], on }`:** each on the line it came to;
   `stands` false where no statement begins there. `Viewed.breakpoints` holds it.
-- **Event `hit { place, hits }`:** the run stopped at `place`, the very step its line begins at; the
-  view looks at it as it hears it. `place` is none once the run goes on; `hits` tells one stopped at
-  again apart. `Viewed.hit` holds the place.
+- **Event `hit { place, hits }`:** the run stopped at `place`, the very step its line begins at, or a
+  step came to it; the view looks at it as it hears it. `place` is none once anything passes; `hits`
+  tells one stopped at again apart. `Viewed.hit` holds the place.
 - **Command `play { from? }`:** from a place looked at, to the next hit after it in what ran, nothing
   run, a run that is over too; else the program plays.
 - **`stepTo`** answers with a hit's place where one is on its way.
 - **Command `built { module }`** gives the text of a file in the newest build that can run, which a
-  breakpoint's line is of. `BuildMade.files` carry `text`, never told to a page otherwise.
-- `lineMoved(from, to, line)` is exported for an editor's text that went on since.
+  breakpoint's line is of. `BuildMade.files` carry `text`, by which a
+  change is told too (their `digest` is gone), never told to a page otherwise.
+- `linesMoved(from, to)`, which gives where a line went, is exported for an editor's text that went on since.

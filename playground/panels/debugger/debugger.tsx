@@ -30,6 +30,7 @@ import { type CodeLooked, useCodeLooked } from '../../view/history/code-looked.t
 import { marksIn } from '../../view/history/line-marks.ts';
 import { intoLibrariesKey, lookedAt } from '../../view/history/position.ts';
 import { stoodThen, useStack, useStoodPlace } from '../../view/history/stack-asked.ts';
+import { playOn } from '../../view/pace/breakpoints.ts';
 import { canPace } from '../../view/pace/pace.ts';
 import { useMargin } from '../shared/use-margin.ts';
 import { useSource } from '../shared/use-source.ts';
@@ -99,7 +100,7 @@ function SourceAround({
   const file = fileOf(module, build);
   const library = libraryOfFile(module, build);
   const source = useSource(session, file);
-  const margin = useMargin(session, module);
+  const margin = useMargin(session, module, source?.text);
   if (file === undefined || source === undefined) {
     return null;
   }
@@ -136,7 +137,7 @@ function Pause({ session }: { readonly session: BaseSession }): ReactNode {
         <>
           <Row
             glyph={<Tick on={run.paused} />}
-            onPress={() => tell(session, { kind: run.paused ? 'play' : 'pause' })}
+            onPress={() => (run.paused ? playOn(session) : tell(session, { kind: 'pause' }))}
             title="At every await"
             value="in the whole program"
           />

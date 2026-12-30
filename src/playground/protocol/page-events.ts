@@ -171,7 +171,7 @@ export type EventBody =
     }
   /**
    * The run stopped at a breakpoint: a page stands at `place`, whatever the stretch it is in ran
-   * after it. None once the run goes on. `hits` counts them, so one stopped at again is told again.
+   * after it. None once anything passes again, so a page that comes later is not put there. `hits` counts them, so one stopped at again is told again.
    */
   | { readonly kind: 'hit'; readonly place: Place | undefined; readonly hits: number }
   /** What one step would let through, and the answers held, in the order they will pass. */

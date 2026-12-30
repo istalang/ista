@@ -36,7 +36,7 @@ export interface SteppedFrom {
 }
 
 /** `place` as a command names it, the run it is of left out. */
-export const placeOf = ({ moment, step }: Place): Place =>
+const placeOf = ({ moment, step }: Place): Place =>
   step === undefined ? { moment } : { moment, step };
 
 /** The last moment of `of`, by its number; none with nothing told of it. */

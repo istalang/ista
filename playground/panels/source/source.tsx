@@ -109,7 +109,7 @@ export function Source({ session }: { readonly session: BaseSession }): ReactNod
   const module = picked ?? moduleShown(now, gone?.module);
   const file = filesNamed(now).find((each) => each.module === module)?.path;
   const source = useSource(session, file);
-  const margin = useMargin(session, module);
+  const margin = useMargin(session, module, source?.text);
   const box = useLineInSight(
     gone?.module === module ? gone?.line : undefined,
     source !== undefined,

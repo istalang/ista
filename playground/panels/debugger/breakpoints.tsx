@@ -10,7 +10,6 @@ import { Tick } from '../../kit/blocks/badge.tsx';
 import { Row } from '../../kit/blocks/row.tsx';
 import { fileOf, lineWords } from '../../kit/words/sites.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
-import { allSwitched, switched, toggled } from '../../view/pace/breakpoints.ts';
 
 const NONE = 'Press beside a line’s number in the code to have the run stop there.';
 const RAN_ON =
@@ -25,6 +24,8 @@ const press =
 export function Breakpoints({ session }: { readonly session: BaseSession }): ReactNode {
   const { now } = session;
   const { at, on } = now.breakpoints;
+  const change = ({ module, line }: (typeof at)[number], to: 'switch' | 'toggle') =>
+    tell(session, { kind: 'breakpoint', module, line, change: to });
   if (at.length === 0) {
     return <Row fit="wholeTitle" title={NONE} tone="mute" />;
   }
@@ -32,7 +33,7 @@ export function Breakpoints({ session }: { readonly session: BaseSession }): Rea
     <>
       <Row
         glyph={<Tick on={on} />}
-        onPress={() => tell(session, allSwitched(now))}
+        onPress={() => tell(session, { kind: 'breakpoints', on: !on })}
         title="At breakpoints"
         value="in every context"
       />
@@ -48,7 +49,7 @@ export function Breakpoints({ session }: { readonly session: BaseSession }): Rea
                 aria-label={`Stop at ${words}`}
                 aria-pressed={each.on}
                 className={`${press} size-6`}
-                onPress={() => tell(session, switched(now, each))}
+                onPress={() => change(each, 'switch')}
               >
                 <Tick on={each.on && on} />
               </Button>
@@ -64,7 +65,7 @@ export function Breakpoints({ session }: { readonly session: BaseSession }): Rea
               <Button
                 aria-label={`Remove the breakpoint at ${words}`}
                 className={`${press} size-6`}
-                onPress={() => tell(session, toggled(now, each))}
+                onPress={() => change(each, 'toggle')}
               >
                 {REMOVE}
               </Button>

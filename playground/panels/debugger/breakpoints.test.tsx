@@ -44,32 +44,43 @@ describe('the breakpoints listed', () => {
     press('Stop at main.ista:12');
     press('Remove the breakpoint at main.ista:18');
     press(allOfThem);
-    const sent = sentOf('breakpoints').map(({ at, on }) => ({ at, on }));
-    expect(sent).toEqual([
-      { at: [{ ...twelfth, on: false }, last], on: true },
-      { at: [twelfth], on: true },
-      { at: [twelfth, last], on: false },
+    expect(sentOf('breakpoint')).toEqual([
+      { kind: 'breakpoint', module, line: 12, change: 'switch' },
+      { kind: 'breakpoint', module, line: 18, change: 'toggle' },
     ]);
+    expect(sentOf('breakpoints')).toEqual([{ kind: 'breakpoints', on: false }]);
     press('main.ista:12');
     expect(view.get().source).toMatchObject({ module, line: 12 });
   });
 });
 
+const dots = () =>
+  [...document.querySelectorAll('[data-dot]')].map(
+    (dot) =>
+      `${dot.closest('[data-line]')?.getAttribute('data-line')}:${dot.getAttribute('data-dot')}`,
+  );
+
 describe('the margin of a file read only', () => {
-  const dots = () =>
-    [...document.querySelectorAll('[data-dot]')].map(
-      (dot) =>
-        `${dot.closest('[data-line]')?.getAttribute('data-line')}:${dot.getAttribute('data-dot')}`,
-    );
+  it('is of the text shown, where the build its lines are of is older', async () => {
+    // The file shown has lines 1 to 24; the newest build that works lacks the first three.
+    const [, , , ...later] = Array.from({ length: 24 }, (_, at) => `line ${at + 1}`);
+    const built = later.join('\n');
+    const { sentOf } = paneled({ default: Source }, [...waiting, held], {
+      answered: ({ kind }) => (kind === 'built' ? { result: { text: built } } : undefined),
+    });
+    await waitFor(() => expect(dots()).toEqual(['15:on', '21:idle']));
+    press('Breakpoint on line 20');
+    expect(sentOf('breakpoint')).toMatchObject([{ line: 17 }]);
+  });
 
   it('draws each breakpoint by how it stands, and sets one or takes it away', async () => {
     const { sentOf, tell } = paneled({ default: Source }, [...waiting, held]);
     await waitFor(() => expect(dots()).toEqual(['12:on', '18:idle']));
     press('Breakpoint on line 20');
     press('Breakpoint on line 12');
-    expect(sentOf('breakpoints').map(({ at }) => at)).toEqual([
-      [twelfth, last, { module, line: 20, on: true }],
-      [last],
+    expect(sentOf('breakpoint')).toEqual([
+      { kind: 'breakpoint', module, line: 20, change: 'toggle' },
+      { kind: 'breakpoint', module, line: 12, change: 'toggle' },
     ]);
     tell({ ...held, on: false });
     expect(dots()).toEqual(['12:off', '18:off']);

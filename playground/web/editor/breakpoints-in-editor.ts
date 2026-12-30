@@ -3,8 +3,8 @@
  * margin of the file it shows, and a press there.
  *
  * - **The session's lines are of the newest build's text** and the editor's text goes on ahead of
- *   it, so each is drawn where its line is now, by the lines the two texts share (`lineMoved`), and
- *   a press is told as the line it is in the build. Nothing is kept beside the two texts, so a dot
+ *   it, so each is drawn where its line is now, by the lines the two texts share, and a press
+ *   is told as the line it is in the build (view/pace/breakpoints.ts). Nothing is kept beside the two texts, so a dot
  *   can't drift from what the session holds.
  * - **A press builds first** what was typed since, so a line just written can be stopped at. While
  *   the code holds an error there is no such build: the line then is the nearest the last one had.
@@ -12,8 +12,8 @@
  *   would be the lines of one text drawn over another.
  */
 
-import { lineMoved, type View } from '@istalang/ista/playground';
-import { dotsIn, toggled } from '../../view/pace/breakpoints.ts';
+import { linesMoved, type View } from '@istalang/ista/playground';
+import { dotsIn, dotsOver, lineBuilt } from '../../view/pace/breakpoints.ts';
 import type { KeptCode } from '../examples/kept-code.ts';
 import type { IstaEditor } from './ista-editor.ts';
 
@@ -71,24 +71,20 @@ export function breakpointsInEditor(
   { module, build, moved }: Seams,
 ) {
   const draw = () => {
-    const { text, dots } = held.shown ?? {};
-    const shown = editor.shown.text();
-    const drawn = [...(dots ?? [])].map(
-      ([line, dot]) => [lineMoved(text ?? shown, shown, line), dot] as const,
-    );
-    editor.margin.draw(new Map(drawn));
+    const { text, dots = new Map() } = held.shown ?? {};
+    editor.margin.draw(dotsOver(dots, text, editor.shown.text()));
   };
   const { held, reads } = reading(view, editor, module, () => {
     draw();
     moved();
   });
-  const press = async (line: number) => {
+  const press = async (at: number) => {
     const its = module();
     if (its !== undefined) {
       const pressed = editor.shown.text();
       await build();
-      const text = (await builtText(view, its)) ?? pressed;
-      view.send(toggled(view.get(), { module: its, line: lineMoved(pressed, text, line) }));
+      const line = lineBuilt(at, pressed, await builtText(view, its));
+      view.send({ kind: 'breakpoint', module: its, line, change: 'toggle' });
     }
   };
   let last = view.get();
@@ -110,10 +106,9 @@ export function breakpointsInEditor(
     kept: (): NonNullable<KeptCode['breakpoints']> => {
       const { at, on } = view.get().breakpoints;
       const { module: program, text } = held.program ?? {};
+      const went = linesMoved(text ?? editor.text(), editor.text());
       const line = (each: (typeof at)[number]) =>
-        each.module === program && text !== undefined
-          ? lineMoved(text, editor.text(), each.line)
-          : each.line;
+        each.module === program ? went(each.line) : each.line;
       return { at: at.map((each) => ({ module: each.module, line: line(each), on: each.on })), on };
     },
     stop: () => {

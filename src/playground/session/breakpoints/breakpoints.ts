@@ -13,19 +13,17 @@
  */
 
 import { memo } from '../../../foundation/structures/memo/index.ts';
-import type { Site } from '../../../runtime/instance-state.ts';
-import { lineMoved } from '../../build/lines-moved.ts';
+import { linesMoved } from '../../build/lines-moved.ts';
 import type { RecordNames } from '../../build/record-names.ts';
 import type { Breakpoint, CommandOf } from '../../protocol/page-commands.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import type { BuildHeld } from '../builds.ts';
-import { done, heldOr } from '../command-answers.ts';
+import { done, heldOr } from '../commands/command-answers.ts';
 import { statementSite } from '../record/named.ts';
+import type { RunKept } from '../run/run-kept.ts';
+import { Hits, type StopsAt } from './hits.ts';
 
 type BreakpointShown = EventOf<'breakpoints'>['at'][number];
-
-/** Whether a statement at `site` is stopped at. */
-export type StopsAt = (site: Site) => boolean;
 
 const statementLines = new WeakMap<RecordNames, ReadonlyMap<string, ReadonlyMap<number, number>>>();
 
@@ -78,19 +76,24 @@ const inOrder = (breakpoints: readonly BreakpointShown[]): readonly BreakpointSh
     byPlace,
   );
 
-/** The line `line` of `module` in `from`, as it is in `to`. */
-function lineIn(
-  { module, line }: Breakpoint,
-  from: BuildHeld | undefined,
-  to: BuildHeld | undefined,
-): number {
-  const [before, after] = [textIn(from, module), textIn(to, module)];
-  return before === undefined || after === undefined ? line : lineMoved(before, after, line);
+/** Where a line of `from` is in `to`, each file's two texts compared once. */
+function lineFrom(from: BuildHeld | undefined, to: BuildHeld | undefined) {
+  const moved = new Map<string, (line: number) => number>();
+  return ({ module, line }: Pick<Breakpoint, 'module' | 'line'>): number => {
+    const [before, after] = [textIn(from, module), textIn(to, module)];
+    if (before === undefined || after === undefined) {
+      return line;
+    }
+    const its = moved.get(module) ?? linesMoved(before, after);
+    moved.set(module, its);
+    return its(line);
+  };
 }
 
 export class Breakpoints {
   #held: EventOf<'breakpoints'> = { kind: 'breakpoints', at: [], on: true };
   #newest: BuildHeld | undefined;
+  readonly #hits = new WeakMap<RunKept, Hits>();
   /** What the build asked of last stops at, until a line or a build changes. */
   #stops: { readonly build: BuildHeld; readonly stopsAt: StopsAt } | undefined;
 
@@ -101,6 +104,25 @@ export class Breakpoints {
     this.#stops = undefined;
   }
 
+  /** Changes the one on a line, as a press in its margin or on its switch asks (`Commands`). */
+  change({ module, line, change }: Omit<CommandOf<'breakpoint'>, 'kind'>): void {
+    const { at, on } = this.#held;
+    const isThere = (each: Breakpoint) => each.module === module && each.line === line;
+    if (change === 'switch') {
+      this.set(
+        at.map((each) => (isThere(each) ? { ...each, on: !each.on } : each)),
+        on,
+      );
+    } else if (at.some(isThere)) {
+      this.set(
+        at.filter((each) => !isThere(each)),
+        on,
+      );
+    } else {
+      this.set([...at, { module, line, on: true }], true);
+    }
+  }
+
   /** `newest` is the newest build that can run: each line goes where it went. */
   follow(newest: BuildHeld | undefined): void {
     if (newest === this.#newest) {
@@ -108,8 +130,9 @@ export class Breakpoints {
     }
     const before = this.#newest;
     this.#newest = newest;
+    const lineNow = lineFrom(before, newest);
     this.set(
-      this.#held.at.map((each) => ({ ...each, line: lineIn(each, before, newest) })),
+      this.#held.at.map((each) => ({ ...each, line: lineNow(each) })),
       this.#held.on,
     );
   }
@@ -124,8 +147,13 @@ export class Breakpoints {
     return this.#held;
   }
 
+  /** Those the run `kept` keeps came to, of the build `running` gives: one reading for the run's life. */
+  cameToIn(kept: RunKept, running: () => BuildHeld | undefined): Hits {
+    return memo(this.#hits, kept, () => new Hits(kept, () => this.#of(running())));
+  }
+
   /** What `build` stops at; none where it stops at nothing. */
-  of(build: BuildHeld | undefined): StopsAt | undefined {
+  #of(build: BuildHeld | undefined): StopsAt | undefined {
     const { at, on: isAnyOn } = this.#held;
     const set = at.filter(({ on, stands }) => isAnyOn && on && stands);
     if (build === undefined || set.length === 0) {
@@ -134,11 +162,9 @@ export class Breakpoints {
     if (this.#stops?.build !== build) {
       /** The column stopped at of each line, by its module. */
       const columns = new Map<string, number | undefined>();
+      const lineThen = lineFrom(this.#newest, build);
       for (const each of set) {
-        const { module, line } = placed(
-          { ...each, line: lineIn(each, this.#newest, build) },
-          build,
-        );
+        const { module, line } = placed({ ...each, line: lineThen(each) }, build);
         columns.set(`${module}:${line}`, linesIn(build, module)?.get(line));
       }
       const stopsAt: StopsAt = ({ module, line, column }) =>
@@ -154,7 +180,12 @@ export const breakpointCommands = (
   breakpoints: Breakpoints,
   tell: (event: EventOf<'breakpoints'>) => void,
 ) => ({
-  breakpoints: ({ at, on }: CommandOf<'breakpoints'>) => {
+  breakpoint: (asked: CommandOf<'breakpoint'>) => {
+    breakpoints.change(asked);
+    tell(breakpoints.shown);
+    return done(undefined);
+  },
+  breakpoints: ({ on, at = breakpoints.shown.at }: CommandOf<'breakpoints'>) => {
     breakpoints.set(at, on);
     tell(breakpoints.shown);
     return done(undefined);
