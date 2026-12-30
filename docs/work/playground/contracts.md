@@ -197,8 +197,8 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
 - Settled by P4b: a stream's state is its record's, which a host binds (the seam above); a
   future `of` a call is tied to the session's `called { call }` by the run and the future's id
   (`fills`, §2); a wait is tied to its stack by the frame it names (`Wait.frame`), never by a step, which leaves the window while the wait stands.
-- A plain build's emitted code, run tables and program hash are what they were; its encoded
-  Definition is a new format version (the optional fields' absent marks).
+- A plain build's emitted code is what it was. Its encoded Definition and its run tables are new
+  format versions (the optional fields' absent marks, the mark `written`), so its hash is new too.
 
 ## 5. Toolchain entries (spikes 1, 3, 4)
 
