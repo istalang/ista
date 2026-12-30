@@ -1,8 +1,9 @@
 /**
  * The moments playing stays where it is before the clock moves (pacing/index.ts), each for
- * something: the jump about to be made, a call a module may be answering. Each is stayed for once,
- * by itself, for real time, and is called off as soon as it is no longer what is stayed for, so
- * none outlives its reason and what comes after it gets a whole one of its own.
+ * something: the jump about to be made, a call a module may be answering. Each is stayed for by
+ * itself, for real time, and once for as long as it is asked about: it is called off, and
+ * forgotten, as soon as it is no longer what is stayed for, so none outlives its reason and what
+ * comes after it gets a whole one. A pause forgets them all: playing again stays anew.
  */
 
 import type { Watching } from '../runner-link.ts';
