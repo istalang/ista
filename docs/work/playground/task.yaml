@@ -43,3 +43,26 @@ phases:
     title: The record in the session
     needs: [p1c, p4a]
     worktree: own
+  - id: p5a
+    title: Moments, states and starts
+    needs: [p4b]
+    worktree: own
+  - id: p5b
+    title: Time shown, timeline, debugger and code
+    needs: [p5a]
+    worktree: own
+  - id: p5c
+    title: Names and values as Ista writes them
+    needs: [p4b]
+    worktree: own
+  - id: p5d
+    title: Examples a person can follow
+    needs: [p2c]
+    worktree: own
+  - id: p5e
+    title: Panels against their artboards
+    needs: [p3]
+    worktree: own
+  - id: p6
+    title: Debts
+    needs: [p5b, p5c, p5d, p5e]

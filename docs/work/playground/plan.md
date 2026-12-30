@@ -272,3 +272,89 @@ one frame; a stretch that failed and ran again recorded once; a large value cut;
 context; read a waiting context's variables by name and its call stack, library frames included;
 see a variable holding a context show that context's later result; and see "earlier steps are
 no longer kept" once the size is passed, later steps keeping their numbers.
+
+## Round 2: the page against the canvas
+
+Why: the human's test and `research/exploratory-qa-1.md` (14 broken, 15 wrong, 10 rough; entries
+B, W, R below are its). Process: P5a is the producer of the one new contract (moments), written in
+`contracts.md` §7 before any phase starts; P5b consumes it and waits for it; P5c, P5d and P5e run
+beside P5a. Each phase gets a reviewer and a QA, and its QA holds each state it touches, rendered
+in a browser, against its artboard, since tests of words alone let the first round through. After
+the last merge: the exploratory QA again, cold, then the merge review. P6 pays the debts left.
+
+Decided past the canvas (the human): one position in time over every context, Forward and Back
+going to the next and the previous step whatever context ran it, the selection never resetting
+it; the header's context combobox removed; with nothing alive, Run takes the newest build.
+
+## P5a · Moments, states and starts
+
+- The session tells a history of moments, one order over every stream: awaited, answered,
+  returned, failed, saved, each with its run, its step and its time; a save says what it awaited
+  and its outcome. A step has its place in that order.
+- A context that returned is `returned` with its value, apart from one waiting to be called; an
+  open call outlives a crash as never answered; a stretch that failed is a failed moment, never
+  a save; only the timers something awaits are held or due.
+- Start begins a host's start and calls into a context by what the interface says each is, and
+  offers the program's own functions alone.
+
+**Done when** tests of the session read, for a run of several contexts, every moment in one order
+with its step and time, a returned context with its value, a failed stretch as failed, a call
+open at a crash as never answered; start a context function and see its context; and list for
+the shop its own functions alone (B1, B7, B8, B10, B11, B13, B14).
+
+## P5b · Time shown, timeline, debugger and code
+
+- The timeline draws every moment and keeps it: awaits, saves, returns, failures, the stretches
+  between them, the line at the position looked at, following it and the present; a ruler whose
+  labels never overlap.
+- One position: Forward and Back over every context, the clock at that step's time, a save or
+  its mark opening the replay there; the header's combobox removed.
+- The code follows the position in both shells: the line boxed, lines run and not run, changed
+  values beside their lines, awaited and failed lines; a head over the code and the list of
+  errors under it.
+
+**Done when** in a browser, in both shells, stepping moves the line of the timeline and boxes the
+line of code with its values; a past moment stays drawn to the end of a run; a save pressed
+stands as the replay; Forward from one context's last step reaches the next step of another; and
+each of DebugReplay, DebugMain, DebugPaused, DebugMany, StateCrashed, StateBroken matches its
+artboard (the human's 1 to 5; B2 to B5, W3, W5, W6, R2, R7).
+
+## P5c · Names and values as Ista writes them
+
+- One writer of a value, of a function's name and of a context's name, for every panel: a
+  `Decimal`, `none`, a runtime, a future, a timer, fields in the struct's order, a struct opened
+  field by field; a context named by its function and short input.
+- The call stack as the person's code: frames never lost, a library frame with its package and
+  version, a step per line.
+- The form of an optional field and of a struct as the canvas has them; the canvas's words.
+
+**Done when** tests write each kind of value and name as `playground/README.md`, Page rules, and
+the canvas's Words say, step a line in one press, and keep the caller's frames under a library
+frame; and the answer form of `Decision` matches its artboard (B9, B12, W4, W7, W9, W10, R9, R10).
+
+## P5d · Examples a person can follow
+
+- The picker as ShellPicker: a menu with a description per example and its closing line; the
+  question before edited code is replaced as the strip under the header.
+- Leave request first, with calls nobody answers; Order and Rollout hold what a person answers.
+- A run can be paused and stepped before its first start; play at a pace a person can read.
+- The page's fonts loaded; the header's height; Run disabled, not absent, with no build.
+
+**Done when** in a browser the first visit matches ShellPicker and Main; Rollout run from the page
+holds at `deploy` with its form in "To answer"; a first run can be stepped from its first line;
+and the page's text is in Geist (the human's 6 and 7; B6, W1, W2, W8, W14, R1 as ruled).
+
+## P5e · Panels against their artboards
+
+Clock, Calls, the Database plug-in and the local frame as their artboards: W11 to W15, R4 to R6,
+R8; the library's own tables hidden in Tables as in Schema.
+
+**Done when** each of PanelClock, PanelCalls, the Db artboards and Half matches in a browser, the
+shop's Calls shows the program's calls, and an edit in `ista dev` says a build is being made.
+
+## P6 · Debts
+
+Every line of `debts.md` still open after Round 2, paid, or taken to the human as a `todo.md`
+item where it is larger than the task or older than it.
+
+**Done when** `debts.md` holds no open line.
