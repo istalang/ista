@@ -59,10 +59,10 @@ describe('what a host hears of a run', () => {
     const { commits } = await heardOf(undefined);
     const own = commits.filter((commit) => commit.own);
     expect(own.map(({ instance, parent, state }) => [instance, parent, state.kind])).toEqual([
-      ['k', { live: 'main' }, 'waiting'],
-      ['k', { live: 'main' }, 'waiting'],
+      ['k', { kind: 'live', name: 'main' }, 'waiting'],
+      ['k', { kind: 'live', name: 'main' }, 'waiting'],
       // A context goes on standing for the next call into it, waiting on nothing.
-      ['k', { live: 'main' }, 'waiting'],
+      ['k', { kind: 'live', name: 'main' }, 'waiting'],
     ]);
     expect(own.map(({ waits }) => waits.map(placed))).toEqual([
       [['timer', '/pkg/main:5:3', undefined]],
@@ -98,7 +98,7 @@ describe('what a host hears of a run', () => {
     const { commits } = await heardOf('/pkg/main.plainly()');
     const own = commits.filter((commit) => commit.own);
     expect(own.map(({ instance, parent, waits }) => [instance, parent, waits])).toEqual([
-      ['p', { live: 'main' }, []],
+      ['p', { kind: 'live', name: 'main' }, []],
     ]);
   });
 

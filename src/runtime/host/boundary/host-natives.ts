@@ -46,7 +46,7 @@ import {
 } from '../../../definition/values/json-values.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { thrownMessage } from '../../../foundation/structures/thrown.ts';
-import type { Site } from '../../instance-state.ts';
+import type { RunNamed, Site } from '../../instance-state.ts';
 import type { Native, NativeContext, Natives } from '../../natives/index.ts';
 import type { JobLink } from '../../natives/instance-capabilities.ts';
 import { Panic } from '../../natives/panic.ts';
@@ -55,8 +55,8 @@ import { Refusal } from '../../refusal.ts';
 
 /** What a host extern is told about the call it runs. */
 export interface HostCall {
-  /** The instance or live run calling, as the host named it in `start`. */
-  readonly instance: string;
+  /** The instance or live run calling, by the name its host gave it in `start`. */
+  readonly by: RunNamed;
   /** The identity of the program calling (§14 `runtime.version()`), whose externs a host binds. */
   readonly program: string;
   /**
@@ -160,7 +160,7 @@ function hostNative(key: string, extern: HostExtern): Native<HostContext> {
     let taken: HostResolver | undefined;
     let running = true;
     const call: HostCall = {
-      instance: context.instance,
+      by: context.by,
       program: context.version,
       effect: context.effects.key(),
       site: context.site,

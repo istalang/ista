@@ -17,9 +17,9 @@
  * - Types alone: the session's record (session/record/) gives the answers.
  */
 
-import type { SpecialFloat } from '../../definition/values/values.ts';
-import type { Site } from '../../runtime/instance-state.ts';
-import type { Awaited } from './awaited.ts';
+import type { SpecialFloat } from '../../../definition/values/values.ts';
+import type { Site } from '../../../runtime/instance-state.ts';
+import type { Awaited } from '../awaited.ts';
 
 /** A text past the record's size: its start, and how long it is. */
 interface CutText {

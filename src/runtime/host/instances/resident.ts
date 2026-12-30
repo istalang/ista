@@ -8,11 +8,10 @@ import { hexToBytes } from '@noble/hashes/utils.js';
 import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
 import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import type { LogRecord, StartOptions } from '../../instance-state.ts';
+import type { LogRecord, RunNamed, StartOptions } from '../../instance-state.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Invocation } from '../../run/instances/invocations.ts';
 import type { Run } from '../../run/run.ts';
-import type { Maker } from '../binding.ts';
 import type { WorldProgram } from '../programs/program.ts';
 import { type Hearing, rootInvocation, unheardInvocation } from './answering.ts';
 import type { PersistedStatus, Replay, Snapshot } from './snapshot/format.ts';
@@ -40,7 +39,7 @@ export type ResidentMade =
       readonly lineage?: readonly string[];
       readonly crashEveryAwait: boolean;
       /** What made it (host/binding.ts `Commit.parent`); a spawned one's is its lineage's nearest. */
-      readonly parent?: Maker | undefined;
+      readonly parent?: RunNamed | undefined;
     }
   | { readonly name: string; readonly program: WorldProgram; readonly committed: Snapshot };
 
@@ -48,8 +47,8 @@ export type ResidentMade =
 export type Input = (run: Run) => void;
 
 /** The instance that spawned one of `lineage`, its nearest; none for one never spawned. */
-function spawner([nearest]: readonly string[]): Maker | undefined {
-  return nearest === undefined ? undefined : { instance: nearest };
+function spawner([nearest]: readonly string[]): RunNamed | undefined {
+  return nearest === undefined ? undefined : { kind: 'instance', name: nearest };
 }
 
 export class Resident {
@@ -59,7 +58,7 @@ export class Resident {
   /** The instances it was spawned from, nearest first (§17.1). */
   readonly lineage: readonly string[];
   /** What made it, as a host hears with its commits (host/binding.ts `Commit.parent`). */
-  readonly parent: Maker | undefined;
+  readonly parent: RunNamed | undefined;
   crashEveryAwait: boolean;
   /** The instance encoding its outcome, a spawned instance's whose type a codec writes (§17.4). */
   encoder: InstanceReference | undefined;

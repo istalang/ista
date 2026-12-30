@@ -230,6 +230,18 @@ describe('a command that names another session', () => {
   });
 });
 
+describe('a command its session cannot do as it is written', () => {
+  // A command reaches a session from outside its process too, where no type holds its shape.
+  it('is refused with what went wrong, whichever transport carried it, and does nothing', async () => {
+    const { session, startMain, leftToPerson, view } = testing(buildOf(twoQuestions));
+    await startMain();
+    await leftToPerson(1);
+    const answer = await session.send(session.id, { kind: 'clock' } as never);
+    expect(answer).toMatchObject({ kind: 'refused', why: expect.stringContaining('timer') });
+    expect(view.get().run?.life).toBe('live');
+  });
+});
+
 /** A context taking a number by a call into it, a question, and a start taking a number. */
 const taking = program(
   "from '/std/inbox' import Inbox",

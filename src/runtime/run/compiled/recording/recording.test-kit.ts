@@ -32,8 +32,8 @@ export function keptStreams(): {
   readonly recording: Recordings;
 } {
   const streams = new Map<string, RecordEvent[]>();
-  const recording = new Recordings(({ name, durable }) => {
-    const events = memo(streams, `${name} ${durable ? 'durable' : 'live'}`, () => []);
+  const recording = new Recordings(({ name, kind }) => {
+    const events = memo(streams, `${name} ${kind === 'instance' ? 'durable' : 'live'}`, () => []);
     return (event) => {
       if (event.kind === 'restored') {
         events.length = event.kept;

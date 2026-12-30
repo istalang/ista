@@ -32,7 +32,7 @@ const RETIRE = '/lib/contract/mailbox.retire(String)';
 
 /** What the runtime tells an extern about its caller, as far as the host reads it. */
 interface Caller {
-  readonly instance: string;
+  readonly by: { readonly name: string };
 }
 
 interface Effect {
@@ -62,16 +62,16 @@ export function bindExterns(
     return null;
   };
   const own: HostExterns = {
-    [SEND]: (to: string, body: unknown, { instance }: Caller) =>
+    [SEND]: (to: string, body: unknown, { by: { name: instance } }: Caller) =>
       later(instance, () => send({ to, from: instance, body })),
-    [RETIRE]: (view: string, { instance }: Caller) => {
+    [RETIRE]: (view: string, { by: { name: instance } }: Caller) => {
       if (parentOf(view) !== instance) {
         throw new Error(`Only its parent retires ${view}.`);
       }
       return later(instance, () => retire(view));
     },
     ...(movedViews && {
-      [RUN_AT]: (person: string, listing: unknown, { instance }: Caller) => {
+      [RUN_AT]: (person: string, listing: unknown, { by: { name: instance } }: Caller) => {
         const parent = parentOf(instance);
         if (parent === undefined) {
           throw new Error('Only a spawned instance runs at a person.');

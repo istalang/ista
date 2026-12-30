@@ -13,7 +13,7 @@
 import type { JsonText } from './json-text.ts';
 import type { SourceSpan } from './page-events.ts';
 import type { TimerNamed } from './ran-by.ts';
-import type { StepsAnswer, VariablesAnswer } from './record-protocol.ts';
+import type { StepsAnswer, VariablesAnswer } from './record/record-protocol.ts';
 import type { Outcome } from './runner-told.ts';
 
 /** Each command, with what it is answered with when it is done. */

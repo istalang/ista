@@ -259,6 +259,12 @@
       "src/definition/keys/native-keys.ts",
       // The host API's vocabulary (§17.1): where an instance stands.
       "src/runtime/instance-state.ts",
+      // The one walk of a shown value's kinds, beside the type (`Shown`): a kind added there fails
+      // to compile here, whoever rewrites values, a playground's session today.
+      "src/runtime/run/compiled/recording/shown-parts.ts",
+      // The maker of a root package's host address stands beside `HostAddress` and its other
+      // makers, whoever names a host: a built program's own runner today, and every test kit.
+      "src/runtime/host/boundary/host-modules.ts",
       // The std's ModuleLoader, and which std modules a program may use: facts of the std, whoever asks.
       "src/stdlib/stdlib-loader.ts",
       // The host runtime's entry, the package's `@istalang/ista/runtime`: for whichever host runs programs,
@@ -277,9 +283,6 @@
       // The statement record is a part of the session beside run/ (docs/work/playground/contracts.md
       // §1), though one run's keeper alone holds it, since it lives and ends with that run.
       "src/playground/session/record/statement-record.ts",
-      // The one walk of a shown value's kinds, beside the type (`Shown`): a kind added there fails
-      // to compile here, whoever rewrites values, a playground's session today.
-      "src/runtime/run/compiled/recording/shown-parts.ts",
       // What every shell of a playground builds and shows a program with (`ista dev`, and a
       // page's worker through the package's entry): its builds as its workspace's texts change.
       "src/playground/build/program-builds.ts",
@@ -676,7 +679,7 @@
       "src/compiler/checker/surface/declared/annotations/checked-annotation.ts=12",
       // What a host reads of an instance, with where the author's code stood, which its log records
       // carry (`Site`): nothing below it could hold that one type, and its folder is full.
-      "src/runtime/instance-state.ts=11",
+      "src/runtime/instance-state.ts=12",
       // The compiler's one facade for apps: each result an app asks of a program (diagnostics, a
       // release build's among them, a build's request, formatting, compiled starts and tests,
       // constants, `main`), and the program's checker, its constants' calls evaluated (`checkerOf`).

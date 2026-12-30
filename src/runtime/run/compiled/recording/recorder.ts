@@ -61,7 +61,7 @@ export class Recorder {
 
   /** The recorder of `run`, telling its instance's stream of `recordings`; nothing with none. */
   constructor(recordings: Recordings | undefined, run: Run) {
-    const to = recordings?.of(run.instance);
+    const to = recordings?.of(run.instance.named);
     this.#to = to;
     this.#showing = {
       types: run.tables.types,

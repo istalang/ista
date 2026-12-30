@@ -1,6 +1,6 @@
 /**
  * The statement record of one run, as its session keeps it (docs/work/playground/design.md §2.4):
- * a stream per start and per context (protocol/stream-steps.ts), told to the pages by the steps each
+ * a stream per start and per context (protocol/record/stream-steps.ts), told to the pages by the steps each
  * holds, and read by them a stretch or a stack at a time.
  *
  * - **Kept with the run** (run/run-kept.ts): it outlives the run's end and its runner, until the
@@ -32,13 +32,14 @@ import type {
   RecordedValue,
   StepsAnswer,
   VariablesAnswer,
-} from '../../protocol/record-protocol.ts';
+} from '../../protocol/record/record-protocol.ts';
 import {
   type FrameHeld,
   type StepRead,
   type StreamState,
   StreamSteps,
-} from '../../protocol/stream-steps.ts';
+} from '../../protocol/record/stream-steps.ts';
+import type { TimeTold } from '../../protocol/time-told.ts';
 import { functionName, statementSite, variableName } from './named.ts';
 import { type Reading, readValue } from './shown-values.ts';
 
@@ -49,7 +50,7 @@ export interface RecordSeams {
   /** How many steps of each stream are kept. */
   readonly size: number;
   /** What the runs of `of` await by `cause`, as a wait on it is told. */
-  readonly awaited: (of: RanBy, cause: WaitCause) => Awaited;
+  readonly awaited: (of: RanBy, cause: TimeTold<WaitCause>) => Awaited;
   /** The context `name` runs `function_`, given `input` first, if anything. */
   readonly contextRuns: (name: string, function_: string, input: RecordedValue | undefined) => void;
 }

@@ -16,6 +16,7 @@
 import { arrayValue, tupleValue } from '../../../definition/values/builders.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Persistence } from '../../../foundation/language/well-known/marks.ts';
+import type { RunNamed } from '../../instance-state.ts';
 import type { Future } from '../objects/future.ts';
 import { ContextConstants } from './context-constants.ts';
 
@@ -64,6 +65,11 @@ export class Instance {
   readonly endWatchers: EndWatcher[] = [];
   /** The futures of the calls into it still waiting, each answered once its invocation ends. */
   readonly calls = new Set<Future>();
+
+  /** What it is and its name, as a host is told of its runs. */
+  get named(): RunNamed {
+    return { kind: this.durable ? 'instance' : 'live', name: this.name };
+  }
 
   constructor(name: string, durable: boolean, lineage: readonly string[] = []) {
     this.name = name;

@@ -7,14 +7,13 @@
 import { decodeJson, encodeJson } from '../../definition/formats/codec.ts';
 import type { LiveEnd } from '../../definition/run/live-ends.ts';
 import { failureMessage } from '../../foundation/language/failures/failure-messages.ts';
-import type { Commit, Maker } from '../../runtime/host/binding.ts';
+import type { Commit } from '../../runtime/host/binding.ts';
 import type { HostCall } from '../../runtime/host/boundary/host-natives.ts';
 import type { WaitingTimer } from '../../runtime/host/driving/world-timers.ts';
-import type { Answer, LogRecord } from '../../runtime/instance-state.ts';
+import type { Answer, LogRecord, RunNamed } from '../../runtime/instance-state.ts';
 import type { JobLink } from '../../runtime/natives/instance-capabilities.ts';
-import type { Wait } from '../../runtime/run/executions/waits.ts';
 import type { RanBy, TimerNamed } from '../protocol/ran-by.ts';
-import type { ContextState, LogTold, StartEnd, Told, WaitTold } from '../protocol/runner-told.ts';
+import type { ContextState, LogTold, StartEnd, Told } from '../protocol/runner-told.ts';
 
 /**
  * `value` as a page reads it: plain JSON, a whole number a number. A stand-in holds the program's
@@ -32,31 +31,22 @@ export const logTold = ({ level, message, fields, site }: LogRecord, by: RanBy):
   site,
 });
 
-/** What made a context, as told: the runtime's live run is a start here. */
-export const makerTold = (maker: Maker | undefined): RanBy | undefined =>
-  maker && ('live' in maker ? { start: maker.live } : { context: maker.instance });
-
-/** The run a host's call was made in: a start's live one, or a context's. */
-const runOf = (call: Pick<HostCall, 'instance' | 'effect'>): RanBy =>
-  // Only an instance's call has an effect key (host-natives.ts `HostCall.effect`).
-  call.effect === undefined ? { start: call.instance } : { context: call.instance };
+/** A run as the runtime names it, as told: its live run is a start here, an instance a context. */
+export const ranBy = ({ kind, name }: RunNamed): RanBy =>
+  kind === 'live' ? { start: name } : { context: name };
 
 /** Who made a host's call: the context whose job its live code runs, else the run it was made in. */
-export const callerOf = (call: Pick<HostCall, 'instance' | 'effect'>, job?: JobLink): RanBy =>
-  job === undefined ? runOf(call) : { context: job.instance };
-
-export const waitTold = (wait: Wait): WaitTold =>
-  wait.kind === 'timer' ? { ...wait, until: Number(wait.until) } : wait;
+export const callerOf = (call: Pick<HostCall, 'by'>, job?: JobLink): RanBy =>
+  job === undefined ? ranBy(call.by) : { context: job.instance };
 
 /** A timer waiting, as told, and as the runtime fires it. */
-export const timerTold = ({ instance, live, at }: WaitingTimer): TimerNamed => ({
-  of: live ? { start: instance } : { context: instance },
+export const timerTold = ({ of, at }: WaitingTimer): TimerNamed => ({
+  of: ranBy(of),
   at: Number(at),
 });
 
 export const timerFired = ({ of, at }: TimerNamed): WaitingTimer => ({
-  instance: 'start' in of ? of.start : of.context,
-  live: 'start' in of,
+  of: 'start' in of ? { kind: 'live', name: of.start } : { kind: 'instance', name: of.context },
   at: BigInt(at),
 });
 

@@ -57,7 +57,7 @@ const { definition } = compiledEncoded(source);
 const externs = {
   '/pkg/main.ask(Int, String)': (count: bigint, text: string, call: HostCall) =>
     Promise.resolve(
-      JSON.stringify([[count, text], { instance: call.instance }], (_, each) =>
+      JSON.stringify([[count, text], { instance: call.by.name }], (_, each) =>
         typeof each === 'bigint' ? `${each}n` : each,
       ),
     ),

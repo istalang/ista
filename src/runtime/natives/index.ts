@@ -26,7 +26,7 @@ import type { ExternSignature } from '../../definition/tables/extern-signature.t
 import type { RunType } from '../../definition/tables/types.ts';
 import type { RuntimeValues } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
-import type { Site } from '../instance-state.ts';
+import type { RunNamed, Site } from '../instance-state.ts';
 import type { WithContexts, WithInstances, WithTesting } from './instance-capabilities.ts';
 import type {
   WithEffects,
@@ -58,8 +58,8 @@ export interface NativeContext {
   readonly types: readonly RunType[];
   /** `==` and map keys over the program's values (§19.3, §10.2), its maps' tables kept. */
   readonly values: Pick<RuntimeValues, 'entryPosition' | 'entryValue'>;
-  /** The instance whose code called the native, as its host names it (§17.1). */
-  readonly instance: string;
+  /** The instance or live run whose code called the native, as its host names it (§17.1). */
+  readonly by: RunNamed;
   /** The content hash of the Definition the instance runs, fixed for its life (§14). */
   readonly version: string;
   /**

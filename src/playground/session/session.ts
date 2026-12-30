@@ -20,6 +20,7 @@
  *   This module routes what the runner tells and what a page commands between them.
  */
 
+import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import type { BuildMade } from '../build/program-builds.ts';
 import type { JsonText } from '../protocol/json-text.ts';
 import type { Answered, CommandKind, CommandOf } from '../protocol/page-commands.ts';
@@ -150,12 +151,15 @@ export class Session {
     if (!Object.hasOwn(this.#commands, command.kind)) {
       return refused(`A playground takes no '${String(command.kind)}'.`);
     }
-    const answer = await (
-      this.#commands[command.kind] as (
-        command: CommandOf<Kind>,
-      ) => Promise<Answered<Kind>> | Answered<Kind>
-    )(command);
-    return answer;
+    const handler = this.#commands[command.kind] as (
+      command: CommandOf<Kind>,
+    ) => Promise<Answered<Kind>> | Answered<Kind>;
+    // Whatever a handler throws is its answer, on every transport alike.
+    try {
+      return await handler(command);
+    } catch (error) {
+      return refused(thrownMessage(error));
+    }
   }
 
   readonly #commands: {

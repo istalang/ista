@@ -87,7 +87,7 @@ export type {
   RecordedValue,
   StepsAnswer,
   VariablesAnswer,
-} from './protocol/record-protocol.ts';
+} from './protocol/record/record-protocol.ts';
 export type { Channel, RunnerHandle } from './protocol/runner-channel.ts';
 export type { CallWords, Outcome, PanelListed, Told } from './protocol/runner-told.ts';
 export type { Ask } from './protocol/runner-turns.ts';

@@ -19,8 +19,11 @@ import type { LiveEnd } from '../definition/run/live-ends.ts';
 import type { ProgramMain } from '../definition/run/program-main.ts';
 import type { EmbeddedTables } from '../definition/run/run-tables.ts';
 import { failureMessage } from '../foundation/language/failures/failure-messages.ts';
-import { rootCopy } from '../foundation/language/names/package-paths.ts';
-import { hostProblemWords, hostsTogether } from '../runtime/host/boundary/host-modules.ts';
+import {
+  hostProblemWords,
+  hostsTogether,
+  rootHost,
+} from '../runtime/host/boundary/host-modules.ts';
 import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
 import { logLine } from '../runtime/host/boundary/log-lines.ts';
 import {
@@ -67,12 +70,7 @@ const couldNotRun = (message: string): Ran => ({ ...problem(message), code: 2 })
 async function externsOf(
   files: readonly string[],
 ): Promise<{ readonly externs: HostExterns } | Ran> {
-  const addresses = files.map((file) => ({
-    host: file,
-    url: new URL(file, import.meta.url).href,
-    path: file,
-    copy: rootCopy,
-  }));
+  const addresses = files.map((file) => rootHost(file, new URL(file, import.meta.url).href));
   // Every host is the root's own (the build refuses a linked package's), so no package is read.
   const { externs, problems } = await hostsTogether(addresses, {});
   const [first] = problems;

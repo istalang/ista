@@ -121,7 +121,7 @@ never says which.
 | `source { file }` | local only: answered with the text and its highlighted spans |
 | `stop`, `takeBuild`, `tryAgain` | kill the runner; switch to the offered build; a new runner after a refused start |
 | `standIn { id, command }` | to a host half; answered |
-| `steps { stream, from, to }`, `variables { stream, at }` | the record (§4), a stream named by `streamOf(ran)` (`start:<name>`, `context:<name>`); `steps` answers the steps numbered `from` to `to`, both among them, that are kept, each statement with what it changed; `variables` takes `at`, a step, or `frame`, a running frame: the stack at that step, innermost first, library frames included, once everything told before the next step was, or the stack of that frame as it stands now, which is kept whatever steps were dropped; refused for a step not kept or a frame that runs no more. Names are resolved and a value is a `RecordedValue` (`protocol/record-protocol.ts`): a whole number as its digits, a struct's fields by name, a future as `{ id, of }` |
+| `steps { stream, from, to }`, `variables { stream, at }` | the record (§4), a stream named by `streamOf(ran)` (`start:<name>`, `context:<name>`); `steps` answers the steps numbered `from` to `to`, both among them, that are kept, each statement with what it changed; `variables` takes `at`, a step, or `frame`, a running frame: the stack at that step, innermost first, library frames included, once everything told before the next step was, or the stack of that frame as it stands now, which is kept whatever steps were dropped; refused for a step not kept or a frame that runs no more. Names are resolved and a value is a `RecordedValue` (`protocol/record/record-protocol.ts`): a whole number as its digits, a struct's fields by name, a future as `{ id, of }` |
 
 | Event | Carries |
 | --- | --- |
@@ -168,7 +168,7 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
   timer by id, with its call's frame; a shared struct by id; a whole number past 400 digits as
   `{ integer, negative, digits }`; a handle to an instance as `{ instance, type, name }`.
 - The seam: `HostBinding.recording?: Recordings`, a record a host binds
-  (`new Recordings(({ name, durable }) => ((event) => void) | undefined)`, the function asked
+  (`new Recordings((of: RunNamed) => ((event) => void) | undefined)`, the function asked
   once per stream). The streams, each with its counters and frames, live with the record bound,
   across the worlds of its runtime; a record bound anew begins afresh. P4b owns the ring and the
   fold (`src/playground/session/record/`): the last steps of a stream, with the calls' state
@@ -187,7 +187,7 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
   second, its first stretch at once, and before anything else the runner tells. What gathers
   meanwhile is bounded: past `stepsKept` events they are let go and the stream is told as it
   stands (`recordStands`, `StreamSteps.state`), which the runner keeps beside for that
-  (`protocol/stream-steps.ts`, kept on both sides). So an endless loop, which never hears its
+  (`protocol/record/stream-steps.ts`, kept on both sides). So an endless loop, which never hears its
   session, posts a bounded size at a bounded rate, a stop is answered, and a page gets a `record`
   event a few times a second; what a killed runner had not told yet is lost.
 - Settled by P4b: a stream's state is its record's, which a host binds (the seam above); a

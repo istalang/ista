@@ -43,18 +43,10 @@ import { type InputChecks, inputChecksOf } from '../build/input-check.ts';
 import type { Channel } from '../protocol/runner-channel.ts';
 import type { Told } from '../protocol/runner-told.ts';
 import type { Ask, Turn } from '../protocol/runner-turns.ts';
+import { timeTold } from '../protocol/time-told.ts';
 import { type ConnectedStandIns, connectedStandIns } from './connected-stand-ins.ts';
 import { heldClock } from './held-clock.ts';
-import {
-  callEnd,
-  contextState,
-  logTold,
-  makerTold,
-  startEnd,
-  timerFired,
-  timerTold,
-  waitTold,
-} from './told.ts';
+import { callEnd, contextState, logTold, ranBy, startEnd, timerFired, timerTold } from './told.ts';
 import { type ToldRecord, toldRecord } from './told-record.ts';
 import { type WatchedExterns, watchedExterns } from './watched-externs.ts';
 
@@ -205,12 +197,13 @@ class RunnerLoop {
             send({
               kind: 'committed',
               instance,
-              parent: makerTold(parent),
+              parent: parent && ranBy(parent),
               own,
               state: contextState(state),
-              waits: waits.map(waitTold),
+              waits: waits.map((wait) => timeTold(wait)),
             }),
-          waiting: (start, waits) => send({ kind: 'waiting', start, waits: waits.map(waitTold) }),
+          waiting: (start, waits) =>
+            send({ kind: 'waiting', start, waits: waits.map((wait) => timeTold(wait)) }),
           delegated: ({ instance, job, site }) => send({ kind: 'delegated', instance, job, site }),
         },
       },

@@ -22,13 +22,14 @@
  * - Types alone.
  */
 
-import type { Site } from '../../runtime/instance-state.ts';
+import type { LogLevel, Site } from '../../runtime/instance-state.ts';
 import type { JobLink } from '../../runtime/natives/instance-capabilities.ts';
 import type { RecordEvent } from '../../runtime/run/compiled/recording/events.ts';
 import type { Wait } from '../../runtime/run/executions/waits.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
-import type { StreamState } from './stream-steps.ts';
+import type { StreamState } from './record/stream-steps.ts';
+import type { TimeTold } from './time-told.ts';
 
 /**
  * How an external call is answered: with a value, the failure its type expects being one (a
@@ -61,11 +62,7 @@ export interface CallWords {
 }
 
 /** A wait as the runtime tells it (`Wait`), a timer's due time in milliseconds. */
-export type WaitTold = Wait extends infer Each
-  ? Each extends { readonly kind: 'timer' }
-    ? Omit<Each, 'until'> & { readonly until: number }
-    : Each
-  : never;
+export type WaitTold = TimeTold<Wait>;
 
 /** How a start ended. */
 export type StartEnd =
@@ -93,7 +90,7 @@ type AppRequest =
 /** A log record as it crosses: its fields as JSON text. */
 export interface LogTold {
   readonly by: RanBy;
-  readonly level: 'debug' | 'info' | 'warn' | 'error';
+  readonly level: LogLevel;
   readonly message: string;
   readonly fields: JsonText;
   readonly site: Site | undefined;

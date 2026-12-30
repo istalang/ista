@@ -120,3 +120,35 @@ describe('a value of any kind', () => {
     expect(shown.length).toBeLessThan(100);
   });
 });
+
+describe('a variable holding a timer', () => {
+  // contracts.md §2: a time crosses as a number of milliseconds, the runtime's being a bigint.
+  it('says when it is due as a wait on it does, a number JSON carries', async () => {
+    const pausing = program(
+      "from '/std/time' import * as time",
+      'live async fn main() -> Int:',
+      '  const pause = time.delay(1s)',
+      '  await pause',
+      '  1',
+    );
+    const { startMain, done, until } = testing(buildOf(pausing));
+    await done({ kind: 'pause' });
+    await startMain();
+    const viewed = await until(
+      'main to wait on its timer',
+      ({ starts }) => starts.get('main')?.waits[0]?.kind === 'timer',
+    );
+    const [wait] = viewed.starts.get('main')?.waits ?? [];
+    const { stack } = await done({
+      kind: 'variables',
+      stream: 'start:main',
+      frame: wait?.frame ?? -1,
+    });
+    expect(JSON.parse(JSON.stringify(stack))).toEqual(stack);
+    expect(typeof wait?.until).toBe('number');
+    expect(named(stack[0]?.variables ?? []).pause).toMatchObject({
+      kind: 'future',
+      of: { kind: 'timer', until: wait?.until },
+    });
+  });
+});
