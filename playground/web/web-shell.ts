@@ -1,31 +1,42 @@
 /**
  * A page's playground with no frame around it (docs/arch/playground.md): the session's
- * worker, the transport and view over its messages, the editor on its language server, and which
- * example is open. `createPlayground` renders a frame over one; a test drives one directly.
+ * worker, the transport and view over its messages, the project's files as the editor's documents
+ * on its language server, the tabs open over them, and which example is open. `createPlayground` renders a frame over one; a test drives one directly.
  *
- * - **A build follows the edits:** after each pause in typing the session is asked to build the
- *   document's version. What was typed is kept for a reload as it is typed, on no timer
- *   (examples/kept-code.ts).
+ * - **A build follows the edits:** after each pause in them, a file made, renamed or deleted among
+ *   them, the session is asked to build the texts as they stand (`LanguageClient.changes`). What
+ *   was typed is kept for a reload as it is typed, on no timer (examples/kept-code.ts).
  * - **Another example asks first** when the code was edited: `choose` then only notes what is
- *   asked, and `answer` replaces the code or leaves it. Replacing is the editor's own edit, so the
- *   server and the build get the example's text as they get any other.
- * - **A source line gone to is shown in the editor,** another file's read only, and the editor
- *   follows what the page looks at, the run's marks on its lines (source-lines.ts).
- * - **A reload opens what was open,** its text as it was left; an example the page no longer
+ *   asked, and `answer` replaces the project or leaves it. Replacing is the editor's own edit, so
+ *   the server and the build get the example's files as they get any other.
+ * - **The code follows what the page looks at** (../frame/code/code-followed.ts), a library's file
+ *   opened read only, the run's marks on the lines shown (editor/editor-marks.ts).
+ * - **A reload opens the project as it was left,** at its program; an example the page no longer
  *   offers is forgotten.
  * - The state is a store, as the view is: `get` gives the same object until it changes.
  */
 
 import { panelKey, stored, type View, viewOf } from '@istalang/ista/playground';
+import { codeFollowed } from '../frame/code/code-followed.ts';
+import type { CodeLooked } from '../frame/code/code-looked.ts';
+import { type OpenFiles, openFiles } from '../frame/code/open-files.ts';
+import type { ProjectFiles } from '../frame/code/project-files.ts';
+import { browserStorage, type KeepingStorage } from '../frame/layout/browser-storage.ts';
 import type { LoadPanel, PanelModule } from '../kit/panel.ts';
-import { type IstaEditor, istaEditor } from './editor/ista-editor.ts';
+import { editorMarks } from './editor/editor-marks.ts';
+import { languageClient } from './editor/language-client.ts';
+import {
+  type ProjectDocuments,
+  type ProjectHeld,
+  projectDocuments,
+} from './editor/project-documents.ts';
+import { shownFile } from './editor/shown-file.ts';
 import { type Example, hostsOf } from './examples/examples.ts';
-import { browserStorage, type CodeStorage, keepCode, readKeptCode } from './examples/kept-code.ts';
+import { keepCode, readKeptCode } from './examples/kept-code.ts';
 import { type BundledModules, heldAt } from './held-modules.ts';
 import type { SessionOpening } from './session/session-messages.ts';
 import { workerTransport } from './session/worker-transport.ts';
-import { programDocument } from './session/workspace-document.ts';
-import { type RunInEditor, runInEditor } from './source-lines.ts';
+import { fileOfDocument, projectOf } from './session/workspace-document.ts';
 
 /** What a page gives its playground. */
 export interface WebShellOptions {
@@ -36,7 +47,7 @@ export interface WebShellOptions {
   /** Each panel's module, by its page's address. */
   readonly panels?: BundledModules<PanelModule<never>>;
   /** Where the code is kept across a reload: the browser's own, unless a test gives another. */
-  readonly storage?: CodeStorage;
+  readonly storage?: KeepingStorage;
 }
 
 /** Which example is open, and which one is asked for while the edited code awaits an answer. */
@@ -50,18 +61,12 @@ export interface WebShell {
   readonly view: View;
   /** The editor's element, placed by whoever renders the shell (editor/editor-place.tsx). */
   readonly editor: HTMLElement;
-  /**
-   * The path of the file the editor shows read only in place of the program, a source line of it
-   * gone to; undefined while it shows the program.
-   */
-  readonly reading: {
-    readonly get: () => string | undefined;
-    readonly subscribe: (changed: () => void) => () => void;
-  };
-  /** Shows the program in the editor again. */
-  readonly showProgram: () => void;
-  /** The run in the editor: the code shown as the page looks at it, and whose file that is. */
-  readonly inEditor: Pick<RunInEditor, 'look' | 'module'>;
+  /** The project's files, which the page lists and changes. */
+  readonly files: ProjectFiles;
+  /** The tabs open over the code; the editor shows the one shown. */
+  readonly open: OpenFiles;
+  /** Shows the code as the page looks at it: its marks, and the line it stands on. */
+  readonly look: (code: CodeLooked) => void;
   readonly loadPanel: LoadPanel;
   readonly examples: readonly Example[];
   readonly chosen: {
@@ -122,13 +127,13 @@ const panelLoader =
   };
 
 /**
- * Calls `paused` once the editor's text has stood unchanged for a moment after an edit; `forget`
- * drops a pause on its way, and `stop` ends the listening too.
+ * Calls `paused` once the project has stood unchanged for a moment after a change; `forget` drops
+ * a pause on its way, and `stop` ends the listening too.
  */
-function pauseAfterEdits(editor: IstaEditor, paused: () => void) {
+function pauseAfterEdits(project: ProjectDocuments, paused: () => void) {
   let pending: ReturnType<typeof setTimeout> | undefined;
   const forget = () => clearTimeout(pending);
-  const stopListening = editor.onChange(() => {
+  const stopListening = project.onChange(() => {
     forget();
     pending = setTimeout(paused, buildAfter);
   });
@@ -139,6 +144,20 @@ function pauseAfterEdits(editor: IstaEditor, paused: () => void) {
       stopListening();
     },
   };
+}
+
+/** The project an example opens with. */
+const heldOf = (example: Example): ProjectHeld => ({ files: projectOf(example), folders: [] });
+
+/** Whether `held` is the project of `example` no more: a text, or which files or folders there are. */
+function isEditedOf(held: ProjectHeld, example: Example): boolean {
+  const { files } = heldOf(example);
+  const paths = Object.keys(files);
+  return (
+    held.folders.length > 0 ||
+    Object.keys(held.files).length !== paths.length ||
+    paths.some((path) => held.files[path] !== files[path])
+  );
 }
 
 /** What opening an example does, in order: the session told, then the code replaced. */
@@ -152,7 +171,7 @@ interface Opening {
 /**
  * Which example is open, and the question asked before another replaces edited code. The
  * example open is the one the code was last replaced by, set as it is replaced, so an edit is an
- * edit of it: `isEdited` is asked of its text.
+ * edit of it: `isEdited` is asked of it.
  *
  * Openings run one after another, each pick in its turn, so the last one picked is the one open
  * at the end; a pick is compared with the example on its way, never with the one still shown.
@@ -160,7 +179,7 @@ interface Opening {
 function exampleChoice(
   examples: readonly Example[],
   first: Example,
-  isEdited: (text: string) => boolean,
+  isEdited: (example: Example) => boolean,
   opening: Opening,
 ) {
   const chosen = stored<ExampleChosen>({ open: first, asked: undefined });
@@ -190,7 +209,7 @@ function exampleChoice(
       if (example === undefined || example === coming) {
         return;
       }
-      if (isEdited(chosen.get().open.text)) {
+      if (isEdited(chosen.get().open)) {
         chosen.set({ open: chosen.get().open, asked: example });
       } else {
         open(example);
@@ -207,11 +226,41 @@ function exampleChoice(
   };
 }
 
-/** An editor of the page's program, in an element of its own that fills where it is placed. */
-function editorIn(text: string, language: MessagePort) {
+/**
+ * The code of a page: its project's files as documents, `held` first, the tabs over them, and the
+ * editor showing the one shown, in an element of its own that fills where it is placed.
+ */
+function codeIn(
+  held: ProjectHeld,
+  language: MessagePort,
+  textOf: (file: string) => string | undefined,
+) {
+  const textAt = (address: string) => textOf(fileOfDocument(address));
+  const project = projectDocuments(held);
+  const open = openFiles(project.main);
   const place = document.createElement('div');
   place.className = 'h-full min-h-0 w-full';
-  return { place, editor: istaEditor(place, { document: programDocument, text, language }) };
+  const editor = shownFile({ place, project, open, textAt });
+  // After the documents: the client syncs those there are as it starts.
+  return { project, open, place, editor, client: languageClient(language, textAt) };
+}
+
+type CodeIn = ReturnType<typeof codeIn>;
+
+/** Has the code follow what `view` looks at, the run's marks on the file shown. */
+function followed(view: View, { open, editor }: Pick<CodeIn, 'open' | 'editor'>) {
+  const marks = editorMarks(view, open, editor);
+  const follow = codeFollowed(view, open, {
+    goTo: (file, { line, column }, focus) => editor.goTo(file, { lineNumber: line, column }, focus),
+    isTypedIn: editor.isTypedIn,
+  });
+  return {
+    look: (code: CodeLooked) => {
+      follow(code);
+      marks.look(code);
+    },
+    stop: marks.stop,
+  };
 }
 
 /** A playground of `options`, its editor's element not yet placed. */
@@ -226,54 +275,53 @@ export function webShell({
   const worker = session();
   const language = openedSession(worker, examples, first);
   const view = viewOf(workerTransport(worker));
-  const text = kept?.example === first.id ? kept.text : first.text;
-  const { place, editor } = editorIn(text, language);
-  const build = () => view.send({ kind: 'build', version: editor.version() });
-  const pause = pauseAfterEdits(editor, build);
-  const { chosen, choose, answer } = exampleChoice(
-    examples,
-    first,
-    (itsText) => editor.text() !== itsText,
-    {
-      told: async ({ id }) => {
-        // Before the session is told: a pause on its way would build the code being replaced
-        // with the new example's host modules.
-        pause.forget();
-        return (await view.send({ kind: 'example', id })).kind === 'done';
-      },
-      replaced: ({ text: itsText }) => {
-        editor.replace(itsText);
-        // Kept here too: an example whose text is the code as it stands changes nothing to hear.
-        keep();
-        pause.forget();
-        return build();
-      },
-    },
+  const code = codeIn(
+    kept?.example === first.id ? kept : heldOf(first),
+    language,
+    // A file of a package the project links is nobody's to edit: the example's own text of it.
+    (file) => heldAt(choice.chosen.get().open.files ?? {}, file),
   );
-  const keep = () => keepCode(storage, { example: chosen.get().open.id, text: editor.text() });
-  // Every edit is kept as it is made: a reload may come before any pause.
-  const stopKeeping = editor.onChange(keep);
-  const inEditor = runInEditor(view, editor);
+  const { project, open, editor } = code;
+  const build = async () => view.send({ kind: 'build', version: await code.client.changes() });
+  const pause = pauseAfterEdits(project, build);
+  const choice = exampleChoice(examples, first, (each) => isEditedOf(project.held(), each), {
+    told: async ({ id }) => {
+      // Before the session is told: a pause on its way would build the code being replaced
+      // with the new example's host modules.
+      pause.forget();
+      return (await view.send({ kind: 'example', id })).kind === 'done';
+    },
+    replaced: (example) => {
+      project.replace(heldOf(example));
+      editor.forgetOthers();
+      open.only(project.main);
+      // The build is asked now: no pause's is to follow it.
+      pause.forget();
+      return build();
+    },
+  });
+  // Every change is kept as it is made: a reload may come before any pause.
+  const stopKeeping = project.onChange(() =>
+    keepCode(storage, { example: choice.chosen.get().open.id, ...project.held() }),
+  );
+  const { look, stop } = followed(view, code);
   build();
 
   return {
     view,
-    editor: place,
-    reading: { get: editor.reading, subscribe: editor.onReading },
-    showProgram: editor.showProgram,
-    inEditor,
+    editor: code.place,
+    files: project,
+    open,
+    look,
     loadPanel: panelLoader(view, panels),
     examples,
-    chosen: { get: chosen.get, subscribe: chosen.subscribe },
-    choose,
-    answer,
+    ...choice,
     dispose: () => {
-      pause.stop();
-      stopKeeping();
-      inEditor.stop();
-      chosen.clear();
-      view.close();
+      for (const done of [pause.stop, stopKeeping, stop, choice.chosen.clear, view.close]) {
+        done();
+      }
       editor.dispose();
+      project.dispose();
       worker.terminate();
     },
   };

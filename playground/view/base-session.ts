@@ -19,7 +19,6 @@ import {
   type Answered,
   type CommandKind,
   type CommandOf,
-  type Commands,
   type PageSession,
   pageSessionOf,
   type View,
@@ -28,13 +27,8 @@ import {
 } from '@istalang/ista/playground';
 import { endedWords, isEnded } from './run.ts';
 
-/** Reads a source file's text and its highlighted spans: locally, the `source` command. */
-export type ReadSource = (file: string) => Promise<Commands['source']['result']>;
-
 /** What the frame gives its own panels beside the view. */
 export interface FrameGiven {
-  /** Where the page shows source read only; none where it holds an editor. */
-  readonly read: ReadSource | undefined;
   /** Says one line to the person, in the frame's strip: what a press did, or why it did nothing. */
   readonly say: (note: string) => void;
 }
@@ -54,7 +48,7 @@ export interface BaseSession extends PageSession, FrameGiven {
 export function baseSessionOf(
   view: View,
   panel: string | undefined,
-  { read, say }: FrameGiven,
+  { say }: FrameGiven,
 ): BaseSession {
   return {
     ...pageSessionOf(view, panel),
@@ -62,7 +56,6 @@ export function baseSessionOf(
     now: view.get(),
     command: view.send,
     look: view.look,
-    read,
     say,
   };
 }

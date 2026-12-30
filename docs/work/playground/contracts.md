@@ -118,7 +118,7 @@ never says which.
 | `play`, `pause`, `step` | pacing; `step` while playing pauses first, and lets exactly one through |
 | `stepTo { way, of, from?, libraries }` | a debugger's step (P5b reopened): `way` is `back`, `over`, `into`, `out` within the stream of `of`, or `context`, the next line another runs; `from` a `Place { moment, step? }`, `libraries` whether an into stops at a library's lines. It pauses the program. Answered `{ place, short?, call? }`: at once where what already ran holds the place, else once the run came to it, paused there. `short` says why it came to none, `place` then the newest of `of`: `person` (what it steps waits for the person: by its own waits where nothing else among them can come, through the contexts it awaits for any call open for the person, even beside a timer; `call` names that call), `nothing` (nothing is left to let through), `left` (the person did something else to the pace). `context`, where `of` is held back so by another's call, stands where that one waits, nothing run. `back` from the first line is refused |
 | `clock { by \| to \| timer }` | move the clock by hand |
-| `build { version }`, `example { id }` | web only: build the workspace's program as of that document version; switch to an example's text and host modules, a clean start |
+| `build { version }`, `example { id }` | web only: build the program as of that version of its texts (how many changes the page made to them, P5h); switch to an example's text and host modules, a clean start |
 | `source { file }` | local only: answered with the text and its highlighted spans |
 | `stop`, `takeBuild`, `tryAgain` | kill the runner; switch to the offered build; a new runner after a refused start |
 | `standIn { id, command }` | to a host half; answered |

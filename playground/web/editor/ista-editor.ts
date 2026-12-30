@@ -1,25 +1,23 @@
 /**
- * The page's editor (docs/arch/playground.md): plain Monaco on the program's one
- * document, its features the language server's (language-client.ts), its colours the server's
- * semantic tokens in the design's colours, which whoever places it shows (editor-theme.ts).
+ * The page's editor (docs/arch/playground.md): plain Monaco over the documents of a project
+ * (project-documents.ts), its features the language server's (language-client.ts), its colours the
+ * server's semantic tokens in the design's colours, which whoever places it shows
+ * (editor-theme.ts).
  *
- * - **The editor owns the text.** What a session builds is what the server wrote of this model's
- *   edits; `version` is the number the client sends with each, which a build is asked of.
+ * - **It shows one document at a time,** each where the person left it: its caret, its scroll and,
+ *   the document's own, its undo. Which one is another's to say (shown-file.ts).
+ * - **Only the project's own are edited,** which whoever shows one says; any other, a library's or a
+ *   std module's, is read only.
  * - **Monaco's own worker is an entry of this bundle** (editor.worker.ts), named here so a bundler
  *   finds it.
  * - **Its type is the page's** (`codeType`), measured again once the page's faces are fetched
  *   (../../frame/fonts.ts), or the caret would stand by the fallback's widths.
- * - **Only the program is edited.** Another document opens in this editor read only, whoever
- *   opens it: a definition gone to (a std module's), or a line of another file of the project
- *   (`goTo`). One of the project's is the language server's document too, by its file's address,
- *   so it is coloured and hovered as the program is; it is let go of as the program is replaced,
- *   since another example's files lie where it did.
  * - **The run's marks are decorations** (`mark`): whole lines by the classes the source read
  *   only is drawn by (../../kit/source/source-view.tsx), and what a line changed after its end.
  *   Of the document shown alone, and gone with it.
  */
 
-import { type IPosition, languages, editor as monacoEditor, Range, Uri } from 'monaco-editor';
+import { type IPosition, editor as monacoEditor, Range } from 'monaco-editor';
 import {
   drawnAs,
   type LineMark,
@@ -28,8 +26,6 @@ import {
   strong,
   VALUE_MARK,
 } from '../../kit/source/line-mark.ts';
-import { languageClient } from './language-client.ts';
-import { languageId } from './language-id.ts';
 import { CODE_LABEL, tabPassesUntilEdited } from './tab-key.ts';
 
 /**
@@ -41,30 +37,19 @@ const codeType = { fontFamily: 'var(--font-mono)', fontSize: 13, lineHeight: 1.7
 
 /** The page's editor, as its shell holds it. */
 export interface IstaEditor {
-  /** The program's text as it stands. */
-  readonly text: () => string;
-  /** The version of the program's document, as the language server is told it. */
-  readonly version: () => number;
-  /** Replaces the program's whole text. */
-  readonly replace: (text: string) => void;
-  /** Calls `changed` after each change to the program's text; what stops it. */
-  readonly onChange: (changed: () => void) => () => void;
-  /** The path of the document shown read only in place of the program; undefined for the program. */
-  readonly reading: () => string | undefined;
-  /** Calls `changed` once another document is shown; what stops it. */
-  readonly onReading: (changed: () => void) => () => void;
-  /** Shows the program, where another document was shown. */
-  readonly showProgram: () => void;
+  /** Shows `document` where it was left, edited or read only; none shows an empty editor. */
+  readonly show: (document: monacoEditor.ITextModel | undefined, isEdited: boolean) => void;
   /**
-   * Goes to `at`, lines and columns from one: in the program, or in `other`, a file of the
-   * project given by its address and its text. `focus` puts the caret there, ready for the
-   * keyboard; without it the line is only brought into sight.
+   * Goes to `at` of the document shown, lines and columns from one. `focus` puts the caret there,
+   * ready for the keyboard; without it the line is only brought into sight.
    */
-  readonly goTo: (at: IPosition, other: OtherDocument | undefined, focus: boolean) => void;
+  readonly goTo: (at: IPosition, focus: boolean) => void;
   /** Whether the keyboard is in the code. */
   readonly isTypedIn: () => boolean;
   /** Marks the lines of the document shown; none clears them. */
   readonly mark: (marks: EditorMarks | undefined) => void;
+  /** Calls `changed` once another document is shown; what stops it. */
+  readonly onShown: (changed: () => void) => () => void;
   readonly dispose: () => void;
 }
 
@@ -113,69 +98,30 @@ function decorationsOf(
   });
 }
 
-/** A document shown beside the program: its address, and its text as it stands. */
-interface OtherDocument {
-  readonly document: string;
-  readonly text: string;
-}
-
-/** The model of `other`, holding its text as it stands now. */
-function modelOf({ document: address, text: its }: OtherDocument): monacoEditor.ITextModel {
-  const held = monacoEditor.getModel(Uri.parse(address));
-  if (held !== null && held.getValue() !== its) {
-    held.setValue(its);
-  }
-  return held ?? monacoEditor.createModel(its, languageId, Uri.parse(address));
-}
-
-/** Shows `model` in `editor`, at `at` where one is given. */
-function show(editor: monacoEditor.ICodeEditor, model: monacoEditor.ITextModel, at?: IPosition) {
-  if (editor.getModel() !== model) {
-    editor.setModel(model);
-  }
-  if (at !== undefined) {
-    editor.setPosition(at);
-    editor.revealPositionInCenter(at);
-  }
-}
-
-/** Goes to `at` of `model`: the caret there where `focus` asks, else the line brought into sight. */
-function goneTo(
-  editor: monacoEditor.ICodeEditor,
-  model: monacoEditor.ITextModel,
-  at: IPosition,
-  focus: boolean,
-) {
-  if (focus) {
-    show(editor, model, at);
-    // As a definition gone to leaves it: the caret at the line, ready for the keyboard.
-    editor.focus();
-    return;
-  }
-  show(editor, model);
-  editor.revealLineInCenterIfOutsideViewport(at.lineNumber);
-}
-
-let isSetUp = false;
-
-/** What Monaco is told once per page: its worker and the language. */
-function setUp(): void {
-  if (isSetUp) {
-    return;
-  }
-  isSetUp = true;
+/** Tells Monaco where its own worker is. */
+function namesWorker(): void {
   globalThis.MonacoEnvironment = {
     getWorker: () => new Worker(new URL('./editor.worker.ts', import.meta.url), { type: 'module' }),
   };
-  languages.register({ id: languageId, extensions: ['.ista'] });
-  monacoEditor.registerEditorOpener({
+}
+
+/**
+ * Has `editor` open what it is led to in another document, a definition gone to, by `opened`,
+ * which is told its address; what ends it.
+ */
+function opensElsewhere(editor: monacoEditor.ICodeEditor, opened: (address: string) => void) {
+  return monacoEditor.registerEditorOpener({
     openCodeEditor: (source, resource, at) => {
-      const model = monacoEditor.getModel(resource);
-      if (model === null) {
+      if (source !== editor || monacoEditor.getModel(resource) === null) {
         return false;
       }
-      const start = at && 'startLineNumber' in at;
-      show(source, model, start ? { lineNumber: at.startLineNumber, column: at.startColumn } : at);
+      opened(resource.toString(true));
+      if (at !== undefined) {
+        const start =
+          'startLineNumber' in at ? { lineNumber: at.startLineNumber, column: at.startColumn } : at;
+        editor.setPosition(start);
+        editor.revealPositionInCenter(start);
+      }
       return true;
     },
   });
@@ -192,22 +138,11 @@ function measuredAsFontsLoad(): () => void {
   return () => fonts.removeEventListener('loadingdone', measured);
 }
 
-/**
- * An editor in `place` on the document at `document` holding `text`, served by the language
- * server behind `language`.
- */
-export function istaEditor(
-  place: HTMLElement,
-  {
-    document,
-    text,
-    language,
-  }: { readonly document: string; readonly text: string; readonly language: MessagePort },
-): IstaEditor {
-  setUp();
-  const model = monacoEditor.createModel(text, languageId, Uri.parse(document));
+/** An editor in `place`, showing nothing yet; `opened` shows the document at an address it is led to. */
+export function istaEditor(place: HTMLElement, opened: (address: string) => void): IstaEditor {
+  namesWorker();
   const editor = monacoEditor.create(place, {
-    model,
+    model: null,
     'semanticHighlighting.enabled': true,
     ariaLabel: CODE_LABEL,
     automaticLayout: true,
@@ -218,50 +153,48 @@ export function istaEditor(
   });
   const stopMeasuring = measuredAsFontsLoad();
   const tabKey = tabPassesUntilEdited(editor);
+  const opener = opensElsewhere(editor, opened);
   const marks = editor.createDecorationsCollection();
-  // After the model: the client syncs the models there are as it starts.
-  languageClient(language);
-  const readOnlyElsewhere = editor.onDidChangeModel(() =>
-    editor.updateOptions({ readOnly: editor.getModel() !== model }),
-  );
+  /** Where each document was left. */
+  const left = new WeakMap<monacoEditor.ITextModel, monacoEditor.ICodeEditorViewState>();
   return {
-    text: () => model.getValue(),
-    version: () => model.getVersionId(),
-    replace: (next) => {
-      editor.setModel(model);
-      for (const other of monacoEditor.getModels()) {
-        if (other !== model && other.uri.scheme === model.uri.scheme) {
-          other.dispose();
-        }
+    show: (document, isEdited) => {
+      const before = editor.getModel();
+      if (before === (document ?? null)) {
+        return;
       }
-      model.setValue(next);
+      const stood = editor.saveViewState();
+      if (before !== null && stood !== null) {
+        left.set(before, stood);
+      }
+      editor.updateOptions({ readOnly: !isEdited });
+      editor.setModel(document ?? null);
+      editor.restoreViewState((document && left.get(document)) ?? null);
     },
-    onChange: (changed) => {
-      const listening = model.onDidChangeContent(changed);
-      return () => listening.dispose();
-    },
-    reading: () => {
-      const shown = editor.getModel();
-      return shown === null || shown === model ? undefined : shown.uri.path;
-    },
-    onReading: (changed) => {
-      const listening = editor.onDidChangeModel(changed);
-      return () => listening.dispose();
+    goTo: (at, focus) => {
+      if (focus) {
+        // As a definition gone to leaves it: the caret at the line, ready for the keyboard.
+        editor.setPosition(at);
+        editor.revealPositionInCenter(at);
+        editor.focus();
+      } else {
+        editor.revealLineInCenterIfOutsideViewport(at.lineNumber);
+      }
     },
     isTypedIn: () => editor.hasTextFocus(),
-    showProgram: () => editor.setModel(model),
-    goTo: (at, other, focus) =>
-      goneTo(editor, other === undefined ? model : modelOf(other), at, focus),
     mark: (given) => {
       const shown = editor.getModel();
       marks.set(given === undefined || shown === null ? [] : decorationsOf(shown, given));
     },
+    onShown: (changed) => {
+      const listening = editor.onDidChangeModel(changed);
+      return () => listening.dispose();
+    },
     dispose: () => {
       stopMeasuring();
       tabKey.dispose();
-      readOnlyElsewhere.dispose();
+      opener.dispose();
       editor.dispose();
-      model.dispose();
     },
   };
 }

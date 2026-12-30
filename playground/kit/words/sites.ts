@@ -26,7 +26,10 @@ export function fileOf(module: string, build: BuildShown | undefined): string | 
   return build?.files?.find((file) => file.module === module)?.path;
 }
 
-const folders = /^.*\//u;
+const folders = /^.*[/:]/u;
+
+/** The name of the file at `path`, or at a document's address, without where it lies. */
+export const fileName = (path: string): string => path.replace(folders, '');
 
 /** A source line as a link names it: its file and line, or its module's name where no file is known. */
 export function siteWords(site: Site, build: BuildShown | undefined): string {
@@ -34,5 +37,4 @@ export function siteWords(site: Site, build: BuildShown | undefined): string {
 }
 
 /** The line `line` of the file at `path`, as a link names it: the file by its name alone. */
-export const lineWords = (path: string, line: number): string =>
-  `${path.replace(folders, '')}:${line}`;
+export const lineWords = (path: string, line: number): string => `${fileName(path)}:${line}`;

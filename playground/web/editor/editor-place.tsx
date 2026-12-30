@@ -5,7 +5,7 @@
  */
 
 import { useCallback } from 'react';
-import { useTheme } from '../../frame/layout.ts';
+import { useTheme } from '../../frame/layout/layout.ts';
 import type { WebShell } from '../web-shell.ts';
 import { showEditorTheme } from './editor-theme.ts';
 

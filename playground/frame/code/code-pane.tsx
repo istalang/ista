@@ -1,0 +1,132 @@
+/**
+ * The page's code (docs/work/playground/plan.md § P5h): the files open as tabs, how the code
+ * stands beside them, the one shown, and the errors of the code listed under it. Either shell's:
+ * what shows a file is the page's own editor or a reader of the project's files.
+ *
+ * - **Where a file lies, and whose it is, is said over it** wherever that says more than its tab:
+ *   its folders, and the package of a library's, read only. The line stood on is shown wherever
+ *   it is, so the person has to be told the code is not theirs.
+ * - **An error is read without a pointer:** each is a row, its file and line first, leading there.
+ */
+
+import { counted } from '@istalang/ista/playground';
+import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
+import { libraryOfFile } from '../../kit/words/library-words.ts';
+import { fileName, filesNamed, lineWords } from '../../kit/words/sites.ts';
+import type { BaseSession } from '../../view/base-session.ts';
+import { buildStanding, errorsByFile, errorsOf } from '../../view/build.ts';
+import { type CodeLooked, useCodeLooked } from './code-looked.ts';
+import type { OpenFiles } from './open-files.ts';
+import { FileTabs } from './tabs.tsx';
+
+const NO_ERRORS = 'No errors';
+/** While the first build is being made: what the code holds is not known yet. */
+const CHECKING = 'Checking…';
+const MOVED = 'Lines may have moved';
+const READ_ONLY = 'read only';
+const NO_FILE = 'No file is open';
+const CHOOSE = 'Choose one among the files.';
+
+/** A page's code, however its files are held. */
+export interface PageCode {
+  /** What shows the file shown. */
+  readonly code: ReactNode;
+  readonly open: OpenFiles;
+  /** Whether the page edits `file`; what it does not is read only. */
+  readonly isEdited: (file: string) => boolean;
+  /** Shows the code as the page looks at it: the run's marks, the line stood on. */
+  readonly look: (code: CodeLooked) => void;
+}
+
+/** Where the file shown lies and whose it is; nothing where its tab says it all. */
+function Whereabouts({
+  file,
+  library,
+  isReadOnly,
+}: {
+  readonly file: string;
+  readonly library: string | undefined;
+  readonly isReadOnly: boolean;
+}): ReactNode {
+  const isNested = file.includes('/');
+  return isNested || library !== undefined || isReadOnly ? (
+    <div className="flex min-h-7 flex-none items-center gap-3 whitespace-nowrap px-3.5 text-[12.5px] text-mute">
+      <span className="min-w-0 truncate font-mono" data-path="">
+        {isNested && library === undefined ? file.split('/').join(' › ') : fileName(file)}
+      </span>
+      {library === undefined ? null : <span className="text-text">{library}</span>}
+      {isReadOnly ? <span>{READ_ONLY}</span> : null}
+    </div>
+  ) : null;
+}
+
+export function CodePane({
+  session,
+  page: { code: shownCode, open, isEdited, look },
+  explorer,
+}: {
+  readonly session: BaseSession;
+  readonly page: PageCode;
+  /** What opens and closes the explorer, before the tabs. */
+  readonly explorer: ReactNode;
+}): ReactNode {
+  const { build } = session.now;
+  const { tabs, shown } = useSyncExternalStore(open.subscribe, open.get);
+  const code = useCodeLooked(session);
+  const errors = errorsOf(build);
+  const noErrors = buildStanding(build).kind === 'compiling' ? CHECKING : NO_ERRORS;
+  const module = filesNamed(session.now).find(({ path }) => path === shown)?.module;
+  useEffect(() => look(code));
+  return (
+    <>
+      <div className="flex min-h-9 flex-none items-center border-line border-b bg-pane text-[13px]">
+        {explorer}
+        <FileTabs errors={errorsByFile(build)} open={open} shown={shown} tabs={tabs} />
+        {code.old ? (
+          <span className="whitespace-nowrap px-2 text-mute small:hidden">{MOVED}</span>
+        ) : null}
+        <output
+          className={`whitespace-nowrap px-3 ${errors.length === 0 ? 'text-mute' : 'text-err'}`}
+        >
+          {errors.length === 0 ? noErrors : counted(errors.length, 'error')}
+        </output>
+      </div>
+      {shown === undefined ? null : (
+        <Whereabouts
+          file={shown}
+          isReadOnly={!isEdited(shown)}
+          library={libraryOfFile(module, build?.taken)}
+        />
+      )}
+      <div className={`min-h-0 flex-1 ${shown === undefined ? 'hidden' : ''}`}>{shownCode}</div>
+      {shown === undefined ? (
+        <div className="grid min-h-0 flex-1 place-content-center gap-1 text-center text-mute">
+          <span className="text-text">{NO_FILE}</span>
+          <span className="text-[13px]">{CHOOSE}</span>
+        </div>
+      ) : null}
+      {errors.length === 0 ? null : (
+        <ul
+          aria-label="Errors in your code"
+          className="m-0 max-h-[32%] flex-none list-none overflow-auto border-line2 border-t p-0 py-1"
+        >
+          {errors.map(({ message, at }) => (
+            <li key={`${at?.path}:${at?.line}:${at?.column}:${message}`}>
+              <button
+                className="flex w-full cursor-pointer items-baseline gap-4 border-0 bg-transparent px-4 py-1.5 text-left text-[13.5px] text-ink hover:bg-hover disabled:cursor-default"
+                disabled={at === undefined}
+                onClick={() => at && session.openSource(at)}
+                type="button"
+              >
+                <span className="flex-none whitespace-nowrap font-mono text-[12.5px] text-err">
+                  {at === undefined ? 'Program' : lineWords(at.path, at.line)}
+                </span>
+                <span className="min-w-0">{message}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}

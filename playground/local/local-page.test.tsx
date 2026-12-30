@@ -16,9 +16,9 @@ it('is the frame without an editor, the files read through the session', async (
   const script = scripted();
   render(<LocalPage loadPanel={() => Promise.reject(new Error('none'))} view={script.view} />);
   script.tell(...waiting);
-  expect(screen.queryByRole('region', { name: 'Code' })).toBeNull();
+  expect(screen.queryByRole('textbox')).toBeNull();
   expect(document.querySelector('[data-ista-frame]')?.getAttribute('data-mode')).toBe('local');
   await waitFor(() =>
-    expect(screen.getByRole('navigation', { name: 'Panels' }).textContent).toContain('Source'),
+    expect(screen.getByRole('region', { name: 'Code' }).textContent).toContain('line 24'),
   );
 });

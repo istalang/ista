@@ -3,10 +3,7 @@
  * module (kit/panel.ts) over the whole view, so the frame counts, mounts and replaces them as it
  * does a plug-in's. In the order of their tabs: what begins a run, where it stands, what it wrote,
  * what it asked, what waits for the person and for a time; the Debugger is the one open at first
- * (frame/layout.ts).
- *
- * Source is a panel only where the page holds no editor: there the read-only viewer is where a
- * `file:line` link goes.
+ * (frame/layout/layout.ts).
  */
 
 import type { PanelModule } from '../kit/panel.ts';
@@ -21,15 +18,12 @@ import { clockReport } from './clock/timers-due.ts';
 import { Debugger } from './debugger/debugger.tsx';
 import { logsReport } from './logs/lines-logged.ts';
 import { Logs } from './logs/logs.tsx';
-import { Source } from './source/source.tsx';
 import { Start } from './start/start.tsx';
 
 export interface BuiltIn {
   readonly id: string;
   readonly title: string;
   readonly panel: BasePanel;
-  /** Shown only where the page shows source read only. */
-  readonly needsReader?: true;
 }
 
 const panels = {
@@ -39,7 +33,6 @@ const panels = {
   calls: { title: 'Calls', panel: { default: Calls, report: callsReport } },
   answer: { title: 'To answer', panel: { default: ToAnswer, report: answerReport } },
   clock: { title: 'Clock', panel: { default: Clock, report: clockReport } },
-  source: { title: 'Source', panel: { default: Source }, needsReader: true },
 } as const satisfies Record<BuiltInId, Omit<BuiltIn, 'id'>>;
 
 export const builtIns: readonly BuiltIn[] = (Object.keys(panels) as BuiltInId[]).map((id) => ({

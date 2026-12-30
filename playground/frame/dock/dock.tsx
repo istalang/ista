@@ -10,8 +10,9 @@
  *   run ended). Once the run is over it shows what it last held and is still read: scrolled,
  *   its views chosen. What it sends then is the session's to refuse, so the
  *   frame takes nothing away from it. Rejected: making it inert, which also stops reading it.
- * - Under 1100px the list becomes a row of tabs and only the first open panel is drawn, so
- *   only its tab is marked: a second one open is kept for when the page is wide again.
+ * - Where the panels are made narrower than 760px the list becomes a row of tabs and only the first
+ *   open panel is drawn, so only its tab is marked: a second one open is kept for when they are
+ *   wide again.
  */
 
 import {
@@ -26,7 +27,7 @@ import { Blocks, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
 import { PageStateScope, usePageState } from '../../kit/page-state.ts';
 import type { PanelModule } from '../../kit/panel.ts';
 import { type BaseSession, baseSessionOf, endedThere } from '../../view/base-session.ts';
-import type { Mode } from '../layout.ts';
+import type { Mode } from '../layout/layout.ts';
 import { PanelBoundary, PanelFailure } from './panel-boundary.tsx';
 import type { PanelModules } from './panel-modules.ts';
 import type { PanelShown } from './panels-listed.ts';
@@ -129,17 +130,17 @@ export function Tabs({
 }): ReactNode {
   const isList = mode === 'local';
   const shape = isList
-    ? 'min-h-8 w-full rounded-[7px] text-left mid:min-h-11 mid:w-auto mid:rounded-none'
+    ? 'min-h-8 w-full rounded-[7px] text-left slim:min-h-11 slim:w-auto slim:rounded-none'
     : 'min-h-11';
   const underlined = 'text-ink shadow-[inset_0_-2px_0_var(--color-ice)]';
   /** How a tab looks by how its panel stands: drawn, open beside the one drawn, or closed. */
   const looks = {
     // A row of the list is filled; as a tab of the narrow page's row, underlined.
     drawn: isList
-      ? 'bg-hover text-ink mid:bg-transparent mid:shadow-[inset_0_-2px_0_var(--color-ice)]'
+      ? 'bg-hover text-ink slim:bg-transparent slim:shadow-[inset_0_-2px_0_var(--color-ice)]'
       : `bg-transparent ${underlined}`,
     // Open, and not drawn while the page is narrow: a tab like any closed one there.
-    beside: 'bg-hover text-ink mid:bg-transparent mid:text-mute',
+    beside: 'bg-hover text-ink slim:bg-transparent slim:text-mute',
     closed: 'bg-transparent text-mute hover:text-ink',
   };
   const lookOf = (key: string) => {
@@ -153,14 +154,14 @@ export function Tabs({
       aria-label="Panels"
       className={
         isList
-          ? 'flex flex-col gap-px overflow-auto border-line border-r px-1.5 py-2 mid:flex-row mid:gap-0 mid:border-r-0 mid:border-b mid:py-0'
+          ? 'flex flex-col gap-px overflow-auto border-line border-r px-1.5 py-2 slim:flex-row slim:gap-0 slim:border-r-0 slim:border-b slim:py-0'
           : 'flex min-h-11 overflow-x-auto border-line border-b px-1.5 [scrollbar-width:none]'
       }
     >
       {panels.map((panel, at) => (
         <div className="contents" key={panel.key}>
           {isList && panel.group !== panels[at - 1]?.group ? (
-            <div className="wrap-anywhere px-[9px] pt-3 pb-1 text-mute text-xs mid:hidden">
+            <div className="wrap-anywhere px-[9px] pt-3 pb-1 text-mute text-xs slim:hidden">
               {byParts(panel.group)}
             </div>
           ) : null}
@@ -245,7 +246,7 @@ function byParts(address: string): ReactNode {
   ));
 }
 
-/** The open panels, side by side; under 1100px the first alone. */
+/** The open panels, side by side; the first alone where they are narrow. */
 export function Slots({
   panels,
   open,
@@ -261,7 +262,7 @@ export function Slots({
       {shown.map((panel, at) => (
         <article
           aria-label={panel.title}
-          className={`flex min-h-0 min-w-0 flex-col border-line border-r last:border-r-0 ${at === 0 ? '' : 'mid:hidden'}`}
+          className={`flex min-h-0 min-w-0 flex-col border-line border-r last:border-r-0 ${at === 0 ? '' : 'slim:hidden'}`}
           key={panel.key}
         >
           {panel.kind === 'plugged' ? (

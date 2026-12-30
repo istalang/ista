@@ -263,7 +263,7 @@ build that does not record emits the code it did before.
   come to by a row or a mark shows a library's file and line, said to be a library's. One line is
   never a place twice running, however often it ran.
 - **The code follows the line stood on, read once for every shell**
-  (`playground/view/history/code-looked.ts`): looking back, the place's line, the lines its stream ran
+  (`playground/frame/code/code-looked.ts`): looking back, the place's line, the lines its stream ran
   before with what each wrote, every other line dimmed; at the present, where what is selected
   waits or failed, or whoever stopped last (`standingLine`). The page's editor, the files read only
   and the debugger's lines draw it by the same classes. A link's line has a mark of its own, held

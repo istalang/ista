@@ -1,15 +1,15 @@
 /**
- * The frame's two modes and what is open in each (docs/arch/playground-plugins.md): a page
- * holding an editor shows it beside one panel; a page reading the project's files shows two
- * panels side by side, a list of every panel beside them.
+ * The frame's two modes and what is open in each (docs/arch/playground-plugins.md), beside the
+ * code: one panel where the page edits it, two and a list of every panel where it only reads the
+ * project's files, as wide as the panels are made.
  *
  * Which panels are open, which side a narrow page shows and the theme are the page's own state.
  */
 
-import { usePageState } from '../kit/page-state.ts';
-import { builtInIds } from '../panels/built-in-ids.ts';
+import { usePageState } from '../../kit/page-state.ts';
+import { builtInIds } from '../../panels/built-in-ids.ts';
 
-/** `web` holds an editor; `local` reads the project's files. */
+/** `web` edits the project; `local` reads its files. */
 export type Mode = 'web' | 'local';
 
 export type Theme = 'dark' | 'light';

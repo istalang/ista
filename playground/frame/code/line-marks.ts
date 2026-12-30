@@ -8,7 +8,8 @@
  * - **The line a link went to has a mark of its own,** whatever else it is, for as long as the
  *   view holds it (`Viewed.source`): it says where the person looks, not where the program is.
  * - **Looking at what already ran:** the line stood on, the lines its stream ran before it with
- *   what each changed (./code-looked.ts says why the whole stream's), and every other line dimmed.
+ *   what each changed (code-looked.ts says why the whole stream's), and every
+ *   other line dimmed.
  * - **By module, all at once:** whoever shows a file reads its own (`marksIn`), so a file shown
  *   beside the one stood in is dimmed or marked by the same reading.
  */
@@ -24,7 +25,7 @@ import {
 import { scopeOf } from '../../kit/session/scope.ts';
 import type { LineMark } from '../../kit/source/line-mark.ts';
 import { type FutureWords, recordedWords } from '../../kit/words/recorded.ts';
-import { ranTree } from '../ran.ts';
+import { ranTree } from '../../view/ran.ts';
 
 /** The marks of one file's lines. */
 export interface Marks {

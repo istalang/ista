@@ -1,7 +1,7 @@
 /**
- * A page's program: one document in a workspace of its own, held by the language server's
- * projects, with the other files its example gives, and its builds, made as every shell's are
- * (the toolchain's `ProgramBuilds`). One home for what the session's worker builds
+ * A page's program: a project in a workspace of its own, held by the language server's projects,
+ * its files the editor's documents or, with no editor, laid with the rest an example gives, and
+ * its builds, made as every shell's are (the toolchain's `ProgramBuilds`). One home for what the session's worker builds
  * (session-host.ts) and what a test of a page's examples builds, so "builds as the page builds
  * it" is one recipe.
  *
@@ -18,7 +18,7 @@ import {
 } from '@istalang/ista/playground';
 import { stdNatives } from '@istalang/ista/stdlib';
 import { type Example, hostsOf } from '../examples/examples.ts';
-import { programDocument, programFile, projectFile, workspaceRoot } from './workspace-document.ts';
+import { programDocument, programPath, projectFile, workspaceRoot } from './workspace-document.ts';
 
 /** A page's program, as its language server and its builds hold it. */
 export interface PageProgram {
@@ -46,13 +46,13 @@ export function pageProgram(text = '', files: Readonly<Record<string, string>> =
   const projects = servedProjects(workspaceRoot, { files: memoryFiles(texts), sideRunner });
   const builds = new ProgramBuilds(sideRunner);
   const lay = (others: Readonly<Record<string, string>>) => {
-    const program = texts.get(programFile) ?? text;
+    const program = texts.get(projectFile(programPath)) ?? text;
     texts.clear();
     for (const [path, its] of Object.entries(others)) {
       texts.set(projectFile(path), its);
     }
     // After the others: the program's file is the editor's, whatever an example lays at its path.
-    texts.set(programFile, program);
+    texts.set(projectFile(programPath), program);
     for (const { workspace } of projects.all()) {
       workspace.filesChanged();
     }

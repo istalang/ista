@@ -32,16 +32,11 @@ export type PanelShown = Listed &
 
 const OWN = 'Playground';
 
-/** Every panel listed, in the order of their tabs; `hasReader` where the page shows source read only. */
-export function panelsListed(
-  { standIns }: Pick<Viewed, 'standIns'>,
-  hasReader: boolean,
-): readonly PanelShown[] {
-  const own = builtIns
-    .filter(({ needsReader }) => needsReader === undefined || hasReader)
-    .map(
-      ({ id, title, panel }): PanelShown => ({ kind: 'own', key: id, title, group: OWN, panel }),
-    );
+/** Every panel listed, in the order of their tabs. */
+export function panelsListed({ standIns }: Pick<Viewed, 'standIns'>): readonly PanelShown[] {
+  const own = builtIns.map(
+    ({ id, title, panel }): PanelShown => ({ kind: 'own', key: id, title, group: OWN, panel }),
+  );
   const plugged = [...standIns.values()].flatMap(({ standIn, panels, summary, ...hosted }) =>
     panels.map(
       ({ id, title }): PanelShown => ({

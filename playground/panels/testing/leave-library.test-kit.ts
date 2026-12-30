@@ -45,7 +45,7 @@ const awaitedTimer = { kind: 'awaited', on: [timer] } as const;
 const welcomeLine = 18;
 
 /** The build with the library's file among its own, before anything ran. */
-export const linking: EventOf<'build'> = {
+const linking: EventOf<'build'> = {
   ...builds.ready,
   taken: {
     ...taken,

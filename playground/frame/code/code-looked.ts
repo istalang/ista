@@ -19,11 +19,11 @@ import {
 } from '@istalang/ista/playground';
 import { useAsked } from '../../kit/session/use-asked.ts';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
-import { futureWords } from '../awaited/awaited.ts';
-import type { BaseSession } from '../base-session.ts';
+import { futureWords } from '../../view/awaited/awaited.ts';
+import type { BaseSession } from '../../view/base-session.ts';
+import { type Looked, lookedAt } from '../../view/history/position.ts';
+import { stepsRead } from '../../view/history/steps-read.ts';
 import { type CodeMarks, lookedMarks, standingMarks, withLink } from './line-marks.ts';
-import { type Looked, lookedAt } from './position.ts';
-import { stepsRead } from './steps-read.ts';
 
 export interface CodeLooked {
   readonly marks: CodeMarks;

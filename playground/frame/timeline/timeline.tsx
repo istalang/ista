@@ -20,11 +20,12 @@ import { usePageState } from '../../kit/page-state.ts';
 import { dayAndTime } from '../../kit/words/times.ts';
 import { builtInIds } from '../../panels/built-in-ids.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
-import { useCodeLooked } from '../../view/history/code-looked.ts';
 import { intoLibrariesKey, lookBack, lookedAt, REPLAY } from '../../view/history/position.ts';
 import { PAUSED } from '../../view/pace.ts';
 import { hideReturnedKey, nothingShown } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
+import { useCodeLooked } from '../code/code-looked.ts';
+import { Edge } from '../layout/edge.tsx';
 import { RunControls } from './controls/run-controls.tsx';
 import { nextWords, paceWords } from './pace-words.ts';
 import { useSeek } from './seek.ts';
@@ -125,8 +126,9 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
   return (
     <section
       aria-label="Timeline"
-      className={`min-w-0 border-line2 border-t bg-bg ${replayed === undefined ? '' : 'shadow-[inset_0_2px_0_var(--color-ink)]'}`}
+      className={`relative min-w-0 border-line2 border-t bg-bg ${replayed === undefined ? '' : 'shadow-[inset_0_2px_0_var(--color-ink)]'}`}
     >
+      <Edge part="timeline" />
       <div className="flex min-h-12 min-w-0 items-center gap-3.5 border-line border-b px-3.5 py-1.5 small:flex-wrap small:gap-x-2.5 small:gap-y-1 small:px-2.5">
         <RunControls session={session} />
         <Button

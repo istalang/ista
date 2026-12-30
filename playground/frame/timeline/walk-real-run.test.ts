@@ -1,7 +1,7 @@
 /**
  * The walk over a real run (position-walk.ts): one program built and run through a session, a
  * start awaiting a context that awaits a person's answer, then every place walked back from the
- * present, and what the page shows of the code at each (../../view/history/line-marks.ts) held
+ * present, and what the page shows of the code at each (../code/line-marks.ts) held
  * against what the record says stood there.
  *
  * The walk's own tests hold its order on moments written by hand; this holds that a place shows
@@ -13,9 +13,9 @@ import { linesOf, type Position, type RecordedStep, type Viewed } from '@istalan
 import { expect, it } from 'vitest';
 import { closedAfterEach } from '../../../src/playground/session/record/statement-record.test-kit.ts';
 import { buildOf, program } from '../../../src/playground/testing/fixture.test-kit.ts';
-import { lookedMarks } from '../../view/history/line-marks.ts';
 import { lineStepOf } from '../../view/history/line-stood.ts';
 import type { StepsRead } from '../../view/history/steps-read.ts';
+import { lookedMarks } from '../code/line-marks.ts';
 import { placeBefore } from './position-walk.ts';
 
 const testing = closedAfterEach();
@@ -85,7 +85,7 @@ async function writtenEarly({ session, viewed, read }: Ran, place: Position): Pr
   if (moment === undefined || step === undefined) {
     return [];
   }
-  // As the page reads them (view/history/code-looked.ts): the stream's steps up to the place,
+  // As the page reads them (frame/code/code-looked.ts): the stream's steps up to the place,
   // and its stack at the line the place stands on.
   const steps = await read(moment.stream, 0, step);
   const at = await lineStepOf(viewed, place, read);

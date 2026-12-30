@@ -18,29 +18,20 @@ export interface Paneled extends Scripted {
   readonly report: () => ReturnType<NonNullable<BasePanel['report']>> | undefined;
 }
 
-/**
- * `panel` rendered over a session that told `events`; `local` where the page reads the project's
- * files, and `answered` as the scripted session takes it.
- */
+/** `panel` rendered over a session that told `events`; `answered` as the scripted session takes it. */
 export function paneled(
   panel: BasePanel,
   events: readonly EventBody[],
-  {
-    local = true,
-    answered,
-  }: { readonly local?: boolean; readonly answered?: Parameters<typeof scripted>[0] } = {},
+  { answered }: { readonly answered?: Parameters<typeof scripted>[0] } = {},
 ): Paneled {
   const script = scripted(answered);
   const said: string[] = [];
-  const read = local ? script.read : undefined;
   const id = builtIns.find((builtIn) => builtIn.panel.default === panel.default)?.id;
-  render(
-    createElement(Alone, { panel, id, read, view: script.view, say: (note) => said.push(note) }),
-  );
+  render(createElement(Alone, { panel, id, view: script.view, say: (note) => said.push(note) }));
   script.tell(...events);
   return {
     ...script,
     said,
-    report: () => panel.report?.(baseSessionOf(script.view, id, { read, say: () => undefined })),
+    report: () => panel.report?.(baseSessionOf(script.view, id, { say: () => undefined })),
   };
 }

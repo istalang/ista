@@ -99,7 +99,7 @@ export interface Commands {
     };
     readonly result: undefined;
   };
-  /** In the web: build the workspace's program as of this document version. */
+  /** In the web: build the program as of this version of its texts, the changes the page had made to them. */
   readonly build: { readonly command: { readonly version: number }; readonly result: undefined };
   /** In the web: switch to an example's text and host modules, a clean start. */
   readonly example: { readonly command: { readonly id: string }; readonly result: undefined };

@@ -22,7 +22,7 @@ import {
   waiting,
 } from '../panels/testing/leave.test-kit.ts';
 import { keys } from '../panels/testing/leave-interface.test-kit.ts';
-import { jobs, KIT, linking } from '../panels/testing/leave-library.test-kit.ts';
+import { editedSource } from './code/edited-source.test-kit.ts';
 import type { FrameSource } from './frame.tsx';
 import { button, framed, message, timeline } from './framed.test-kit.tsx';
 
@@ -39,10 +39,7 @@ const welcomeTrack = /^welcome.*, (?:awaiting|returned)$/u;
 const heldTimer = /held/iu;
 const EXAMPLE = 'Leave requests';
 
-const web: FrameSource = {
-  editor: <textarea aria-label="Editor" />,
-  examples: <span>{EXAMPLE}</span>,
-};
+const web: FrameSource = editedSource(undefined, { examples: <span>{EXAMPLE}</span> });
 
 const tab = (title: string) =>
   within(screen.getByRole('navigation', { name: 'Panels' })).getByRole('button', {
@@ -285,17 +282,6 @@ describe('the frame, by what a press does to the run', () => {
   });
 });
 
-describe('the frame, over the code of a page', () => {
-  it('says in the head whose file the editor shows, where it is a library’s', () => {
-    const source = { ...web, file: 'jobs.ista', module: () => jobs.module };
-    framed([linking], source);
-    expect(document.body.textContent).toContain(`jobs.ista${KIT}`);
-    cleanup();
-    framed([linking], { ...source, file: 'main.ista', module: () => '/pkg/main' });
-    expect(document.body.textContent).not.toContain(KIT);
-  });
-});
-
 describe('the frame, while its session is out of reach', () => {
   it('says the session is lost, takes nothing but Try now, and says once it is back', () => {
     const script = framed(waiting);
@@ -341,19 +327,18 @@ describe('the frame, by what is selected and open', () => {
     expect(tab('Calls').getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('with an editor shows it beside one panel, and no panel of the source', () => {
+  it('with an editor shows it beside one panel', () => {
     framed(waiting, web);
     expect(screen.getByRole('textbox', { name: 'Editor' })).toBeDefined();
     expect(document.body.textContent).toContain(EXAMPLE);
     expect(openPanels()).toEqual(['Debugger']);
-    expect(screen.queryByRole('button', { name: 'Source' })).toBeNull();
     fireEvent.click(tab('Logs'));
     expect(openPanels()).toEqual(['Logs']);
   });
 });
 
 describe('the frame, by what its panels ask and list', () => {
-  it('opens the panel another asks for, and the source a line link goes to', () => {
+  it('opens the panel another asks for, and no other for a line gone to', () => {
     const script = framed(waiting);
     fireEvent.click(tab('Clock'));
     act(() => script.view.open('answer', 1));
@@ -365,7 +350,7 @@ describe('the frame, by what its panels ask and list', () => {
         column: 3,
       }),
     );
-    expect(openPanels()).toContain('Source');
+    expect(openPanels()).toEqual(['To answer', 'Clock']);
   });
 
   it('groups the tabs: its own, then each package', () => {
