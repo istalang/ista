@@ -43,7 +43,7 @@ export interface IstaEditor {
 }
 
 /** A document shown beside the program: its address, and its text as it stands. */
-export interface OtherDocument {
+interface OtherDocument {
   readonly document: string;
   readonly text: string;
 }
