@@ -134,8 +134,9 @@ beside `Answered`, `standInStatesKept` moves beside the log that keeps them.
 
 ## The logs' values
 
-A log's fields are read off the record where it holds them: the inputs of the innermost call of
-`std:log` that had begun as the line was written (`LogTold.recorded` says where that was). So a
+A log's fields are read off the record where it holds them: the inputs of the call of `std:log`
+the program wrote, the outermost of that module's still running (the `write` inside it has JSON
+already), that had begun as the line was written (`LogTold.recorded` says where that was). So a
 `Decimal` or a time reads in Logs as in Variables, with no change to `std:log`. A log whose call the
 record dropped, or one wrapped by a library's own function, is shown from its JSON as today.
 

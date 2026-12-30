@@ -46,6 +46,8 @@ tags: [playground, plan]
   | `playground/build/program-builds.ts`, `kit/words/library-words.ts` (E7's `whose`) | P1e, P5e | P4a, the field's readers |
   | `session/session.ts`, `protocol/page-events.ts` | P1c in wave 1 | P4a, import lines |
   | `package.json` | P2b | P1e, one export |
+  | `dev/panels.ts` | P1e | P2b, the one reader of class names |
+  | `history/stepping.ts`, `history/calls-told.ts` | P5a | P4b, `callersOf` in place of `isUnder` and `leadingTo` |
   | `history/stretches.ts` (one memo) | P5a | none: P5b calls it |
   | `playground/frame/code/line-marks.ts` | P4b | none: P5b derives its marks once from outside |
 
@@ -147,7 +149,9 @@ classes both reach the stylesheet by one reader, and the test passes fifty times
   read, whether that still holds (`readings()`: `isCurrent()`), by the disk's stamps and settled
   tick on disk, by the texts themselves in memory. A program, a package's list of files
   (`layoutOf`) and a panel's bundle are each kept while their readings are current, so
-  `filesChanged` goes and no watcher has to say anything.
+  `filesChanged` goes and no watcher says what is stale; the client's file watch only asks for a
+  pass, since the server publishes diagnostics after an edit alone. What was looked for and not
+  found is a reading too, or a file newly added stays missing.
 - **A person sees:** a file added to a linked library, or changed outside the editor, is found while
   `ista dev` or an editor runs; two projects at one root don't share a list; the web editor knows
   comments and indentation, from the one configuration the extension reads.
@@ -160,7 +164,7 @@ classes both reach the stylesheet by one reader, and the test passes fifty times
   `playground/web/editor/ista-editor.ts`, `.vscode/extensions/ista`, `src/playground/build`, and
   `src/compiler/program` for the one move.
 
-**Done when** tests, with nobody saying that a file changed: add a file to a linked library under a
+**Done when** tests, with nothing told of which file changed: add a file to a linked library under a
 running `ista dev` and an open editor and import it, and change a file outside the editor and read
 its new diagnostics; the same rule is tested over memory; the web editor comments a line and indents
 after a `:`.
