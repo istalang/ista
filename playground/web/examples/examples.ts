@@ -1,6 +1,6 @@
 /**
  * An example of a page's playground (docs/arch/playground.md): a program's text, what
- * introduces it, and the host modules it runs with, so choosing another changes the panels too.
+ * the picker says of it, and the host modules it runs with, so choosing another changes the panels too.
  *
  * A program of one file is the common one, so its text is all an example must give. One that is a
  * package's (its manifest, its other modules, a library it links) gives those files beside it:
@@ -19,6 +19,8 @@ import { type HostAddress, packageHost, rootHost } from '@istalang/ista/playgrou
 export interface Example {
   readonly id: string;
   readonly title: string;
+  /** What it does, in a line under its title in the picker. */
+  readonly description: string;
   /** The program's text, its `main.ista`. */
   readonly text: string;
   /**

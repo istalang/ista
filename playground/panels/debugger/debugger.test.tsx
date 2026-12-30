@@ -47,6 +47,37 @@ const timerDueHeld = /^a timer.*Due, held$/u;
 const libraryRow = /^delegate/u;
 const ownFrameRow = /^welcome.*main\.ista:18$/u;
 
+describe('the debugger, before a first start', () => {
+  it('switches the pace before a first start, and not while no build runs or a start is refused', () => {
+    const { sent, tell } = paneled(panel, ready);
+    press(everyAwait);
+    expect(sent).toEqual([{ kind: 'pause' }]);
+    tell({ kind: 'run', run: 1, life: 'none', paused: true, build: 1 });
+    expect(text()).toContain('Nothing passes. Forward lets one answer or timer through.');
+    cleanup();
+    paneled(panel, [builds.compiling]);
+    expect(screen.queryByRole('button', { name: everyAwait })).toBeNull();
+    cleanup();
+    paneled(panel, refused);
+    expect(screen.queryByRole('button', { name: everyAwait })).toBeNull();
+  });
+
+  it('beside an editor, says to answer only where the program makes a call that can wait', () => {
+    const [build, ...rest] = ready;
+    paneled(panel, ready, { local: false });
+    expect(text()).toContain('Press Run main, then answer the calls that wait for you.');
+    cleanup();
+    if (build?.kind !== 'build' || build.taken === undefined) {
+      throw new Error('The ready fixture begins with its build.');
+    }
+    const { taken } = build;
+    const alone = { ...taken, interface: { ...taken.interface, externs: [] } };
+    paneled(panel, [{ ...build, taken: alone }, ...rest], { local: false });
+    expect(text()).toContain('Press Run main. Pause first to step through it one timer at a time.');
+    expect(text()).not.toContain('answer the calls');
+  });
+});
+
 describe('the debugger, by how the whole stands', () => {
   it.each([
     ['the first build compiling', [builds.compiling], 'Compiling build 1'],

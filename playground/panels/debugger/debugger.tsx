@@ -23,8 +23,8 @@ import { fileOf, mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { errorsOf } from '../../view/build.ts';
+import { canPace } from '../../view/pace.ts';
 import { recordOf, useReplay } from '../../view/replay.ts';
-import { isEnded } from '../../view/run.ts';
 import { savesOf } from '../../view/saves.ts';
 import { awaitedWords } from '../shared/awaited.ts';
 import { type Marks, replayMarks, standingMarks } from '../shared/line-marks.ts';
@@ -155,7 +155,7 @@ const PACE = {
 
 function Pause({ session }: { readonly session: BaseSession }): ReactNode {
   const { run } = session.viewed;
-  if (run?.life !== 'live') {
+  if (run === undefined || !canPace(session.viewed)) {
     return null;
   }
   return (
@@ -267,7 +267,7 @@ export function Debugger({ session }: { readonly session: BaseSession }): ReactN
         <Contexts none={noneWords(session)} session={session} />
       </Section>
       {ran === undefined ? null : <Selected ran={ran} session={session} />}
-      {isEnded(viewed) ? null : <Pause session={session} />}
+      <Pause session={session} />
     </div>
   );
 }

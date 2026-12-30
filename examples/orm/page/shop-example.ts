@@ -33,6 +33,7 @@ const library = '/lib/orm';
 export const shop: Example = {
   id: 'shop',
   title: 'Shop',
+  description: 'A shop over a database of the browser’s',
   text: program,
   hosts: [],
   linked: { [library]: [address.host] },

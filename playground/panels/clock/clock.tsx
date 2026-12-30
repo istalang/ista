@@ -6,7 +6,7 @@
  *   refusal beside the field.
  * - **Playing, due timers go off by themselves;** paused, the ones moved past are due and held
  *   until a step lets each through, which the panel says under the list.
- * - Times are typed and shown in UTC, as the program's clock has them.
+ * - Times are typed and shown in the person's own zone (kit/words/times.ts).
  */
 
 import { streamOf } from '@istalang/ista/playground';
@@ -20,13 +20,19 @@ import { Item, List } from '../../kit/blocks/list.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
-import { dayAndTime, durations, untilWords, yearOf } from '../../kit/words/times.ts';
+import {
+  dayAndTime,
+  durations,
+  TIME_TYPED_FORM,
+  timeTyped,
+  untilWords,
+  yearOf,
+} from '../../kit/words/times.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
 import { endedWords, isEnded } from '../../view/run.ts';
 import type { TimerDue } from '../../view/timers.ts';
 import { DUE_HELD } from '../shared/standing-words.ts';
-import { timeTyped } from './time-typed.ts';
 import { timersDue } from './timers-due.ts';
 
 type Unit = keyof typeof durations;
@@ -59,7 +65,6 @@ const AMOUNT = 'amount';
 const MOVE = 'Move';
 const GO_TO_A_DATE = 'Go to a date';
 const DATE_AND_TIME = 'date and time';
-const DATE_FORM = 'yyyy-mm-dd hh:mm, UTC';
 const GO = 'Go';
 const MOVE_TO_IT = 'Move to it';
 const NEVER_WENT_OFF = 'Never went off';
@@ -144,7 +149,7 @@ function MoveForms({
         <div className="flex flex-col gap-3 p-[13px]">
           <Heading>{GO_TO_A_DATE}</Heading>
           <TextInput
-            hint={DATE_FORM}
+            hint={TIME_TYPED_FORM}
             label={DATE_AND_TIME}
             onChange={(to) => setMoving((held) => ({ ...held, to, dateProblem: undefined }))}
             problem={moving.dateProblem}
@@ -233,7 +238,7 @@ export function Clock({ session }: { readonly session: BaseSession }): ReactNode
       title="Clock"
     >
       <div className="font-medium font-mono text-[26px] text-ink tracking-[-0.03em]">
-        {now === undefined ? 'No time yet' : `${dayAndTime(now)} UTC`}
+        {now === undefined ? 'No time yet' : dayAndTime(now)}
       </div>
       {ended || now === undefined ? null : <MoveForms now={now} session={session} />}
       <Heading>{ended ? 'Was due' : 'Due next'}</Heading>
