@@ -7,7 +7,9 @@
  * - **A tab is a button that says whether it is open,** never one of a tab list: locally two are
  *   open at once.
  * - **A plug-in's panel is drawn under a head of the frame's** (its name, whose it is, how the
- *   run ended) and is inert once the run is over: it shows what it last held (design.md §10).
+ *   run ended). Once the run is over it shows what it last held and is still read: scrolled,
+ *   its views chosen. What it sends then is the session's to refuse (design.md §4.2), so the
+ *   frame takes nothing away from it. Rejected: making it inert, which also stops reading it.
  * - Under 1100px the list becomes a row of tabs and only the first open panel is drawn.
  */
 
@@ -23,7 +25,7 @@ import { Blocks, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
 import { PageStateScope, usePageState } from '../../kit/page-state.ts';
 import type { PanelModule } from '../../kit/panel.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { endedWords, isEnded } from '../../view/run.ts';
+import { endedWords } from '../../view/run.ts';
 import type { Mode } from '../layout.ts';
 import { PanelBoundary, PanelFailure } from './panel-boundary.tsx';
 import type { PanelModules } from './panel-modules.ts';
@@ -189,7 +191,7 @@ function Body({
 }
 
 /**
- * A stand-in's panel under the frame's head, inert once the run is over, and with a page state
+ * A stand-in's panel under the frame's head, with a page state
  * of its own: its keys are its author's, who knows neither the frame's nor another panel's.
  */
 function Plugged({
@@ -203,7 +205,7 @@ function Plugged({
   return (
     <>
       <PanelHead about={panel.from} ended={endedWords(viewed)} title={panel.title} />
-      <div className="min-h-0 flex-1 overflow-auto" inert={isEnded(viewed)}>
+      <div className="min-h-0 flex-1 overflow-auto">
         <PageStateScope name={`panel:${panel.key}`}>
           <Body docked={docked} panel={panel} />
         </PageStateScope>

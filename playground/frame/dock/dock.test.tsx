@@ -112,13 +112,14 @@ describe("a plug-in's panel that fails", () => {
     await waitFor(() => expect(text()).toContain(SENT));
   });
 
-  it('shows what it last held, inert, once the run is over', async () => {
+  it('shows what it last held once the run is over, none of it out of reach', async () => {
     const { loadPanel } = loading(outbox as PanelModule<never>);
     framed(loadPanel, ended.stopped);
     fireEvent.click(tab());
     await waitFor(() => expect(text()).toContain(SENT));
     const panel = screen.getByRole('article', { name: 'Outbox' });
     expect(panel.textContent).toContain('Stopped');
-    expect(panel.querySelector('[inert]')).not.toBeNull();
+    // Still scrolled and its views chosen: what it sends is the session's to refuse, not the frame's.
+    expect(panel.querySelector('[inert]')).toBeNull();
   });
 });
