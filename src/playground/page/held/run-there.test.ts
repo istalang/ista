@@ -263,3 +263,82 @@ describe('a run looked back at, from what a page holds', () => {
     expect(at(1, more).standIns.has('mail')).toBe(false);
   });
 });
+
+/** Two contexts going at once, each asking a person and logging either side of the answer. */
+const two = program(
+  "from '/std/log' import * as log",
+  "from '/std/runtime' import * as runtime",
+  'extern live async fn ask(question: String) -> Int',
+  'ista async fn work(name: String) -> Int:',
+  '  log.info(`in ${name}`)',
+  '  const n = await runtime.delegate ask(name)',
+  '  log.info(`after ${name}`)',
+  '  n',
+  'live async fn main() -> Int:',
+  '  const a = runtime.once("a") work("a")',
+  '  const b = runtime.once("b") work("b")',
+  '  await a + await b',
+);
+
+/** The run as it stood at each of its moments, in order, the second question answered first. */
+async function walked() {
+  tested = sessionTest(buildOf(two));
+  const { startMain, leftToPerson, contextIs, done, ended, view } = tested;
+  await startMain();
+  await leftToPerson(2);
+  await done({ kind: 'answer', call: 2, outcome: { kind: 'value', json: '20' } });
+  await contextIs('b', 'returned');
+  await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '10' } });
+  const { moments, run } = await ended();
+  const places = moments.map(({ moment }) => {
+    view.look({ run: run?.run ?? 0, moment });
+    return runThere(view.get());
+  });
+  view.look(undefined);
+  return { places, now: runThere(view.get()) };
+}
+
+const standings = ({
+  starts,
+  contexts,
+}: Pick<ReturnType<typeof runThere>, 'starts' | 'contexts'>) =>
+  [...starts.values(), ...contexts.values()].map(({ kind, name, state }) => [kind, name, state]);
+
+describe('every moment of a run, in order', () => {
+  it('loses nothing that was there, and comes to what the session tells', async () => {
+    const { places, now } = await walked();
+    const grown = places.map(({ logs, calls, contexts }) => [
+      logs.length,
+      calls.size,
+      contexts.size,
+    ]);
+    expect(grown).toEqual(
+      grown.map((sizes, index) =>
+        sizes.map((size, at) => Math.max(size, grown[index - 1]?.[at] ?? 0)),
+      ),
+    );
+    const last = places.at(-1);
+    expect(last?.logs).toEqual(now.logs);
+    expect([...(last?.calls.values() ?? [])]).toEqual([...now.calls.values()]);
+    expect(last && standings(last)).toEqual(standings(now));
+  });
+
+  it('has each call a context stands awaiting there, open: a question is seen before its answer', async () => {
+    const { places } = await walked();
+    const absent = places.flatMap(({ contexts, calls }, moment) =>
+      [...contexts.values()].flatMap(({ name, waits }) =>
+        waits
+          .filter(({ call }) => call !== undefined && calls.get(call)?.state !== 'open')
+          .map(
+            ({ call }) =>
+              `moment ${moment}: ${name} awaits call ${call}, ${calls.get(call ?? 0)?.state ?? 'not there'}`,
+          ),
+      ),
+    );
+    expect(absent).toEqual([]);
+    const open = [1, 2].map((call) =>
+      places.some(({ calls }) => calls.get(call)?.state === 'open'),
+    );
+    expect(open).toEqual([true, true]);
+  });
+});
