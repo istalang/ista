@@ -296,13 +296,7 @@ const traceAt = (function_: string, line: number): readonly TraceLine[] => [
   { kind: 'frame', site: site(line, `/pkg/main.${function_}`) },
   {
     kind: 'frame',
-    site: {
-      function: '/std/runtime._runJob',
-      module: '/std/runtime',
-      line: 382,
-      column: 24,
-      whose: 'std',
-    },
+    site: { ...site(382, '/std/runtime._runJob'), module: '/std/runtime', whose: 'std' },
   },
 ];
 

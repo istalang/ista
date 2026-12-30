@@ -110,8 +110,8 @@ export function bindNatives(
   return (index, signature) => {
     const { key, notCompileTime = false } = functions[index] as RunExtern;
     const bound = buildTime && notCompileTime ? undefined : binding.natives[key];
-    const implemented = (bound ?? refusedCallOf(() => run.traces.nameOf(index, key))) as Native;
-    const { walks = [], makes = false } = costOf(implemented) ?? {};
+    const unrecorded = (bound ?? refusedCallOf(() => run.traces.nameOf(index, key))) as Native;
+    const { walks = [], makes = false } = costOf(unrecorded) ?? {};
     let current: Call = { passed: [], removed: [] };
     let context: FullNativeContext | undefined;
     const references = signature.parameters.flatMap((parameter, at) =>
@@ -120,7 +120,7 @@ export function bindNatives(
     const rebindable = rebindsFunctions(run.tables.purpose);
     const { fuel, recorder } = run;
     // Chosen as it is bound, so a call of a run nobody listens to asks nothing of a recorder.
-    const native = recorder === undefined ? implemented : recorded(implemented, recorder, index);
+    const native = recorder === undefined ? unrecorded : recorded(unrecorded, recorder, index);
     return ((...given: Value[]) => {
       if (rebindable && !run.slots.startsHere(index)) {
         const answer = run.slots.rebound(index, given);

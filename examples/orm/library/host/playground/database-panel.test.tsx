@@ -223,16 +223,7 @@ describe("the Database panel's statements", () => {
     fireEvent.click(within(second as HTMLElement).getByRole('button', { name: 'main:12' }));
     fireEvent.click(within(third as HTMLElement).getByRole('button', { name: 'purchase' }));
     expect(did).toEqual([
-      {
-        kind: 'openSource',
-        location: {
-          function: '/pkg/main.main',
-          module: '/pkg/main',
-          line: 12,
-          column: 3,
-          whose: 'author',
-        },
-      },
+      { kind: 'openSource', location: calls[1]?.authorSite },
       { kind: 'select', selection: purchase },
     ]);
   });
