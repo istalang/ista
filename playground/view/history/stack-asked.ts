@@ -84,12 +84,15 @@ async function stoodPlace(
   return step?.kind === 'return' ? { at, ended: step.frame } : { at };
 }
 
-/** The stack of `ran` at `place`; undefined while asked, or where no record holds it. */
+/** A stack read of a record, innermost first. */
+export type StackShown = Pick<VariablesAnswer, 'stack'>;
+
+/** The stack of `ran` at `place`: undefined while it is asked, with no frame where no record holds it. */
 export function useStack(
   { command, viewed }: Pick<BaseSession, 'command' | 'viewed'>,
   ran: RanBy | undefined,
   place: StackPlace | undefined,
-): VariablesAnswer | undefined {
+): StackShown | undefined {
   const run = viewed.run?.run;
   const key =
     ran === undefined || place === undefined
@@ -103,7 +106,7 @@ export function useStack(
     const ended = 'at' in place ? place.ended : undefined;
     const answer = await command({ kind: 'variables', stream: streamOf(ran), ...asked });
     return answer.kind === 'done'
-      ? { ...answer.result, stack: answer.result.stack.filter(({ frame }) => frame !== ended) }
-      : undefined;
+      ? { stack: answer.result.stack.filter(({ frame }) => frame !== ended) }
+      : { stack: [] };
   });
 }

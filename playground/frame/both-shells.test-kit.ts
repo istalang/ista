@@ -75,6 +75,7 @@ async function mailHeld(page: Page): Promise<void> {
 
 const play = /^Play: /u;
 const toTheEnd = /^To the end: /u;
+const stepOver = /^Step over: /u;
 const replay = /^Replay/u;
 const MAIN_RETURNED = 'main, not saved, returned';
 const MAIN_WAITING = 'main, not saved, awaiting';
@@ -242,6 +243,9 @@ export function bothShellsTests(shell: ShellOpened): void {
     const page = await shell.fixture();
     await mailHeld(page);
     await selected(page, 'main');
+    // A control says what it does and its key, inside the frame.
+    await control(page, stepOver).hover();
+    await page.locator('[data-ista-frame]').getByRole('tooltip', { name: stepOver }).waitFor();
     // `main` awaits `welcome`, which waits for the person: over has nowhere to go, and says so.
     await page.keyboard.press('F10');
     await page.getByText('The step stopped: ').waitFor();

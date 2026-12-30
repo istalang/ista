@@ -5,7 +5,7 @@
  * with no line does, the std's.
  */
 
-import type { FrameShown, VariablesAnswer } from '@istalang/ista/playground';
+import type { FrameShown } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Row } from '../../kit/blocks/row.tsx';
 import { functionName, modulePath } from '../../kit/words/function-name.ts';
@@ -15,6 +15,7 @@ import { mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
 import { type Written, wordsOf } from '../../kit/words/written.ts';
 import { futureWords } from '../../view/awaited/awaited.ts';
 import type { BaseSession } from '../../view/base-session.ts';
+import type { StackShown } from '../../view/history/stack-asked.ts';
 import { shownFrame } from './frame-shown.ts';
 import { ValueRows } from './value-rows.tsx';
 
@@ -44,7 +45,7 @@ export function Variables({
   none,
 }: {
   readonly session: BaseSession;
-  readonly stack: VariablesAnswer | undefined;
+  readonly stack: StackShown | undefined;
   /** What to say with no stack: that nothing is recorded yet, or that its steps are gone. */
   readonly none: string;
 }): ReactNode {
@@ -65,7 +66,7 @@ export function CallStack({
   none,
 }: {
   readonly session: BaseSession;
-  readonly stack: VariablesAnswer | undefined;
+  readonly stack: StackShown | undefined;
   /** What to say with no stack: that nothing is recorded yet, or that its steps are gone. */
   readonly none: string;
 }): ReactNode {

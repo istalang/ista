@@ -190,7 +190,11 @@ function Selected({
   const place = then === undefined ? standingPlace(standing, recordOf(viewed, ran)?.last) : stood;
   const stack = useStack(session, ran, place);
   // A step the record passed and holds no stack of was dropped; one it has not reached is to come.
-  const gone = place !== undefined && 'at' in place && wasTold(recordOf(viewed, ran), place.at);
+  const gone =
+    place !== undefined &&
+    'at' in place &&
+    stack?.stack.length === 0 &&
+    wasTold(recordOf(viewed, ran), place.at);
   const none = gone ? STEPS_GONE : NO_RECORD;
   const nothing = nothingThen(then);
   const frame = shownFrame(stack);

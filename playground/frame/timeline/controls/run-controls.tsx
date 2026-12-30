@@ -94,7 +94,7 @@ export function RunControls({ session }: { readonly session: BaseSession }): Rea
     // biome-ignore lint/a11y/useSemanticElements: a group of buttons is no fieldset: nothing here is a form.
     <div
       aria-label="Run control"
-      className="flex flex-none items-center gap-[3px] small:flex-wrap"
+      className="flex flex-none items-center gap-[3px] small:w-full small:min-w-0 small:flex-wrap"
       role="group"
     >
       <Control

@@ -8,6 +8,7 @@
 
 import type { ReactNode } from 'react';
 import { Button, Tooltip, TooltipTrigger } from 'react-aria-components';
+import { useFramePortal } from '../../frame-portal.ts';
 import { useControlKey } from './control-key.ts';
 
 const icons = {
@@ -70,6 +71,7 @@ export function Control({
 }: ControlProps): ReactNode {
   const { outline, fill } = icons[icon];
   const said = `${title}: ${about}`;
+  const { placed, portal } = useFramePortal();
   // A key of a control that does nothing now stays its own: F11 never fills the screen by chance.
   useControlKey(keys, isDisabled ? undefined : onPress);
   return (
@@ -79,6 +81,7 @@ export function Control({
         className={`flex h-[34px] cursor-pointer items-center rounded-lg border-0 text-[13px] small:h-11 disabled:cursor-default disabled:bg-transparent disabled:text-line3 ${looks[words === undefined ? look : 'worded']}`}
         isDisabled={isDisabled}
         onPress={onPress}
+        ref={placed}
         {...(keys === undefined ? {} : { 'aria-keyshortcuts': keys })}
       >
         <svg aria-hidden="true" className="flex-none" height="20" viewBox="0 0 20 20" width="20">
@@ -99,6 +102,7 @@ export function Control({
       <Tooltip
         className="max-w-[280px] rounded-md border border-line2 bg-raise px-2.5 py-1.5 text-[12.5px] text-text"
         offset={6}
+        {...portal}
       >
         {said}
         {keys === undefined ? null : (

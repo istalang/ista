@@ -6,8 +6,8 @@
  * window while the wait stands, and the frame does not (docs/arch/playground.md, The record).
  */
 
-import type { Standing, VariablesAnswer } from '@istalang/ista/playground';
-import type { StackPlace } from '../../view/history/stack-asked.ts';
+import type { FrameShown, Standing } from '@istalang/ista/playground';
+import type { StackPlace, StackShown } from '../../view/history/stack-asked.ts';
 
 /**
  * Where the stack of what stands as `standing` is read: the frame it failed in, where its error
@@ -30,8 +30,6 @@ export function standingPlace(
  * The frame whose line and values are shown: the innermost standing on a line, a library's too,
  * else the innermost.
  */
-export function shownFrame(
-  stack: VariablesAnswer | undefined,
-): VariablesAnswer['stack'][number] | undefined {
+export function shownFrame(stack: StackShown | undefined): FrameShown | undefined {
   return stack?.stack.find(({ site }) => site !== undefined) ?? stack?.stack[0];
 }

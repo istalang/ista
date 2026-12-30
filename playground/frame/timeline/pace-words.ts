@@ -9,7 +9,7 @@ import { ranWords } from '../../kit/words/names.ts';
 import { siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { openCalls } from '../../view/calls.ts';
-import { type Looked, lookedAt } from '../../view/history/position.ts';
+import type { Looked } from '../../view/history/position.ts';
 import { canPace } from '../../view/pace.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
@@ -95,11 +95,11 @@ export function paceWords(
       ? 'Nothing is running. The next run starts paused, until you step or play.'
       : 'Nothing is running.';
   }
-  const looked = lookedAt(viewed);
-  if (looked !== undefined && viewed.run.paused && viewed.run.busySince === undefined) {
-    return `${stoodWords(viewed, looked.ran, at)}. ${liveWords(viewed)}`;
+  if (viewed.run.busySince !== undefined) {
+    return 'Time stands still while a line runs.';
   }
-  return viewed.run.busySince === undefined
-    ? liveWords(viewed)
-    : 'Time stands still while a line runs.';
+  const { selection, run } = viewed;
+  return run.paused && selection !== undefined && at !== undefined
+    ? `${stoodWords(viewed, selection, at)}. ${liveWords(viewed)}`
+    : liveWords(viewed);
 }
