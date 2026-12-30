@@ -1,0 +1,38 @@
+/** A function's name as its author wrote it, from what the toolchain spells. */
+
+import { describe, expect, it } from 'vitest';
+import { functionName, modulePath } from './function-name.ts';
+
+describe('a function as its author wrote it', () => {
+  it('drops the module, the parameters and the type arguments, whatever they hold', () => {
+    expect(functionName('/pkg/main.requestLeave(/pkg/main.Leave)')).toBe('requestLeave');
+    expect(functionName('/std/runtime.once<String>')).toBe('once');
+    expect(
+      functionName('/std/runtime.delegate<#/std/prelude.Result<#/pkg/main.Receipt<>,String>>'),
+    ).toBe('delegate');
+    expect(functionName('/std/time.delay<#/std/prelude.Live<>>')).toBe('delay');
+    expect(functionName('/pkg/main.pair<(Int,String)>((Int,String))')).toBe('pair');
+  });
+
+  it('keeps a method with its type', () => {
+    expect(functionName('/pkg/shop/schema.Order.total(/pkg/shop/schema.Order)')).toBe(
+      'Order.total',
+    );
+  });
+
+  it('says a block or a lambda by the function it is written in', () => {
+    expect(functionName('/pkg/main.main.lambda')).toBe('block in main');
+    expect(
+      functionName(
+        '/std/runtime.delegate<#/std/prelude.Result<#/pkg/main.Receipt<>,String>>.lambda',
+      ),
+    ).toBe('block in delegate');
+  });
+});
+
+describe('a module with a dot in its folder', () => {
+  it('keeps the whole path as the module', () => {
+    expect(functionName('/pkg/a.b/main.f()')).toBe('f');
+    expect(modulePath('/pkg/a.b/main.Leave.approve(/pkg/a.b/main.Leave)')).toBe('/pkg/a.b/main');
+  });
+});

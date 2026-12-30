@@ -5,7 +5,8 @@
  * Only a thing whose plural adds an `s`.
  */
 
-const things = (count: number, thing: string): string => (count === 1 ? thing : `${thing}s`);
+/** `thing` as `count` of it are named: `row` for one, `rows` for any other count. */
+export const things = (count: number, thing: string): string => (count === 1 ? thing : `${thing}s`);
 
 /** `count` of `thing` as a figure: `1 row`, `2 rows`. */
 export const counted = (count: number, thing: string): string => `${count} ${things(count, thing)}`;

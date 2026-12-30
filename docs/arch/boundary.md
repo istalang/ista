@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-17
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 tags: [boundary, json, externs, host, runtime, lowering]
 ---
 
@@ -274,7 +274,11 @@ reads (a start's parameters, an extern's result) as its codecs read it, what it 
 result, an extern's parameters) as they write it. The schemas are a third reader of the derived JSON
 forms beside the encoder and the decoder (`json-schemas.ts`), named types written once per direction
 and referred to by `$ref` into `$defs`, which a host gives as the interface's `types.read` or
-`types.write`. Lowering's entry runs the whole pass (`describeProgram`, `compiler/lowering/lower.ts`),
+`types.write`. A declared type's object lists its keys in the order its fields are declared
+(`compiler/program/declared-fields.ts`), as `propertyOrder`, the one keyword no validator reads: the
+format sorts every object's keys, and what writes a value for a person
+(`definition/formats/interface-shape.ts`) writes its fields as their author did. A `Decimal`, which
+crosses as its text, says so by `format: "decimal"`, so the same reader writes it bare, as its literal. Lowering's entry runs the whole pass (`describeProgram`, `compiler/lowering/lower.ts`),
 and the compilation assembles the interface (`assemble.ts`) with what
 only the build knows: the module's identity, the host externs the optimized Definition holds
 (`definition/analysis/host-externs.ts`), listed once since any start may call any of them, the

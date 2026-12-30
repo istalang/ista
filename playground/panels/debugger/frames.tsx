@@ -1,21 +1,42 @@
 /**
  * The debugger's reading of the statement record (docs/arch/playground.md, The record): the
  * values of the frame the program, or a replay, stands in, and the call stack above it. A frame
- * of the person's code leads to its line; a library's has none.
+ * of the person's code leads to its line; a library's has none, and says whose it is.
  */
 
-import type { VariablesAnswer } from '@istalang/ista/playground';
+import type { FrameShown, VariablesAnswer } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Row } from '../../kit/blocks/row.tsx';
 import { functionName } from '../../kit/words/function-name.ts';
-import { recordedWords } from '../../kit/words/recorded.ts';
+import { recordedTree } from '../../kit/words/recorded.ts';
 import { mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
+import { type Written, wordsOf } from '../../kit/words/written.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { awaitedWords } from '../shared/awaited.ts';
+import { futureWords } from '../shared/awaited.ts';
+import { libraryWords } from './library-words.ts';
 import { shownFrame } from './stack-asked.ts';
+import { ValueRows } from './value-rows.tsx';
 
 const NONE = 'None';
 const NO_RECORD = 'Nothing is recorded of it yet';
+
+interface Named {
+  readonly name: string;
+  readonly written: Written;
+}
+
+/**
+ * The variables of `frame` as written, one of a name another has left out where it reads the
+ * same: a name bound again in a `match` or a block holds what the outer one holds.
+ */
+function variablesOf(frame: FrameShown, futures: ReturnType<typeof futureWords>): Named[] {
+  const all = frame.variables.map(({ name, value }) => ({
+    name,
+    written: recordedTree(value, futures),
+  }));
+  const said = (each: Named): string => `${each.name}: ${wordsOf(each.written)}`;
+  return all.filter((each, at) => all.findIndex((other) => said(other) === said(each)) === at);
+}
 
 export function Variables({
   session,
@@ -25,22 +46,14 @@ export function Variables({
   readonly stack: VariablesAnswer | undefined;
 }): ReactNode {
   const frame = shownFrame(stack);
-  const awaited = awaitedWords(session.viewed);
   if (frame === undefined) {
     return <Row title={NO_RECORD} tone="mute" />;
   }
-  if (frame.variables.length === 0) {
+  const variables = variablesOf(frame, futureWords(session.viewed));
+  if (variables.length === 0) {
     return <Row title={NONE} tone="mute" />;
   }
-  return frame.variables.map(({ name, value }) => (
-    <Row
-      key={name}
-      mono={true}
-      title={`${name}:`}
-      tone="wait"
-      value={recordedWords(value, awaited)}
-    />
-  ));
+  return <ValueRows under={frame.function} values={variables} />;
 }
 
 export function CallStack({
@@ -59,7 +72,7 @@ export function CallStack({
   return frames.map(({ frame, function: name, library, site }) =>
     site === undefined ? (
       <Row
-        end={library ? 'library' : ''}
+        end={library ? libraryWords(name, session.manifest) : ''}
         key={frame}
         mono={true}
         title={functionName(name)}

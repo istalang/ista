@@ -159,17 +159,23 @@ build that does not record emits the code it did before.
   and the stack at any step kept is found by applying the steps up to it. The present stack and
   variables are kept whatever is dropped, and all of it outlives the run's end.
 - **Numbers become names only as a page reads** (`steps`, `variables`), by what the build kept
-  beside its module. A value is cut past a size and says so; a context, a call or a timer is a
+  beside its module (`build/record-names.ts`): a type by the name its author wrote, a struct's
+  fields in the order declared (`compiler/program/declared-fields.ts`, the interface's too), a
+  union of types as its member or `none`, a `Decimal` by its digits. So a page reads no key for
+  what it says, and a value read from the record and from its JSON is written the same. A value is cut past a size and says so; a context, a call or a timer is a
   reference, shown as it is now.
 - **Tied by identity:** a future of an external call names the session's call by the run and the
   future's id, which `called` and a wait on it both carry; a wait names the frame it stands in,
   never a step, which leaves the window while the wait stands. The one tie made by searching is a
-  wait on a delegated job, which takes the last open call that job's live code made.
+  wait on a delegated job, which takes the last open call that job's live code made; the future
+  of one held in a variable takes the last call it made, ended or not, so it says `answered`.
 - **A run cannot outrun its session:** the runner tells a stream at a bounded rate and size, and
   one that told more than is kept meanwhile as it stands, whole (`runner/told-record.ts`), since an
   endless loop never hears its session and a flood starved its stop.
 - A stretch that failed and runs again from its last save is recorded once (`restored`).
-- Replay is the page looking at the record, never a state of the session: entering it pauses.
+- Replay is the page looking at the record, never a state of the session: entering it pauses. It
+  stands on statements alone, a line of the person's code each; a call beginning and a frame
+  ending are steps with nothing to see.
 
 ## Parts
 

@@ -95,6 +95,20 @@ const everyKind: Typed = {
   },
 };
 
+/** A struct whose last field is an optional the type lets be left out, as the leave example's. */
+const decision: Typed = {
+  types: {},
+  schema: {
+    type: 'object',
+    properties: {
+      approved: { type: 'boolean' },
+      by: { type: 'string' },
+      note: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+    },
+    required: ['approved', 'by'],
+  },
+};
+
 /** Thirty digits: past what a JavaScript number holds exactly. */
 const hugeWhole = '9'.repeat('a whole number of thirty digits'.length);
 
@@ -112,7 +126,6 @@ describe("a form's fields", () => {
     type('ratio', '2.5');
     choose('half', 'true');
     type('name', 'ada');
-    choose('maybe', 'a value');
     type('maybe', 'so');
     press('Add to list');
     type('list 1', '7');
@@ -137,6 +150,39 @@ describe("a form's fields", () => {
     expect(made()).toBeUndefined();
     expect(screen.queryByLabelText('list 2', { exact: false })).toBeNull();
     expect(field('list 1')).toHaveProperty('value', '2');
+  });
+});
+
+describe("a form's fields, of an optional", () => {
+  it('ask for an optional text in one field, which left empty is none', () => {
+    const made = formed({ types: {}, schema: { anyOf: [{ type: 'string' }, { type: 'null' }] } });
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(document.body.textContent).toContain('String, optional');
+    expect(made()).toBe('null');
+    type('value', 'late');
+    expect(made()).toBe('"late"');
+  });
+
+  it('ask once for an optional field its type lets be left out, and leave it out while empty', () => {
+    const made = formed(decision);
+    // The struct is all the form asks for: its fields are the form's own, under no name.
+    expect(screen.queryByText('value')).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'note' })).toBeNull();
+    choose('approved', 'true');
+    type('by', 'omid');
+    expect(made()).toBe('{"approved":true,"by":"omid"}');
+    type('note', 'enjoy');
+    expect(made()).toBe('{"approved":true,"by":"omid","note":"enjoy"}');
+  });
+
+  it('ask whether an optional of a structure is none or a value', () => {
+    const made = formed({
+      types: {},
+      schema: { anyOf: [{ type: 'array', items: { type: 'integer' } }, { type: 'null' }] },
+    });
+    expect(made()).toBe('null');
+    choose('value', 'a value');
+    expect(made()).toBe('[]');
   });
 });
 

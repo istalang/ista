@@ -100,7 +100,7 @@ describe('a value of any kind', () => {
       lookup: { kind: 'map', entries: [['a', int(1)]], size: 1 },
       shape: {
         kind: 'variant',
-        type: '/pkg/main.Shape',
+        type: 'Shape',
         variant: 'Circle',
         fields: [{ name: 'radius', value: 1.5 }],
       },

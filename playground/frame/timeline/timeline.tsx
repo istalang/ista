@@ -22,7 +22,7 @@ import { hideReturnedKey } from '../../view/ran.ts';
 import { REPLAY, useReplayControl } from '../../view/replay.ts';
 import { isEnded } from '../../view/run.ts';
 import { nextWords, paceWords } from './pace-words.ts';
-import { stepBack, stepForward } from './replay-steps.ts';
+import { useStops } from './replay-steps.ts';
 import { type MarkPress, timelineOf } from './timeline-model.ts';
 import { Tracks } from './tracks.tsx';
 
@@ -113,7 +113,7 @@ function RunControls({ session }: { readonly session: BaseSession }): ReactNode 
   const isLive = run?.life === 'live';
   const isBusy = run?.busySince !== undefined;
   const isPlaying = isLive && !run.paused && replay === undefined;
-  const back = stepBack(viewed, replay);
+  const stops = useStops(session, replay);
   const subject = replay?.ran ?? viewed.selection;
   const canStep = isLive && viewed.next?.step !== undefined;
   const play = () => {
@@ -123,13 +123,10 @@ function RunControls({ session }: { readonly session: BaseSession }): ReactNode 
   const forward = () => {
     if (replay === undefined) {
       tell(session, { kind: 'step' });
+    } else if (stops?.forward === undefined) {
+      leave();
     } else {
-      const next = stepForward(viewed, replay);
-      if (next === undefined) {
-        leave();
-      } else {
-        show(next);
-      }
+      show(stops.forward);
     }
   };
   return (
@@ -137,9 +134,9 @@ function RunControls({ session }: { readonly session: BaseSession }): ReactNode 
     <div aria-label="Run control" className="flex flex-none gap-0.5" role="group">
       <Control
         icon="back"
-        isDisabled={back === undefined || isBusy}
+        isDisabled={stops?.back === undefined || isBusy}
         label={subject === undefined ? BACK_NONE : `Step back through ${ranWords(subject, viewed)}`}
-        onPress={() => back && show(back)}
+        onPress={() => stops?.back && show(stops.back)}
       />
       <Control
         icon={isPlaying ? 'pause' : 'play'}
@@ -150,7 +147,7 @@ function RunControls({ session }: { readonly session: BaseSession }): ReactNode 
       />
       <Control
         icon="forward"
-        isDisabled={replay === undefined && !canStep}
+        isDisabled={replay === undefined ? !canStep : stops === undefined}
         label={replay === undefined ? FORWARD : NEXT_LINE}
         onPress={forward}
       />

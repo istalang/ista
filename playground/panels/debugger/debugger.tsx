@@ -27,7 +27,7 @@ import { errorsOf } from '../../view/build.ts';
 import { canPace } from '../../view/pace.ts';
 import { recordOf, useReplay } from '../../view/replay.ts';
 import { savesOf } from '../../view/saves.ts';
-import { awaitedWords } from '../shared/awaited.ts';
+import { futureWords } from '../shared/awaited.ts';
 import { type Marks, replayMarks, standingMarks } from '../shared/line-marks.ts';
 import { useSteps } from '../shared/record-asked.ts';
 import { useSource } from '../shared/use-source.ts';
@@ -216,7 +216,7 @@ function Selected({
           marks={
             replayed === undefined
               ? standingMarks(viewed, site.module)
-              : replayMarks(steps ?? [], site.module, awaitedWords(viewed))
+              : replayMarks(steps ?? [], site.module, futureWords(viewed))
           }
           module={site.module}
           session={session}

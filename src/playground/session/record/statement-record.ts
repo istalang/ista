@@ -53,7 +53,7 @@ export interface RecordSeams {
   readonly names: RecordNames | undefined;
   /** How many steps of each stream are kept. */
   readonly size: number;
-  /** What the runs of `of` await by `cause`, as a wait on it is told. */
+  /** What a future the runs of `of` hold is of by `cause`, said as what is awaited is. */
   readonly awaited: (of: RanBy, cause: TimeTold<WaitCause>) => Awaited;
   /** The context `name` runs `function_`, given `input` first, if anything. */
   readonly contextRuns: (name: string, function_: string, input: RecordedValue | undefined) => void;

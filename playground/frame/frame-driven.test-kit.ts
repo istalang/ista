@@ -207,42 +207,60 @@ export async function debuggerShows(page: Page, pill: string | RegExp): Promise<
 /** The debugger once it shows no replay. */
 export const replayLeft = (page: Page): Promise<DebuggerShown> => debuggerShows(page, notReplay);
 
-/** The debugger at step `step` of a replay, the stack of that step read. */
-const replayed = (page: Page, step: number): Promise<DebuggerShown> =>
-  debuggerShows(page, new RegExp(`^Replay, step ${step} of \\d+$`, 'u'));
+/** The debugger at a replay's step other than `step`, the stack of that step read. */
+const replayedPast = (page: Page, step: number | undefined): Promise<DebuggerShown> =>
+  debuggerShows(page, new RegExp(`^Replay, step (?!${step} )\\d+ of \\d+$`, 'u'));
 
-/** One step back through what is selected or replayed. */
+/** One line back through what is selected or replayed. */
 export const steppedBack = (page: Page): Promise<void> => control(page, stepBack).click();
 
 /** One line forward in a replay. */
 export const steppedForward = (page: Page): Promise<void> => control(page, 'Next line').click();
 
+/** Whether Back leads somewhere, once the page knows: it asks the record where, after each step. */
+function backLeads(page: Page): Promise<boolean> {
+  return until('Back to say whether an earlier line is kept', async () => {
+    const back = control(page, stepBack);
+    // Asked for: the button says nothing yet. Known: enabled, or disabled for good.
+    const [isDisabled, isKnown] = [await back.isDisabled(), await linesKnown(page)];
+    return isKnown ? { stands: !isDisabled } : { stood: 'still asking' };
+  });
+}
+
+/** Whether the page knows the lines around where it stands: Next line is a button once it does. */
+const linesKnown = async (page: Page): Promise<boolean> =>
+  !(await control(page, 'Next line').isDisabled());
+
 /**
- * Replays what is selected from its last recorded step back to its first, a step at a time: what
- * the debugger showed at each, by its step. Back takes nothing more at the first.
+ * Replays what is selected from its last line back to its first, a line at each press: what the
+ * debugger showed at each, by its step, latest first. Back takes nothing more at the first.
  */
 export async function walkedBack(page: Page): Promise<ReadonlyMap<number, DebuggerShown>> {
   await steppedBack(page);
-  const last = await debuggerShows(page, replayPill);
-  const shown = new Map<number, DebuggerShown>([[last.step ?? 0, last]]);
-  for (let step = (last.step ?? 0) - 1; step >= 1; step -= 1) {
-    // biome-ignore lint/performance/noAwaitInLoops: a person steps one at a time.
+  let at = await debuggerShows(page, replayPill);
+  const shown = new Map<number, DebuggerShown>([[at.step ?? 0, at]]);
+  // biome-ignore lint/performance/noAwaitInLoops: a person steps one at a time.
+  while (await backLeads(page)) {
     await steppedBack(page);
-    shown.set(step, await replayed(page, step));
+    at = await replayedPast(page, at.step);
+    shown.set(at.step ?? 0, at);
   }
   return shown;
 }
 
-/** One line forward from each step of a replay standing at its first, to its last: what each showed. */
+/** One line forward at each press from where a replay stands, `lines` times: what each showed. */
 export async function walkedForward(
   page: Page,
-  steps: number,
+  lines: number,
 ): Promise<ReadonlyMap<number, DebuggerShown>> {
   const shown = new Map<number, DebuggerShown>();
-  for (let step = 2; step <= steps; step += 1) {
+  let at = await debuggerShows(page, replayPill);
+  for (let line = 0; line < lines; line += 1) {
     // biome-ignore lint/performance/noAwaitInLoops: a person steps one at a time.
+    await backLeads(page);
     await steppedForward(page);
-    shown.set(step, await replayed(page, step));
+    at = await replayedPast(page, at.step);
+    shown.set(at.step ?? 0, at);
   }
   return shown;
 }

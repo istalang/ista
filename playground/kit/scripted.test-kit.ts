@@ -53,11 +53,18 @@ export interface Scripted {
 /** The source the scripted session reads of any file: enough lines for the record fixtures' sites. */
 const scriptedSource = Array.from({ length: 24 }, (_, at) => `line ${at + 1}`).join('\n');
 
-const results: Partial<Record<CommandKind, unknown>> = {
-  source: { text: scriptedSource, spans: [] },
-  steps: stepsFixture,
-  variables: variablesFixture,
+/** What a kind is always answered with here; the steps asked for, of the record fixture's. */
+const results: { readonly [Kind in CommandKind]?: (command: CommandOf<Kind>) => unknown } = {
+  source: () => ({ text: scriptedSource, spans: [] }),
+  steps: ({ from, to }) => ({
+    ...stepsFixture,
+    steps: stepsFixture.steps.filter(({ step }) => step >= from && step <= to),
+  }),
+  variables: () => variablesFixture,
 };
+
+const resultOf = <Kind extends CommandKind>(command: CommandOf<Kind>): unknown =>
+  (results[command.kind] as ((asked: CommandOf<Kind>) => unknown) | undefined)?.(command);
 
 /**
  * A view over a script; `answered` gives what a command is answered with, where it is not what
@@ -76,7 +83,7 @@ export function scripted(
   const transport: Transport = {
     send: <Kind extends CommandKind>(command: CommandOf<Kind>) => {
       sent.push(command as Command);
-      const answer = answered(command as Command) ?? { result: results[command.kind] };
+      const answer = answered(command as Command) ?? { result: resultOf(command) };
       const whole =
         'refused' in answer
           ? { kind: 'refused', why: answer.refused }

@@ -4,10 +4,12 @@
  * a whole number into its digits, and a future into what it is of as its session knows it.
  */
 
+import { decimalText } from '../../../foundation/language/values/decimal.ts';
+import { wellKnown, wellKnownName } from '../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import type { Shown, ShownByKind } from '../../../runtime/run/compiled/recording/events.ts';
 import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
-import type { RecordNames } from '../../build/record-names.ts';
+import type { FieldNames, RecordNames } from '../../build/record-names.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { RecordedField, RecordedValue } from '../../protocol/record/record-protocol.ts';
 import { type TimeTold, timeTold } from '../../protocol/time-told.ts';
@@ -18,26 +20,60 @@ export interface Reading {
   readonly names: RecordNames;
   /** What the frame `frame`'s future is of, where its code said. */
   readonly causeOf: (frame: number) => WaitCause | undefined;
-  /** `cause` as a page is told what is awaited, a wait on it alike. */
+  /** What a future held is of by `cause`, said as what is awaited is. */
   readonly awaited: (cause: TimeTold<WaitCause>) => Awaited;
 }
 
-/** `values` as the parts named `names`, one past the names by its position. */
-const fieldsOf = (
+/**
+ * `values` as the parts `names` names, in the order their declaration writes them; one past the
+ * names by its position.
+ */
+function fieldsOf(
   values: readonly Shown[],
-  names: readonly string[] | undefined,
+  names: FieldNames | undefined,
   reading: Reading,
-): RecordedField[] =>
-  values.map((value, position) => ({
-    name: names?.[position] ?? String(position),
+): RecordedField[] {
+  const fields = values.map((value, position) => ({
+    name: names?.fields[position] ?? String(position),
     value: readValue(value, reading),
   }));
+  const declared = names?.declared;
+  return declared === undefined || declared.length !== fields.length
+    ? fields
+    : declared.flatMap((position) => fields[position] ?? []);
+}
+
+const decimal = wellKnownName(wellKnown.decimal);
+
+/** The digits of the `Decimal` an extern value of type `type` holding `payload` is; none for any other. */
+function decimalOf(type: string | undefined, payload: Shown | undefined): string | undefined {
+  if (type !== decimal || payload === null || typeof payload !== 'object') {
+    return undefined;
+  }
+  const [units, scale] = payload.kind === 'tuple' ? payload.items : [];
+  return typeof units === 'bigint' && typeof scale === 'bigint'
+    ? decimalText({ units, scale })
+    : undefined;
+}
 
 /** A text cut short, as a page reads it. */
 const cutText = ({ start, length }: Extract<ShownByKind, { kind: 'text' }>) =>
   ({ kind: 'cutText', start, length }) as const;
 
-const typeName = ({ names }: Reading, type: number) => names.types[type]?.name ?? `type ${type}`;
+/**
+ * The type `type` as a page names it: as its author wrote it, `Leave`, and as the build names one
+ * no declaration does.
+ */
+function typeName({ names }: Reading, type: number): string {
+  const held = names.types[type];
+  return held?.own ?? held?.name ?? `type ${type}`;
+}
+
+/** The names of the struct `type`'s fields, where the build holds them. */
+function structNames({ names }: Reading, type: number): FieldNames | undefined {
+  const held = names.types[type];
+  return held?.fields === undefined ? undefined : { ...held, fields: held.fields };
+}
 
 const itemsOf = (reading: Reading, items: readonly Shown[]) =>
   items.map((each) => readValue(each, reading));
@@ -64,15 +100,30 @@ const composites: Handlers<Reading, ShownByKind, [], RecordedValue> = {
   struct: (reading, { type, fields }) => ({
     kind: 'struct',
     type: typeName(reading, type),
-    fields: fieldsOf(fields, reading.names.types[type]?.fields, reading),
+    fields: fieldsOf(fields, structNames(reading, type), reading),
   }),
   variant: (reading, value) => {
-    const variant = reading.names.types[value.type]?.variants?.[value.variant];
+    const held = reading.names.types[value.type];
+    const variant = held?.variants?.[value.variant];
+    const fields = fieldsOf(value.fields, variant, reading);
+    if (held?.union !== undefined) {
+      // A union holds one of its members, which is the value: a type's, a literal, or nothing.
+      const [member] = fields;
+      if (value.variant === held.union.none) {
+        return { kind: 'none' };
+      }
+      if (variant?.literal !== undefined) {
+        return readValue(variant.literal, reading);
+      }
+      if (member !== undefined) {
+        return member.value;
+      }
+    }
     return {
       kind: 'variant',
       type: typeName(reading, value.type),
       variant: variant?.name ?? String(value.variant),
-      fields: fieldsOf(value.fields, variant?.fields, reading),
+      fields,
     };
   },
   function: (reading, value) => ({
@@ -83,22 +134,27 @@ const composites: Handlers<Reading, ShownByKind, [], RecordedValue> = {
     const cause = of ?? (frame === undefined ? undefined : reading.causeOf(frame));
     return { kind: 'future', id, of: cause && reading.awaited(timeTold(cause)) };
   },
-  shared: (reading, { id, type, value }) => ({
-    kind: 'shared',
-    id,
-    type: typeName(reading, type),
-    value: readValue(value, reading),
-  }),
+  shared: (reading, { id, type, value }) => {
+    const name = typeName(reading, type);
+    const held = readValue(value, reading);
+    // The struct a shared one holds is told under a type no declaration names: it is the shared one's.
+    const isStruct = typeof held === 'object' && held?.kind === 'struct';
+    return { kind: 'shared', id, type: name, value: isStruct ? { ...held, type: name } : held };
+  },
   instance: (reading, { type, name }) => ({
     kind: 'instance',
     type: typeName(reading, type),
     name: typeof name === 'string' ? name : cutText(name),
   }),
-  object: (reading, { id, type }) => ({
-    kind: 'object',
-    id,
-    type: type === undefined ? undefined : typeName(reading, type),
-  }),
+  object: (reading, { id, type, payload }) => {
+    const digits = decimalOf(
+      type === undefined ? undefined : reading.names.types[type]?.name,
+      payload,
+    );
+    return digits === undefined
+      ? { kind: 'object', id, type: type === undefined ? undefined : typeName(reading, type) }
+      : { kind: 'decimal', text: digits };
+  },
 };
 
 /** `value` as a page reads it. */
