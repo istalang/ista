@@ -525,6 +525,9 @@ interface Where {
 | `call` | `endedWhere?` | where it stopped being open or held: its answer passed to the program, the program let go of it, the run ended |
 | `standIn` | `where` | where it published `state` |
 
+The `Where`s order; the times beside them (`at`, `asked`, `answered`) are shown, never ordered
+by: a delegated job's call was really made (`asked`) after the place it is asked at.
+
 A stand-in's last `standInStatesKept` (32) events are held, by the session's log and the page's
 projection (`Projected.standInsBefore`, the earlier ones beside `standIns`).
 

@@ -129,3 +129,69 @@ RISK:
 - Checks run: lint, typecheck (root, playground, examples, website), cohesion, citations,
   layers, the quick tests of `src/playground`, `playground`, `src/cli`, the shop's slow test. No
   full verify, no nightly browser test (none touched).
+
+---
+
+PHASE p5a, reopened ("Panels at the place looked at", P5a's half; final QA's B4, B10, W3, W7) — done
+
+SHIPPED:
+- Each log, each call asked, answered and ended, and each state a stand-in published says where
+  in the run it happened: `Where { before, ran?: { stream, step } }` (`protocol/ran-by.ts`).
+  `before` orders among streams (the next moment's number as the session heard of it), `ran.step`
+  within one, a line's order. A context's logs reach the host at its commit, so the runtime says
+  where its record stood as each was written (`LogRecord.recorded`). A delegated job's call is
+  asked where its `delegate` stood.
+- One derivation, `runThere(viewed)` (`src/playground/page/held/run-there.ts`, exported by
+  `@istalang/ista/playground`): `clock`, `timers`, `starts`, `contexts`, `calls`, `logs`,
+  `standIns` as they stood at `viewed.position`; `viewed` itself at the present; memoized.
+  Contract: contracts.md §7.4.
+- A stand-in's last 32 events are held (session's log, page's projection `standInsBefore`); one
+  whose telling of then was let go of is absent, and its panel's session says `isStateLost`.
+- A panel's session reads the place: `PageSession.starts`, `contexts`, `PanelSession.state`,
+  `calls`. The frame's own panels still read `session.viewed` (now): P5e takes
+  `runThere(session.viewed)`.
+- Final QA (contracts.md §7.5): `start` is answered `{ ran: RanBy }` and the Start panel selects
+  it (B4); a context a person began is named `requestLeave, <input>` with `requestLeave 1`
+  beside, its first input now read where a function is called straight into a context (B10); a
+  run's clock is set at its first start, unless a person moved it (W3); a start left unsettled on
+  no wait reads "running, ended" (W7).
+
+DEVIATED:
+- `src/playground/page/projection.ts` moved to `page/held/projection.ts` (the folder was at its
+  ten entries); `SourceSpan` moved to `page-commands.ts`, its one user (page-events.ts was at its
+  ten exports).
+- Runtime touched, small: `LogRecord.recorded`, `Recording.told`, `Recorder.stood`.
+- `Commands.start.result` changed shape (`{ name }` to `{ ran }`): every reader moved.
+
+PLAN IMPACT (P5e):
+- Read `runThere(session.viewed)` for logs, calls, timers, clock, starts, contexts, stand-ins;
+  `viewed.moments`, `records`, `build`, `run`, `next` are of no place.
+- A call there is `open` (with `toAnswer` where a person answered it), `held`, or as told; "To
+  answer keeps what was answered" reads `answerer.kind === 'person'` with `endedWhere`.
+- `contextOwnName(context, { contexts })` takes the contexts now.
+- Expect a conflict in `src/playground/page/view.ts` (one import line) with anything open on it.
+
+DEFERRED: none
+
+DEBT FILED (debts.md, by the reviewer):
+- P5a review, recheck 4: how a start or a context stands is derived twice (session from the
+  runtime, page from a moment, which holds less); `Looking.position` re-spells `Position`; "a
+  person began it" is read off `parent === undefined`.
+
+QA (muge), last verdict verbatim:
+"p5a recheck: APPROVE (recorded). f298345c3a fixes the violation: a delegated call is asked where its delegate stood, so it is there, open, from the wait on its job, and each question has a place where it is open; still absent before the delegate line. src/playground + playground view/words/panels 420/420, typecheck and lint clean. Uncovered items from my last report stand (job-code and stand-in logs ordered by before only; no browser render; exploratory-qa-2.md absent from the worktree)."
+Its one violation before that: a delegated call a context stood awaiting was open at no place; fixed at the cause (f298345c3a), its red test now green.
+
+REVIEW (miza), verdicts verbatim:
+Recheck 5 (9d30c3801a): "VERDICT: approve with debt. Paid: a context returned stands returned at a place (standsAs and the start/context branch gone), a stand-in whose telling was let go of is absent and its panel says isStateLost, never an empty state; a held call is held between answeredWhere and endedWhere; the clock mark is raised by its setter; contextOwnName written apart. My finding 2 was wrong: Standing has no result field, so standing() strips all there is; withdrawn. Q4 answer accepted. Debts stand in debts.md (one derivation of a standing, the three shapes of a return, the own-call tracker). I ran no tests."
+Recheck 6 (5144ae2dec, f298345c3a): "VERDICT: approve with debt. The fix is small and follows the rule already there (a job call takes its delegate site, now its delegate place too), contract and banner say so. One note, not blocking: such a call now has `asked` (the time it was really made) and `askedWhere` (where the delegate stood) of two different instants; a reader ordering by one and showing the other will disagree with itself, so say in the event doc which one orders. Debts unchanged in debts.md. I ran no tests."
+The note is written in contracts.md §7.4 (the `Where`s order, the times are shown), not in the event's comment: a code commit would reopen both approves.
+
+CHECKS: lint, typecheck (root, playground, examples, website), cohesion, citations, depcruise
+clean; quick tests of src/playground, playground, src/cli/commands/dev, website/src/playground,
+examples/orm green. No full verify, no nightly, no browser.
+
+RISK:
+- Across streams a place is a moment: what another stream did inside one stretch is there from
+  the stretch's first moment, a job's log and a stand-in's publishing by `before` alone.
+- B4, B10, W3, W7 are fixed by tests, not seen in a browser: for the human to confirm.
