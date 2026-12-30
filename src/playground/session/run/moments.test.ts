@@ -359,7 +359,7 @@ const calledWhileWaiting = program(
 
 describe('a call into a context that waits', () => {
   it('is a called moment that returned and saved, the wait standing on', async () => {
-    const { done, startMain, until } = testing(buildOf(calledWhileWaiting));
+    const { done, startMain, until, ended } = testing(buildOf(calledWhileWaiting));
     await done({ kind: 'pause' });
     await startMain();
     await until('the timer to wait', ({ timers }) => timers.length === 1);
@@ -390,5 +390,15 @@ describe('a call into a context that waits', () => {
       function: '/pkg/main.twice(Int)',
     });
     expect(of(moments, 'context:a')[4]?.what).toMatchObject({ value: { kind: 'int', text: '10' } });
+    // The wait it stood on is answered after, and its first call returns its own value.
+    await done({ kind: 'play' });
+    const over = await ended();
+    expect(flaws(over.moments)).toEqual([]);
+    expect(of(over.moments, 'context:a').slice(6).map(brief)).toEqual([
+      'context:a answered timer',
+      'context:a returned',
+      'context:a saved',
+    ]);
+    expect(over.starts.get('main')).toMatchObject({ state: 'returned', result: '1' });
   });
 });
