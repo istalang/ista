@@ -58,6 +58,37 @@ describe("the database's playground part", () => {
     });
   });
 
+  // The other two surfaces of design.md §4.3: the stand-in with no playground, and the real service.
+  it('runs a program with no playground: never connected, its externs answer and it tells nobody', async () => {
+    const { externs } = playgroundDatabase(await memoryDriver());
+    const extern = (name: string) =>
+      Object.entries(externs).find(([key]) => key.includes(`.${name}(`))?.[1] as unknown as (
+        ...given: unknown[]
+      ) => unknown;
+    const asked = recordingCall();
+    await extern('connect')('main', asked.call);
+    const [session] = asked.resolved as readonly { readonly value: string }[];
+    const execute = (sql: string) =>
+      extern('execute')(session?.value, sql, [], recordingCall().call);
+    expect(await execute(notes)).toMatchObject({ _type: 'Ok' });
+    expect(await execute("insert into notes (text) values ('a')")).toMatchObject({
+      _type: 'Ok',
+      value: { changed: 1 },
+    });
+    expect(await execute('select text from notes')).toMatchObject({
+      _type: 'Ok',
+      value: { rows: [['a']] },
+    });
+    expect(await execute('insert into nowhere values (1)')).toMatchObject({ _type: 'Err' });
+  });
+
+  it('answers the externs the real host answers, which has no playground part', async () => {
+    const real = await import('../environment.ts');
+    const { externs } = playgroundDatabase(await memoryDriver());
+    expect(new Set(Object.keys(externs))).toEqual(new Set(Object.keys(real.default)));
+    expect('playground' in real).toBe(false);
+  });
+
   it("publishes an empty database with the program's schema, the library's own tables left out", async () => {
     const { shows, last } = await connected();
     await shows();

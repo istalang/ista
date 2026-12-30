@@ -148,6 +148,21 @@ describe("the Database panel's statements", () => {
     ]);
   });
 
+  it('says how long a statement took where it failed too', () => {
+    const refused = statementCall(1, {
+      sql: 'insert into nowhere values (1)',
+      outcome: { _type: 'Err', error: { _type: 'Invalid', message: 'no such table: nowhere' } },
+      // What the host half describes a refusal with (database.ts `settled`).
+      result: 'Invalid: no such table: nowhere, 0.3 ms',
+    });
+    drawn({ state: stateOf(), run: live, calls: [refused] });
+    view('Statements');
+    const [row] = screen.getAllByRole('listitem');
+    expect(row?.textContent).toContain('Failed');
+    expect(row?.textContent).toContain('no such table: nowhere');
+    expect(row?.textContent).toContain('0.3 ms');
+  });
+
   it('shows the statements the selection covers, a context it began among them, and counts the rest', () => {
     const { session, did } = drawn({
       state: stateOf(),

@@ -12,10 +12,12 @@
  *   test/teardowns.ts.
  * - **A page served by anything else** is opened in the same browser (`browserPage`): the page
  *   `ista dev` serves is the build's, at the server's own address.
+ * - **Another workspace's page** (the examples') is served the same way from its own config
+ *   (`openedPage`'s `config`), one server per config.
  */
 
 import { type Browser, chromium, type Page } from 'playwright';
-import { createServer } from 'vite';
+import { createServer, type UserConfig } from 'vite';
 import { istaTextPlugin } from '../scripts/ista-text-plugin.ts';
 import { packageSources } from '../test/package-sources.ts';
 import { whenFileDone, whenTestDone } from '../test/teardowns.ts';
@@ -36,19 +38,19 @@ function browser(): Promise<Browser> {
   return launched;
 }
 
-let served: Promise<string> | undefined;
+const served = new Map<UserConfig, Promise<string>>();
 
-/** The workspace's dev server, its address. */
-async function serve(): Promise<string> {
-  const shims = Object.entries(pageConfig.resolve?.alias ?? {}).map(([find, replacement]) => ({
+/** The dev server of the workspace `config` serves, its address. */
+async function serve(config: UserConfig): Promise<string> {
+  const shims = Object.entries(config.resolve?.alias ?? {}).map(([find, replacement]) => ({
     find,
     replacement: String(replacement),
   }));
   const server = await createServer({
-    ...pageConfig,
+    ...config,
     configFile: false,
     logLevel: 'silent',
-    plugins: [...(pageConfig.plugins ?? []), istaTextPlugin()],
+    plugins: [...(config.plugins ?? []), istaTextPlugin()],
     resolve: { alias: [...packageSources(), ...shims] },
     // A worker of the page's is a module, as its build makes it, and imports the package too.
     worker: { format: 'es', plugins: () => [istaTextPlugin()] },
@@ -73,14 +75,17 @@ export async function browserPage(address: string): Promise<Page> {
 
 /**
  * A page of the playground's workspace, opened in a browser page of this test's own: the page
- * itself, or the one at `path` under the workspace.
+ * itself, or the one at `path` under the workspace. With `config`, a page of the workspace it
+ * serves.
  */
-export async function openedPage(path = ''): Promise<Page> {
-  if (served === undefined) {
-    served = serve();
+export async function openedPage(path = '', config: UserConfig = pageConfig): Promise<Page> {
+  let address = served.get(config);
+  if (address === undefined) {
+    address = serve(config);
+    served.set(config, address);
     whenFileDone(() => {
-      served = undefined;
+      served.delete(config);
     });
   }
-  return browserPage(new URL(path, await served).href);
+  return browserPage(new URL(path, await address).href);
 }

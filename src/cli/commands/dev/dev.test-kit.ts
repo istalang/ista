@@ -173,14 +173,17 @@ export function freePort(): Promise<number> {
 
 /**
  * The built `ista dev` started in `cwd` at `port`, as a process of its own whose user's folder
- * is `home`: its page's address once it printed it, and what stops it.
+ * is `home`: its page's address once it printed it, and what stops it. It serves the package's
+ * `main`, or the program `entry` names.
  */
 export function devProcess(
   cwd: string,
   home: string,
   port: number,
+  entry?: string,
 ): Promise<{ readonly address: string; readonly stop: () => Promise<void> }> {
-  const child = spawn(process.execPath, [builtCli(), 'dev', '--port', String(port)], {
+  const named = entry === undefined ? [] : [entry];
+  const child = spawn(process.execPath, [builtCli(), 'dev', ...named, '--port', String(port)], {
     cwd,
     // biome-ignore lint/style/useNamingConvention: the names a system gives a user's folder.
     env: { ...env, HOME: home, USERPROFILE: home },
