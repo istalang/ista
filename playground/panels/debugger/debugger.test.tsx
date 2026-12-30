@@ -21,6 +21,7 @@ import {
   waiting,
   welcomeFrame,
 } from '../testing/leave.test-kit.ts';
+import { keys } from '../testing/leave-interface.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
 import { Debugger } from './debugger.tsx';
 
@@ -231,5 +232,24 @@ describe('the debugger, by the frames of a call stack', () => {
     expect(screen.queryByRole('button', { name: libraryRow })).toBeNull();
     press(ownFrameRow);
     expect(view.get().source).toMatchObject({ module: '/pkg/main', line: 18 });
+  });
+});
+
+describe('the debugger, by what a start returned', () => {
+  it('writes what a start returned as a value of the type it returns, as Calls writes a result', () => {
+    const { view } = paneled(panel, [
+      ...ended.finished,
+      {
+        kind: 'start',
+        name: 'main',
+        function: keys.main,
+        state: 'finished',
+        waits: [],
+        result: 'null',
+      },
+    ]);
+    act(() => view.select({ start: 'main' }));
+    // `main` returns nothing: the unit is written `()` wherever its type is known (design.md §10).
+    expect(text()).toContain('returned:()');
   });
 });
