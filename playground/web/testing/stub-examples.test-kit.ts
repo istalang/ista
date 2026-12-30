@@ -7,6 +7,7 @@
  */
 
 import fixtureProgram from '../../../src/playground/testing/fixture/main.ista?raw';
+import { jobs, linkedProgram, prices } from '../../frame/code/linked-project.test-kit.ts';
 import type { PanelModule } from '../../kit/panel.ts';
 import type { Example } from '../examples/examples.ts';
 import type { BundledModules } from '../held-modules.ts';
@@ -31,6 +32,29 @@ const loopProgram = `live async fn main() -> Int:
   while true:
     rounds += 1
   rounds
+`;
+
+/** The manifest of the package `name`, linking what `links` says. */
+const manifest = (
+  name: string,
+  links: readonly string[] = [],
+) => `from '/std/package' import (Package, Source)
+
+const package = Package:
+  name: "example.com/acme/${name}"
+  version: "1.0.0"
+  ista: "^0.1"
+  license: "UNLICENSED"
+${links.length === 0 ? '' : `  links:\n${links.map((link) => `    ${link}\n`).join('')}`}`;
+
+const lock = `from '/std/package' import (Lock, Locked, Pinned)
+
+const lock = Lock:
+  packages:
+    "/lib/kit": Locked:
+      name: "example.com/acme/kit"
+      version: "1.0.0"
+      source: Pinned.Path(dir: "../kit")
 `;
 
 export const stubExamples: readonly [Example, ...Example[]] = [
@@ -62,6 +86,21 @@ export const stubExamples: readonly [Example, ...Example[]] = [
     text: pricedProgram,
     hosts: [],
     files: { 'prices.ista': 'const price = 40\nconst postage = 2\n' },
+  },
+  {
+    id: 'linked',
+    title: 'Linked',
+    description: 'An example of the tests',
+    text: linkedProgram,
+    hosts: [],
+    linked: { '/lib/kit': [] },
+    files: {
+      'package.ista': manifest('shop', ['"/lib/kit": Source.Path(dir: "../kit")']),
+      'package-lock.ista': lock,
+      'prices.ista': prices,
+      '../kit/package.ista': manifest('kit'),
+      '../kit/jobs.ista': jobs,
+    },
   },
 ];
 

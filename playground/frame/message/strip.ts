@@ -8,9 +8,9 @@
 
 import type { Viewed } from '@istalang/ista/playground';
 import { countedInWords } from '@istalang/ista/playground';
-import type { ButtonTone } from '../kit/blocks/button.tsx';
-import { type BuildStanding, buildStanding, compilingWords, NO_BUILD } from '../view/build.ts';
-import { startRefusal } from '../view/start-refusal.ts';
+import type { ButtonTone } from '../../kit/blocks/button.tsx';
+import { type BuildStanding, buildStanding, compilingWords, NO_BUILD } from '../../view/build.ts';
+import { startRefusal } from '../../view/start-refusal.ts';
 
 export type StripDo =
   | 'reset'

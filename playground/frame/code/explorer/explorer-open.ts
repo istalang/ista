@@ -8,43 +8,29 @@
  *   code.
  */
 
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 import { usePageState } from '../../../kit/page-state.ts';
 import { useDivision } from '../../layout/sizes.ts';
+import { useWidth } from '../../layout/use-width.ts';
 
 /** The page's widths at which its layout changes, as page.css has them. */
 const wide = 1100;
 const phone = 760;
 
-/** The width of the page `at` stands in; none before it is measured. */
-function usePageWidth(at: RefObject<Element | null>): number | undefined {
-  const [width, setWidth] = useState<number | undefined>(undefined);
-  useEffect(() => {
-    const frame = at.current?.closest('[data-ista-frame]');
-    if (frame === null || frame === undefined) {
-      return;
-    }
-    const observer = new ResizeObserver(() => setWidth(frame.clientWidth));
-    observer.observe(frame);
-    return () => observer.disconnect();
-  }, [at]);
-  return width;
-}
-
-/** How the explorer of the page `at` stands in is open, and what opens and closes it. */
-export function useExplorerOpen(at: RefObject<Element | null>): {
+/** How the explorer is open on the page whose whole width `page` has, and what opens and closes it. */
+export function useExplorerOpen(page: RefObject<Element | null>): {
   readonly isOpen: boolean;
   readonly isDrawer: boolean;
   readonly toggle: () => void;
   /** A file was opened from it: a drawer gives way. */
   readonly give: () => void;
 } {
-  const width = usePageWidth(at);
+  const width = useWidth(page);
   const [{ hasExplorer }, setDivision] = useDivision();
   const [isDrawn, setIsDrawn] = usePageState('files:drawn', false);
-  // Before it is measured, and where nothing measures it, the page is taken for a wide one.
-  const isDrawer = width !== undefined && width > 0 && width <= phone;
-  const isWide = width === undefined || width === 0 || width > wide;
+  // Where nothing measures it, the page is taken for a wide one.
+  const isDrawer = width !== undefined && width <= phone;
+  const isWide = width === undefined || width > wide;
   const isOpen = isDrawer ? isDrawn : (hasExplorer ?? isWide);
   const toggle = () => {
     if (isDrawer) {

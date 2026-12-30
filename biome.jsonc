@@ -380,6 +380,8 @@
         "playground/browser.test-kit.ts",
         "playground/frame/frame-driven.test-kit.ts",
         "playground/frame/both-shells.test-kit.ts",
+        "playground/frame/code/code-driven.test-kit.ts",
+        "playground/frame/code-in-shells.test-kit.ts",
         "playground/frame/loop-stopped.test-kit.ts",
         "playground/frame/places-walked.test-kit.ts",
         "playground/web/testing/editor-marked.test-kit.ts",

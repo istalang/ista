@@ -18,7 +18,7 @@ import { hasRan } from '../view/ran.ts';
 import { mainRuns } from '../view/run.ts';
 import { refusalWords } from '../view/start-refusal.ts';
 import type { Theme } from './layout/layout.ts';
-import { buildWords } from './strip.ts';
+import { buildWords } from './message/strip.ts';
 
 const RUN = 'Run main';
 const RESET = 'Reset…';

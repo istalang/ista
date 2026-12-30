@@ -9,7 +9,7 @@
  * - Dark is the default, light by `data-theme="light"` on the frame: the theme is the person's
  *   choice on the page, never the system's.
  * - The widths are the frame's own box, never the window's (`mid`, `small`, `tiny`): a page
- *   embeds the frame at any size. The panels have one of their own (`slim`).
+ *   embeds the frame at any size.
  */
 @import "tailwindcss" source(".");
 
@@ -58,13 +58,6 @@
 
 @custom-variant tiny {
   @container frame (max-width: 359px) {
-    @slot;
-  }
-}
-
-/* The panels' own width, whatever the page's: as wide as a person made them (frame/sizes.ts). */
-@custom-variant slim {
-  @container panels (max-width: 760px) {
     @slot;
   }
 }

@@ -44,9 +44,9 @@ const tabs = () =>
     ...screen
       .getByRole('navigation', { name: 'Open files' })
       .querySelectorAll<HTMLElement>('[data-preview]'),
-  ].map(({ dataset, textContent, ariaPressed }) => {
-    const name = dataset.preview === 'true' ? `~${textContent}~` : textContent;
-    return ariaPressed === 'true' ? `[${name}]` : name;
+  ].map((tab) => {
+    const name = tab.dataset.preview === 'true' ? `~${tab.textContent}~` : tab.textContent;
+    return tab.getAttribute('aria-pressed') === 'true' ? `[${name}]` : name;
   });
 const row = (name: string | RegExp) => screen.getByRole('row', { name });
 

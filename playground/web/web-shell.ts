@@ -36,7 +36,7 @@ import { keepCode, readKeptCode } from './examples/kept-code.ts';
 import { type BundledModules, heldAt } from './held-modules.ts';
 import type { SessionOpening } from './session/session-messages.ts';
 import { workerTransport } from './session/worker-transport.ts';
-import { fileOfDocument, projectOf } from './session/workspace-document.ts';
+import { fileOfDocument, outsideProject, projectOf } from './session/workspace-document.ts';
 
 /** What a page gives its playground. */
 export interface WebShellOptions {
@@ -278,8 +278,8 @@ export function webShell({
   const code = codeIn(
     kept?.example === first.id ? kept : heldOf(first),
     language,
-    // A file of a package the project links is nobody's to edit: the example's own text of it.
-    (file) => heldAt(choice.chosen.get().open.files ?? {}, file),
+    // Of the packages the project links alone: a file of its own that is no more has no text left.
+    (file) => heldAt(outsideProject(choice.chosen.get().open.files), file),
   );
   const { project, open, editor } = code;
   const build = async () => view.send({ kind: 'build', version: await code.client.changes() });

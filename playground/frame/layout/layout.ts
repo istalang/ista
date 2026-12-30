@@ -21,20 +21,40 @@ export const useTheme = (): readonly [Theme, (theme: Theme) => void] =>
 /** Which side a narrow page shows. */
 export type Side = 'code' | 'panels';
 
-const slots: Readonly<Record<Mode, number>> = { web: 1, local: 2 };
+/** The most panels open side by side, and the width they need for it, in pixels. */
+const most: Readonly<Record<Mode, number>> = { web: 1, local: 2 };
+const wideEnough = 760;
 
 const first: Readonly<Record<Mode, readonly string[]>> = {
   web: [builtInIds.debugger],
   local: [builtInIds.debugger, builtInIds.calls],
 };
 
-/** The open panels with `key` among them: where it is if already open, else first, the oldest closing. */
-function withOpened(open: readonly string[], key: string, mode: Mode): readonly string[] {
-  return open.includes(key) ? open : [key, ...open].slice(0, slots[mode]);
+/** The panels of a page as they stand: those drawn, and how one is opened. */
+export interface PanelsOpen {
+  /** Those drawn, side by side. */
+  readonly drawn: readonly string[];
+  /** Whether several stand side by side, a list of every panel beside them; else one, under tabs. */
+  readonly isWide: boolean;
+  readonly open: (key: string) => void;
 }
 
-/** The panels open, first the one a narrow page shows, and how one is opened. */
-export function useOpenPanels(mode: Mode): readonly [readonly string[], (key: string) => void] {
-  const [open, setOpen] = usePageState<readonly string[]>('open-panels', first[mode]);
-  return [open, (key) => setOpen(withOpened(open, key, mode))];
+/**
+ * The panels open where they are `width` wide, none where it is not measured. One opened stays
+ * where it is if it is drawn, else it is first and the oldest closes: narrow, the first alone is
+ * drawn, and the second is there again as they are made wide.
+ */
+export function useOpenPanels(mode: Mode, width: number | undefined): PanelsOpen {
+  const [kept, setKept] = usePageState<readonly string[]>('open-panels', first[mode]);
+  const isWide = mode === 'local' && (width === undefined || width > wideEnough);
+  const drawn = kept.slice(0, isWide ? most[mode] : 1);
+  return {
+    drawn,
+    isWide,
+    open: (key) => {
+      if (!drawn.includes(key)) {
+        setKept([key, ...kept.filter((each) => each !== key)].slice(0, most[mode]));
+      }
+    },
+  };
 }

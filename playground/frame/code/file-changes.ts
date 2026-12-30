@@ -4,7 +4,7 @@
  * tab, one deleted has none.
  */
 
-import type { SourceQuestion } from '../frame.tsx';
+import type { SourceQuestion } from '../message/message.tsx';
 import type { OpenFiles } from './open-files.ts';
 import { isAtOrIn, movedPath, type ProjectFiles } from './project-files.ts';
 

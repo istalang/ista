@@ -9,8 +9,9 @@ import { cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { builds, waiting } from '../panels/testing/leave.test-kit.ts';
 import { editedSource } from './code/edited-source.test-kit.ts';
-import type { FrameSource, SourceQuestion } from './frame.tsx';
+import type { FrameSource } from './frame.tsx';
 import { button, framed, message } from './framed.test-kit.tsx';
+import type { SourceQuestion } from './message/message.tsx';
 
 afterEach(cleanup);
 
