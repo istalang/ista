@@ -70,6 +70,24 @@ describe('a draft', () => {
     });
   });
 
+  it.each([
+    ['2.5', 2.5],
+    [' -3 ', -3],
+    ['1e3', 1000],
+    ['.5', 0.5],
+  ])('reads %j as a Float', (text, value) => {
+    const ratio = typed({ type: 'number' });
+    expect(filled({ kind: 'text', text }, ratio).value).toBe(value);
+  });
+
+  // `Number` reads each of these; a Float is written in none of them.
+  it.each(['0x10', '0b1', '0o7', 'Infinity', '1e', '1_000', ''])('takes %j as no Float', (text) => {
+    const ratio = typed({ type: 'number' });
+    expect(Object.fromEntries(filled({ kind: 'text', text }, ratio).problems)).toEqual({
+      '': 'A Float, like 2.5',
+    });
+  });
+
   it('leaves out a field with a default while nothing is typed in it', () => {
     const noted = typed({
       type: 'object',

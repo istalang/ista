@@ -189,6 +189,9 @@ export const under = (path: string, part: string | number): string =>
   path === '' ? String(part) : `${path}.${part}`;
 
 const whole = /^-?\d+$/u;
+// Digits with a point or an exponent, as a Float is written. Never `Number` alone as the test:
+// it reads `0x10`, `0b1` and `Infinity` too.
+const decimal = /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu;
 const missing = Symbol('missing');
 
 /** The parts read, or `missing` where one of them is. */
@@ -210,7 +213,7 @@ class Reading {
       case 'int':
         return whole.test(typed) ? BigInt(typed) : this.#problem(path, 'An Int, like 3');
       case 'float':
-        return typed !== '' && Number.isFinite(Number(typed))
+        return decimal.test(typed) && Number.isFinite(Number(typed))
           ? Number(typed)
           : this.#problem(path, 'A Float, like 2.5');
       case 'string':
