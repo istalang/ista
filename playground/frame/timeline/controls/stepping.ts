@@ -44,7 +44,7 @@ const lastOf = ({ moments }: Pick<Viewed, 'moments'>, of: RanBy) =>
   moments.findLast((moment) => moment?.stream === streamOf(of));
 
 /** Where a step of `viewed`'s page goes from: the context selected, where it stood by then. */
-export function steppedFrom(viewed: Viewed): SteppedFrom | undefined {
+function steppedFrom(viewed: Viewed): SteppedFrom | undefined {
   const last = viewed.moments.at(-1);
   const of = viewed.selection ?? lookedAt(viewed)?.ran ?? (last && ranOf(last.stream));
   if (of === undefined) {
@@ -62,7 +62,7 @@ export function steppedFrom(viewed: Viewed): SteppedFrom | undefined {
 }
 
 /** The other context a step goes to next: the one that ran next, or that the next let through is of. */
-export function nextContext(viewed: Viewed, { of }: SteppedFrom): RanBy | undefined {
+function nextContext(viewed: Viewed, { of }: SteppedFrom): RanBy | undefined {
   const { position, moments, calls, next, timers = [], run } = viewed;
   const ran = position && nextOfAnother(moments, streamOf(of), position.moment);
   if (ran !== undefined) {
