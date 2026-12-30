@@ -98,6 +98,7 @@ export class Session {
       calls: () => this.#kept.calls,
       link: () => runnerOf(this.#run)?.link,
       needsPerson: () => this.#kept.needsPerson,
+      timerSet: ({ of, at }) => this.#kept.record.timersSet.of(of, at),
       crashed: (call) => {
         if (this.#run.life === 'live') {
           this.#run.crashed = call;
@@ -112,11 +113,24 @@ export class Session {
     return this.#seams.id;
   }
 
-  /** A build was made: taken at once while nothing has run, else offered, or only told. */
-  made(build: BuildMade): void {
-    this.#builds.made(build);
-    if (build.kind === 'built' && this.#run.life === 'none' && this.#builds.take()) {
-      this.#clean();
+  /** The shell begins a build of texts that may have moved: the pages say one is under way. */
+  making(): void {
+    this.#builds.making();
+    this.#tell(this.#builds.shown());
+  }
+
+  /**
+   * The build the shell began was made: taken at once while nothing has run, else offered, or
+   * only told. None where it found nothing moved.
+   */
+  made(build: BuildMade | undefined): void {
+    if (build === undefined) {
+      this.#builds.unmoved();
+    } else {
+      this.#builds.made(build);
+      if (build.kind === 'built' && this.#run.life === 'none' && this.#builds.take()) {
+        this.#clean();
+      }
     }
     this.#tell(this.#builds.shown());
   }

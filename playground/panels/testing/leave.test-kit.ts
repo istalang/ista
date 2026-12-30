@@ -49,6 +49,7 @@ export const builds = {
     offered: undefined,
     latest: 0,
     stale: false,
+    making: false,
     diagnostics: [],
   },
   neverWorked: {
@@ -57,6 +58,7 @@ export const builds = {
     offered: undefined,
     latest: 1,
     stale: false,
+    making: false,
     diagnostics: [broken],
   },
   ready: {
@@ -65,6 +67,7 @@ export const builds = {
     offered: undefined,
     latest: 1,
     stale: false,
+    making: false,
     diagnostics: [],
   },
   behind: {
@@ -73,7 +76,17 @@ export const builds = {
     offered: undefined,
     latest: 2,
     stale: true,
+    making: false,
     diagnostics: [broken],
+  },
+  making: {
+    kind: 'build',
+    taken: shown(1),
+    offered: undefined,
+    latest: 1,
+    stale: false,
+    making: true,
+    diagnostics: [],
   },
   offered: {
     kind: 'build',
@@ -81,6 +94,7 @@ export const builds = {
     offered: shown(2),
     latest: 2,
     stale: false,
+    making: false,
     diagnostics: [],
   },
 } as const satisfies Record<string, Build>;
@@ -100,7 +114,7 @@ const mail: EventOf<'standIn'> = {
 export const ready: readonly EventBody[] = [
   builds.ready,
   { kind: 'run', run: 1, life: 'none', paused: false, build: 1 },
-  { kind: 'clock', now: dawn },
+  { kind: 'clock', now: dawn, started: dawn },
   mail,
 ];
 
@@ -258,7 +272,7 @@ export const busy: readonly EventBody[] = [...waiting, { ...live(false), busySin
 export const dueHeld: readonly EventBody[] = [
   ...waiting,
   live(true),
-  { kind: 'clock', now: timerDue + minute },
+  { kind: 'clock', now: timerDue + minute, started: dawn },
   { kind: 'timer', timers: [{ ...timer, due: true }] },
   { kind: 'next', step: { kind: 'timer', timer }, held: [] },
 ];

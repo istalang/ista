@@ -6,7 +6,7 @@ import type { SessionEvent } from '../protocol/page-events.ts';
 import { eventLine, eventsRead, localAddresses, panelKey, panelOfPath } from './local-addresses.ts';
 
 const logged = (text: string, id: string): SessionEvent =>
-  ({ kind: 'clock', now: text.length, id }) as SessionEvent;
+  ({ kind: 'clock', now: text.length, started: 0, id }) as SessionEvent;
 
 describe("a panel's address", () => {
   it('gives back the key it was written from, whatever its stand-in and panel are named', () => {

@@ -105,10 +105,10 @@ export async function startedPlayground(given: DevPlayground): Promise<Listening
 
   /** Reads what moved: the program built again, each changed panel told, the watch brought up to date. */
   async function moved(): Promise<void> {
-    const build = builds.build();
-    if (build !== undefined) {
-      session.made(build);
-    }
+    session.making();
+    // A build holds this thread for seconds: the pages are told one is under way before it does.
+    await new Promise((told) => setImmediate(told));
+    session.made(builds.build());
     for (const panel of await panels.changed()) {
       session.panelChanged(panel);
     }

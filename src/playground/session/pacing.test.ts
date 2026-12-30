@@ -37,6 +37,12 @@ afterEach(() => tested?.close());
 const logged = ({ logs }: { readonly logs: readonly { text: string; at: number }[] }) =>
   logs.map(({ text, at }) => [text, at - startedAt]);
 
+/** A timer made as the clock started, by the statement at `line` of the fixture's `function_`. */
+const madeAt = (function_: string, line: number) => ({
+  at: startedAt,
+  site: expect.objectContaining({ function: `/pkg/main.${function_}`, line }),
+});
+
 describe('a paused run', () => {
   it('lets one answer or one timer through at each step, the next one told before it', async () => {
     const { done, startMain, until, callIs, startIs, contextIs } = testing(fixtureBuild());
@@ -80,7 +86,10 @@ describe('a paused run', () => {
     await done({ kind: 'clock', move: { by: 10_000 } });
     const moved = await until('the clock to move', ({ clock }) => clock === startedAt + 10_000);
     // A run's next timer is the one told: its later one shows once this fired.
-    expect(moved.timers).toEqual([{ of: { start: 'main' }, at: startedAt + 1000, due: true }]);
+    // Made by the `await time.delay(after)` of `noting`, as the clock started.
+    expect(moved.timers).toEqual([
+      { of: { start: 'main' }, at: startedAt + 1000, due: true, set: madeAt('noting', 5) },
+    ]);
     expect(moved.logs).toEqual([]);
     expect(moved.run?.paused).toBe(true);
     await done({ kind: 'step' });
@@ -89,7 +98,9 @@ describe('a paused run', () => {
       ({ logs, timers }) => logs.length === 1 && timers[0]?.at === startedAt + 5000,
     );
     expect(logged(first)).toEqual([['short', 10_000]]);
-    expect(first.timers).toEqual([{ of: { start: 'main' }, at: startedAt + 5000, due: true }]);
+    expect(first.timers).toEqual([
+      { of: { start: 'main' }, at: startedAt + 5000, due: true, set: madeAt('noting', 5) },
+    ]);
   });
 });
 
@@ -112,7 +123,12 @@ describe('a playing run', () => {
     // A call waits for the person: the clock stays, and the reminder's timer waits its hour.
     expect(held.clock).toBe(startedAt);
     expect(held.timers).toEqual([
-      { of: { context: 'welcome/1' }, at: startedAt + 3_600_000, due: false },
+      {
+        of: { context: 'welcome/1' },
+        at: startedAt + 3_600_000,
+        due: false,
+        set: madeAt('reminder', 11),
+      },
     ]);
     expect(held.next?.step?.kind).toBe('timer');
   });

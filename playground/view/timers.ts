@@ -5,6 +5,7 @@
  */
 
 import {
+  type EventOf,
   type RanBy,
   sameRan,
   type TimerNamed,
@@ -13,13 +14,11 @@ import {
 } from '@istalang/ista/playground';
 import { standingOf } from '../kit/words/names.ts';
 
-export interface TimerDue extends TimerNamed {
-  /** Due already, and held: paused, nothing passes until a step. */
-  readonly due: boolean;
+/** A timer as the session tells it (held when due and paused, where it was made), with the wait on it. */
+export type TimerDue = EventOf<'timer'>['timers'][number] & {
   readonly wait: WaitShown | undefined;
-}
+};
 
-/** Whether `wait`, of what `timer` is of, is the wait for it: two runs may wait for one instant. */
 const waitsFor = ({ kind, until }: WaitShown, timer: TimerNamed): boolean =>
   kind === 'timer' && until === timer.at;
 

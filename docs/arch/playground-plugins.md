@@ -68,7 +68,7 @@ export const playground = {
 | `publish(state)` | its observable state, for its panels |
 | `commands(handler)` | what a person asks of it in a panel; the handler's result, awaited, is the command's answer |
 | `hold(call)` | leaves an asynchronous call pending until the person answers it: the extern returns what this gives |
-| `describe(call, { title, result, answeredBy })` | how one of its calls reads, in its own words |
+| `describe(call, { title, result, answeredBy, quiet, noun, panel })` | how one of its calls reads, in its own words: `quiet` keeps its plumbing out of Calls, `noun` names such a call ("statement"), `panel` is the panel of its own that Calls leads to |
 | `needsPerson(open)` | something of its own waits for the person, so play holds the clock |
 | `app.start`, `app.call` | start a function by its key; call into a running context, its result awaited |
 | `manifest` | the build's interface |

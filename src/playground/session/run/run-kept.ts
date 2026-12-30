@@ -92,6 +92,7 @@ export class RunKept {
     });
     this.record = new StatementRecord({
       emit,
+      now,
       names: build?.record,
       size: this.#stepsKept,
       awaited: (of, cause) => this.standing.awaited(of, cause),

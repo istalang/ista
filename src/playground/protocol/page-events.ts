@@ -102,7 +102,8 @@ export type EventOf<Kind extends EventBody['kind']> = Extract<EventBody, { reado
 export type EventBody =
   /**
    * The builds: the one in use, the one offered beside it, and the last one made, whose
-   * diagnostics these are. `stale` says the last one failed, so `taken` is of older texts.
+   * diagnostics these are. `stale` says the last one failed, so `taken` is of older texts;
+   * `making` that a build of newer texts is under way.
    */
   | {
       readonly kind: 'build';
@@ -110,6 +111,7 @@ export type EventBody =
       readonly offered: BuildShown | undefined;
       readonly latest: number;
       readonly stale: boolean;
+      readonly making: boolean;
       readonly diagnostics: readonly BuildDiagnostic[];
     }
   /**
@@ -188,11 +190,18 @@ export type EventBody =
       readonly by: RanBy;
       readonly site: Site | undefined;
     }
-  | { readonly kind: 'clock'; readonly now: number }
-  /** Every run waiting on a timer, in firing order; `due` ones are held. */
+  /** The clock: where it is, and where the run's clean start set it. */
+  | { readonly kind: 'clock'; readonly now: number; readonly started: number }
+  /**
+   * Every run waiting on a timer, in firing order; `due` ones are held. `set` is when and at
+   * which statement of the person's the timer was made, where the statement record told.
+   */
   | {
       readonly kind: 'timer';
-      readonly timers: readonly (TimerNamed & { readonly due: boolean })[];
+      readonly timers: readonly (TimerNamed & {
+        readonly due: boolean;
+        readonly set?: { readonly at: number; readonly site: Site | undefined };
+      })[];
     }
   | {
       readonly kind: 'log';

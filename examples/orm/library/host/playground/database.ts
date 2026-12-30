@@ -4,7 +4,8 @@
  * page (../sqlite-wasm/playground.ts). It names no database: what differs is the driver its host file gives.
  *
  * - **The externs are the library's own** (../database.ts), heard as they settle: a statement is described by its SQL
- *   and what it gave, and the state is read again. Nothing is added to a driver for it.
+ *   and what it gave, and the state is read again. Nothing is added to a driver for it. Every other extern (a
+ *   connection, a transaction's bounds) is the library's plumbing, described as quiet: a program wrote none of them.
  * - **Tables are read from the database's catalog,** by the SQL the library itself asks it with
  *   (sql/catalogs.ista, a constant of the build's interface), and rows by plain `select`s every dialect reads; the
  *   schema is the program's own `Schema` constant. So the part holds no SQL of one database.
@@ -59,9 +60,12 @@ export function playgroundDatabase(driver: Driver): {
   return {
     externs: heard(databaseExterns(databases), {
       asked: (key, arguments_, call) => {
-        if (isExecute(key)) {
-          connected?.base.describe(call, { title: String(arguments_[1]) });
-        }
+        connected?.base.describe(
+          call,
+          isExecute(key)
+            ? { title: String(arguments_[1]), noun: 'statement', panel: panelId }
+            : { quiet: true },
+        );
       },
       settled: (key, call, outcome, took) => {
         if (isExecute(key)) {
@@ -78,10 +82,12 @@ export function playgroundDatabase(driver: Driver): {
         base.commands((command) => rowsPage(driver, connected?.catalog, command as RowsAsked));
         reading.again();
       },
-      panels: [{ id: 'database', title: 'Database', page: '../playground/database-panel.tsx' }],
+      panels: [{ id: panelId, title: 'Database', page: '../playground/database-panel.tsx' }],
     },
   };
 }
+
+const panelId = 'database';
 
 /** What a statement gave, in words: its rows, those it changed, or its refusal. */
 function resultWords(outcome: unknown): string {

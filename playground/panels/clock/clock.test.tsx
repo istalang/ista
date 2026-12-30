@@ -27,6 +27,7 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 const type = (label: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
+const lineOfWait = { function: '/pkg/main.welcome', module: '/pkg/main', line: 18, column: 3 };
 const amount = /amount/u;
 const dateAndTime = /date and time/u;
 const minute = 60_000;
@@ -45,6 +46,29 @@ describe('Clock, by how the run stands', () => {
     expect(text()).toContain('Mon 2 Mar 2026, 09:00 UTC');
     expect(text()).toContain('Nothing is due');
     expect(report()?.count).toBe(0);
+  });
+
+  it('says when the clock started, however far it was moved since', () => {
+    paneled(panel, dueHeld);
+    expect(text()).toContain('Thu 5 Mar 2026, 09:01');
+    expect(text()).toContain('Started Mon 2 Mar 2026, 09:00');
+  });
+
+  it('leads from a timer to the line that waits for it where no record told its making', () => {
+    paneled(panel, waiting);
+    expect(screen.getByRole('button', { name: 'main.ista:18' })).toBeTruthy();
+    expect(text()).toContain('set Mon 2 Mar, 09:00');
+  });
+
+  it('leads from a timer to the line that made it, and says when, where the record told', () => {
+    const made = { at: Date.parse('2026-03-02T09:10:00Z'), site: { ...lineOfWait, line: 16 } };
+    paneled(panel, [
+      ...waiting,
+      { kind: 'timer', timers: [{ of: { context: 'welcome' }, at: timerDue, due: false, set: made }] },
+    ]);
+    expect(screen.getByRole('button', { name: 'main.ista:16' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'main.ista:18' })).toBeNull();
+    expect(text()).toContain('set Mon 2 Mar, 09:10');
   });
 
   it('lists the timer due next, how far it is and whose, and counts it', () => {

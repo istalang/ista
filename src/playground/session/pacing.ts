@@ -37,13 +37,19 @@ interface PacingSeams {
   readonly needsPerson: () => boolean;
   /** A crash was let through to the call `call`. */
   readonly crashed: (call: number) => void;
+  /** Where and when `timer` was made, where the run's record told. */
+  readonly timerSet: (timer: TimerNamed) => TimerTold['set'];
 }
+
+type TimerTold = EventOf<'timer'>['timers'][number];
 
 export class Pacing {
   readonly #seams: PacingSeams;
   /** Paused with a step asked while the program ran, still to be taken, is `stepping`. */
   #pace: 'playing' | 'paused' | 'stepping' = 'playing';
   #now = 0;
+  /** Where the last clean start set the clock. */
+  #started = 0;
   /** Where the clock is being moved to by hand, while playing. */
   #target: number | undefined;
   /** The timers waiting, in firing order, as the runner last told them. */
@@ -64,6 +70,7 @@ export class Pacing {
   /** A clean start: the clock at `now`, nothing in hand; the pace is kept. */
   restart(now: number): void {
     this.#now = now;
+    this.#started = now;
     this.#target = undefined;
     this.#timers = [];
     this.#pace = this.paused ? 'paused' : 'playing';
@@ -90,11 +97,14 @@ export class Pacing {
 
   /** Tells what stands: the next step, the answers held, and the timers with which are due. */
   tell(): void {
-    const { emit, calls } = this.#seams;
+    const { emit, calls, timerSet } = this.#seams;
     emit({ kind: 'next', step: this.#next(), held: [...calls().held] });
     emit({
       kind: 'timer',
-      timers: this.#timers.map((timer) => ({ ...timer, due: timer.at <= this.#now })),
+      timers: this.#timers.map((timer): TimerTold => {
+        const set = timerSet(timer);
+        return { ...timer, due: timer.at <= this.#now, ...(set === undefined ? {} : { set }) };
+      }),
     });
   }
 
@@ -230,6 +240,6 @@ export class Pacing {
   }
 
   #tellClock(): void {
-    this.#seams.emit({ kind: 'clock', now: this.#now });
+    this.#seams.emit({ kind: 'clock', now: this.#now, started: this.#started });
   }
 }

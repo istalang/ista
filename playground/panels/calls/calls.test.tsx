@@ -7,6 +7,7 @@
 
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import type { EventOf } from '@istalang/ista/playground';
 import { ended, held, ready, waiting } from '../testing/leave.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
 import { Calls } from './calls.tsx';
@@ -28,9 +29,9 @@ describe('Calls', () => {
   it('groups the calls by the module that answers them, a package by its name', () => {
     const { report } = paneled(panel, waiting);
     expect(text().indexOf('acme-mail 1.2.0')).toBeGreaterThan(-1);
-    expect(text().indexOf('/pkg/hr')).toBeGreaterThan(text().indexOf('acme-mail 1.2.0'));
+    expect(text().indexOf('pkg/hr')).toBeGreaterThan(text().indexOf('acme-mail 1.2.0'));
     expect(text()).toContain('("ada@example.com", "Welcome")  →  ()');
-    expect(text()).toContain('Stand-in mail');
+    expect(text()).toContain('Stand-in: mail');
     expect(report()).toEqual({ count: 2, elsewhere: 0, attention: false });
   });
 
@@ -71,6 +72,65 @@ describe('Calls', () => {
     expect(view.get().source).toMatchObject({ module: '/pkg/main', line: 17 });
     fireEvent.click(screen.getByRole('button', { name: 'welcome("ada@example.com") · welcome' }));
     expect(view.get().selection).toEqual({ context: 'welcome' });
+  });
+});
+
+/** A call the mail stand-in answered, as it described it. */
+const described = (call: number, words: NonNullable<EventOf<'call'>['words']>): EventOf<'call'> => ({
+  kind: 'call',
+  call,
+  state: 'done',
+  toAnswer: false,
+  key: '/pkg/mail.deliver(String)',
+  waits: false,
+  arguments: '["deliver \\"Welcome\\""]',
+  outcome: { kind: 'value', json: 'null' },
+  asked: 0,
+  answered: 0,
+  answerer: { kind: 'standIn', host: '/pkg/mail', standIn: 'mail' },
+  host: '/pkg/mail',
+  by: { context: 'welcome' },
+  site: undefined,
+  words,
+});
+
+describe('Calls, as a stand-in described them', () => {
+  const delivery = { title: 'deliver "Welcome"', result: '1 note sent', noun: 'parcel' };
+
+  it('leaves its plumbing out of the list and of the count', () => {
+    const { report } = paneled(panel, [...waiting, described(7, { quiet: true })]);
+    expect(report()?.count).toBe(2);
+    expect(text()).not.toContain('deliver');
+  });
+
+  it('writes a titled call by its title and what it gave, never its arguments again', () => {
+    paneled(panel, [...waiting, described(7, delivery)]);
+    expect(text()).toContain('deliver "Welcome"');
+    expect(text()).toContain('1 note sent');
+    expect(text()).not.toContain('\\"Welcome\\"');
+  });
+
+  it('counts a group in its stand-in noun only where every call of it has that noun', () => {
+    paneled(panel, [...waiting, described(7, delivery)]);
+    expect(text()).toContain('2 calls');
+    cleanup();
+    paneled(panel, [described(7, delivery), described(8, delivery)]);
+    expect(text()).toContain('2 parcels');
+  });
+
+  it('leads to the panel of its stand-in that shows the call', () => {
+    const { view } = paneled(panel, [...waiting, described(7, { ...delivery, panel: 'outbox' })]);
+    fireEvent.click(screen.getByRole('button', { name: 'See in Outbox' }));
+    expect(view.get().opened).toEqual({ panel: 'mail/outbox', item: 7 });
+  });
+
+  it('names a module of no package by its path, without a bundle scheme', () => {
+    paneled(panel, [
+      ...waiting,
+      { ...described(7, {}), host: 'site:/hosts/mail.ts', answerer: { kind: 'service', host: 'site:/hosts/mail.ts' } },
+    ]);
+    expect(text()).toContain('hosts/mail.ts');
+    expect(text()).not.toContain('site:');
   });
 });
 
