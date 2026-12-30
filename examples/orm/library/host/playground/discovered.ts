@@ -29,6 +29,9 @@ export interface TableDeclared {
 
 const externsModule = '/running/externs.';
 
+/** Whether the extern keyed `key` is the library's `execute`, which runs a statement. */
+export const isExecute = (key: string) => key.includes(`${externsModule}execute(`);
+
 /** Where the build mounts the library: the path its externs' keys begin with. */
 function libraryOf({ externs }: Manifest): string | undefined {
   const key = externs.find((extern) => extern.key.includes(externsModule))?.key;

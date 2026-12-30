@@ -9,9 +9,9 @@ import type { ReactNode } from 'react';
 import { Row } from '../../kit/blocks/row.tsx';
 import { functionName } from '../../kit/words/function-name.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
+import { mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { awaitedWords } from '../shared/awaited.ts';
-import { mayHaveMoved, siteWords } from '../shared/sites.ts';
 import { shownFrame } from './stack-asked.ts';
 
 const NONE = 'None';

@@ -11,15 +11,15 @@ import type { ReactNode } from 'react';
 import { Badge, type BadgeTone } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
 import { Card, Empty, Heading, Panel } from '../../kit/blocks/layout.tsx';
+import { Elsewhere, RanLink, SiteLink } from '../../kit/blocks/links.tsx';
 import { Item, List } from '../../kit/blocks/list.tsx';
+import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
-import { type BaseSession, openedItem } from '../../view/base-session.ts';
+import { type BaseSession, linkedOf, openedItem } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
 import { callWords, endedWords, isEnded } from '../../view/run.ts';
 import { builtInIds } from '../built-in-ids.ts';
 import { askedWords, describedOf, NOBODY_YET } from '../shared/call-values.ts';
-import { Elsewhere, RanLink, SiteLink } from '../shared/links.tsx';
-import { mayHaveMoved } from '../shared/sites.ts';
 import { callsMade, grouped } from './calls-made.ts';
 import { outcomeWords } from './outcome-words.ts';
 
@@ -90,8 +90,8 @@ function CallRow({
       code={`${askedWords(call, described)}${result === undefined ? '' : `  →  ${result}`}`}
       links={
         <>
-          <SiteLink session={session} site={call.site} />
-          <RanLink ran={call.by} session={session} />
+          <SiteLink session={linkedOf(session)} site={call.site} />
+          <RanLink ran={call.by} session={linkedOf(session)} />
         </>
       }
       mono={true}

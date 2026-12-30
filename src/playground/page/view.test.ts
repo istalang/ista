@@ -118,8 +118,10 @@ describe("a panel's session", () => {
     expect(session.run).toEqual({ life: 'ended', build: 1 });
     expect(session.calls.map(({ call }) => call)).toEqual([1, 2, 3]);
     expect(session.manifest?.externs.map(({ key }) => key)).toContain('/pkg/main.sent()');
-    expect(session.starts.map(({ name, state }) => [name, state])).toEqual([['main', 'finished']]);
-    expect(session.contexts.map(({ name, waits }) => [name, waits.length])).toEqual([
+    expect([...session.starts.values()].map(({ name, state }) => [name, state])).toEqual([
+      ['main', 'finished'],
+    ]);
+    expect([...session.contexts].map(([name, { waits }]) => [name, waits.length])).toEqual([
       ['welcome', 0],
       ['welcome/1', 0],
     ]);

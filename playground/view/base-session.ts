@@ -6,6 +6,7 @@
  */
 
 import type { CommandKind, CommandOf, Commands, View, Viewed } from '@istalang/ista/playground';
+import type { Linked } from '../kit/blocks/links.tsx';
 
 /** Reads a source file's text and its highlighted spans: locally, the `source` command. */
 export type ReadSource = (file: string) => Promise<Commands['source']['result']>;
@@ -23,6 +24,12 @@ export interface BaseSession {
 }
 
 /** The session of the frame's own panels, as `view` stands. */
+/** What `session` gives a row's links (kit/blocks/links.tsx). */
+export function linkedOf({ viewed, select, openSource }: BaseSession): Linked {
+  const { starts, contexts, build } = viewed;
+  return { starts, contexts, build, select, openSource };
+}
+
 export function baseSessionOf(
   view: View,
   read: ReadSource | undefined,

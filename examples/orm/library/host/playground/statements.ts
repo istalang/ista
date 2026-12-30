@@ -7,7 +7,8 @@
 
 import type { PanelSession } from '@istalang/ista/playground';
 import { decoded, scoped, scopeOf } from '@istalang/ista/playground/kit';
-import type { DatabaseState } from './shown.ts';
+import { isExecute } from './discovered.ts';
+import { type DatabaseState, type Refusal, refusalWords } from './shown.ts';
 
 type Session = PanelSession<DatabaseState>;
 type Call = Session['calls'][number];
@@ -21,26 +22,11 @@ export interface Statement {
   readonly failure: string | undefined;
 }
 
-const isExecute = ({ key }: Call) => key.includes('/running/externs.execute(');
-
 function cellWords(cell: unknown): string {
   if (typeof cell === 'string') {
     return `'${cell.replaceAll("'", "''")}'`;
   }
   return String(cell);
-}
-
-interface DbError {
-  readonly _type: string;
-  readonly message?: string;
-  readonly kind?: string;
-  readonly name?: string;
-}
-
-function refusalWords({ _type, message, kind, name }: DbError): string {
-  const more =
-    message ?? [kind, name].filter((part) => part !== undefined && part !== '').join(' ');
-  return more === '' ? _type : `${_type}: ${more}`;
 }
 
 function failureOf({ outcome }: Call): string | undefined {
@@ -50,7 +36,7 @@ function failureOf({ outcome }: Call): string | undefined {
   if (outcome.kind === 'crash') {
     return outcome.message;
   }
-  const result = decoded(outcome.json) as { readonly _type: string; readonly error?: DbError };
+  const result = decoded(outcome.json) as { readonly _type: string; readonly error?: Refusal };
   return result._type === 'Err' && result.error !== undefined
     ? refusalWords(result.error)
     : undefined;
@@ -69,24 +55,12 @@ function statementOf(call: Call): Statement {
 
 /** The statements run so far, in the order run. */
 const statementsOf = ({ calls }: Pick<Session, 'calls'>): readonly Statement[] =>
-  calls.filter(isExecute).map(statementOf);
-
-/** A session's starts and contexts by name, as the kit's words and scope read them. */
-export function ranOf({ starts, contexts }: Pick<Session, 'starts' | 'contexts'>) {
-  return {
-    starts: new Map(starts.map((start) => [start.name, start])),
-    contexts: new Map(contexts.map((context) => [context.name, context])),
-  };
-}
+  calls.filter(({ key }) => isExecute(key)).map(statementOf);
 
 /** The statements the selection covers, in the order run, and how many it leaves out. */
 export function statementsShown(session: Pick<Session, 'calls' | 'selection' | 'contexts'>): {
   readonly inside: readonly Statement[];
   readonly elsewhere: number;
 } {
-  const scope = scopeOf({
-    selection: session.selection,
-    contexts: ranOf({ starts: [], contexts: session.contexts }).contexts,
-  });
-  return scoped(statementsOf(session), ({ call }) => call.by, scope);
+  return scoped(statementsOf(session), ({ call }) => call.by, scopeOf(session));
 }

@@ -19,14 +19,17 @@ import type { Base, PlaygroundPart } from '@istalang/ista/playground';
 import { type Databases, databaseExterns } from '../database.ts';
 import type { Cell, Connection, Driver } from '../driver.ts';
 import { DriverError } from '../failures.ts';
-import { type CatalogSql, catalogOf, tablesDeclared } from './discovered.ts';
+import { type CatalogSql, catalogOf, isExecute, tablesDeclared } from './discovered.ts';
 import {
   type CellShown,
   type ColumnShown,
+  counted,
   type DatabaseState,
   pageSize,
+  type Refusal,
   type RowsAsked,
   type RowsPage,
+  refusalWords,
   type TableShown,
 } from './shown.ts';
 
@@ -81,23 +84,19 @@ export function playgroundDatabase(driver: Driver): {
   };
 }
 
-const isExecute = (key: string) => key.includes('.execute(');
-
-/** What a statement gave, in words. */
+/** What a statement gave, in words: its rows, those it changed, or its refusal. */
 function resultWords(outcome: unknown): string {
   const { _type, value, error } = outcome as {
     readonly _type: string;
     readonly value?: { readonly rows: readonly unknown[]; readonly changed: number };
-    readonly error?: { readonly _type: string };
+    readonly error?: Refusal;
   };
   if (_type !== 'Ok' || value === undefined) {
-    return `refused: ${error?._type ?? 'failed'}`;
+    return error === undefined ? 'failed' : refusalWords(error);
   }
   const { rows, changed } = value;
   return rows.length > 0 ? counted(rows.length, 'row') : `${counted(changed, 'row')} changed`;
 }
-
-const counted = (count: number, thing: string) => `${count} ${thing}${count === 1 ? '' : 's'}`;
 
 /** How long a statement took, to a tenth of a millisecond: the machine's time, where the run's clock is the page's. */
 const tookWords = (milliseconds: number) => `${Math.round(milliseconds * tenth) / tenth} ms`;
@@ -266,7 +265,7 @@ async function tablesRead(
 }
 
 /** The page a panel asked for; a table there isn't has none. */
-function rowsPage(
+async function rowsPage(
   driver: Driver,
   catalog: CatalogSql | undefined,
   { kind, table, page }: RowsAsked,
@@ -274,7 +273,7 @@ function rowsPage(
   if (kind !== 'rows' || catalog === undefined) {
     throw new Error(`The database takes no '${String(kind)}'.`);
   }
-  return connectedTo(driver, async (connection) => {
+  return await connectedTo(driver, async (connection) => {
     const columns = (await columnsRead(connection, catalog)).get(table);
     if (columns === undefined) {
       throw new Error(`The database has no table '${table}'.`);

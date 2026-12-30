@@ -9,16 +9,16 @@ import type { ReactNode } from 'react';
 import { Badge } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
 import { Card, Empty, Panel } from '../../kit/blocks/layout.tsx';
+import { Elsewhere, RanLink, SiteLink } from '../../kit/blocks/links.tsx';
 import { Item, List } from '../../kit/blocks/list.tsx';
 import { usePageState } from '../../kit/page-state.ts';
+import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { dayAndTime, durations, span, yearOf } from '../../kit/words/times.ts';
-import { type BaseSession, openedItem } from '../../view/base-session.ts';
+import { type BaseSession, linkedOf, openedItem } from '../../view/base-session.ts';
 import { openCalls } from '../../view/calls.ts';
 import { callWords, endedWords, isEnded } from '../../view/run.ts';
 import { builtInIds } from '../built-in-ids.ts';
 import { askedWords, describedOf, externOf, NOBODY_YET } from '../shared/call-values.ts';
-import { Elsewhere, RanLink, SiteLink } from '../shared/links.tsx';
-import { mayHaveMoved } from '../shared/sites.ts';
 import { AnswerForm } from './answer-form.tsx';
 
 /** Why there is nothing to answer, as the run stands. */
@@ -79,8 +79,8 @@ export function ToAnswer({ session }: { readonly session: BaseSession }): ReactN
                   code={askedWords(call, described)}
                   links={
                     <>
-                      <SiteLink session={session} site={call.site} />
-                      <RanLink ran={call.by} session={session} />
+                      <SiteLink session={linkedOf(session)} site={call.site} />
+                      <RanLink ran={call.by} session={linkedOf(session)} />
                     </>
                   }
                   mono={true}

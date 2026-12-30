@@ -1,7 +1,7 @@
 /**
- * What the playground part's two halves say to each other: the state its host half publishes (database.ts), and the
- * one command its panel sends (database-panel.tsx). Apart from both, so the panel's bundle holds no driver: a page
- * loads it in a browser, under `ista dev` too.
+ * What the playground part's two halves say to each other: the state its host half publishes (database.ts), the one
+ * command its panel sends (database-panel.tsx), and the words both say of a count and of a refusal. Apart from both, so
+ * the panel's bundle holds no driver: a page loads it in a browser, under `ista dev` too.
  */
 
 import type { Driver } from '../driver.ts';
@@ -52,4 +52,23 @@ export interface RowsAsked {
 export interface RowsPage {
   readonly rows: readonly (readonly CellShown[])[];
   readonly total: number;
+}
+
+/** `count` things, in words: `1 row`, `2 rows`. */
+export const counted = (count: number, thing: string) =>
+  `${count} ${thing}${count === 1 ? '' : 's'}`;
+
+/** A statement's refusal as the library gives it (sql/errors.ista `DbError`), as far as it is worded. */
+export interface Refusal {
+  readonly _type: string;
+  readonly message?: string;
+  readonly kind?: string;
+  readonly name?: string;
+}
+
+/** A refusal in words: its kind, and what the database said of it. */
+export function refusalWords({ _type, message, kind, name }: Refusal): string {
+  const more =
+    message ?? [kind, name].filter((part) => part !== undefined && part !== '').join(' ');
+  return more === '' ? _type : `${_type}: ${more}`;
 }

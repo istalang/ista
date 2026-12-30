@@ -7,7 +7,7 @@
  * the editor still opens the one text, `main.ista`, and the build reads the rest.
  */
 
-import { type HostAddress, rootHost } from '@istalang/ista/playground';
+import { type HostAddress, packageHost, rootHost } from '@istalang/ista/playground';
 
 /** A program a page offers. */
 export interface Example {
@@ -42,7 +42,7 @@ export function hostsOf({ hosts, linked = {} }: Example): readonly HostAddress[]
   return [
     ...hosts.map((address) => rootHost(address, address)),
     ...Object.entries(linked).flatMap(([copy, addresses]) =>
-      addresses.map((address) => ({ host: address, url: address, path: address, copy })),
+      addresses.map((address) => packageHost(address, address, copy)),
     ),
   ];
 }

@@ -85,7 +85,8 @@ describe("the database's playground part", () => {
     expect(words(made)).toMatchObject({ title: notes });
     expect(words(inserted)?.result?.replace(took, '')).toBe('2 rows changed');
     expect(words(read)?.result?.replace(took, '')).toBe('2 rows');
-    expect(words(refused)?.result?.replace(took, '')).toBe('refused: Invalid');
+    // A refusal in the words the panel says it in (shown.ts `refusalWords`).
+    expect(words(refused)?.result?.replace(took, '')).toContain('Invalid: ');
     expect(words(read)?.result).toMatch(took);
   });
 

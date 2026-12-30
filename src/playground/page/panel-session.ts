@@ -16,7 +16,7 @@ import type { Site } from '../../runtime/instance-state.ts';
 import type { Answered } from '../protocol/page-commands.ts';
 import type { EventOf } from '../protocol/page-events.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
-import type { View } from './view.ts';
+import type { View, Viewed } from './view.ts';
 
 /** The `session` of a panel of a stand-in publishing `State`. */
 export interface PanelSession<State = unknown> {
@@ -35,9 +35,11 @@ export interface PanelSession<State = unknown> {
   /** The start or context selected. */
   readonly selection: RanBy | undefined;
   readonly select: (selection: RanBy | undefined) => void;
-  /** The starts, then the contexts, each with its waits, in the order first heard. */
-  readonly starts: readonly EventOf<'start'>[];
-  readonly contexts: readonly EventOf<'context'>[];
+  /** The starts and the contexts by name, each with its waits, in the order first heard: as the view holds them. */
+  readonly starts: Viewed['starts'];
+  readonly contexts: Viewed['contexts'];
+  /** The builds as the page shows them: the one that runs with its files, a newer one offered, whether it is behind the code. */
+  readonly build: Viewed['build'];
   /** The item it was opened at, if another panel opened it at one. */
   readonly item: unknown;
   /** Opens another panel at one of its items. */
@@ -74,8 +76,9 @@ export function panelSessionOf(view: View, standIn: string, panel: string): Pane
     calls: [...viewed.calls.values()].filter((call) => host !== undefined && call.host === host),
     selection: viewed.selection,
     select: view.select,
-    starts: [...viewed.starts.values()],
-    contexts: [...viewed.contexts.values()],
+    starts: viewed.starts,
+    contexts: viewed.contexts,
+    build: viewed.build,
     item: viewed.opened?.panel === panel ? viewed.opened.item : undefined,
     open: view.open,
     start: (function_, arguments_ = []) =>

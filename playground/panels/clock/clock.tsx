@@ -15,16 +15,16 @@ import { Badge } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
 import { TextInput } from '../../kit/blocks/field.tsx';
 import { Actions, Card, Empty, Heading, Panel, Text } from '../../kit/blocks/layout.tsx';
+import { Elsewhere, RanLink, SiteLink } from '../../kit/blocks/links.tsx';
 import { Item, List } from '../../kit/blocks/list.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
+import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { dayAndTime, durations, untilWords, yearOf } from '../../kit/words/times.ts';
-import { type BaseSession, tell } from '../../view/base-session.ts';
+import { type BaseSession, linkedOf, tell } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
 import { endedWords, isEnded } from '../../view/run.ts';
 import type { TimerDue } from '../../view/timers.ts';
-import { Elsewhere, RanLink, SiteLink } from '../shared/links.tsx';
-import { mayHaveMoved } from '../shared/sites.ts';
 import { timeTyped } from './time-typed.ts';
 import { timersDue } from './timers-due.ts';
 
@@ -189,8 +189,8 @@ function TimerRow({
       badge={badgeOf(timer, ended)}
       links={
         <>
-          <SiteLink session={session} site={timer.wait?.site} />
-          <RanLink ran={timer.of} session={session} />
+          <SiteLink session={linkedOf(session)} site={timer.wait?.site} />
+          <RanLink ran={timer.of} session={linkedOf(session)} />
         </>
       }
       sub={[until, set].filter((part) => part !== '').join(', ')}

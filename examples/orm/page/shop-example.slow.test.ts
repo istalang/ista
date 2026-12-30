@@ -56,6 +56,12 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
     'orders',
     'products',
   ]);
+  // The catalog's rows are read by place (database.ts `columnsRead`): the library's own SQL gives them so.
+  expect(state?.tables.find(({ name }) => name === 'customers')?.columns).toEqual([
+    { name: 'id', type: 'integer', keyed: true, optional: false },
+    { name: 'email', type: 'text', keyed: false, optional: false },
+    { name: 'since', type: 'integer', keyed: false, optional: false },
+  ]);
   expect(state?.tables.map(({ name, total }) => `${name} ${total}`)).toEqual([
     '_orm_done 2',
     '_orm_migrations 2',

@@ -15,14 +15,15 @@ import {
   Button,
   Card,
   type Column,
+  Elsewhere,
   Empty,
   ErrorBox,
   Heading,
   Item,
-  LinkButton,
   List,
-  ranWords,
+  RanLink,
   Segmented,
+  SiteLink,
   Table,
   useAsked,
   usePageState,
@@ -31,13 +32,14 @@ import type { ReactNode } from 'react';
 import { SchemaDiagram } from './schema-diagram.tsx';
 import {
   type CellShown,
+  counted,
   type DatabaseState,
   pageSize,
   type RowsAsked,
   type RowsPage,
   type TableShown,
 } from './shown.ts';
-import { ranOf, type Statement, statementsShown } from './statements.ts';
+import { type Statement, statementsShown } from './statements.ts';
 
 type Session = PanelSession<DatabaseState>;
 
@@ -64,8 +66,6 @@ const NEXT = 'Next';
 const FAILED = 'Failed';
 const DECLARED = 'The schema the program declares';
 
-const counted = (count: number, thing: string) => `${count} ${thing}${count === 1 ? '' : 's'}`;
-
 const cellWords = (cell: CellShown): string | undefined =>
   cell === null ? undefined : String(cell);
 
@@ -76,9 +76,12 @@ const columnsOf = ({ columns }: TableShown): readonly Column[] =>
     numeric: type === 'integer' || type === 'real',
   }));
 
+/** Whether the run still answers: a part's commands are refused once it ended. */
+const lives = ({ run }: Session) => run.life === 'playing' || run.life === 'paused';
+
 /** The page `page` of `table`: the published one for the first, else what the part answers while the run lives. */
 function usePage(session: Session, table: TableShown, page: number): RowsPage | undefined {
-  const isLive = session.run.life === 'playing' || session.run.life === 'paused';
+  const isLive = lives(session);
   const asked = useAsked<RowsPage>(
     // Asked again as the table changes under it.
     page > 0 && isLive ? `${table.name} ${page} ${table.total}` : undefined,
@@ -102,7 +105,7 @@ function Rows({
   readonly table: TableShown;
 }): ReactNode {
   const [page, setPage] = usePageState(`page of ${table.name}`, 0);
-  const isLive = session.run.life === 'playing' || session.run.life === 'paused';
+  const isLive = lives(session);
   const pages = Math.max(1, Math.ceil(table.total / pageSize));
   // After the run ended only the first page is there to show.
   const at = isLive ? Math.min(page, pages - 1) : 0;
@@ -179,7 +182,6 @@ function StatementRow({
   readonly session: Session;
   readonly statement: Statement;
 }): ReactNode {
-  const { site } = call;
   return (
     <Item
       badge={
@@ -196,14 +198,8 @@ function StatementRow({
         .join('  →  ')}
       links={
         <>
-          {site === undefined ? null : (
-            <LinkButton onPress={() => session.openSource(site)}>
-              {`${site.module}:${site.line}`}
-            </LinkButton>
-          )}
-          <LinkButton onPress={() => session.select(call.by)}>
-            {ranWords(call.by, ranOf(session))}
-          </LinkButton>
+          <SiteLink session={session} site={call.site} />
+          <RanLink ran={call.by} session={session} />
         </>
       }
       mono={true}
@@ -235,11 +231,7 @@ function Statements({ session }: { readonly session: Session }): ReactNode {
           </List>
         </Card>
       )}
-      {elsewhere > 0 ? (
-        <LinkButton onPress={() => session.select(undefined)}>
-          {`${counted(elsewhere, 'statement')} elsewhere: show every one`}
-        </LinkButton>
-      ) : null}
+      <Elsewhere count={elsewhere} session={session} what="statements" />
     </>
   );
 }

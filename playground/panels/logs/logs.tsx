@@ -15,16 +15,16 @@ import { Button as AriaButton } from 'react-aria-components';
 import { Button } from '../../kit/blocks/button.tsx';
 import { TextInput } from '../../kit/blocks/field.tsx';
 import { Actions, Empty, Panel } from '../../kit/blocks/layout.tsx';
+import { Elsewhere } from '../../kit/blocks/links.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { ranWords } from '../../kit/words/names.ts';
+import { mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { decoded, writtenValue } from '../../kit/words/values.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
 import { endedWords } from '../../view/run.ts';
-import { Elsewhere } from '../shared/links.tsx';
-import { mayHaveMoved, siteWords } from '../shared/sites.ts';
 import { type Line, linesLogged } from './lines-logged.ts';
 
 type Level = Line['level'];

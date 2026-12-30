@@ -82,9 +82,14 @@ export interface HostAddress {
   readonly copy: string;
 }
 
+/** A host module of the package copy `copy` at `url`, named `host` in its list and in messages. */
+export function packageHost(host: string, url: string, copy: string): HostAddress {
+  return { host, url, path: host, copy };
+}
+
 /** A host module of the program's own package at `url`, named `host` in its list and in messages. */
 export function rootHost(host: string, url: string): HostAddress {
-  return { host, url, path: host, copy: rootCopy };
+  return packageHost(host, url, rootCopy);
 }
 
 /** An extern two of a program's hosts implement: the later one, its place in the list, and the earlier. */

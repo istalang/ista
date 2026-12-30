@@ -70,15 +70,9 @@ const calls = [
   { sql: 'select id from notes', by: purchase, result: '1 row, 0.1 ms' },
 ].map((made, at) => statementCall(at + 1, made));
 
-const contexts = [
-  {
-    kind: 'context',
-    id: 'c',
-    name: 'purchase',
-    parent: { start: 'main' },
-    function: '/pkg/main.buy',
-  },
-] as unknown as PanelSession['contexts'];
+const contexts = new Map([
+  ['purchase', { kind: 'context', name: 'purchase', parent: { start: 'main' } }],
+]) as unknown as PanelSession['contexts'];
 
 describe('the Database panel', () => {
   it('says so before its host half published anything', () => {
@@ -132,7 +126,7 @@ describe('the Database panel', () => {
   });
 });
 
-describe("the Database panel's statements and schema", () => {
+describe("the Database panel's statements", () => {
   it('lists the statements newest first: SQL, parameters, what each gave or how it failed, its line and who ran it', () => {
     const { did } = drawn({ state: stateOf(), run: live, calls, contexts });
     view('Statements');
@@ -143,17 +137,19 @@ describe("the Database panel's statements and schema", () => {
     expect(second?.textContent).toContain('Failed');
     expect(second?.textContent).toContain('Constraint: unique notes.id');
     expect(first?.textContent).toContain('0 rows changed, 0.2 ms');
-    fireEvent.click(within(second as HTMLElement).getByRole('button', { name: '/pkg/main:12' }));
+    fireEvent.click(within(second as HTMLElement).getByRole('button', { name: 'main:12' }));
+    fireEvent.click(within(third as HTMLElement).getByRole('button', { name: 'purchase' }));
     expect(did).toEqual([
       {
         kind: 'openSource',
         location: { function: '/pkg/main.main', module: '/pkg/main', line: 12, column: 3 },
       },
+      { kind: 'select', selection: purchase },
     ]);
   });
 
   it('shows the statements the selection covers, a context it began among them, and counts the rest', () => {
-    const { session } = drawn({
+    const { session, did } = drawn({
       state: stateOf(),
       run: live,
       calls,
@@ -162,7 +158,9 @@ describe("the Database panel's statements and schema", () => {
     });
     view('Statements');
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    expect(text()).toContain('2 statements elsewhere');
+    expect(text()).toContain('2 more statements in other contexts');
+    fireEvent.click(screen.getByRole('button', { name: 'Show everything' }));
+    expect(did).toEqual([{ kind: 'select', selection: undefined }]);
     expect(report(session)).toEqual({ count: 1, elsewhere: 2, attention: false });
     const whole = recordingSession<DatabaseState>({
       calls,
@@ -171,7 +169,9 @@ describe("the Database panel's statements and schema", () => {
     });
     expect(report(whole.session)).toEqual({ count: 3, elsewhere: 0, attention: true });
   });
+});
 
+describe("the Database panel's schema", () => {
   it('says so where nothing was run, and where the program exports no schema', () => {
     drawn({ state: { ...stateOf(), declared: [] }, run: live });
     view('Statements');
