@@ -4,13 +4,13 @@
  * waits for what it expects to stand (`until`), never for a time to pass.
  */
 
+import type { BuildMade } from '../build/program-builds.ts';
 import { sessionTransport } from '../page/session-transport.ts';
 import { type Viewed, viewOf } from '../page/view.ts';
 import type { Answered, CommandKind, CommandOf, Commands } from '../protocol/page-commands.ts';
 import type { Standing } from '../protocol/page-events.ts';
 import type { RunnerHandle } from '../protocol/runner-channel.ts';
 import { pairedRunner } from '../runner/paired-runner.test-kit.ts';
-import type { BuildMade } from './builds.ts';
 import { Session, type SessionSeams } from './session.ts';
 
 /** The real time a test's session starts at, in milliseconds: any, and never the machine's. */
