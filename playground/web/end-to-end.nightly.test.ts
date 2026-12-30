@@ -106,6 +106,39 @@ it('shows another example’s panels once it is picked, and runs it', { timeout 
   ]);
 });
 
+/** The program's text as the editor draws it. */
+const codeShown = (page: Page): Promise<string | null> =>
+  page.locator('.monaco-editor .view-lines').first().textContent();
+
+/** Where the keyboard is: in the code, in the tabs of the panels, or anywhere else of the page. */
+const keyboardIn = (page: Page): Promise<'code' | 'tabs' | 'elsewhere'> =>
+  page.evaluate(() => {
+    const on = document.activeElement ?? document.body;
+    if (on.closest('.monaco-editor') !== null) {
+      return 'code';
+    }
+    return on.closest('nav[aria-label="Panels"]') === null ? 'elsewhere' : 'tabs';
+  });
+
+it('reaches the panels by Tab from the header, typing nothing into the code on the way', {
+  timeout,
+}, async () => {
+  const page = await opened();
+  const code = await codeShown(page);
+  await runMain(page).focus();
+  // As many presses as a person makes before giving up: the header's last controls, the code
+  // pane, then the tabs.
+  const presses = 12;
+  const went: string[] = [];
+  for (let press = 0; press < presses && went.at(-1) !== 'tabs'; press += 1) {
+    // biome-ignore lint/performance/noAwaitInLoops: keys are pressed one after another.
+    await page.keyboard.press('Tab');
+    went.push(await keyboardIn(page));
+  }
+  expect(await codeShown(page)).toBe(code);
+  expect(went.at(-1), `Tab went through: ${went.join(', ')}`).toBe('tabs');
+});
+
 /**
  * The lines the editor marks, each as `line:mark`. Monaco draws a line's decoration in an overlay
  * of its own and the line's number in the margin, both at the line's top: they are matched by it.
