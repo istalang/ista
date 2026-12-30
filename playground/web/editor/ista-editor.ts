@@ -7,6 +7,8 @@
  *   edits; `version` is the number the client sends with each, which a build is asked of.
  * - **Monaco's own worker is an entry of this bundle** (editor.worker.ts), named here so a bundler
  *   finds it.
+ * - **Its type is the page's** (`codeType`), measured again once the page's faces are fetched
+ *   (../../frame/fonts.ts), or the caret would stand by the fallback's widths.
  * - **Only the program is edited.** Another document opens in this editor read only, whoever
  *   opens it: a definition gone to (a std module's), or a line of another file of the project
  *   (`goTo`). One of the project's is the language server's document too, by its file's address,
@@ -17,6 +19,13 @@
 import { type IPosition, languages, editor as monacoEditor, Uri } from 'monaco-editor';
 import { languageClient } from './language-client.ts';
 import { languageId } from './language-id.ts';
+
+/**
+ * The type code is set in, as the page's read-only source is (../../kit/source/source-view.tsx):
+ * the design's mono family by its variable, since Monaco writes the family into its own styles,
+ * and a line height below 8 is Monaco's multiple of the size.
+ */
+const codeType = { fontFamily: 'var(--font-mono)', fontSize: 13, lineHeight: 1.75 } as const;
 
 /** The page's editor, as its shell holds it. */
 export interface IstaEditor {
@@ -83,6 +92,17 @@ function setUp(): void {
 }
 
 /**
+ * Has Monaco measure its letters again whenever a face is fetched, which is when it is first
+ * drawn in, after Monaco measured the fallback's; what stops it.
+ */
+function measuredAsFontsLoad(): () => void {
+  const measured = () => monacoEditor.remeasureFonts();
+  const { fonts } = globalThis.document;
+  fonts.addEventListener('loadingdone', measured);
+  return () => fonts.removeEventListener('loadingdone', measured);
+}
+
+/**
  * An editor in `place` on the document at `document` holding `text`, served by the language
  * server behind `language`.
  */
@@ -100,10 +120,12 @@ export function istaEditor(
     model,
     'semanticHighlighting.enabled': true,
     automaticLayout: true,
+    ...codeType,
     minimap: { enabled: false },
     scrollBeyondLastLine: false,
     tabSize: 2,
   });
+  const stopMeasuring = measuredAsFontsLoad();
   // After the model: the client syncs the models there are as it starts.
   languageClient(language);
   const readOnlyElsewhere = editor.onDidChangeModel(() =>
@@ -148,6 +170,7 @@ export function istaEditor(
       editor.focus();
     },
     dispose: () => {
+      stopMeasuring();
       readOnlyElsewhere.dispose();
       editor.dispose();
       model.dispose();

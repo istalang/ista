@@ -48,6 +48,7 @@ async function opened(): Promise<Page> {
 
 const everyAwait = /^At every await/u;
 const forward = /^Forward/u;
+const geistMonoFirst = /^"?Geist Mono"?,/u;
 const geistFirst = /^"?Geist"?,/u;
 const COSTS = 'Opening another example replaces the code and starts clean.';
 
@@ -73,6 +74,18 @@ it('is drawn in its own fonts, its header as tall as the design’s', { timeout 
   const drawn = await page.evaluate(async () => {
     await document.fonts.ready;
     const frame = document.querySelector('[data-ista-frame]');
+    const codeOf = (line: Element | null) => {
+      if (line === null) {
+        return;
+      }
+      const { fontFamily, fontSize, lineHeight } = getComputedStyle(line);
+      return {
+        fontFamily,
+        fontSize,
+        lineHeight,
+        isLoaded: document.fonts.check(`${fontSize} ${fontFamily}`),
+      };
+    };
     const loaded = [...document.fonts]
       .filter(({ status, family }) => status === 'loaded' && family.includes('Geist'))
       .map(({ family }) => family.replaceAll('"', ''));
@@ -80,11 +93,14 @@ it('is drawn in its own fonts, its header as tall as the design’s', { timeout 
       family: frame === null ? '' : getComputedStyle(frame).fontFamily,
       loaded: [...new Set(loaded)].toSorted((one, other) => one.localeCompare(other)),
       header: document.querySelector('header')?.getBoundingClientRect().height,
+      code: codeOf(document.querySelector('.monaco-editor .view-line')),
     };
   });
   expect(drawn.family).toMatch(geistFirst);
   expect(drawn.loaded).toEqual(['Geist', 'Geist Mono']);
   expect(drawn.header).toBe(56);
+  expect(drawn.code?.fontFamily).toMatch(geistMonoFirst);
+  expect(drawn.code).toMatchObject({ fontSize: '13px', lineHeight: '23px', isLoaded: true });
 });
 
 it('leaves Rollout’s deploy to the person, the clock staying until it is answered', {
