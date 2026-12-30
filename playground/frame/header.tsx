@@ -2,8 +2,9 @@
  * The frame's header (the canvas, Shell): whose page it is, how the build stands, what is
  * selected, and the three things done to the whole: run `main`, reset, switch the theme.
  *
- * - **Run main is there wherever the program has a `main`**, locally too. A
- *   `main` taking inputs opens Start instead: the header has no form.
+ * - **Run main is there wherever the program has a `main`**, locally too, and while no build
+ *   has worked, disabled, since what the program has is not known yet. A `main` taking inputs
+ *   opens Start instead: the header has no form.
  * - The choice of a context lists what the debugger's tree does, in its order.
  */
 
@@ -111,7 +112,7 @@ export function Header({
       <ContextChoice session={session} />
       <span className="min-w-0 flex-1 small:hidden" />
       <div className="flex items-center gap-2">
-        {taken?.main === undefined ? null : (
+        {taken !== undefined && taken.main === undefined ? null : (
           <Button isDisabled={cannotRun} onPress={() => runMain(session)} tone="primary">
             {RUN}
           </Button>

@@ -5,11 +5,8 @@
  * message, its tabs and its timeline say, and what a press sends.
  */
 
-import type { EventBody } from '@istalang/ista/playground';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { LoadPanel } from '../kit/panel.ts';
-import { scripted } from '../kit/scripted.test-kit.ts';
 import {
   builds,
   busy,
@@ -25,7 +22,8 @@ import {
   waiting,
 } from '../panels/testing/leave.test-kit.ts';
 import { keys } from '../panels/testing/leave-interface.test-kit.ts';
-import { Frame, type FrameSource } from './frame.tsx';
+import type { FrameSource } from './frame.tsx';
+import { button, framed, message, timeline } from './framed.test-kit.tsx';
 
 afterEach(cleanup);
 
@@ -40,33 +38,42 @@ const heldTimer = /held/iu;
 const failedContext = /welcome.*\(failed\)/u;
 const EXAMPLE = 'Leave requests';
 
-const noPanels: LoadPanel = () => Promise.reject(new Error('no panel is listed'));
-const local: FrameSource = { read: () => Promise.resolve({ text: '', spans: [] }) };
 const web: FrameSource = {
   editor: <textarea aria-label="Editor" />,
   examples: <span>{EXAMPLE}</span>,
 };
 
-function framed(events: readonly EventBody[], source = local, loadPanel = noPanels) {
-  const script = scripted();
-  render(<Frame loadPanel={loadPanel} source={source} view={script.view} />);
-  script.tell(...events);
-  return script;
-}
-
-const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const tab = (title: string) =>
   within(screen.getByRole('navigation', { name: 'Panels' })).getByRole('button', {
     name: (name) => name.startsWith(title),
   });
 const openPanels = () =>
   screen.getAllByRole('article').map((panel) => panel.getAttribute('aria-label'));
-const timeline = () => screen.getByRole('region', { name: 'Timeline' });
-const message = () =>
-  screen
-    .queryAllByRole('status')
-    .map(({ textContent }) => textContent)
-    .join(' | ');
+
+describe('the frame, before a first start', () => {
+  it('waits for the first build, with Run main there and nothing to run', () => {
+    framed([builds.compiling]);
+    expect(document.body.textContent).toContain('Compiling build 1');
+    expect(button('Run main')).toHaveProperty('disabled', true);
+    expect(button(play)).toHaveProperty('disabled', true);
+  });
+
+  it('keeps Run main there, disabled, while no build has worked', () => {
+    framed([builds.neverWorked]);
+    expect(button('Run main')).toHaveProperty('disabled', true);
+  });
+
+  it('says a pace set before a first start, its own controls waiting for a run', () => {
+    const script = framed(ready);
+    expect(button(play)).toHaveProperty('disabled', true);
+    expect(button(forward)).toHaveProperty('disabled', true);
+    expect(timeline().textContent).toContain('Nothing is running.');
+    script.tell({ kind: 'run', run: 1, life: 'none', paused: true, build: 1 });
+    expect(timeline().textContent).toContain(
+      'Nothing is running. The next run starts paused: Forward lets one answer or timer through.',
+    );
+  });
+});
 
 describe('the frame, by how the build stands', () => {
   it('names the project by its package, never by the hash of a build', () => {
@@ -79,13 +86,6 @@ describe('the frame, by how the build stands', () => {
     expect(timeline().textContent).toContain(
       'Waiting for you: mail leaves the next to you. The clock stays here until then.',
     );
-  });
-
-  it('waits for the first build, with nothing to run', () => {
-    framed([builds.compiling]);
-    expect(document.body.textContent).toContain('Compiling build 1');
-    expect(screen.queryByRole('button', { name: 'Run main' })).toBeNull();
-    expect(button(play)).toHaveProperty('disabled', true);
   });
 
   it('says no build has worked, and lists the errors where the page reads the files', () => {
@@ -259,9 +259,7 @@ describe('the frame, by what a press does to the run', () => {
   });
 
   it('says a refusal in its one message', async () => {
-    const script = scripted(() => ({ refused: 'Nothing is running' }));
-    render(<Frame loadPanel={noPanels} source={local} view={script.view} />);
-    script.tell(...waiting);
+    framed(waiting, undefined, undefined, () => ({ refused: 'Nothing is running' }));
     fireEvent.click(button('Stop the program'));
     await waitFor(() => expect(message()).toContain('Nothing is running'));
   });

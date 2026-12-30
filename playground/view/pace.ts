@@ -1,0 +1,22 @@
+/**
+ * The pace of a run, read once for the timeline and the debugger: whether it can be set, and the
+ * word a paused one goes by. Each place says the rest in its own words.
+ *
+ * Before a first start the pace is set in the debugger's Pause box alone, as the canvas has it:
+ * the timeline's Play and Forward wait for a run.
+ */
+
+import type { Viewed } from '@istalang/ista/playground';
+
+/**
+ * Whether the pace can be set: a build is taken, nothing refuses its start and no run is over.
+ * Before a first start too, where it is how that run begins.
+ */
+export const canPace = ({ run, build }: Pick<Viewed, 'run' | 'build'>): boolean =>
+  build?.taken !== undefined &&
+  run !== undefined &&
+  run.life !== 'ended' &&
+  run.refused === undefined;
+
+/** A run that lets nothing pass, in the word every place says it by. */
+export const PAUSED = 'Paused';

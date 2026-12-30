@@ -54,6 +54,7 @@ const program = [
 const shop: Example = {
   id: 'shop',
   title: 'Shop',
+  description: 'A shop over a database of the browser’s',
   text: program,
   hosts: ['host:/shop.ts'],
   linked: { '/lib/mail': ['host:/mail.ts'] },

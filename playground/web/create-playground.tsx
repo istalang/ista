@@ -17,19 +17,13 @@
  *   shell is tested beside the frame and not through it.
  */
 
-import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { EditedSource, FrameProps } from '../frame/frame.tsx';
-import { EditorPlace } from './editor/editor-place.tsx';
-import { ExamplePicker } from './examples/example-picker.tsx';
+import { FramedShell, type WebFrame } from './framed-shell.tsx';
 import { type WebShellOptions, webShell } from './web-shell.ts';
-
-/** What a frame is rendered with in a page: the frame's own, its source the page's editor. */
-export type WebFrameProps = FrameProps & { readonly source: EditedSource };
 
 /** What a page gives `createPlayground`. */
 export interface PlaygroundOptions extends WebShellOptions {
-  readonly frame: (props: WebFrameProps) => ReactNode;
+  readonly frame: WebFrame;
 }
 
 /** A playground rendered in `place`; `dispose` takes it away, its workers ended. */
@@ -39,16 +33,7 @@ export function createPlayground(
 ): { readonly dispose: () => void } {
   const shell = webShell(options);
   const root = createRoot(place);
-  root.render(
-    <Frame
-      view={shell.view}
-      loadPanel={shell.loadPanel}
-      source={{
-        editor: <EditorPlace shell={shell} />,
-        examples: <ExamplePicker shell={shell} />,
-      }}
-    />,
-  );
+  root.render(<FramedShell frame={Frame} shell={shell} />);
   return {
     dispose: () => {
       root.unmount();

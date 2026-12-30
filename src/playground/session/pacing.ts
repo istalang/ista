@@ -5,7 +5,10 @@
  *
  * - **Playing:** answers pass as they come, and timers already due. When nothing else can happen
  *   and nothing waits for the person (an open call, which its module or the person may still
- *   answer, or a stand-in saying so), the clock jumps to the next timer.
+ *   answer, or a stand-in saying so), the clock jumps to the next timer, after staying a moment
+ *   where it is (`lingers`): a person reads where it goes before it is there, and a run of timers
+ *   alone is not over as it starts. Only this jump waits; an answer, a due timer and a move by
+ *   hand pass at once.
  * - **Paused:** nothing passes. One step lets exactly one through: the held answers first, in the
  *   order given, then the earliest timer, which is one run's timers of one instant together
  *   (apart, a `select` could decide as no real run would), the clock moved to it if it is ahead.
@@ -23,7 +26,7 @@ import type { Commands } from '../protocol/page-commands.ts';
 import type { EventBody, EventOf } from '../protocol/page-events.ts';
 import { sameRan, type TimerNamed } from '../protocol/ran-by.ts';
 import type { Calls } from './run/calls.ts';
-import type { RunnerLink } from './runner-link.ts';
+import type { RunnerLink, Watching } from './runner-link.ts';
 
 type Next = EventOf<'next'>['step'];
 
@@ -37,7 +40,20 @@ interface PacingSeams {
   readonly needsPerson: () => boolean;
   /** A crash was let through to the call `call`. */
   readonly crashed: (call: number) => void;
+  readonly watching: PaceWatching;
 }
+
+/** How a session's pace is watched: what of its session's seams the pace reads. */
+export interface PaceWatching extends Pick<Watching, 'every'> {
+  /**
+   * How long playing stays before the clock jumps to a timer ahead, in milliseconds: about a
+   * second unless said, and 0, which jumps at once, where nobody watches.
+   */
+  readonly lingers?: number;
+}
+
+/** How long playing stays before a jump of the clock, where its session says nothing else. */
+const lingersUnlessSaid = 900;
 
 export class Pacing {
   readonly #seams: PacingSeams;
@@ -48,6 +64,8 @@ export class Pacing {
   #target: number | undefined;
   /** The timers waiting, in firing order, as the runner last told them. */
   #timers: readonly TimerNamed[] = [];
+  /** The jump playing is about to make: waited for, then due once it stayed long enough. */
+  #jump: { readonly due: true } | { readonly due: false; readonly callOff: () => void } | undefined;
 
   constructor(seams: PacingSeams) {
     this.#seams = seams;
@@ -66,6 +84,7 @@ export class Pacing {
     this.#now = now;
     this.#target = undefined;
     this.#timers = [];
+    this.#stay();
     this.#pace = this.paused ? 'paused' : 'playing';
     this.#tellClock();
   }
@@ -98,14 +117,50 @@ export class Pacing {
     });
   }
 
-  play(): void {
+  /** Nothing refuses a pace: `undefined`, as a step that went through says it. */
+  play(): undefined {
     this.#pace = 'playing';
     this.pace();
   }
 
-  pause(): void {
+  pause(): undefined {
     this.#pace = 'paused';
     this.#target = undefined;
+    this.#stay();
+  }
+
+  /** The session is closed: nothing more is paced, and the jump waited for is called off. */
+  close(): void {
+    this.#stay();
+  }
+
+  /** Calls off the jump playing was about to make. */
+  #stay(): void {
+    if (this.#jump?.due === false) {
+      this.#jump.callOff();
+    }
+    this.#jump = undefined;
+  }
+
+  /**
+   * Whether playing may jump the clock now: once it stayed `lingers` where it is, the jump
+   * still being what is next. Asked each time the jump is next; the first asking starts the wait.
+   */
+  #lingered(): boolean {
+    const { lingers = lingersUnlessSaid, every } = this.#seams.watching;
+    if (lingers === 0 || this.#jump?.due === true) {
+      this.#jump = undefined;
+      return true;
+    }
+    if (this.#jump === undefined) {
+      const callOff = every(lingers, () => {
+        callOff();
+        this.#jump = { due: true };
+        this.pace();
+      });
+      this.#jump = { due: false, callOff };
+    }
+    return false;
   }
 
   /**
@@ -158,9 +213,14 @@ export class Pacing {
   pace(): void {
     this.#heardTimers();
     this.tell();
-    if (this.#seams.link()?.quiet === undefined) {
-      return;
+    const jumps = this.#seams.link()?.quiet !== undefined && this.#paced();
+    if (!jumps) {
+      this.#stay();
     }
+  }
+
+  /** Lets through what the pace lets of a quiet runner; whether a jump of the clock is what is next. */
+  #paced(): boolean {
     const next = this.#next();
     if (this.paused) {
       const isOwed = this.#pace === 'stepping';
@@ -168,22 +228,25 @@ export class Pacing {
       if (isOwed && next !== undefined) {
         this.#let(next);
       }
-      return;
+      return false;
     }
     if (next === undefined) {
       this.#arrived();
-    } else if (next.kind === 'answer') {
+    } else if (next.kind === 'answer' || next.timer.at <= this.#now) {
       this.#let(next);
-    } else if (this.#target === undefined) {
-      const { calls, needsPerson } = this.#seams;
-      if (next.timer.at <= this.#now || !(calls().anyOpen || needsPerson())) {
+    } else if (this.#target !== undefined) {
+      if (next.timer.at <= this.#target) {
+        this.#let(next);
+      } else {
+        this.#arrived();
+      }
+    } else if (!(this.#seams.calls().anyOpen || this.#seams.needsPerson())) {
+      if (this.#lingered()) {
         this.#let(next);
       }
-    } else if (next.timer.at <= this.#target) {
-      this.#let(next);
-    } else {
-      this.#arrived();
+      return true;
     }
+    return false;
   }
 
   #let(next: Exclude<Next, undefined>): void {

@@ -7,10 +7,10 @@
 /** Where each host module is held. */
 export const hostAddress = {
   shop: 'site:/hosts/shop.ts',
-  releases: 'site:/hosts/releases.ts',
+  people: 'site:/hosts/people.ts',
 } as const;
 
 export const hosts = {
   [hostAddress.shop]: () => import('./hosts/shop.ts'),
-  [hostAddress.releases]: () => import('./hosts/releases.ts'),
+  [hostAddress.people]: () => import('./hosts/people.ts'),
 } as const;

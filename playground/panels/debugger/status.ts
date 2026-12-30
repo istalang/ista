@@ -22,17 +22,10 @@ import type { PillTone } from '../../kit/blocks/badge.tsx';
 import { ranWords } from '../../kit/words/names.ts';
 import { elapsed } from '../../kit/words/times.ts';
 import { buildStanding, compilingWords, NO_BUILD } from '../../view/build.ts';
+import { PAUSED } from '../../view/pace.ts';
 import { hasRan, ranTree, type StandingState, stateWord } from '../../view/ran.ts';
 import { REPLAY, type Replay, recordOf } from '../../view/replay.ts';
-import {
-  BEGINS_CLEAN,
-  callWords,
-  endedWell,
-  endedWords,
-  PAUSED,
-  ranMain,
-  runEnd,
-} from '../../view/run.ts';
+import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
 import { timersOf } from '../../view/timers.ts';
 
@@ -176,10 +169,15 @@ function standing(viewed: Viewed, hasEditor: boolean): Status {
   if (hasRan(viewed)) {
     return { pill: { words: `${waiting} waiting`, tone: 'wait' } };
   }
+  if (!hasEditor) {
+    return { message: 'The build is ready. Start a function of the program in Start.' };
+  }
+  // Only an asynchronous call can wait for a person: a program making none has nothing to answer.
+  const asks = viewed.build?.taken?.interface.externs.some((extern) => extern.async) === true;
   return {
-    message: hasEditor
+    message: asks
       ? 'Press Run main, then answer the calls that wait for you.'
-      : 'The build is ready. Start a function of the program in Start.',
+      : 'Press Run main. Pause first to step through it one timer at a time.',
   };
 }
 

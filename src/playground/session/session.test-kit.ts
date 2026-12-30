@@ -32,6 +32,7 @@ export function sessionTest(
     runners: pairedRunner,
     every: () => () => undefined,
     realNow: () => startedAt,
+    lingers: 0,
     ...seams,
   });
   const view = viewOf(sessionTransport(session));

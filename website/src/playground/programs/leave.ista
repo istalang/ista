@@ -1,0 +1,44 @@
+# A leave request: a manager is asked for days off, and reminded every two days until they answer.
+# Nothing here answers `askManager`: you do, as the manager, in "To answer".
+
+from '/std/log' import * as log
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+struct LeaveRequest { employee: String, from: String, days: Int }
+struct Decision { by: String, approved: Bool, note: String? }
+
+extern fn managerOf(employee: String) -> String
+extern live async fn askManager(request: LeaveRequest) -> Decision
+extern live async fn notify(person: String, text: String) -> Result<String, String>
+
+live async fn main() -> Array<String>:
+  const sara = runtime.once("leave-sara") requestLeave(
+    LeaveRequest{employee: "sara", from: "2026-03-09", days: 3}
+  )
+  const reza = runtime.once("leave-reza") requestLeave(
+    LeaveRequest{employee: "reza", from: "2026-03-16", days: 5}
+  )
+  [await sara, await reza]
+
+ista async fn requestLeave(request: LeaveRequest) -> String:
+  const reply = runtime.delegate askManager(request)
+  log.info(`Asked about leave for ${request.employee}`)
+  let reminders = 0
+  while true:
+    const reminder = time.delay(2d)
+    await select:
+      case reply as decision: return await finish(request, decision)
+      case reminder:
+        reminders += 1
+        const boss = managerOf(request.employee)
+        log.warn(`No answer yet, reminding ${boss}`)
+        _ = await runtime.delegate notify(boss, `Still waiting: ${request.employee}`)
+
+ista async fn finish(request: LeaveRequest, decision: Decision) -> String:
+  if not decision.approved:
+    _ = await runtime.delegate notify(request.employee, `Declined by ${decision.by}`)
+    return "declined"
+  _ = await runtime.delegate notify(request.employee, `Approved by ${decision.by}`)
+  log.info(`Leave approved for ${request.employee}`)
+  "approved"

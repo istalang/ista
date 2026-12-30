@@ -30,14 +30,14 @@ import type { Told } from '../protocol/runner-told.ts';
 import { type BuildHeld, Builds } from './builds.ts';
 import { done, heldOr, refused } from './command-answers.ts';
 import { EventLog } from './event-log.ts';
-import { Pacing } from './pacing.ts';
+import { type PaceWatching, Pacing } from './pacing.ts';
 import { ContextCalls } from './run/context-calls.ts';
 import { RunKept } from './run/run-kept.ts';
 import { RunnerLink, type Watching } from './runner-link.ts';
 import { doneByShell, type Shell } from './shell-commands.ts';
 
 /** What a session is given of where it runs. */
-export interface SessionSeams extends Watching {
+export interface SessionSeams extends Watching, PaceWatching {
   /** Its id, another at each making: a page tells a restarted shell by it. */
   readonly id: string;
   /** A new runner. */
@@ -103,6 +103,7 @@ export class Session {
           this.#run.crashed = call;
         }
       },
+      watching: seams,
     });
     this.#kept = this.#newKept();
     this.#clean();
@@ -137,6 +138,7 @@ export class Session {
   close(): void {
     runnerOf(this.#run)?.link.kill();
     this.#run = { life: 'none', runner: undefined };
+    this.#pacing.close();
   }
 
   /** Does `command`, sent for the session `session`. */
@@ -180,14 +182,8 @@ export class Session {
       this.#pacing.pace();
       return why === undefined ? done(undefined) : refused(why);
     },
-    play: () =>
-      this.#paced(() => {
-        this.#pacing.play();
-      }),
-    pause: () =>
-      this.#paced(() => {
-        this.#pacing.pause();
-      }),
+    play: () => this.#paced(() => this.#pacing.play()),
+    pause: () => this.#paced(() => this.#pacing.pause()),
     step: () => this.#paced(() => this.#pacing.step()),
     clock: ({ move }) => this.#paced(() => this.#pacing.move(move)),
     stop: () => {
