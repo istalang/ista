@@ -22,7 +22,7 @@
  * - Types alone.
  */
 
-import type { Site } from '../../runtime/instance-state.ts';
+import type { LogLevel, Site } from '../../runtime/instance-state.ts';
 import type { JobLink } from '../../runtime/natives/instance-capabilities.ts';
 import type { RecordEvent } from '../../runtime/run/compiled/recording/events.ts';
 import type { Wait } from '../../runtime/run/executions/waits.ts';
@@ -90,7 +90,7 @@ type AppRequest =
 /** A log record as it crosses: its fields as JSON text. */
 export interface LogTold {
   readonly by: RanBy;
-  readonly level: 'debug' | 'info' | 'warn' | 'error';
+  readonly level: LogLevel;
   readonly message: string;
   readonly fields: JsonText;
   readonly site: Site | undefined;

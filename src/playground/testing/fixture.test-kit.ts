@@ -10,7 +10,6 @@ import { fileURLToPath } from 'node:url';
 import { projectModuleId } from '../../compiler/program/module-ids.ts';
 import { memoryWorkspace } from '../../editor/lsp/memory-workspace.test-kit.ts';
 import { textModuleAddress } from '../../foundation/language/names/module-addresses.ts';
-import { rootCopy } from '../../foundation/language/names/package-paths.ts';
 import { type HostAddress, rootHost } from '../../runtime/host/boundary/host-modules.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { builtFromWorkspace } from '../build/workspace-build.ts';
@@ -31,7 +30,7 @@ let loads = 0;
 export function mailHost(): HostAddress {
   loads += 1;
   const url = new URL(`host/mail.ts?load=${loads}-${process.pid}`, fixture);
-  return { host: '/pkg/host/mail.ts', url: url.href, path: 'host/mail.ts', copy: rootCopy };
+  return rootHost('/pkg/host/mail.ts', url.href);
 }
 
 /** A host module written as `text`, listed as `host`: one a test writes in its own lines. */

@@ -101,17 +101,12 @@ export type PacedBinding = Omit<HostBinding, 'store' | 'budget'> & HostEntry;
  * admits (host/entries/paced-run.ts), which `told` hears beside the binding's reports.
  */
 export function paceLive(
-  { tables, hash }: KeyedTables,
+  keyed: KeyedTables,
   { externs, budget, ...binding }: PacedBinding,
   live: LiveCode,
   told: PacedTold,
 ): PacedRun {
-  const program = { tables, hash, code: live.code };
-  const { readBack } = live;
-  const entryWorlds = new EntryWorlds(
-    { ...binding, store: memoryStore() },
-    onlyProgram(() => (readBack === undefined ? program : { ...program, code: readBack() })),
-  );
+  const { program, entryWorlds } = ownWorlds(keyed, binding, live);
   const entry = {
     ...(externs === undefined ? {} : { externs }),
     ...(budget === undefined ? {} : { budget }),
@@ -119,28 +114,32 @@ export function paceLive(
   return new PacedRun(entryWorlds.world(entry, { running: program }), program, told);
 }
 
-/** `keyed`'s live code deployed as `start` asks, on a store of its own, what its world tells kept. */
-function deployedStart(
+/**
+ * The worlds of `keyed`'s live code, running `live`'s, over a store of their own, bound by
+ * `binding`: what a start and a paced run alike are made over.
+ */
+function ownWorlds(
   { tables, hash }: KeyedTables,
-  binding: StartBinding,
-  start: Start,
-  live: LiveCode,
+  binding: Omit<HostBinding, 'store' | 'budget'>,
+  { code, readBack }: LiveCode,
 ) {
-  const told = { logs: [] as LogRecord[], panics: [] as UnheardPanic[] };
-  const program = { tables, hash, code: live.code };
-  const { readBack } = live;
-  const { name = 'run', ...request } = start;
+  const program = { tables, hash, code };
   const entryWorlds = new EntryWorlds(
-    {
-      ...binding,
-      store: memoryStore(),
-      reports: {
-        logs: (records) => told.logs.push(...records),
-        panicked: (instance, { message, trace }) => told.panics.push({ instance, message, trace }),
-      },
-    },
+    { ...binding, store: memoryStore() },
     onlyProgram(() => (readBack === undefined ? program : { ...program, code: readBack() })),
   );
+  return { program, entryWorlds };
+}
+
+/** `keyed`'s live code deployed as `start` asks, on a store of its own, what its world tells kept. */
+function deployedStart(keyed: KeyedTables, binding: StartBinding, start: Start, live: LiveCode) {
+  const told = { logs: [] as LogRecord[], panics: [] as UnheardPanic[] };
+  const { name = 'run', ...request } = start;
+  const reports: HostBinding['reports'] = {
+    logs: (records) => told.logs.push(...records),
+    panicked: (instance, { message, trace }) => told.panics.push({ instance, message, trace }),
+  };
+  const { program, entryWorlds } = ownWorlds(keyed, { ...binding, reports }, live);
   return { started: deployed(entryWorlds, program), told, name, request };
 }
 

@@ -17,7 +17,7 @@
  */
 
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
-import type { Site } from '../../runtime/instance-state.ts';
+import type { LogLevel, Site } from '../../runtime/instance-state.ts';
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
 import type { Awaited } from './awaited.ts';
 import type { JsonText } from './json-text.ts';
@@ -196,7 +196,7 @@ export type EventBody =
     }
   | {
       readonly kind: 'log';
-      readonly level: 'debug' | 'info' | 'warn' | 'error';
+      readonly level: LogLevel;
       readonly text: string;
       readonly fields: JsonText;
       /** Whose code logged it; a stand-in's own words (a start it asked for refused) are its own. */
