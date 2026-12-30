@@ -18,12 +18,12 @@ import {
   type Moment,
   momentsOf,
   type Place,
+  placeGoing,
   type RanBy,
   ranOf,
-  type Steps,
   type Stretch,
   sameRan,
-  stepsOwned,
+  stoodAtEnd,
   stretchesOf,
   stretchOf,
   type TimerNamed,
@@ -37,6 +37,9 @@ import { lookedAt } from '../../view/history/position.ts';
 import { type RanNode, ranTree } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';
 import { timersOf } from '../../view/timers.ts';
+import { type Layout, laidOut, type PlaceRanked } from './columns.ts';
+import type { PlacesHeld } from './places-asked.ts';
+import { rankOf } from './seek.ts';
 
 /** What a press on a mark does. */
 export type MarkPress =
@@ -69,10 +72,12 @@ export interface Track {
   readonly marks: readonly Mark[];
 }
 
-/** Where the line stands: a column, and how far into it, from its left (0) to its mark (1). */
+/** Where the line stands. */
 export interface LineAt {
+  /** The column of the place looked at; of the present, the first of what is to come. */
   readonly column: number;
-  readonly along: number;
+  /** From the left of the tracks, in pixels. */
+  readonly left: number;
   /** Whose track the place looked at is on; none for the present. */
   readonly stream: string | undefined;
   /** The place looked at; none for the present. */
@@ -85,6 +90,8 @@ export interface Timeline {
   readonly tracks: readonly Track[];
   /** The column of the present: past it is what is to come. */
   readonly now: number;
+  /** Where each column and each place of what ran is drawn. */
+  readonly layout: Layout;
   readonly line: LineAt;
 }
 
@@ -186,42 +193,56 @@ function labelsOf(times: readonly number[]): string[] {
   });
 }
 
-/** Where the line stands: at the place looked at, or at the present. */
-function lineOf(viewed: Viewed, stretches: readonly Stretch[], now: number): LineAt {
+/**
+ * Where the line stands: at the place looked at, or at the present. One that is none of the places
+ * drawn (a library's line come to by a step, no more stepped into) stands between those around it.
+ */
+function lineOf(viewed: Viewed, stretches: readonly Stretch[], layout: Layout): LineAt {
   const looked = lookedAt(viewed);
   const stretch = looked && stretchOf(stretches, looked.moment.moment);
   const column = stretch === undefined ? -1 : stretches.indexOf(stretch);
+  const { left, mark } = layout.columns[column] ?? { left: layout.present, mark: layout.present };
   if (looked === undefined || stretch === undefined) {
-    return { column: now, along: 0, stream: undefined, place: undefined };
+    return { column: stretches.length, left, stream: undefined, place: undefined };
   }
   const { stream, moment } = looked.moment;
   const { step } = viewed.position ?? {};
-  const at = { column, stream, place: step === undefined ? { moment } : { moment, step } };
-  if (stretch.going.includes(looked.moment)) {
-    return { ...at, along: 0 };
-  }
-  const owned = stepsOwned(stretches, moment);
-  return {
-    ...at,
-    along: owned === undefined || step === undefined ? 1 : alongOf(owned, step),
-  };
+  const place = step === undefined ? { moment } : { moment, step };
+  const rank = rankOf(stretch, place);
+  const its = layout.places.filter((each) => each.column === column);
+  const there = its.find((each) => each.rank === rank)?.left;
+  const before = its.findLast((each) => each.rank < rank)?.left ?? left;
+  const after = its.find((each) => each.rank > rank)?.left ?? mark;
+  return { column, left: there ?? (before + after) / 2, stream, place };
 }
 
-/** How far into its column the step `step` of the steps `owned` is drawn, from 0 to 1. */
-export const alongOf = ({ from, to }: Steps, step: number): number =>
-  (step - from + 1) / (to - from + 2);
+/** The places of `stretch`: those asked of the session, or until it answers where it was set going and stopped. */
+function placesOf(stretch: Stretch, places: PlacesHeld): readonly PlaceRanked[] {
+  const [first] = momentsOf(stretch);
+  const held = first && places.get(first.moment);
+  const going = placeGoing(stretch);
+  const last = stretch.stop && stoodAtEnd(stretch);
+  const all =
+    held ?? [going, last].flatMap((each) => (each === undefined ? [] : [{ moment: each.moment }]));
+  return all.map((place) => ({ place, rank: rankOf(stretch, place) }));
+}
 
 /**
- * The timeline of `viewed`, as it is looked at; `hideReturned` leaves out the tracks of what
- * returned.
+ * The timeline of `viewed`, as it is looked at, over the `places` held of its run; `hideReturned`
+ * leaves out the tracks of what returned.
  */
-export function timelineOf(viewed: Viewed, hideReturned: boolean): Timeline {
+export function timelineOf(viewed: Viewed, places: PlacesHeld, hideReturned: boolean): Timeline {
   const nodes = ranTree(viewed, hideReturned, viewed.selection);
   const year = yearOf(viewed.clock ?? 0);
   const stretches = stretchesOf(viewed.moments);
   const before = past(viewed, stretches, year);
   const drawn = [...before, ...coming(viewed, year)];
   const now = before.length;
+  const layout = laidOut(
+    stretches.map((stretch) => placesOf(stretch, places)),
+    drawn.length - now,
+    viewed.moments.length - 1,
+  );
   const scope = scopeOf(viewed);
   const tracks = nodes.map((node): Track => {
     const mine = drawn
@@ -247,6 +268,7 @@ export function timelineOf(viewed: Viewed, hideReturned: boolean): Timeline {
     labels: labelsOf(drawn.map(({ at }) => at)),
     tracks,
     now,
-    line: lineOf(viewed, stretches, now),
+    layout,
+    line: lineOf(viewed, stretches, layout),
   };
 }

@@ -173,6 +173,7 @@ export class Session {
     play: () => this.#paced(() => this.#pacing.play()),
     pause: () => this.#paced(() => this.#pacing.pause()),
     step: () => this.#paced(() => this.#pacing.step()),
+    places: (asked) => done({ stretches: this.#kept.places.all(asked) }),
     stepTo: (asked) => stepTo(asked, this.#pacing),
     clock: ({ move }) => this.#paced(() => this.#pacing.move(move)),
     stop: () => {

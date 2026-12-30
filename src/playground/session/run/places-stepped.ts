@@ -14,17 +14,16 @@
 
 import type { FrameOf } from '../../history/calls-told.ts';
 import {
-  isSameLine,
   type LineOf,
   lineStoodOn,
   lineStoppedOn,
   linesOf,
   type StepOutline,
 } from '../../history/lines.ts';
+import { placesOf, type StretchPlaces, stoodAtEnd, stoodFrom } from '../../history/places.ts';
 import { type StoodOn, stepLanded } from '../../history/stepping.ts';
 import {
   type Moment,
-  momentsOf,
   nextOfAnother,
   type Stretch,
   stepsOwned,
@@ -64,6 +63,11 @@ export class PlacesStepped {
     return step === undefined ? undefined : this.#placeAt(stream, steps, step);
   }
 
+  /** Every place of the stretches that a moment after the one numbered `after` is of. */
+  all(asked: { readonly after: number; readonly libraries: boolean }): readonly StretchPlaces[] {
+    return placesOf(this.#seams.moments(), this.#seams.outline, asked);
+  }
+
   /** The newest place of `stream`; none with nothing told of it. */
   newest(stream: string): Place | undefined {
     const last = this.#seams.moments().findLast((moment) => moment.stream === stream);
@@ -96,22 +100,16 @@ export class PlacesStepped {
     if (owner?.step === undefined) {
       return this.newest(stream);
     }
-    const { step: stopped, site } = owner;
-    const line = linesOf(steps).find((each) => each.step === step);
-    const isWhereItStops =
-      line !== undefined &&
-      isSameLine(line.site, site) &&
-      linesOf(steps).every(
-        (each) => each.step <= step || each.step > stopped || isSameLine(each.site, site),
-      );
+    const { step: stopped } = owner;
+    const ran = linesOf(steps).filter((line) => line.step <= stopped);
+    const isWhereItStops = step >= stoodFrom(ran, owner) && ran.some((line) => line.step === step);
     return isWhereItStops ? this.#stoppedAt(owner) : { moment: owner.moment, step };
   }
 
   /** The last moment of the stretch `owner` is of: its save, where it saved. */
   #stoppedAt(owner: Moment): Place {
     const stretch = stretchOf(stretchesOf(this.#seams.moments()), owner.moment);
-    const last = stretch && momentsOf(stretch).at(-1);
-    return { moment: last?.moment ?? owner.moment };
+    return { moment: (stretch && stoodAtEnd(stretch))?.moment ?? owner.moment };
   }
 
   /** The next that another stream than `stream` ran after `from`; none where none did. */
@@ -126,7 +124,7 @@ export class PlacesStepped {
     const steps = this.#seams.outline(stretch.stream);
     const [first] = ownLines(stretch, stretches, steps);
     return first === undefined
-      ? { moment: (momentsOf(stretch).at(-1) ?? next).moment }
+      ? { moment: (stoodAtEnd(stretch) ?? next).moment }
       : this.#placeAt(stretch.stream, steps, first.step);
   }
 }

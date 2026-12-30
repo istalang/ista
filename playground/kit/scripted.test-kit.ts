@@ -18,7 +18,7 @@ import {
   type View,
   viewOf,
 } from '@istalang/ista/playground';
-import { stepsFixture, variablesFixture } from '@istalang/ista/playground/testing';
+import { placesFixture, stepsFixture, variablesFixture } from '@istalang/ista/playground/testing';
 import { act } from '@testing-library/react';
 
 type Command = { readonly [Kind in CommandKind]: CommandOf<Kind> }[CommandKind];
@@ -61,6 +61,7 @@ const results: { readonly [Kind in CommandKind]?: (command: CommandOf<Kind>) => 
     steps: stepsFixture.steps.filter(({ step }) => step >= from && step <= to),
   }),
   variables: () => variablesFixture,
+  places: ({ after }) => ({ stretches: after < 0 ? placesFixture : [] }),
 };
 
 const resultOf = <Kind extends CommandKind>(command: CommandOf<Kind>): unknown =>

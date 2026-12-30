@@ -12,36 +12,22 @@
  */
 
 import { type RunEnd, streamOf } from '@istalang/ista/playground';
-import {
-  type CSSProperties,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { Button } from 'react-aria-components';
 import { Glyph } from '../../kit/blocks/badge.tsx';
 import { NOT_SAVED, standingState, standingWords } from '../../view/ran.ts';
-import { columnWidth, edge } from './columns.ts';
+import type { Column, Layout } from './columns.ts';
+import { inSight, sightOf, useDragging } from './dragging.ts';
 import { Ruler } from './ruler.tsx';
-import type { useSeek } from './seek.ts';
-import type { LineAt, Mark, MarkPress, Timeline, Track } from './timeline-model.ts';
+import type { Seek } from './seek.ts';
+import type { Mark, MarkPress, Timeline, Track } from './timeline-model.ts';
 
 const indent = 14;
 const rowHeight = 26;
-/** How far inside the box the line is kept, in pixels. */
-const inSight = 48;
 
-/** Where a column begins, and where its middle is, from the left of the tracks. */
-const leftOf = (column: number) => edge + column * columnWidth;
-const middleOf = (column: number) => leftOf(column) + columnWidth / 2;
-/** Where the present is: the left of the first column still to come. */
-const presentOf = (now: number) => leftOf(now);
+/** How wide a column's time is written, centred on its mark. */
+const labelWidth = 84;
 const isSaid = (step: number | undefined) => step !== undefined;
-/** Where the line stands: at the present, or `along` its column towards the column's mark. */
-const lineLeft = ({ column, along, stream }: LineAt) =>
-  stream === undefined ? presentOf(column) : leftOf(column) + (along * columnWidth) / 2;
 
 const marks: Readonly<Record<Mark['kind'], string>> = {
   save: 'size-[11px] rounded-full bg-ice',
@@ -67,18 +53,24 @@ const WHAT_RAN = 'What ran';
 
 /** Where a track ran: from what set it going to where it stopped, or on to the present. */
 function Ran({
+  ran,
   columns,
   inScope,
 }: {
-  readonly columns: readonly number[];
+  /** The columns it ran in. */
+  readonly ran: readonly number[];
+  readonly columns: readonly Column[];
   readonly inScope: boolean;
 }): ReactNode {
-  return columns.map((column) => (
+  return ran.map((column) => (
     <span
       className={`absolute top-[11px] h-[3px] rounded-full ${inScope ? 'bg-ice' : 'bg-line3'}`}
       data-ran={column}
       key={column}
-      style={{ left: leftOf(column), width: columnWidth / 2 }}
+      style={{
+        left: columns[column]?.left,
+        width: (columns[column]?.mark ?? 0) - (columns[column]?.left ?? 0),
+      }}
     />
   ));
 }
@@ -86,6 +78,7 @@ function Ran({
 function TrackRow({
   track,
   now,
+  layout: { columns, present },
   end,
   looked,
   isReplay,
@@ -94,6 +87,7 @@ function TrackRow({
 }: {
   readonly track: Track;
   readonly now: number;
+  readonly layout: Layout;
   /** How the run ended, if it has. */
   readonly end: RunEnd | undefined;
   /** Where the place looked at is on this track; none where it is on another, or the present. */
@@ -104,10 +98,11 @@ function TrackRow({
 }): ReactNode {
   const { node, inScope, isSelected } = track;
   const state = standingState(node.standing, end !== undefined);
-  const from = track.from < now ? leftOf(track.from) : presentOf(now) - edge;
-  const to = track.to < now ? middleOf(track.to) : presentOf(now);
+  const markOf = (column: number) => columns[column]?.mark ?? present;
+  const from = columns[track.from]?.left ?? present;
+  const to = track.to < now ? markOf(track.to) : present;
   const hasComing = track.marks.some(({ column }) => column >= now);
-  const comingWidth = hasComing ? middleOf(track.comingTo) - presentOf(now) : 0;
+  const comingWidth = hasComing ? markOf(track.comingTo) - present : 0;
   const lit = isSelected ? 'bg-ice-t' : '';
   // A start commits nothing, so it has no bar of saves: a line.
   const bar = node.isStart
@@ -133,10 +128,10 @@ function TrackRow({
       </Button>
       <div className={`relative min-w-0 flex-1 border-line border-b ${lit}`}>
         <span className={`absolute ${bar}`} style={{ left: from, width: Math.max(2, to - from) }} />
-        <Ran columns={track.ran} inScope={inScope} />
+        <Ran columns={columns} inScope={inScope} ran={track.ran} />
         <span
           className="absolute top-3 border-line3 border-t border-dashed"
-          style={{ left: presentOf(now), width: comingWidth }}
+          style={{ left: present, width: comingWidth }}
         />
         {track.marks.map(({ column, kind, words, press }) => (
           <Button
@@ -149,7 +144,7 @@ function TrackRow({
                 onPress(press);
               }
             }}
-            style={{ left: middleOf(column) }}
+            style={{ left: markOf(column) }}
           >
             <i className={`${marks[kind]} ${inScope || loud.has(kind) ? '' : outside(isReplay)}`} />
           </Button>
@@ -173,6 +168,7 @@ function TrackRow({
  */
 function useFollowing(
   box: RefObject<HTMLDivElement | null>,
+  held: RefObject<unknown>,
   line: number,
   selectedRow: number,
 ): void {
@@ -189,15 +185,16 @@ function useFollowing(
   // biome-ignore lint/correctness/useExhaustiveDependencies: a box made narrower may have left the line out of sight.
   useEffect(() => {
     const scrolled = box.current;
-    if (scrolled === null) {
+    // Under a drag the box is scrolled by it alone.
+    if (scrolled === null || held.current !== null) {
       return;
     }
-    const headWidth = scrolled.querySelector('[data-head]')?.clientWidth ?? 0;
-    const sight = Math.max(0, scrolled.clientWidth - headWidth);
+    const { left, right } = sightOf(scrolled);
+    const sight = Math.max(0, right - left);
     if (line < scrolled.scrollLeft + inSight || line > scrolled.scrollLeft + sight - inSight) {
       scrolled.scrollLeft = Math.max(0, line - sight / 2);
     }
-  }, [box, line, width]);
+  }, [box, held, line, width]);
   useEffect(() => {
     const scrolled = box.current;
     if (scrolled === null || selectedRow < 0) {
@@ -225,15 +222,16 @@ export function Tracks({
   /** How the run ended, if it has. */
   readonly end: RunEnd | undefined;
   readonly onSelect: (track: Track) => void;
-  readonly seek: ReturnType<typeof useSeek>;
+  readonly seek: Seek;
   readonly onPress: (press: MarkPress) => void;
 }): ReactNode {
-  const { labels, tracks, now, line } = timeline;
-  const width = edge * 2 + Math.max(1, labels.length) * columnWidth;
-  const at = lineLeft(line);
+  const { labels, tracks, now, line, layout } = timeline;
+  const { left: at } = line;
   const box = useRef<HTMLDivElement>(null);
+  const dragging = useDragging(box, seek);
   useFollowing(
     box,
+    dragging.held,
     at,
     tracks.findIndex(({ isSelected }) => isSelected),
   );
@@ -244,22 +242,20 @@ export function Tracks({
         aria-label={WHAT_RAN}
         className="relative min-w-full [--head:268px] mid:[--head:230px] small:[--head:184px]"
         role="group"
-        style={
-          {
-            width: `calc(var(--head) + ${width}px)`,
-            '--column': `${columnWidth}px`,
-          } as CSSProperties
-        }
+        style={{ width: `calc(var(--head) + ${layout.width}px)` }}
       >
         <div className="sticky top-0 z-3 flex h-6 border-line border-b bg-pane">
           <div className={head} data-head="" />
-          <Ruler at={at} seek={seek} timeline={timeline}>
+          <Ruler dragging={dragging} seek={seek} timeline={timeline}>
             {labels.map((label, column) => (
               <span
-                className="absolute top-1 w-(--column) overflow-hidden whitespace-nowrap text-center text-mute text-xs leading-4"
+                className="absolute top-1 overflow-hidden whitespace-nowrap text-center text-mute text-xs leading-4"
                 // biome-ignore lint/suspicious/noArrayIndexKey: a column is its place.
                 key={column}
-                style={{ left: leftOf(column) }}
+                style={{
+                  left: (layout.columns[column]?.mark ?? 0) - labelWidth / 2,
+                  width: labelWidth,
+                }}
               >
                 {label}
               </span>
@@ -276,6 +272,7 @@ export function Tracks({
             end={end}
             isReplay={line.stream !== undefined}
             key={streamOf(track.node.ran)}
+            layout={layout}
             looked={line.stream === streamOf(track.node.ran) ? at : undefined}
             now={now}
             onPress={onPress}

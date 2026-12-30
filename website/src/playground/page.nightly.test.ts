@@ -26,6 +26,7 @@ import {
   steppedByKey,
   tabCounts,
 } from '../../../playground/frame/frame-driven.test-kit.ts';
+import { draggedSlowly, placesStepped } from '../../../playground/frame/line-dragged.test-kit.ts';
 import { placesBack } from '../../../playground/frame/places-walked.test-kit.ts';
 import { pageConfig } from '../../../playground/vite.config.ts';
 import {
@@ -226,4 +227,10 @@ it('says at every place looked back at the time it is of, and selects its contex
   // The day it all began, and a day for each reminder.
   expect(new Set(places.map(({ time }) => time)).size).toBe(1 + reminders);
   expect(places.filter((place) => place.selected?.startsWith(place.of) !== true)).toEqual([]);
+
+  // A slow drag over it all stands at every place the steps do.
+  const stepped = await placesStepped(page, ['F11', 'F10', 'F9'], 6);
+  expect(stepped.size).toBeGreaterThan(8);
+  const dragged = await draggedSlowly(page);
+  expect([...stepped].filter((place) => !dragged.has(place))).toEqual([]);
 });

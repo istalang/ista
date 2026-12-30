@@ -4,9 +4,9 @@
  */
 
 import { streamOf } from '@istalang/ista/playground';
-import type { PointerEvent, ReactNode } from 'react';
-import { columnWidth, edge } from './columns.ts';
-import type { SeekKey, useSeek } from './seek.ts';
+import type { ReactNode } from 'react';
+import type { useDragging } from './dragging.ts';
+import type { Seek, SeekKey } from './seek.ts';
 import type { Timeline } from './timeline-model.ts';
 
 const slides: ReadonlyMap<string, SeekKey> = new Map([
@@ -19,43 +19,30 @@ const slides: ReadonlyMap<string, SeekKey> = new Map([
 /** The ruler of times, `children` its labels, with the handle the line is moved by. */
 export function Ruler({
   timeline: { labels, now, line, tracks },
-  at,
+  dragging: { onPointerCancel, onPointerDown, onPointerMove, onPointerUp },
   seek,
   children,
 }: {
   readonly timeline: Timeline;
-  readonly at: number;
-  readonly seek: ReturnType<typeof useSeek>;
+  readonly dragging: ReturnType<typeof useDragging>;
+  readonly seek: Seek;
   readonly children: ReactNode;
 }): ReactNode {
-  const spotOf = ({ currentTarget, clientX }: PointerEvent<HTMLElement>) => {
-    const x = clientX - currentTarget.getBoundingClientRect().left - edge;
-    const column = Math.max(0, Math.floor(x / columnWidth));
-    return {
-      column,
-      along: Math.min(1, Math.max(0, (x - column * columnWidth) / (columnWidth / 2))),
-    };
-  };
   const hasRun = now > 0;
   const column = Math.min(line.column, now - 1);
   const own = tracks.find(({ node }) => streamOf(node.ran) === line.stream);
   return (
     <div
       className={`relative min-w-0 flex-1 touch-none select-none ${hasRun ? 'cursor-pointer' : ''}`}
+      onPointerCancel={onPointerCancel}
       onPointerDown={(event) => {
-        if (hasRun && event.button === 0) {
-          event.currentTarget.setPointerCapture(event.pointerId);
+        if (hasRun) {
           event.currentTarget.querySelector<HTMLElement>('[role=slider]')?.focus();
-          event.preventDefault();
-          seek.to(spotOf(event));
+          onPointerDown(event);
         }
       }}
-      onPointerMove={(event) => {
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-          seek.to(spotOf(event));
-        }
-      }}
-      onPointerUp={seek.over}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
     >
       {children}
       {hasRun ? (
@@ -74,7 +61,7 @@ export function Ruler({
             }
           }}
           role="slider"
-          style={{ left: at }}
+          style={{ left: line.left }}
           tabIndex={0}
         />
       ) : null}

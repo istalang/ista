@@ -6,7 +6,7 @@
  * entry's one barrel (biome.jsonc), and nothing inside the package imports through it.
  */
 
-export { stepsFixture, variablesFixture } from './record-fixtures.ts';
+export { placesFixture, stepsFixture, variablesFixture } from './record-fixtures.ts';
 export {
   type AppAsked,
   type RecordingBase,

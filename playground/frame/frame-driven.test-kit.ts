@@ -313,20 +313,6 @@ export async function walkedOn(page: Page, places: number): Promise<readonly Deb
   return shown;
 }
 
-/** Drags the line from its handle to `left`, pixels from the left of the tracks, in small moves. */
-export async function draggedTo(page: Page, left: number): Promise<void> {
-  const handle = await lineHandle(page).boundingBox();
-  const { left: at } = await lineStands(page);
-  if (handle === null) {
-    throw new Error('The line has no handle in sight.');
-  }
-  const from = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(from.x + left - at, from.y, { steps: 12 });
-  await page.mouse.up();
-}
-
 /** The place the timeline's line stands at: its offset in the tracks, and whether it is the present. */
 export async function lineStands(
   page: Page,

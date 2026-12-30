@@ -27,7 +27,8 @@ import { hideReturnedKey, nothingShown } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
 import { RunControls } from './controls/run-controls.tsx';
 import { nextWords, paceWords } from './pace-words.ts';
-import { useSeek } from './seek.ts';
+import { usePlaces } from './places-asked.ts';
+import { seekOver } from './seek.ts';
 import { type MarkPress, timelineOf } from './timeline-model.ts';
 import { Tracks } from './tracks.tsx';
 
@@ -116,7 +117,9 @@ function HideReturned({ session }: { readonly session: BaseSession }): ReactNode
 export function TimelineBar({ session }: { readonly session: BaseSession }): ReactNode {
   const { now } = session;
   const [hideReturned] = usePageState(hideReturnedKey, false);
-  const seek = useSeek(session);
+  const [libraries] = usePageState(intoLibrariesKey, false);
+  const places = usePlaces(session, libraries);
+  const timeline = timelineOf(now, places, hideReturned);
   const replayed = lookedAt(now);
   const { at } = useCodeLooked(session);
   const mode = modeOf(session, replayed !== undefined);
@@ -154,8 +157,8 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
         none={nothingShown(now, NOTHING)}
         onPress={(press) => pressed(session, press)}
         onSelect={({ node }) => session.select(node.ran)}
-        seek={seek}
-        timeline={timelineOf(now, hideReturned)}
+        seek={seekOver(session, timeline.layout, libraries)}
+        timeline={timeline}
       />
     </section>
   );

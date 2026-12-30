@@ -41,7 +41,6 @@ import {
   stepNames,
   timeline,
   toLineBefore,
-  toSave,
   toStop,
   toTheEnd,
 } from './looking.test-kit.tsx';
@@ -87,7 +86,7 @@ describe('the position looked at', () => {
 
   it('goes on the same way, and the last moment is the present again', async () => {
     looking();
-    await movedBack(toStop);
+    await movedBack(toLineBefore);
     movedOn();
     await waitFor(() => expect(place()).toBe('3'));
     movedOn();
@@ -97,6 +96,7 @@ describe('the position looked at', () => {
 
   it('goes to the first line and to the end by the keys of a slider, running nothing', async () => {
     const script = looking();
+    await movedBack(1);
     fireEvent.keyDown(slider(), { key: 'Home' });
     await waitFor(() => expect(place()).toBe(FIRST));
     fireEvent.keyDown(slider(), { key: 'End' });
@@ -132,7 +132,7 @@ describe('the context selected, as the place looked at moves', () => {
   it('is the one of the place at every move of the line, whatever was selected', async () => {
     const script = looking();
     act(() => script.view.select({ start: 'requestLeave#1' }));
-    await movedBack(toSave);
+    await movedBack(toStop);
     expect(lit()).toMatch(contextLit);
     movedOn();
     await waitFor(() => expect(lit()).toMatch(startLit));
@@ -194,7 +194,7 @@ describe('the position looked at, as something else is selected', () => {
 
   it('reads what is selected as it stood at the position', async () => {
     const script = looking();
-    await movedBack(toSave);
+    await movedBack(toStop);
     act(() => script.view.select({ start: 'requestLeave#1' }));
     act(() => script.view.select({ context: 'welcome' }));
     await waitFor(() =>

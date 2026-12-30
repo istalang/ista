@@ -21,6 +21,7 @@ import {
   sameRan,
   stepsOwned,
   stretchesOf,
+  stretchOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import type { PillTone } from '../../kit/blocks/badge.tsx';
@@ -73,7 +74,10 @@ function replaying(viewed: Viewed, { ran, step, moment }: Looked, intoLibraries:
   // The stretch stood in began before the step from which its record holds every one of the
   // person's: `first` is the oldest step held, which may be a library's from long before. A
   // library's steps count where a step may go into them.
-  const owned = stepsOwned(stretchesOf(viewed.moments), moment.moment);
+  const stretches = stretchesOf(viewed.moments);
+  // Stood at a save, the steps are those of the stop it saved.
+  const stop = stretchOf(stretches, moment.moment)?.stop;
+  const owned = stop && stepsOwned(stretches, stop.moment);
   const from = Math.max(record?.authorsFrom ?? 0, intoLibraries ? (record?.othersFrom ?? 0) : 0);
   const cut = owned !== undefined && owned.from < from;
   // A step by its number, never of how many: a number undone or dropped is no other step's.

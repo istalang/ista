@@ -1,8 +1,8 @@
 /**
  * The shop as a page's example (shop-example.ts): its program builds as a page builds it, among the files the example
  * gives, and its `main`, started as a page starts it on the library's host for a page, migrates the database in memory
- * and sells once, the playground part publishing what it holds. Its history is walked as the page's line is moved:
- * a run most of whose lines are the library's, which every place passes over.
+ * and sells once, the playground part publishing what it holds. Its history is a run most of
+ * whose lines are the library's: every place a step stands on is one the page's line is dragged to.
  *
  * Slow: the library is a hundred modules to build, and the session reads the record of every statement of them.
  */
@@ -10,12 +10,13 @@
 import { exampleBuild } from 'ista-playground/web/page-program';
 import { bundleImport } from 'ista-playground/web/runner-host';
 import { expect, it } from 'vitest';
-import { placeAfter, placeBefore } from '../../../playground/frame/timeline/position-walk.ts';
-import type { StepsRead } from '../../../playground/view/history/steps-read.ts';
+import { placeNear } from '../../../playground/frame/timeline/columns.ts';
+import { timelineOf } from '../../../playground/frame/timeline/timeline-model.ts';
 import { ownStarts } from '../../../src/playground/build/own-starts.ts';
 import { linesOf } from '../../../src/playground/history/lines.ts';
-import type { Position } from '../../../src/playground/history/looking.ts';
 import type { View } from '../../../src/playground/page/view.ts';
+import type { Place } from '../../../src/playground/protocol/page-commands.ts';
+import { ranOf } from '../../../src/playground/protocol/ran-by.ts';
 import { pairedRunner } from '../../../src/playground/runner/paired-runner.test-kit.ts';
 import { sessionTest } from '../../../src/playground/session/session.test-kit.ts';
 import { whenTestDone } from '../../../test/teardowns.ts';
@@ -23,6 +24,9 @@ import { longTestTimeout } from '../../../test/timeouts.ts';
 import type { DatabaseState } from '../library/host/playground/shown.ts';
 import { hosts } from './hosts.ts';
 import { shop } from './shop-example.ts';
+
+/** More steps than any context of the shop has lines of the shop's own. */
+const presses = 60;
 
 /** The view once its run ended, however long the test's own limit lets it take. */
 const ended = (view: View) =>
@@ -86,34 +90,59 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
     'products 2',
   ]);
 
-  // Every move of the line back shows another line or another moment, none of them in the library.
-  const read: StepsRead = async (stream, from, to) =>
-    (await done({ kind: 'steps', stream, from, to })).steps;
-  const places: Position[] = [];
-  const shown: { readonly module: string | undefined; readonly at: string }[] = [];
-  let place = await placeBefore(viewed, undefined, read);
-  while (place !== undefined) {
-    // biome-ignore-start lint/performance/noAwaitInLoops: each place is found from the one after it.
-    const { moment, step } = place;
-    const { stream = '', site } = viewed.moments[moment] ?? {};
-    const stood = step === undefined ? site : linesOf(await read(stream, step, step))[0]?.site;
-    shown.push({ module: stood?.module, at: `${moment} ${stood?.module}:${stood?.line}` });
-    places.push(place);
-    place = await placeBefore(viewed, place, read);
-    // biome-ignore-end lint/performance/noAwaitInLoops: each place is found from the one after it.
-  }
-  expect(new Set(shown.map(({ module }) => module))).toEqual(
-    new Set(['/pkg/main', '/pkg/purchase']),
+  // Its places: each the person's own line or a wait, a library's lines only where asked for.
+  const heldPlaces = async (libraries: boolean) => {
+    const { stretches } = await done({ kind: 'places', after: -1, libraries });
+    return new Map(stretches.map((stretch) => [stretch.moment, stretch.places]));
+  };
+  const own = await heldPlaces(false);
+  const read = async (stream: string, step: number) =>
+    (await done({ kind: 'steps', stream, from: step, to: step })).steps;
+  const inside = (places: readonly Place[]) =>
+    Promise.all(
+      places.map(async ({ moment, step }) => {
+        const { stream = '' } = viewed.moments[moment] ?? {};
+        const [line] = step === undefined ? [] : linesOf(await read(stream, step));
+        return line?.site.library === true;
+      }),
+    );
+  expect(await inside([...own.values()].flat())).not.toContain(true);
+  const all = await heldPlaces(true);
+  expect([...all.values()].flat().length).toBeGreaterThan(1000);
+
+  // Every place a step stands on is one a slow drag comes to, stepped over and into from the first.
+  const { layout } = timelineOf(viewed, own, false);
+  const dragged = new Set(
+    Array.from({ length: Math.ceil(layout.width) }, (_, left) => {
+      const { moment, step } = placeNear(layout, left)?.place ?? {};
+      return `${moment}:${step}`;
+    }),
   );
-  expect(shown.filter(({ at }, before) => at === shown[before + 1]?.at)).toEqual([]);
-  // The way on goes over the same places, to the last moment, the present.
-  const on: Position[] = [];
-  place = places.at(-1);
-  while (place !== undefined) {
-    on.push(place);
-    // biome-ignore lint/performance/noAwaitInLoops: each place is found from the one before it.
-    place = await placeAfter(viewed, place, read);
-  }
-  expect(on.at(-1)).toMatchObject({ moment: viewed.moments.length - 1 });
-  expect(on.slice(0, places.length)).toEqual(places.toReversed());
+  /** The places `way` stands on, one after another in `stream`, from its first. */
+  const stepped = async (stream: string, way: 'over' | 'into'): Promise<readonly Place[]> => {
+    const places: Place[] = [];
+    while (places.length < presses) {
+      const from = places.at(-1);
+      // biome-ignore lint/performance/noAwaitInLoops: each step is from where the last one stands.
+      const { place, short } = await done({
+        kind: 'stepTo',
+        way,
+        of: ranOf(stream),
+        libraries: false,
+        ...(from === undefined ? {} : { from }),
+      });
+      if (place === undefined || short !== undefined) {
+        break;
+      }
+      places.push(place);
+    }
+    return places;
+  };
+  const began = viewed.moments.filter(({ what }) => what.kind === 'began');
+  const come = await Promise.all(
+    began.flatMap(({ stream }) => [stepped(stream, 'over'), stepped(stream, 'into')]),
+  );
+  expect(come.flat().length).toBeGreaterThan(20);
+  const isMet = ({ moment, step }: Place) => dragged.has(`${moment}:${step}`);
+  expect(come.flat().filter((place) => !isMet(place))).toEqual([]);
 });

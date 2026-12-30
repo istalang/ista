@@ -77,7 +77,7 @@ describe('the steps, as the session is asked', () => {
     expect(next.textContent).toBe('requestLeave 1');
     fireEvent.click(next);
     expect(script.sentOf('stepTo')).toMatchObject([
-      { way: 'context', of: { context: 'welcome' }, from: { moment: 2 } },
+      { way: 'context', of: { context: 'welcome' }, from: { moment: 3 } },
     ]);
   });
 });

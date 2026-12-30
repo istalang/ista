@@ -22,7 +22,6 @@ import {
   control,
   type DebuggerShown,
   debuggerShows,
-  draggedTo,
   firstPlace,
   lineHandle,
   lineStands,
@@ -44,6 +43,7 @@ import {
   walkedBack,
   walkedOn,
 } from './frame-driven.test-kit.ts';
+import { draggedTo } from './line-dragged.test-kit.ts';
 import { loopStopped } from './loop-stopped.test-kit.ts';
 import { placesBack } from './places-walked.test-kit.ts';
 
