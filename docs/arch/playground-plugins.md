@@ -131,7 +131,7 @@ needs of the package's logic is the kit's to export.
 The kit (`playground/kit/kit.ts`) is what the frame's own panels are built from: the blocks, the
 form for a value of any type of the interface (`Form`), how values, times and who ran something
 are written (`written`, `ranWords`), the links from a row to its source line and to what ran it
-(`SiteLink`, `RanLink`, `Elsewhere`) and what a selection covers (`scopeOf`). A plug-in's rows
+(`SiteLink`, `CallLink`, `RanLink`, `Elsewhere`) and what a selection covers (`scopeOf`). A plug-in's rows
 lead, count and read as the built-in ones do by using them.
 
 What a plug-in's two halves share (the published state's shape, a command, a page size) sits in a

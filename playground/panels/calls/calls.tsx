@@ -12,7 +12,7 @@ import type { ReactNode } from 'react';
 import { Badge, type BadgeTone } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
 import { Card, Empty, Heading, Panel } from '../../kit/blocks/layout.tsx';
-import { Elsewhere, RanLink, SiteLink } from '../../kit/blocks/links.tsx';
+import { CallLink, Elsewhere, RanLink } from '../../kit/blocks/links.tsx';
 import { Item, List } from '../../kit/blocks/list.tsx';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
@@ -120,7 +120,7 @@ function CallRow({
       code={codeOf(call, session)}
       links={
         <>
-          <SiteLink session={session} site={call.site} />
+          <CallLink call={call} session={session} />
           <RanLink ran={call.by} session={session} />
         </>
       }

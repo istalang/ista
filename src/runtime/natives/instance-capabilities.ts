@@ -51,6 +51,8 @@ export interface JobLink {
 export interface Delegation extends JobLink {
   /** For a host that asks (host/binding.ts `HostBinding.sited`). */
   readonly site: Site | undefined;
+  /** Where the author's code stood that led to it (`HostCall.authorSite`), for the same host. */
+  readonly authorSite: Site | undefined;
 }
 
 /**

@@ -131,7 +131,7 @@ its instance is numbered by, so its native sees only JSON:
   host gives back is read as `JSON.stringify` would write it, `undefined` as `null` or a field
   left out (definition/values/json-values.ts). Every host writes an extern one way (spec §17.3):
   its arguments spread, then the call (`HostCall`: its resolver, and while the extern runs, where
-  the program's own code stood, a library's line saying so, `site()`, as parts a host opens a file by, the delegated job it runs
+  the program's own code stood, a library's line saying so, `site()`, as parts a host opens a file by, where its author's own stood, `authorSite()`, the delegated job it runs
   in, `job()`, and the id of the future it fills in its run, `future`, which a wait on it and the
   record name it by), which a host
   needing no resolver leaves off,

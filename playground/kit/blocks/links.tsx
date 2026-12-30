@@ -6,7 +6,7 @@
  * and count in the words of the built-in ones. Each link takes the part of it that it reads.
  */
 
-import type { RanBy, Site, Viewed } from '@istalang/ista/playground';
+import type { EventOf, RanBy, Site, Viewed } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { type Ran, ranWords } from '../words/names.ts';
 import { mayHaveMoved, siteWords } from '../words/sites.ts';
@@ -35,6 +35,20 @@ export function SiteLink({
       {siteWords(site, session.build?.taken)}
     </LinkButton>
   );
+}
+
+/**
+ * Where a call was made: its author's own line that led to it, since every statement a library
+ * runs is made at one line of the library's; the line that really made it where none of theirs did.
+ */
+export function CallLink({
+  session,
+  call,
+}: {
+  readonly session: Pick<Linked, 'build' | 'openSource'>;
+  readonly call: Pick<EventOf<'call'>, 'site' | 'authorSite'>;
+}): ReactNode {
+  return <SiteLink session={session} site={call.authorSite ?? call.site} />;
 }
 
 /** What ran something, selecting it. */

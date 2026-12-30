@@ -128,7 +128,9 @@ build always records and exports every start and every exportable public constan
 - **One rule for locations:** a site is the line that really ran, a library's saying so
   (`Site.library`), and only what the std does stands at the line that called it. A recording
   build tells a library's statements as the person's, and a build lists a library's files among
-  its own, each marked, read as any other and never edited.
+  its own, each marked, read as any other and never edited. A call alone says a second line,
+  `authorSite`, the person's that led to it: a library makes all its calls at one line of its
+  own, so that is the line a row of calls shows and links (the kit's `CallLink`).
 
 ## Pacing
 

@@ -130,6 +130,7 @@ const approval = (
   host: '/pkg/hr',
   by: request,
   site: site(12, '/pkg/main.requestLeave'),
+  authorSite: site(12, '/pkg/main.requestLeave'),
   ...more,
 });
 
@@ -148,6 +149,7 @@ const mailed: EventOf<'call'> = {
   host: '/pkg/mail',
   by: { context: 'welcome' },
   site: site(17),
+  authorSite: site(17),
 };
 
 /** The frame `welcome` waits in, in its record. */
@@ -324,6 +326,7 @@ export const mailLeft: readonly EventBody[] = [
     host: undefined,
     by: { context: 'welcome' },
     site: site(17),
+    authorSite: site(17),
   },
 ];
 

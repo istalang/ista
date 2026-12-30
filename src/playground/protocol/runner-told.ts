@@ -23,7 +23,7 @@
  */
 
 import type { LogLevel, Site } from '../../runtime/instance-state.ts';
-import type { JobLink } from '../../runtime/natives/instance-capabilities.ts';
+import type { Delegation, JobLink } from '../../runtime/natives/instance-capabilities.ts';
 import type { RecordEvent, Shown } from '../../runtime/run/compiled/recording/events.ts';
 import type { Wait } from '../../runtime/run/executions/waits.ts';
 import type { CallRan } from '../../runtime/run/instances/invocations.ts';
@@ -143,6 +143,8 @@ export type Told =
       readonly by: RanBy;
       readonly job: JobLink | undefined;
       readonly site: Site | undefined;
+      /** The author's own line that led to it in the run making it (runtime `HostCall.authorSite`). */
+      readonly authorSite: Site | undefined;
       readonly waits: boolean;
       /**
        * The future it fills, by its id in the run that made the call: what a wait on it and a
@@ -158,12 +160,7 @@ export type Told =
   /** A module's result of a call, not yet let through, but a synchronous one's, which it was. */
   | { readonly kind: 'answered'; readonly call: number; readonly outcome: Outcome }
   /** A context delegated a job, told as the segment that did commits. */
-  | {
-      readonly kind: 'delegated';
-      readonly instance: string;
-      readonly job: number;
-      readonly site: Site | undefined;
-    }
+  | ({ readonly kind: 'delegated' } & Delegation)
   /**
    * A context committed; `own: false` is the runtime's bookkeeping. `calls` is what the calls into
    * it did in the segment, in order: each that began, each that returned, its value as the

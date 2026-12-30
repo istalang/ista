@@ -71,10 +71,17 @@ export interface HostCall {
    */
   readonly resolver: () => HostResolver;
   /**
-   * Where the program's own code stands that led to the call, a library's line saying so (instance-state.ts `Site`), read off
-   * the stack, so only while the extern runs.
+   * Where the program's own code stands that led to the call, a library's line saying so
+   * (instance-state.ts `Site`), read off the stack, so only while the extern runs.
    */
   readonly site: () => Site | undefined;
+  /**
+   * Where its author's own code stands that led to the call, read as `site` is: the same place
+   * where that is the author's, else the nearest line of theirs above the library's. None where
+   * no code of theirs led to it in this run; of a job's call, the `delegate`'s may still be
+   * (`Delegation.authorSite`).
+   */
+  readonly authorSite: () => Site | undefined;
   /**
    * The delegated job the calling live code runs, if it runs one (§14): the instance that
    * delegated it, whose `delegate` a host hears of (`HostReports.delegated`), and its number there.
@@ -164,6 +171,7 @@ function hostNative(key: string, extern: HostExtern): Native<HostContext> {
       program: context.version,
       effect: context.effects.key(),
       site: context.site,
+      authorSite: context.authorSite,
       job: context.effects.job,
       future: filled?.future,
       resolver: () => {

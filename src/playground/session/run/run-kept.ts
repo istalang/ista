@@ -209,7 +209,7 @@ export class RunKept {
         this.calls.answeredByModule(told.call, told.outcome);
         return;
       case 'delegated':
-        this.calls.delegated(told.instance, told.job, told.site);
+        this.calls.delegated(told);
         return;
       case 'committed':
         this.standing.committed(told);

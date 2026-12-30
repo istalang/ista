@@ -10,6 +10,7 @@
 import type { PanelSession } from '@istalang/ista/playground';
 import {
   Badge,
+  CallLink,
   Card,
   dayAndTime,
   Elsewhere,
@@ -17,7 +18,6 @@ import {
   Item,
   List,
   RanLink,
-  SiteLink,
   things,
   yearOf,
 } from '@istalang/ista/playground/kit';
@@ -63,7 +63,7 @@ function StatementRow({
       }
       links={
         <>
-          <SiteLink session={session} site={call.site} />
+          <CallLink call={call} session={session} />
           <RanLink ran={call.by} session={session} />
         </>
       }
