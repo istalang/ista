@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Example, hostsOf } from '../examples/examples.ts';
 import { exampleBuild, pageProgram } from './page-program.ts';
+import { programModule } from './workspace-document.ts';
 
 const built = (build: ReturnType<typeof exampleBuild> | undefined) => {
   if (build?.kind !== 'built') {
@@ -70,7 +71,7 @@ const shop: Example = {
 describe("a page's program", () => {
   it('builds its one text alone, where its example gives no other file', () => {
     const build = built(pageProgram('live async fn main() -> Int: 1\n').pending([])?.());
-    expect(build.main).toBe('/pkg/main.main()');
+    expect(build.main).toBe(`${programModule}.main()`);
     expect(build.diagnostics).toEqual([]);
   });
 

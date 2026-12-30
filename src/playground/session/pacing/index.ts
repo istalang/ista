@@ -79,10 +79,7 @@ export class Pacing {
    */
   #pace: 'playing' | 'paused' | 'stepping' | 'stopped' = 'playing';
   /** The breakpoint the run stands at, until anything passes; and how many it stood at. */
-  #hit: { readonly place: Place | undefined; readonly hits: number } = {
-    place: undefined,
-    hits: 0,
-  };
+  #hit: Omit<EventOf<'hit'>, 'kind'> = { place: undefined, hits: 0, missed: false };
   #now = 0;
   /** Where the last clean start set the clock. */
   #started = 0;
@@ -134,7 +131,7 @@ export class Pacing {
     // What a breakpoint stopped, nobody paused: the next run plays.
     const wasStopped = this.#pace === 'stopped';
     this.#pace = this.paused && !wasStopped ? 'paused' : 'playing';
-    this.#hit = { ...this.#hit, place: undefined };
+    this.#hit = { ...this.#hit, place: undefined, missed: false };
     if (wasStopped) {
       this.#seams.paceChanged();
     }
@@ -201,6 +198,10 @@ export class Pacing {
   /** What ran was told: where it came to a breakpoint, the run or the step under way stops. */
   cameTo(): void {
     const place = this.hits.next();
+    const { missed } = this.hits;
+    if (missed && !this.#hit.missed) {
+      this.#stands({ missed });
+    }
     if (place === undefined) {
       return;
     }
@@ -216,18 +217,21 @@ export class Pacing {
   standAt(place: Place, pace: 'stopped' | 'paused'): void {
     this.pause();
     this.#pace = pace;
-    this.#hit = { place, hits: this.#hit.hits + 1 };
     // Before the run is told paused, or over: whoever hears it stopped knows where.
-    this.#seams.emit({ kind: 'hit', ...this.#hit });
+    this.#stands({ place, hits: this.#hit.hits + 1 });
     this.#seams.paceChanged();
   }
 
   /** Something passes: the run stands at no breakpoint any more. */
   #goOn(): void {
     if (this.#hit.place !== undefined) {
-      this.#hit = { ...this.#hit, place: undefined };
-      this.#seams.emit({ kind: 'hit', ...this.#hit });
+      this.#stands({ place: undefined });
     }
+  }
+
+  #stands(change: Partial<Omit<EventOf<'hit'>, 'kind'>>): void {
+    this.#hit = { ...this.#hit, ...change };
+    this.#seams.emit({ kind: 'hit', ...this.#hit });
   }
 
   pause(): undefined {

@@ -14,6 +14,8 @@ import { type BaseSession, tell } from '../../view/base-session.ts';
 const NONE = 'Press beside a line’s number in the code to have the run stop there.';
 const RAN_ON =
   'Code runs whole up to its next await, so what follows a breakpoint there has already run, its calls made.';
+const MISSED =
+  'This run went longer without an await than is kept, so a breakpoint may have been passed.';
 const REMOVE = '×';
 /** Whether a statement begins on its line, where that is to be said. */
 const NOTES = { some: '', none: 'no statement here' } as const;
@@ -73,6 +75,7 @@ export function Breakpoints({ session }: { readonly session: BaseSession }): Rea
           );
         })}
       </ul>
+      {now.missedHits ? <Row depth={1} fit="wholeTitle" title={MISSED} tone="you" /> : null}
       <Row depth={1} fit="wholeTitle" title={RAN_ON} tone="mute" />
     </>
   );

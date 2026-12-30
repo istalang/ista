@@ -10,7 +10,7 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { useAsked } from '../../kit/session/use-asked.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
-import { dotsIn, dotsOver, lineBuilt } from '../../view/pace/breakpoints.ts';
+import { dotsIn, dotsOver, lineBuilt, textGiven } from '../../view/pace/breakpoints.ts';
 
 /** The margin of the file `module`, whose text is shown as `shown`. */
 export function useMargin(
@@ -44,6 +44,7 @@ export function useMargin(
         module: its,
         line: lineBuilt(line, text, of.text),
         change: 'toggle',
+        ...textGiven(its, text, of.text),
       });
     }
   }, []);

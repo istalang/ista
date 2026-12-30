@@ -39,6 +39,14 @@ export function dotsOver(dots: Dots, built: string | undefined, shown: string): 
 export const lineBuilt = (line: number, shown: string, built: string | undefined): number =>
   linesMoved(shown, built ?? shown)(line);
 
+/** With a line of `module`: the text `shown` it is of, where nothing is `built` to say it by. */
+export const textGiven = (
+  module: string,
+  shown: string,
+  built: string | undefined,
+): { readonly texts?: Readonly<Record<string, string>> } =>
+  built === undefined ? { texts: { [module]: shown } } : {};
+
 /** The run standing at a breakpoint, in the word every place says it by. */
 export const AT_BREAKPOINT = 'At a breakpoint';
 

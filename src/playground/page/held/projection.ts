@@ -21,6 +21,8 @@ import {
 interface RunHeld {
   /** The breakpoint the run stopped at last; none once it went on. */
   readonly hit: EventOf<'hit'>['place'];
+  /** Whether a breakpoint may have been passed unseen (`hit`). */
+  readonly missedHits: boolean;
   readonly next: EventOf<'next'> | undefined;
   readonly clock: number | undefined;
   /** Where the run's clean start set the clock. */
@@ -61,6 +63,7 @@ export interface Projected extends RunHeld {
 
 const noRun: RunHeld = {
   hit: undefined,
+  missedHits: false,
   next: undefined,
   clock: undefined,
   clockStarted: undefined,
@@ -128,7 +131,7 @@ function folded(held: Projected, event: SessionEvent): Projected {
     case 'breakpoints':
       return { ...held, breakpoints: { at: event.at, on: event.on } };
     case 'hit':
-      return { ...held, hit: event.place };
+      return { ...held, hit: event.place, missedHits: event.missed };
     case 'next':
       return { ...held, next: event };
     case 'clock':

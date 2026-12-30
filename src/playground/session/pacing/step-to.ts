@@ -19,7 +19,7 @@ export async function stepTo(asked: StepAsked, pacing: Pacing): Promise<Answered
   /** Where it stands in what ran: the breakpoint come to first on the way there, or there. */
   const landed = (): Place | undefined => {
     const place = places.of(asked);
-    const hit = way === 'back' ? undefined : pacing.hits.after(asked.from, place);
+    const hit = way === 'back' ? undefined : pacing.hits.after(asked.after ?? asked.from, place);
     if (hit !== undefined) {
       pacing.standAt(hit, 'paused');
     }

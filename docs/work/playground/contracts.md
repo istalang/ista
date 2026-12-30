@@ -658,12 +658,16 @@ as waiting. Whether a call can be answered is asked of the present alone (`waits
   Lines are of the newest build's text. They outlive a run.
 - **Event `breakpoints { at: (Breakpoint & { stands })[], on }`:** each on the line it came to;
   `stands` false where no statement begins there. `Viewed.breakpoints` holds it.
-- **Event `hit { place, hits }`:** the run stopped at `place`, the very step its line begins at, or a
+- **Lines travel with their text:** either command takes `texts`, by module, of a file no build has
+  yet (code left with an error): the lines follow from it once one does, and `built` gives it.
+- **Event `hit { place, hits, missed }`:** the run stopped at `place`, the very step its line begins at, or a
   step came to it; the view looks at it as it hears it. `place` is none once anything passes; `hits`
-  tells one stopped at again apart. `Viewed.hit` holds the place.
+  tells one stopped at again apart. `Viewed.hit` holds the place. `missed` says a stretch of the run
+  dropped steps before they were looked through (`Viewed.missedHits`).
 - **Command `play { from? }`:** from a place looked at, to the next hit after it in what ran, nothing
   run, a run that is over too; else the program plays.
-- **`stepTo`** answers with a hit's place where one is on its way.
+- **`stepTo`** answers with a hit's place where one is on its way: after `after`, where the page
+  looks, else after `from`, where the context stepped stands.
 - **Command `built { module }`** gives the text of a file in the newest build that can run, which a
   breakpoint's line is of. `BuildMade.files` carry `text`, by which a
   change is told too (their `digest` is gone), never told to a page otherwise.

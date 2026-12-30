@@ -45,7 +45,13 @@ describe('the steps, as the session is asked', () => {
     // Held down it steps once, and with another key it is somebody else's.
     fireEvent.keyDown(document.body, { key: 'F10', repeat: true });
     fireEvent.keyDown(document.body, { key: 'F10', ctrlKey: true });
-    const asked = { of: { context: 'welcome' }, from: { moment: 3 }, libraries: false };
+    // It stood before the present, which a breakpoint on the way is after.
+    const asked = {
+      of: { context: 'welcome' },
+      from: { moment: 3 },
+      after: { moment: 4 },
+      libraries: false,
+    };
     expect(script.sentOf('stepTo')).toEqual(
       ['over', 'over', 'into', 'back'].map((way) => ({ kind: 'stepTo', way, ...asked })),
     );
@@ -126,7 +132,7 @@ describe('Play, with breakpoints', () => {
     press(playOn);
     expect(script.sentOf('play')).toEqual([{ kind: 'play', from: { moment: 2 } }]);
     expect(place()).toBeUndefined();
-    script.tell({ kind: 'hit', place: { moment: 1 }, hits: 1 });
+    script.tell({ kind: 'hit', place: { moment: 1 }, hits: 1, missed: false });
     expect(place()).toBe('1');
     expect(document.body.textContent).toContain('At a breakpoint');
   });

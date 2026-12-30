@@ -48,6 +48,9 @@ async function opened(): Promise<Page> {
 /** The answer that opens the example asked for over edited code. */
 const opensNotes = /^Open Notes/u;
 
+/** The line that keeps a program from building, as the editor draws it. */
+const brokenLine = /^fn.\($/u;
+
 const buildSaid = /^Build \d+/u;
 const build = (page: Page) => page.locator('header').getByText(buildSaid);
 
@@ -169,6 +172,33 @@ it('keeps a breakpoint on its line as lines are typed above it, and drops it wit
   await page.getByRole('button', { name: opensNotes }).click();
   await tab(page, 'Notes').waitFor();
   await expect.poll(() => editorBreakpoints(page)).toEqual([]);
+});
+
+it('keeps a breakpoint on its line as code left with an error is mended after a reload', {
+  timeout,
+}, async () => {
+  const page = await opened();
+  await editorMarginPressed(page, 24);
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['24']);
+  const typedFirst = async (text: string) => {
+    await page.locator('.monaco-editor .view-line').first().click();
+    await page.keyboard.press('Home');
+    await page.keyboard.insertText(text);
+  };
+  await typedFirst('fn (\n');
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
+  await page.reload();
+  // No build of this session's works, so the page has the text alone to go by.
+  await page.locator('header').getByText('No build yet').waitFor();
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
+  await typedFirst('# One.\n# Two.\n# Three.\n');
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['28']);
+  await page.locator('.monaco-editor .view-line').filter({ hasText: brokenLine }).click();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Backspace');
+  await build(page).getByText('up to date').waitFor();
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['27']);
 });
 
 bothShellsTests({

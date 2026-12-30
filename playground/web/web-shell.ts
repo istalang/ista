@@ -33,7 +33,7 @@ import {
 import { type BundledModules, heldAt } from './held-modules.ts';
 import type { SessionOpening } from './session/session-messages.ts';
 import { workerTransport } from './session/worker-transport.ts';
-import { programDocument } from './session/workspace-document.ts';
+import { programDocument, programModule } from './session/workspace-document.ts';
 import { type RunInEditor, runInEditor } from './source-lines.ts';
 
 /** What a page gives its playground. */
@@ -283,8 +283,12 @@ function codeKept(
   const stops = breakpointsInEditor(view, editor, { module, build, moved: keep });
   const stopListening = editor.onChange(keep);
   if (left?.breakpoints !== undefined) {
-    // Before the first build, which finds each its line: they are of the text as it was left.
-    view.send({ kind: 'breakpoints', ...left.breakpoints });
+    // Before the first build, whenever one works: they are of the text as it was left.
+    view.send({
+      kind: 'breakpoints',
+      ...left.breakpoints,
+      texts: { [programModule]: left.text },
+    });
   }
   return {
     keep,

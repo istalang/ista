@@ -207,7 +207,7 @@ code and lists them in the Debugger.
 - **A line is of the newest build's text.** As another build is made each goes where its line went, by
   the lines the two texts share (`build/lines-moved.ts`): the page's editor and the person's own move
   them alike. A page shows code of another text (an editor's typed since, a project's file while no
-  build of it works), so every margin draws and sets one through the same reading, from the build's
+  build of it works, one no build has had yet), so every margin draws and sets one through the same reading, from the build's
   text (`built`) to the one shown. An older build still running stops at the lines as they are in its text.
 - **It stands on a line a statement begins on,** the next that is where it was set on another, and is
   that line's first statement: a block written on the line, run for each item, is no stop. Where no
@@ -216,6 +216,9 @@ code and lists them in the Debugger.
   is heard of it (The record), so nothing more passes and the page stands at the line, every panel of
   that place; what follows the line in its stretch has run, its calls made. A hit in a run's last
   stretch is stood at though the run is over.
+- **A stretch longer than its record keeps is looked through within its end alone** (10,000 of the
+  person's steps with no await): an earlier line stopped at is passed, and the Debugger says one may
+  have been.
 - **Each time the line begins is a hit,** every pass of a loop. The page stands at the first; Play
   (`play { from }`) goes on to the next hit after the place looked at, in what already ran first,
   then by running. A step stops at a hit on its way, To the end at none.

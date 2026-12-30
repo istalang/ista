@@ -10,7 +10,7 @@ import { viewOf } from '../../page/view.ts';
 import type { Place } from '../../protocol/page-commands.ts';
 import { buildOf, program } from '../../testing/fixture.test-kit.ts';
 import { closedAfterEach } from '../record/statement-record.test-kit.ts';
-import { session as stepped } from '../stepping.test-kit.ts';
+import { b, main, session as stepped } from '../stepping.test-kit.ts';
 
 const testing = closedAfterEach();
 const module = '/pkg/main';
@@ -136,6 +136,47 @@ describe('a run with breakpoints', () => {
     expect(await tested.lineAt(place)).toBe('5');
   });
 
+  it.each([
+    ['main', main],
+    ['the other context', b],
+  ])('is left by a step of %s, which stood still since before it', async (_, of) => {
+    const tested = stepped(testing);
+    await stopAt(tested, [13]);
+    await tested.startMain();
+    const hit = await hitOf(tested, () => true);
+    const { moments } = tested.view.get();
+    expect(moments[hit?.moment ?? -1]?.stream).toBe('context:a');
+    // As a page asks from the breakpoint with `of` selected: from where `of` stood by then.
+    const stream = 'start' in of ? `start:${of.start}` : `context:${of.context}`;
+    const stood = moments.findLast(
+      (moment) => moment?.stream === stream && moment.moment < (hit?.moment ?? 0),
+    );
+    const { place } = await tested.done({
+      kind: 'stepTo',
+      way: 'over',
+      of,
+      from: { moment: stood?.moment ?? -1 },
+      ...(hit === undefined ? {} : { after: hit }),
+      libraries: false,
+    });
+    // The run goes on until the next breakpoint on the way, the other context's own.
+    expect(place).not.toEqual(hit);
+    expect(tested.view.get().moments[place?.moment ?? -1]?.stream).toBe('context:b');
+    expect(await tested.lineAt(place)).toContain('13');
+  });
+
+  it('says one may have been passed where a stretch ran longer than is kept, until the next run', async () => {
+    const tested = stepped(testing, looping, { stepsKept: 4 });
+    await stopAt(tested, [2]);
+    await tested.startMain();
+    const { hit, missedHits } = await tested.ended();
+    expect(hit).toBeUndefined();
+    expect(missedHits).toBe(true);
+    await stopAt(tested, []);
+    await tested.startMain();
+    expect((await tested.ended()).missedHits).toBe(false);
+  });
+
   it('plays again as a run begins clean after one stopped it', async () => {
     const tested = stepped(testing);
     await stopAt(tested, [13]);
@@ -175,6 +216,21 @@ describe('the lines stopped at', () => {
     expect(lines(tested)).toEqual([6]);
     await tested.startMain();
     expect(await stops(tested)).toEqual(['start:main 6']);
+  });
+
+  it('follow the text they were given with, until a build has their file', async () => {
+    const tested = testing();
+    const left = program('fn (', ...text);
+    await tested.done({
+      kind: 'breakpoints',
+      at: [{ module, line: 6, on: true }],
+      on: true,
+      texts: { [module]: left },
+    });
+    expect(await tested.done({ kind: 'built', module })).toEqual({ text: left });
+    // Mended since, with two lines typed above.
+    tested.session.made(withFiles(program('# One.', '# Two.', ...text)));
+    expect(lines(tested)).toEqual([7]);
   });
 
   it('are stopped at where they are in the older build that still runs', async () => {

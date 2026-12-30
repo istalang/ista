@@ -10,7 +10,7 @@
 import type { Commands } from '@istalang/ista/playground';
 
 /** The breakpoints, as a session is given them: the program's by the lines of the text kept. */
-type Breakpoints = Required<Commands['breakpoints']['command']>;
+type Breakpoints = Required<Omit<Commands['breakpoints']['command'], 'texts'>>;
 
 /** What is kept: the example open, its text as it stood, and where its runs stop. */
 export interface KeptCode {

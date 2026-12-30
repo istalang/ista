@@ -32,6 +32,11 @@ export interface Breakpoint {
   readonly on: boolean;
 }
 
+/** The texts lines are given of, by module, where no build has them yet: a line says nothing alone. */
+interface LinesOf {
+  readonly texts?: Readonly<Record<string, string>>;
+}
+
 /** A step a person asks for. */
 export interface StepAsked {
   /** Within the stream of `of`, or to the next line another context runs. */
@@ -40,6 +45,11 @@ export interface StepAsked {
   readonly of: RanBy;
   /** Where in what ran; none before its first line. */
   readonly from?: Place;
+  /**
+   * Where the page looks, which another context may have come to since: a breakpoint on the way of
+   * the step is one after it. `from`, unless said.
+   */
+  readonly after?: Place;
   /** Whether a step into stops at a library's lines. */
   readonly libraries: boolean;
 }
@@ -100,19 +110,20 @@ export interface Commands {
    * statement begins it goes to the next line where one does.
    */
   readonly breakpoint: {
-    readonly command: Pick<Breakpoint, 'module' | 'line'> & {
-      readonly change: 'toggle' | 'switch';
-    };
+    readonly command: Pick<Breakpoint, 'module' | 'line'> &
+      LinesOf & {
+        readonly change: 'toggle' | 'switch';
+      };
     readonly result: undefined;
   };
   /** Whether the run stops at any, and with `at` which there are, in place of those that were. */
   readonly breakpoints: {
-    readonly command: { readonly on: boolean; readonly at?: readonly Breakpoint[] };
+    readonly command: LinesOf & { readonly on: boolean; readonly at?: readonly Breakpoint[] };
     readonly result: undefined;
   };
   /**
-   * The text of a file, by its module, in the newest build that can run: what a breakpoint's line
-   * is of, for an editor whose text went on since.
+   * The text of a file, by its module, that a breakpoint's line is of: the newest build's that can
+   * run, or with none that has it the one a line was given with, for an editor whose text went on since.
    */
   readonly built: {
     readonly command: { readonly module: string };

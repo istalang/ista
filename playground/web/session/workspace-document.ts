@@ -13,6 +13,9 @@ export const workspaceRoot = '/play';
 /** The program's file. */
 export const programFile = `${workspaceRoot}/main.ista`;
 
+/** The module the program's file is, as a build names it. */
+export const programModule = '/pkg/main';
+
 /** Where a file of the project lies, given by its path from the project's root: `../library/a.ista`. */
 export const projectFile = (path: string): string =>
   new URL(path, `file://${workspaceRoot}/`).pathname;

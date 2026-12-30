@@ -78,18 +78,27 @@ describe('the margin of a file read only', () => {
     await waitFor(() => expect(dots()).toEqual(['12:on', '18:idle']));
     press('Breakpoint on line 20');
     press('Breakpoint on line 12');
-    expect(sentOf('breakpoint')).toEqual([
-      { kind: 'breakpoint', module, line: 20, change: 'toggle' },
-      { kind: 'breakpoint', module, line: 12, change: 'toggle' },
+    expect(sentOf('breakpoint')).toMatchObject([
+      { module, line: 20, change: 'toggle' },
+      { module, line: 12, change: 'toggle' },
     ]);
+    // No build answered with the file here, so the text the line is of goes with it.
+    expect(sentOf('breakpoint')[0]?.texts?.[module]).toContain('line 24');
     tell({ ...held, on: false });
     expect(dots()).toEqual(['12:off', '18:off']);
   });
 });
 
+it('says under the list where one may have been passed', () => {
+  const { tell } = paneled({ default: Debugger }, [...waiting, held]);
+  expect(text()).not.toContain('may have been passed');
+  tell({ kind: 'hit', place: undefined, hits: 0, missed: true });
+  expect(text()).toContain('a breakpoint may have been passed');
+});
+
 it('stands where a breakpoint stopped the run, saying so', () => {
   const { tell, view } = paneled({ default: Debugger }, waiting);
-  tell({ kind: 'hit', place: { moment: 1 }, hits: 1 });
+  tell({ kind: 'hit', place: { moment: 1 }, hits: 1, missed: false });
   expect(view.get().position).toMatchObject({ moment: 1 });
   expect(screen.getByRole('status').textContent).toBe('At a breakpoint');
   act(() => view.look({ run: 1, moment: 0 }));

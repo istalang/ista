@@ -7,6 +7,8 @@
  *   page's or the person's own, moves them alike.
  * - **It is a line some statement begins on,** the next that is where it was set on another.
  *   Where none follows it stands on nothing, kept: the code may yet have one there.
+ * - **Before a build has the file, it is of the text it was given with** (`given`): a page restoring
+ *   what it kept, of code that may hold an error, has the only text there is.
  * - **An older build that still runs stops at the same lines as they are in its text.**
  * - Kept by line, not by statement: a person sets a line, and its first statement is the one
  *   stopped at (`statementLinesOf`).
@@ -76,11 +78,11 @@ const inOrder = (breakpoints: readonly BreakpointShown[]): readonly BreakpointSh
     byPlace,
   );
 
-/** Where a line of `from` is in `to`, each file's two texts compared once. */
-function lineFrom(from: BuildHeld | undefined, to: BuildHeld | undefined) {
+/** Where a line of the text `from` gives of its module is in `to`, each file's two compared once. */
+function lineFrom(from: (module: string) => string | undefined, to: BuildHeld | undefined) {
   const moved = new Map<string, (line: number) => number>();
   return ({ module, line }: Pick<Breakpoint, 'module' | 'line'>): number => {
-    const [before, after] = [textIn(from, module), textIn(to, module)];
+    const [before, after] = [from(module), textIn(to, module)];
     if (before === undefined || after === undefined) {
       return line;
     }
@@ -93,9 +95,20 @@ function lineFrom(from: BuildHeld | undefined, to: BuildHeld | undefined) {
 export class Breakpoints {
   #held: EventOf<'breakpoints'> = { kind: 'breakpoints', at: [], on: true };
   #newest: BuildHeld | undefined;
+  /** The texts lines were given of before a build had their file, by module. */
+  readonly #given = new Map<string, string>();
   readonly #hits = new WeakMap<RunKept, Hits>();
   /** What the build asked of last stops at, until a line or a build changes. */
   #stops: { readonly build: BuildHeld; readonly stopsAt: StopsAt } | undefined;
+
+  /** Lines given next are of `texts`, by module: kept of a file no build has, the first given. */
+  given(texts: Readonly<Record<string, string>> = {}): void {
+    for (const [module, text] of Object.entries(texts)) {
+      if (this.built(module) === undefined) {
+        this.#given.set(module, text);
+      }
+    }
+  }
 
   /** The run stops at `at` alone, or at none where `on` is false. */
   set(at: readonly Breakpoint[], on: boolean): void {
@@ -128,18 +141,17 @@ export class Breakpoints {
     if (newest === this.#newest) {
       return;
     }
-    const before = this.#newest;
+    // Read off the text held until now, before the newest replaces it.
+    const lineNow = lineFrom((module) => this.built(module)?.text, newest);
+    const at = this.#held.at.map((each) => ({ ...each, line: lineNow(each) }));
     this.#newest = newest;
-    const lineNow = lineFrom(before, newest);
-    this.set(
-      this.#held.at.map((each) => ({ ...each, line: lineNow(each) })),
-      this.#held.on,
-    );
+    this.set(at, this.#held.on);
+    this.#given.clear();
   }
 
-  /** The text of the file `module` is, which its lines here are of; none before a build has it. */
+  /** The text of the file `module` is, which its lines here are of; none known before one is given. */
   built(module: string): { readonly text: string } | undefined {
-    const text = textIn(this.#newest, module);
+    const text = textIn(this.#newest, module) ?? this.#given.get(module);
     return text === undefined ? undefined : { text };
   }
 
@@ -162,14 +174,22 @@ export class Breakpoints {
     if (this.#stops?.build !== build) {
       /** The column stopped at of each line, by its module. */
       const columns = new Map<string, number | undefined>();
-      const lineThen = lineFrom(this.#newest, build);
+      const lineThen = lineFrom((module) => this.built(module)?.text, build);
       for (const each of set) {
         const { module, line } = placed({ ...each, line: lineThen(each) }, build);
         columns.set(`${module}:${line}`, linesIn(build, module)?.get(line));
       }
-      const stopsAt: StopsAt = ({ module, line, column }) =>
-        columns.get(`${module}:${line}`) === column;
-      this.#stops = { build, stopsAt };
+      const libraries = new Set(
+        build.files?.filter(({ library }) => library).map(({ module }) => module),
+      );
+      this.#stops = {
+        build,
+        stopsAt: {
+          line: ({ module, line, column }) => columns.get(`${module}:${line}`) === column,
+          authors: set.some(({ module }) => !libraries.has(module)),
+          libraries: set.some(({ module }) => libraries.has(module)),
+        },
+      };
     }
     return this.#stops.stopsAt;
   }
@@ -181,15 +201,17 @@ export const breakpointCommands = (
   tell: (event: EventOf<'breakpoints'>) => void,
 ) => ({
   breakpoint: (asked: CommandOf<'breakpoint'>) => {
+    breakpoints.given(asked.texts);
     breakpoints.change(asked);
     tell(breakpoints.shown);
     return done(undefined);
   },
-  breakpoints: ({ on, at = breakpoints.shown.at }: CommandOf<'breakpoints'>) => {
+  breakpoints: ({ on, at = breakpoints.shown.at, texts }: CommandOf<'breakpoints'>) => {
+    breakpoints.given(texts);
     breakpoints.set(at, on);
     tell(breakpoints.shown);
     return done(undefined);
   },
   built: ({ module }: CommandOf<'built'>) =>
-    heldOr(breakpoints.built(module), 'No build that works has such a file.'),
+    heldOr(breakpoints.built(module), 'No build has such a file, and no line of it was given.'),
 });

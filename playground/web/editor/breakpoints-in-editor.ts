@@ -13,8 +13,9 @@
  */
 
 import { linesMoved, type View } from '@istalang/ista/playground';
-import { dotsIn, dotsOver, lineBuilt } from '../../view/pace/breakpoints.ts';
+import { dotsIn, dotsOver, lineBuilt, textGiven } from '../../view/pace/breakpoints.ts';
 import type { KeptCode } from '../examples/kept-code.ts';
+import { programModule } from '../session/workspace-document.ts';
 import type { IstaEditor } from './ista-editor.ts';
 
 interface Seams {
@@ -51,8 +52,9 @@ function reading(view: View, editor: IstaEditor, module: Seams['module'], isRead
     reads: async () => {
       asks += 1;
       const mine = asks;
-      const its = module();
       const isProgram = editor.reading() === undefined;
+      // The program's own is known whatever is built: a page may open on code no build of works.
+      const its = isProgram ? programModule : module();
       const text = its === undefined ? undefined : await builtText(view, its);
       if (mine === asks) {
         held.shown =
@@ -79,12 +81,19 @@ export function breakpointsInEditor(
     moved();
   });
   const press = async (at: number) => {
-    const its = module();
+    const its = editor.reading() === undefined ? programModule : module();
     if (its !== undefined) {
       const pressed = editor.shown.text();
       await build();
-      const line = lineBuilt(at, pressed, await builtText(view, its));
-      view.send({ kind: 'breakpoint', module: its, line, change: 'toggle' });
+      const text = await builtText(view, its);
+      const line = lineBuilt(at, pressed, text);
+      view.send({
+        kind: 'breakpoint',
+        module: its,
+        line,
+        change: 'toggle',
+        ...textGiven(its, pressed, text),
+      });
     }
   };
   let last = view.get();
@@ -105,10 +114,10 @@ export function breakpointsInEditor(
     /** The breakpoints for a page to keep, the program's by the lines of its text as it stands. */
     kept: (): NonNullable<KeptCode['breakpoints']> => {
       const { at, on } = view.get().breakpoints;
-      const { module: program, text } = held.program ?? {};
+      const { text } = held.program ?? {};
       const went = linesMoved(text ?? editor.text(), editor.text());
       const line = (each: (typeof at)[number]) =>
-        each.module === program ? went(each.line) : each.line;
+        each.module === programModule ? went(each.line) : each.line;
       return { at: at.map((each) => ({ module: each.module, line: line(each), on: each.on })), on };
     },
     stop: () => {
