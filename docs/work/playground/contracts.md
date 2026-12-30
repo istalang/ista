@@ -134,7 +134,7 @@ never says which.
 | `clock`, `timer` | the time; each timer `{ of, at }` (a ref and its instant), due or not |
 | `log` | level, text, fields, `by` (a ref, or `{ standIn }` for a stand-in's own words: a start it asked for refused), line |
 | `standIn` | id, package and version, panels, published state, needs the person, failed with its error |
-| `record` | a stream's span of step numbers, `first` the oldest kept and `last` the newest, those between with holes where steps were dropped, so never a count (§4); `authorsFrom`, the number from which every step of the person's own code is kept (0 with none dropped), which is what says "earlier steps are no longer kept" of a stretch beginning before it |
+| `record` | a stream's span of step numbers, `first` the oldest kept and `last` the newest, those between with holes where steps were dropped, so never a count (§4); `authorsFrom`, the number from which every step of the person's own code is kept (0 with none dropped), which is what says "earlier steps are no longer kept" of a stretch beginning before it; `othersFrom`, the same of every other step, a library's and the std's, so a step not kept below either was dropped, where one above `last` is not recorded yet |
 
 What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer \| instance \| call \| job \| other, until?, instance?, call?, standIn? }`. A wait (`WaitShown`) is one with `since`, its line, waypoint and `frame`; what a recorded future is `of` is one too, so a page shows both by one renderer. `SessionSeams.stepsKept` says how many steps of the person's frames a session keeps of each stream, and as many of the others' (10,000 unless said); a session keeps its own record, with no seam to read one by.
 

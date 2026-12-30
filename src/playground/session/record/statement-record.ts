@@ -19,6 +19,12 @@
  *   (`Wait.frame`), and the stream reads the calls running now from it, which it keeps whatever
  *   it dropped. Rejected: the wait saying a step, a number of the window's that leaves it while
  *   the wait stands.
+ * - **The stack at a moment is kept with the stream** (`stoodAt`), as it stood: a moment is kept
+ *   for the run's life and a page looks back at any of them, while its step leaves the stream by
+ *   what ran after it, a library's work under `main` most of all. `stoodAt` reads that stack to
+ *   say the moment's line, so keeping it costs a moment no more than it did. Rejected: the stream
+ *   holding such a step for good, which only the session's stream would know of, and the runner
+ *   tells a stream whole (`stands`) from its own.
  * - **What a call began or returned is the commit's to tell** (runtime `Commit.calls`), never
  *   read off the stream, which drops steps: this only names the function and reads the value
  *   (`functionCalled`, `shown`), as it does a step's.
@@ -65,6 +71,8 @@ export interface RecordSeams {
 interface Kept {
   readonly of: RanBy;
   readonly stream: StreamSteps;
+  /** By step: the stack at each a moment stands on, as it stood then (the banner). */
+  readonly stood: Map<number, readonly FrameHeld[]>;
   /** Whether what its context runs was said, and the block's frame while its one call is to come. */
   named: 'no' | 'yes' | { readonly block: number; readonly calls: number };
 }
@@ -106,7 +114,10 @@ export class StatementRecord {
     this.#told(kept);
   }
 
-  /** Where the stream of `of` stands now; nothing of one not heard of. */
+  /**
+   * Where the stream of `of` stands now, a moment's place: its stack there is kept, whatever
+   * steps the stream drops. Nothing of a stream not heard of.
+   */
   stoodAt(of: RanBy): StoodAt {
     const kept = this.#streams.get(streamOf(of));
     const { last = -1 } = kept?.stream.span ?? {};
@@ -114,7 +125,11 @@ export class StatementRecord {
     if (kept === undefined || last < 0) {
       return { step: undefined, site: undefined };
     }
-    const at = kept.stream.stackAt(last)?.find((frame) => frame.at !== undefined);
+    const stack = kept.stream.stackAt(last);
+    if (stack !== undefined) {
+      kept.stood.set(last, stack);
+    }
+    const at = stack?.find((frame) => frame.at !== undefined);
     const site =
       names === undefined || at?.at === undefined
         ? undefined
@@ -150,6 +165,7 @@ export class StatementRecord {
     const kept: Kept = {
       of,
       stream,
+      stood: new Map(),
       named: 'context' in of ? 'no' : 'yes',
     };
     this.#streams.set(name, kept);
@@ -216,7 +232,8 @@ export class StatementRecord {
 
   /**
    * The stack of the stream `stream` at the step `at.at`, or of its running frame `at.frame` as it
-   * stands now; none for a step it doesn't hold, or a frame that runs no more.
+   * stands now; none for a step it holds no more that no moment stands on, or a frame that runs
+   * no more.
    */
   variables(
     stream: string,
@@ -224,7 +241,10 @@ export class StatementRecord {
   ): VariablesAnswer | undefined {
     const kept = this.#streams.get(stream);
     const reading = kept && this.#reading(kept);
-    const stack = 'at' in at ? kept?.stream.stackAt(at.at) : kept?.stream.stackOf(at.frame);
+    const stack =
+      'at' in at
+        ? (kept?.stream.stackAt(at.at) ?? kept?.stood.get(at.at))
+        : kept?.stream.stackOf(at.frame);
     if (kept === undefined || reading === undefined || stack === undefined) {
       return undefined;
     }

@@ -281,6 +281,7 @@ describe('a record that dropped its earlier steps', () => {
       first: 0,
       last: welcomeStop,
       authorsFrom: 3,
+      othersFrom: 0,
     });
     await pressBack(toStop);
     expect(document.body.textContent).toContain(`Replay, step ${welcomeStop + 1}`);
