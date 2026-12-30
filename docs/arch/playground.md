@@ -163,10 +163,15 @@ of the person's code with the values it changed, each call and return. Library c
 frames only, and the language's own calls not at all, so the stack is known at every step. A
 build that does not record emits the code it did before.
 
-- **A stream per start and per context** (`streamOf`), a ring: the last steps (10,000 unless the
-  session's seams say) with the state of the calls before them, so a step dropped keeps its number
-  and the stack at any step kept is found by applying the steps up to it. The present stack and
-  variables are kept whatever is dropped, and all of it outlives the run's end.
+- **A stream per start and per context** (`streamOf`), in two windows: the last steps of the
+  person's frames (10,000 unless the session's seams say) and as many of every other's, a
+  library's lines and the std's calls, so a library's loop never pushes out the lines the person
+  wrote. A step is numbered in the order told and keeps its number for the stream's life, so the
+  numbers kept have holes where steps were dropped, between them as before them; a stream says
+  from which number every step of the person's is kept (`authorsFrom`). What a dropped
+  step did stays with the step kept before it, or with the state of the calls before them all: the
+  stack at any step kept is found by applying those up to it, the present stack and variables are
+  kept whatever is dropped, and all of it outlives the run's end.
 - **Numbers become names only as a page reads** (`steps`, `variables`), by what the build kept
   beside its module (`build/record-names.ts`): a type by the name its author wrote, a struct's
   fields in the order declared (`compiler/program/declared-fields.ts`, the interface's too), a

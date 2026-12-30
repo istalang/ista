@@ -121,7 +121,7 @@ never says which.
 | `source { file }` | local only: answered with the text and its highlighted spans |
 | `stop`, `takeBuild`, `tryAgain` | kill the runner; switch to the offered build; a new runner after a refused start |
 | `standIn { id, command }` | to a host half; answered |
-| `steps { stream, from, to }`, `variables { stream, at }` | the record (§4), a stream named by `streamOf(ran)` (`start:<name>`, `context:<name>`); `steps` answers the steps numbered `from` to `to`, both among them, that are kept, each statement with what it changed; `variables` takes `at`, a step, or `frame`, a running frame: the stack at that step, innermost first, library frames included, once everything told before the next step was, or the stack of that frame as it stands now, which is kept whatever steps were dropped; refused for a step not kept or a frame that runs no more. Names are resolved and a value is a `RecordedValue` (`protocol/record/record-protocol.ts`): a whole number as its digits, a struct's fields by name, a future as `{ id, of }` |
+| `steps { stream, from, to }`, `variables { stream, at }` | the record (§4), a stream named by `streamOf(ran)` (`start:<name>`, `context:<name>`); `steps` answers the steps numbered `from` to `to`, both among them, that are kept, each with its number and each statement with what it changed: the numbers have holes where steps were dropped (§4), so a step is found by its `step`, never by its place in the answer, and what dropped steps changed under a statement kept is told once per variable, as it last stood; `variables` takes `at`, a step, or `frame`, a running frame: the stack at that step, innermost first, library frames included, once everything told before the next step was, or the stack of that frame as it stands now, which is kept whatever steps were dropped; refused for a step not kept or a frame that runs no more. Names are resolved and a value is a `RecordedValue` (`protocol/record/record-protocol.ts`): a whole number as its digits, a struct's fields by name, a future as `{ id, of }` |
 
 | Event | Carries |
 | --- | --- |
@@ -134,17 +134,23 @@ never says which.
 | `clock`, `timer` | the time; each timer `{ of, at }` (a ref and its instant), due or not |
 | `log` | level, text, fields, `by` (a ref, or `{ standIn }` for a stand-in's own words: a start it asked for refused), line |
 | `standIn` | id, package and version, panels, published state, needs the person, failed with its error |
-| `record` | a stream's span of step numbers, and that earlier ones were dropped |
+| `record` | a stream's span of step numbers, `first` the oldest kept and `last` the newest, and that steps were dropped: before `first`, or between the two (§4); `authorsFrom`, the number from which every step of the person's own code is kept (0 with none dropped), which is what says "earlier steps are no longer kept" of a stretch beginning before it |
 
-What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer \| instance \| call \| job \| other, until?, instance?, call?, standIn? }`. A wait (`WaitShown`) is one with `since`, its line, waypoint and `frame`; what a recorded future is `of` is one too, so a page shows both by one renderer. `SessionSeams.stepsKept` says how many steps of each stream a session keeps (10,000 unless said); a session keeps its own record, with no seam to read one by.
+What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer \| instance \| call \| job \| other, until?, instance?, call?, standIn? }`. A wait (`WaitShown`) is one with `since`, its line, waypoint and `frame`; what a recorded future is `of` is one too, so a page shows both by one renderer. `SessionSeams.stepsKept` says how many steps of the person's frames a session keeps of each stream, and as many of the others' (10,000 unless said); a session keeps its own record, with no seam to read one by.
 
 - Each entry of `BuildShown.files` carries `module`, the module's id as a `Site` names it, beside
   its path: the page reads a site's source through it and spells no module id itself.
 
 ## 4. The statement record (owner P4a for the events, P4b for the stream; spike 5)
 
-- One stream per (instance, durable or live): a ring of events with a folded state at both ends
-  (stack, variables, step number), so a dropped start never loses the present.
+- One stream per (instance, durable or live), in two windows of one size: the last steps of the
+  person's frames (a call's `whose` is `author`), and the last of every other's, so a library's
+  steps never push out the person's. A step's number is its place in the order told, for the
+  stream's life: the numbers kept run from `first` to `last` with holes where steps were dropped
+  (a library's between two of the person's, or the reverse) or never happened (`restored`). What a
+  dropped step did (stack, variables) is folded into the step kept before it, or into the state
+  before them all, so a step kept still gives its stack and values, and a dropped start never
+  loses the present.
 - Events, as P4a built them (`src/runtime/run/compiled/recording/events.ts` is the exact shape):
   - `call { frame, function, parent?, inputs?, whose }`: frames numbered per stream, the stack
     the chain of `parent`; `whose` the function called is, `author`, `library` or
@@ -172,9 +178,9 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
 - The seam: `HostBinding.recording?: Recordings`, a record a host binds
   (`new Recordings((of: RunNamed) => ((event) => void) | undefined)`, the function asked
   once per stream). The streams, each with its counters and frames, live with the record bound,
-  across the worlds of its runtime; a record bound anew begins afresh. P4b owns the ring and the
-  fold (`src/playground/session/record/`): the last steps of a stream, with the calls' state
-  before them.
+  across the worlds of its runtime; a record bound anew begins afresh. P4b owns the windows and
+  the fold (`src/playground/protocol/record/stream-steps.ts`): the last steps of a stream, with
+  the calls' state before them.
 - Definition, recording builds only: a `statement` instruction, `variables` on recorded entries
   (names in `ProgramDebug.functions[].variables`), and `written: true` on a call its author
   wrote, so the frames of operators, conversions and loop cursors are left out. Recorded is an

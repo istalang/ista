@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { buildOf, linkedKit, program } from '../../testing/fixture.test-kit.ts';
-import { closedAfterEach, int } from './statement-record.test-kit.ts';
+import { closedAfterEach, int, named } from './statement-record.test-kit.ts';
 
 const testing = closedAfterEach();
 
@@ -20,6 +20,11 @@ const api = program(
   'async fn paused(count: Int) -> Int:',
   '  await time.delay(1s)',
   '  count',
+  'fn summed(count: Int) -> Int:',
+  '  let total = 0',
+  '  for each in 0..count:',
+  '    total = total + each',
+  '  total',
 );
 
 const jobs = program(
@@ -44,6 +49,15 @@ const shop = program(
   'live async fn main() -> Int:',
   '  const two = doubled(1)',
   '  await paused(two)',
+);
+
+/** A line of the author's, then a library's loop of far more steps than the test's streams keep. */
+const summing = program(
+  "from '/lib/kit/api' import doubled, paused, summed",
+  'live async fn main() -> Int:',
+  '  const two = doubled(1)',
+  '  const sum = summed(30)',
+  '  await paused(sum + two)',
 );
 
 const stream = 'start:main';
@@ -81,7 +95,7 @@ describe("a library's lines in the record", () => {
     );
     const { stack } = await session.done({ kind: 'variables', stream, at: returning?.step ?? -1 });
     expect(
-      stack.map(({ function: named, whose, site }) => [named, whose, site?.module, site?.line]),
+      stack.map(({ function: called, whose, site }) => [called, whose, site?.module, site?.line]),
     ).toEqual([
       ['/lib/kit/api.doubled', 'library', '/lib/kit/api', 4],
       ['/pkg/main.main', 'author', '/pkg/main', 3],
@@ -121,5 +135,34 @@ describe("a library's lines in the record", () => {
     expect(job).toMatchObject({ function: '/lib/kit/jobs.work', input: int(4) });
     await session.done({ kind: 'clock', move: { by: 1000 } });
     await session.startIs('main', 'returned');
+  });
+
+  // Before, one window held the last steps whoever told them, and a library's loop took it whole.
+  it("never push the author's lines out of a stream past its size", async () => {
+    const session = testing(buildOf(summing, [], kit), { stepsKept: 6 });
+    await session.startMain();
+    const viewed = await session.startIs('main', 'waiting');
+    const { first, last } = viewed.records.get(stream) ?? { first: -1, last: -1 };
+    const { steps } = await session.done({ kind: 'steps', stream, from: first, to: last });
+    const lines = steps.flatMap((step) =>
+      step.kind === 'statement' && step.site?.library !== true ? [step] : [],
+    );
+    expect(lines.map(({ site }) => site?.line)).toEqual([3, 4, 5]);
+    expect(lines.map(({ changed }) => named(changed))).toEqual([
+      { two: int(2) },
+      { sum: int(435) },
+      {},
+    ]);
+    // Main's call and its three lines, all it told, and the last six steps of the library's. Its
+    // numbers are the stream's order still, with holes where the library's steps were.
+    const [, summed, waiting] = lines;
+    expect(steps).toHaveLength(10);
+    expect((waiting?.step ?? 0) - (summed?.step ?? 0)).toBeGreaterThan(30);
+    const { stack } = await session.done({ kind: 'variables', stream, at: summed?.step ?? -1 });
+    expect(stack.map(({ site, variables }) => [site?.line, named(variables)])).toEqual([
+      [4, { two: int(2) }],
+    ]);
+    const hole = await session.send({ kind: 'variables', stream, at: (summed?.step ?? 0) + 5 });
+    expect(hole).toMatchObject({ kind: 'refused' });
   });
 });
