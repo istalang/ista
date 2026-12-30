@@ -246,7 +246,8 @@ export function bothShellsTests(shell: ShellOpened): void {
     await page.keyboard.press('F10');
     await page.getByText('The step stopped: ').waitFor();
     expect(await comesToPause(page)).toBe(true);
-    expect((await lineStands(page)).isPresent).toBe(false);
+    expect((await lineStands(page)).isPresent).toBe(true);
+    expect(await selectedTrack(page)).toBe(MAIN_WAITING);
     // Back over its own lines alone, then on over them.
     await steppedByKey(page, 'Shift+F10');
     await expect.poll(() => shell.codeMarked(page)).toContain('23:replay');

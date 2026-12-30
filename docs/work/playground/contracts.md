@@ -115,7 +115,8 @@ never says which.
 | --- | --- |
 | `start`, `call` | as the runner's, by name |
 | `answer { call, outcome }` | a person's answer to a held call |
-| `play`, `pause`, `step` | pacing; `step` while playing pauses first |
+| `play`, `pause`, `step` | pacing; `step` while playing pauses first, and lets exactly one through |
+| `stepTo { way, of, from?, libraries }` | a debugger's step (P5b reopened): `way` is `back`, `over`, `into`, `out` within the stream of `of`, or `context`, the next line another runs; `from` a `Place { moment, step? }`, `libraries` whether an into stops at a library's lines. It pauses the program. Answered `{ place, short? }`: at once where what already ran holds the place, else once the run came to it, paused there. `short` says why it came to none, `place` then the newest of `of`: `person` (what it steps waits for the person alone, by itself or through the contexts it awaits), `nothing` (nothing is left to let through), `left` (the person did something else to the pace). `back` from the first line is refused |
 | `clock { by \| to \| timer }` | move the clock by hand |
 | `build { version }`, `example { id }` | web only: build the workspace's program as of that document version; switch to an example's text and host modules, a clean start |
 | `source { file }` | local only: answered with the text and its highlighted spans |
@@ -478,22 +479,25 @@ The session holds no position: replay is the page's (design §2.4).
   moment's stream within the stretch the moment ends or stands in; none looks at the moment
   itself.
 - **A step's place** is derived from the moments: step `s` of a stream belongs to the first of
-  that stream's moments whose `step` is at least `s`. Forward and Back walk steps within a
-  stretch, then cross to the next or the previous moment in `moment` order, whatever stream it
-  is of. One derivation, in the frame, for the timeline, the debugger and the code.
-- **A step looked at is a line:** a `statement` alone, so one press is one line (`linesOf` in
-  `playground/view/history/steps-read.ts`). Forward and Back walk lines, never `step ± 1`: the
-  steps a record holds may have gaps.
+  that stream's moments whose `step` is at least `s`. The timeline's line moves over the places of
+  a stretch, then crosses to the next or the previous moment in `moment` order, whatever stream it
+  is of; that something began is no place. One derivation (`src/playground/history/`), for the
+  session's steps and the page.
+- **A step looked at is a line:** a `statement` alone (`linesOf` in
+  `src/playground/history/lines.ts`), or the `return` a step out landed on, which stands on the
+  line that made the call. Never `step ± 1`: the steps a record holds may have gaps.
+- **The last moment is the present:** a page asked to look at it looks at the present, whoever ran
+  it selected. Paused at the present with nothing ever selected, whoever ran last is.
 - **Selecting a context** changes which stream's stack and variables are read, at that stream's
   last moment at or before the position; it never moves the position.
-- **The position selects its context** (the human, P5b reopened): wherever it moves, by Forward,
-  Back, a mark or a save, the context it is in is the one selected. One selected by hand holds until
+- **The position selects its context** (the human, P5b reopened): wherever it moves, by a step,
+  the line, a mark or a save, the context it is in is the one selected. One selected by hand holds until
   it next moves; at the present, what was last selected by hand is.
 - **A save or any mark pressed** sets the position to that moment.
 - **A moment stands on the line its site names** (as built): its stack is read at the step that
-  line began, its calls not yet returned. The walk never shows one line twice running: that line
+  line began, its calls not yet returned. The line moved never shows one line twice running: that line
   is no place of its own just before the moment, and one run over and over is one place.
-- **Forward and Back pass over a library's places** (§7.1a), its lines and the moments standing on
-  them; "Step through libraries" in the timeline makes them stops. A row or a mark goes to its
-  place whatever it says, and every place shows the line it really stands on.
+- **The timeline's line passes over a library's places** (§7.1a), its lines and the moments standing
+  on them, and so does a step into unless "Step into libraries" is ticked. A row or a mark goes to
+  its place whatever it says, and every place shows the line it really stands on.
 - The clock shown is the position's moment's `at`; times are written in the person's own zone.

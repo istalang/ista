@@ -68,12 +68,14 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
 - **What is awaited is named bare:** `askManager`, `timer`, a context's name. What stands is
   `awaiting`, `running`, `returned`, `failed`; once the run is over, `awaiting, ended`, and a
   context of a run that failed is `at its last save`.
-- **A replay stands on lines,** one press a line: the record's other steps (a call beginning, a
-  frame ending) are passed over, and so is every place in a library unless "Step through
-  libraries" is ticked in the timeline, which is there where the program links one.
-- **The code is always the line stood on,** the person's or a library's, whatever the walk passes
-  over: a library's file is read only and says whose it is (`library orm 0.3.1`), as a row of a
-  save or an await made there does. Back at the present, the editor shows the program again.
+- **Stepping is a debugger's,** in the context selected, by the buttons and the keys debuggers share
+  (F8 plays and pauses, F9 the next context, F10 over, Shift+F10 back, F11 into, Shift+F11 out), wherever
+  on the page the keyboard is. "Step into libraries", there where the program links one, changes
+  into alone. A step that stopped short says why in the page's one message.
+- **The code is always the line stood on,** the present's too, the person's or a library's: a
+  library's file is read only and says whose it is (`library orm 0.3.1`), as a row of a save or an
+  await made there does. A link's line is marked as one, until the page or the program moves on.
+  Where the program stands nowhere, the editor shows the program again.
 - **A form asks once:** an optional typed as text is one field, empty for none; a struct that is
   all a form asks for is the form's own fields.
 - **The selection** is one start or context with every context it started, or everything; a tab
@@ -98,8 +100,9 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
 - **Play lets due timers through** whatever calls are open; only the clock's jump waits for the
   person. A press on a held mark lets the next in order through, and says which went.
 - **A failed context** is drawn as `main`'s failure is.
-- **One position for the whole page:** Back and Forward walk every line and moment of the run,
-  whatever ran it; the timeline's line, its clock, the debugger and the code all show that place.
+- **One position for the whole page:** the timeline's line, dragged by its handle or moved by the
+  arrow keys, goes over every line and stop of the run, whatever ran it; its clock, the debugger
+  and the code all show that place. At the newest place it is the present: the pace says Paused.
   A mark of the past or a save pressed looks at its moment. Wherever it moves, its context is the
   one selected. Another selected by hand (the debugger's tree, the timeline's tracks; the header
   has no choice of one) is read as it stood there until the place next moves, and never moves it.

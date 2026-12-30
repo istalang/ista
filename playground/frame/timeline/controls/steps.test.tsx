@@ -49,14 +49,24 @@ describe('the steps, as the session is asked', () => {
     );
   });
 
-  it('stand at the place answered, its context selected, and say why one stopped short', async () => {
+  it('stand at the place answered, its context selected', async () => {
     looking(noPanel, ({ kind }) =>
-      kind === 'stepTo' ? { result: { place: { moment: 1 }, short: 'person' } } : undefined,
+      kind === 'stepTo' ? { result: { place: { moment: 1 } } } : undefined,
     );
     press(stepOver);
     await waitFor(() => expect(place()).toBe('1'));
     expect(lit()).toMatch(contextLit);
-    expect(document.body.textContent).toContain('The step stopped: ');
+  });
+
+  it('come to no place where one stopped short: the present, its context selected, and why', async () => {
+    const script = looking(noPanel, ({ kind }) =>
+      kind === 'stepTo' ? { result: { place: { moment: 3 }, short: 'person' } } : undefined,
+    );
+    act(() => script.view.select({ context: 'welcome' }));
+    press(stepOver);
+    await waitFor(() => expect(document.body.textContent).toContain('The step stopped: '));
+    expect(place()).toBeUndefined();
+    expect(lit()).toMatch(contextLit);
   });
 
   it('name the context that goes next, from where the page looks, and go to it', async () => {

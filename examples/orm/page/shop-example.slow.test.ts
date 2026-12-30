@@ -103,7 +103,7 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
     // biome-ignore-end lint/performance/noAwaitInLoops: each place is found from the one after it.
   }
   expect(new Set(shown.map(({ module }) => module))).toEqual(
-    new Set(['/pkg/main', '/pkg/purchase', undefined]),
+    new Set(['/pkg/main', '/pkg/purchase']),
   );
   expect(shown.filter(({ at }, before) => at === shown[before + 1]?.at)).toEqual([]);
   // The way on goes over the same places, to the last moment, the present.

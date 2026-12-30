@@ -205,7 +205,7 @@ async function debuggerRead(
         .filter(([name = '']) => name.endsWith(':'))
         .map(([name = '', value = '']) => [name.slice(0, -1), value]),
     ),
-    stack: (stack?.rows ?? []).map(([name = '', at = '']) => [name, at] as const),
+    stack: (stack?.rows ?? []).map((row) => [row[0] ?? '', row.at(-1) ?? ''] as const),
     isRead: stack !== undefined && rows.every(([title]) => title !== NOT_READ),
     place: await placeLooked(page),
   };

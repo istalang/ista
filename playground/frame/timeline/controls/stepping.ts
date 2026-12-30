@@ -1,7 +1,8 @@
 /**
  * The timeline's steps as the page asks them (docs/arch/playground.md, Stepping): from the line
  * stood on, in the context selected. Where each leads is the session's to say (`stepTo`); the page
- * stands there, and says why a step stopped short of it.
+ * stands there. A step that stopped short came to no place: the page is at the present, where its
+ * context stands, and says why.
  */
 
 import {
@@ -114,6 +115,16 @@ function shortWords(viewed: Viewed, short: NonNullable<Stepped['short']>): strin
     : `The step stopped: ${callWords(call)} waits for your answer.`;
 }
 
+/**
+ * Whether `place`, come to from the present, is how its context stands there: its last, whoever
+ * ran since. The page looks at the present still, and says the program is paused.
+ */
+const isStanding = (viewed: Viewed, { moment, step }: Place): boolean => {
+  const stream = viewed.moments[moment]?.stream;
+  const last = viewed.moments.findLast((each) => each?.stream === stream);
+  return viewed.position === undefined && step === undefined && last?.moment === moment;
+};
+
 /** The steps of `session`'s page, each with whether it leads anywhere. */
 export function useStepping(session: BaseSession, libraries: boolean) {
   const { viewed } = session;
@@ -123,13 +134,18 @@ export function useStepping(session: BaseSession, libraries: boolean) {
   const stepped = steppedFrom(viewed);
   const place = useStoodPlace(session, stepped?.of, stepped?.from);
   const stack = useStack(session, stepped?.of, place)?.stack ?? [];
-  /** Stands at `stood`, and says why it is short of where the step went; it paused the program. */
+  /** Stands where the step of `of` came to, and says why it is short of where it went. */
   const stand = (of: RanBy, { place: stood, short }: Stepped) => {
+    const now = latest.current;
     const { run } = viewed;
-    if (stood !== undefined && run !== undefined) {
+    const ran = stood && now.moments[stood.moment];
+    if (short !== undefined || (stood !== undefined && isStanding(now, stood))) {
+      session.look(undefined);
+      session.select(short === undefined && ran !== undefined ? ranOf(ran.stream) : of);
+    } else if (stood !== undefined && run !== undefined) {
       session.look({ ...stood, run: run.run });
     }
-    const why = short && shortWords({ ...latest.current, selection: of }, short);
+    const why = short && shortWords({ ...now, selection: of }, short);
     if (why !== undefined) {
       session.say(why);
     }

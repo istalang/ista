@@ -269,7 +269,9 @@ describe("a record that dropped a library's steps alone", () => {
       authorsFrom: 0,
       othersFrom: 3,
     });
-    expect(document.body.textContent).not.toContain('Earlier steps are no longer kept');
+    await waitFor(() =>
+      expect(document.body.textContent).not.toContain('Earlier steps are no longer kept'),
+    );
     press('Step into libraries');
     expect(document.body.textContent).toContain('Earlier steps are no longer kept');
   });
