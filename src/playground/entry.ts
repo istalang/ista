@@ -12,10 +12,12 @@
 
 export {
   type FieldShape,
+  itemSchema,
   type Shape,
   shapeOf,
   type Typed,
   untyped,
+  variantFields,
   within,
 } from '../definition/formats/interface-shape.ts';
 export { variantTagKey } from '../foundation/language/well-known/variants.ts';
