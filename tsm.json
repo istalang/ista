@@ -274,6 +274,9 @@
       // What a bare module's default export is, beside the function that writes one
       // (`bareModule`), for whoever imports one: a playground's runner today.
       "src/codegen/build/built-module.ts",
+      // A run's history as its moments and lines tell it: the session steps through it, and the
+      // page draws and marks it through the package's entry.
+      "src/playground/history/**",
       // The playground's API to its shells and to a plug-in's author (`@istalang/ista/playground`):
       // what a panel and its `report` are typed against, used here by the fixture alone.
       "src/playground/page/panel-session.ts",

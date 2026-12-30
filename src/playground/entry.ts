@@ -40,8 +40,28 @@ export {
   builtFromWorkspace,
   type WorkspaceBuild,
 } from './build/workspace-build.ts';
+export {
+  isSameLine,
+  type LineOf,
+  lineStoodOn,
+  lineStoppedOn,
+  linesOf,
+} from './history/lines.ts';
+export { type Position, standingLine } from './history/looking.ts';
+export { personAwaited } from './history/person-awaited.ts';
+export {
+  type Moment,
+  momentsOf,
+  nextOfAnother,
+  type Steps,
+  type Stretch,
+  stepsLeadingTo,
+  stepsOwned,
+  stretchesOf,
+  stretchOf,
+} from './history/stretches.ts';
 export { nothingProjected, type Projected, projected } from './page/held/projection.ts';
-export { type Position, type RunThere, runThere } from './page/held/run-there.ts';
+export { type RunThere, runThere } from './page/held/run-there.ts';
 export { type HttpSeams, httpTransport } from './page/http-transport.ts';
 export { localAddresses, panelKey } from './page/local-addresses.ts';
 export {
@@ -80,7 +100,10 @@ export type {
   CommandKind,
   CommandOf,
   Commands,
+  Place,
   SourceSpan,
+  StepAsked,
+  Stepped,
 } from './protocol/page-commands.ts';
 export type {
   Answerer,

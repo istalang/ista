@@ -166,6 +166,35 @@ states for the whole program.
 - **Only a timer something awaits** is told, held or stepped to: one that lost a `select` is
   still the runtime's, and nobody's to wait for.
 
+## Stepping
+
+A step of a debugger is one command, `stepTo`: from a place, in one stream, `back`, `over`, `into`
+or `out`, or to the next line another context runs (`context`). The session answers where it
+stands, for what already ran and for what the step lets run alike.
+
+- **One rule of where a step lands** (`src/playground/history/stepping.ts`), over the record's
+  calls and lines: over, back and out go by the frame stood in and its callers, into by the first
+  line begun under it. A block of the person's that a library calls is entered by into, whether or
+  not a library's own lines are stopped at, and left for the person's line that called the
+  library. Out lands on the line that made the call, the call's work done. A frame that ended
+  before the one it called waits for nothing, as the block that begins a context: out goes past
+  it, and out of a context's own function is not offered (`FrameShown.isWaitedFor`).
+- **What already ran answers at once,** nothing passing (`session/run/places-stepped.ts`). Where
+  the record ends, the pace plays until the same rule finds its place, then pauses there
+  (`Pacing.stepUntil`): held answers and due timers pass in order, others running meanwhile, and
+  the clock goes to the next timer. Decided in the session, never by a page letting one thing
+  through after another.
+- **A step is the person's own act:** an answer some other context waits for doesn't hold it
+  back, as it holds the clock while playing. It stops short (`short`) where what it steps waits
+  for the person (`src/playground/history/person-awaited.ts`): by itself, where nothing else it waits
+  for can come; through the contexts it awaits, at any call open for the person, even beside a
+  timer, or a context reminded for ever would run the clock on for ever. The page names that call,
+  and Next context goes to whose it is, nothing run. It stops short too where nothing is left to
+  let through, or as the person does something else to the pace, a pause among it.
+- **The page stands where the answer says** (`playground/frame/timeline/controls/stepping.ts`),
+  that context selected. A step stopped short leaves it at the present, saying why.
+- `step`, exactly one thing let through, is a press on a held mark.
+
 ## The record
 
 `session/record/` keeps what a recording build's runs told, statement by statement: each statement
@@ -209,9 +238,9 @@ build that does not record emits the code it did before.
   a moment and a step of its stretch, or the present, held by its view (`Viewed.position`,
   `page/view.ts`; what it looks at, `playground/view/history/position.ts`). A stretch
   (what set a stream going, its stop, its commit) is derived from the moments once
-  (`view/history/stretches.ts`), for the timeline, the walk and the debugger. Back and Forward walk the
-  lines a stretch ran, then cross to the next moment of whatever stream; looking back pauses, and
-  Play looks at the present.
+  (`src/playground/history/stretches.ts`), for the session's steps, the timeline and the debugger.
+  Looking back pauses, and Play looks at the present. The last moment is the present: nothing ran
+  since, so the page never says it replays there (`src/playground/history/looking.ts`).
 - **The whole page is of the place looked at,** by one derivation (`runThere`,
   `page/held/run-there.ts`), never a panel's own filter. The session holds no place, so each log,
   each call asked and ended and each state a stand-in published says where it happened (`Where`:
@@ -223,22 +252,31 @@ build that does not record emits the code it did before.
 - **The selection is derived from the position:** wherever the place looked at moves, its context is
   the one selected, for every panel. Another selected by hand is read as it stood there, never
   moves the position, and holds until the place next moves. At the present the last one selected by
-  hand stands, so looking back leaves nothing selected behind it.
+  hand stands, so looking back leaves nothing selected behind it; paused with none ever selected,
+  the context that ran last is, since a step goes from somebody's line.
 - **A moment stands on the line its site names,** the line that really ran, a library's too: a
   stream stops some steps after it, its calls returned and what they ran recorded after it, so
   its stack and values are read where that line began.
-- **The walk passes over a library's places** unless the person asks to step through libraries
-  (`playground/frame/timeline/position-walk.ts`), its lines and the moments standing on them. The
-  walk alone differs: a place come to by a row or a mark shows a library's file and line, said to
-  be a library's. One line is never a place twice running, however often it ran.
-- **The code follows the position, read once** (`playground/view/history/code-looked.ts`): the line stood
-  on, the lines its stream ran before with what each wrote, every other line dimmed, drawn by
-  the same classes in the page's editor, the files read only and the debugger's lines.
+- **The timeline's line is moved over every context's places** (`playground/frame/timeline/seek.ts`),
+  dragged by its handle or by the keys of a slider, running nothing: the person's lines and where
+  each stretch stopped. A library's places are passed over, as is that something began; a place
+  come to by a row or a mark shows a library's file and line, said to be a library's. One line is
+  never a place twice running, however often it ran.
+- **The code follows the line stood on, read once for every shell**
+  (`playground/view/history/code-looked.ts`): looking back, the place's line, the lines its stream ran
+  before with what each wrote, every other line dimmed; at the present, where what is selected
+  waits or failed, or whoever stopped last (`standingLine`). The page's editor, the files read only
+  and the debugger's lines draw it by the same classes. A link's line has a mark of its own, held
+  by the view until the page or the line stood on moves; a program that plays takes nobody from
+  the code they type at.
 
 ## Parts
 
 - `build/`: a workspace's program built into a bare module, which imports nothing, with its
   interface. What stops a build is told as diagnostics.
+- `history/`: what a run's moments and lines tell of it, with no session: its stretches, the line a
+  place stands on, where a step lands, where a page looks. The session steps by it, the page draws
+  by it.
 - `session/`: `Session` routes; each part keeps its own record and tells its own events: the
   builds, what is kept of a run (`run/`), the record, the pace and the clock, the event log, the
   link to the runner. The run itself is one value: none with its loaded runner, live, or ended

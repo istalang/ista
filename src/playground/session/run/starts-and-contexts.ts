@@ -106,10 +106,22 @@ export class StartsAndContexts {
     return known !== undefined && rests(known);
   }
 
+  /** Whether nothing more runs of `of` by itself: it ended, or rests. */
+  isDone(of: RanBy): boolean {
+    const start = 'start' in of ? this.#starts.get(of.start) : undefined;
+    return 'context' in of ? this.isAtRest(of.context) : start !== undefined && isOver(start);
+  }
+
   /** Whether something of the run `timer` is of awaits a timer due by then. */
   awaitsTimer({ of, at }: TimerNamed): boolean {
     const known = 'start' in of ? this.#starts.get(of.start) : this.#contexts.get(of.context);
     return (known?.heard ?? []).some(({ wait }) => wait.kind === 'timer' && wait.until <= at);
+  }
+
+  /** What `of` waits for now. */
+  awaitedBy(of: RanBy): readonly Awaited[] {
+    const known = 'start' in of ? this.#starts.get(of.start) : this.#contexts.get(of.context);
+    return (known?.heard ?? []).map(({ wait }) => this.awaited(of, wait));
   }
 
   started(name: string, function_: string): void {

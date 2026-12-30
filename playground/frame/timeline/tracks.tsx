@@ -4,20 +4,30 @@
  * or a place in what already ran. It scrolls in its own box, the names of the tracks and the
  * times of the columns staying in sight, and follows the line and the track selected.
  *
+ * The line is moved by its handle, on the ruler of times (ruler.tsx).
+ *
  * A mark is a button named by what it is: a round one a save, an open square an await that
  * saved nothing, a filled square how it ended, a diamond a timer to come, a filled amber diamond
  * what is held.
  */
 
 import { type RunEnd, streamOf } from '@istalang/ista/playground';
-import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Button } from 'react-aria-components';
 import { Glyph } from '../../kit/blocks/badge.tsx';
 import { NOT_SAVED, standingState, standingWords } from '../../view/ran.ts';
+import { columnWidth, edge } from './columns.ts';
+import { Ruler } from './ruler.tsx';
+import type { useSeek } from './seek.ts';
 import type { LineAt, Mark, MarkPress, Timeline, Track } from './timeline-model.ts';
 
-const columnWidth = 84;
-const edge = 12;
 const indent = 14;
 const rowHeight = 26;
 /** How far inside the box the line is kept, in pixels. */
@@ -46,10 +56,13 @@ const marks: Readonly<Record<Mark['kind'], string>> = {
 /** The marks that keep their colour outside the selection: how a thing ended, and what is held. */
 const loud: ReadonlySet<Mark['kind']> = new Set(['held', 'failed']);
 
+/** A mark outside the selection: hollow looking back, where only the context stood in is told. */
+const outside = (isReplay: boolean): string =>
+  isReplay ? 'border-2 border-line3! bg-bg!' : 'border-line3! bg-line3';
+
 const head =
   'sticky left-0 z-2 flex w-(--head) min-w-0 flex-none items-center gap-2 border-0 border-line border-r bg-pane pr-2.5 pl-3.5 text-left text-[13px] small:gap-1.5 small:pr-1.5 small:pl-2';
 
-const NOTHING = 'Nothing has run yet';
 const WHAT_RAN = 'What ran';
 
 /** Where a track ran: from what set it going to where it stopped, or on to the present. */
@@ -75,6 +88,7 @@ function TrackRow({
   now,
   end,
   looked,
+  isReplay,
   onSelect,
   onPress,
 }: {
@@ -84,6 +98,7 @@ function TrackRow({
   readonly end: RunEnd | undefined;
   /** Where the place looked at is on this track; none where it is on another, or the present. */
   readonly looked: number | undefined;
+  readonly isReplay: boolean;
   readonly onSelect: () => void;
   readonly onPress: (press: MarkPress) => void;
 }): ReactNode {
@@ -93,6 +108,7 @@ function TrackRow({
   const to = track.to < now ? middleOf(track.to) : presentOf(now);
   const hasComing = track.marks.some(({ column }) => column >= now);
   const comingWidth = hasComing ? middleOf(track.comingTo) - presentOf(now) : 0;
+  const lit = isSelected ? 'bg-ice-t' : '';
   // A start commits nothing, so it has no bar of saves: a line.
   const bar = node.isStart
     ? `top-3 h-0 border-t ${inScope ? 'border-ice-l' : 'border-line3'}`
@@ -115,9 +131,7 @@ function TrackRow({
           </span>
         ) : null}
       </Button>
-      <div
-        className={`relative min-w-0 flex-1 border-line border-b ${isSelected ? 'bg-ice-t' : ''}`}
-      >
+      <div className={`relative min-w-0 flex-1 border-line border-b ${lit}`}>
         <span className={`absolute ${bar}`} style={{ left: from, width: Math.max(2, to - from) }} />
         <Ran columns={track.ran} inScope={inScope} />
         <span
@@ -137,9 +151,7 @@ function TrackRow({
             }}
             style={{ left: middleOf(column) }}
           >
-            <i
-              className={`${marks[kind]} ${inScope || loud.has(kind) ? '' : 'border-line3! bg-line3'}`}
-            />
+            <i className={`${marks[kind]} ${inScope || loud.has(kind) ? '' : outside(isReplay)}`} />
           </Button>
         ))}
         {looked === undefined ? null : (
@@ -156,7 +168,7 @@ function TrackRow({
 }
 
 /**
- * Keeps the line and the track selected in sight of `box`, as either moves: a run of many
+ * Keeps the line and the track selected in sight of `box`, as either moves or it is resized: a run of many
  * contexts is wider and taller than the box, and where the page looks is what is read.
  */
 function useFollowing(
@@ -164,6 +176,17 @@ function useFollowing(
   line: number,
   selectedRow: number,
 ): void {
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const scrolled = box.current;
+    if (scrolled === null) {
+      return;
+    }
+    const observer = new ResizeObserver(() => setWidth(scrolled.clientWidth));
+    observer.observe(scrolled);
+    return () => observer.disconnect();
+  }, [box]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a box made narrower may have left the line out of sight.
   useEffect(() => {
     const scrolled = box.current;
     if (scrolled === null) {
@@ -174,7 +197,7 @@ function useFollowing(
     if (line < scrolled.scrollLeft + inSight || line > scrolled.scrollLeft + sight - inSight) {
       scrolled.scrollLeft = Math.max(0, line - sight / 2);
     }
-  }, [box, line]);
+  }, [box, line, width]);
   useEffect(() => {
     const scrolled = box.current;
     if (scrolled === null || selectedRow < 0) {
@@ -190,14 +213,19 @@ function useFollowing(
 
 export function Tracks({
   timeline,
+  none,
   end,
   onSelect,
   onPress,
+  seek,
 }: {
   readonly timeline: Timeline;
+  /** What to say with no track to draw. */
+  readonly none: string;
   /** How the run ended, if it has. */
   readonly end: RunEnd | undefined;
   readonly onSelect: (track: Track) => void;
+  readonly seek: ReturnType<typeof useSeek>;
   readonly onPress: (press: MarkPress) => void;
 }): ReactNode {
   const { labels, tracks, now, line } = timeline;
@@ -225,7 +253,7 @@ export function Tracks({
       >
         <div className="sticky top-0 z-3 flex h-6 border-line border-b bg-pane">
           <div className={head} data-head="" />
-          <div className="relative min-w-0 flex-1">
+          <Ruler at={at} seek={seek} timeline={timeline}>
             {labels.map((label, column) => (
               <span
                 className="absolute top-1 w-(--column) overflow-hidden whitespace-nowrap text-center text-mute text-xs leading-4"
@@ -236,16 +264,17 @@ export function Tracks({
                 {label}
               </span>
             ))}
-          </div>
+          </Ruler>
         </div>
         {tracks.length === 0 ? (
           <div className="flex" style={{ height: rowHeight }}>
-            <div className={`${head} text-mute`}>{NOTHING}</div>
+            <div className={`${head} text-mute`}>{none}</div>
           </div>
         ) : null}
         {tracks.map((track) => (
           <TrackRow
             end={end}
+            isReplay={line.stream !== undefined}
             key={streamOf(track.node.ran)}
             looked={line.stream === streamOf(track.node.ran) ? at : undefined}
             now={now}

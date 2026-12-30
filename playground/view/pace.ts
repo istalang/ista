@@ -3,7 +3,7 @@
  * word a paused one goes by. Each place says the rest in its own words.
  *
  * Before a first start the pace is set in the debugger's Pause box alone, as the canvas has it:
- * the timeline's Play and Forward wait for a run.
+ * the timeline's Play and steps wait for a run.
  */
 
 import type { Viewed } from '@istalang/ista/playground';

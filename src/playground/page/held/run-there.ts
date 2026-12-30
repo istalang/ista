@@ -28,6 +28,7 @@
  */
 
 import { memo } from '../../../foundation/structures/memo/index.ts';
+import type { Position } from '../../history/looking.ts';
 import type { Awaited, WaitShown } from '../../protocol/awaited.ts';
 import type { EventOf, Standing } from '../../protocol/page-events.ts';
 import { type RanBy, sameRan, streamOf, type Where } from '../../protocol/ran-by.ts';
@@ -41,13 +42,6 @@ export type RunThere = Pick<
   Projected,
   'clock' | 'timers' | 'starts' | 'contexts' | 'calls' | 'logs' | 'standIns'
 >;
-
-/** A place looked at in what already ran: a moment, or a step its moment owns, before it. */
-export interface Position {
-  readonly run: number;
-  readonly moment: number;
-  readonly step?: number;
-}
 
 /** What a page holds, with the place it looks at; none for the present. */
 export interface Looking extends Projected {

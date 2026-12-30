@@ -234,7 +234,7 @@ export const waiting: readonly EventBody[] = [
   { kind: 'next', step: { kind: 'timer', timer }, held: [] },
 ];
 
-/** Paused with the person's answer held: Forward lets it through. */
+/** Paused with the person's answer held: a step lets it through. */
 export const held: readonly EventBody[] = [
   ...waiting,
   live(true),

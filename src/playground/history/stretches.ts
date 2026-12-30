@@ -2,14 +2,14 @@
  * A run's stretches, read off its moments (docs/arch/playground.md, The run): a stream runs from
  * what set it going (it began, was called, was answered) to where it stopped (it awaited,
  * returned, failed), and its commit follows. The session tells moments alone; a stretch is derived
- * here, once, for the timeline, the position and the debugger's lists.
+ * here, once, for the session's steps and the page's timeline, position and lists alike.
  *
  * - **A stretch owns the steps its stream ran in it:** those after the stream's stop before, up
  *   to its own stop's. What set it going stands at the step of the stop before, and owns none.
  * - **In the order they began:** a stretch's place is its first moment's.
  */
 
-import type { EventOf } from '@istalang/ista/playground';
+import type { EventOf } from '../protocol/page-events.ts';
 
 export type Moment = EventOf<'moment'>;
 
@@ -105,3 +105,11 @@ export function stepsOwned(stretches: readonly Stretch[], moment: number): Steps
     ? stepsLeadingTo(stretches, moment)
     : undefined;
 }
+
+/** The next moment after the one numbered `after` that another stream than `stream` ran; none where none did. */
+export const nextOfAnother = (
+  moments: readonly Moment[],
+  stream: string,
+  after: number,
+): Moment | undefined =>
+  moments.slice(after + 1).find((moment) => moment !== undefined && moment.stream !== stream);

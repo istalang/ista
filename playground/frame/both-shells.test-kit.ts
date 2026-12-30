@@ -1,9 +1,10 @@
 /**
  * What must hold of the frame in either shell, in a real browser, on the playground's fixture
  * program: a held call answered in
- * "to answer", the one position walked back and forward across everything that ran, with the
- * timeline's line and the code following it, a save pressed standing as the replay, a look back
- * pausing the program, and an endless loop stopped while the page stays alive.
+ * "to answer", the one position moved across everything that ran, by keys and by a drag, with the
+ * timeline's line and the code following it, the steps by button and by key, a save pressed
+ * standing as the replay, a look back pausing the program, and an endless loop stopped while the
+ * page stays alive.
  *
  * Each shell's test file registers these with how it opens its page (`bothShellsTests`), beside
  * the tests of what is its own: the frame is one, so what it must do is said once. Like a sweep,
@@ -15,30 +16,35 @@ import { expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import {
   answeredWithReceipt,
-  canStepBack,
   comesToPause,
   contextStands,
   contextsListed,
   control,
   type DebuggerShown,
   debuggerShows,
+  draggedTo,
+  firstPlace,
+  lineHandle,
   lineStands,
-  loopStopped,
   mailLeftToPerson,
   marksDrawn,
+  movedBack,
+  movedOn,
   paceLine,
   panel,
+  placeLooked,
   replayLeft,
   runMain,
   saysPaused,
   selected,
   selectedTrack,
-  steppedBack,
-  steppedForward,
+  stepped,
+  steppedByKey,
   tabCounts,
   walkedBack,
-  walkedForward,
+  walkedOn,
 } from './frame-driven.test-kit.ts';
+import { loopStopped } from './loop-stopped.test-kit.ts';
 import { placesBack } from './places-walked.test-kit.ts';
 
 const timeout = longTestTimeout;
@@ -68,10 +74,12 @@ async function mailHeld(page: Page): Promise<void> {
 }
 
 const play = /^Play: /u;
+const toTheEnd = /^To the end: /u;
+const stepOver = /^Step over: /u;
 const replay = /^Replay/u;
 const MAIN_RETURNED = 'main, not saved, returned';
 const MAIN_WAITING = 'main, not saved, awaiting';
-const OF_WELCOME = 'Replay of welcome';
+const OF_WELCOME = 'Replaywelcome';
 const savedMark = /^welcome.*, saved/u;
 /** The first row of the debugger's saves: its number, then what it awaited. */
 const firstSave = /^1\s*Awaiting /u;
@@ -109,21 +117,16 @@ export function bothShellsTests(shell: ShellOpened): void {
     expect((await debuggerShows(page, 'Returned')).variables).toEqual({ id: '7' });
   });
 
-  it('walks back and forward over everything that ran, whatever context ran it', {
+  it('moves its line back and on over everything that ran, whatever context ran it', {
     timeout,
   }, async () => {
     const page = await shell.fixture();
     await ranWithReceipt(page);
     expect((await lineStands(page)).isPresent).toBe(true);
 
-    // Nothing selected: Back goes to the last thing that happened, which `main` did.
+    // The present is where `main` returned: before it, the line it awaited `welcome` on.
     const back = await walkedBack(page);
-    const [last] = back;
-    expect(last).toMatchObject({
-      variablesOf: 'main',
-      variables: { id: '7' },
-      stack: [['main', 'main.ista:25']],
-    });
+    expect(back.map(({ stack }) => stack)).toContainEqual([['main', 'main.ista:24']]);
     // One walk crosses every context: main, the context it awaited, and the one that spawned.
     const stoodIn = new Set(back.flatMap(standsIn));
     expect([...stoodIn]).toEqual(expect.arrayContaining(['main', 'welcome', 'reminder']));
@@ -135,13 +138,12 @@ export function bothShellsTests(shell: ShellOpened): void {
       variablesOf: 'welcome',
       variables: { to: '"ada@example.com"' },
     });
-    expect(await canStepBack(page)).toBe(false);
     expect((await lineStands(page)).isPresent).toBe(false);
 
-    // Forward shows again what Back showed, and past the last place is the present.
-    const forward = await walkedForward(page, back.length - 1);
-    expect(forward).toEqual(back.toReversed().slice(1));
-    await control(page, 'Next line').click();
+    // The way on shows the same again, and the last place is the present.
+    const on = await walkedOn(page, back.length - 1);
+    expect(on).toEqual(back.toReversed().slice(1));
+    await lineHandle(page).press('ArrowRight');
     await expect.poll(async () => (await lineStands(page)).isPresent).toBe(true);
     expect(await paceLine(page)).not.toContain('Replay');
   });
@@ -152,24 +154,20 @@ export function bothShellsTests(shell: ShellOpened): void {
     const page = await shell.fixture();
     await ranWithReceipt(page);
     const present = await lineStands(page);
-    // The last line `main` ran: boxed, the line before it run, with the value it wrote.
-    await steppedBack(page);
-    const atEnd = await lineStands(page);
-    expect(atEnd.isPresent).toBe(false);
-    expect(atEnd.left).toBeLessThan(present.left);
-    await expect.poll(() => shell.codeMarked(page)).toContain('25:replay');
-    await expect.poll(() => shell.codeMarked(page)).toContain('24:ran');
-    await expect.poll(() => shell.codeValues(page)).toContain('id = 7');
-    // The line it ran before: the box moves with the line of the timeline.
-    await steppedBack(page);
-    expect((await lineStands(page)).left).toBeLessThan(atEnd.left);
-    await expect.poll(() => shell.codeMarked(page)).not.toContain('25:replay');
-    await expect
-      .poll(async () => (await shell.codeMarked(page)).filter((mark) => mark.endsWith(':replay')))
-      .toHaveLength(1);
-    await steppedForward(page);
-    expect(await lineStands(page)).toEqual(atEnd);
-    await expect.poll(() => shell.codeMarked(page)).toContain('25:replay');
+    // The line `main` ran before its last: boxed, the line before it run.
+    await stepped(page, 'Step back');
+    const before = await lineStands(page);
+    expect(before.isPresent).toBe(false);
+    expect(before.left).toBeLessThan(present.left);
+    await expect.poll(() => shell.codeMarked(page)).toContain('24:replay');
+    await expect.poll(() => shell.codeMarked(page)).toContain('23:ran');
+    // The line before that: the box moves with the line of the timeline.
+    await stepped(page, 'Step back');
+    expect((await lineStands(page)).left).toBeLessThan(before.left);
+    await expect.poll(() => shell.codeMarked(page)).toContain('23:replay');
+    expect((await shell.codeMarked(page)).filter((mark) => mark.endsWith(':replay'))).toHaveLength(
+      1,
+    );
   });
 
   it('selects the context of each place looked at, whatever was selected', {
@@ -185,8 +183,8 @@ export function bothShellsTests(shell: ShellOpened): void {
     }
     // Another chosen by hand holds where the page stands, and gives way as the place moves.
     await selected(page, 'welcome, ada@example.com');
-    expect(await paceLine(page)).toContain('Replay of main');
-    await steppedForward(page);
+    expect(await paceLine(page)).toContain('Replaymain');
+    await movedOn(page);
     expect(await selectedTrack(page)).toBe(MAIN_RETURNED);
   });
 
@@ -213,9 +211,8 @@ export function bothShellsTests(shell: ShellOpened): void {
     const stood = await lineStands(page);
     expect(stood.isPresent).toBe(false);
     await expect.poll(() => shell.codeMarked(page)).toContain('18:replay');
-    // Forward from a context's last step reaches the next step of another.
-    await steppedForward(page);
-    await steppedForward(page);
+    // From a context's last line there, the next context's is another's, and later.
+    await stepped(page, 'Next context');
     expect(await paceLine(page)).not.toContain(OF_WELCOME);
     expect((await lineStands(page)).left).toBeGreaterThan(stood.left);
   });
@@ -229,16 +226,72 @@ export function bothShellsTests(shell: ShellOpened): void {
     await selected(page, 'main');
     await debuggerShows(page, 'Awaiting');
     expect(await saysPaused(page)).toBe(false);
-    // The last thing that happened, whoever did it: the look back is over every context.
-    await steppedBack(page);
+    await movedBack(page);
     await debuggerShows(page, replay);
-    expect(await paceLine(page)).toContain('Replay of ');
+    expect(await paceLine(page)).toContain('Replay');
     // Looking back pauses: nothing passes while what already ran is read.
     const paused = await comesToPause(page);
     await control(page, play).click();
     expect((await replayLeft(page)).pill).toBe('Awaiting');
     expect(await paceLine(page)).toContain('Playing');
     expect(paused).toBe(true);
+  });
+
+  it('steps by the keys in the past and at the end, and stops at what waits for the person', {
+    timeout,
+  }, async () => {
+    const page = await shell.fixture();
+    await mailHeld(page);
+    await selected(page, 'main');
+    // A control says what it does and its key, inside the frame.
+    await control(page, stepOver).hover();
+    await page.locator('[data-ista-frame]').getByRole('tooltip', { name: stepOver }).waitFor();
+    // `main` awaits `welcome`, which waits for the person: over has nowhere to go, and says so.
+    await page.keyboard.press('F10');
+    await page.getByText('The step stopped: ').waitFor();
+    expect(await comesToPause(page)).toBe(true);
+    expect((await lineStands(page)).isPresent).toBe(true);
+    expect(await selectedTrack(page)).toBe(MAIN_WAITING);
+    // Back over its own lines alone, then on over them.
+    await steppedByKey(page, 'Shift+F10');
+    await expect.poll(() => shell.codeMarked(page)).toContain('23:replay');
+    expect(await selectedTrack(page)).toBe(MAIN_WAITING);
+    await steppedByKey(page, 'F10');
+    await expect.poll(() => shell.codeMarked(page)).toContain('24:replay');
+
+    // Answered, the same step lets it through, and `welcome` runs meanwhile.
+    await answeredWithReceipt(page, '7');
+    expect(await paceLine(page)).not.toContain('Playing');
+    await steppedByKey(page, 'F10');
+    await contextStands(page, 'welcome, ada@example.com, returned');
+    await contextStands(page, MAIN_RETURNED);
+    expect(await selectedTrack(page)).toBe(MAIN_RETURNED);
+  });
+
+  it('drags the line over what ran, runs nothing, and goes to the end', { timeout }, async () => {
+    const page = await shell.fixture();
+    await mailHeld(page);
+    const present = await lineStands(page);
+    const listed = await contextsListed(page);
+    const first = await firstPlace(page);
+    await draggedTo(page, 0);
+    await expect.poll(() => placeLooked(page)).toBe(first);
+    // It snaps to a line, whose context is selected as the drag comes to it.
+    await draggedTo(page, present.left / 2);
+    await expect.poll(async () => (await lineStands(page)).left).toBeGreaterThan(0);
+    const halfway = await lineStands(page);
+    expect(halfway.left).toBeLessThan(present.left);
+    const of = (await paceLine(page)).split('Replay')[1] ?? '';
+    const track = (await selectedTrack(page)) ?? '';
+    expect(of.startsWith(track.split(', not saved')[0]?.split(', awaiting')[0] ?? '?')).toBe(true);
+    await draggedTo(page, present.left + 200);
+    await expect.poll(async () => (await lineStands(page)).isPresent).toBe(true);
+    // By the button too; and nothing ran for any of it.
+    await movedBack(page);
+    await control(page, toTheEnd).click();
+    await expect.poll(async () => (await lineStands(page)).isPresent).toBe(true);
+    expect(await contextsListed(page)).toEqual(listed);
+    expect(await paceLine(page)).toContain('Paused');
   });
 
   it('stops an endless loop while the page stays alive', { timeout }, async () => {

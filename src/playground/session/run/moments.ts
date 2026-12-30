@@ -125,7 +125,7 @@ export class Moments {
   readonly #seams: MomentSeams;
   readonly #streams = new Map<string, Stream>();
   #happened: Happened[] = [];
-  #count = 0;
+  readonly #told: EventOf<'moment'>[] = [];
 
   constructor(seams: MomentSeams) {
     this.#seams = seams;
@@ -133,7 +133,7 @@ export class Moments {
 
   /** The number of the next moment to happen: how many did, told or not yet. */
   get next(): number {
-    return this.#count + this.#happened.length;
+    return this.#told.length + this.#happened.length;
   }
 
   /** The session fired `timer`: its run's timers due by then passed. */
@@ -207,14 +207,25 @@ export class Moments {
     }
   }
 
+  /** Every moment told, by its number. */
+  get told(): readonly EventOf<'moment'>[] {
+    return this.#told;
+  }
+
   /** Tells every moment that happened since this was last asked, in order. */
   tell(): void {
     const happened = this.#happened;
     this.#happened = [];
     for (const { what, stood, ...moment } of happened) {
-      const told = { ...moment, what: what(), stood: stood() };
-      this.#seams.emit({ kind: 'moment', moment: this.#count, ...told });
-      this.#count += 1;
+      const told = {
+        kind: 'moment',
+        moment: this.#told.length,
+        ...moment,
+        what: what(),
+        stood: stood(),
+      } as const;
+      this.#told.push(told);
+      this.#seams.emit(told);
     }
   }
 

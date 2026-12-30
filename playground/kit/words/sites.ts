@@ -10,6 +10,17 @@ export function mayHaveMoved({ build }: Pick<Viewed, 'build'>): boolean {
   return build !== undefined && (build.stale || build.offered !== undefined);
 }
 
+/**
+ * The files the page can name: those of the build in use, and those a build's errors are in, which
+ * are all there is before any build works.
+ */
+export function filesNamed({
+  build,
+}: Pick<Viewed, 'build'>): readonly { readonly path: string; readonly module: string }[] {
+  const inErrors = (build?.diagnostics ?? []).flatMap(({ at }) => (at === undefined ? [] : [at]));
+  return [...(build?.taken?.files ?? []), ...inErrors];
+}
+
 /** The source file of the module `module`, where the build lists its files. */
 export function fileOf(module: string, build: BuildShown | undefined): string | undefined {
   return build?.files?.find((file) => file.module === module)?.path;

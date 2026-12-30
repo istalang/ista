@@ -65,6 +65,8 @@ states for the whole program.
   then the earliest timers, which are one context's timers of one instant together (apart, a
   `select` could decide as no real run would). The session publishes what the next step is.
 - A step taken while playing pauses first.
+- **A debugger's step** (P5b reopened) lets through what it takes for the context stepped to come to
+  its next line, and pauses there (`docs/arch/playground.md`, Stepping).
 - **Moving the clock by hand:** by an amount, to a time, or to a timer; never back. The timers
   passed fire in order, or are held when paused; a timer let through late fires at the present
   time.
@@ -334,9 +336,9 @@ The canvas is final; these are built as written here (evidence in
   person. A press on a held mark lets the next in order through, and says so.
 - **A failed context** is drawn as `main`'s failure is.
 - **A call's group in Calls** is the module that implements it, never "This program".
-- **One position in time over every context** (the human, after testing): Forward and Back go
-  to the next and the previous step whatever context ran it, and selecting a context never
-  moves it; the canvas steps within one context. The header's context combobox is gone: the
+- **One position in time over every context** (the human, after testing): the timeline's line goes
+  over the places of all of them, and selecting a context never moves it. A step stays in the
+  context selected, as on the canvas, and Next context leaves it. The header's context combobox is gone: the
   debugger and the timeline both select.
 - **A replay says its step, never of how many:** `Replay, step 12`, where the canvas has "step 5
   of 5": a number is not used again once its step is undone, so the last is no count.
@@ -344,5 +346,7 @@ The canvas is final; these are built as written here (evidence in
 - **Times are in the person's own zone.**
 - **No introduction of an example in the Debugger:** its description is in the picker's menu
   alone.
+- **At a phone's width** the timeline has no "Step into libraries" and no "Hide returned", and the
+  code's head names its file alone: there is no room, and a phone is for looking.
 - Sample texts (the logging signature, compiler messages) come from the toolchain, not the
   canvas.

@@ -1,20 +1,21 @@
 /**
  * The debugger's reading of the statement record (docs/arch/playground.md, The record): the
  * values of the frame the program, or a replay, stands in, and the call stack above it. A frame
- * standing on a line leads to it, a library's too; one with none, the std's, says whose it is.
+ * standing on a line leads to it, a library's too, which is muted and says whose it is, as one
+ * with no line does, the std's.
  */
 
-import type { FrameShown, VariablesAnswer } from '@istalang/ista/playground';
-import { functionName, modulePath } from '@istalang/ista/playground';
+import { type FrameShown, functionName, modulePath } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Row } from '../../kit/blocks/row.tsx';
-import { libraryWords } from '../../kit/words/library-words.ts';
-import { recordedTree } from '../../kit/words/recorded.ts';
-import { mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
-import { type Written, wordsOf } from '../../kit/words/written.ts';
-import { futureWords } from '../../view/awaited/awaited.ts';
-import type { BaseSession } from '../../view/base-session.ts';
-import { shownFrame } from './stack-asked.ts';
+import { Row } from '../../../kit/blocks/row.tsx';
+import { libraryWords } from '../../../kit/words/library-words.ts';
+import { recordedTree } from '../../../kit/words/recorded.ts';
+import { mayHaveMoved, siteWords } from '../../../kit/words/sites.ts';
+import { type Written, wordsOf } from '../../../kit/words/written.ts';
+import { futureWords } from '../../../view/awaited/awaited.ts';
+import type { BaseSession } from '../../../view/base-session.ts';
+import type { StackShown } from '../../../view/history/stack-asked.ts';
+import { shownFrame } from './frame-shown.ts';
 import { ValueRows } from './value-rows.tsx';
 
 const NONE = 'None';
@@ -43,7 +44,7 @@ export function Variables({
   none,
 }: {
   readonly session: BaseSession;
-  readonly stack: VariablesAnswer | undefined;
+  readonly stack: StackShown | undefined;
   /** What to say with no stack: that nothing is recorded yet, or that its steps are gone. */
   readonly none: string;
 }): ReactNode {
@@ -64,7 +65,7 @@ export function CallStack({
   none,
 }: {
   readonly session: BaseSession;
-  readonly stack: VariablesAnswer | undefined;
+  readonly stack: StackShown | undefined;
   /** What to say with no stack: that nothing is recorded yet, or that its steps are gone. */
   readonly none: string;
 }): ReactNode {
@@ -86,12 +87,14 @@ export function CallStack({
     ) : (
       <Row
         end={siteWords(site, session.viewed.build?.taken)}
-        endTone={old ? 'mute' : 'wait'}
+        endTone={old || site.library === true ? 'mute' : 'wait'}
         isCurrent={frame === shown?.frame}
         key={frame}
         mono={true}
         onPress={() => session.openSource(site)}
         title={functionName(name)}
+        tone={site.library === true ? 'mute' : 'plain'}
+        value={site.library === true ? libraryWords(site.module, session.manifest) : undefined}
       />
     ),
   );

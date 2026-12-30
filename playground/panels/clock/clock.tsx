@@ -279,7 +279,7 @@ export function Clock({ session }: { readonly session: BaseSession }): ReactNode
       {ended ? null : (
         <Text muted={true}>
           {paused
-            ? 'Paused: timers you move past are due, and held until you press Forward.'
+            ? 'Paused: timers you move past are due, and held until you step or play.'
             : 'Moving past several timers sets them off in order, in every context.'}
         </Text>
       )}

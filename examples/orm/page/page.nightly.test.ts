@@ -11,16 +11,19 @@
 import { expect, it } from 'vitest';
 import { openedPage } from '../../../playground/browser.test-kit.ts';
 import {
+  control,
   paceSays,
   panel,
   ready,
   runMain,
-  steppedBack,
+  selected,
+  selectedTrack,
+  steppedByKey,
   tab,
   tabTitles,
   timeline,
   walkedBack,
-  walkedForward,
+  walkedOn,
 } from '../../../playground/frame/frame-driven.test-kit.ts';
 import { editorMarked } from '../../../playground/web/testing/editor-marked.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
@@ -131,29 +134,31 @@ it('shows the shop on a database in the page: its schema first, then the tables 
 /** Whether the code pane says the file it shows is the library's. */
 const inLibrary = (page: Page) => page.getByText(ofLibrary).first().isVisible();
 /** An await's row of the debugger standing in the library. */
-const awaitInside = /^\d+\s*Awaiting .*, \w+\.ista:\d+, library orm /u;
+const awaitInside = /^\d+\s*Awaiting .* \w+\.ista:\d+, library orm /u;
 const ofLibrary = /^library orm /u;
-const boxedInLibrary = /^library \d+:replay$/u;
-const lineOfFile = /^\w+\.ista:\d+$/u;
+const stoodOn = /:(?:replay|at)$/u;
+const boxedInLibrary = /^library \d+:(?:replay|at)$/u;
+/** A line of a file that is neither of the shop's. */
+const ofLibraryFile = /^(?!main\.|purchase\.)\w+\.ista:\d+$/u;
+const everyAwait = /^At every await/u;
+const stepOut = /^Step out: /u;
+const ofMain = /^main, /u;
 const ofTheShop = /^(?:main|purchase)\.ista/u;
-/** More presses than there are places of the shop's own at the end of its run. */
-const enough = 10;
-const throughLibraries = 'Step through libraries';
+/** More presses than there are lines of the shop's own at its beginning. */
+const enough = 12;
+const intoLibraries = 'Step into libraries';
 
 /** What one place shows of the code: the line boxed, and whether it is the library's. */
 async function lineShown(page: Page): Promise<string> {
-  const boxed = (await editorMarked(page)).find((mark) => mark.endsWith(':replay'));
+  const boxed = (await editorMarked(page)).find((mark) => stoodOn.test(mark));
   return `${(await inLibrary(page)) ? 'library ' : ''}${boxed ?? 'none'}`;
 }
 
-it('walks the shop over the library’s lines, both ways, and through them when asked', {
+it('moves over the shop’s own lines, both ways, whatever its library ran', {
   timeout: 3 * longTestTimeout,
 }, async () => {
   const page = await opened();
   await ranToTheEnd(page);
-  const walk = timeline(page).getByRole('button', { name: throughLibraries });
-  expect(await walk.getAttribute('aria-pressed')).toBe('false');
-
   // Back over everything the record holds: the program's own file or the purchase's, never the library's.
   const back = await walkedBack(page);
   expect(back.length).toBeGreaterThan(20);
@@ -162,27 +167,44 @@ it('walks the shop over the library’s lines, both ways, and through them when 
   const files = lines.filter((at) => at !== '').map((at) => at.split(':')[0]);
   expect(new Set(files)).toEqual(new Set(['main.ista', 'purchase.ista']));
   expect(await inLibrary(page)).toBe(false);
-  // Forward shows the same again.
-  expect(await walkedForward(page, back.length - 1)).toEqual(back.toReversed().slice(1));
-  await expect.poll(() => lineShown(page)).toBe('20:replay');
-
-  // Asked to, Back from the end of the run steps into the library, its file and line shown as whose they are.
-  await walk.click();
-  let stoodAt = 'main.ista:20';
-  for (let press = 0; press < enough && ofTheShop.test(stoodAt); press += 1) {
-    // biome-ignore lint/performance/noAwaitInLoops: a person steps one at a time.
-    stoodAt = (await steppedBack(page)).stack[0]?.[1] ?? '';
-  }
-  expect(stoodAt).toMatch(lineOfFile);
-  expect(stoodAt).not.toMatch(ofTheShop);
-  await expect.poll(() => lineShown(page)).toBe(`library ${stoodAt.split(':')[1]}:replay`);
-  // A save made in the library is gone to from its row, whatever the walk passes over.
-  await walk.click();
-  // The line stood on stays as it is; Back from it is to the shop's own code again.
-  await expect.poll(() => lineShown(page)).toMatch(boxedInLibrary);
-  await steppedBack(page);
-  await expect.poll(() => inLibrary(page)).toBe(false);
+  // The way on shows the same again.
+  expect(await walkedOn(page, back.length - 1)).toEqual(back.toReversed().slice(1));
+  // A save made in the library is gone to from its row, whatever the line passes over.
+  await selected(page, 'main');
   const inside = (await panel(page, 'Debugger')).getByRole('button', { name: awaitInside }).first();
   await inside.click();
   await expect.poll(() => lineShown(page)).toMatch(boxedInLibrary);
+});
+
+it('steps the shop from its beginning, into its library only when asked, and out of it', {
+  timeout: 3 * longTestTimeout,
+}, async () => {
+  const page = await opened();
+  await (await panel(page, 'Debugger')).getByRole('button', { name: everyAwait }).click();
+  await runMain(page).click();
+  await control(page, stepOut).and(page.locator(':enabled')).waitFor({ timeout: patience });
+  /** Steps by `key` until the innermost line is where `stands` says; the line come to. */
+  const until = async (key: string, stands: RegExp): Promise<string> => {
+    let at = '';
+    for (let press = 0; press < enough && !stands.test(at); press += 1) {
+      // biome-ignore lint/performance/noAwaitInLoops: a person steps one at a time.
+      at = (await steppedByKey(page, key)).stack[0]?.[1] ?? '';
+      expect(await selectedTrack(page)).toMatch(ofMain);
+    }
+    return at;
+  };
+  // Paused where `main` first waits, inside the library: out leads to the shop's own line.
+  await expect.poll(() => lineShown(page)).toMatch(boxedInLibrary);
+  const first = await until('Shift+F11', ofTheShop);
+  expect(first).toMatch(ofTheShop);
+  // Over: the shop's own lines alone, what the library does for each let through.
+  const second = (await steppedByKey(page, 'F10')).stack[0]?.[1];
+  expect(second).toMatch(ofTheShop);
+  expect(second).not.toBe(first);
+  // Into, once asked to: the library's lines are stood on, and out leads back.
+  await timeline(page).getByRole('button', { name: intoLibraries }).click();
+  expect(await until('F11', ofLibraryFile)).toMatch(ofLibraryFile);
+  await expect.poll(() => lineShown(page)).toMatch(boxedInLibrary);
+  expect(await until('Shift+F11', ofTheShop)).toMatch(ofTheShop);
+  await expect.poll(() => inLibrary(page)).toBe(false);
 });

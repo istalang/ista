@@ -38,6 +38,9 @@ import type { Site } from '../../../runtime/instance-state.ts';
 import type { RecordEvent, Shown } from '../../../runtime/run/compiled/recording/events.ts';
 import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
 import type { RecordNames } from '../../build/record-names.ts';
+import type { FrameOf } from '../../history/calls-told.ts';
+import type { StepOutline } from '../../history/lines.ts';
+import { framesWaitedFor } from '../../history/stepping.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
@@ -254,6 +257,34 @@ export class StatementRecord {
     };
   }
 
+  /** The steps held of the stream `stream`, their values left out: what a step goes by. */
+  outline(stream: string): readonly StepOutline[] {
+    const { names } = this.#seams;
+    const { stream: kept } = this.#streams.get(stream) ?? {};
+    return (kept?.read(0, kept.span.last) ?? []).map(({ step, event, function: called }) => {
+      const { kind, frame } = event;
+      if (kind === 'call') {
+        return { step, frame, kind, parent: event.parent, whose: event.whose };
+      }
+      const isNamed = kind === 'statement' && names !== undefined && called !== undefined;
+      return kind === 'statement'
+        ? { step, frame, kind, site: isNamed ? statementSite(names, called, event.at) : undefined }
+        : { step, frame, kind };
+    });
+  }
+
+  /** How many steps the streams but `stream` ran, those held no more among them. */
+  stepsBeside(stream: string): number {
+    return [...this.#streams]
+      .filter(([name]) => name !== stream)
+      .reduce((sum, [, kept]) => sum + kept.stream.span.last + 1, 0);
+  }
+
+  /** The frames of the stream `stream` at its step `step`, innermost first; none it doesn't hold. */
+  framesAt(stream: string, step: number): readonly FrameOf[] {
+    return this.#streams.get(stream)?.stream.stackAt(step) ?? [];
+  }
+
   /**
    * The stack of the stream `stream` at the step `at.at`, or of its running frame `at.frame` as it
    * stands now; none for a step it holds no more that no moment stands on, or a frame that runs
@@ -273,7 +304,14 @@ export class StatementRecord {
       return undefined;
     }
     const step = 'at' in at ? at.at : kept.stream.span.last;
-    return { step, stack: stack.map((frame) => frameRead(frame, reading)) };
+    const waitedFor = framesWaitedFor(stack, this.outline(stream));
+    return {
+      step,
+      stack: stack.map((frame) => ({
+        ...frameRead(frame, reading),
+        ...(waitedFor.has(frame.frame) ? { isWaitedFor: true } : {}),
+      })),
+    };
   }
 }
 

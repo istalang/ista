@@ -7,6 +7,8 @@
  * - **A moment, and a step inside its stretch:** the steps a stop owns (stretches.ts) are looked
  *   at before the stop itself, which is its own last step. So the order of every place is the
  *   moments' order, whatever stream each is of.
+ * - **The newest place is the present:** at the last moment there is nothing after it, so the page
+ *   says how the run stands there, never that it replays (the view's `look` makes it so).
  * - **Looking back pauses, and Play looks at the present again:** a program that went on while
  *   its past is read would move the clock and the calls under the person's eyes.
  * - **It selects the context it is in, and selecting never moves it:** what is selected is whose
@@ -14,10 +16,15 @@
  *   other (src/playground/page/view.ts).
  */
 
-import { type Position, type RanBy, ranOf, type Viewed } from '@istalang/ista/playground';
+import type { Moment } from '@istalang/ista/playground';
+import {
+  type Place,
+  type Position,
+  type RanBy,
+  ranOf,
+  type Viewed,
+} from '@istalang/ista/playground';
 import { type BaseSession, tell } from '../base-session.ts';
-import type { Place } from './line-stood.ts';
-import type { Moment } from './stretches.ts';
 
 /** Looking at what already ran, in the word every place names it by. */
 export const REPLAY = 'Replay';
@@ -54,12 +61,12 @@ export function lookBack(
   session: Pick<BaseSession, 'viewed' | 'command' | 'say' | 'look'>,
   position: Position,
 ): void {
-  const { run, position: before } = session.viewed;
-  if (before === undefined && run?.life === 'live' && !run.paused) {
+  const { run } = session.viewed;
+  if (run?.life === 'live' && !run.paused) {
     tell(session, { kind: 'pause' });
   }
   session.look(position);
 }
 
-/** The page's own switch for a walk that stops in a library's lines too, the timeline's and the debugger's. */
-export const throughLibrariesKey = 'through-libraries';
+/** The page's own switch for a step into a library's lines, the timeline's and the debugger's. */
+export const intoLibrariesKey = 'into-libraries';
