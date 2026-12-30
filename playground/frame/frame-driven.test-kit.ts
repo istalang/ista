@@ -226,9 +226,14 @@ export const replayLeft = (page: Page): Promise<DebuggerShown> => debuggerShows(
 /** The debugger once the page looks at another place than `before`, the stack there read. */
 async function movedFrom(page: Page, before: string | undefined): Promise<DebuggerShown> {
   await panel(page, 'Debugger');
+  // The line moves before the panel is drawn again: a reading stands once it is read twice alike.
+  let last = '';
   return until('the page to look at another place', async () => {
     const { isRead, place, ...shown } = await debuggerRead(page);
-    return place !== before && isRead
+    const read = JSON.stringify({ place, shown });
+    const isSettled = read === last;
+    last = read;
+    return place !== before && isRead && isSettled
       ? { stands: shown }
       : { stood: `'${shown.pill}' at ${place ?? 'the present'}` };
   });

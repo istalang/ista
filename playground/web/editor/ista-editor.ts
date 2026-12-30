@@ -92,10 +92,13 @@ function decorationsOf(
         ? []
         : [
             {
-              range: new Range(line, 1, line, 1),
+              // A line's own class is its background's: the text of a dimmed line is dimmed by
+              // the same class on the text itself.
+              range: new Range(line, 1, line, end),
               options: {
                 isWholeLine: true,
                 className: isMuted ? OLD_MARK : markClasses[mark],
+                ...(mark === 'dim' ? { inlineClassName: markClasses.dim } : {}),
                 ...(strong.has(mark) ? { lineNumberClassName: STRONG_NUMBER } : {}),
               },
             },
