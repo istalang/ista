@@ -194,3 +194,43 @@ AFTER THE MERGE of p4a, p1c and p4b:
   removal and reads clean to me." QA (nuka) approve; "Green: quick playground + src/playground + orm
   playground 589, web end-to-end 10/10, shop page nightly 2/2. Not rerun: local ista dev nightly." It
   passed in this dev's run before the commit, with dev-playground, shop-example and thread-runner, 15/15.
+
+## Stepping (reopened a second time), and the final QA's findings
+
+SHIPPED:
+- The toolbar as drawn: Play or Pause (F8), Step back (⇧F10), over (F10), into (F11), out (⇧F11), Next
+  context by its name (F9), To the end, Stop; each says what it does and its key in a tooltip.
+- `stepTo`, one command of the session, answers where a step stands: what already ran at once,
+  else the run let go on until the context stepped is there, paused again. One rule for both
+  (`src/playground/history/stepping.ts`).
+- A step is held back by no answer another context waits for. It stops short, and says so, where its
+  own context waits for the person alone, by itself or through the contexts it awaits; Pause ends one.
+- "Step into libraries" changes into alone. The last moment is the present: Paused, never Replay.
+- The timeline's line is dragged by a handle, by a press on the ruler, or by a slider's keys. It snaps
+  to lines, selects their context and runs nothing.
+- Final QA: B2, B9, W1 (one line stood on for both shells, the present's too, a link's line with a mark
+  that ends as the page moves on), B8, W2, W8, W9 (its first half), W10, R1, R2, R3, R9.
+- The debugger's tree and the clock read as of the place looked at (`runThere`).
+- Found on the way, fixed: "Earlier steps are no longer kept" was said for a blink while a stack was
+  still being read, and its test passed by that blink; the header's menu and the tooltips draw inside
+  the frame by one unit (`playground/frame/frame-portal.ts`).
+
+DEVIATED:
+- The lead ruled: a step isn't held back by what another context waits for (the plan had the clock
+  obey Play's rule), and Pause ends a step.
+- A step that stopped short leaves the page at the present with its context selected, not at a place.
+- That something began is no place of the line any more (R1).
+
+PLAN IMPACT:
+- A panel reads the line a link went to as `viewed.source` only until the page moves on.
+- `stretches.ts`, `linesOf` and the rest of a run's history are the package's now
+  (`src/playground/history/`), read by a page through the entry.
+
+DEBT FILED:
+- A value a `case` binds is written beside its `await select` (W9's second half; the lead: p4a's).
+- `library-lines.test.ts` failed once more, its message now kept.
+
+RISK:
+- `main` of the leave example waits for contexts reminded for ever: a step over it runs until Pause.
+- Over HTTP a step's answer may come before its events: the page then waits for the moment it names.
+- Owed: the human's own look at the toolbar and the drag, in both shells.
