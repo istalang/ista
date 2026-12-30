@@ -256,3 +256,8 @@ After the two approvals, by the lead's ruling: a step ends where a context it aw
 waits for a call open for the person, even beside a timer; the page names that call and its context, and
 Next context goes there, nothing run (`src/playground/history/person-awaited.ts`, tested on the leave
 example). Paid with it: the review's two nits, and the flaky `library-lines.test.ts` (its cause found).
+
+Verdicts at f6a262a5a8. REVIEW (gima): approve; "One rule, `personAwaited`, read by the session to end a
+step and by the page to name Next context: what is named is where it goes." QA (nuka): approve; "Green:
+quick playground + src/playground + orm playground 664, web end-to-end + site page + shop page 21/21,
+playground typecheck. Not rerun: local ista dev nightly." This dev ran it at c21778d2ad: 13/13 with the shop's.
