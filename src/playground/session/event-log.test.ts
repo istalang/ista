@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type EventBody,
   type Hello,
+  protocolVersion,
   type SessionEvent,
   standInStatesKept,
 } from '../protocol/page-events.ts';
@@ -48,7 +49,12 @@ describe("a session's events", () => {
     events.emit(log('two'));
     stop();
     events.emit(log('three'));
-    expect(hello).toEqual({ kind: 'hello', session: 's', resumed: false });
+    expect(hello).toEqual({
+      kind: 'hello',
+      protocol: protocolVersion,
+      session: 's',
+      resumed: false,
+    });
     expect(ids()).toEqual(['s:1', 's:2']);
   });
 

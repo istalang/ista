@@ -21,8 +21,8 @@ export {
   within,
 } from '../definition/formats/interface-shape.ts';
 export { functionName, modulePath } from '../definition/keys/function-names.ts';
-export { Pending } from '../foundation/structures/collections/pending.ts';
 export { variantTagKey } from '../foundation/language/well-known/variants.ts';
+export { Pending } from '../foundation/structures/collections/pending.ts';
 export { counted, countedInWords, things } from '../foundation/text/counted.ts';
 export { type HostAddress, packageHost, rootHost } from '../runtime/host/boundary/host-modules.ts';
 export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
@@ -110,15 +110,16 @@ export type {
   StepAsked,
   Stepped,
 } from './protocol/page-commands.ts';
-export type {
-  Answerer,
-  EventBody,
-  EventOf,
-  Hello,
-  MomentWhat,
-  RunEnd,
-  SessionEvent,
-  Standing,
+export {
+  type Answerer,
+  type EventBody,
+  type EventOf,
+  type Hello,
+  type MomentWhat,
+  protocolVersion,
+  type RunEnd,
+  type SessionEvent,
+  type Standing,
 } from './protocol/page-events.ts';
 export {
   type RanBy,

@@ -116,7 +116,7 @@ describe('ista dev', { timeout: longTestTimeout }, () => {
       'the restarted session',
       (viewed) => viewed.session !== session && viewed.build?.taken !== undefined,
     );
-    expect(page.hellos.at(-1)).toEqual({ kind: 'hello', session: over.session, resumed: false });
+    expect(page.hellos.at(-1)).toMatchObject({ session: over.session, resumed: false });
     expect(over.starts.size).toBe(0);
     expect((await ranMain())?.starts.get('main')?.returned).toEqual(int(2));
   });

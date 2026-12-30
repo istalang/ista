@@ -12,15 +12,20 @@
  * - **A hidden page holds no stream:** a browser allows six connections to one server, so open
  *   tabs would starve each other. Shown again, it asks from its last event.
  * - **A command names the session of the last hello,** so one meant for a session that is gone
- *   is answered `wrongSession`, never done by the next. A server that can't be reached refuses it.
+ *   is answered `wrongSession`, never done by the next. A server that can't be reached refuses
+ *   it, one never reached yet as soon as that is known.
+ * - **A server of another version is not read** (`protocolVersion`): one upgraded under a page left
+ *   open. The page is to be loaded again (`reload`), which gives it the server's own; until it is,
+ *   the session is lost to it, and each command refused with why.
  * - Read by `fetch`, not the browser's `EventSource`: Node has none, so the tests of a server
  *   would run another transport than the page's. The seams are the page's own `fetch`, pause and
  *   visibility, passed in, so the module names no global and a test drives each.
  */
 
+import { Pending } from '../../foundation/structures/collections/pending.ts';
 import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import type { Answered, CommandKind } from '../protocol/page-commands.ts';
-import type { Hello, SessionEvent } from '../protocol/page-events.ts';
+import { type Hello, protocolVersion, type SessionEvent } from '../protocol/page-events.ts';
 import { refused } from '../session/commands/command-answers.ts';
 import { eventsRead, localAddresses, type Sent, wrongSessionStatus } from './local-addresses.ts';
 import type { Transport } from './transport.ts';
@@ -36,6 +41,8 @@ export interface HttpSeams {
     /** Calls `changed` whenever it may have changed; what stops it. */
     readonly watch: (changed: () => void) => () => void;
   };
+  /** Loads the page again, once for each `version`: its server speaks that one, and not the page's. */
+  readonly reload?: (version: number) => void;
 }
 
 /** How long a lost stream waits before it is opened again, in milliseconds: at first, and at most. */
@@ -79,8 +86,8 @@ async function posted<Kind extends CommandKind>(
   }
 }
 
-/** Settles once the page `shown` tells of is shown, or `closed` settled, whichever is first. */
-const untilShown = (shown: NonNullable<HttpSeams['shown']>, closed: Promise<void>): Promise<void> =>
+/** Settles once the page `shown` tells of is shown, or `closed` aborts, whichever is first. */
+const untilShown = (shown: NonNullable<HttpSeams['shown']>, closed: AbortSignal): Promise<void> =>
   new Promise((resolve) => {
     const done = () => {
       stop();
@@ -91,8 +98,33 @@ const untilShown = (shown: NonNullable<HttpSeams['shown']>, closed: Promise<void
         done();
       }
     });
-    closed.then(done, done);
+    closed.addEventListener('abort', done, { once: true });
   });
+
+/**
+ * Tells `heard` the stream of events at `address`, to its end or until the page is hidden or
+ * `closed` aborts; whether it was lost, by neither of the two.
+ */
+async function streamed(
+  { fetch, shown }: Pick<HttpSeams, 'fetch' | 'shown'>,
+  address: string,
+  closed: AbortSignal,
+  heard: Heard,
+): Promise<boolean> {
+  const hidden = new AbortController();
+  const stopWatching = shown?.watch(() => {
+    if (!shown.now()) {
+      hidden.abort();
+    }
+  });
+  const signal = AbortSignal.any([closed, hidden.signal]);
+  // A stream lost is opened again: what it was lost to is nothing a page shows.
+  await fetch(address, { signal })
+    .then((response) => read(response, heard))
+    .catch(() => undefined);
+  stopWatching?.();
+  return !signal.aborted;
+}
 
 /**
  * When a lost stream is opened again: after a pause that doubles with each loss in a row, up to
@@ -119,85 +151,98 @@ function reopeningBy(pause: HttpSeams['pause']) {
   };
 }
 
-/** The session of the last hello: who asks before the first waits for it. */
+const neverReached = "The playground's server can't be reached.";
+const otherVersion =
+  "The playground's server is of another version than this page: load the page again.";
+
+/** The session commands are for: the last hello's, or why there is none to send them to. */
+type SessionKnown = { readonly id: string } | { readonly none: string };
+
+/** The session of the last hello: who asks before the first waits for it, or for why there is none. */
 function lastSession() {
-  let tellFirst: (session: string) => void = () => undefined;
-  let last = new Promise<string>((resolve) => {
-    tellFirst = resolve;
-  });
+  const waiting = new Pending<number, SessionKnown>();
+  let asked = 0;
+  let known: SessionKnown | undefined;
+  const knows = (now: SessionKnown): void => {
+    known = now;
+    waiting.settleAll(now);
+  };
   return {
-    id: (): Promise<string> => last,
-    heard: (session: string): void => {
-      tellFirst(session);
-      last = Promise.resolve(session);
+    get: (): Promise<SessionKnown> => {
+      asked += 1;
+      return known === undefined
+        ? waiting.answerTo(asked, () => undefined)
+        : Promise.resolve(known);
     },
+    heard: (id: string): void => knows({ id }),
+    /** No session is reached, as `why` says: one reached before is asked still, and answers for itself. */
+    lost: (why: string): void => {
+      if (known === undefined || 'none' in known) {
+        knows({ none: why });
+      }
+    },
+    /** No session will be reached again. */
+    gone: (why: string): void => knows({ none: why }),
   };
 }
 
 /** A transport to the server whose page is at `base`. */
-export function httpTransport(base: string, { fetch, pause, shown }: HttpSeams): Transport {
+export function httpTransport(base: string, seams: HttpSeams): Transport {
+  const { fetch, pause, shown, reload } = seams;
   const reopening = reopeningBy(pause);
   const addressOf = (address: string): string => new URL(address, base).href;
-  const streams = new Set<AbortController>();
-  let isClosed = false;
-  let closeNow: () => void = () => undefined;
-  const closed = new Promise<void>((resolve) => {
-    closeNow = resolve;
-  });
+  const closing = new AbortController();
+  const closed = closing.signal;
   const session = lastSession();
 
-  /** One stream of the events after `last`, read to its end or until the page is hidden. */
-  async function stream(last: string | undefined, heard: Heard, lost: () => void): Promise<void> {
-    const open = new AbortController();
-    const stopWatching = shown?.watch(() => {
-      if (!shown.now()) {
-        open.abort();
-      }
-    });
-    streams.add(open);
-    // A stream lost, however, is opened again: what it was lost to is nothing a page shows.
-    await fetch(addressOf(localAddresses.events(last)), { signal: open.signal })
-      .then((response) => read(response, heard))
-      .catch(() => undefined);
-    streams.delete(open);
-    stopWatching?.();
-    if (!(isClosed || open.signal.aborted)) {
-      lost();
-      await reopening.due();
-    }
-  }
+  const close = (why: string) => {
+    session.gone(why);
+    closing.abort();
+  };
 
   /** Follows the events from after `after`, one stream after another, until the transport closes. */
   async function follow(after: string | undefined, heard: Heard, lost: () => void): Promise<void> {
     let last = after;
     const told: Heard = (event) => {
-      if (event.kind === 'hello') {
+      if (closed.aborted) {
+        return;
+      }
+      if (event.kind !== 'hello') {
+        last = event.id;
+      } else if (event.protocol === protocolVersion) {
         reopening.reached();
         session.heard(event.session);
       } else {
-        last = event.id;
+        close(otherVersion);
+        lost();
+        reload?.(event.protocol);
+        return;
       }
       heard(event);
     };
-    while (!isClosed) {
-      // biome-ignore lint/performance/noAwaitInLoops: each stream follows the one before it.
-      await (shown?.now() === false ? untilShown(shown, closed) : stream(last, told, lost));
+    while (!closed.aborted) {
+      if (shown?.now() === false) {
+        // biome-ignore lint/performance/noAwaitInLoops: each stream follows the one before it.
+        await untilShown(shown, closed);
+      } else if (await streamed(seams, addressOf(localAddresses.events(last)), closed, told)) {
+        session.lost(neverReached);
+        lost();
+        await reopening.due();
+      }
     }
   }
 
   return {
-    send: async (command) =>
-      posted(fetch, addressOf(localAddresses.commands), { session: await session.id(), command }),
+    send: async (command) => {
+      const to = await session.get();
+      return 'none' in to
+        ? refused(to.none)
+        : posted(fetch, addressOf(localAddresses.commands), { session: to.id, command });
+    },
     events: (after, heard, lost = () => undefined) => {
       follow(after, heard, lost).catch(() => undefined);
     },
     retry: reopening.now,
-    close: () => {
-      isClosed = true;
-      closeNow();
-      for (const open of streams) {
-        open.abort();
-      }
-    },
+    close: () => close('The page let go of its session.'),
   };
 }

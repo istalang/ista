@@ -323,9 +323,20 @@ export type EventBody =
 /** An event as a page hears it: `id` is `<session>:<n>`, `n` counting up by one. */
 export type SessionEvent = { readonly id: string } & EventBody;
 
+/**
+ * The version of what crosses between a page and its session, commands and events alike: one more
+ * at each change a page or a session of the version before would misread.
+ */
+export const protocolVersion = 1;
+
 /** The first message of a stream of events. */
 export interface Hello {
   readonly kind: 'hello';
+  /**
+   * The version its session speaks (`protocolVersion`): a page reached by a server of another,
+   * as one left open over an upgrade is, reads nothing of what follows.
+   */
+  readonly protocol: number;
   readonly session: string;
   /** Whether what follows goes on from what the page asked after; false drops what the page holds. */
   readonly resumed: boolean;

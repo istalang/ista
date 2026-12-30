@@ -23,10 +23,12 @@
  *   new run say it began.
  */
 
+import { LastKept, withLast } from '../../foundation/structures/collections/last-kept.ts';
 import {
   type EventBody,
   type EventOf,
   type Hello,
+  protocolVersion,
   type SessionEvent,
   standInStatesKept,
 } from '../protocol/page-events.ts';
@@ -90,26 +92,28 @@ const keptOf = (kind: EventBody['kind']): number => {
   return how === 'passing' ? 0 : (how.kept ?? 1);
 };
 
-/** How many of the events telling a passing thing a log holds, the oldest dropped first. */
-const passingKeptByDefault = 10_000;
+/**
+ * How many of the events telling a passing thing a log holds, the oldest dropped first. A page
+ * holds as many (page/held/projection.ts), so one that stayed and one that came back show the same.
+ */
+export const passingKept = 10_000;
 
 export class EventLog {
   readonly #session: string;
-  readonly #passingKept: number;
   readonly #listeners = new Set<Heard>();
   /** What was last told of each standing thing, as text: one that tells nothing new isn't told. */
   readonly #told = new Map<string, string>();
   /** The events held of each standing thing, the latest as many as its kind keeps, oldest first. */
-  readonly #standing = new Map<string, SessionEvent[]>();
-  /** The events telling a passing thing, oldest first. */
-  #passing: SessionEvent[] = [];
+  readonly #standing = new Map<string, readonly SessionEvent[]>();
+  /** The last events telling a passing thing, by number. */
+  readonly #passing: LastKept<number, SessionEvent>;
   #count = 0;
   /** The number of the last event dropped whose telling nothing held stands for. */
   #lostThrough = 0;
 
-  constructor(session: string, passingKept = passingKeptByDefault) {
+  constructor(session: string, kept = passingKept) {
     this.#session = session;
-    this.#passingKept = passingKept;
+    this.#passing = new LastKept(kept);
   }
 
   /** Numbers `body` and tells it to every listener, unless it tells how a thing already stands. */
@@ -122,13 +126,11 @@ export class EventLog {
     this.#count += 1;
     const event = { ...body, id: `${this.#session}:${this.#count}` };
     if (key === undefined || text === undefined) {
-      this.#passing.push(event);
-      const dropped = this.#passing.length > this.#passingKept ? this.#passing.shift() : undefined;
-      this.#lostThrough = dropped === undefined ? this.#lostThrough : numberOf(dropped);
+      const dropped = this.#passing.keep(this.#count, event);
+      this.#lostThrough = dropped === undefined ? this.#lostThrough : dropped[0];
     } else {
       this.#told.set(key, text);
-      const kept = [...(this.#standing.get(key) ?? []), event];
-      this.#standing.set(key, kept.slice(Math.max(0, kept.length - keptOf(body.kind))));
+      this.#standing.set(key, withLast(this.#standing.get(key) ?? [], event, keptOf(body.kind)));
     }
     for (const heard of [...this.#listeners]) {
       heard(event);
@@ -138,7 +140,12 @@ export class EventLog {
   /** Tells `heard` the events after the id `after`, then each as it comes; what stops it. */
   listen(after: string | undefined, heard: Heard): () => void {
     const heardLast = this.#heardLast(after);
-    heard({ kind: 'hello', session: this.#session, resumed: heardLast !== undefined });
+    heard({
+      kind: 'hello',
+      protocol: protocolVersion,
+      session: this.#session,
+      resumed: heardLast !== undefined,
+    });
     for (const event of this.#held()) {
       if (numberOf(event) > (heardLast ?? 0)) {
         heard(event);
@@ -158,13 +165,13 @@ export class EventLog {
         this.#told.delete(key);
       }
     }
-    this.#passing = [];
+    this.#passing.clear();
     this.#lostThrough = this.#count;
   }
 
   /** Every event held, in the order they were told. */
   #held(): readonly SessionEvent[] {
-    return [...[...this.#standing.values()].flat(), ...this.#passing].sort(
+    return [...[...this.#standing.values()].flat(), ...this.#passing.values()].sort(
       (first, second) => numberOf(first) - numberOf(second),
     );
   }
