@@ -9,6 +9,7 @@
  * the logs. A run's state is never kept here: that is the session's, read through the view.
  */
 
+import { stored } from '@istalang/ista/playground';
 import {
   createContext,
   createElement,
@@ -28,22 +29,11 @@ export interface PageState {
 
 /** A page's own state, with nothing in it yet. */
 export function emptyPageState(): PageState {
-  const held = new Map<string, unknown>();
-  const listeners = new Set<() => void>();
+  const held = stored<ReadonlyMap<string, unknown>>(new Map());
   return {
-    get: (key) => held.get(key),
-    set: (key, value) => {
-      held.set(key, value);
-      for (const listener of [...listeners]) {
-        listener();
-      }
-    },
-    subscribe: (changed) => {
-      listeners.add(changed);
-      return () => {
-        listeners.delete(changed);
-      };
-    },
+    get: (key) => held.get().get(key),
+    set: (key, value) => held.set(new Map(held.get()).set(key, value)),
+    subscribe: held.subscribe,
   };
 }
 
