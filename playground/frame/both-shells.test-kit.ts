@@ -134,12 +134,12 @@ export function bothShellsTests(shell: ShellOpened): void {
       variables: { to: '"ada@example.com"', receipt: 'Receipt{id: 7}' },
       stack: [['welcome', 'main.ista:19']],
     });
-    const spawning = [...welcome.values()].find(({ stack }) => stack[0]?.[0] === 'spawn<String>');
+    const spawning = [...welcome.values()].find(({ stack }) => stack[0]?.[0] === 'spawn');
     expect(spawning).toMatchObject({
       variablesOf: 'welcome',
       variables: { to: '"ada@example.com"' },
       stack: [
-        ['spawn<String>', 'library'],
+        ['spawn', 'library'],
         ['welcome', 'main.ista:17'],
         ['lambda', 'main.ista:24'],
       ],

@@ -669,6 +669,9 @@
     "max-exports-for": [
       // The names and modules the language knows by role, one constant each, every phase's one home.
       "src/foundation/language/well-known/index.ts=11",
+      // Every time and span the page writes, one function a form, the one home of the person's
+      // zone: a form split off would read the zone a second way.
+      "playground/kit/words/times.ts=11",
       // The tree a served form shows: one type per node kind and event, the renderer's contract.
       "examples/FormBuilder/form-builder/renderer/tree.ts=18",
       // The renderer's class recipes, one per kind of surface, so every view draws from one table.
