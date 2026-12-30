@@ -92,6 +92,9 @@ const declared = ['customers', 'order_lines', 'orders', 'products'];
 /** What the host half says a settled statement took. */
 const took = /, [\d.]+ ms$/u;
 
+/** A module of the shop's own, none of the library's. */
+const shopsOwn = /^\/pkg\//u;
+
 describe("ista dev on the shop's playground program", { timeout: 2 * longTestTimeout }, () => {
   it('shows the schema over an empty database, then the tables and statements of main started from the page, and starts clean again', async () => {
     const { dev, page, until, ranMain, session } = await running();
@@ -150,7 +153,16 @@ describe("ista dev on the shop's playground program", { timeout: 2 * longTestTim
     for (const { call, sql } of inside) {
       expect(call.words?.title, 'described by its SQL').toBe(sql);
       expect(call.words?.result, `how long \`${sql}\` took`).toMatch(took);
+      // Run at one line of the library's, and led to by a line of the shop's own, which is what its row shows.
+      expect(call.site, `the line \`${sql}\` was run at`).toMatchObject({ library: true });
+      expect(call.authorSite?.module, `the line that led to \`${sql}\``).toMatch(shopsOwn);
     }
+    // Each statement of the purchase leads to the line of the purchase that wrote it, not all to one.
+    expect(insert?.call.authorSite?.module).toBe('/pkg/purchase');
+    const order = inside.find(({ sql }) => sql.startsWith('insert into "orders"'));
+    expect(order?.call.authorSite?.module).toBe('/pkg/purchase');
+    expect(order?.call.authorSite?.line).toBeLessThan(insert?.call.authorSite?.line ?? 0);
+
     // Once the run ended the part answers no more: the panel has what was last published.
     expect(
       await page.view.send({

@@ -231,7 +231,13 @@ export type EventBody =
       readonly host: string | undefined;
       /** The context that made it, or delegated the job that did; else the start. */
       readonly by: RanBy;
+      /** The line that really made it, a library's too. */
       readonly site: Site | undefined;
+      /**
+       * The author's own line that led to it: `site` where that is theirs, else their nearest
+       * above it, of a job's call the line that had it delegated. None where no code of theirs did.
+       */
+      readonly authorSite: Site | undefined;
     }
   /** The clock: where it is, and where the run's clean start set it. */
   | { readonly kind: 'clock'; readonly now: number; readonly started: number }

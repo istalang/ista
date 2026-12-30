@@ -211,6 +211,7 @@ function contextOf(
     trace: () => run.traces.here(),
     callerTrace: () => run.traces.callerHere(),
     site: () => run.traces.site(),
+    authorSite: () => run.traces.authorSite(),
   };
 }
 

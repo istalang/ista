@@ -9,6 +9,7 @@ import type { EventOf } from '@istalang/ista/playground';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ended, held, ready, waiting } from '../testing/leave.test-kit.ts';
+import { site } from '../testing/leave-history.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
 import { Calls } from './calls.tsx';
 import { callsReport } from './calls-made.ts';
@@ -94,12 +95,42 @@ const described = (
   host: '/pkg/mail',
   by: { context: 'welcome' },
   site: undefined,
+  authorSite: undefined,
   words,
 });
+
+/** The line of a library every one of its calls is made at. */
+const inLibrary = {
+  function: '/lib/orm/connections.perform',
+  module: '/lib/orm/connections',
+  line: 38,
+  column: 5,
+  library: true,
+} as const;
 
 /** Calls past the ones the leave program made (leave.test-kit.ts). */
 const another = 7;
 const oneMoreStill = 8;
+
+describe('Calls, made inside a library', () => {
+  const made = described(another, {});
+  const led = 23;
+
+  it("goes to the person's own line that led to the call, not to the library's", () => {
+    const { view } = paneled(panel, [
+      ...ready,
+      { ...made, site: inLibrary, authorSite: site(led) },
+    ]);
+    expect(text()).not.toContain('connections');
+    fireEvent.click(screen.getByRole('button', { name: 'main.ista:23' }));
+    expect(view.get().source).toMatchObject({ module: '/pkg/main', line: 23 });
+  });
+
+  it("goes to the library's line where no line of the person's led to it", () => {
+    paneled(panel, [...ready, { ...made, site: inLibrary }]);
+    expect(text()).toContain('connections:38');
+  });
+});
 
 describe('Calls, as a stand-in described them', () => {
   const delivery = { title: 'deliver "Welcome"', result: '1 note sent', noun: 'parcel' };

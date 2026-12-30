@@ -53,17 +53,17 @@ const placed = (wait: Wait) => [wait.kind, at(wait.site), wait.kind === 'call' ?
 
 /** What a host hears of one run of the program to its end, built for release or not. */
 async function heard(release: boolean) {
-  const calls: (readonly [string, string | undefined])[] = [];
+  const calls: (readonly [string, string | undefined, string | undefined])[] = [];
   const commits: Commit[] = [];
   const waits: unknown[] = [];
   let held: HostResolver | undefined;
   const externs: HostExterns = {
     '/lib/kit/api.stamp(String)': (text: string, call: HostCall) => {
-      calls.push([text, at(call.site())]);
+      calls.push([text, at(call.site()), at(call.authorSite())]);
       return 0n;
     },
     '/lib/kit/api.send(String)': (text: string, call: HostCall) => {
-      calls.push([text, at(call.site())]);
+      calls.push([text, at(call.site()), at(call.authorSite())]);
       held = call.resolver();
     },
   };
@@ -95,13 +95,21 @@ async function heard(release: boolean) {
 }
 
 describe("where the program's code stood, inside a library", () => {
-  it("is the library's own line, for an extern the library calls", async () => {
+  it("is the library's own line for an extern the library calls, beside its author's nearest", async () => {
     const { calls, ends } = await heard(false);
     expect([...ends]).toEqual([['main', 'finished']]);
     expect(calls).toEqual([
-      ['in live code', '/lib/kit/api.stamped /lib/kit/api:5:34 library'],
-      ['in a context', '/lib/kit/api.stamped /lib/kit/api:5:34 library'],
-      ['held', '/lib/kit/api.asked /lib/kit/api:9:9 library'],
+      [
+        'in live code',
+        '/lib/kit/api.stamped /lib/kit/api:5:34 library',
+        '/pkg/main.main /pkg/main:7:7',
+      ],
+      [
+        'in a context',
+        '/lib/kit/api.stamped /lib/kit/api:5:34 library',
+        '/pkg/main.order /pkg/main:5:3',
+      ],
+      ['held', '/lib/kit/api.asked /lib/kit/api:9:9 library', '/pkg/main.main /pkg/main:9:9'],
     ]);
   });
 
@@ -119,8 +127,9 @@ describe("where the program's code stood, inside a library", () => {
   it('is none in a release build, whose host hears the same calls, waits and commits', async () => {
     const [debug, release] = [await heard(false), await heard(true)];
     const unplaced = (each: readonly unknown[]) => [each[0], undefined, ...each.slice(2)];
+    const calledUnplaced = ([text]: readonly unknown[]) => [text, undefined, undefined];
     expect([...release.ends]).toEqual([['main', 'finished']]);
-    expect(release.calls).toEqual(debug.calls.map(unplaced));
+    expect(release.calls).toEqual(debug.calls.map(calledUnplaced));
     expect(release.own).toEqual(debug.own.map((where) => where.map(unplaced)));
     expect(release.waits).toEqual(
       (debug.waits as (readonly unknown[])[][]).map((where) => where.map(unplaced)),

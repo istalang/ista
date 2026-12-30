@@ -51,6 +51,7 @@ const main = (line: number, column: number) => ({ module: '/pkg/main', line, col
 interface Called {
   readonly key: string;
   readonly site: Site | undefined;
+  readonly authorSite: Site | undefined;
   readonly job: JobLink | undefined;
 }
 
@@ -60,7 +61,7 @@ async function heard() {
   const logs: LogRecord[] = [];
   const delegations: Delegation[] = [];
   const told = (key: string, call: HostCall) =>
-    calls.push({ key, site: call.site(), job: call.job() });
+    calls.push({ key, site: call.site(), authorSite: call.authorSite(), job: call.job() });
   const externs: HostExterns = {
     '/pkg/main.stamp(String)': (_: string, call: HostCall) => BigInt(told('stamp', call)),
     '/lib/kit/api.send(String)': (text: string, call: HostCall) => {
@@ -89,6 +90,7 @@ describe("where the program's code stood", () => {
     expect(calls.find(({ key }) => key === 'stamp')).toEqual({
       key: 'stamp',
       site: { function: '/pkg/main.main', ...main(8, 7) },
+      authorSite: { function: '/pkg/main.main', ...main(8, 7) },
       job: undefined,
     });
   });
@@ -101,17 +103,24 @@ describe("where the program's code stood", () => {
     ]);
   });
 
-  it("is the library's line of the delegate and of the job's call, for a call a library delegates", async () => {
+  it("is the library's line of the delegate and of the job's call, for a call a library delegates, its author's line the delegate's alone", async () => {
     const { calls, delegations } = await heard();
     const send = calls.find(({ key }) => key === 'send');
     // The job runs as live code of the loop serving it: the block the library gave `delegate`.
     expect(send).toEqual({
       key: 'send',
       site: { function: '/lib/kit/api.sent.lambda', ...kit(7, 26) },
+      // Nothing of the author's led to it in the run serving the job: the `delegate`'s says it.
+      authorSite: undefined,
       job: { instance: 'k', job: 0 },
     });
     expect(delegations).toEqual([
-      { instance: 'k', job: 0, site: { function: '/lib/kit/api.sent', ...kit(7, 9) } },
+      {
+        instance: 'k',
+        job: 0,
+        site: { function: '/lib/kit/api.sent', ...kit(7, 9) },
+        authorSite: { function: '/pkg/main.order', ...main(6, 9) },
+      },
     ]);
   });
 });

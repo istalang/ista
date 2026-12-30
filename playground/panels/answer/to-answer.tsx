@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { Badge } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
 import { Card, Empty, Panel } from '../../kit/blocks/layout.tsx';
-import { Elsewhere, RanLink, SiteLink } from '../../kit/blocks/links.tsx';
+import { CallLink, Elsewhere, RanLink } from '../../kit/blocks/links.tsx';
 import { Item, List } from '../../kit/blocks/list.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
@@ -75,7 +75,7 @@ export function ToAnswer({ session }: { readonly session: BaseSession }): ReactN
                   code={askedWords(call, described)}
                   links={
                     <>
-                      <SiteLink session={session} site={call.site} />
+                      <CallLink call={call} session={session} />
                       <RanLink ran={call.by} session={session} />
                     </>
                   }

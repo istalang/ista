@@ -215,7 +215,7 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
 | `Driving.admit`, one world per run, `PacedRun.timers()`, `PacedRun.fire(timer)` | P1b | P1c |
 | **The authored mark,** now `written` (Library lines): one predicate at lowering (the entry is written from a body of the root package or one it links), a mark of its own on the Definition's entries in every build, its module saying which | P1b | the nearest line (P1b), the record (P4a, which stubs the predicate until P1b merges) |
 | `HostReports.committed(Commit { instance, parent, own, state, waits })` (`host/binding.ts`); `parent` is `Maker = { instance } \| { live }`, what made it (the instance that spawned it or whose job called into it first, else the live run), since an instance and a live run may bear one name; a context's panic is a commit whose `state.kind` is `panicked`; `own` is false for the job loop's bookkeeping and counts library code as well as authored; a waiting commit's timers and watched instances are in `waits` only | P1b | P1c |
-| `Site { function, module, line, column, library? }` (§7.1a), one-based, undefined in a release build: `HostCall.site()`, `LogRecord.site`, `Delegation.site`, `Wait.site` | P1b | P1c |
+| `Site { function, module, line, column, library? }` (§7.1a), one-based, undefined in a release build: `HostCall.site()`, `LogRecord.site`, `Delegation.site`, `Wait.site`; the author's own line beside it, `HostCall.authorSite()`, `Delegation.authorSite` | P1b | P1c |
 | `Wait = { site, waypoint }` with a kind: `timer { until }`, `instance { instance }`, `call { extern }` (the extern's key, as `called.key` and `HostExterns` carry), `job { job }`, other. It carries no time: the session stamps `since` when it hears the wait | P1b | P1c |
 | The job link `JobLink { instance, job }`: `HostCall.job()`, `HostReports.delegated(Delegation)`, and a wait of kind `job` carrying the same number | P1b | P1c, P4b |
 | An interface build of every exportable public constant: `--public-consts`, `describe.constants { named, everyPublic }` | P1b | P1c, P3 |
@@ -380,6 +380,22 @@ export interface Site {
 - **Only a line somebody wrote:** a site is never in code lowering built (an extern's wrapper),
   nor a wait's frame; `HostCall.site()`, `LogRecord.site`, `Delegation.site` and `Wait.site`
   follow the same rule, so an extern a library calls is told at the library's line.
+- **A call says a second line, `authorSite: Site | undefined`** (the page's `call` event, beside
+  `site`): the person's own line that led to it. It is `site` again where the person's code made
+  the call, else the nearest line of theirs up its stack; a call a delegated job made takes the
+  `delegate`'s, up the stack of the context that delegated it. Undefined where no code of theirs
+  is up its stack, and in a release build. The runtime says
+  the same: `HostCall.authorSite()`, `Delegation.authorSite`.
+  - Why: a library makes all its calls at one line of its own, so a list of them by `site` says
+    nothing. A row of calls shows and links `authorSite ?? site`, by the kit's one `CallLink`
+    (Calls, To answer, the Database panel).
+  - Always told, never left out where it equals `site`: absent then has one meaning, no line of
+    the person's, and no reader compares two sites.
+  - Up its stack as a trace reads one: of a library's future made on one line and awaited on
+    another, a call it makes after a wait of its own is led to by the line of the `await`; and in
+    a context running a library's function alone (`once("job") work()`), by the person's line of
+    the `once` until the library first waits, by none after: their block has returned by then.
+  - Of a call alone: a wait, a save, a log, a step and a frame stay at the line that really ran.
 - **A statement step** (`RecordedStep`, `statement.site`) of a library's frame is a step like
   any other, its site saying `library`. The std tells no statement.
 - **A frame** (`FrameShown`), a call step (`RecordedStep`) and the runtime's `call` event say

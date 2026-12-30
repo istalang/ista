@@ -205,7 +205,7 @@ class RunnerLoop {
             }),
           waiting: (start, waits) =>
             send({ kind: 'waiting', start, waits: waits.map((wait) => timeTold(wait)) }),
-          delegated: ({ instance, job, site }) => send({ kind: 'delegated', instance, job, site }),
+          delegated: (delegation) => send({ kind: 'delegated', ...delegation }),
         },
       },
       { code: held.program.code },

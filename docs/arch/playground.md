@@ -129,11 +129,13 @@ build always records and exports every start and every exportable public constan
 - **One rule for locations:** a site is the line that really ran, a library's saying so
   (`Site.library`), and only what the std does stands at the line that called it. A recording
   build tells a library's statements as the person's, and a build lists a library's files among
-  its own, each marked, read as any other and never edited.
+  its own, each marked, read as any other and never edited. A call alone says a second line,
+  `authorSite`, the person's that led to it: a library makes all its calls at one line of its
+  own, so that is the line a row of calls shows and links (the kit's `CallLink`).
 
 ## Pacing
 
-Every answer and every timer reaches the program through the session (`session/pacing.ts`), in two
+Every answer and every timer reaches the program through the session (`session/pacing/index.ts`), in two
 states for the whole program.
 
 - **Playing:** answers pass as they come, and timers already due. When nothing else can happen and
@@ -147,7 +149,10 @@ states for the whole program.
   run's timers of one instant together (apart, a `select` could decide as no real run would). A
   step taken while playing pauses first.
 - **The clock is moved by hand** by an amount, to a time or to a timer, never back. The timers
-  passed fire in order, or are held when paused; one let through late fires at the present.
+  passed fire in order, or are held when paused; one let through late fires at the present. While
+  playing, the clock on its way stays up to a second for each call a module may be answering
+  (`answersWithin`), since the program may set an earlier timer once answered; no longer, since
+  the timer ahead may be that call's deadline. A module slower than that answers late.
 - Each run's next timer is all that is known: a later one shows once the earlier fired.
 - **Only a timer something awaits** is told, held or stepped to: one that lost a `select` is
   still the runtime's, and nobody's to wait for.

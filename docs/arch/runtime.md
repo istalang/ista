@@ -393,7 +393,7 @@ snapshot another program runs is `translated` into its terms.
   `Invocation.bookkeeping`, a job loop's and a held call's follower the runtime's own; a return
   is often told a bookkeeping commit after the program's last step, once the std
   gave the call its result); `waiting`, a live run's waits each time they change,
-  since it commits nothing; `delegated`, a job with the author's line that led to it, told at its
+  since it commits nothing; `delegated`, a job with the line of its `delegate` and the author's that led to it, told at its
   commit. A wait (`Wait`, `run/executions/waits.ts`) is a parked
   call's on something outside its run, at the nearest line of the program's own code, the line that really ran (`Site`: the
   function, the module, a line and a column, and `library` where the module is a library's, built in
@@ -401,7 +401,7 @@ snapshot another program runs is `translated` into its terms.
   extern, or the job it delegated, by the job's number, which a snapshot keeps on the call
   (`Execution.awaitsJob`). That number, with the instance, is the job's link (`JobLink`): the
   delegation carries it, and so does each call the job makes as live code (`HostCall.job`), which
-  stands under no line of the author's. Lines are read only where the host asks
+  may stand under no line of the author's: the `delegate`'s (`authorSite`) is then the one that led to it. Lines are read only where the host asks
   (`HostBinding.sited`).
 - `programs.ts`: `DeployedProgram.start(name, {function?, arguments?, crashEveryAwait?, externs?, budget?})`
   runs a live run named `name` (what `runtime.id()` reads). Its start entry decodes the arguments and calls

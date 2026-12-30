@@ -306,3 +306,79 @@ REVIEW (suno, r16):
 
 RISK:
   - The full verify before the merge is the first run of the other slow tests over the reworked mark.
+
+REOPENED AGAIN — a call made inside a library says the person's line too:
+
+SHIPPED:
+  - The page's `call` event says `authorSite` beside `site`: the person's own line that led to the
+    call, beside the line that really made it. Calls, To answer and the Database panel show and
+    link it, through the kit's one `CallLink`. An await, a save, a log, a step and a frame stay at
+    their real line.
+  - Runtime: `HostCall.authorSite()`, `Delegation.authorSite`; a delegated job's call takes its
+    `delegate`'s.
+  - Tests: `host/boundary/sites*.test.ts`, `playground/session/run/calls.test.ts`,
+    `playground/panels/calls/calls.test.tsx`, the Database panel's, and line assertions in the two
+    nightly tests of the shop.
+
+DEVIATED: `authorSite` is always told, not only where it differs from `site`, so an absent one means
+  one thing: no line of the person's led to it (or a release build).
+
+PLAN IMPACT (contracts.md §7.1a): `authorSite` is required on a `call` event, in fixtures too.
+
+DEBT FILED: none.
+
+CHECKED: typecheck of the root, playground and examples; biome, cohesion, citations, layers; the quick
+  tests of the runtime, the playground, `ista dev` and the ORM's host. Both nightly tests were run:
+  - `examples/orm/shop/dev-playground.slow.nightly.test.ts` passes.
+  - `examples/orm/page/page.nightly.test.ts` fails on this branch, on the outdated words p5b repairs
+    ("No tables yet"); with those words repaired in a temporary copy it passes, line assertions too.
+  Not run: a full verify, the rest of the slow tier.
+
+QA (fima, r17):
+    p4a recheck (authorSite): PASS, approve recorded.
+
+    Judged e27ff07931 and a8b1b1c117 against contracts §7.1a. A call says the person's line beside the line that made it; a job's call takes its `delegate`'s; Calls, To answer and the Database panel link it through the one CallLink; a release build says neither. `Site` itself is unchanged for waits, saves, logs, steps and frames. The pacing changes in the range are P1c's, already judged there: only their tests were run.
+
+    Added: calls.test.ts, a library's job that calls again after a wait of its own still takes its `delegate`'s line, not the line `main` awaits at. It holds; nothing covered it.
+
+    AMBIGUITY, not blocking, yours to word: §7.1a says authorSite is undefined for "a context running a library's function alone". As built that depends on whether the library waited first:
+      `await runtime.once("job") sentOnce("alone")` in the person's main, sentOnce a library's
+      - it delegates at once: authorSite is that line of main (the block given to `once` is theirs and still on the stack)
+      - it waits 1s, then delegates: authorSite is undefined, and the row shows the library's line
+    So the same program line is shown for one call and not for the other. It follows from "up its stack as a trace reads one", but the example in the contract is only true of the second.
+
+    Checked: typecheck (root, playground), layers, quick tests of runtime, playground (both), ista dev, the ORM example: 1,489 passed. Not run: the recordedRun sweep and plain-build comparison (no compiler, codegen or recorder change since they were green), and the two nightly tests this commit edits (examples/orm page and dev-playground).
+
+  Recheck at 4ef4e2d1a4:
+    p4a recheck at 4ef4e2d1a4: PASS, approve recorded. Only the contract wording and my own test since my last verdict; no code moved, nothing re-run. §7.1a now says what I observed in both cases (the line of the `once` until the library first waits, none after), so the ambiguity I reported is settled. No test holds that pair: I saw it in a throwaway probe.
+
+REVIEW (suno, r16):
+    REVIEW: phase P4a recheck 10 (e27ff07931)
+    VERDICT: approve. A second witness: validate and decide yourself.
+
+    Sound: `site` keeps its one meaning and `authorSite` is a second fact with its own name, always told, so absent means one thing. `nearestSite` stays the only placing rule, `writtenBy` replaces the yes/no `own`, `Told` reuses `Delegation`, and `CallLink` is the only reader of the pair: no panel links a call by `site` any more.
+
+    My own probe, beyond your tests: a library that waited before its call, a block of the person's run by a library that waited, and a library's future held in a variable. The first two say the person's line of the call. The third says the line of the `await`, not the line that made the future.
+
+    NITS, not blocking
+    1. contracts.md §7.1a says "the nearest line of theirs up its stack". For a future made on one line and awaited on another that is the `await`'s, so several futures awaited together would likely share one line (I ran one future, not several). It fits how traces read; one clause there would stop a reader taking it for a bug.
+    2. The pair always travels together: NativeContext, HostCall, Delegation, Told, the page event, and two parallel `??` in calls.ts. Each sited delegation and call also captures and parses the whole stack twice. If a third line or reader ever comes, one reading that gives both is the simpler shape. Not worth a change now, so I filed no debt.
+
+    Checked by me: runtime boundary and run, playground session, runner, protocol and page tests (366 pass), the playground suite from the root (570 pass), biome on the 26 changed files.
+    Scope: I read e27ff07931 only. The merge under it (2ac90007be, p1c) was not named in your request and I did not review it; the tests above ran on the merged tree.
+    Not run: typecheck, the slow and nightly tiers, the corpus sweep. This commit changes two nightly tests (orm page, dev-playground), so they need a run before merge.
+
+  Recheck 11 (4ef4e2d1a4):
+    REVIEW: phase P4a recheck 11 (a8b1b1c117, 512978a80e, 4ef4e2d1a4)
+    VERDICT: approve. A second witness: validate and decide yourself.
+
+    No code changed. The contract now says what a reader would have taken for a bug, and it is true: my probes give the `await` line for a library's future that waited, and for `once("job") twice("x")`, `twice` a library's, the `once` line for its first call and none for its second. The new test covers a job calling again after its own wait.
+
+    QUESTION, not blocking: that last case shows up on the page as two rows from one library function, one linking the person's line and the next the library's. It is documented, so I take it as chosen. The first case has a test (a job keeps its `delegate`'s line); this one is held by the contract's text only.
+
+    Checked by me: session/run tests (61 pass), biome on the changed test file. Not run: typecheck, the slow and nightly tiers, the corpus sweep. The two nightly tests e27ff07931 changed still need a run before merge, unless you have run them.
+
+RISK:
+  - In a context running a library's function alone, a call before the library's first wait names the
+    person's `once` line and one after it the library's: the contract says so, no test holds it.
+  - p5b's version of the page's test drops the assertion on the purchase's line: keep this branch's.

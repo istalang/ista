@@ -85,8 +85,10 @@ export interface NativeContext {
    * frame when its entry gives a default.
    */
   readonly callerTrace: () => string;
-  /** Where the author's own code stands that led to the call (instance-state.ts `Site`). */
+  /** Where the program's own code stands that led to the call (instance-state.ts `Site`). */
   readonly site: () => Site | undefined;
+  /** Where its author's code stands that led to the call: `site`, or the nearest above a library's. */
+  readonly authorSite: () => Site | undefined;
 }
 
 /** Every capability: what the runtime gives each native. */
