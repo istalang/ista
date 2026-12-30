@@ -29,6 +29,7 @@ import { hasRan, ranTree, type StandingState, standingState, stateWord } from '.
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
 import { timersOf } from '../../view/timers.ts';
+import { failureWords } from './failure-words.ts';
 import { recordOf } from './record-of.ts';
 
 export interface Status {
@@ -151,7 +152,9 @@ function selected(viewed: Viewed): Status | undefined {
   const state = standingState(node.standing, false);
   return {
     pill: { words: capital(stateWord(state)), tone: tones[state] },
-    ...(error === undefined ? {} : { message: error.message }),
+    ...(error === undefined
+      ? {}
+      : { message: failureWords(error.message, viewed.build?.taken?.interface) }),
   };
 }
 
