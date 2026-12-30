@@ -5,12 +5,8 @@
  */
 
 import type { InterfaceExtern, ProgramInterface } from '@istalang/ista/interface';
-import type { EventOf, Viewed } from '@istalang/ista/playground';
+import type { EventOf } from '@istalang/ista/playground';
 import { decoded, writtenValue } from '../../kit/words/values.ts';
-
-/** The interface of the build that runs. */
-export const describedOf = ({ build }: Pick<Viewed, 'build'>): ProgramInterface | undefined =>
-  build?.taken?.interface;
 
 /** What `call` passed, as its arguments are written: `(Leave{days: 3}, "omid")`. */
 export function askedWords(call: EventOf<'call'>, described: ProgramInterface | undefined): string {
@@ -34,6 +30,3 @@ export function externOf(
 ): InterfaceExtern | undefined {
   return described?.externs.find(({ key }) => key === call.key);
 }
-
-/** How an open call nothing answers yet is said, in To answer and in Calls alike. */
-export const NOBODY_YET = 'Nobody yet';

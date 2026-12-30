@@ -24,7 +24,7 @@ import { Button } from 'react-aria-components';
 import { Blocks, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
 import { PageStateScope, usePageState } from '../../kit/page-state.ts';
 import type { PanelModule } from '../../kit/panel.ts';
-import type { BaseSession } from '../../view/base-session.ts';
+import { type BaseSession, baseSessionOf } from '../../view/base-session.ts';
 import { endedWords } from '../../view/run.ts';
 import type { Mode } from '../layout.ts';
 import { PanelBoundary, PanelFailure } from './panel-boundary.tsx';
@@ -63,7 +63,7 @@ function useStanding(panel: PanelShown, { view, session, modules }: Docked): Sta
   const [attempt, setAttempt] = usePageState(`panel-attempt:${panel.key}`, 0);
   if (panel.kind === 'own') {
     return {
-      ...over(panel.panel, session),
+      ...over(panel.panel, baseSessionOf(view, panel.key, session)),
       attempt,
       failure: undefined,
       reload: () => setAttempt(attempt + 1),

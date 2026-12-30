@@ -11,14 +11,28 @@
  *   dressed as something else.
  */
 
-import { type EventOf, type RunEnd, sameRan, type Viewed } from '@istalang/ista/playground';
+import {
+  countedInWords,
+  type EventOf,
+  type RunEnd,
+  sameRan,
+  type Viewed,
+} from '@istalang/ista/playground';
 import type { PillTone } from '../../kit/blocks/badge.tsx';
 import { ranWords } from '../../kit/words/names.ts';
 import { elapsed } from '../../kit/words/times.ts';
-import { buildStanding, compilingWords, errorsWords, NO_BUILD } from '../../view/build.ts';
+import { buildStanding, compilingWords, NO_BUILD } from '../../view/build.ts';
 import { hasRan, ranTree, type StandingState, stateWord } from '../../view/ran.ts';
-import { type Replay, recordOf } from '../../view/replay.ts';
-import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';
+import { REPLAY, type Replay, recordOf } from '../../view/replay.ts';
+import {
+  BEGINS_CLEAN,
+  callWords,
+  endedWell,
+  endedWords,
+  PAUSED,
+  ranMain,
+  runEnd,
+} from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
 import { timersOf } from '../../view/timers.ts';
 
@@ -26,13 +40,6 @@ export interface Status {
   readonly pill?: { readonly words: string; readonly tone: PillTone };
   readonly message?: string;
 }
-
-const counted = (count: number, what: string): string[] => {
-  if (count === 0) {
-    return [];
-  }
-  return [count === 1 ? `one ${what}` : `${count} ${what}s`];
-};
 
 function noBuild(build: EventOf<'build'> | undefined): Status | undefined {
   const built = buildStanding(build);
@@ -42,7 +49,7 @@ function noBuild(build: EventOf<'build'> | undefined): Status | undefined {
   return built.kind === 'broken'
     ? {
         pill: { words: NO_BUILD, tone: 'fail' },
-        message: `The code has ${errorsWords(built.errors)}, and there is no earlier build to fall back on. It can run once ${built.errors === 1 ? 'it is' : 'they are'} fixed.`,
+        message: `The code has ${countedInWords(built.errors, 'error')}, and there is no earlier build to fall back on. It can run once ${built.errors === 1 ? 'it is' : 'they are'} fixed.`,
       }
     : undefined;
 }
@@ -66,7 +73,7 @@ function replaying(viewed: Viewed, replay: Replay): Status {
   const cut = record?.dropped === true && replay.step === record.first;
   return {
     pill: {
-      words: `Replay, step ${replay.step + 1} of ${(record?.last ?? replay.step) + 1}`,
+      words: `${REPLAY}, step ${replay.step + 1} of ${(record?.last ?? replay.step) + 1}`,
       tone: 'replay',
     },
     message: cut
@@ -115,9 +122,15 @@ function ended(viewed: Viewed): Status | undefined {
 function paused(viewed: Viewed): Status {
   const answers = viewed.next?.held.length ?? 0;
   const timers = timersOf(viewed).filter(({ due }) => due).length;
-  const held = [...counted(answers, 'answer'), ...counted(timers, 'timer')].join(' and ');
+  const held = [
+    { count: answers, thing: 'answer' },
+    { count: timers, thing: 'timer' },
+  ]
+    .filter(({ count }) => count > 0)
+    .map(({ count, thing }) => countedInWords(count, thing))
+    .join(' and ');
   return {
-    pill: { words: 'Paused', tone: 'you' },
+    pill: { words: PAUSED, tone: 'you' },
     message: held === '' ? 'Nothing is held right now.' : `Held: ${held}.`,
   };
 }

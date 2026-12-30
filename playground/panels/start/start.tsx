@@ -8,7 +8,6 @@
  */
 
 import type { InterfaceStart, JsonValue, ProgramInterface } from '@istalang/ista/interface';
-import { encodeJson } from '@istalang/ista/json';
 import type { ReactNode } from 'react';
 import { Fold } from '../../kit/blocks/fold.tsx';
 import { Card, Empty, Panel, Text } from '../../kit/blocks/layout.tsx';
@@ -40,13 +39,9 @@ function StartForm({
 }): ReactNode {
   const { viewed } = session;
   // The program reads its inputs: its types as read.
-  const types = viewed.build?.taken?.interface.types.read ?? {};
+  const types = session.manifest?.types.read ?? {};
   const begin = async (values: readonly JsonValue[]) => {
-    const answer = await session.send({
-      kind: 'start',
-      function: start.key,
-      arguments: encodeJson(values),
-    });
+    const answer = await session.start(start.key, values);
     return answer.kind === 'refused' ? answer.why : undefined;
   };
   return (

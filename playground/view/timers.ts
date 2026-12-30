@@ -4,7 +4,13 @@
  * Clock panel, its tab's count and the timeline's marks.
  */
 
-import type { TimerNamed, Viewed, WaitShown } from '@istalang/ista/playground';
+import {
+  type RanBy,
+  sameRan,
+  type TimerNamed,
+  type Viewed,
+  type WaitShown,
+} from '@istalang/ista/playground';
 import { standingOf } from '../kit/words/names.ts';
 
 export interface TimerDue extends TimerNamed {
@@ -13,12 +19,19 @@ export interface TimerDue extends TimerNamed {
   readonly wait: WaitShown | undefined;
 }
 
+/** Whether `wait`, of what `timer` is of, is the wait for it: two runs may wait for one instant. */
+const waitsFor = ({ kind, until }: WaitShown, timer: TimerNamed): boolean =>
+  kind === 'timer' && until === timer.at;
+
 /** Every timer waiting, in firing order. */
 export function timersOf(viewed: Viewed): readonly TimerDue[] {
   return viewed.timers.map((timer) => ({
     ...timer,
-    wait: standingOf(timer.of, viewed)?.waits.find(
-      ({ kind, until }) => kind === 'timer' && until === timer.at,
-    ),
+    wait: standingOf(timer.of, viewed)?.waits.find((wait) => waitsFor(wait, timer)),
   }));
+}
+
+/** The timer the wait `wait` of `ran` is for; undefined where it is not its run's earliest. */
+export function timerOf(viewed: Viewed, ran: RanBy, wait: WaitShown): TimerDue | undefined {
+  return timersOf(viewed).find((timer) => sameRan(timer.of, ran) && waitsFor(wait, timer));
 }

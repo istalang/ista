@@ -249,7 +249,7 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
   const [, setNote] = usePageState<string | undefined>(noteKey, undefined);
   const [open, openPanel] = useOpenPanels(mode);
   const selecting = useViewLeavingReplay(view);
-  const session = baseSessionOf(selecting, read, setNote);
+  const session = baseSessionOf(selecting, undefined, { read, say: setNote });
   const panels = panelsListed(viewed, read !== undefined);
   const docked = {
     view: selecting,
@@ -259,13 +259,12 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
   const { strip, stayedBehind, does, askReset } = useStrip(view, session);
   useAsks(view, mode, openPanel, setSide);
   useReachedNote(viewed, setNote);
-  const taken = viewed.build?.taken;
   const title =
     'editor' in source ? (
       source.examples
     ) : (
       <span className="min-w-0 truncate font-medium text-ink">
-        {taken === undefined ? null : programName(taken.interface)}
+        {session.manifest === undefined ? null : programName(session.manifest)}
       </span>
     );
   return (

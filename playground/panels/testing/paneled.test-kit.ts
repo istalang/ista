@@ -8,7 +8,7 @@ import { render } from '@testing-library/react';
 import { createElement } from 'react';
 import { type Scripted, scripted } from '../../kit/scripted.test-kit.ts';
 import { baseSessionOf } from '../../view/base-session.ts';
-import type { BasePanel } from '../built-in.ts';
+import { type BasePanel, builtIns } from '../built-in.ts';
 import { Alone } from './alone.test-kit.tsx';
 
 export interface Paneled extends Scripted {
@@ -33,11 +33,12 @@ export function paneled(
   const script = scripted(answered);
   const said: string[] = [];
   const read = local ? script.read : undefined;
-  render(createElement(Alone, { panel, read, script, say: (note) => said.push(note) }));
+  const id = builtIns.find((builtIn) => builtIn.panel.default === panel.default)?.id;
+  render(createElement(Alone, { panel, id, read, script, say: (note) => said.push(note) }));
   script.tell(...events);
   return {
     ...script,
     said,
-    report: () => panel.report?.(baseSessionOf(script.view, read, () => undefined)),
+    report: () => panel.report?.(baseSessionOf(script.view, id, { read, say: () => undefined })),
   };
 }

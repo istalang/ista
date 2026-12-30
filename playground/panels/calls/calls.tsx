@@ -7,6 +7,7 @@
  */
 
 import type { EventOf } from '@istalang/ista/playground';
+import { counted } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge, type BadgeTone } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
@@ -15,11 +16,12 @@ import { Elsewhere, RanLink, SiteLink } from '../../kit/blocks/links.tsx';
 import { Item, List } from '../../kit/blocks/list.tsx';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
-import { type BaseSession, linkedOf, openedItem } from '../../view/base-session.ts';
+import type { BaseSession } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
 import { callWords, endedWords, isEnded } from '../../view/run.ts';
 import { builtInIds } from '../built-in-ids.ts';
-import { askedWords, describedOf, NOBODY_YET } from '../shared/call-values.ts';
+import { askedWords } from '../shared/call-values.ts';
+import { callStanding, type Unanswered } from '../shared/standing-words.ts';
 import { callsMade, grouped } from './calls-made.ts';
 import { outcomeWords } from './outcome-words.ts';
 
@@ -30,26 +32,26 @@ interface Who {
   readonly tone: BadgeTone;
 }
 
+const unansweredTones: Readonly<Record<Unanswered, BadgeTone>> = {
+  crashed: 'fail',
+  withdrawn: 'off',
+  held: 'held',
+  never: 'off',
+  open: 'held',
+};
+
 /** Who answered `call`, or how it stands while nobody has. */
 function whoOf(call: Call, ended: boolean): Who {
-  if (call.outcome?.kind === 'crash') {
-    return { words: 'Crashed', tone: 'fail' };
+  const standing = callStanding(call, ended);
+  if (standing.how !== 'answered') {
+    return { words: standing.words, tone: unansweredTones[standing.how] };
   }
-  if (call.state === 'withdrawn') {
-    return { words: 'Let go', tone: 'off' };
-  }
-  if (call.state === 'held') {
-    return { words: 'Answered, held', tone: 'held' };
-  }
-  const { answerer } = call;
-  if (answerer === undefined) {
-    return ended ? { words: 'Never answered', tone: 'off' } : { words: NOBODY_YET, tone: 'held' };
-  }
-  if (answerer.kind === 'person') {
+  const { by } = standing;
+  if (by.kind === 'person') {
     return { words: 'You', tone: 'you' };
   }
-  return answerer.kind === 'standIn'
-    ? { words: call.words?.answeredBy ?? `Stand-in ${answerer.standIn}`, tone: 'standIn' }
+  return by.kind === 'standIn'
+    ? { words: call.words?.answeredBy ?? `Stand-in ${by.standIn}`, tone: 'standIn' }
     : { words: 'Real service', tone: 'real' };
 }
 
@@ -74,9 +76,8 @@ function CallRow({
 }): ReactNode {
   const { viewed } = session;
   const ended = isEnded(viewed);
-  const described = describedOf(viewed);
   const who = whoOf(call, ended);
-  const result = outcomeWords(call, described);
+  const result = outcomeWords(call, session.manifest);
   const waitsForPerson = call.state === 'open' && call.toAnswer && !ended;
   return (
     <Item
@@ -86,12 +87,12 @@ function CallRow({
         ) : undefined
       }
       badge={<Badge tone={who.tone}>{who.words}</Badge>}
-      on={openedItem(session.viewed, builtInIds.calls) === call.call}
-      code={`${askedWords(call, described)}${result === undefined ? '' : `  →  ${result}`}`}
+      on={session.item === call.call}
+      code={`${askedWords(call, session.manifest)}${result === undefined ? '' : `  →  ${result}`}`}
       links={
         <>
-          <SiteLink session={linkedOf(session)} site={call.site} />
-          <RanLink ran={call.by} session={linkedOf(session)} />
+          <SiteLink session={session} site={call.site} />
+          <RanLink ran={call.by} session={session} />
         </>
       }
       mono={true}
@@ -101,8 +102,6 @@ function CallRow({
     />
   );
 }
-
-const counted = (count: number) => `${count} call${count === 1 ? '' : 's'}`;
 
 export function Calls({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
@@ -117,7 +116,9 @@ export function Calls({ session }: { readonly session: BaseSession }): ReactNode
     >
       {grouped(inside, viewed).map(({ host, title, calls }) => (
         <div className="flex flex-col gap-3.5" key={host ?? ''}>
-          <Heading badge={<Badge tone="off">{counted(calls.length)}</Badge>}>{title}</Heading>
+          <Heading badge={<Badge tone="off">{counted(calls.length, 'call')}</Badge>}>
+            {title}
+          </Heading>
           <Card>
             <List>
               {calls.map((call) => (

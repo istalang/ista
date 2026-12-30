@@ -23,8 +23,9 @@ What the playground is: `docs/work/playground/design.md` while it is built.
   panel gets a part of its own. `kit.ts` is
   `@istalang/ista/playground/kit`.
 - `panels/`: the panels the frame brings itself, one folder each, listed once in `built-in.ts`.
-  Each is a panel module as a plug-in's is (a component and a `report`), over the whole view
-  where a plug-in's gets one stand-in's part. A panel's folder imports the kit, `view/` and
+  Each is a panel module as a plug-in's is (a component and a `report`), on the session every
+  panel gets (`PageSession`), with the whole view beside it where a plug-in's has one stand-in's
+  part. A panel's folder imports the kit, `view/` and
   `panels/shared/` (what only panels share), never another panel's or the frame's.
 - `view/`: what the view says, read once for the frame and the panels alike: who ran and how each
   stands, how the run and the build stand, what a selection covers, the timers and calls waiting,

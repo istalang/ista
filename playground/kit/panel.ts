@@ -3,8 +3,8 @@
  * export draws it from its `session`, and whose `report`, a pure function of the same session,
  * gives its tab a count while the panel itself is not mounted.
  *
- * `Session` is a plug-in's `PanelSession`, one stand-in's part of the view, or the whole view for
- * the panels the frame brings itself (panels/): one shape of module for both, so the frame draws,
+ * `Session` is a plug-in's `PanelSession`, the page's session with one stand-in's part, or that
+ * session with the whole view for the panels the frame brings itself (panels/): one shape of module for both, so the frame draws,
  * counts and replaces every panel the same way.
  */
 

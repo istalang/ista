@@ -12,13 +12,16 @@
 
 export {
   type FieldShape,
+  itemSchema,
   type Shape,
   shapeOf,
   type Typed,
   untyped,
+  variantFields,
   within,
 } from '../definition/formats/interface-shape.ts';
 export { variantTagKey } from '../foundation/language/well-known/variants.ts';
+export { counted, countedInWords } from '../foundation/text/counted.ts';
 export { type HostAddress, packageHost, rootHost } from '../runtime/host/boundary/host-modules.ts';
 export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
 export type { Site } from '../runtime/instance-state.ts';
@@ -36,7 +39,13 @@ export {
   readPageOutputs,
   writtenPageOutputs,
 } from './page/page-outputs.ts';
-export { type PanelReport, type PanelSession, panelSessionOf } from './page/panel-session.ts';
+export {
+  type PageSession,
+  type PanelReport,
+  type PanelSession,
+  pageSessionOf,
+  panelSessionOf,
+} from './page/panel-session.ts';
 export { nothingProjected, type Projected, projected } from './page/projection.ts';
 export {
   failureOf,

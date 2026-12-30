@@ -111,7 +111,7 @@ export function AnswerForm({
   readonly extern: InterfaceExtern | undefined;
   readonly onClose: () => void;
 }): ReactNode {
-  const described = session.viewed.build?.taken?.interface;
+  const described = session.manifest;
   const [way, setWay] = usePageState<Way>(`answer:${call.call}`, 'answer');
   const typedBy = typedWays(extern, described);
   const isResult = typedBy.fail !== undefined;
@@ -123,7 +123,7 @@ export function AnswerForm({
 
   const send = async ([value]: readonly JsonValue[]) => {
     const outcome = outcomeOf(way, isResult, value);
-    const answer = await session.send({ kind: 'answer', call: call.call, outcome });
+    const answer = await session.command({ kind: 'answer', call: call.call, outcome });
     if (answer.kind !== 'refused') {
       onClose();
     }

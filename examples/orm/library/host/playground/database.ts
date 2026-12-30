@@ -15,7 +15,7 @@
  *   asked; another page is a command's answer, never published.
  */
 
-import type { Base, PlaygroundPart } from '@istalang/ista/playground';
+import { type Base, counted, type PlaygroundPart } from '@istalang/ista/playground';
 import { type Databases, databaseExterns } from '../database.ts';
 import type { Cell, Connection, Driver } from '../driver.ts';
 import { DriverError } from '../failures.ts';
@@ -23,7 +23,6 @@ import { type CatalogSql, catalogOf, isExecute, tablesDeclared } from './discove
 import {
   type CellShown,
   type ColumnShown,
-  counted,
   type DatabaseState,
   pageSize,
   type Refusal,

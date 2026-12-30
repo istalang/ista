@@ -7,14 +7,9 @@
  */
 
 import type { Viewed } from '@istalang/ista/playground';
+import { countedInWords } from '@istalang/ista/playground';
 import type { ButtonTone } from '../kit/blocks/button.tsx';
-import {
-  type BuildStanding,
-  buildStanding,
-  compilingWords,
-  errorsWords,
-  NO_BUILD,
-} from '../view/build.ts';
+import { type BuildStanding, buildStanding, compilingWords, NO_BUILD } from '../view/build.ts';
 import { startRefusal } from '../view/start-refusal.ts';
 
 export type StripDo =
@@ -69,7 +64,7 @@ function buildStrip({ build }: Viewed, stayedBehind: number | undefined): StripS
   if (standing.kind === 'behind') {
     return {
       tone: 'fail',
-      words: `The code has ${errorsWords(standing.errors)}. You are still using build ${standing.using}, which does not include your last edits.`,
+      words: `The code has ${countedInWords(standing.errors, 'error')}. You are still using build ${standing.using}, which does not include your last edits.`,
       actions: [],
     };
   }

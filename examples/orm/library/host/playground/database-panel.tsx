@@ -9,6 +9,7 @@
  */
 
 import type { PanelReport, PanelSession } from '@istalang/ista/playground';
+import { counted } from '@istalang/ista/playground';
 import {
   Badge,
   Blocks,
@@ -32,7 +33,6 @@ import type { ReactNode } from 'react';
 import { SchemaDiagram } from './schema-diagram.tsx';
 import {
   type CellShown,
-  counted,
   type DatabaseState,
   pageSize,
   type RowsAsked,
