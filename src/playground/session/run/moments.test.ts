@@ -372,7 +372,9 @@ describe('a call into a context that waits', () => {
     expect(answer).toEqual({ json: '10' });
     const { moments, contexts } = await until(
       'the call to be told saved',
-      (viewed) => of(viewed.moments, 'context:a').at(-1)?.moment !== 4,
+      (viewed) =>
+        of(viewed.moments, 'context:a').at(-1)?.what.kind === 'saved' &&
+        of(viewed.moments, 'context:a').length > 3,
     );
     expect(contexts.get('a')).toMatchObject({ state: 'waiting', waits: [{ kind: 'timer' }] });
     expect(of(moments, 'context:a').map(brief)).toEqual([

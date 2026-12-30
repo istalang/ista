@@ -26,6 +26,7 @@ import type { RanBy, TimerNamed } from '../../protocol/ran-by.ts';
 import type { RecordedValue } from '../../protocol/record/record-protocol.ts';
 import type { ContextState, StartEnd, Told, WaitTold } from '../../protocol/runner-told.ts';
 import type { TimeTold } from '../../protocol/time-told.ts';
+import type { OwnSinceRead } from '../record/statement-record.ts';
 import type { Calls } from './calls.ts';
 import type { Moments, Stood, WaitHeard } from './moments.ts';
 
@@ -38,8 +39,8 @@ interface Seams {
   readonly moments: Moments;
   /** The stand-in whose module implements the extern `key`, if one does. */
   readonly standInOf: (key: string) => string | undefined;
-  /** What the own call of `of`'s stream returned since last asked (the record's `takeReturned`). */
-  readonly takeReturned: (of: RanBy) => { readonly value: RecordedValue | undefined } | undefined;
+  /** What became of the own calls of `of`'s stream since last asked (the record's `ownSince`). */
+  readonly ownSince: (of: RanBy) => OwnSinceRead;
 }
 
 /** A start or a context as it stands, without its waits, which are kept as heard. */
@@ -110,7 +111,7 @@ export class StartsAndContexts {
       return;
     }
     const by = { start: name };
-    const returned = this.#seams.takeReturned(by);
+    const { returned } = this.#seams.ownSince(by);
     const { result: _, error: __, ...standing } = known;
     this.#set({ ...standing, ...startEnded(end), heard: [] });
     this.#seams.moments.stood(by, {
@@ -141,9 +142,10 @@ export class StartsAndContexts {
   committed({ instance: name, parent, state, waits, own }: Committed): void {
     const known = this.#contexts.get(name);
     const by = { context: name };
-    const returned = this.#seams.takeReturned(by);
+    const { began, returned } = this.#seams.ownSince(by);
     const called = this.#called.get(name);
-    const wasCalled = called !== undefined && (known === undefined || rests(known));
+    // The call asked is the own call the record saw begin; one that makes its context began it.
+    const wasCalled = called !== undefined && (known === undefined || began);
     if (wasCalled) {
       this.#called.delete(name);
     }

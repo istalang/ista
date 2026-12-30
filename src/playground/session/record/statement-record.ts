@@ -19,14 +19,8 @@
  *   (`Wait.frame`), and the stream reads the calls running now from it, which it keeps whatever
  *   it dropped. Rejected: the wait saying a step, a number of the window's that leaves it while
  *   the wait stands.
- * - **A stream's own call is the outermost call of the person's code running in it:** a start's
- *   function, a context's block, and each call into a context after that; where it returns the
- *   future of an async call (a context's block gives its one call's), that call from then on,
- *   so what it returned is the value awaited through, never a future. Its `return` is the
- *   one telling of what a context at rest returned, which the runtime tells as waiting on
- *   nothing; it is asked for as the stream next stands (`takeReturned`), so one a run read back
- *   undid (`restored`) is never told. A stream told whole (`stands`) says its own call ended
- *   where it runs no more, with its value only while that step is held.
+ * - **What a stream's own calls did** (own-calls.ts) is asked for as the stream next stands
+ *   (`ownSince`): the one telling of what a context at rest returned, and of a call into one.
  */
 
 import type { Site } from '../../../runtime/instance-state.ts';
@@ -50,6 +44,7 @@ import {
 } from '../../protocol/record/stream-steps.ts';
 import type { TimeTold } from '../../protocol/time-told.ts';
 import { functionName, statementSite, variableName } from './named.ts';
+import { OwnCalls } from './own-calls.ts';
 import { type Reading, readValue } from './shown-values.ts';
 
 export interface RecordSeams {
@@ -69,20 +64,13 @@ interface Kept {
   readonly stream: StreamSteps;
   /** Whether what its context runs was said, and the block's frame while its one call is to come. */
   named: 'no' | 'yes' | { readonly block: number; readonly calls: number };
-  /** Its own call while it runs (the banner), and as the stream last stood. */
-  own: OwnCall | undefined;
-  ownAsStood: OwnCall | undefined;
-  /** What its own call returned since the stream last stood; `value` none where it is not held. */
-  returned: { readonly value: Shown | undefined } | undefined;
+  readonly own: OwnCalls;
 }
 
-/**
- * A stream's own call, by its frame, with the last call it made and what that returned, once it
- * did: the call whose future a block gives as its value has often ended before the block has.
- */
-interface OwnCall {
-  readonly frame: number;
-  readonly made?: { readonly frame: number; readonly returned?: { readonly value: Shown } };
+/** What became of a stream's own calls since it last stood, a return's value as a page reads it. */
+export interface OwnSinceRead {
+  readonly began: boolean;
+  readonly returned: { readonly value: RecordedValue | undefined } | undefined;
 }
 
 /** Where a stream stands: its last step, and the line of the person's code it is at. */
@@ -105,7 +93,7 @@ export class StatementRecord {
     for (const event of events) {
       kept.stream.heard(event);
       this.#names(kept, event);
-      ownCallHeard(kept, event);
+      kept.own.heard(event);
     }
     this.#told(kept);
   }
@@ -114,15 +102,7 @@ export class StatementRecord {
   stands(of: RanBy, state: StreamState): void {
     const kept = this.#kept(of);
     kept.stream.stands(state);
-    const { own, stream } = kept;
-    if (own !== undefined && stream.stackOf(own.frame) === undefined) {
-      const { first, last } = stream.span;
-      const ended = stream
-        .read(first, last)
-        .findLast(({ event }) => event.kind === 'return' && event.frame === own.frame)?.event;
-      kept.own = undefined;
-      kept.returned = { value: ended?.kind === 'return' ? ended.value : undefined };
-    }
+    kept.own.stands();
     this.#told(kept);
   }
 
@@ -143,38 +123,34 @@ export class StatementRecord {
   }
 
   /**
-   * What the own call of `of`'s stream returned since this was last asked, if it did: asked as the
-   * stream stands (a commit, a start's end), which is what a run read back goes back to.
+   * What became of the own calls of `of`'s stream since this was last asked (own-calls.ts): asked
+   * as the stream stands, by a commit or a start's end.
    */
-  takeReturned(of: RanBy): { readonly value: RecordedValue | undefined } | undefined {
+  ownSince(of: RanBy): OwnSinceRead {
     const kept = this.#streams.get(streamOf(of));
-    const returned = kept?.returned;
     if (kept === undefined) {
-      return undefined;
+      return { began: false, returned: undefined };
     }
-    kept.returned = undefined;
-    kept.ownAsStood = kept.own;
+    const { began, returned } = kept.own.take();
     const reading = this.#reading(kept);
-    return (
-      returned && {
-        value:
-          returned.value === undefined || reading === undefined
-            ? undefined
-            : readValue(returned.value, reading),
-      }
-    );
+    const read = (value: Shown | undefined) =>
+      value === undefined || reading === undefined ? undefined : readValue(value, reading);
+    return { began, returned: returned && { value: read(returned.value) } };
   }
 
   /** `of`'s stream, begun where it is the first heard of it. */
   #kept(of: RanBy): Kept {
     const name = streamOf(of);
-    const kept = this.#streams.get(name) ?? {
+    const known = this.#streams.get(name);
+    if (known !== undefined) {
+      return known;
+    }
+    const stream = new StreamSteps(this.#seams.size);
+    const kept: Kept = {
       of,
-      stream: new StreamSteps(this.#seams.size),
+      stream,
       named: 'context' in of ? 'no' : 'yes',
-      own: undefined,
-      ownAsStood: undefined,
-      returned: undefined,
+      own: new OwnCalls(stream),
     };
     this.#streams.set(name, kept);
     return kept;
@@ -254,55 +230,6 @@ export class StatementRecord {
     }
     const step = 'at' in at ? at.at : kept.stream.span.last;
     return { step, stack: stack.map((frame) => frameRead(frame, reading)) };
-  }
-}
-
-/** Follows `kept`'s own call through `event` (the banner). */
-function ownCallHeard(kept: Kept, event: RecordEvent): void {
-  const { own } = kept;
-  if (event.kind === 'restored') {
-    kept.own = kept.ownAsStood;
-    kept.returned = undefined;
-  } else if (event.kind === 'call') {
-    kept.own = withCall(own, event);
-  } else if (event.kind === 'return' && event.frame === own?.made?.frame) {
-    kept.own = { frame: own.frame, made: { ...own.made, returned: { value: event.value } } };
-  } else if (event.kind === 'unwound' && event.frame === own?.frame) {
-    kept.own = undefined;
-  } else if (event.kind === 'return' && event.frame === own?.frame) {
-    kept.own = undefined;
-    ownCallReturned(kept, own, event.value);
-  }
-}
-
-/** `own` once the call `event` tells was made: the first of the person's is it, one it makes its last. */
-function withCall(
-  own: OwnCall | undefined,
-  event: Extract<RecordEvent, { kind: 'call' }>,
-): OwnCall | undefined {
-  if (own === undefined) {
-    return event.library ? undefined : { frame: event.frame };
-  }
-  return event.parent === own.frame ? { frame: own.frame, made: { frame: event.frame } } : own;
-}
-
-/**
- * `kept`'s own call `own` returned `value`. Where that is the future of a call, the call goes on
- * as its own while it runs, and else gave the value: known where it is the last one `own` made.
- */
-function ownCallReturned(kept: Kept, own: OwnCall, value: Shown): void {
-  const given =
-    value !== null && typeof value === 'object' && value.kind === 'future'
-      ? value.frame
-      : undefined;
-  if (given === undefined) {
-    kept.returned = { value };
-  } else if (kept.stream.stackOf(given) !== undefined) {
-    kept.own = { frame: given };
-  } else if (given === own.made?.frame && own.made.returned !== undefined) {
-    ownCallReturned(kept, { frame: given }, own.made.returned.value);
-  } else {
-    kept.returned = { value: undefined };
   }
 }
 

@@ -103,7 +103,7 @@ export class RunKept {
       calls: this.calls,
       moments: this.moments,
       standInOf: (key) => this.#implementer(key)?.standIn,
-      takeReturned: (of) => this.record.takeReturned(of),
+      ownSince: (of) => this.record.ownSince(of),
     });
     this.record = new StatementRecord({
       emit,
