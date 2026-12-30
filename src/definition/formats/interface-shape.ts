@@ -7,6 +7,8 @@
  *   in no such spelling is `any`: a form takes its JSON as text and a value prints as JSON.
  * - **A named type is read through its name** (`$ref` into the interface's `types`), which is
  *   where a struct's and an enum's names come from: the JSON of a value carries neither.
+ * - **A struct's and a variant's fields are in the order declared,** which `propertyOrder` lists:
+ *   `properties` is in the order of its keys, as every object of a persisted format is.
  * - **An optional is `anyOf` of a schema and `null`;** an integer that may be the string of its
  *   digits (`@JsonBigInt`) is an integer here, since the page keeps every integer as its digits.
  */
@@ -75,12 +77,19 @@ function ownName(key: string): string {
   return key.replace(typeArguments, '').replace(moduleOf, '');
 }
 
+/** The fields of an object schema but the tag `but`: as `propertyOrder` lists them, then any other. */
 function fieldsOf(schema: Stated, but?: string): FieldShape[] {
   const required = new Set(listOf(schema.required));
   const properties = isStated(schema.properties) ? schema.properties : {};
-  return Object.entries(properties)
-    .filter(([name]) => name !== but)
-    .map(([name, field]) => ({ name, schema: field, required: required.has(name) }));
+  const declared = listOf(schema.propertyOrder).filter((name) => typeof name === 'string');
+  // Any key the order leaves out comes after: a schema of another writer lists none.
+  const names = new Set([...declared, ...Object.keys(properties)]);
+  return [...names].flatMap((name) => {
+    const field = properties[name];
+    return field === undefined || name === but
+      ? []
+      : [{ name, schema: field, required: required.has(name) }];
+  });
 }
 
 function variantOf(schema: JsonValue): VariantShape | undefined {

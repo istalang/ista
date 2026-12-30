@@ -11,7 +11,11 @@
  *   without as read; an enum one
  *   object per variant, tagged by `_type`; a tuple an array of exactly its length; a literal, or a
  *   union of them, its values; a difference its left side's; a host type anything its host gives.
- *   Unknown keys are allowed, since readers ignore them.
+ *   Unknown keys are allowed, since readers ignore them. An object of fields lists their keys in
+ *   the order their declaration writes them, as `propertyOrder`: a struct lays its fields out by
+ *   name (§5.2) and the interface is written with its keys sorted, so nothing else says it, and
+ *   what writes a value for a person writes it as its author did. No validator reads the keyword;
+ *   the name is the one other tools know it by.
  * - **Declared codecs** are the json module's and the std's (§17.4's table): primitives, an
  *   optional, an array, a map, a type crossing as its text, its reader the json module's
  *   `decodeText` (`crossesAsText`), and `Json`, which is anything. Any other
@@ -44,6 +48,8 @@ import type { LiteralType, Type } from '../../../../checker/types/type/index.ts'
 import { unfolded } from '../../../../checker/types/type/recursive-types.ts';
 import { arrayElement, wellKnownArguments } from '../../../../checker/types/type/well-known.ts';
 import { stdModuleId } from '../../../../program/module-ids.ts';
+import { programModule } from '../../../../program/modules.ts';
+import { spanIn } from '../../../../syntax/tree/positions.ts';
 import type { LoweringChecker } from '../../../declared-types.ts';
 import { keyType } from '../../../tables/keys/extern-keys.ts';
 
@@ -196,7 +202,29 @@ export class JsonSchemas {
         ? crossing
         : crossing.filter((field) => field.missing.kind === 'required');
     const required = [...Object.keys(fixed), ...needed.map(({ key }) => key)].sort(compareOrdered);
-    return { type: 'object', properties, required };
+    const propertyOrder = this.#declaredOrder(crossing);
+    return {
+      type: 'object',
+      properties,
+      ...(propertyOrder === undefined ? {} : { propertyOrder }),
+      required,
+    };
+  }
+
+  /**
+   * The keys of `fields` in the order their declaration writes them; none where no one module's
+   * declarations wrote them all (an anonymous struct's fields have no order but their names').
+   */
+  #declaredOrder(fields: readonly JsonField[]): string[] | undefined {
+    const sources = new Set(fields.map(({ declared }) => declared?.module));
+    const [module] = sources;
+    if (sources.size !== 1 || module === undefined) {
+      return undefined;
+    }
+    const { tree } = programModule(this.#checker.program, module);
+    const startOf = ({ declared }: JsonField): number =>
+      declared === undefined ? 0 : spanIn(tree, declared.node.span).start;
+    return fields.toSorted((one, other) => startOf(one) - startOf(other)).map(({ key }) => key);
   }
 }
 
