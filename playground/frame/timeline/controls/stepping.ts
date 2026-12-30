@@ -6,7 +6,6 @@
  */
 
 import {
-  hasCaller,
   nextOfAnother,
   type Place,
   type RanBy,
@@ -175,7 +174,7 @@ export function useStepping(session: BaseSession, libraries: boolean) {
   };
   return {
     step,
-    leads: leads(viewed, stepped, hasCaller(stack)),
+    leads: leads(viewed, stepped, stack[0]?.isWaitedFor === true),
     next: stepped && nextContext(viewed, stepped),
   };
 }

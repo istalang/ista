@@ -1,7 +1,7 @@
 /**
  * Step out over a real run (stepping.ts, ../../../../src/playground/history/stepping.ts): a
  * context's own function, the one `runtime.once` began, stepped out of where it first waits and
- * on the line after. The page offers Step out by the stack it reads at the place (`hasCaller`),
+ * on the line after. The page offers Step out by the stack it reads at the place (`isWaitedFor`),
  * and the session lands it by the stack it reads there itself: both are asked here as the page
  * asks them, of one program built and run through a session.
  *
@@ -9,7 +9,7 @@
  * holds, for a context's first lines, the frame of the line that began it too.
  */
 
-import { hasCaller, type Place } from '@istalang/ista/playground';
+import type { Place } from '@istalang/ista/playground';
 import { expect, it } from 'vitest';
 import { closedAfterEach } from '../../../../src/playground/session/record/statement-record.test-kit.ts';
 import { buildOf, program } from '../../../../src/playground/testing/fixture.test-kit.ts';
@@ -56,7 +56,7 @@ async function waitingFirst() {
   const offersOut = async (place: Place): Promise<boolean> => {
     const at = await lineStepOf(session.view.get(), place, read);
     const { stack } = await session.done({ kind: 'variables', stream: sara, at: at ?? -1 });
-    return hasCaller(stack);
+    return stack[0]?.isWaitedFor === true;
   };
   const step = (way: 'over' | 'out', from: Place) =>
     session.done({ kind: 'stepTo', way, of, libraries: false, from });

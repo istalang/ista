@@ -7,6 +7,7 @@
  */
 
 import {
+  lineStoodOn,
   type Place,
   type RanBy,
   sameRan,
@@ -21,11 +22,18 @@ import type { Looked } from './position.ts';
 import { type StepsRead, stepsRead } from './steps-read.ts';
 
 /**
- * Where a stack is read in a stream: at a step of it, without the frame `ended` that the step
- * ended, which left its caller's line to stand on; or in a frame as it stands.
+ * Where a stack is read in a stream: at a step of it, or in a frame as it stands. At a step that
+ * ended the frame `ended`, its caller's line is stood on: the stack is the caller's, read where
+ * that line began if the step's holds the caller no more (it waited while what it called ran on).
  */
 export type StackPlace =
-  | { readonly at: number; readonly ended?: number }
+  | {
+      readonly at: number;
+      readonly ended?: {
+        readonly frame: number;
+        readonly caller: { readonly frame: number; readonly step: number };
+      };
+    }
   | { readonly frame: number };
 
 /**
@@ -81,7 +89,11 @@ async function stoodPlace(
     return undefined;
   }
   const [step] = await read(streamOf(ran), at, at);
-  return step?.kind === 'return' ? { at, ended: step.frame } : { at };
+  if (step?.kind !== 'return') {
+    return { at };
+  }
+  const line = lineStoodOn(await read(streamOf(ran), 0, at));
+  return line === undefined ? { at } : { at, ended: { frame: step.frame, caller: line } };
 }
 
 /** A stack read of a record, innermost first. */
@@ -102,11 +114,19 @@ export function useStack(
     if (ran === undefined || place === undefined) {
       return;
     }
-    const asked = 'at' in place ? { at: place.at } : place;
-    const ended = 'at' in place ? place.ended : undefined;
-    const answer = await command({ kind: 'variables', stream: streamOf(ran), ...asked });
-    return answer.kind === 'done'
-      ? { stack: answer.result.stack.filter(({ frame }) => frame !== ended) }
-      : { stack: [] };
+    const read = async (asked: { readonly at: number } | { readonly frame: number }) => {
+      const answer = await command({ kind: 'variables', stream: streamOf(ran), ...asked });
+      return answer.kind === 'done' ? answer.result.stack : [];
+    };
+    if ('frame' in place) {
+      return { stack: await read({ frame: place.frame }) };
+    }
+    const { at, ended } = place;
+    const stack = await read({ at });
+    if (ended === undefined) {
+      return { stack };
+    }
+    const from = stack.findIndex(({ frame }) => frame === ended.caller.frame);
+    return { stack: from < 0 ? await read({ at: ended.caller.step }) : stack.slice(from) };
   });
 }

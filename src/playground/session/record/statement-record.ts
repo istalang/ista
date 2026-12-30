@@ -39,7 +39,7 @@ import type { RecordEvent, Shown } from '../../../runtime/run/compiled/recording
 import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
 import type { RecordNames } from '../../build/record-names.ts';
 import type { StepOutline } from '../../history/lines.ts';
-import { type FrameOf, withLeft } from '../../history/stepping.ts';
+import { type FrameOf, framesWaitedFor } from '../../history/stepping.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
@@ -303,8 +303,14 @@ export class StatementRecord {
       return undefined;
     }
     const step = 'at' in at ? at.at : kept.stream.span.last;
-    const shown = stack.map((frame) => frameRead(frame, reading));
-    return { step, stack: withLeft(shown, this.outline(stream)) };
+    const waitedFor = framesWaitedFor(stack, this.outline(stream));
+    return {
+      step,
+      stack: stack.map((frame) => ({
+        ...frameRead(frame, reading),
+        ...(waitedFor.has(frame.frame) ? { isWaitedFor: true } : {}),
+      })),
+    };
   }
 }
 

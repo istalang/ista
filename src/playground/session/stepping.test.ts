@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
-import { linesOf } from '../history/lines.ts';
+import { lineStoodOn, linesOf } from '../history/lines.ts';
 import type { StepWay } from '../history/stepping.ts';
 import type { Viewed } from '../page/view.ts';
 import type { Place, Stepped } from '../protocol/page-commands.ts';
@@ -74,7 +74,10 @@ function session(text = nested, seams = {}, hosts: readonly HostAddress[] = []) 
       const { stack } = await done({ kind: 'variables', stream, at: number });
       const { steps } = await done({ kind: 'steps', stream, from: number, to: number });
       const ended = steps[0]?.kind === 'return' ? steps[0].frame : undefined;
-      return stack.find((each) => each.site !== undefined && each.frame !== ended)?.site;
+      const { steps: before } = await done({ kind: 'steps', stream, from: 0, to: number });
+      return ended === undefined
+        ? stack.find((each) => each.site !== undefined)?.site
+        : lineStoodOn(before)?.site;
     };
     const site = place.step === undefined ? moment.site : await siteAt(place.step);
     const whose = site?.library === true ? 'kit ' : '';
@@ -222,7 +225,7 @@ describe('stepping over what already ran', () => {
   });
 });
 
-it('steps out of what a function handed on as of what no line called, wherever in it', async () => {
+it('steps out past a function that handed on what it called, to the line that waits', async () => {
   const handing = program(
     "from '/std/time' import * as time",
     'live async fn slow(n: Int) -> Int:',
@@ -237,9 +240,11 @@ it('steps out of what a function handed on as of what no line called, wherever i
   const { walked, at, startMain, ended } = session(handing);
   await startMain();
   await ended();
-  // `slow` waits, and `handed` returned by then: out is over, from its first line as from its last.
-  expect(await walked(['out', 'out'], main, await at(main, 3))).toEqual(['4', '9.']);
-  expect(await walked(['out'], main, await at(main, 4))).toEqual(['9.']);
+  // Over runs what it hands on whole, as any call: `main` waits for it.
+  expect(await walked(['over'], main, await at(main, 6))).toEqual(['9.']);
+  // Alike before the wait, `handed` on the stack still, and after it, `main` on it no more.
+  expect(await walked(['out', 'over'], main, await at(main, 3))).toEqual(['8', '9.']);
+  expect(await walked(['out', 'over'], main, await at(main, 4))).toEqual(['8', '9.']);
 });
 
 /** The program paused with both contexts at their waits. */

@@ -58,10 +58,14 @@ export function lineStoodOn<Step extends StepOutline>(
   const parents = new Map(
     steps.flatMap((step) => (step.kind === 'call' ? [[step.frame, step.parent]] : [])),
   );
+  // One that ended before is no caller to stand in (stepping.ts).
+  const ended = new Set(
+    steps.flatMap(({ kind, frame }) => (kind === 'return' || kind === 'unwound' ? [frame] : [])),
+  );
   for (let at = parents.get(last.frame); at !== undefined; at = parents.get(at)) {
     const caller = at;
     const line = lines.findLast(({ frame }) => frame === caller);
-    if (line !== undefined) {
+    if (line !== undefined && !ended.has(caller)) {
       return line;
     }
   }

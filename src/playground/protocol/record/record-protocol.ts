@@ -130,8 +130,11 @@ export interface FrameShown {
    * code nobody wrote), and for one that has begun no line the record still holds.
    */
   readonly site: Site | undefined;
-  /** It ended before the frame it called did, so nothing returns to it: no step goes out to it. */
-  readonly left?: true;
+  /**
+   * Some line waits for it to return, which a step out goes to: a stack may no more hold whose,
+   * and one that holds a caller may hold one that waits for nothing (history/stepping.ts).
+   */
+  readonly isWaitedFor?: true;
   readonly variables: readonly RecordedField[];
 }
 

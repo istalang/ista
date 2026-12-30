@@ -6,10 +6,11 @@
  *   whole. From the person's own frame a library's caller is passed: a block of theirs that a
  *   library called is left for the line of theirs that called the library. From a library's
  *   frame, every caller counts.
- * - **A frame that ended before the one it called is no caller** (`left`): it gave another's future
- *   back without waiting for it, as the block that begins a context does at the context's first
- *   wait, so nothing returns to it, nor through it: the record holds none of its callers once it
- *   ended, so what it called is called by no line, wherever in it one stands. Over from its own line goes on into what it called.
+ * - **Callers are read off the calls told,** never off the stack alone, which loses the callers of
+ *   what a function handed on once that function returned. A frame that ended before the one it
+ *   called is no caller to go out to: it gave another's future back without waiting for it, as the
+ *   block that begins a context does at the context's first wait. Out goes past it, to whoever
+ *   waits. Where nobody does, over from its own line goes on into what it handed on.
  * - **Into goes by all a frame leads to** as well: the first line begun under it, a library's only
  *   where asked (`libraries`) or stood in, so a block of the person's that a library calls is
  *   entered all the same. With none to enter it is the next line, as over.
@@ -30,32 +31,6 @@ export type StepWay = 'back' | 'over' | 'into' | 'out';
 export interface FrameOf {
   readonly frame: number;
   readonly whose: CodeOwner;
-  /** It ended before the frame it called did: nothing returns to it (the banner). */
-  readonly left?: true;
-}
-
-/** Where each frame of `steps` ended, by the step that ended it. */
-const endsOf = (steps: readonly StepOutline[]): ReadonlyMap<number, number> =>
-  new Map(
-    steps.flatMap(({ kind, frame, step }) =>
-      kind === 'return' || kind === 'unwound' ? [[frame, step]] : [],
-    ),
-  );
-
-/** `stack` with each frame `left` that is, as `steps`, all that are held of its stream, tell. */
-export function withLeft<Frame extends FrameOf>(
-  stack: readonly Frame[],
-  steps: readonly StepOutline[],
-): readonly Frame[] {
-  const ends = endsOf(steps);
-  // The latest end of a frame and all it leads to; none yet is after every step.
-  let latest = 0;
-  return stack.map((frame) => {
-    const end = ends.get(frame.frame) ?? Number.POSITIVE_INFINITY;
-    const isLeft = end < latest;
-    latest = Math.max(latest, end);
-    return isLeft ? { ...frame, left: true } : frame;
-  });
 }
 
 /** Where a stream is stood in, among its steps. */
@@ -68,53 +43,73 @@ export interface Standing {
   readonly stack: readonly FrameOf[];
 }
 
-/** The frames a step over goes on in: the one stood in, then its callers (the banner). */
-function framesGoneOn(stack: readonly FrameOf[]): readonly number[] {
-  const [own, ...callers] = stack;
-  if (own === undefined) {
-    return [];
-  }
-  const counts = ({ whose }: FrameOf) =>
-    whose === 'author' || (own.whose === 'library' && whose === 'library');
-  return [own.frame, ...callers.filter(counts).map(({ frame }) => frame)];
+/** What the steps held of a stream tell of its calls. */
+interface Calls {
+  /** The frame each frame was called in. */
+  readonly parents: ReadonlyMap<number, number | undefined>;
+  readonly whose: ReadonlyMap<number, CodeOwner>;
+  /** The step each frame ended at; after every step for one that has not. */
+  readonly endOf: (frame: number) => number;
 }
 
-/** The frame whose line the innermost of `stack` goes out to; none where no line waits for it. */
-function callerOf(stack: readonly FrameOf[]): number | undefined {
-  const cut = stack.findIndex(({ left }) => left === true);
-  const [, caller] = framesGoneOn(cut < 0 ? stack : stack.slice(0, cut));
-  return caller;
-}
-
-/** Whether the innermost of `stack` was called by a line there is to go back to. */
-export const hasCaller = (stack: readonly FrameOf[]): boolean => callerOf(stack) !== undefined;
-
-/** The frames `own` called that went on after it ended (the banner). */
-function handedTo(own: number, steps: readonly StepOutline[]): readonly number[] {
-  const ends = endsOf(steps);
-  const end = ends.get(own);
-  return end === undefined
-    ? []
-    : steps.flatMap((step) =>
-        step.kind === 'call' &&
-        step.parent === own &&
-        (ends.get(step.frame) ?? Number.POSITIVE_INFINITY) > end
-          ? [step.frame]
-          : [],
-      );
-}
-
-/** The step out of the innermost of `standing`'s stack, to the line that called it. */
-function out(steps: readonly StepOutline[], { stack, after }: Standing, caller: number) {
-  // What the caller waits for: the frame stood in, or the library's call that led to it.
-  const inside = stack.slice(
-    0,
-    stack.findIndex(({ frame }) => frame === caller),
+/** The calls `steps` tell, with those `stack` holds of frames whose calls were dropped. */
+function callsIn(steps: readonly StepOutline[], stack: readonly FrameOf[]): Calls {
+  const calls = steps.flatMap((step) => (step.kind === 'call' ? [step] : []));
+  const ends = new Map(
+    steps.flatMap(({ kind, frame, step }) =>
+      kind === 'return' || kind === 'unwound' ? [[frame, step]] : [],
+    ),
   );
-  const called = inside.findLast(({ left }) => left !== true);
-  return steps.find(
-    ({ step, frame, kind }) =>
-      step > after && frame === called?.frame && (kind === 'return' || kind === 'unwound'),
+  return {
+    parents: new Map<number, number | undefined>([
+      ...stack.map(({ frame }, at) => [frame, stack[at + 1]?.frame] as const),
+      ...calls.map(({ frame, parent }) => [frame, parent] as const),
+    ]),
+    whose: new Map([...stack, ...calls].map(({ frame, whose }) => [frame, whose])),
+    endOf: (frame) => ends.get(frame) ?? Number.POSITIVE_INFINITY,
+  };
+}
+
+/** The frames that led to `own`, the nearest first. */
+function leadingTo(own: number, { parents }: Calls): readonly number[] {
+  const above: number[] = [];
+  for (let at = parents.get(own); at !== undefined; at = parents.get(at)) {
+    above.push(at);
+  }
+  return above;
+}
+
+/** Whether `caller` is a frame a step from `own` goes on in: the person's, or a library's from a library's. */
+const counts = (own: number, caller: number, { whose }: Calls): boolean =>
+  whose.get(caller) === 'author' ||
+  (whose.get(own) === 'library' && whose.get(caller) === 'library');
+
+/** The frame waiting for `own` and what it waits for, the last to end between them; none where none does. */
+function waitedBy(
+  own: number,
+  calls: Calls,
+): { readonly caller: number; readonly called: number } | undefined {
+  let called = own;
+  for (const frame of leadingTo(own, calls)) {
+    // One that ended first waits for nothing.
+    if (calls.endOf(frame) >= calls.endOf(called)) {
+      if (counts(own, frame, calls)) {
+        return { caller: frame, called };
+      }
+      called = frame;
+    }
+  }
+  return undefined;
+}
+
+/** The frames of `stack` some line waits for, by the steps held of its stream. */
+export function framesWaitedFor(
+  stack: readonly FrameOf[],
+  steps: readonly StepOutline[],
+): ReadonlySet<number> {
+  const calls = callsIn(steps, stack);
+  return new Set(
+    stack.map(({ frame }) => frame).filter((frame) => waitedBy(frame, calls) !== undefined),
   );
 }
 
@@ -136,9 +131,12 @@ function isUnder(
   return false;
 }
 
-function back(lines: readonly LineOf<StepOutline>[], standing: Standing): number | undefined {
+function back(
+  lines: readonly LineOf<StepOutline>[],
+  standing: Standing,
+  frames: ReadonlySet<number>,
+): number | undefined {
   const { line: stood } = standing;
-  const frames = new Set(framesGoneOn(standing.stack));
   const before = lines.filter(({ step, frame }) => step < (stood?.step ?? 0) && frames.has(frame));
   const last = before.findLastIndex((line) => !isStoodOn(standing, line));
   const landed = before[last];
@@ -160,34 +158,43 @@ export function stepLanded(
   libraries: boolean,
 ): number | undefined {
   const lines = linesOf(steps);
-  if (way === 'back') {
-    return back(lines, standing);
-  }
-  const goesOn = framesGoneOn(standing.stack);
-  const [own] = goesOn;
   const next = lines.filter(({ step }) => step > standing.after);
+  const [stoodIn] = standing.stack;
   // Nothing begun yet: the first line there is, the person's where they have one.
-  if (own === undefined) {
-    return (next.find(({ site }) => libraries || site.library !== true) ?? next[0])?.step;
+  if (stoodIn === undefined) {
+    const first = next.find(({ site }) => libraries || site.library !== true) ?? next[0];
+    return way === 'back' ? undefined : first?.step;
   }
-  const isOwn = new Set([...goesOn, ...handedTo(own, steps)]);
+  const own = stoodIn.frame;
+  const calls = callsIn(steps, standing.stack);
+  const callers = leadingTo(own, calls).filter((frame) => counts(own, frame, calls));
+  if (way === 'back') {
+    return back(lines, standing, new Set([own, ...callers]));
+  }
+  const waited = waitedBy(own, calls);
+  // Where nobody waits for it, what it handed on is all that goes on: no call to run whole.
+  const handedOn = (waited === undefined ? [...calls.parents] : [])
+    .filter(([frame, parent]) => parent === own && calls.endOf(frame) > calls.endOf(own))
+    .map(([frame]) => frame);
+  const isOwn = new Set([own, ...callers, ...handedOn]);
   const over = () => next.find((line) => isOwn.has(line.frame) && !isStoodOn(standing, line))?.step;
   if (way === 'over') {
     return over();
   }
   if (way === 'out') {
-    const caller = callerOf(standing.stack);
-    const ended = caller === undefined ? undefined : out(steps, standing, caller);
+    const ended = steps.find(
+      ({ step, frame, kind }) =>
+        step > standing.after &&
+        frame === waited?.called &&
+        (kind === 'return' || kind === 'unwound'),
+    );
     // Called by no line, or left with nothing returned to one: the next line is all there is.
-    return caller === undefined || ended?.kind === 'unwound' ? over() : ended?.step;
+    return waited === undefined || ended?.kind === 'unwound' ? over() : ended?.step;
   }
-  const parents = new Map(
-    steps.flatMap((step) => (step.kind === 'call' ? [[step.frame, step.parent]] : [])),
-  );
   return next.find(
     (line) =>
       !isStoodOn(standing, line) &&
       (isOwn.has(line.frame) ||
-        ((libraries || line.site.library !== true) && isUnder(parents, line.frame, isOwn))),
+        ((libraries || line.site.library !== true) && isUnder(calls.parents, line.frame, isOwn))),
   )?.step;
 }
