@@ -1,5 +1,5 @@
 /**
- * Rows of things that happened or wait (the canvas, Blocks: list, kv, table): a call, a timer, a
+ * Rows of things that happened or wait (the canvas, Blocks: list, table): a call, a timer, a
  * statement, each with its number, how it stands, what was passed, and where it leads.
  */
 
@@ -63,24 +63,6 @@ export function Item({
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">{links}</div>
       )}
     </li>
-  );
-}
-
-/** Names and their values, as code: a record's fields, a struct's. */
-export function KeyValues({
-  rows,
-}: {
-  readonly rows: readonly { readonly name: string; readonly value: string }[];
-}): ReactNode {
-  return (
-    <dl className="m-0 grid grid-cols-[minmax(80px,auto)_minmax(0,1fr)] gap-x-3.5 gap-y-1.5 px-3 py-[11px] text-[13px]">
-      {rows.map(({ name, value }) => (
-        <div className="contents" key={name}>
-          <dt className="font-mono text-ice">{name}</dt>
-          <dd className="wrap-anywhere m-0 font-mono text-[12.5px] text-ink">{value}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 

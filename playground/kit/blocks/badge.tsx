@@ -15,7 +15,6 @@ import type { ReactNode } from 'react';
 export type BadgeTone =
   | 'plain'
   | 'you'
-  | 'rule'
   | 'standIn'
   | 'real'
   | 'wait'
@@ -27,7 +26,6 @@ export type BadgeTone =
 const badgeTones: Readonly<Record<BadgeTone, string>> = {
   plain: 'border-line2 text-text',
   you: 'border-amber bg-amber font-medium text-on',
-  rule: 'border-amber-l text-amber',
   standIn: 'border-dashed border-line3 text-text',
   real: 'border-ok bg-ok-t text-ok',
   wait: 'border-ice-l bg-ice-t text-ice',

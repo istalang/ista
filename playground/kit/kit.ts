@@ -31,7 +31,7 @@ export {
   PanelHead,
   Text,
 } from './blocks/layout.tsx';
-export { type Column, Item, KeyValues, List, Table } from './blocks/list.tsx';
+export { type Column, Item, List, Table } from './blocks/list.tsx';
 export { Row, type RowTone } from './blocks/row.tsx';
 export { type Choice, Segmented } from './blocks/segmented.tsx';
 export {

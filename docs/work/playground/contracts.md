@@ -257,8 +257,8 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
     `panel` event and as `LoadPanel`'s id is `<standIn>/<panel id>`.
   - Locally `page.css` is the one sheet `ista dev` compiles, not the built one. `PageOutputs`
     gains `styles` (file `styles.css`: the page's stylesheet source, imports flattened,
-    `@import "tailwindcss"` kept), declared by P2b, written by P2a's build; absent, P2b
-    compiles `@import "tailwindcss"` alone.
+    `@import "tailwindcss"` kept), declared by P2b, written by P2a's build, which a
+    built page always holds.
   - `ista dev` writes `importmap.json`'s map into `index.html` as it serves it, before the
     first script; P2a's `index.html` carries none. The local `loadPanel` is P2a's: import the
     panel's address, swap the stylesheet link to the next attempt, wait for its load, resolve.

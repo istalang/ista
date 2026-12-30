@@ -5,7 +5,7 @@
  * run holds here: a file changed on disk reaches the page, as a build or as a panel to load again.
  */
 
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { tempProject } from '../../../../test/project.test-kit.ts';
@@ -91,16 +91,5 @@ describe("a project's playground", () => {
     // A panel's file is no source of the program: no build was made of its edit.
     expect(page.view.get().build?.offered).toBeUndefined();
     expect(failures).toEqual([]);
-  });
-
-  // contracts.md §6: "`PageOutputs` gains `styles` … absent, P2b compiles `@import "tailwindcss"` alone."
-  it("serves the one stylesheet over Tailwind alone where the page's build wrote no styles.css", async () => {
-    const folder = builtPage();
-    rmSync(join(folder, 'styles.css'));
-    const { page, fetched } = await started(folder);
-    await page.until('the first build', ({ build }) => build?.taken !== undefined);
-    const sheet = await fetched(localAddresses.stylesheet(0));
-    expect(sheet.status).toBe(200);
-    expect(sheet.text).toContain('.hidden');
   });
 });

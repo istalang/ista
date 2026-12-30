@@ -53,12 +53,9 @@ export function writtenPageOutputs(outputs: PageOutputs): Readonly<Record<string
   };
 }
 
-/** The stylesheet's source of a page whose build wrote none: Tailwind alone. */
-const tailwindAlone = '@import "tailwindcss";';
-
 /**
  * The outputs a build wrote, each file's text read by its name through `read`, which gives
- * undefined for a file that isn't there: only the stylesheet's source may be absent.
+ * undefined for a file that isn't there: a built page holds every one.
  */
 export function readPageOutputs(read: (file: string) => string | undefined): PageOutputs {
   const written = (file: string): string => {
@@ -75,6 +72,6 @@ export function readPageOutputs(read: (file: string) => string | undefined): Pag
     classes: written(files.classes)
       .split('\n')
       .filter((name) => name !== ''),
-    styles: read(files.styles) ?? tailwindAlone,
+    styles: written(files.styles),
   };
 }
