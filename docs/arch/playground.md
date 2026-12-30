@@ -176,7 +176,9 @@ stands, for what already ran and for what the step lets run alike.
   calls and lines: over, back and out go by the frame stood in and its callers, into by the first
   line begun under it. A block of the person's that a library calls is entered by into, whether
   or not a library's own lines are stopped at, and left for the person's line that called the
-  library. Out lands on the line that made the call, the call's work done.
+  library. Out lands on the line that made the call, the call's work done. A frame that ended before the one it called
+  is no caller (`left`), as the block that begins a context is: out of a context's own function is
+  not offered.
 - **What already ran answers at once,** nothing passing (`session/run/places-stepped.ts`). Where
   the record ends, the pace plays until the same rule finds its place, then pauses there
   (`Pacing.stepUntil`): held answers and due timers pass in order, others running meanwhile, and

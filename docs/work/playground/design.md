@@ -346,5 +346,7 @@ The canvas is final; these are built as written here (evidence in
 - **Times are in the person's own zone.**
 - **No introduction of an example in the Debugger:** its description is in the picker's menu
   alone.
+- **At a phone's width** the timeline has no "Step into libraries" and no "Hide returned", and the
+  code's head names its file alone: there is no room, and a phone is for looking.
 - Sample texts (the logging signature, compiler messages) come from the toolchain, not the
   canvas.

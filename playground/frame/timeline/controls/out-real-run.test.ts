@@ -69,10 +69,8 @@ it('offers Step out of a context’s own function the same on every line of it',
   const { place: next } = await step('over', first);
   expect(next).toBeDefined();
   const onTheLineAfter = await offersOut(next ?? first);
-  expect({ atFirstWait, onTheLineAfter }).toEqual({
-    atFirstWait: onTheLineAfter,
-    onTheLineAfter,
-  });
+  // The line that began it waits for no return of it: it is called by no line.
+  expect({ atFirstWait, onTheLineAfter }).toEqual({ atFirstWait: false, onTheLineAfter: false });
 });
 
 it('steps out of a context’s own function alike from its first wait and from the line after', async () => {
@@ -83,7 +81,7 @@ it('steps out of a context’s own function alike from its first wait and from t
     await step('out', after ?? first);
     return session.view.get().contexts.get('leave-sara')?.state;
   };
-  // Either it is called by no line, and out is the next line (it waits again, on line 11), or the
-  // line that began it called it, and out is its end: one of the two, wherever in it one stands.
-  expect(await steppedOut('the first wait')).toBe(await steppedOut('the line after'));
+  // Called by no line, out is the next line: it waits again, on line 11.
+  expect(await steppedOut('the first wait')).toBe('waiting');
+  expect(await steppedOut('the line after')).toBe('waiting');
 });

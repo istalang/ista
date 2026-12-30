@@ -130,6 +130,8 @@ export interface FrameShown {
    * code nobody wrote), and for one that has begun no line the record still holds.
    */
   readonly site: Site | undefined;
+  /** It ended before the frame it called did, so nothing returns to it: no step goes out to it. */
+  readonly left?: true;
   readonly variables: readonly RecordedField[];
 }
 

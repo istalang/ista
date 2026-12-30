@@ -20,7 +20,7 @@ import {
   linesOf,
   type StepOutline,
 } from '../../history/lines.ts';
-import { type FrameOf, type Standing, stepLanded } from '../../history/stepping.ts';
+import { type FrameOf, type Standing, stepLanded, withLeft } from '../../history/stepping.ts';
 import {
   type Moment,
   momentsOf,
@@ -82,7 +82,7 @@ export class PlacesStepped {
     return {
       line,
       after,
-      stack: line === undefined ? [] : this.#seams.stackAt(stream, line.step),
+      stack: line === undefined ? [] : withLeft(this.#seams.stackAt(stream, line.step), steps),
     };
   }
 

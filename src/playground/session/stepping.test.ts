@@ -197,6 +197,12 @@ describe('stepping over what already ran', () => {
     expect(await walked(['over', 'over'], a, await at(a, 11))).toEqual(['12.', '13.']);
   });
 
+  it('goes on from the line that began a context into its function, line by line', async () => {
+    const { walked } = await ran();
+    const lines = await walked(times(4, 'over'), a, undefined);
+    expect(lines).toEqual(['19', '11', '12.', '13.']);
+  });
+
   it('goes to the next line another context runs, and to the next after it', async () => {
     const { at, step, lineAt, view } = await ran();
     const from = await at(main, 20);
@@ -214,6 +220,26 @@ describe('stepping over what already ran', () => {
     expect(await lineAt(place)).toBe('22.');
     expect(await step('over', main, place)).toEqual({ place, short: 'nothing' });
   });
+});
+
+it('steps out of what a function handed on as of what no line called, wherever in it', async () => {
+  const handing = program(
+    "from '/std/time' import * as time",
+    'live async fn slow(n: Int) -> Int:',
+    '  await time.delay(1h)',
+    '  n + 1',
+    'live fn handed(n: Int) -> Future<Int, Live>:',
+    '  slow(n)',
+    'live async fn main() -> Int:',
+    '  const got = await handed(1)',
+    '  got',
+  );
+  const { walked, at, startMain, ended } = session(handing);
+  await startMain();
+  await ended();
+  // `slow` waits, and `handed` returned by then: out is over, from its first line as from its last.
+  expect(await walked(['out', 'out'], main, await at(main, 3))).toEqual(['4', '9.']);
+  expect(await walked(['out'], main, await at(main, 4))).toEqual(['9.']);
 });
 
 /** The program paused with both contexts at their waits. */
