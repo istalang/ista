@@ -64,6 +64,11 @@ export class PlacesStepped {
     return step === undefined ? undefined : this.#placeAt(stream, steps, step);
   }
 
+  /** The place of the step `step` of `stream`, a line's; none with nothing told of it. */
+  ofStep(stream: string, step: number): Place | undefined {
+    return this.#placeAt(stream, this.#seams.outline(stream), step);
+  }
+
   /** The newest place of `stream`; none with nothing told of it. */
   newest(stream: string): Place | undefined {
     const last = this.#seams.moments().findLast((moment) => moment.stream === stream);

@@ -273,6 +273,11 @@ export class StatementRecord {
     });
   }
 
+  /** By stream, the last step it ran. */
+  get lastSteps(): ReadonlyMap<string, number> {
+    return new Map([...this.#streams].map(([name, { stream }]) => [name, stream.span.last]));
+  }
+
   /** How many steps the streams but `stream` ran, those held no more among them. */
   stepsBeside(stream: string): number {
     return [...this.#streams]

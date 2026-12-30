@@ -36,12 +36,13 @@
  *   sets it to the real time.
  */
 
-import type { Commands, Stepped } from '../../protocol/page-commands.ts';
+import type { Commands, Place, Stepped } from '../../protocol/page-commands.ts';
 import type { EventBody, EventOf } from '../../protocol/page-events.ts';
 import { sameRan, type TimerNamed } from '../../protocol/ran-by.ts';
 import type { RunKept } from '../run/run-kept.ts';
 import type { RunnerLink, Watching } from '../runner-link.ts';
 import { Stays } from './stays.ts';
+import { Stopped } from './stopped.ts';
 
 type Next = EventOf<'next'>['step'];
 
@@ -106,6 +107,8 @@ export class Pacing {
   readonly #jump: Stays<'jump'>;
   /** The stays of the clock on its way, each for a call a module may be answering. */
   readonly #answers: Stays<number>;
+  /** Where a breakpoint stopped the run. */
+  readonly stopped: Stopped;
   /** The step being run, and who waits for its end. */
   #stepping: (Step & { readonly ended: (end: StepEnd) => void }) | undefined;
 
@@ -113,6 +116,7 @@ export class Pacing {
     this.#seams = seams;
     this.#jump = new Stays(seams.watching.every);
     this.#answers = new Stays(seams.watching.every);
+    this.stopped = new Stopped(seams.emit);
   }
 
   /** What is kept of the run being paced. */
@@ -136,7 +140,13 @@ export class Pacing {
     this.#target = undefined;
     this.#timers = [];
     this.close();
-    this.#pace = this.paused ? 'paused' : 'playing';
+    if (this.stopped.isPause) {
+      this.#pace = 'playing';
+      this.#seams.paceChanged();
+    } else {
+      this.#pace = this.paused ? 'paused' : 'playing';
+    }
+    this.stopped.restart();
     this.#tellClock();
   }
 
@@ -184,14 +194,44 @@ export class Pacing {
     });
   }
 
-  /** Nothing refuses a pace: `undefined`, as a step that went through says it. */
-  play(): undefined {
+  /**
+   * Plays on from `from`, a place looked at: to the next breakpoint what already ran came to after
+   * it, where there is one, nothing run. Nothing refuses a pace: `undefined`, as a step that went
+   * through says it.
+   */
+  play(from?: Place): undefined {
+    const next = from && this.kept.hits.after(from);
+    if (next !== undefined) {
+      this.#broke();
+      this.stopped.at(next);
+      return;
+    }
     this.#stepEnded('left');
     this.#pace = 'playing';
+    this.stopped.release();
+    this.stopped.at(undefined);
     this.pace();
   }
 
+  /** What the runner told while it ran is told to the pages: a breakpoint come to in it with it. */
+  cameTo(): void {
+    this.stopped.cameTo(this.kept.hits.next());
+  }
+
+  /** A breakpoint stops the run, or the step under way: nothing more passes. */
+  #broke(): void {
+    if (this.#stepping !== undefined) {
+      this.stopped.broke('step');
+      this.#stepEnded('there');
+      return;
+    }
+    const wasPlaying = !this.paused || this.stopped.isPause;
+    this.hold();
+    this.stopped.broke({ wasPlaying });
+  }
+
   pause(): undefined {
+    this.stopped.release();
     this.#pace = 'paused';
     this.#target = undefined;
     this.close();
@@ -305,7 +345,11 @@ export class Pacing {
   pace(): void {
     this.#heardTimers();
     this.tell();
-    const jumps = this.#seams.link()?.quiet !== undefined && this.#paced();
+    const isQuiet = this.#seams.link()?.quiet !== undefined;
+    if (isQuiet && this.kept.hits.anyNew) {
+      this.#broke();
+    }
+    const jumps = isQuiet && this.#paced();
     if (!jumps) {
       this.#jump.clear();
     }

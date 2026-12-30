@@ -19,6 +19,8 @@ import {
 
 /** What a run told, dropped with it. */
 interface RunHeld {
+  /** The breakpoint the run stopped at last; none once it went on. */
+  readonly hit: EventOf<'hit'>['place'];
   readonly next: EventOf<'next'> | undefined;
   readonly clock: number | undefined;
   /** Where the run's clean start set the clock. */
@@ -51,11 +53,14 @@ export interface Projected extends RunHeld {
   readonly last: string | undefined;
   readonly build: EventOf<'build'> | undefined;
   readonly run: EventOf<'run'> | undefined;
+  /** The lines the run stops at, and whether it stops at any. */
+  readonly breakpoints: Pick<EventOf<'breakpoints'>, 'at' | 'on'>;
   /** Each changed panel's attempt, by the panel. */
   readonly panels: ReadonlyMap<string, number>;
 }
 
 const noRun: RunHeld = {
+  hit: undefined,
   next: undefined,
   clock: undefined,
   clockStarted: undefined,
@@ -77,6 +82,7 @@ export const nothingProjected: Projected = {
   last: undefined,
   build: undefined,
   run: undefined,
+  breakpoints: { at: [], on: true },
   panels: new Map(),
 };
 
@@ -119,6 +125,10 @@ function folded(held: Projected, event: SessionEvent): Projected {
       return { ...held, build: event };
     case 'run':
       return { ...held, ...(held.run?.run === event.run ? {} : noRun), run: event };
+    case 'breakpoints':
+      return { ...held, breakpoints: { at: event.at, on: event.on } };
+    case 'hit':
+      return { ...held, hit: event.place };
     case 'next':
       return { ...held, next: event };
     case 'clock':

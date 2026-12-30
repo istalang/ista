@@ -35,13 +35,15 @@ export type BuildMade = WorkspaceBuild & {
   /** The host modules it runs with, each with where it is imported from; none where it can't run. */
   readonly hosts: readonly HostAddress[];
   /**
-   * Each source file, a library's among them, the module it is, and a digest of its text, by
-   * which a change is told.
+   * Each source file, a library's among them, the module it is, its text, and a digest of that,
+   * by which a change is told.
    */
   readonly files?: readonly {
     readonly path: string;
     readonly module: string;
     readonly digest: string;
+    /** Its text, which a session finds a line of it by in another build's. */
+    readonly text: string;
     /** Set on a file of a package the program links: no code of the person's. */
     readonly library?: true;
   }[];
@@ -113,15 +115,19 @@ export class ProgramBuilds {
       workspace,
       modules: new Map(sources.map(({ id, tree }) => [tree.source.path, id])),
     };
-    const files = sources.map(({ id, tree }) => ({
+    const told = sources.map(({ id, tree }) => ({
       path: tree.source.path,
       module: id,
       digest: digestOf(tree.source),
       ...(ownerOf(id) === 'library' && { library: true as const }),
     }));
-    return this.#unlessAlike(JSON.stringify([named, files, hosts, unfit]), () => {
+    return this.#unlessAlike(JSON.stringify([named, told, hosts, unfit]), () => {
       const built = instead?.() ?? builtFromWorkspace(workspace, entry, this.#sideRunner);
       const made = unfit !== undefined && built.kind === 'built' ? failed(unfit) : built;
+      const files = told.map((file, at) => ({
+        ...file,
+        text: sources[at]?.tree.source.text ?? '',
+      }));
       return { ...made, hosts: made.kind === 'built' ? hosts : [], files };
     });
   }

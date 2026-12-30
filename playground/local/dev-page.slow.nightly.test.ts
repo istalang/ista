@@ -78,6 +78,8 @@ async function ranToTheEnd(page: Page): Promise<void> {
 const LOST = 'Lost the connection to ista on this computer.';
 const RESTARTED = 'Connected again, but the playground was restarted. This is a fresh session.';
 
+const breakpointMargin = /^Breakpoint on line /u;
+
 const lastLine = /main\.ista:25$/u;
 
 it('takes the build of an edited file: by itself while nothing ran, then once the person switches', {
@@ -183,7 +185,19 @@ async function sourceValues(page: Page): Promise<readonly string[]> {
     .evaluateAll((all) => all.map((value) => value.textContent ?? ''));
 }
 
+/** The margins of the Source panel's lines. */
+const margins = async (page: Page) =>
+  (await panel(page, 'Source')).getByRole('button', { name: breakpointMargin });
+
 bothShellsTests({
+  marginPressed: async (page, line) =>
+    (await panel(page, 'Source'))
+      .getByRole('button', { name: `Breakpoint on line ${line}`, exact: true })
+      .click(),
+  breakpoints: async (page) =>
+    (await margins(page)).evaluateAll((all) =>
+      all.filter((each) => each.ariaPressed === 'true').map((each) => each.textContent ?? ''),
+    ),
   codeMarked: sourceMarked,
   codeValues: sourceValues,
   fixture: async () => (await running()).page,

@@ -22,6 +22,16 @@ export interface Place {
   readonly step?: number;
 }
 
+/** A line the run is to stop at (docs/arch/playground.md, Breakpoints), of the newest build's text. */
+export interface Breakpoint {
+  /** The module of its file, as a build's `files` name it. */
+  readonly module: string;
+  /** From one. */
+  readonly line: number;
+  /** Whether the run stops at it; one switched off keeps its place. */
+  readonly on: boolean;
+}
+
 /** A step a person asks for. */
 export interface StepAsked {
   /** Within the stream of `of`, or to the next line another context runs. */
@@ -79,7 +89,27 @@ export interface Commands {
     readonly command: { readonly call: number; readonly outcome: Outcome };
     readonly result: undefined;
   };
-  readonly play: { readonly command: object; readonly result: undefined };
+  /**
+   * Goes on to the next breakpoint (docs/arch/playground.md, Breakpoints): the next hit after
+   * `from`, a place looked at, in what already ran, nothing run; else the program plays.
+   */
+  readonly play: { readonly command: { readonly from?: Place }; readonly result: undefined };
+  /**
+   * The lines the run stops at, all of them, in place of those that were; with `on` false it stops
+   * at none. One where no statement begins goes to the next line where one does.
+   */
+  readonly breakpoints: {
+    readonly command: { readonly at: readonly Breakpoint[]; readonly on: boolean };
+    readonly result: undefined;
+  };
+  /**
+   * The text of a file, by its module, in the newest build that can run: what a breakpoint's line
+   * is of, for an editor whose text went on since.
+   */
+  readonly built: {
+    readonly command: { readonly module: string };
+    readonly result: { readonly text: string };
+  };
   readonly pause: { readonly command: object; readonly result: undefined };
   /** Lets exactly one held answer or one run's timers of one instant through; pauses first. */
   readonly step: { readonly command: object; readonly result: undefined };

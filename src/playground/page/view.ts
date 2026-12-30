@@ -11,6 +11,7 @@
  *   by hand, which holds until the place next moves. At the present it is the last one chosen by
  *   hand: looking back leaves nothing selected behind it.
  *   Rejected: whoever moves the place also selecting, two states each caller must keep in step.
+ * - **A breakpoint come to is looked at,** by every page: the run stopped for a person to see it.
  * - **A store, not a framework's state:** `get` gives the present value, the same object until it
  *   changes, and `subscribe` tells of each change, which is what React's `useSyncExternalStore`
  *   and a test both read.
@@ -25,6 +26,7 @@ import {
   selectionOf,
   standingLine,
 } from '../history/looking.ts';
+import type { Hello, SessionEvent } from '../protocol/page-events.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
 import { nothingProjected, type Projected, projected } from './held/projection.ts';
 import { type Stored, stored } from './store.ts';
@@ -82,6 +84,21 @@ const nothingViewed: Viewed = {
 const isSameSite = (one: Site | undefined, other: Site | undefined): boolean =>
   one === undefined ? other === undefined : isSameLine(one, other);
 
+/** The place a run stopped at a breakpoint, where that is what was `heard`. */
+const stoppedAt = (heard: Hello | SessionEvent, run: Viewed['run']): Position | undefined =>
+  heard.kind === 'hit' && heard.place !== undefined && run !== undefined
+    ? { run: run.run, ...heard.place }
+    : undefined;
+
+/** `viewed` with what was `heard`, and whether it is of the run still: what looked at another goes. */
+function afterHearing(viewed: Viewed, heard: Hello | SessionEvent) {
+  const held = projected(viewed, heard);
+  const isSameRun = held.run?.run === viewed.run?.run && held.session === viewed.session;
+  const gone = isSameRun ? {} : { position: undefined, opened: undefined };
+  // Whatever is heard says the session is reached.
+  return { next: { ...viewed, ...held, lost: false, ...gone }, isSameRun };
+}
+
 /** The view of the session `transport` reaches, listening from now on. */
 export function viewOf(transport: Transport): View {
   const { get, set, subscribe, clear } = stored(nothingViewed);
@@ -98,24 +115,26 @@ export function viewOf(transport: Transport): View {
     const selection = selectionOf({ ...viewed, position }, chosen);
     set({ ...viewed, position, selection, source: undefined });
   };
-  const hears = (heard: Parameters<Parameters<Transport['events']>[1]>[0]) => {
-    const viewed = get();
-    const held = projected(viewed, heard);
-    // What was selected of a run that is gone is selected no more.
-    const kept = held.run?.run === viewed.run?.run && held.session === viewed.session;
-    if (!kept) {
+  /** Looks at `position` of the run held, or once its moment is heard. */
+  const looksOnceHeard = (position: Position) => {
+    if (get().moments[position.moment] === undefined) {
+      awaited = position;
+    } else {
+      looks(position);
+    }
+  };
+  const hears = (heard: Hello | SessionEvent) => {
+    const { next, isSameRun } = afterHearing(get(), heard);
+    if (!isSameRun) {
       chosen = nothingChosen;
       awaited = undefined;
     }
-    const gone = kept ? {} : { position: undefined, opened: undefined };
-    // Whatever is heard says the session is reached.
-    const next = { ...viewed, ...held, lost: false, ...gone };
     const selection = selectionOf(next, chosen);
-    const isMoved = !isSameSite(standingLine({ ...next, selection }), standingLine(viewed));
-    const source = kept && !isMoved ? viewed.source : undefined;
-    set({ ...next, selection, source });
-    if (awaited !== undefined && next.moments[awaited.moment] !== undefined) {
-      looks(awaited);
+    const isMoved = !isSameSite(standingLine({ ...next, selection }), standingLine(get()));
+    set({ ...next, selection, source: isSameRun && !isMoved ? next.source : undefined });
+    const asked = stoppedAt(heard, next.run) ?? awaited;
+    if (asked !== undefined) {
+      looksOnceHeard(asked);
     }
   };
   transport.events(undefined, hears, () => set({ ...get(), lost: true }));
@@ -124,11 +143,10 @@ export function viewOf(transport: Transport): View {
     subscribe,
     send: (command) => transport.send(command),
     look: (position) => {
-      const { run, moments } = get();
-      if (position === undefined || (position.run === run?.run && moments[position.moment])) {
+      if (position === undefined) {
         looks(position);
-      } else if (position.run === run?.run) {
-        awaited = position;
+      } else if (position.run === get().run?.run) {
+        looksOnceHeard(position);
       }
     },
     select: (ran) => {

@@ -3,7 +3,7 @@
  * program: a held call answered in
  * "to answer", the one position moved across everything that ran, by keys and by a drag, with the
  * timeline's line and the code following it, the steps by button and by key, a save pressed
- * standing as the replay, a look back pausing the program, and an endless loop stopped while the
+ * standing as the replay, a breakpoint stopped at in the margin of the code, a look back pausing the program, and an endless loop stopped while the
  * page stays alive.
  *
  * Each shell's test file registers these with how it opens its page (`bothShellsTests`), beside
@@ -61,6 +61,10 @@ export interface ShellOpened {
   readonly codeMarked: (page: Page) => Promise<readonly string[]>;
   /** The values the page writes beside its lines of code. */
   readonly codeValues: (page: Page) => Promise<readonly string[]>;
+  /** Presses the margin of the line `line` of the program, where a breakpoint is set or taken away. */
+  readonly marginPressed: (page: Page, line: number) => Promise<void>;
+  /** The lines of code with a breakpoint, as the page draws them. */
+  readonly breakpoints: (page: Page) => Promise<readonly string[]>;
   /** The page on a program whose `main` loops without end, its build taken, nothing run. */
   readonly looping: () => Promise<Page>;
 }
@@ -299,6 +303,39 @@ export function bothShellsTests(shell: ShellOpened): void {
     await contextStands(page, 'welcome, ada@example.com, returned');
     await contextStands(page, MAIN_RETURNED);
     expect(await selectedTrack(page)).toBe(MAIN_RETURNED);
+  });
+
+  it('stops at a breakpoint, plays on to the next, and keeps them over a reload', {
+    timeout,
+  }, async () => {
+    const page = await shell.fixture();
+    // The blank line above `welcome`'s first statement gives way to it.
+    await shell.marginPressed(page, 16);
+    await expect.poll(() => shell.breakpoints(page)).toEqual(['17']);
+    await shell.marginPressed(page, 25);
+    await expect.poll(() => shell.breakpoints(page)).toEqual(['17', '25']);
+    await runMain(page).click();
+    await debuggerShows(page, 'At a breakpoint');
+    await expect.poll(() => shell.codeMarked(page)).toContain('17:replay');
+    expect(await selectedTrack(page)).toContain('welcome');
+    const { stack } = await debuggerShows(page, 'At a breakpoint');
+    expect(stack[0]?.[1]).toBe('main.ista:17');
+
+    // On to the next, which nothing has come to yet: the program runs until it does.
+    await control(page, play).click();
+    await expect.poll(() => shell.codeMarked(page)).toContain('25:replay');
+    expect(await selectedTrack(page)).toContain('main');
+
+    // One taken away and the other switched off, in the debugger's list, no more is stopped at.
+    const debugging = await panel(page, 'Debugger');
+    await debugging.getByRole('button', { name: 'Remove the breakpoint at main.ista:17' }).click();
+    await expect.poll(() => shell.breakpoints(page)).toEqual(['25']);
+    await debugging.getByRole('button', { name: 'Stop at main.ista:25' }).click();
+    await page.reload();
+    await expect.poll(() => shell.breakpoints(page)).toEqual(['25']);
+    await runMain(page).click();
+    await contextStands(page, MAIN_RETURNED);
+    expect(await paceLine(page)).not.toContain('At a breakpoint');
   });
 
   it('drags the line over what ran, runs nothing, and goes to the end', { timeout }, async () => {

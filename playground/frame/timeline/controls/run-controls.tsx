@@ -7,10 +7,10 @@ import type { ReactNode } from 'react';
 import { usePageState } from '../../../kit/page-state.ts';
 import { ranWords } from '../../../kit/words/names.ts';
 import { type BaseSession, tell } from '../../../view/base-session.ts';
-import { intoLibrariesKey } from '../../../view/history/position.ts';
+import { intoLibrariesKey, lookedAt } from '../../../view/history/position.ts';
 import { newestPlace } from '../seek.ts';
 import { Control, type ControlProps } from './control.tsx';
-import { useStepping } from './stepping.ts';
+import { placeOf, useStepping } from './stepping.ts';
 
 /** The steps that stay in the context selected, in their order. */
 const steps: readonly (Pick<ControlProps, 'title' | 'about' | 'keys'> & {
@@ -43,6 +43,7 @@ const steps: readonly (Pick<ControlProps, 'title' | 'about' | 'keys'> & {
 ];
 
 const PLAYS = 'answers pass as they come, and the clock moves by itself when nothing waits for you';
+const ON_TO_NEXT = 'on to the next breakpoint; ';
 const NO_OTHER = 'No other context';
 
 const Apart = (): ReactNode => (
@@ -89,6 +90,10 @@ export function RunControls({ session }: { readonly session: BaseSession }): Rea
   const isLive = run?.life === 'live';
   // A step under way plays the program too, wherever it was taken from: a pause ends it.
   const isPlaying = isLive && !run.paused;
+  const looked = lookedAt(session.now);
+  // From a place in what ran it goes on to the next breakpoint come to after it, a run over too.
+  const { at, on } = session.now.breakpoints;
+  const stops = on && at.some((each) => each.on);
   const newest = newestPlace({ run, ...now });
   return (
     // biome-ignore lint/a11y/useSemanticElements: a group of buttons is no fieldset: nothing here is a form.
@@ -98,14 +103,20 @@ export function RunControls({ session }: { readonly session: BaseSession }): Rea
       role="group"
     >
       <Control
-        about={isPlaying ? 'nothing passes' : PLAYS}
+        about={isPlaying ? 'nothing passes' : `${stops ? ON_TO_NEXT : ''}${PLAYS}`}
         icon={isPlaying ? 'pause' : 'play'}
-        isDisabled={!isLive || run.busySince !== undefined}
+        isDisabled={isLive ? run.busySince !== undefined : !(stops && looked !== undefined)}
         keys="F8"
         look="main"
         onPress={() => {
           session.look(undefined);
-          tell(session, { kind: isPlaying ? 'pause' : 'play' });
+          const from = looked && placeOf(looked.place);
+          tell(
+            session,
+            isPlaying
+              ? { kind: 'pause' }
+              : { kind: 'play', ...(from === undefined ? {} : { from }) },
+          );
         }}
         title={isPlaying ? 'Pause' : 'Play'}
       />

@@ -5,7 +5,7 @@
  * what passes meanwhile is the session's order, and a page's look in between would be late.
  */
 
-import type { Answered, StepAsked } from '../../protocol/page-commands.ts';
+import type { Answered, Place, StepAsked } from '../../protocol/page-commands.ts';
 import { sameRan, streamOf } from '../../protocol/ran-by.ts';
 import { done, refused } from '../command-answers.ts';
 import type { Pacing } from './index.ts';
@@ -14,9 +14,14 @@ import type { Pacing } from './index.ts';
 export async function stepTo(asked: StepAsked, pacing: Pacing): Promise<Answered<'stepTo'>> {
   const { kept } = pacing;
   const { way, of } = asked;
-  const { places, standing } = kept;
+  const { places, standing, hits } = kept;
   pacing.hold();
-  const ran = places.of(asked);
+  /** Where it stands in what ran: the breakpoint come to first on the way there, or there. */
+  const landed = (): Place | undefined => {
+    const place = places.of(asked);
+    return way === 'back' ? place : (hits.after(asked.from, place) ?? place);
+  };
+  const ran = landed();
   if (ran !== undefined) {
     return done({ place: ran });
   }
@@ -41,7 +46,7 @@ export async function stepTo(asked: StepAsked, pacing: Pacing): Promise<Answered
         // Any other context will do, so none that waits holds it back.
         hangs: () => way !== 'context' && kept.personAwaited(of) !== undefined,
       });
-  const place = places.of(asked);
+  const place = landed();
   if (place !== undefined) {
     return done({ place });
   }

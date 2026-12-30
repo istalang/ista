@@ -23,7 +23,12 @@ import {
   tab,
   tabTitles,
 } from '../frame/frame-driven.test-kit.ts';
-import { editorMarked, editorValues } from './testing/editor-marked.test-kit.ts';
+import {
+  editorBreakpoints,
+  editorMarginPressed,
+  editorMarked,
+  editorValues,
+} from './testing/editor-marked.test-kit.ts';
 import { pickExample } from './testing/example-picked.test-kit.ts';
 
 const timeout = longTestTimeout;
@@ -38,6 +43,9 @@ async function opened(): Promise<Page> {
   await ready(page);
   return page;
 }
+
+/** The answer that opens the example asked for over edited code. */
+const opensAsked = /^Open /u;
 
 const buildSaid = /^Build \d+/u;
 const build = (page: Page) => page.locator('header').getByText(buildSaid);
@@ -140,7 +148,30 @@ it('reaches the panels by Tab from the header, typing nothing into the code on t
   expect(went.at(-1), `Tab went through: ${went.join(', ')}`).toBe('tabs');
 });
 
+it('keeps a breakpoint on its line as lines are typed above it, and drops it with the program', {
+  timeout,
+}, async () => {
+  const page = await opened();
+  await editorMarginPressed(page, 24);
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['24']);
+  await page.locator('.monaco-editor').first().click();
+  await page.keyboard.press('ControlOrMeta+Home');
+  await page.keyboard.insertText('# A line above.\n');
+  // At once, and once it is built.
+  expect(await editorBreakpoints(page)).toEqual(['25']);
+  await build(page).getByText('Build 2, up to date').waitFor();
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
+  await runMain(page).click();
+  await expect.poll(() => editorMarked(page)).toContain('25:replay');
+  await pickExample(page, 'Notes');
+  await page.getByRole('button', { name: opensAsked }).click();
+  await tab(page, 'Notes').waitFor();
+  await expect.poll(() => editorBreakpoints(page)).toEqual([]);
+});
+
 bothShellsTests({
+  marginPressed: editorMarginPressed,
+  breakpoints: editorBreakpoints,
   codeMarked: editorMarked,
   codeValues: editorValues,
   fixture: opened,

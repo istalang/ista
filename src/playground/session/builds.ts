@@ -61,6 +61,11 @@ export class Builds {
     return this.#offered;
   }
 
+  /** The newest build that can run: the one offered, else the one in use. */
+  get newest(): BuildHeld | undefined {
+    return this.#offered ?? this.#taken;
+  }
+
   #making = false;
 
   /**
@@ -115,7 +120,7 @@ export class Builds {
         ...(build.files === undefined
           ? {}
           : {
-              files: build.files.map(({ digest, ...file }) => ({
+              files: build.files.map(({ digest, text: _, ...file }) => ({
                 ...file,
                 changed: running.get(file.path) !== digest,
               })),

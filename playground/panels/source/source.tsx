@@ -15,6 +15,7 @@ import { filesNamed } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { useCodeLooked } from '../../view/history/code-looked.ts';
 import { marksIn } from '../../view/history/line-marks.ts';
+import { useMargin } from '../shared/use-margin.ts';
 import { useSource } from '../shared/use-source.ts';
 import { moduleShown } from './module-shown.ts';
 
@@ -108,6 +109,7 @@ export function Source({ session }: { readonly session: BaseSession }): ReactNod
   const module = picked ?? moduleShown(now, gone?.module);
   const file = filesNamed(now).find((each) => each.module === module)?.path;
   const source = useSource(session, file);
+  const margin = useMargin(session, module);
   const box = useLineInSight(
     gone?.module === module ? gone?.line : undefined,
     source !== undefined,
@@ -138,6 +140,7 @@ export function Source({ session }: { readonly session: BaseSession }): ReactNod
             spans={source.spans}
             text={source.text}
             {...marksIn(code.marks, module)}
+            {...margin}
           />
         )}
       </div>

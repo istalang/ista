@@ -6,11 +6,15 @@
  * - **It colours, it never parses:** a span says what its text is (`keyword`, `string`), and a
  *   token of no tone here is plain. Text between spans is plain too.
  * - **A mark is the line's state** (line-mark.ts).
+ * - **The margin takes breakpoints** where whoever shows the code does (`dots`, `onMargin`): a press
+ *   beside a line's number sets one, or takes it away. By the keyboard those set are reached, and
+ *   the line stood on, never every line of a file.
  * - `old` says the lines are of a build older than the code: the run's marks are drawn muted.
  */
 
 import type { SourceSpan } from '@istalang/ista/playground';
 import { memo, type ReactNode, useMemo } from 'react';
+import { type BreakpointDot, DOT_OFFERED, dotClasses } from './breakpoint-dot.ts';
 import { type CodeTone, codeTones } from './code-tones.ts';
 import { drawnAs, type LineMark, strong, VALUE_MARK } from './line-mark.ts';
 
@@ -62,13 +66,53 @@ function linesOf(text: string, spans: readonly SourceSpan[]): Piece[][] {
   return lines;
 }
 
+/** The margin of the line `number`: its breakpoint, and its number. */
+function Margin({
+  number,
+  isStrong,
+  dot,
+  onMargin,
+}: {
+  readonly number: number;
+  readonly isStrong: boolean;
+  readonly dot: BreakpointDot | undefined;
+  readonly onMargin: ((line: number) => void) | undefined;
+}): ReactNode {
+  const tone = isStrong ? 'text-ink' : 'text-mute opacity-75';
+  const shape = 'w-[46px] flex-none select-none pr-4 text-right small:w-[34px] small:pr-2.5';
+  if (onMargin === undefined) {
+    return <span className={`${shape} ${tone}`}>{number}</span>;
+  }
+  return (
+    <button
+      aria-label={`Breakpoint on line ${number}`}
+      aria-pressed={dot !== undefined}
+      className={`${shape} group relative cursor-pointer border-0 bg-transparent py-0 pl-0 text-inherit`}
+      onClick={() => onMargin(number)}
+      tabIndex={dot !== undefined || isStrong ? 0 : -1}
+      type="button"
+    >
+      <i
+        aria-hidden="true"
+        className={`absolute inset-y-0 left-0 w-[18px] ${dot === undefined ? `invisible group-hover:visible ${DOT_OFFERED}` : dotClasses[dot]}`}
+        data-dot={dot}
+      />
+      <span className={tone}>{number}</span>
+    </button>
+  );
+}
+
 function DrawnLine({
   number,
   pieces,
   mark,
   old,
   values,
+  dot,
+  onMargin,
 }: {
+  readonly dot: BreakpointDot | undefined;
+  readonly onMargin: ((line: number) => void) | undefined;
   readonly number: number;
   readonly pieces: readonly Piece[];
   readonly mark: LineMark | undefined;
@@ -81,11 +125,12 @@ function DrawnLine({
       data-line={number}
       data-mark={mark}
     >
-      <span
-        className={`w-[46px] flex-none select-none pr-4 text-right small:w-[34px] small:pr-2.5 ${mark !== undefined && strong.has(mark) ? 'text-ink' : 'text-mute opacity-75'}`}
-      >
-        {number}
-      </span>
+      <Margin
+        dot={dot}
+        isStrong={mark !== undefined && strong.has(mark)}
+        number={number}
+        onMargin={onMargin}
+      />
       <span className="whitespace-pre">
         {pieces.map(({ text, tone }, at) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: a line's pieces have no identity but their place.
@@ -114,7 +159,13 @@ export function SourceView({
   around,
   old = false,
   boxed = false,
+  dots,
+  onMargin,
 }: {
+  /** The breakpoints, by line. */
+  readonly dots?: ReadonlyMap<number, BreakpointDot>;
+  /** Sets a breakpoint on a line, or takes it away: the same one from draw to draw. */
+  readonly onMargin?: (line: number) => void;
   readonly text: string;
   readonly spans: readonly SourceSpan[];
   /** Each marked line, by its one-based number. */
@@ -146,10 +197,12 @@ export function SourceView({
         const number = first + at;
         return (
           <SourceLine
+            dot={dots?.get(number)}
             key={number}
             mark={marked.get(number) ?? rest}
             number={number}
             old={old}
+            onMargin={onMargin}
             pieces={pieces}
             values={values.get(number)}
           />

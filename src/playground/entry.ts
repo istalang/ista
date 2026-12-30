@@ -27,6 +27,7 @@ export { type HostAddress, packageHost, rootHost } from '../runtime/host/boundar
 export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
 export type { Site } from '../runtime/instance-state.ts';
 export type { TraceLine } from '../runtime/run/compiled/traces/trace-lines.ts';
+export { lineMoved } from './build/lines-moved.ts';
 export { ownStarts } from './build/own-starts.ts';
 export {
   type BuildMade,
@@ -97,6 +98,7 @@ export type { Awaited, WaitShown } from './protocol/awaited.ts';
 export type { JsonText } from './protocol/json-text.ts';
 export type {
   Answered,
+  Breakpoint,
   CommandKind,
   CommandOf,
   Commands,
