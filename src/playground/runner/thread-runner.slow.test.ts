@@ -51,15 +51,16 @@ describe('a runner in a thread', () => {
     expect(second.standIns.get('mail')?.state).toMatchObject({ sent: [{}, {}] });
   });
 
+  const looping = program(
+    'live async fn main() -> Int:',
+    '  let rounds = 0',
+    '  while true:',
+    '    rounds += 1',
+    '  rounds',
+    'live async fn other() -> Int: 7',
+  );
+
   it('is reported busy in an endless loop, killed by a stop, and starts again clean', async () => {
-    const looping = program(
-      'live async fn main() -> Int:',
-      '  let rounds = 0',
-      '  while true:',
-      '    rounds += 1',
-      '  rounds',
-      'live async fn other() -> Int: 7',
-    );
     const { startMain, done, ended, until } = testing(buildOf(looping), {
       runners: threadRunner,
       ...watching,
@@ -80,5 +81,38 @@ describe('a runner in a thread', () => {
     );
     expect(again.run?.end).toEqual({ how: 'finished' });
     expect([...again.starts.values()].map(({ result }) => result)).toEqual(['7']);
+  });
+
+  // The loop tells its record as fast as it spins and never hears its session: what it posts is
+  // bounded in rate whatever it tells (told-record.ts), or a stop would queue behind the flood.
+  it("tells an endless loop's record a few times a second, read past the stop as it last stood", async () => {
+    const { startMain, done, ended, until, view } = testing(buildOf(looping), {
+      runners: threadRunner,
+      ...watching,
+    });
+    const stream = 'start:main';
+    const spans = new Set<number>();
+    const counting = view.subscribe(() => {
+      spans.add(view.get().records.get(stream)?.last ?? -1);
+    });
+    await startMain();
+    const began = Date.now();
+    await until('the runner to be busy', ({ run }) => run?.busySince !== undefined);
+    const tellings = (Date.now() - began) / 250;
+    counting();
+    expect(spans.size).toBeGreaterThan(2);
+    // One telling each quarter of a second, and the first two at once.
+    expect(spans.size).toBeLessThanOrEqual(Math.ceil(tellings) + 3);
+    await done({ kind: 'stop' });
+    const stopped = await ended();
+    const record = stopped.records.get(stream);
+    expect(record).toMatchObject({ dropped: true });
+    const { stack } = await done({ kind: 'variables', stream, at: record?.last ?? -1 });
+    // Written by steps the ring dropped long before: the loop's own count, far past the ring.
+    const rounds = stack[0]?.variables.find(({ name }) => name === 'rounds')?.value;
+    const counted = Number(
+      rounds !== null && typeof rounds === 'object' && 'text' in rounds && rounds.text,
+    );
+    expect(counted).toBeGreaterThan(100_000);
   });
 });

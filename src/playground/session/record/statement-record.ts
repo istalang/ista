@@ -1,6 +1,6 @@
 /**
  * The statement record of one run, as its session keeps it (docs/work/playground/design.md §2.4):
- * a stream per start and per context (stream-steps.ts), told to the pages by the steps each
+ * a stream per start and per context (protocol/stream-steps.ts), told to the pages by the steps each
  * holds, and read by them a stretch or a stack at a time.
  *
  * - **Kept with the run** (run/run-kept.ts): it outlives the run's end and its runner, until the
@@ -33,19 +33,21 @@ import type {
   StepsAnswer,
   VariablesAnswer,
 } from '../../protocol/record-protocol.ts';
+import {
+  type FrameHeld,
+  type StepRead,
+  type StreamState,
+  StreamSteps,
+} from '../../protocol/stream-steps.ts';
 import { functionName, statementSite, variableName } from './named.ts';
 import { type Reading, readValue } from './shown-values.ts';
-import { type FrameHeld, type StepRead, StreamSteps } from './stream-steps.ts';
-
-/** How many steps of each stream are kept, unless its session says. */
-const stepsKept = 10_000;
 
 export interface RecordSeams {
   readonly emit: (event: EventOf<'record'>) => void;
   /** The names of the build the run is of; none before a build, when nothing records. */
   readonly names: RecordNames | undefined;
-  /** How many steps of each stream are kept; `stepsKept` unless said. */
-  readonly size: number | undefined;
+  /** How many steps of each stream are kept. */
+  readonly size: number;
   /** What the runs of `of` await by `cause`, as a wait on it is told. */
   readonly awaited: (of: RanBy, cause: WaitCause) => Awaited;
   /** The context `name` runs `function_`, given `input` first, if anything. */
@@ -69,21 +71,35 @@ export class StatementRecord {
 
   /** Keeps `events`, the next of `of`'s stream, and tells the steps it holds now. */
   heard(of: RanBy, events: readonly RecordEvent[]): void {
-    const name = streamOf(of);
-    let kept = this.#streams.get(name);
-    if (kept === undefined) {
-      kept = {
-        of,
-        stream: new StreamSteps(this.#seams.size ?? stepsKept),
-        named: 'context' in of ? 'no' : 'yes',
-      };
-      this.#streams.set(name, kept);
-    }
+    const kept = this.#kept(of);
     for (const event of events) {
       kept.stream.heard(event);
       this.#names(kept, event);
     }
-    this.#seams.emit({ kind: 'record', stream: name, ...kept.stream.span });
+    this.#told(kept);
+  }
+
+  /** `of`'s stream stands as `state` says, its runs having told more than is kept meanwhile. */
+  stands(of: RanBy, state: StreamState): void {
+    const kept = this.#kept(of);
+    kept.stream.stands(state);
+    this.#told(kept);
+  }
+
+  /** `of`'s stream, begun where it is the first heard of it. */
+  #kept(of: RanBy): Kept {
+    const name = streamOf(of);
+    const kept = this.#streams.get(name) ?? {
+      of,
+      stream: new StreamSteps(this.#seams.size),
+      named: 'context' in of ? 'no' : 'yes',
+    };
+    this.#streams.set(name, kept);
+    return kept;
+  }
+
+  #told({ of, stream }: Kept): void {
+    this.#seams.emit({ kind: 'record', stream: streamOf(of), ...stream.span });
   }
 
   /** Says what `kept`'s context runs, once `event` tells it (the banner). */

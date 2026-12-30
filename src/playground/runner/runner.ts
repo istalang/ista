@@ -122,7 +122,9 @@ async function loadedBuild(
 /** A runner's loop: what its session asked, applied one turn at a time as its run admits them. */
 class RunnerLoop {
   readonly #send: (told: Told) => void;
-  readonly #record: ToldRecord;
+  /** What tells with nothing told before it: the record's own telling. */
+  readonly #told: (told: Told) => void;
+  #record: ToldRecord | undefined;
   readonly #imported: ModuleImport;
   readonly #turns: ({ readonly n: number } & Turn)[] = [];
   #wake: (() => void) | undefined;
@@ -136,11 +138,11 @@ class RunnerLoop {
 
   constructor(send: (told: Told) => void, imported: ModuleImport) {
     // What the runs recorded is told before anything told after it (told-record.ts).
-    this.#record = toldRecord(send);
     this.#send = (told) => {
-      this.#record.flush();
+      this.#record?.flush();
       send(told);
     };
+    this.#told = send;
     this.#imported = imported;
   }
 
@@ -180,6 +182,8 @@ class RunnerLoop {
       return;
     }
     const send = this.#send;
+    const told = toldRecord({ send: this.#told, stepsKept: ask.stepsKept });
+    this.#record = told;
     this.#run = paceLive(
       embeddedTables(held.program.tables),
       {
@@ -188,7 +192,7 @@ class RunnerLoop {
         clock: this.#clock,
         externs: held.externs.externs,
         sited: true,
-        recording: new Recordings(this.#record.listening),
+        recording: new Recordings(told.listening),
         reports: {
           logs: (records) =>
             send({

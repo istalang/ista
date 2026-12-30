@@ -310,9 +310,7 @@ export class Session {
         loaded = resolve;
       }),
     };
-    const { module, interface: described, hosts } = build;
-    const now = this.#seams.realNow();
-    runner.link.turn({ kind: 'load', program: module, interface: described, hosts, now });
+    runner.link.turn(this.#kept.loading(build, this.#seams.realNow()));
     return runner;
   }
 

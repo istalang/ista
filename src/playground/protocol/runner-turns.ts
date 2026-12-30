@@ -22,6 +22,11 @@ export type Turn =
       readonly interface: ProgramInterface;
       readonly hosts: readonly HostAddress[];
       readonly now: number;
+      /**
+       * How many steps of each stream of the statement record the session keeps: what the runner
+       * keeps too, to tell a stream as it stands where its runs outran it (runner/told-record.ts).
+       */
+      readonly stepsKept: number;
     }
   /** Start `function` as the live run `name`. */
   | {

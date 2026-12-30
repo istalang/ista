@@ -14,7 +14,9 @@
  *   alone holds what is held, and paces it.
  * - **The statement record crosses as the run tells it** (`recorded`): a run tells an event a
  *   statement and a page reads a screen of them, so they are turned into what a page reads where
- *   they are read (session/record/), the one thing here that is the runtime's own.
+ *   they are read (session/record/), the one thing here that is the runtime's own. A run telling
+ *   faster than it is heard is told as its record stands (`recordStands`), bounded in rate and
+ *   size (runner/told-record.ts).
  * - **A command and a ping take no turn:** a stand-in's command is its own business, and a ping is
  *   answered by the runner's event loop, so silence to one means its thread is busy.
  * - Types alone.
@@ -26,6 +28,7 @@ import type { RecordEvent } from '../../runtime/run/compiled/recording/events.ts
 import type { Wait } from '../../runtime/run/executions/waits.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
+import type { StreamState } from './stream-steps.ts';
 
 /**
  * How an external call is answered: with a value, the failure its type expects being one (a
@@ -175,6 +178,11 @@ export type Told =
    * before anything else told after them, so what a commit or a wait says is of a record heard.
    */
   | { readonly kind: 'recorded'; readonly of: RanBy; readonly events: readonly RecordEvent[] }
+  /**
+   * The statement record of `of`'s runs as it stands, whole, in place of the events since it was
+   * last told: they told more than is kept before they could be told (runner/told-record.ts).
+   */
+  | { readonly kind: 'recordStands'; readonly of: RanBy; readonly state: StreamState }
   /** A start ended; the run goes on. */
   | { readonly kind: 'ended'; readonly start: string; readonly end: StartEnd }
   /** A call into a context ended (`call`), by its id. */

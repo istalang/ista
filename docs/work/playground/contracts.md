@@ -59,7 +59,7 @@ never says which.
 
 | Ask | Meaning |
 | --- | --- |
-| `load { program, hosts, now }` | the built module and each host module's address; answered by `loaded` |
+| `load { program, hosts, now, stepsKept }` | the built module and each host module's address; how many steps of a stream of the record the session keeps, which the runner keeps too (§4); answered by `loaded` |
 | `start { name, function, arguments }` | start `main` or a start, under a name |
 | `call { id, context, function, arguments }` | call into a running context |
 | `settle { call, outcome }` | **the only way an answer reaches the program**, a module's or a person's |
@@ -80,6 +80,7 @@ never says which.
 | `waiting { start, waits }` | where a start's calls wait: kind, until, line (a context's are in its commits); a wait on a call carries its `future`, and any wait the `frame` of the author's call it stands in, in its run's record (§4) |
 | `logged`, `ended { start, end }` | logs, each `by` a ref; a start's result (a context's panic is its commit) |
 | `recorded { of, events }` | the statement record (§4): what the runs of `of` (a ref) told since it was last told, the runtime's events as they are, always before anything else told after them |
+| `recordStands { of, state }` | a stream of the record as it stands, whole, in place of the events since it was last told: its runs told more than is kept before they could be told (§4) |
 | `quiet { after, timers, running }` | nothing is ready; `after` is the last ask applied |
 
 - An outcome is a value, the expected failure (a value of the call's `Err`), or a crash.
@@ -182,6 +183,13 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
   so a stack has no hole; a struct's entry computing field defaults is a frame alone, told as
   library; a `for` line steps where it stands and again per pass; a variable out of scope keeps
   its last value (no event says it left; none is planned).
+- A run cannot outrun its reader: a stream is told by itself at most once in a quarter of a
+  second, its first stretch at once, and before anything else the runner tells. What gathers
+  meanwhile is bounded: past `stepsKept` events they are let go and the stream is told as it
+  stands (`recordStands`, `StreamSteps.state`), which the runner keeps beside for that
+  (`protocol/stream-steps.ts`, kept on both sides). So an endless loop, which never hears its
+  session, posts a bounded size at a bounded rate, a stop is answered, and a page gets a `record`
+  event a few times a second; what a killed runner had not told yet is lost.
 - Settled by P4b: a stream's state is its record's, which a host binds (the seam above); a
   future `of` a call is tied to the session's `called { call }` by the run and the future's id
   (`fills`, §2); a wait is tied to its stack by the frame it names (`Wait.frame`), never by a step, which leaves the window while the wait stands.
