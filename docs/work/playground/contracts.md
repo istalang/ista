@@ -126,7 +126,7 @@ never says which.
 
 | Event | Carries |
 | --- | --- |
-| `build` | number, diagnostics, interface, offered or taken, stale; locally the files and which changed since the running build |
+| `build` | number, diagnostics, interface, offered or taken, stale; the files and which changed since the running build; `project`: the entry, files and packages as last read, whatever came of the build |
 | `run` | none, playing, paused or ended (how), build, busy since |
 | `next` | what one step would let through, and the held queue |
 | `start`, `context` | two kinds, never one: name, state, result or error, and **its waits** (kind, since, until, line, the panel each belongs to, and the `frame` of its stream's record it stands in, which `variables` reads the stack of); a start's function, a context's parent (a ref). A context says the `function` it runs and its first `input` once its record told them: the function a block of one call calls, with what that call gave it; any other block by its own name, with no input. No `wait` event: a wait is told with what waits |

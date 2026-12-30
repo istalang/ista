@@ -2,7 +2,7 @@
  * The files of the page's project, beside its code (docs/work/playground/plan.md § P5h): the
  * project's own as a tree, and under it each library it links, folded at first, read only. Where
  * the page edits the project it makes, renames and deletes files here; where it only reads them,
- * the list is what the build names.
+ * the list is the project as the last build read it, whether that build runs, is offered or failed.
  */
 
 import type { ReactNode } from 'react';
@@ -140,7 +140,7 @@ export function Explorer({
   const fold = (tree: string, folder: string, isUnfolded: boolean) =>
     setUnfolded((held) => withFolder(held, tree, folder, isUnfolded));
   const editing = useEditing(edits, (folder) => fold(OWN, folder, true));
-  const { files, folders } = edits?.listed ?? { files: ownFiles(build?.taken), folders: [] };
+  const { files, folders } = edits?.listed ?? { files: ownFiles(build?.project), folders: [] };
   const errors = errorsByFile(build);
   const rowsOf = (label: string): Omit<FileRows, 'editing'> => ({
     label,
@@ -163,7 +163,7 @@ export function Explorer({
         ) : (
           <ExplorerTree editing={editing} nodes={fileTree(files, folders)} {...rowsOf(OWN)} />
         )}
-        {librariesOf(build?.taken).map(({ words, files: its }) => (
+        {librariesOf(build?.project).map(({ words, files: its }) => (
           <Library key={words} words={words}>
             <ExplorerTree nodes={its} {...rowsOf(words)} />
           </Library>

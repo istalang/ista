@@ -8,7 +8,7 @@
  *   all: where it lies beside the project (`../library/`) is no part of what it is.
  */
 
-import type { BuildShown } from '@istalang/ista/playground';
+import type { ProjectShown } from '@istalang/ista/playground';
 import { libraryOfFile } from '../../../kit/words/library-words.ts';
 
 interface TreeFile {
@@ -107,11 +107,11 @@ function folderOfAll(files: readonly string[]): string {
   }, one);
 }
 
-/** The libraries whose files `build` lists, each by its name. */
-export function librariesOf(build: BuildShown | undefined): readonly LibraryFiles[] {
+/** The libraries whose files `project` lists, each by its name. */
+export function librariesOf(project: ProjectShown | undefined): readonly LibraryFiles[] {
   const byLibrary = Map.groupBy(
-    (build?.files ?? []).filter(({ library }) => library === true),
-    ({ module }) => libraryOfFile(module, build) ?? '',
+    (project?.files ?? []).filter(({ library }) => library === true),
+    ({ module }) => libraryOfFile(module, project) ?? '',
   );
   return [...byLibrary]
     .sort(([one], [other]) => byName.compare(one, other))
@@ -129,9 +129,9 @@ export function librariesOf(build: BuildShown | undefined): readonly LibraryFile
     });
 }
 
-/** The files `build` lists as the project's own: a reader's whole project. */
-export const ownFiles = (build: BuildShown | undefined): readonly string[] =>
-  (build?.files ?? []).flatMap(({ path, library }) => (library === true ? [] : [path]));
+/** The files of `project` that are its own, no library's. */
+export const ownFiles = (project: ProjectShown | undefined): readonly string[] =>
+  (project?.files ?? []).flatMap(({ path, library }) => (library === true ? [] : [path]));
 
 /** Every folder a file at `file` lies in, the outermost first. */
 export const foldersOf = (file: string): readonly string[] =>

@@ -96,7 +96,7 @@ export function CodePane({
         <Whereabouts
           file={shown}
           isReadOnly={!isEdited(shown)}
-          library={libraryOfFile(module, build?.taken)}
+          library={libraryOfFile(module, build?.project)}
         />
       )}
       <div className={`min-h-0 flex-1 ${shown === undefined ? 'hidden' : ''}`}>{drawn(code)}</div>

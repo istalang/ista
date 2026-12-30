@@ -12,7 +12,12 @@ from './prices' import price
 live async fn main() -> Int: price + await work()
 `;
 
-export const prices = 'const price = 40\n';
+/** How many prices there are: more lines than a page shows, so the file is scrolled. */
+const priced = 120;
+
+/** The price the program reads, on the first line, and others after it, each `price<its line>`. */
+export const prices = `const price = 40
+${Array.from({ length: priced - 1 }, (_, at) => `const price${at + 2} = ${at + 2}\n`).join('')}`;
 
 /** The library's one module, its wait on the last line but one. */
 export const jobs = `from '/std/time' import * as time

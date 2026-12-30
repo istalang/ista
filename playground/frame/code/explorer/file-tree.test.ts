@@ -1,6 +1,6 @@
 /** The explorer's tree: a project's paths as folders and files, and each library's from its own folder. */
 
-import type { BuildShown } from '@istalang/ista/playground';
+import type { ProjectShown } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import { fileTree, foldersOf, librariesOf, type TreeNode } from './file-tree.ts';
 
@@ -33,28 +33,24 @@ describe('the tree of a project', () => {
   });
 });
 
-describe('the libraries of a build', () => {
+describe('the libraries of a project', () => {
   it('are sections of their own, each file from the library’s own folder', () => {
     const file = (path: string, module: string) => ({
       path,
       module,
-      changed: false,
       library: true as const,
     });
-    const build = {
-      number: 1,
-      main: undefined,
-      interface: {
-        packages: { '/lib/orm': { version: '0.1.0' }, '/lib/kit': { version: '2.0.0' } },
-      },
+    const project = {
+      entry: '/pkg/main',
+      packages: { '/lib/orm': { version: '0.1.0' }, '/lib/kit': { version: '2.0.0' } },
       files: [
-        { path: 'main.ista', module: '/pkg/main', changed: false },
+        { path: 'main.ista', module: '/pkg/main' },
         file('../library/schema/table.ista', '/lib/orm/schema/table'),
         file('../library/orm.ista', '/lib/orm/orm'),
         file('vendor/kit/jobs/run.ista', '/lib/kit/jobs/run'),
       ],
-    } as unknown as BuildShown;
-    expect(librariesOf(build).map(({ words, files }) => [words, brief(files)])).toEqual([
+    } as unknown as ProjectShown;
+    expect(librariesOf(project).map(({ words, files }) => [words, brief(files)])).toEqual([
       ['library kit 2.0.0', ['vendor/kit/jobs/run.ista']],
       ['library orm 0.1.0', [{ schema: ['../library/schema/table.ista'] }, '../library/orm.ista']],
     ]);

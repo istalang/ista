@@ -12,14 +12,16 @@
  *   once, the making takes seconds. So a shell says a build is under way only when one is, before
  *   the seconds are spent (session.ts `building`).
  * - **Every module of the program is a file of the build,** the std's left out: a page goes to a
- *   line of any of them, and tells a change of one by its digest.
+ *   line of any of them, and tells a change of one by its digest. A build that fails read them too.
  * - A source is shown by the path the build names it, and only a file of the last build's is:
  *   a page asks by a name the session gave it, never by a path of its own making.
  */
 
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
+import { heldPackages } from '../../compiler/program/held-packages.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
+import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import type { Workspace } from '../../editor/language-service/workspace.ts';
 import { ownerOf } from '../../foundation/language/names/code-owner.ts';
@@ -30,21 +32,31 @@ import type { Commands } from '../protocol/page-commands.ts';
 import { sourceShown } from './source-shown.ts';
 import { builtFromWorkspace, type WorkspaceBuild } from './workspace-build.ts';
 
-/** A build as it is given to a session. */
-export type BuildMade = WorkspaceBuild & {
-  /** The host modules it runs with, each with where it is imported from; none where it can't run. */
-  readonly hosts: readonly HostAddress[];
+/** A project as a build read it. */
+export interface ProjectRead {
+  /** The module the program is rooted at. */
+  readonly entry: string;
+  /** Its packages, the linked ones among them, by their canonical paths. */
+  readonly packages: ProgramInterface['packages'];
   /**
    * Each source file, a library's among them, the module it is, and a digest of its text, by
    * which a change is told.
    */
-  readonly files?: readonly {
+  readonly files: readonly {
     readonly path: string;
     readonly module: string;
     readonly digest: string;
     /** Set on a file of a package the program links: no code of the person's. */
     readonly library?: true;
   }[];
+}
+
+/** A build as it is given to a session. */
+export type BuildMade = WorkspaceBuild & {
+  /** The host modules it runs with, each with where it is imported from; none where it can't run. */
+  readonly hosts: readonly HostAddress[];
+  /** The project it read, whatever came of it; none where nothing names a program. */
+  readonly project?: ProjectRead;
   /** What tells it from another build: all it was made of, as its maker keys it. */
   readonly told?: string;
 };
@@ -122,7 +134,8 @@ export class ProgramBuilds {
     return this.#unlessAlike(JSON.stringify([named, files, hosts, unfit]), () => {
       const built = instead?.() ?? builtFromWorkspace(workspace, entry, this.#sideRunner);
       const made = unfit !== undefined && built.kind === 'built' ? failed(unfit) : built;
-      return { ...made, hosts: made.kind === 'built' ? hosts : [], files };
+      const project = { entry, packages: heldPackages(workspace.program), files };
+      return { ...made, hosts: made.kind === 'built' ? hosts : [], project };
     });
   }
 

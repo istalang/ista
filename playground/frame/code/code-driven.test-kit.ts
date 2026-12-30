@@ -70,3 +70,23 @@ export async function partSizes(page: Page): Promise<Readonly<Record<keyof typeo
   );
   return { explorer: explorer ?? 0, panels: panels ?? 0, timeline: timeline ?? 0 };
 }
+
+/** The first line of the file shown that is in sight, by its number beside it; undefined while none is drawn. */
+export const firstLineInSight = (page: Page): Promise<number | undefined> =>
+  codeRegion(page).evaluate((region) => {
+    const lines = [...region.querySelectorAll<HTMLElement>('[data-line], .line-numbers')];
+    const box = (
+      region.querySelector('.monaco-editor') ??
+      region.querySelector('[data-line]')?.closest('.overflow-auto')
+    )?.getBoundingClientRect();
+    const inSight = lines
+      .filter((line) => box !== undefined && line.getBoundingClientRect().top >= box.top - 1)
+      .map((line) => Number(line.dataset.line ?? line.textContent));
+    return inSight.length === 0 ? undefined : Math.min(...inSight);
+  });
+
+/** Scrolls the file shown down by `pixels`, the pointer over it. */
+export async function codeScrolled(page: Page, pixels: number): Promise<void> {
+  await codeRegion(page).hover();
+  await page.mouse.wheel(0, pixels);
+}

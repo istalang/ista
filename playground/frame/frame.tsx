@@ -302,7 +302,7 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
   );
   return (
     <div
-      className="@container/frame [container-type:size] h-full bg-bg font-sans text-[14px] text-text leading-[1.45] antialiased"
+      className="@container-size/frame h-full bg-bg font-sans text-[14px] text-text leading-[1.45] antialiased"
       data-ista-frame=""
       data-mode={mode}
       data-theme={theme}

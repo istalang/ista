@@ -42,6 +42,10 @@ function rowOf(key: string): { readonly isFolder: boolean; readonly path: string
   return path === undefined ? undefined : { isFolder: kind === 'folder', path };
 }
 
+/** What the row `element` stands in is of. */
+const rowAt = (element: Element) =>
+  rowOf(element.closest<HTMLElement>('[role=row]')?.dataset.key ?? '');
+
 const nodeKey = (node: TreeNode): string =>
   node.kind === 'folder' ? folderKey(node.path) : fileKey(node.file);
 
@@ -103,7 +107,7 @@ function newIn(folder: string, editing: TreeEditing | undefined): ReactNode {
 /** What stands in the row of `node`: its name, or the field it is renamed in, its errors, its menu. */
 function Named({
   node,
-  rows: { errors, onKeep, editing },
+  rows: { errors, editing },
 }: {
   readonly node: TreeNode;
   readonly rows: FileRows;
@@ -115,10 +119,8 @@ function Named({
   const count = errors.get(placeOf(node));
   return (
     <>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: a second press beside the row's own. */}
       <span
         className={`min-w-0 flex-1 truncate text-[13px] ${holdsError(node, errors) ? 'text-err' : ''}`}
-        onDoubleClick={() => node.kind === 'file' && onKeep(node.file)}
       >
         {node.name}
       </span>
@@ -178,14 +180,20 @@ export function ExplorerTree({
   nodes,
   ...given
 }: FileRows & { readonly nodes: readonly TreeNode[] }): ReactNode {
-  const { label, unfolded, onFold, onLook, editing } = given;
+  const { label, unfolded, onFold, onLook, onKeep, editing } = given;
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the keys of the row the tree has the focus on.
+    // biome-ignore lint/a11y/noStaticElementInteractions: the keys, and the second press, of a row of the tree.
     <div
+      onDoubleClick={({ target }) => {
+        const row = rowAt(target as Element);
+        // A second press in its menu's button or in the field of its name is that one's.
+        const isOfRow = (target as Element).closest('button, input') === null;
+        if (isOfRow && row !== undefined && !row.isFolder) {
+          onKeep(row.path);
+        }
+      }}
       onKeyDown={(event) => {
-        const row = rowOf(
-          (event.target as Element).closest<HTMLElement>('[role=row]')?.dataset.key ?? '',
-        );
+        const row = rowAt(event.target as Element);
         if (editing === undefined || row === undefined || !editing.mayChange(row.path)) {
           return;
         }

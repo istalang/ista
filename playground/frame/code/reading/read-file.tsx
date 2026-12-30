@@ -32,10 +32,12 @@ function useScrolled(
   const left = useRef(new Map<string, number>());
   const stood = useRef<{ file?: string; gone?: GoneTo }>({});
   useLayoutEffect(() => {
+    const before = stood.current;
     if (file === undefined || text === undefined) {
+      // Nothing is drawn: the box is at its top by itself, which is no file's scroll.
+      stood.current = before.gone === undefined ? {} : { gone: before.gone };
       return;
     }
-    const before = stood.current;
     stood.current = { file, ...(gone === undefined ? {} : { gone }) };
     if (gone !== undefined && gone.file === file && gone !== before.gone) {
       box.current

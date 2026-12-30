@@ -58,12 +58,9 @@ describe('the code of a page that reads the files', () => {
   });
 
   it('opens the file the program begins in, never the first by name, read as the session gives it', async () => {
-    const { taken } = builds.ready;
-    const files = [
-      { path: 'a-first.ista', module: '/pkg/a-first', changed: false },
-      ...(taken.files ?? []),
-    ];
-    const { sentOf } = reading([{ ...builds.ready, taken: { ...taken, files } }]);
+    const { project } = builds.ready;
+    const files = [{ path: 'a-first.ista', module: '/pkg/a-first' }, ...project.files];
+    const { sentOf } = reading([{ ...builds.ready, project: { ...project, files } }]);
     await waitFor(() => expect(text()).toContain('line 24'));
     expect(sentOf('source')).toEqual([{ kind: 'source', file: 'main.ista' }]);
     expect(tabs()).toEqual(['[main.ista]']);
@@ -102,7 +99,7 @@ describe('the errors of the code read', () => {
     const { view } = reading([builds.neverWorked]);
     fireEvent.click(within(code()).getByRole('button', { name: errorAt }));
     expect(view.get().source).toMatchObject({ module: '/pkg/main', line: 12 });
-    expect(tabs()).toEqual(['[~main.ista~]']);
+    expect(tabs()).toEqual(['[main.ista]']);
   });
 });
 

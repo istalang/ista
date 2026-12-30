@@ -13,11 +13,13 @@ import { expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import {
   codeRegion,
+  codeScrolled,
   edgeDragged,
   edgePressedTwice,
   edges,
   fileRow,
   filesListed,
+  firstLineInSight,
   partSizes,
   tabsOpen,
 } from './code/code-driven.test-kit.ts';
@@ -34,6 +36,9 @@ import {
 const timeout = longTestTimeout;
 
 const phone = { width: 390, height: 800 };
+/** Scrolls past many lines of the prices, in pixels, and how long a scroll takes to stand, in milliseconds. */
+const farDown = 900;
+const settled = 300;
 const pauseNext = 'At every await';
 const play = /^Play/u;
 const filesToggle = /^Files \(/u;
@@ -67,6 +72,22 @@ export function codeInShellsTests(linked: () => Promise<Page>): void {
     await expect.poll(() => page.getByRole('region', { name: 'Files' }).count()).toBe(0);
     await page.keyboard.press('ControlOrMeta+B');
     await fileRow(page, 'main.ista').waitFor();
+  });
+
+  it('shows each file where it was scrolled as its tab is shown again', { timeout }, async () => {
+    const page = await linked();
+    await fileRow(page, 'prices.ista').dblclick();
+    await expect.poll(() => firstLineInSight(page)).toBe(1);
+    await codeScrolled(page, farDown);
+    await expect.poll(() => firstLineInSight(page)).toBeGreaterThan(1);
+    // The scroll may be drawn over several frames: it is read once it stands.
+    await page.waitForTimeout(settled);
+    const left = await firstLineInSight(page);
+    await fileRow(page, 'main.ista').click();
+    await expect.poll(() => tabsOpen(page)).toEqual(['[main.ista]', 'prices.ista']);
+    await codeRegion(page).getByText('await').first().waitFor();
+    await fileRow(page, 'prices.ista').click();
+    await expect.poll(() => firstLineInSight(page)).toBe(left);
   });
 
   it('opens a library’s line from the call stack, read only, and lists the library’s files', {

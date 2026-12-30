@@ -26,7 +26,7 @@ export interface PlaygroundOptions extends WebShellOptions {
   readonly frame: WebFrame;
 }
 
-/** A playground rendered in `place`; `dispose` takes it away, its workers ended. */
+/** A playground rendered in `place`, which must have a height of its own to fill; `dispose` takes it away, its workers ended. */
 export function createPlayground(
   place: Element,
   { frame: Frame, ...options }: PlaygroundOptions,

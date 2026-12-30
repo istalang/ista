@@ -38,12 +38,9 @@ function readerOf(view: Pick<View, 'get'>): Reader {
   return { open, gone, look };
 }
 
-/** The file the program begins in, its `main`'s; the build's first where it says none. */
-function programFile({ build }: Pick<Viewed, 'build'>): string | undefined {
-  const files = build?.taken?.files ?? [];
-  const main = build?.taken?.interface.starts.find(({ key }) => key === build.taken?.main)?.module;
-  return (files.find(({ module }) => module === main) ?? files[0])?.path;
-}
+/** The file the program is rooted at. */
+const programFile = ({ build }: Pick<Viewed, 'build'>): string | undefined =>
+  build?.project?.files.find(({ module }) => module === build.project?.entry)?.path;
 
 /** The reader of the page over `view`, for the page's life. */
 export function useReader(view: View): Reader {

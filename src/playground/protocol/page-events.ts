@@ -16,11 +16,11 @@
  * - Types alone.
  */
 
-import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { LogLevel, Site } from '../../runtime/instance-state.ts';
 import type { TraceLine } from '../../runtime/run/compiled/traces/trace-lines.ts';
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
 import type { Awaited, WaitShown } from './awaited.ts';
+import type { BuildShown, ProjectShown } from './build-shown.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, StartedBy, TimerNamed, Where } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
@@ -31,25 +31,6 @@ import type { CallWords, Outcome, PanelListed } from './runner-told.ts';
  * its state at a place of the run from, a session's log and a page's projection alike.
  */
 export const standInStatesKept = 32;
-
-/** A build as a page reads it. */
-export interface BuildShown {
-  readonly number: number;
-  readonly interface: ProgramInterface;
-  /** The start key of the program's `main`, where it has one. */
-  readonly main: string | undefined;
-  /**
-   * Each source file, the module it is, as a `Site` names it, and whether it changed
-   * since the build that is running. A library's are among them, each saying so, as its sites
-   * do: shown as any file is, never the person's to edit.
-   */
-  readonly files?: readonly {
-    readonly path: string;
-    readonly module: string;
-    readonly changed: boolean;
-    readonly library?: true;
-  }[];
-}
 
 /** How a run ended. */
 export type RunEnd =
@@ -139,6 +120,8 @@ export type EventBody =
       readonly kind: 'build';
       readonly taken: BuildShown | undefined;
       readonly offered: BuildShown | undefined;
+      /** None before a build read one. */
+      readonly project: ProjectShown | undefined;
       readonly latest: number;
       readonly stale: boolean;
       readonly making: boolean;

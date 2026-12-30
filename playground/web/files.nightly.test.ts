@@ -9,6 +9,7 @@ import { expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import { openedPage } from '../browser.test-kit.ts';
 import { codeRegion, fileRow, filesListed, tabsOpen } from '../frame/code/code-driven.test-kit.ts';
+import { LINKED } from '../frame/code/linked-project.test-kit.ts';
 import { codeInShellsTests } from '../frame/code-in-shells.test-kit.ts';
 import {
   contextStands,
@@ -159,6 +160,21 @@ it('renames a file and deletes one, the build and the tabs following', { timeout
   await page.getByRole('button', { name: 'Delete costs.ista' }).click();
   await expect.poll(() => filesListed(page)).toEqual(['main.ista, 1 error']);
   expect(await tabsOpen(page)).toEqual(['[main.ista]']);
+});
+
+it('lists the libraries of a project that is opened again with an error in it', {
+  timeout,
+}, async () => {
+  const page = await opened('Linked');
+  const library = page.getByRole('region', { name: 'Files' }).getByRole('button', { name: LINKED });
+  await library.waitFor();
+  await page.locator('.monaco-editor').first().click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText('\nfn broken() -> Int: "no"\n');
+  await fileRow(page, 'main.ista, 1 error').waitFor();
+  await page.reload();
+  await fileRow(page, 'main.ista, 1 error').waitFor();
+  expect(await library.count()).toBe(1);
 });
 
 codeInShellsTests(() => opened('Linked'));

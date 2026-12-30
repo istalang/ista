@@ -112,6 +112,7 @@ export type {
   EventOf,
   Hello,
   MomentWhat,
+  ProjectShown,
   RunEnd,
   SessionEvent,
   Standing,

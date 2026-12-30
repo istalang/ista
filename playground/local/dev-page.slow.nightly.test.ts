@@ -25,10 +25,18 @@ import { tempProject } from '../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import { browserPage } from '../browser.test-kit.ts';
 import { bothShellsTests } from '../frame/both-shells.test-kit.ts';
-import { codeRegion, fileRow, tabsOpen } from '../frame/code/code-driven.test-kit.ts';
+import {
+  codeRegion,
+  codeScrolled,
+  fileRow,
+  filesListed,
+  firstLineInSight,
+  tabsOpen,
+} from '../frame/code/code-driven.test-kit.ts';
 import { jobs, linkedProgram, prices } from '../frame/code/linked-project.test-kit.ts';
 import { codeInShellsTests } from '../frame/code-in-shells.test-kit.ts';
 import {
+  contextStands,
   contextsListed,
   debuggerShows,
   paceSays,
@@ -191,6 +199,10 @@ bothShellsTests({
   looping: async () => (await running(() => loop)).page,
 });
 
+/** Scrolls past many lines, in pixels, and how long the page takes to stand after it, in milliseconds. */
+const farDown = 900;
+const settled = 500;
+
 const kit = ['example.com/acme/kit', '1.0.0'] as const;
 
 /** A project of several files on a library beside it, on disk; its folder. */
@@ -211,3 +223,47 @@ function linkedProject(): string {
 }
 
 codeInShellsTests(async () => (await running(undefined, linkedProject())).page);
+
+it('keeps a file scrolled where it is as another build is made', { timeout }, async () => {
+  const { page, rewrite } = await running(undefined, linkedProject());
+  await fileRow(page, 'prices.ista').dblclick();
+  await expect.poll(() => firstLineInSight(page)).toBe(1);
+  await codeScrolled(page, farDown);
+  await expect.poll(() => firstLineInSight(page)).toBeGreaterThan(1);
+  await page.waitForTimeout(settled);
+  const left = await firstLineInSight(page);
+  rewrite((text) => `${text}\nfn more() -> Int: 1\n`);
+  await build(page).getByText('Build 2, up to date').waitFor();
+  await page.waitForTimeout(settled);
+  expect(await firstLineInSight(page)).toBe(left);
+});
+
+it('lists the project’s files, and opens them, where its first build has errors', {
+  timeout,
+}, async () => {
+  const cwd = linkedProject();
+  writeFileSync(join(cwd, 'main.ista'), 'live async fn main() -> Int: "no"\n');
+  const dev = await devProcess(cwd, tempProject(), await freePort());
+  const page = await browserPage(dev.address);
+  await page.setViewportSize(wide);
+  await page.getByRole('list', { name: 'Errors in your code' }).waitFor();
+  expect(await filesListed(page)).toEqual([
+    'main.ista, 1 error',
+    'package-lock.ista',
+    'package.ista',
+    'prices.ista',
+  ]);
+  await fileRow(page, 'prices.ista').click();
+  await codeRegion(page).getByText('40').first().waitFor();
+});
+
+it('lists a file made while the program runs', { timeout }, async () => {
+  const cwd = linkedProject();
+  const { page, rewrite } = await running(undefined, cwd);
+  await runMain(page).click();
+  await contextStands(page, 'main, not saved, awaiting');
+  writeFileSync(join(cwd, 'more.ista'), 'const more = 1\n');
+  rewrite((text) => `from './more' import more\n${text.replace('price +', 'more + price +')}`);
+  await strip(page).getByText('Build 2 is ready.').waitFor();
+  expect(await filesListed(page)).toContain('more.ista');
+});

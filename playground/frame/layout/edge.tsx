@@ -58,6 +58,16 @@ const keysOf = (isAcross: boolean): ReadonlyMap<string, number> =>
         ],
   );
 
+/** The size of `part`, whose edge `edge` is, as it is drawn. */
+function sizeOf(part: Part, edge: HTMLElement): number {
+  // The section the edge is of, or what in it has the size: the timeline's tracks, not its bar.
+  const sized = `[data-part=${part}]`;
+  const box = (
+    edge.closest(sized) ?? edge.parentElement?.querySelector(sized)
+  )?.getBoundingClientRect();
+  return Math.round((edges[part].isAcross ? box?.height : box?.width) ?? limits[part].least);
+}
+
 /** The edge of `part`, placed in the element whose size it sets (`data-part`), or beside it. */
 export function Edge({ part }: { readonly part: Part }): ReactNode {
   const [division, setDivision] = useDivision();
@@ -65,16 +75,10 @@ export function Edge({ part }: { readonly part: Part }): ReactNode {
   const { least, most } = limits[part];
   /** The size it had as the keyboard came to it: a part never set has no other to say. */
   const [measured, setMeasured] = useState<number>(least);
-  /** Where the last drag began, and the size there. */
-  const from = useRef<{ readonly at: number; readonly size: number } | undefined>(undefined);
-  const sizeOf = (edge: HTMLElement): number => {
-    // The section the edge is of, or what in it has the size: the timeline's tracks, not its bar.
-    const sized = `[data-part=${part}]`;
-    const box = (
-      edge.closest(sized) ?? edge.parentElement?.querySelector(sized)
-    )?.getBoundingClientRect();
-    return Math.round((isAcross ? box?.height : box?.width) ?? least);
-  };
+  /** Where the last drag began, the size there, and whether it moved: a press alone sets no size. */
+  const from = useRef<
+    { readonly at: number; readonly size: number; hasMoved: boolean } | undefined
+  >(undefined);
   const resize = (edge: HTMLElement, size: number) => {
     const page = edge.closest('[data-ista-frame]')?.getBoundingClientRect();
     const room = ((isAcross ? page?.height : page?.width) ?? 0) * most;
@@ -92,25 +96,30 @@ export function Edge({ part }: { readonly part: Part }): ReactNode {
       aria-valuenow={division[part] ?? measured}
       className={`absolute z-4 touch-none select-none hover:bg-ice-l focus-visible:bg-ice-l active:bg-ice-l ${place}`}
       onDoubleClick={() => setDivision(part, undefined)}
-      onFocus={({ currentTarget }) => setMeasured(sizeOf(currentTarget))}
+      onFocus={({ currentTarget }) => setMeasured(sizeOf(part, currentTarget))}
       onKeyDown={(event) => {
         const way = keysOf(isAcross).get(event.key);
         if (way !== undefined) {
           event.preventDefault();
-          resize(event.currentTarget, sizeOf(event.currentTarget) + way * grows * keyStep);
+          resize(event.currentTarget, sizeOf(part, event.currentTarget) + way * grows * keyStep);
         }
       }}
       onPointerDown={(event) => {
         if (event.button === 0) {
           event.currentTarget.setPointerCapture(event.pointerId);
-          from.current = { at: at(event), size: sizeOf(event.currentTarget) };
+          from.current = {
+            at: at(event),
+            size: sizeOf(part, event.currentTarget),
+            hasMoved: false,
+          };
         }
       }}
       onPointerMove={(event) => {
         const began = from.current;
         // The browser may take the pointer back, with no release to hear.
         const isDragged = event.currentTarget.hasPointerCapture(event.pointerId);
-        if (isDragged && began !== undefined && at(event) !== began.at) {
+        if (isDragged && began !== undefined && (began.hasMoved || at(event) !== began.at)) {
+          began.hasMoved = true;
           resize(event.currentTarget, began.size + (at(event) - began.at) * grows);
         }
       }}

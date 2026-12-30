@@ -133,6 +133,14 @@ describe('the tabs over the code', () => {
     expect(screen.getByRole('region', { name: 'Code' }).textContent).toContain('No file is open');
   });
 
+  it('keep a file whose row is pressed twice, wherever on the row', () => {
+    const { open } = editing(['main.ista', 'prices.ista']);
+    fireEvent.click(row('prices.ista'));
+    const icon = row('prices.ista').querySelector('svg');
+    fireEvent.doubleClick(icon as SVGElement);
+    expect(open.get().tabs).toContainEqual({ file: 'prices.ista', isPreview: false });
+  });
+
   it('are left to the explorer’s button and its key', () => {
     editing(['main.ista']);
     const files = () => screen.queryByRole('region', { name: 'Files' });
@@ -175,5 +183,19 @@ describe('the edges of the page', () => {
     edge.releasePointerCapture(1);
     fireEvent.pointerMove(edge, { pointerId: 1, clientX: 400 });
     expect(width()).toBe(dragged);
+  });
+
+  it('follow the pointer back to where it was pressed', () => {
+    editing(['main.ista']);
+    const edge = screen.getByRole('separator', { name: 'Width of the files' });
+    const width = () => screen.getByRole('region', { name: 'Files' }).style.width;
+    fireEvent.pointerDown(edge, { button: 0, pointerId: 1, clientX: 200 });
+    fireEvent.pointerMove(edge, { pointerId: 1, clientX: 201 });
+    const beside = width();
+    // A quick hand is heard far apart.
+    fireEvent.pointerMove(edge, { pointerId: 1, clientX: 600 });
+    expect(width()).not.toBe(beside);
+    fireEvent.pointerMove(edge, { pointerId: 1, clientX: 200 });
+    expect(width()).toBe(beside);
   });
 });
