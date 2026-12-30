@@ -10,7 +10,7 @@
  * exploratory QA's B9 and B12).
  */
 
-import type { RecordedStep, Viewed } from '@istalang/ista/playground';
+import type { RecordedStep, Standing, Viewed } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import { closedAfterEach } from '../../../src/playground/session/record/statement-record.test-kit.ts';
 import { buildOf, program } from '../../../src/playground/testing/fixture.test-kit.ts';
@@ -22,6 +22,7 @@ import { futureWords } from '../../view/awaited/awaited.ts';
 import { linesOf } from '../../view/history/steps-read.ts';
 import { outcomeWords } from '../calls/outcome-words.ts';
 import { askedWords } from '../shared/call-values.ts';
+import { shownFrame, standingPlace } from './stack-asked.ts';
 
 const testing = closedAfterEach();
 
@@ -190,5 +191,83 @@ describe('a real run, in the lines a replay stands on', () => {
       .filter((frame) => frame.whose !== 'author')
       .map((frame) => libraryWords(modulePath(frame.function), described));
     expect(new Set(whose)).toEqual(new Set(['library std']));
+  });
+});
+
+/** Two contexts, each awaiting a manager's answer to its own job, `main` awaiting both. */
+const twoAsked = program(
+  "from '/std/runtime' import * as runtime",
+  'struct LeaveRequest { employee: String, days: Int }',
+  'extern live async fn askManager(request: LeaveRequest) -> Bool',
+  'live async fn main() -> Array<Bool>:',
+  '  const sara = runtime.once("leave-sara") requestLeave(LeaveRequest{employee: "sara", days: 3})',
+  '  const reza = runtime.once("leave-reza") requestLeave(LeaveRequest{employee: "reza", days: 5})',
+  '  [await sara, await reza]',
+  'ista async fn requestLeave(request: LeaveRequest) -> Bool:',
+  '  const reply = runtime.delegate askManager(request)',
+  '  const asked = request.days',
+  '  await reply',
+);
+const awaitsBoth = 7;
+const awaitsReply = 11;
+
+describe('a real run a crash ended, in where each failure is shown', () => {
+  /** `twoAsked` run until both managers are asked, then Sara's call crashed. */
+  async function crashed() {
+    const session = testing(buildOf(twoAsked));
+    await session.startMain();
+    const asked = await session.until('both managers to be asked', ({ calls }) =>
+      [1, 2].every((call) => calls.get(call)?.toAnswer === true),
+    );
+    const saras = [...asked.calls.values()].find(
+      ({ by }) => 'context' in by && by.context === 'leave-sara',
+    );
+    await session.done({
+      kind: 'answer',
+      call: saras?.call ?? 0,
+      outcome: { kind: 'crash', message: 'The line dropped.' },
+    });
+    const viewed = await session.ended();
+    /** Where the page shows `stream` failed: the line marked, and the frame its values are of. */
+    const shown = async (stream: string, standing: Standing | undefined) => {
+      const failed = viewed.moments.findLast(
+        (moment) => moment?.stream === stream && moment.what.kind === 'failed',
+      );
+      const place = standingPlace(standing, viewed.records.get(stream)?.last);
+      const frame = shownFrame(
+        await session.done({ kind: 'variables', stream, ...(place ?? { at: 0 }) }),
+      );
+      return {
+        state: standing?.state,
+        line: failed?.site?.line,
+        frame: frame && functionName(frame.function),
+        stoodAt: frame?.site?.line,
+        variables: Object.fromEntries(
+          (frame?.variables ?? []).map(({ name, value }) => [name, recordedWords(value)]),
+        ),
+      };
+    };
+    return { viewed, shown };
+  }
+
+  it('shows the context whose job crashed where it awaited it, with its own values', async () => {
+    const { viewed, shown } = await crashed();
+    expect(await shown('context:leave-sara', viewed.contexts.get('leave-sara'))).toMatchObject({
+      state: 'failed',
+      line: awaitsReply,
+      frame: 'requestLeave',
+      stoodAt: awaitsReply,
+      variables: { request: 'LeaveRequest{employee: "sara", days: 3}', asked: '3' },
+    });
+  });
+
+  it('shows the start that made its calls where it awaited its contexts, not in a job of another', async () => {
+    const { viewed, shown } = await crashed();
+    expect(await shown('start:main', viewed.starts.get('main'))).toMatchObject({
+      state: 'failed',
+      line: awaitsBoth,
+      frame: 'main',
+      stoodAt: awaitsBoth,
+    });
   });
 });

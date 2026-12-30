@@ -92,8 +92,16 @@ export interface Standing {
   /** Every wait of it, as they stand. */
   readonly waits: readonly WaitShown[];
   readonly returned?: RecordedValue;
-  /** Why it failed, and the lines of its trace, innermost first, each a source line where it names one. */
-  readonly error?: { readonly message: string; readonly trace: readonly TraceLine[] };
+  /**
+   * Why it failed, and the lines of its trace, innermost first, each a source line where it names
+   * one. `frame` is the frame it failed in, as a wait names its own (`WaitShown.frame`), where a
+   * failure came into it as it waited: its stack is that frame's, not its record's last step's.
+   */
+  readonly error?: {
+    readonly message: string;
+    readonly trace: readonly TraceLine[];
+    readonly frame?: number;
+  };
 }
 
 /**
