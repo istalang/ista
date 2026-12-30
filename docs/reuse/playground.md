@@ -16,6 +16,8 @@ How the parts fit: `docs/arch/playground.md`; a plug-in's contract: `docs/arch/p
 
 - build a workspace's program for a playground, or get its diagnostics placed → `builtFromWorkspace` (`src/playground/build/workspace-build.ts`)
 - make a shell's builds of its workspace's program as its texts change (every module a file with its digest, none made alike the last, a source shown by the build's path) → `ProgramBuilds` (`src/playground/build/program-builds.ts`); never a shell's own digests or skip
+- list the functions of a program a person may start, its own alone → `ownStarts` (`src/playground/build/own-starts.ts`); never `interface.starts`, which lists every package's
+- read a run's history, every start's and context's in one order → `Viewed.moments` (`src/playground/page/projection.ts`), each a `MomentWhat` (`src/playground/protocol/page-events.ts`); its saves alone → `savesOf` (`playground/view/saves.ts`)
 - write a program's interface from a described compilation → `programInterface` (`src/playground/build/program-interface.ts`), the one `ista build --interface` writes
 - write a built program as a module importing nothing → `bareModule` (`src/codegen/build/built-module.ts`); `builtModule` beside it imports the runtime library
 - word a clash of two starts' keys → `clashWords` (`src/compiler/compile.ts`)
