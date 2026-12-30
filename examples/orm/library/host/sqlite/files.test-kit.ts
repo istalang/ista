@@ -3,7 +3,8 @@
 import { whenTestDone } from '../../../../../test/teardowns.ts';
 import { databasePath } from '../../library.test-kit.ts';
 import type { Driver } from '../driver.ts';
-import { type SqliteOptions, sqliteDriver } from './driver.ts';
+import type { SqliteOptions } from './connections.ts';
+import { sqliteDriver } from './driver.ts';
 
 export function newDrivers(options?: SqliteOptions): () => Driver {
   const path = databasePath();
