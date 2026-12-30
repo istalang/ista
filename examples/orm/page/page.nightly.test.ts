@@ -90,12 +90,9 @@ it('shows the shop on a database in the page: its schema first, then the tables 
   // Before anything ran: an empty database, and the schema the program declares.
   const database = await panel(page, 'Database');
   await database.getByText('The table is declared, and no migration has made it yet.').waitFor();
-  await expect.poll(() => tablesListed(database)).toEqual([
-    'customers 0',
-    'order_lines 0',
-    'orders 0',
-    'products 0',
-  ]);
+  await expect
+    .poll(() => tablesListed(database))
+    .toEqual(['customers 0', 'order_lines 0', 'orders 0', 'products 0']);
   await view(database, 'Schema');
   await database
     .getByRole('img', { name: 'The schema: customers, order_lines, orders, products' })
