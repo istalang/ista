@@ -22,7 +22,6 @@ import {
   control,
   type DebuggerShown,
   debuggerShows,
-  draggedTo,
   firstPlace,
   lineHandle,
   lineStands,
@@ -45,6 +44,7 @@ import {
   walkedBack,
   walkedOn,
 } from './frame-driven.test-kit.ts';
+import { draggedTo } from './line-dragged.test-kit.ts';
 import { loopStopped } from './loop-stopped.test-kit.ts';
 import { placesBack } from './places-walked.test-kit.ts';
 
@@ -82,6 +82,9 @@ const play = /^Play: /u;
 const stop = /^Stop: /u;
 const toTheEnd = /^To the end: /u;
 const stepOver = /^Step over: /u;
+const phone = { width: 390, height: 700 };
+/** How long a page takes to draw itself at another size, in milliseconds. */
+const settled = 500;
 const replay = /^Replay/u;
 const MAIN_RETURNED = 'main, not saved, returned';
 const MAIN_WAITING = 'main, not saved, awaiting';
@@ -226,14 +229,16 @@ export function bothShellsTests(shell: ShellOpened): void {
   }, async () => {
     const page = await shell.fixture();
     await mailHeld(page);
+    // How things stand is told before the moments it comes of: the marks are waited for.
+    await expect
+      .poll(async () => (await marksDrawn(page)).some((mark) => savedMark.test(mark)))
+      .toBe(true);
     const held = await marksDrawn(page);
-    expect(held.some((mark) => savedMark.test(mark))).toBe(true);
     await answeredWithReceipt(page, '7');
     await contextStands(page, MAIN_RETURNED);
     // What was drawn while it waited is drawn still, with what happened since.
-    const ended = await marksDrawn(page);
-    expect(ended).toEqual(expect.arrayContaining([...held]));
-    expect(ended.length).toBeGreaterThan(held.length);
+    await expect.poll(async () => (await marksDrawn(page)).length).toBeGreaterThan(held.length);
+    expect(await marksDrawn(page)).toEqual(expect.arrayContaining([...held]));
 
     // A save pressed in the debugger stands as the replay there, as its mark on the timeline does.
     await selected(page, 'welcome, ada@example.com');
@@ -280,8 +285,12 @@ export function bothShellsTests(shell: ShellOpened): void {
     await control(page, stepOver).hover();
     await page.locator('[data-ista-frame]').getByRole('tooltip', { name: stepOver }).waitFor();
     // `main` awaits `welcome`, which waits for the person: over has nowhere to go, and says so.
+    const panels = page.getByRole('main');
+    const before = await panels.boundingBox();
     await page.keyboard.press('F10');
     await page.getByText('The step stopped: ').waitFor();
+    // Said over the page, which stays where the eye had it.
+    expect(await panels.boundingBox()).toEqual(before);
     expect(await comesToPause(page)).toBe(true);
     expect((await lineStands(page)).isPresent).toBe(true);
     expect(await selectedTrack(page)).toBe(MAIN_WAITING);
@@ -289,6 +298,13 @@ export function bothShellsTests(shell: ShellOpened): void {
     await steppedByKey(page, 'Shift+F10');
     await expect.poll(() => shell.codeMarked(page)).toContain('23:replay');
     expect(await selectedTrack(page)).toBe(MAIN_WAITING);
+    expect(await page.getByText('The step stopped: ').count()).toBe(0);
+    // The line stood on stays in sight as the page gets as small as a phone.
+    const size = page.viewportSize();
+    await page.setViewportSize(phone);
+    await page.waitForTimeout(settled);
+    expect(await shell.codeMarked(page)).toContain('23:replay');
+    await page.setViewportSize(size ?? phone);
     await steppedByKey(page, 'F10');
     await expect.poll(() => shell.codeMarked(page)).toContain('24:replay');
 

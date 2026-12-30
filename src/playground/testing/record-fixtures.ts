@@ -4,6 +4,7 @@
  * `welcome` (testing/fixture/main.ista), and the stack at the last of them.
  */
 
+import type { StretchPlaces } from '../history/places.ts';
 import type { StepsAnswer, VariablesAnswer } from '../protocol/record/record-protocol.ts';
 
 const main = '/pkg/main';
@@ -66,3 +67,8 @@ export const variablesFixture: VariablesAnswer = {
     },
   ],
 };
+
+/** The places of the context `welcome` awaiting, its first moment numbered 1: its first line, and its stop. */
+export const placesFixture: readonly StretchPlaces[] = [
+  { moment: 1, places: [{ moment: 2, step: 1 }, { moment: 3 }], ran: true },
+];

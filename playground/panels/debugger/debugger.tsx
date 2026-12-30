@@ -29,7 +29,12 @@ import { buildStanding, errorsOf } from '../../view/build.ts';
 import { type CodeLooked, useCodeLooked } from '../../view/history/code-looked.ts';
 import { marksIn } from '../../view/history/line-marks.ts';
 import { intoLibrariesKey, lookedAt } from '../../view/history/position.ts';
-import { stoodThen, useStack, useStoodPlace } from '../../view/history/stack-asked.ts';
+import {
+  type StackPlace,
+  stoodThen,
+  useStack,
+  useStoodPlace,
+} from '../../view/history/stack-asked.ts';
 import { playOn } from '../../view/pace/breakpoints.ts';
 import { canPace } from '../../view/pace/pace.ts';
 import { useMargin } from '../shared/use-margin.ts';
@@ -39,7 +44,7 @@ import { Contexts } from './contexts.tsx';
 import { Failure } from './failure.tsx';
 import { shownFrame, standingPlace } from './frames/frame-shown.ts';
 import { CallStack, Variables } from './frames/frames.tsx';
-import { NO_RECORD, recordOf, STEPS_GONE, wasTold } from './record-of.ts';
+import { NO_RECORD, READING, recordOf, STEPS_GONE, wasTold } from './record-of.ts';
 import { Stops } from './saves.tsx';
 import { statusOf } from './status.ts';
 import { useNow } from './use-now.ts';
@@ -180,6 +185,31 @@ function nothingThen(then: ReturnType<typeof stoodThen> | undefined): string | u
   return then.began ? NO_LINE : NOT_BEGUN;
 }
 
+/**
+ * What is said where the record holds no stack at `place`: a step it passed was dropped, one it has
+ * not reached is to come.
+ */
+function noStackWords(record: ReturnType<typeof recordOf>, place: StackPlace | undefined): string {
+  const isGone = place !== undefined && 'at' in place && wasTold(record, place.at);
+  return isGone ? STEPS_GONE : NO_RECORD;
+}
+
+/** The stack of `ran` as it stands, or as it stood `then`; and what is said with none to show. */
+function useStackThere(
+  session: BaseSession,
+  ran: RanBy,
+  then: ReturnType<typeof stoodThen> | undefined,
+) {
+  const { now } = session;
+  const record = recordOf(now, ran);
+  const stood = useStoodPlace(session, ran, then?.place);
+  const place = then === undefined ? standingPlace(standingOf(ran, now), record?.last) : stood?.at;
+  const stack = useStack(session, ran, place);
+  const isAsked =
+    place === undefined ? then?.place !== undefined && stood === undefined : stack === undefined;
+  return { stack, none: isAsked ? READING : noStackWords(record, place) };
+}
+
 /** Of what is selected, as it stands or as it stood at the position: its line, values, stack, stops. */
 function Selected({
   session,
@@ -199,16 +229,7 @@ function Selected({
     standsNow?.state === 'returned' && standsNow.returned !== undefined
       ? recordedWords(standsNow.returned)
       : undefined;
-  const stood = useStoodPlace(session, ran, then?.place);
-  const place = then === undefined ? standingPlace(standing, recordOf(now, ran)?.last) : stood;
-  const stack = useStack(session, ran, place);
-  // A step the record passed and holds no stack of was dropped; one it has not reached is to come.
-  const gone =
-    place !== undefined &&
-    'at' in place &&
-    stack?.stack.length === 0 &&
-    wasTold(recordOf(now, ran), place.at);
-  const none = gone ? STEPS_GONE : NO_RECORD;
+  const { stack, none } = useStackThere(session, ran, then);
   const nothing = nothingThen(then);
   const frame = shownFrame(stack);
   const site = frame?.site;

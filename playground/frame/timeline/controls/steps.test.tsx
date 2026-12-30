@@ -75,6 +75,9 @@ describe('the steps, as the session is asked', () => {
     await waitFor(() => expect(document.body.textContent).toContain('The step stopped: '));
     expect(place()).toBeUndefined();
     expect(lit()).toMatch(contextLit);
+    // Said of that step alone: it is gone as the page moves on.
+    await movedBack(1);
+    expect(document.body.textContent).not.toContain('The step stopped: ');
   });
 
   it('name the context that goes next, from where the page looks, and go to it', async () => {
@@ -84,7 +87,7 @@ describe('the steps, as the session is asked', () => {
     expect(next.textContent).toBe('requestLeave 1');
     fireEvent.click(next);
     expect(script.sentOf('stepTo')).toMatchObject([
-      { way: 'context', of: { context: 'welcome' }, from: { moment: 2 } },
+      { way: 'context', of: { context: 'welcome' }, from: { moment: 3 } },
     ]);
   });
 });
@@ -130,7 +133,7 @@ describe('Play, with breakpoints', () => {
     script.tell(stopping);
     await movedBack(toStop);
     press(playOn);
-    expect(script.sentOf('play')).toEqual([{ kind: 'play', from: { moment: 2 } }]);
+    expect(script.sentOf('play')).toEqual([{ kind: 'play', from: { moment: 3 } }]);
     expect(place()).toBeUndefined();
     script.tell({ kind: 'hit', place: { moment: 1 }, hits: 1, missed: false });
     expect(place()).toBe('1');

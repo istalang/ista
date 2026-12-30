@@ -13,15 +13,17 @@ import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { b, main, session } from './stepping.test-kit.ts';
 
 const testing = closedAfterEach();
+const line8 = /^8/u;
 const line13 = /^13/u;
+
+const isSavedBy = ({ moments }: Viewed, name: string) =>
+  moments.some((moment) => moment?.stream === name && moment.what.kind === 'saved');
 
 /** The program paused with both contexts at their waits. */
 async function waiting() {
   const tested = session(testing);
   await tested.done({ kind: 'pause' });
   await tested.startMain();
-  const isSavedBy = ({ moments }: Viewed, name: string) =>
-    moments.some((moment) => moment?.stream === name && moment.what.kind === 'saved');
   const viewed = await tested.until(
     'both contexts to be told waiting',
     (each) => isSavedBy(each, 'context:a') && isSavedBy(each, 'context:b'),
@@ -56,6 +58,34 @@ describe('stepping where the record ends', () => {
     expect(view.get().moments[place?.moment ?? -1]?.stream).not.toBe('context:b');
     expect(await lineAt(place)).toMatch(line13);
     expect(newest('context:b')).toBeDefined();
+  });
+
+  it('goes past a context resumed inside the line it stood on, to one that ran a line', async () => {
+    // `patient` waits twice on its one line, in the library, while `late` has yet to go on.
+    const resumed = program(
+      runtimeImport,
+      "from '/std/time' import * as time",
+      "from '/lib/kit/slow' import twice",
+      'ista async fn patient() -> Int:',
+      '  await twice()',
+      'ista async fn late() -> Int:',
+      '  await time.delay(3h)',
+      '  7',
+      'live async fn main() -> Int:',
+      '  const p = runtime.once("p") patient()',
+      '  const l = runtime.once("l") late()',
+      '  await p + await l',
+    );
+    const { step, startMain, done, until, view, lineAt } = session(testing, resumed);
+    await done({ kind: 'pause' });
+    await startMain();
+    const viewed = await until('both contexts to be told waiting', (each) =>
+      ['context:p', 'context:l'].every((name) => isSavedBy(each, name)),
+    );
+    const from = { moment: viewed.moments.length - 1 };
+    const { place } = await step('context', main, from);
+    expect(await lineAt(place)).toMatch(line8);
+    expect(view.get().contexts.get('p')?.state).toBe('returned');
   });
 
   const asking = program(

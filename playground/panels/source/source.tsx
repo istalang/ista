@@ -9,6 +9,7 @@ import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Blocks, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { useChosenUntil } from '../../kit/page-state.ts';
+import { keptInSight } from '../../kit/source/kept-in-sight.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
 import { libraryOfFile } from '../../kit/words/library-words.ts';
 import { filesNamed } from '../../kit/words/sites.ts';
@@ -19,16 +20,31 @@ import { useMargin } from '../shared/use-margin.ts';
 import { useSource } from '../shared/use-source.ts';
 import { moduleShown } from './module-shown.ts';
 
-/** A box whose line `line` is brought into sight once `isDrawn`. */
+/** A box whose line `line` is brought into sight once `isDrawn`, and kept there (kit/source/kept-in-sight.ts). */
 function useLineInSight(
   line: number | undefined,
   isDrawn: boolean,
 ): RefObject<HTMLDivElement | null> {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (line !== undefined && isDrawn) {
-      box.current?.querySelector(`[data-line="${line}"]`)?.scrollIntoView?.({ block: 'center' });
+    const { current: scrolled } = box;
+    const drawn = scrolled?.querySelector(`[data-line="${line}"]`);
+    if (!(scrolled && drawn && isDrawn)) {
+      return;
     }
+    const reveal = () => drawn.scrollIntoView?.({ block: 'center' });
+    reveal();
+    const sized = keptInSight({
+      height: () => scrolled.clientHeight,
+      line: () => {
+        const top = drawn.getBoundingClientRect().top - scrolled.getBoundingClientRect().top;
+        return { top, bottom: top + drawn.clientHeight };
+      },
+      reveal,
+    });
+    const observer = new ResizeObserver(sized);
+    observer.observe(scrolled);
+    return () => observer.disconnect();
   }, [line, isDrawn]);
   return box;
 }

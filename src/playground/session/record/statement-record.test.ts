@@ -111,7 +111,10 @@ describe('stepping', () => {
       ['/pkg/main.double', 10],
       ['/pkg/main.main', 15],
     ]);
-    expect(named(inside[0]?.variables ?? [])).toMatchObject({ twice: int(6) });
+    // A line's own variable is there from the next: `twice`, written on line 10, on line 11.
+    expect(named(inside[0]?.variables ?? [])).toEqual({ n: int(3) });
+    const after = await stackAt('start:main', 7);
+    expect(named(after[0]?.variables ?? [])).toMatchObject({ twice: int(6) });
     expect(Object.keys(named(inside[1]?.variables ?? []))).toEqual(['order', 'pending']);
   });
 
@@ -130,7 +133,7 @@ describe('stepping', () => {
       // biome-ignore lint/performance/noAwaitInLoops: a page steps one at a time.
       totals.push(named((await stackAt('context:job', step))[0]?.variables ?? []).total);
     }
-    expect(totals).toEqual([int(4), int(4)]);
+    expect(totals).toEqual([undefined, int(4)]);
   });
 });
 

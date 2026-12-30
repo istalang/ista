@@ -13,6 +13,9 @@ export function recordOf(
   return viewed.records.get(streamOf(ran));
 }
 
+/** What is said while a place's stack is still asked of the record. */
+export const READING = 'Reading the record';
+
 /** What is said of a place no record has reached. */
 export const NO_RECORD = 'Nothing is recorded of it yet';
 

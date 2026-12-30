@@ -10,6 +10,7 @@
  * - Types alone.
  */
 
+import type { StretchPlaces } from '../history/places.ts';
 import type { StepWay } from '../history/stepping.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
@@ -138,6 +139,15 @@ export interface Commands {
    * are let through in order until it does, the program paused again there.
    */
   readonly stepTo: { readonly command: StepAsked; readonly result: Stepped };
+  /**
+   * Every place a step can stand on in what ran, by stretch: of the stretches that a moment after
+   * the one numbered `after` is of, -1 for all. `libraries` counts a library's lines in, as a step
+   * into does.
+   */
+  readonly places: {
+    readonly command: { readonly after: number; readonly libraries: boolean };
+    readonly result: { readonly stretches: readonly StretchPlaces[] };
+  };
   /** Moves the clock by hand, never back: by an amount, to a time, or to a timer. */
   readonly clock: {
     readonly command: {

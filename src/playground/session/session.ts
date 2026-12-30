@@ -35,7 +35,8 @@ import type { RunnerHandle } from '../protocol/runner-channel.ts';
 import type { Told } from '../protocol/runner-told.ts';
 import { Breakpoints, breakpointCommands } from './breakpoints/breakpoints.ts';
 import { type BuildHeld, Builds, startKind } from './builds.ts';
-import { done, heldOr, refused } from './commands/command-answers.ts';
+import { done, refused } from './commands/command-answers.ts';
+import { recordCommands } from './commands/record-commands.ts';
 import { type Shell, shellCommands } from './commands/shell-commands.ts';
 import { EventLog } from './event-log.ts';
 import { Pacing } from './pacing/index.ts';
@@ -56,8 +57,6 @@ export interface SessionSeams extends Watching, PaceWatching {
   /** How many steps of each window of a stream's statement record it keeps (run/run-kept.ts, unless said). */
   readonly stepsKept?: number;
 }
-
-const noStep = 'The record holds no such step.';
 
 /** The name of the live run that serves a run's contexts while no start does. */
 const servingName = 'playground';
@@ -209,8 +208,7 @@ export class Session {
       }
       return answer.kind === 'done' ? done(answer.result) : refused(answer.message);
     },
-    steps: ({ stream, from, to }) => heldOr(this.#kept.record.steps(stream, from, to), noStep),
-    variables: ({ stream, ...at }) => heldOr(this.#kept.record.variables(stream, at), noStep),
+    ...recordCommands(() => this.#kept),
     ...breakpointCommands(this.#breakpoints, (event) => this.#tell(event)),
     ...shellCommands(() => this.#seams.shell),
   };

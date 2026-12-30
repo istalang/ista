@@ -1,5 +1,6 @@
 /** What a future held in a variable is said to hold, in the run's words (the canvas, Words). */
 
+import { runThere } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import { scripted } from '../../kit/scripted.test-kit.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
@@ -19,6 +20,23 @@ describe('a future held in a variable', () => {
     // An answer the pace still holds has not reached the program: only one let through has.
     expect(futureWords(viewedOf(held))({ kind: 'call', call: 1 })).toBe('no answer yet');
     expect(futureWords(viewedOf(ended.finished))({ kind: 'call', call: 1 })).toBe('answered');
+  });
+
+  it('says of a place looked back at how it stood there, whatever came since', () => {
+    const viewed = viewedOf(ended.finished);
+    const run = viewed.run?.run ?? 0;
+    const asked = viewed.moments.findIndex((moment) => moment?.what.kind === 'awaited');
+    const calls = new Map(
+      [...viewed.calls].map(([number, call]) => {
+        const later = { before: viewed.moments.length };
+        return [number, { ...call, endedWhere: later, answeredWhere: later }];
+      }),
+    );
+    const there = runThere({ ...viewed, calls, position: { run, moment: asked } });
+    expect(futureWords(there)({ kind: 'call', call: 1 })).toBe('no answer yet');
+    expect(futureWords(there)({ kind: 'instance', instance: 'welcome' })).toBe(
+      'context welcome, no answer yet',
+    );
   });
 
   it('says when a timer is due', () => {

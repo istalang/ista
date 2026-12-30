@@ -3,38 +3,37 @@
  * put where the ruler of times is pressed, or moved by the keys a slider takes. It looks at what
  * already ran and runs nothing.
  *
- * - **It snaps to lines:** of the stretch under the pointer, what set it going, the person's lines it
- *   ran and where it stopped, whichever is drawn nearest. Its right end is the newest place.
- * - **The lines of a stretch are read as the drag comes to it,** and kept for that drag alone: a
- *   drag goes over the same ones again and again. What was read for a pointer that went on
- *   meanwhile moves nothing.
+ * - **It snaps to the place drawn nearest** (columns.ts), every place a step can stand on being one.
+ *   Its right end is the newest.
+ * - **The keys go a place at a time,** but past where a stretch stopped in a library, unless its
+ *   lines are stepped into: a drag comes to every mark there is, going along the run never leads
+ *   into code the person asked to be passed.
  */
 
 import {
-  momentsOf,
   type Place,
   type Position,
-  type Steps,
-  stepsOwned,
+  type Stretch,
   stretchesOf,
+  stretchOf,
   type Viewed,
 } from '@istalang/ista/playground';
-import { useRef } from 'react';
 import type { BaseSession } from '../../view/base-session.ts';
-import { placesBefore } from '../../view/history/line-stood.ts';
 import { lookBack } from '../../view/history/position.ts';
-import { type StepsRead, stepsRead } from '../../view/history/steps-read.ts';
-import { firstPlace, placeAfter, placeBefore } from './position-walk.ts';
-import { alongOf } from './timeline-model.ts';
-
-/** A spot of the ruler: a column, and how far into it, as the line is drawn (`LineAt`). */
-export interface Spot {
-  readonly column: number;
-  readonly along: number;
-}
+import { type Layout, type PlaceDrawn, placeNear } from './columns.ts';
 
 /** Where a key of a slider moves the line. */
-export type SeekKey = 'before' | 'after' | 'first' | 'newest';
+export type SeekKey = 'before' | 'after' | 'farBefore' | 'farAfter' | 'first' | 'newest';
+
+/** How many places a key that goes far goes. */
+const far = 10;
+
+/** What moves the line by hand. */
+export interface Seek {
+  /** To the place drawn nearest to `left`, pixels from the left of the tracks. */
+  readonly to: (left: number) => void;
+  readonly by: (key: SeekKey) => void;
+}
 
 /** The newest place of the run; none with nothing run. */
 export function newestPlace({
@@ -46,88 +45,73 @@ export function newestPlace({
     : { run: run.run, moment: moments.length - 1 };
 }
 
-/** The places of the stretch drawn in the column `column`, each with how far along it is drawn. */
-async function placesIn(
-  viewed: Pick<Viewed, 'moments'>,
-  column: number,
-  read: StepsRead,
-): Promise<readonly { readonly place: Place; readonly along: number }[]> {
-  const stretches = stretchesOf(viewed.moments);
-  const stretch = stretches[column];
-  // That something began stands on no line: its first line is the nearest place.
-  const first = stretch?.going.find(({ what }) => what.kind !== 'began');
-  const last = stretch && momentsOf(stretch).at(-1);
-  const { stop } = stretch ?? {};
-  const owned: Steps | undefined = stop && stepsOwned(stretches, stop.moment);
-  const steps = stop === undefined ? [] : await placesBefore(viewed, stop.moment, read);
-  return [
-    ...(first === undefined ? [] : [{ place: { moment: first.moment }, along: 0 }]),
-    ...steps.flatMap((step) =>
-      stop === undefined || owned === undefined
-        ? []
-        : [{ place: { moment: stop.moment, step }, along: alongOf(owned, step) }],
-    ),
-    ...(last === undefined || last === first ? [] : [{ place: { moment: last.moment }, along: 1 }]),
-  ];
+const isSamePlace = (one: Place, other: Place): boolean =>
+  one.moment === other.moment && one.step === other.step;
+
+/** Where `place` comes in `stretch`: before every step where it set it going, after each where it stopped it. */
+export function rankOf({ going }: Stretch, { moment, step }: Place): number {
+  const isGoing = going.some((each) => each.moment === moment);
+  return step ?? (isGoing ? -1 : Number.POSITIVE_INFINITY);
 }
 
-/** Moves the line of `session`'s page: to a spot of the ruler, or by a key. */
-export function useSeek(session: BaseSession): {
-  readonly to: (spot: Spot) => void;
-  readonly by: (key: SeekKey) => void;
-  /** The drag is over: what it read is let go of. */
-  readonly over: () => void;
-} {
+/** The places the keys go over: every one but where a stretch stopped in a library and is not at present, with `libraries` not asked for. */
+const passed = (now: Viewed, { places }: Layout, libraries: boolean): readonly PlaceDrawn[] =>
+  places.filter(
+    ({ place: { moment, step } }) =>
+      libraries ||
+      step !== undefined ||
+      moment === now.moments.length - 1 ||
+      now.moments[moment]?.site?.library !== true,
+  );
+
+/** The place `key` leads to from the place the page of `now` looks at; none where it leads nowhere. */
+export function placeBy(
+  now: Viewed,
+  layout: Layout,
+  key: SeekKey,
+  libraries: boolean,
+): Place | undefined {
+  const places = passed(now, layout, libraries);
+  if (key === 'first') {
+    return places[0]?.place;
+  }
+  if (key === 'newest') {
+    return newestPlace(now);
+  }
+  const { position } = now;
+  const stretches = stretchesOf(now.moments);
+  const stretch = position && stretchOf(stretches, position.moment);
+  // The present is past every column.
+  const column = stretch === undefined ? stretches.length : stretches.indexOf(stretch);
+  const rank =
+    stretch === undefined || position === undefined
+      ? Number.POSITIVE_INFINITY
+      : rankOf(stretch, position);
+  const isBefore = (each: PlaceDrawn) =>
+    each.column < column || (each.column === column && each.rank < rank);
+  const isAfter = (each: PlaceDrawn) =>
+    each.column > column || (each.column === column && each.rank > rank);
+  if (key === 'before' || key === 'farBefore') {
+    const before = places.filter(isBefore);
+    return (before.at(key === 'before' ? -1 : -far) ?? before[0])?.place;
+  }
+  const after = places.filter(isAfter);
+  return (after[key === 'after' ? 0 : far - 1] ?? after.at(-1))?.place;
+}
+
+/** What moves the line of `session`'s page over the places of `layout`. */
+export function seekOver(session: BaseSession, layout: Layout, libraries: boolean): Seek {
   const { now } = session;
-  const read = stepsRead(session.command);
-  const columns = useRef(new Map<number, ReturnType<typeof placesIn>>());
-  const asked = useRef(0);
-  const newest = newestPlace(now);
-  /** Goes to the newest place, unless the page is there. */
-  const end = () => {
-    if (now.position !== undefined) {
-      look(Promise.resolve(newest));
+  const look = (place: Place | undefined) => {
+    const { run, position } = now;
+    const stood = position ?? newestPlace(now);
+    // The present is the newest place: there already, a program that plays goes on.
+    if (place !== undefined && run !== undefined && !(stood && isSamePlace(place, stood))) {
+      lookBack(session, { ...place, run: run.run });
     }
   };
-  /** Looks at what `place` comes to, unless the line was moved again meanwhile. */
-  const look = (place: Promise<Place | undefined>) => {
-    asked.current += 1;
-    const mine = asked.current;
-    const run = now.run?.run;
-    place
-      .then((found) => {
-        if (found !== undefined && run !== undefined && mine === asked.current) {
-          lookBack(session, { ...found, run });
-        }
-      })
-      .catch((error: unknown) => session.say(String(error)));
-  };
   return {
-    to: ({ column, along }) => {
-      if (column >= stretchesOf(now.moments).length) {
-        end();
-        return;
-      }
-      const places = columns.current.get(column) ?? placesIn(now, column, read);
-      columns.current.set(column, places);
-      look(
-        places.then((all) => {
-          const far = (each: (typeof all)[number]) => Math.abs(each.along - along);
-          return all.toSorted((one, other) => far(one) - far(other))[0]?.place;
-        }),
-      );
-    },
-    by: (key) => {
-      if (key === 'before') {
-        look(placeBefore(now, now.position, read));
-      } else if (key === 'after' && now.position !== undefined) {
-        look(placeAfter(now, now.position, read));
-      } else if (key === 'first') {
-        look(firstPlace(now, read));
-      } else if (key === 'newest') {
-        end();
-      }
-    },
-    over: () => columns.current.clear(),
+    to: (left) => look(placeNear(layout, left)?.place),
+    by: (key) => look(placeBy(now, layout, key, libraries)),
   };
 }

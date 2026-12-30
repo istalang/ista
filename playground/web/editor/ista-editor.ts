@@ -21,6 +21,7 @@
  */
 
 import { type IPosition, languages, editor as monacoEditor, Range, Uri } from 'monaco-editor';
+import { keptInSight } from '../../kit/source/kept-in-sight.ts';
 import {
   drawnAs,
   type LineMark,
@@ -176,6 +177,45 @@ function goneTo(
   editor.revealLineInCenterIfOutsideViewport(at.lineNumber);
 }
 
+/** Keeps the line last given in sight as `editor` takes another size (kit/source/kept-in-sight.ts). */
+function keepingInSight(editor: monacoEditor.ICodeEditor): (line: number) => void {
+  let kept: number | undefined;
+  const sized = keptInSight({
+    height: () => editor.getLayoutInfo().height,
+    line: () =>
+      kept === undefined
+        ? undefined
+        : {
+            top: editor.getTopForLineNumber(kept) - editor.getScrollTop(),
+            bottom: editor.getBottomForLineNumber(kept) - editor.getScrollTop(),
+          },
+    reveal: () => {
+      if (kept !== undefined) {
+        editor.revealLineInCenter(kept);
+      }
+    },
+  });
+  editor.onDidLayoutChange(sized);
+  editor.onDidChangeModel(() => {
+    kept = undefined;
+  });
+  return (line) => {
+    kept = line;
+  };
+}
+
+/** Goes to a line of the program `model` or of another document, and keeps it in sight. */
+function goingIn(
+  editor: monacoEditor.ICodeEditor,
+  model: monacoEditor.ITextModel,
+): IstaEditor['goTo'] {
+  const keepInSight = keepingInSight(editor);
+  return (at, other, focus) => {
+    goneTo(editor, other === undefined ? model : modelOf(other), at, focus);
+    keepInSight(at.lineNumber);
+  };
+}
+
 /** The text of the document `editor` shows, whichever it is. */
 const shownIn = (editor: monacoEditor.ICodeEditor): IstaEditor['shown'] => ({
   text: () => editor.getModel()?.getValue() ?? '',
@@ -276,8 +316,7 @@ export function istaEditor(
     margin,
     isTypedIn: () => editor.hasTextFocus(),
     showProgram: () => editor.setModel(model),
-    goTo: (at, other, focus) =>
-      goneTo(editor, other === undefined ? model : modelOf(other), at, focus),
+    goTo: goingIn(editor, model),
     mark: (given) => {
       const shown = editor.getModel();
       marks.set(given === undefined || shown === null ? [] : decorationsOf(shown, given));

@@ -43,7 +43,7 @@ const counts = (own: number, caller: number, { whose }: CallsTold): boolean =>
   (whose.get(own) === 'library' && whose.get(caller) === 'library');
 
 /** The frame waiting for `own` and what it waits for, the last to end between them; none where none does. */
-function waitedBy(
+export function waitedBy(
   own: number,
   calls: CallsTold,
 ): { readonly caller: number; readonly called: number } | undefined {

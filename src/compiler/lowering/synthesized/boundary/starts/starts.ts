@@ -321,7 +321,8 @@ export function startEntry(lowering: Lowering, startable: Startable): CodeFuncti
     return emitInbound(code, code.parameter(index), inbound, code.span);
   });
   code.return(calledTarget(code, target, { values, given }));
-  return code.entry(header);
+  // A trace ends at the function started: its entry is of no line somebody wrote.
+  return { ...code.entry(header), untraced: true };
 }
 
 /** Calls `target` with `values`, giving a value of `given`: a function, or a constant's lambda. */
