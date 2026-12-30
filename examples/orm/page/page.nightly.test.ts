@@ -55,12 +55,11 @@ const tablesListed = (database: Locator) =>
 
 /** Runs `main` to the end of its run. */
 async function ranToTheEnd(page: Page): Promise<void> {
+  const over = page.getByRole('region', { name: 'Timeline' }).getByText(OVER).first();
   await runMain(page).click();
-  await page
-    .getByRole('region', { name: 'Timeline' })
-    .getByText(OVER)
-    .first()
-    .waitFor({ timeout: patience });
+  // Said of the run before, it goes as this one begins.
+  await over.waitFor({ state: 'hidden' });
+  await over.waitFor({ timeout: patience });
   await paceSays(page, OVER);
 }
 

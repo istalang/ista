@@ -92,7 +92,7 @@ describe('the position looked at', () => {
     await pressBack(toStop);
     // The context's stop: the statement that awaits its timer, the last step it owns.
     await waitFor(() => expect(marksOf('replay')).toEqual(['18']));
-    expect(document.body.textContent).toContain(`Replay, step ${welcomeStop + 1} of`);
+    expect(document.body.textContent).toContain(`Replay, step ${welcomeStop + 1}`);
     await pressBack(toLineBefore - toStop);
     await waitFor(() => expect(marksOf('replay')).toEqual(['17']));
     expect(script.sentOf('variables').at(-1)).toMatchObject({ stream: 'context:welcome', at: 1 });
@@ -280,13 +280,10 @@ describe('a record that dropped its earlier steps', () => {
       // A library's step from before is still held: the person's are gone up to the third.
       first: 0,
       last: welcomeStop,
-      dropped: true,
       authorsFrom: 3,
     });
     await pressBack(toStop);
-    expect(document.body.textContent).toContain(
-      `Replay, step ${welcomeStop + 1} of ${welcomeStop + 1}`,
-    );
+    expect(document.body.textContent).toContain(`Replay, step ${welcomeStop + 1}`);
     expect(document.body.textContent).toContain('Earlier steps are no longer kept');
   });
 });

@@ -102,7 +102,6 @@ describe('a stream past its size', () => {
         expect(ring.span).toEqual({
           first: kept[0] ?? 0,
           last,
-          dropped: kept.length < all.length,
           authorsFrom,
         });
         const read = ring.read(0, last);
@@ -124,7 +123,7 @@ describe('a stream past its size', () => {
 
   it('holds no stack of a step it dropped, nor of one not told yet', () => {
     const stream = streamOf(2, [call(0), statement(0, 1), statement(0, 2)]);
-    expect(stream.span).toEqual({ first: 1, last: 2, dropped: true, authorsFrom: 1 });
+    expect(stream.span).toEqual({ first: 1, last: 2, authorsFrom: 1 });
     expect(stream.stackAt(0)).toBeUndefined();
     expect(stream.stackAt(3)).toBeUndefined();
     expect(stream.stackAt(2)?.map(({ frame, at }) => [frame, at])).toEqual([[0, 2]]);
@@ -178,7 +177,7 @@ describe("a library's steps", () => {
 
   it("never push out the author's, which are still read with their stacks", () => {
     const stream = streamOf(4, told);
-    expect(stream.span).toEqual({ first: 0, last: 24, dropped: true, authorsFrom: 0 });
+    expect(stream.span).toEqual({ first: 0, last: 24, authorsFrom: 0 });
     expect(stream.read(0, 24).map(({ step }) => step)).toEqual([0, 1, 20, 21, 22, 23, 24]);
     expect(
       stream.stackAt(1)?.map(({ frame, at, variables }) => [frame, at, [...variables]]),
@@ -254,7 +253,7 @@ describe('a stream restored', () => {
 
   it('drops the steps told since, and what followed the last one standing', () => {
     const stream = streamOf(10, [...told, { kind: 'restored', kept: 3 }]);
-    expect(stream.span).toEqual({ first: 0, last: 1, dropped: false, authorsFrom: 0 });
+    expect(stream.span).toEqual({ first: 0, last: 1, authorsFrom: 0 });
     expect(stream.stackAt(1)?.[0]?.variables.get(0)).toBe(1n);
     // The next event is numbered after the restore's own.
     stream.heard(statement(0, 3));
@@ -265,9 +264,9 @@ describe('a stream restored', () => {
   it('to before what it folded away keeps the calls, with nothing said of what they held', () => {
     const stream = streamOf(1, [...told, { kind: 'restored', kept: 2 }]);
     // A number names one step for the stream's life: the step that never happened keeps its own.
-    expect(stream.span).toEqual({ first: 3, last: 2, dropped: true, authorsFrom: 3 });
+    expect(stream.span).toEqual({ first: 3, last: 2, authorsFrom: 3 });
     stream.heard(statement(0, 1));
-    expect(stream.span).toEqual({ first: 3, last: 3, dropped: true, authorsFrom: 3 });
+    expect(stream.span).toEqual({ first: 3, last: 3, authorsFrom: 3 });
     expect(
       stream.stackAt(3)?.map(({ frame, at, variables }) => [frame, at, variables.size]),
     ).toEqual([[0, 1, 0]]);
@@ -282,7 +281,7 @@ describe('a stream restored among steps it dropped from between two held', () =>
 
   it('to after them keeps what they did, and what is told next follows them', () => {
     const stream = heldAfter(4);
-    expect(stream.span).toEqual({ first: 0, last: 1, dropped: true, authorsFrom: 0 });
+    expect(stream.span).toEqual({ first: 0, last: 1, authorsFrom: 0 });
     stream.heard(set(1, 0, 7n));
     expect(
       stream.stackOf(1)?.map(({ frame, at, variables }) => [frame, at, [...variables]]),
@@ -295,7 +294,7 @@ describe('a stream restored among steps it dropped from between two held', () =>
 
   it('to before one of them holds no step, the calls kept with nothing said of where they stand', () => {
     const stream = heldAfter(3);
-    expect(stream.span).toEqual({ first: 6, last: 5, dropped: true, authorsFrom: 6 });
+    expect(stream.span).toEqual({ first: 6, last: 5, authorsFrom: 6 });
     expect(stream.stackOf(1)?.map(({ frame, at }) => [frame, at])).toEqual([
       [1, undefined],
       [0, undefined],

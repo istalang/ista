@@ -43,7 +43,7 @@ describe('a wait whose stream passed its size', () => {
   it('still reads the waiting context its variables, written by steps long dropped', async () => {
     const { viewed, done } = await loopingWaits(3);
     const [wait] = viewed.contexts.get('job')?.waits ?? [];
-    expect(viewed.records.get('context:job')).toMatchObject({ dropped: true });
+    expect(viewed.records.get('context:job')?.authorsFrom).toBeGreaterThan(0);
     const { stack } = await done({
       kind: 'variables',
       stream: 'context:job',
@@ -53,7 +53,7 @@ describe('a wait whose stream passed its size', () => {
     expect(named(stack[0]?.variables ?? [])).toMatchObject({ n: int(20), total: int(190) });
     // Main's wait too, whose own steps its stream dropped while it served the context's job.
     const [mains] = viewed.starts.get('main')?.waits ?? [];
-    expect(viewed.records.get('start:main')).toMatchObject({ dropped: true });
+    expect(viewed.records.get('start:main')?.authorsFrom).toBeGreaterThan(0);
     const main = await done({ kind: 'variables', stream: 'start:main', frame: mains?.frame ?? -1 });
     expect(main.stack[0]).toMatchObject({ function: '/pkg/main.main', site: { line: 10 } });
   });
@@ -182,11 +182,11 @@ describe("a stream that dropped the person's steps behind an older step of a lib
     const whole = await lines(10_000);
     const ring = await lines(6);
     const dropped = whole.held.filter((step) => !ring.held.includes(step));
-    expect(ring.record).toMatchObject({ dropped: true, last: whole.record?.last });
+    expect(ring.record?.last).toBe(whole.record?.last);
     expect(dropped.length).toBeGreaterThan(30);
     expect(ring.record?.first).toBeLessThan(ring.record?.authorsFrom ?? 0);
     expect(dropped.filter((step) => step >= (ring.record?.authorsFrom ?? 0))).toEqual([]);
     expect(ring.held.filter((step) => step < (ring.record?.authorsFrom ?? 0))).toEqual([]);
-    expect(whole.record).toMatchObject({ dropped: false, authorsFrom: 0 });
+    expect(whole.record).toMatchObject({ first: 0, authorsFrom: 0 });
   });
 });

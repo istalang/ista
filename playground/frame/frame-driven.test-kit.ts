@@ -148,11 +148,10 @@ export async function selectedTrack(page: Page): Promise<string | undefined> {
 
 /** What the debugger shows of what is selected, as it stands or as it stood at the position. */
 export interface DebuggerShown {
-  /** Its one line of where things stand: `Replay, step 3 of 26`, `Replay`, `Returned`. */
+  /** Its one line of where things stand: `Replay, step 3`, `Replay`, `Returned`. */
   readonly pill: string;
-  /** The step looked at and how many its record holds; undefined at a moment that is no step's. */
+  /** The number of the step looked at; undefined at a moment that is no step's. */
   readonly step: number | undefined;
-  readonly steps: number | undefined;
   /** The function whose variables are shown. */
   readonly variablesOf: string | undefined;
   /** Each variable's value as the page writes it, by its name. */
@@ -162,7 +161,7 @@ export interface DebuggerShown {
 }
 
 const stepBack = /^Back: /u;
-const replayPill = /^Replay(?:, step (?<step>\d+) of (?<steps>\d+))?$/u;
+const replayPill = /^Replay(?:, step (?<step>\d+))?$/u;
 const notReplay = /^(?!Replay)/u;
 const variablesTitle = /^Variables of (?<function>.+)$/u;
 
@@ -201,7 +200,6 @@ async function debuggerRead(
   return {
     pill: read.pill,
     step: replay?.step === undefined ? undefined : Number(replay.step),
-    steps: replay?.steps === undefined ? undefined : Number(replay.steps),
     variablesOf: variablesTitle.exec(variables?.title ?? '')?.groups?.function,
     variables: Object.fromEntries(
       (variables?.rows ?? [])

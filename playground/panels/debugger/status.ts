@@ -69,9 +69,10 @@ function replaying(viewed: Viewed, { ran, step, moment }: Looked): Status {
   // person's: `first` is the oldest step held, which may be a library's from long before.
   const owned = stepsOwned(stretchesOf(viewed.moments), moment.moment);
   const cut = record !== undefined && owned !== undefined && owned.from < record.authorsFrom;
-  const steps = step === undefined ? '' : `, step ${step + 1} of ${(record?.last ?? step) + 1}`;
+  // A step by its number, never of how many: a number undone or dropped is no other step's.
+  const at = step === undefined ? '' : `, step ${step + 1}`;
   return {
-    pill: { words: `${REPLAY}${steps}`, tone: 'replay' },
+    pill: { words: `${REPLAY}${at}`, tone: 'replay' },
     message: cut
       ? 'Earlier steps are no longer kept. A context keeps its latest steps.'
       : 'A recording of what already ran. The program is not doing this now.',

@@ -181,3 +181,11 @@ RISK:
 - QA's note 2 cannot happen today: a run's first moment is a start beginning, which stands in no library.
 - Until p4b merges, a long run's record loses the person's early lines to the library's.
 - Still owed: the human's own look at the artboards, and his word on these changes in the page.
+
+AFTER THE MERGE of p4a, p1c and p4b:
+- The debugger says "Replay, step N", no more "of M": a number is never used again once its step is
+  undone, so the last one counts nothing. The canvas has the count; dropped with the lead's leave.
+- `record.dropped` deleted (the event, `StreamSteps`, contracts.md): only tests read it, and
+  `authorsFrom > 0` says what they meant.
+- The shop's page test waited on the run before for "The program is over": it now waits for that to go.
+- Paid: the clock moved by hand (p1c), a statement's link into the ORM (p4a).
