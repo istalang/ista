@@ -153,3 +153,19 @@ VERIFIED: typecheck, lint, knip, cohesion, citations clean. Quick and browser te
 RISK:
 - Another file's read-only model is the server's open document until the example is replaced; an example whose paths hold upper-case letters would be a second document to Monaco's client (the lower-casing noted above).
 - The digest of every source is now sha256 in the browser too, once per source text.
+
+REVIEW, fifth recheck (merge review 1):
+> VERDICT: approve. A second witness: validate and decide yourself.
+> ProgramBuilds is the right unification: ista dev and the page build through one unit, and the web lost its version-as-digest and its skip by identity (lastBuilt, checked), which were the flags I named as a root cause. source-lines.ts derives from Viewed.source and adds no protocol shape; read-only is now one rule in the editor.
+> Nits, no action required:
+> 1. WebShell.reading and WebShell.chosen spell { get, subscribe } inline; that shape is Stored<Value> (src/playground/page/store.ts).
+> 2. Question, P2b scope and unchanged by this refactor: the build key is [named, files, hosts, unfit]; a manifest that stops reading while no .ista file and no host changed gives the same key, so the instead build may never be made. Was that covered by a test?
+> 3. ProgramAsked carries two options only ista dev sets (unfit, instead). Fine with one user each; if a third shell-only option appears, pass the made build through a shell hook instead.
+> No new debt. ROOT CAUSES: none.
+
+On nit 2: covered. The manifest is a module of the project, so a file of the build with its digest; `project-builds.test.ts` ("a manifest that lists a host that is no file, or does not read") rewrites `package.ista` alone and gets the failed build.
+
+QA, recheck (merge review 1):
+> P2c re-examined at f2d437832c: approve. The shared ProgramBuilds unit, the source-line reading and exampleBuild keep every earlier finding fixed. Ran: all 10 web-shell browser tests (the new source-line one included), 123 quick tests over playground/web, website/src/playground, src/playground/build, src/playground/session and ista dev, lint on those folders, the playground and site-playground typechecks: all pass. Not run: the ORM slow and nightly tests the commits edited, the site build, the full suite.
+
+A QA run started by mistake (r44, beri: `herd qa` in place of `herd recheck --role qa`) was abandoned at once; the phase's QA is r31.
