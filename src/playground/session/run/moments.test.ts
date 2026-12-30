@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
-import { buildOf, program } from '../../testing/fixture.test-kit.ts';
+import { buildOf, fixtureBuild, program } from '../../testing/fixture.test-kit.ts';
 import { sessionTest, startedAt } from '../session.test-kit.ts';
 
 type Moment = EventOf<'moment'>;
@@ -40,6 +40,48 @@ function on(what: Moment['what']): readonly Awaited[] {
 
 const of = (moments: readonly Moment[], stream: string) =>
   moments.filter((moment) => moment.stream === stream);
+
+const ends = new Set<Moment['what']['kind']>(['returned', 'failed', 'unsettled']);
+
+/** The rules `now` breaks standing after `before` in its stream, each in a word. */
+function brokenBy({ stream, step, what }: Moment, before: Moment | undefined): string[] {
+  const isStart = stream.startsWith('start:');
+  const after = before?.what.kind;
+  const rules: readonly (readonly [string, boolean])[] = [
+    ['begins first', (before === undefined) === (what.kind === 'began')],
+    ['steps never go back', before?.step === undefined || (step ?? -1) >= before.step],
+    [
+      'an answer and a call stand where the moment before did',
+      (what.kind !== 'answered' && what.kind !== 'called') || step === before?.step,
+    ],
+    ['awaits something', what.kind !== 'awaited' || what.on.length > 0],
+    ['a context alone saves', what.kind !== 'saved' || !isStart],
+    [
+      'a save follows a wait or a return',
+      what.kind !== 'saved' || after === 'awaited' || after === 'returned',
+    ],
+    ["nothing follows a start's end", !(isStart && after !== undefined && ends.has(after))],
+  ];
+  return rules.filter(([, holds]) => !holds).map(([rule]) => rule);
+}
+
+/**
+ * What `moments` break of the rules that hold of any run's, whatever ran (contracts.md §7.1):
+ * numbered by one from 0, in the order of the clock, and each stream's own order (`brokenBy`).
+ */
+function flaws(moments: readonly Moment[]): string[] {
+  const last = new Map<string, Moment>();
+  return moments.flatMap((now, index) => {
+    const before = last.get(now.stream);
+    last.set(now.stream, now);
+    const broken = [
+      ...(now.moment === index ? [] : ['numbered by one']),
+      ...(now.at >= (moments[index - 1]?.at ?? now.at) ? [] : ['in the order of the clock']),
+      ...brokenBy(now, before),
+    ];
+    return broken.map((rule) => `moment ${now.moment}, ${brief(now)}: ${rule}`);
+  });
+}
 
 /** Two contexts, one after the other, each waiting an hour. */
 const twoContexts = program(
@@ -130,6 +172,36 @@ describe('the moments of a run', () => {
       }
     })();
     expect(heard.map(({ moment }) => moment)).toEqual(moments.map(({ moment }) => moment));
+  });
+
+  it('keep their order in every stream, a context spawned by another among them', async () => {
+    const { startMain, ended } = testing(fixtureBuild());
+    await startMain();
+    const { moments } = await ended();
+    expect(new Set(moments.map(({ stream }) => stream))).toEqual(
+      new Set(['start:main', 'context:welcome', 'context:welcome/1']),
+    );
+    expect(flaws(moments)).toEqual([]);
+    // The spawned one goes on after `main` returned, an hour later, in the same one order.
+    const mainOver = moments.findIndex(
+      ({ stream, what }) => stream === 'start:main' && what.kind === 'returned',
+    );
+    expect(
+      moments.slice(mainOver + 1).map(({ stream, at }) => [stream, (at - startedAt) / hour]),
+    ).toEqual(Array.from({ length: 6 }, () => ['context:welcome/1', 1]));
+  });
+
+  it('begin again from the first on a clean start', async () => {
+    const { startMain, ended, until } = testing(buildOf(twoContexts));
+    await startMain();
+    const first = await ended();
+    await startMain();
+    const second = await until(
+      'the next run to end',
+      ({ run }) => run?.life === 'ended' && run.run !== first.run?.run,
+    );
+    expect(second.moments.map(brief)).toEqual(first.moments.map(brief));
+    expect(flaws(second.moments)).toEqual([]);
   });
 });
 
@@ -264,5 +336,57 @@ describe('a call into a context at rest', () => {
       step: of(moments, 'context:a')[1]?.step,
     });
     expect(contexts.get('a')).toMatchObject({ state: 'returned', returned: { text: '10' } });
+    expect(flaws(moments)).toEqual([]);
+    // A save with no wait has its commit's line all the same.
+    for (const saved of of(moments, 'context:a').filter(({ what }) => what.kind === 'saved')) {
+      expect(saved.what).toMatchObject({ awaited: undefined });
+      expect(saved.site?.line).toBeGreaterThan(0);
+    }
+  });
+});
+
+/** A context waiting an hour, which a call can come into meanwhile. */
+const calledWhileWaiting = program(
+  "from '/std/runtime' import * as runtime",
+  "from '/std/time' import * as time",
+  'ista async fn twice(n: Int) -> Int: n * 2',
+  'ista async fn work(n: Int) -> Int:',
+  '  await time.delay(1h)',
+  '  n',
+  'live async fn main() -> Int:',
+  '  await runtime.once("a") work(1)',
+);
+
+describe('a call into a context that waits', () => {
+  it('is a called moment that returned and saved, the wait standing on', async () => {
+    const { done, startMain, until } = testing(buildOf(calledWhileWaiting));
+    await done({ kind: 'pause' });
+    await startMain();
+    await until('the timer to wait', ({ timers }) => timers.length === 1);
+    const answer = await done({
+      kind: 'call',
+      context: 'a',
+      function: '/pkg/main.twice(Int)',
+      arguments: '[5]',
+    });
+    expect(answer).toEqual({ json: '10' });
+    const { moments, contexts } = await until(
+      'the call to be told saved',
+      (viewed) => of(viewed.moments, 'context:a').at(-1)?.moment !== 4,
+    );
+    expect(contexts.get('a')).toMatchObject({ state: 'waiting', waits: [{ kind: 'timer' }] });
+    expect(of(moments, 'context:a').map(brief)).toEqual([
+      'context:a began',
+      'context:a awaited timer',
+      'context:a saved',
+      'context:a called',
+      'context:a returned',
+      'context:a saved',
+    ]);
+    expect(of(moments, 'context:a')[3]?.what).toEqual({
+      kind: 'called',
+      function: '/pkg/main.twice(Int)',
+    });
+    expect(of(moments, 'context:a')[4]?.what).toMatchObject({ value: { kind: 'int', text: '10' } });
   });
 });

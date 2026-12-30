@@ -83,7 +83,56 @@ describe('starting a function that runs in a context', () => {
   });
 });
 
-const counting = (count: number) => program(`live async fn main() -> Int: ${count}`);
+/** A question holding `main` open, and a function a person starts beside it. */
+const beside = program(
+  'extern live async fn ask(question: String) -> Int',
+  'ista async fn triple(n: Int) -> Int: n * 3',
+  'live async fn main() -> Int: await ask("How many?")',
+);
+
+const tripleNamed = /^\/pkg\/main\.triple\(Int\)#\d+$/u;
+
+describe('starting one beside a run that lives', () => {
+  it('names each its own, among the contexts, its moments in the one order with the run', async () => {
+    const { done, startMain, leftToPerson, contextIs, until } = testing(buildOf(beside));
+    await startMain();
+    const { run } = await leftToPerson(1);
+    const triple = { kind: 'start', function: '/pkg/main.triple(Int)' } as const;
+    const first = await done({ ...triple, arguments: '[1]' });
+    const second = await done({ ...triple, arguments: '[2]' });
+    expect(first.name).toMatch(tripleNamed);
+    expect(second.name).toMatch(tripleNamed);
+    expect(second.name).not.toBe(first.name);
+    await contextIs(second.name, 'returned');
+    const {
+      moments,
+      contexts,
+      starts,
+      run: after,
+    } = await until(
+      'both to be told saved',
+      (viewed) => viewed.moments.filter(({ what }) => what.kind === 'saved').length === 2,
+    );
+    // The run is the one that lived, `main` still at its question.
+    expect(after).toMatchObject({ run: run?.run, life: 'live' });
+    expect([...starts.keys()]).toEqual(['main']);
+    expect(starts.get('main')).toMatchObject({ state: 'waiting', waits: [{ call: 1 }] });
+    expect(contexts.get(first.name)).toMatchObject({ state: 'returned', returned: { text: '3' } });
+    expect(contexts.get(second.name)).toMatchObject({ state: 'returned', returned: { text: '6' } });
+    expect(contexts.get(second.name)?.parent).toBeUndefined();
+    expect(moments.map(({ moment }) => moment)).toEqual(moments.map((_, index) => index));
+    expect(moments.map(({ stream, what }) => `${stream} ${what.kind}`)).toEqual([
+      'start:main began',
+      'start:main awaited',
+      ...[first, second].flatMap(({ name }) =>
+        ['began', 'returned', 'saved'].map((kind) => `context:${name} ${kind}`),
+      ),
+    ]);
+  });
+});
+
+const counting = (count: number) =>
+  program('ista async fn same(n: Int) -> Int: n', `live async fn main() -> Int: ${count}`);
 
 describe('starting with no run alive', () => {
   it('takes the newest build, where a run alive keeps its own', async () => {
@@ -97,6 +146,29 @@ describe('starting with no run alive', () => {
     expect(second.starts.get('main')?.result).toBe('2');
     expect(second.build).toMatchObject({ taken: { number: 2 }, offered: undefined });
     expect(second.run).toMatchObject({ build: 2 });
+  });
+
+  it('takes it for a function that runs in a context too, beginning clean', async () => {
+    const { session, startMain, done, ended, until } = testing(buildOf(counting(1)));
+    await startMain();
+    const first = await ended();
+    session.made(buildOf(counting(2)));
+    const { name } = await done({
+      kind: 'start',
+      function: '/pkg/main.same(Int)',
+      arguments: '[4]',
+    });
+    const second = await until(
+      'the next run to end',
+      ({ run }) => run?.life === 'ended' && run.run !== first.run?.run,
+    );
+    expect(second.run).toMatchObject({ build: 2, end: { how: 'finished' } });
+    expect(second.build).toMatchObject({ taken: { number: 2 }, offered: undefined });
+    expect(second.starts.size).toBe(0);
+    expect(second.contexts.get(name)).toMatchObject({ state: 'returned', returned: { text: '4' } });
+    expect(second.moments.map(({ moment, stream }) => [moment, stream])).toEqual(
+      [0, 1, 2].map((moment) => [moment, `context:${name}`]),
+    );
   });
 });
 
