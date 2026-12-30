@@ -16,13 +16,15 @@
 
 import { type Position, type RanBy, ranOf, type Viewed } from '@istalang/ista/playground';
 import { type BaseSession, tell } from '../base-session.ts';
+import type { Place } from './line-stood.ts';
 import type { Moment } from './stretches.ts';
 
 /** Looking at what already ran, in the word every place names it by. */
 export const REPLAY = 'Replay';
 
-/** What the page looks at: a moment, whose it is, and the step of that stream it stands on. */
+/** What the page looks at: the place, its moment, whose it is, and the step of that stream it is at. */
 export interface Looked {
+  readonly place: Place;
   readonly moment: Moment;
   readonly ran: RanBy;
   readonly step: number | undefined;
@@ -34,9 +36,14 @@ export function lookedAt({
   moments,
 }: Pick<Viewed, 'position' | 'moments'>): Looked | undefined {
   const moment = position && moments[position.moment];
-  return moment === undefined
+  return position === undefined || moment === undefined
     ? undefined
-    : { moment, ran: ranOf(moment.stream), step: position?.step ?? moment.step };
+    : {
+        place: position,
+        moment,
+        ran: ranOf(moment.stream),
+        step: position.step ?? moment.step,
+      };
 }
 
 /**

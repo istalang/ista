@@ -150,11 +150,7 @@ describe("ista dev on the shop's playground program", { timeout: 2 * longTestTim
     for (const { call, sql } of inside) {
       expect(call.words?.title, 'described by its SQL').toBe(sql);
       expect(call.words?.result, `how long \`${sql}\` took`).toMatch(took);
-      expect(call.site?.line, `the line \`${sql}\` was run at`).toBeGreaterThan(0);
     }
-    // A statement of the purchase leads to a line of the shop's own, never to one inside the library.
-    expect(insert?.call.site?.module).toBe('/pkg/purchase');
-
     // Once the run ended the part answers no more: the panel has what was last published.
     expect(
       await page.view.send({

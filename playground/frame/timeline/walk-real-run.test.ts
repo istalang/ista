@@ -57,18 +57,19 @@ async function ranToItsEnd() {
 /** Every place from the present back to the first thing that happened, the latest first. */
 async function placesBack(viewed: Viewed, read: StepsRead): Promise<readonly Position[]> {
   const places: Position[] = [];
-  let place = await placeBefore(viewed, undefined, read);
+  const walk = { read, throughLibraries: false };
+  let place = await placeBefore(viewed, undefined, walk);
   while (place !== undefined) {
     places.push(place);
     // biome-ignore lint/performance/noAwaitInLoops: each place is found from the one after it.
-    place = await placeBefore(viewed, place, read);
+    place = await placeBefore(viewed, place, walk);
   }
   return places;
 }
 
 /** The names the page writes beside `line`, of the values `steps` say it changed. */
 function writtenBeside(steps: readonly RecordedStep[], module: string, line: number): string[] {
-  const { byModule } = lookedMarks(steps, () => 'a future');
+  const { byModule } = lookedMarks(steps, undefined, () => 'a future');
   const written = byModule.get(module)?.values.get(line) ?? [];
   return written.map((value) => value.slice(0, value.indexOf(' = ')));
 }

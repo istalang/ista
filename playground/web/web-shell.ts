@@ -60,8 +60,8 @@ export interface WebShell {
   };
   /** Shows the program in the editor again. */
   readonly showProgram: () => void;
-  /** Shows the code as the page looks at it: the run's marks, and the line stood on. */
-  readonly look: RunInEditor['look'];
+  /** The run in the editor: the code shown as the page looks at it, and whose file that is. */
+  readonly inEditor: Pick<RunInEditor, 'look' | 'module'>;
   readonly loadPanel: LoadPanel;
   readonly examples: readonly Example[];
   readonly chosen: {
@@ -261,7 +261,7 @@ export function webShell({
     editor: place,
     reading: { get: editor.reading, subscribe: editor.onReading },
     showProgram: editor.showProgram,
-    look: inEditor.look,
+    inEditor,
     loadPanel: panelLoader(view, panels),
     examples,
     chosen: { get: chosen.get, subscribe: chosen.subscribe },

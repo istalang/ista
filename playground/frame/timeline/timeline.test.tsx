@@ -12,6 +12,7 @@ import type { LoadPanel, PanelModule } from '../../kit/panel.ts';
 import { scripted } from '../../kit/scripted.test-kit.ts';
 import { ended, ready, waiting } from '../../panels/testing/leave.test-kit.ts';
 import { welcomeStop } from '../../panels/testing/leave-history.test-kit.ts';
+import { awaitedInLibrary, waitingInLibrary } from '../../panels/testing/leave-library.test-kit.ts';
 import { Selecting } from '../dock/outbox.test-kit.tsx';
 import { Frame } from '../frame.tsx';
 
@@ -181,6 +182,29 @@ describe('the context selected, as the place looked at moves', () => {
     expect(lit()).toMatch(startLit);
     press(play);
     expect(lit()).toMatch(contextLit);
+  });
+});
+
+describe('the walk, over a run that waited in a library', () => {
+  const throughLibraries = 'Step through libraries';
+
+  it('passes over what stood there, until asked to stop there too', async () => {
+    const script = looking();
+    // No library is linked yet: nothing to ask.
+    expect(screen.queryByRole('button', { name: throughLibraries })).toBeNull();
+    script.tell(...waitingInLibrary.slice(waiting.length));
+    await pressBack(1);
+    // The library's save and its await passed over, the answer before them stood on.
+    expect(place()).toBe('5');
+    press(throughLibraries);
+    expect(place()).toBe('5');
+    press(NEXT);
+    await waitFor(() => expect(place()).toBe(String(awaitedInLibrary)));
+    press(throughLibraries);
+    // What is stood on does not change with it: only where the walk goes next.
+    expect(place()).toBe(String(awaitedInLibrary));
+    press(NEXT);
+    await waitFor(() => expect(line()?.getAttribute('data-line')).toBe('present'));
   });
 });
 

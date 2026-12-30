@@ -68,8 +68,12 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
 - **What is awaited is named bare:** `askManager`, `timer`, a context's name. What stands is
   `awaiting`, `running`, `returned`, `failed`; once the run is over, `awaiting, ended`, and a
   context of a run that failed is `at its last save`.
-- **A replay stands on lines of the person's code,** one press a line: the record's other steps
-  (a call beginning, a frame ending, a library's) are passed over.
+- **A replay stands on lines,** one press a line: the record's other steps (a call beginning, a
+  frame ending) are passed over, and so is every place in a library unless "Step through
+  libraries" is ticked in the timeline, which is there where the program links one.
+- **The code is always the line stood on,** the person's or a library's, whatever the walk passes
+  over: a library's file is read only and says whose it is (`library orm 0.3.1`), as a row of a
+  save or an await made there does. Back at the present, the editor shows the program again.
 - **A form asks once:** an optional typed as text is one field, empty for none; a struct that is
   all a form asks for is the form's own fields.
 - **The selection** is one start or context with every context it started, or everything; a tab

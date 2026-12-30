@@ -189,8 +189,13 @@ build that does not record emits the code it did before.
   the one selected, for every panel. Another selected by hand is read as it stood there, never
   moves the position, and holds until the place next moves. At the present the last one selected by
   hand stands, so looking back leaves nothing selected behind it.
-- **A moment stands for the last line before it:** a stream stops some steps after its line, its
-  calls returned by then, so its stack and values are read where that line began.
+- **A moment stands on the line its site names,** the line that really ran, a library's too: a
+  stream stops some steps after it, its calls returned and what they ran recorded after it, so
+  its stack and values are read where that line began.
+- **The walk passes over a library's places** unless the person asks to step through libraries
+  (`playground/frame/timeline/position-walk.ts`), its lines and the moments standing on them. The
+  walk alone differs: a place come to by a row or a mark shows a library's file and line, said to
+  be a library's. One line is never a place twice running, however often it ran.
 - **The code follows the position, read once** (`playground/view/history/code-looked.ts`): the line stood
   on, the lines its stream ran before with what each wrote, every other line dimmed, drawn by
   the same classes in the page's editor, the files read only and the debugger's lines.

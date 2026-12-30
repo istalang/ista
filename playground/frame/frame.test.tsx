@@ -22,6 +22,7 @@ import {
   waiting,
 } from '../panels/testing/leave.test-kit.ts';
 import { keys } from '../panels/testing/leave-interface.test-kit.ts';
+import { jobs, KIT, linking } from '../panels/testing/leave-library.test-kit.ts';
 import type { FrameSource } from './frame.tsx';
 import { button, framed, message, timeline } from './framed.test-kit.tsx';
 
@@ -268,6 +269,17 @@ describe('the frame, by what a press does to the run', () => {
     const script = framed(waiting);
     script.restart();
     expect(message()).toContain('the playground was restarted. This is a fresh session.');
+  });
+});
+
+describe('the frame, over the code of a page', () => {
+  it('says in the head whose file the editor shows, where it is a library’s', () => {
+    const source = { ...web, file: 'jobs.ista', module: jobs.module };
+    framed([linking], source);
+    expect(document.body.textContent).toContain(`jobs.ista${KIT}`);
+    cleanup();
+    framed([linking], { ...source, file: 'main.ista', module: '/pkg/main' });
+    expect(document.body.textContent).not.toContain(KIT);
   });
 });
 

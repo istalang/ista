@@ -5,8 +5,8 @@
  * - **Playing or paused, nothing between.** Play lets answers and due timers through as they
  *   come; paused, Forward lets exactly one through.
  * - **Back and Forward walk what already ran** (position-walk.ts): a line at a time, on to
- *   whatever context ran next. The clock then says that place's time, and Play looks at the
- *   present again.
+ *   whatever context ran next, over a library's lines unless asked to stop there. The clock then
+ *   says that place's time, and Play looks at the present again.
  * - **A press on a mark of the past looks at it:** the page stands there, as it was then.
  * - **A press on a held mark lets the next in order through,** whichever mark it was, and says
  *   which went: the order is the session's, never the person's pick.
@@ -71,6 +71,9 @@ const FORWARD = 'Forward: pause, and let one answer or timer through';
 const NEXT_LINE = 'Next line';
 const STOP = 'Stop the program';
 const HIDE = 'Hide returned';
+const THROUGH_LIBRARIES = 'Step through libraries';
+/** The page's own state: whether the walk stops in libraries. */
+const throughLibrariesKey = 'through-libraries';
 const BACK = 'Back: the line before, whatever context ran it';
 const NO_TIME = '--:--';
 
@@ -120,7 +123,8 @@ function RunControls({ session }: { readonly session: BaseSession }): ReactNode 
   const isBusy = run?.busySince !== undefined;
   const isPlaying = isLive && !run.paused && position === undefined;
   const canStep = isLive && viewed.next?.step !== undefined;
-  const read = stepsRead(session.command);
+  const [throughLibraries] = usePageState(throughLibrariesKey, false);
+  const way = { read: stepsRead(session.command), throughLibraries };
   /** Shows `place`; where the walk leads nowhere, `none` says what then. */
   const walk = (place: ReturnType<typeof placeAfter>, none: () => void) => {
     place
@@ -136,7 +140,7 @@ function RunControls({ session }: { readonly session: BaseSession }): ReactNode 
       tell(session, { kind: 'step' });
     } else {
       // Past the last moment is the present.
-      walk(placeAfter(viewed, position, read), leave);
+      walk(placeAfter(viewed, position, way), leave);
     }
   };
   return (
@@ -144,10 +148,10 @@ function RunControls({ session }: { readonly session: BaseSession }): ReactNode 
     <div aria-label="Run control" className="flex flex-none gap-0.5" role="group">
       <Control
         icon="back"
-        isDisabled={!canGoBack(viewed, position) || isBusy}
+        isDisabled={!canGoBack(viewed, position, way) || isBusy}
         label={BACK}
         // Before the first place is nowhere: the page stays where it looks.
-        onPress={() => walk(placeBefore(viewed, position, read), () => undefined)}
+        onPress={() => walk(placeBefore(viewed, position, way), () => undefined)}
       />
       <Control
         icon={isPlaying ? 'pause' : 'play'}
@@ -172,22 +176,42 @@ function RunControls({ session }: { readonly session: BaseSession }): ReactNode 
   );
 }
 
+/** Something the timeline does or not, ticked. */
+function Ticked({
+  title,
+  on,
+  onChange,
+}: {
+  readonly title: string;
+  readonly on: boolean;
+  readonly onChange: (on: boolean) => void;
+}): ReactNode {
+  return (
+    <Button
+      aria-pressed={on}
+      className="flex cursor-pointer items-center gap-2 whitespace-nowrap border-0 bg-transparent p-1 text-[13px] text-mute hover:text-ink small:hidden"
+      onPress={() => onChange(!on)}
+    >
+      <Tick on={on} />
+      {title}
+    </Button>
+  );
+}
+
+/** Whether Back and Forward stop at the lines of a library too; offered where the program links one. */
+function ThroughLibraries({ session }: { readonly session: BaseSession }): ReactNode {
+  const [on, setOn] = usePageState(throughLibrariesKey, false);
+  const links = session.viewed.build?.taken?.files?.some(({ library }) => library === true);
+  return links === true ? <Ticked on={on} onChange={setOn} title={THROUGH_LIBRARIES} /> : null;
+}
+
 function HideReturned({ session }: { readonly session: BaseSession }): ReactNode {
   const { starts, contexts } = session.viewed;
   const [hideReturned, setHideReturned] = usePageState(hideReturnedKey, false);
   const hasReturned = [...starts.values(), ...contexts.values()].some(
     ({ state }) => state === 'returned',
   );
-  return hasReturned ? (
-    <Button
-      aria-pressed={hideReturned}
-      className="flex cursor-pointer items-center gap-2 whitespace-nowrap border-0 bg-transparent p-1 text-[13px] text-mute hover:text-ink small:hidden"
-      onPress={() => setHideReturned(!hideReturned)}
-    >
-      <Tick on={hideReturned} />
-      {HIDE}
-    </Button>
-  ) : null;
+  return hasReturned ? <Ticked on={hideReturned} onChange={setHideReturned} title={HIDE} /> : null;
 }
 
 export function TimelineBar({ session }: { readonly session: BaseSession }): ReactNode {
@@ -222,6 +246,7 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
         >
           {paceWords(viewed, looked)}
         </span>
+        <ThroughLibraries session={session} />
         <HideReturned session={session} />
       </div>
       <Tracks

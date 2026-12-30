@@ -52,6 +52,7 @@ const read: StepsRead = (stream, from, to) =>
         ({
           step,
           kind: lines[stream]?.includes(step) ? 'statement' : 'call',
+          site: { function: 'f', module: stream, line: step, column: 1 },
         }) as RecordedStep,
     ),
   );
@@ -61,15 +62,17 @@ const brief = (place: Position | undefined): string =>
     ? 'present'
     : `${place.moment}${place.step === undefined ? '' : `@${place.step}`}`;
 
+const own = { read, throughLibraries: false };
+
 /** Every place from `from` back to the first, in the order walked. */
 async function walkedBack(from: Position | undefined): Promise<string[]> {
-  const before = await placeBefore(viewed, from, read);
+  const before = await placeBefore(viewed, from, own);
   return before === undefined ? [] : [brief(before), ...(await walkedBack(before))];
 }
 
 /** Every place from `from` forward to the present, in the order walked. */
 async function walkedForward(from: Position): Promise<string[]> {
-  const after = await placeAfter(viewed, from, read);
+  const after = await placeAfter(viewed, from, own);
   return after === undefined ? ['present'] : [brief(after), ...(await walkedForward(after))];
 }
 
@@ -93,19 +96,21 @@ describe('the walk over a run', () => {
 
   it('reaches the next step of another stream from a stream’s last', async () => {
     // The job's await, then `main` answered: the place after is `main`'s.
-    expect(brief(await placeAfter(viewed, { run, moment: 3 }, read))).toBe('4');
+    expect(brief(await placeAfter(viewed, { run, moment: 3 }, own))).toBe('4');
     expect(moments[4]?.stream).not.toBe(moments[3]?.stream);
   });
 
   it('walks a stretch whose steps the record dropped by its moments alone', async () => {
     const dropped: StepsRead = () => Promise.resolve([]);
-    expect(brief(await placeBefore(viewed, { run, moment: 5 }, dropped))).toBe('4');
+    expect(brief(await placeBefore(viewed, { run, moment: 5 }, { ...own, read: dropped }))).toBe(
+      '4',
+    );
   });
 
   it('leads nowhere back from the first moment, or with nothing run', () => {
-    expect(canGoBack(viewed, { run, moment: 0 })).toBe(false);
-    expect(canGoBack(viewed, { run, moment: 1 })).toBe(true);
-    expect(canGoBack(viewed, undefined)).toBe(true);
-    expect(canGoBack({ moments: [] }, undefined)).toBe(false);
+    expect(canGoBack(viewed, { run, moment: 0 }, own)).toBe(false);
+    expect(canGoBack(viewed, { run, moment: 1 }, own)).toBe(true);
+    expect(canGoBack(viewed, undefined, own)).toBe(true);
+    expect(canGoBack({ moments: [] }, undefined, own)).toBe(false);
   });
 });
