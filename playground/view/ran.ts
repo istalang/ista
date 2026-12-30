@@ -16,20 +16,29 @@ export interface RanNode {
   readonly depth: number;
 }
 
-/** How something that ran stands, as it is drawn: its state, or `ended` (see `standingState`). */
-export type StandingState = RanNode['standing']['state'] | 'ended';
+/** How something that ran stands, as it is drawn (see `standingState`). */
+export type StandingState = 'running' | 'waiting' | 'returned' | 'failed' | 'ended';
 
 const stateWords: Readonly<Record<StandingState, string>> = {
   running: 'running',
   waiting: 'waiting',
-  finished: 'returned',
+  returned: 'returned',
   failed: 'failed',
   ended: 'ended',
 };
 
-/** How `standing` stands; `ended` where its run is over and it never returned. */
+/**
+ * How `standing` stands, as drawn: a context at rest with no return told waits, for a call, and
+ * what never returned is `ended` once its run is over, as a start that ended unsettled is.
+ */
 export function standingState({ state }: RanNode['standing'], ended: boolean): StandingState {
-  return ended && (state === 'running' || state === 'waiting') ? 'ended' : state;
+  if (state === 'returned' || state === 'failed') {
+    return state;
+  }
+  if (ended || state === 'unsettled') {
+    return 'ended';
+  }
+  return state === 'running' ? 'running' : 'waiting';
 }
 
 /** `state` in a word, as a list says it. */
@@ -45,14 +54,19 @@ export const NOT_SAVED = 'not saved';
 /** The choice of no start and no context: everything the run started. */
 export const EVERYTHING = 'Everything';
 
-/** The tree in the order drawn, parents first; `hideReturned` leaves out what returned, but `kept`. */
+/**
+ * The tree in the order drawn, parents first; `hideReturned` leaves out what returned, but `kept`
+ * and whatever has something under it that is shown: hiding it would hide that too.
+ */
 export function ranTree(
   { starts, contexts }: Pick<Viewed, 'starts' | 'contexts'>,
   hideReturned = false,
   kept?: RanBy,
 ): readonly RanNode[] {
   const shown = (node: RanNode) =>
-    !hideReturned || node.standing.state !== 'finished' || sameRan(node.ran, kept);
+    !hideReturned || node.standing.state !== 'returned' || sameRan(node.ran, kept);
+  const withBelow = (node: RanNode, below: RanNode[]) =>
+    shown(node) || below.length > 0 ? [node, ...below] : [];
   const under = (parent: RanBy | undefined, depth: number): RanNode[] =>
     [...contexts.values()]
       .filter((context) => sameRan(context.parent, parent))
@@ -63,8 +77,7 @@ export function ranTree(
         isStart: false,
         depth,
       }))
-      .filter(shown)
-      .flatMap((node) => [node, ...under(node.ran, depth + 1)]);
+      .flatMap((node) => withBelow(node, under(node.ran, depth + 1)));
   const started = [...starts.values()]
     .map(
       (start): RanNode => ({
@@ -75,8 +88,7 @@ export function ranTree(
         depth: 0,
       }),
     )
-    .filter(shown)
-    .flatMap((node) => [node, ...under(node.ran, 1)]);
+    .flatMap((node) => withBelow(node, under(node.ran, 1)));
   return [...started, ...under(undefined, 0)];
 }
 

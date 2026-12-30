@@ -132,7 +132,7 @@ describe("a start asked by a stand-in's host half", () => {
     });
     const started = await until('the other start to end', ({ starts }) =>
       [...starts.values()].some(
-        (each) => each.function === '/pkg/main.other()' && each.state === 'finished',
+        (each) => each.function === '/pkg/main.other()' && each.state === 'returned',
       ),
     );
     expect(

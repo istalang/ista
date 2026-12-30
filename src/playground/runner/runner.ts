@@ -293,7 +293,12 @@ class RunnerLoop {
         throw new Error(unfit);
       }
       const passed = argumentsOf(turn.arguments);
-      paced.call(turn.context, { id: turn.id, start: turn.function, arguments: passed });
+      paced.call(turn.context, {
+        id: turn.id,
+        start: turn.function,
+        arguments: passed,
+        ...(turn.makes === true ? { create: true } : {}),
+      });
     } catch (error) {
       this.#returned({ call: turn.id, kind: 'panicked', message: thrownMessage(error), trace: '' });
     }

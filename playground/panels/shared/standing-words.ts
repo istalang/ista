@@ -33,8 +33,8 @@ export function callStanding(call: Call, ended: boolean): CallStanding {
   if (call.state === 'withdrawn' || call.state === 'held') {
     return said(call.state);
   }
-  if (call.answerer === undefined) {
-    return said(ended ? 'never' : 'open');
+  if (call.state === 'unanswered' || call.answerer === undefined) {
+    return said(ended || call.state === 'unanswered' ? 'never' : 'open');
   }
   return { how: 'answered', by: call.answerer };
 }

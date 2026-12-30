@@ -50,7 +50,7 @@ describe('a paused run', () => {
     await done({ kind: 'step' });
     await callIs(1, 'done');
     // Nothing is held now: the next step is the reminder's timer, an hour ahead.
-    await startIs('main', 'finished');
+    await startIs('main', 'returned');
     const timed = await until('the timer to be next', ({ next }) => next?.step?.kind === 'timer');
     const hour = startedAt + 3_600_000;
     expect(timed.next?.step).toEqual({
@@ -68,7 +68,7 @@ describe('a paused run', () => {
     expect(reminded.clock).toBe(hour);
     expect(reminded.contexts.get('welcome/1')?.state).toBe('waiting');
     await done({ kind: 'step' });
-    await contextIs('welcome/1', 'finished');
+    await contextIs('welcome/1', 'returned');
   });
 
   it('holds the timers the clock was moved past, due, and fires one at a step, late', async () => {

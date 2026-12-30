@@ -201,7 +201,15 @@ export const waiting: readonly EventBody[] = [
   approval('open'),
   welcome(),
   mailed,
-  { kind: 'save', context: 'welcome', at: dawn, site: site(17) },
+  {
+    kind: 'moment',
+    moment: 0,
+    stream: 'context:welcome',
+    step: 4,
+    at: dawn,
+    site: site(17),
+    what: { kind: 'saved', awaited: undefined },
+  },
   { kind: 'timer', timers: [{ ...timer, due: false }] },
   {
     kind: 'log',
@@ -284,7 +292,7 @@ export const contextFailed: readonly EventBody[] = [
 /** The context returned while what started it still waits. */
 export const contextReturned: readonly EventBody[] = [
   ...waiting,
-  welcome({ state: 'finished', waits: [], result: 'null' }),
+  welcome({ state: 'returned', waits: [], result: 'null' }),
   { kind: 'timer', timers: [] },
   { kind: 'next', step: undefined, held: [] },
 ];
@@ -319,8 +327,8 @@ export const ended = {
   finished: [
     ...waiting,
     approved,
-    requested({ state: 'finished', waits: [], result: '"declined"' }),
-    welcome({ state: 'finished', waits: [], result: 'null' }),
+    requested({ state: 'returned', waits: [], result: '"declined"' }),
+    welcome({ state: 'returned', waits: [], result: 'null' }),
     { kind: 'timer', timers: [] },
     { kind: 'next', step: undefined, held: [] },
     over({ how: 'finished' }),

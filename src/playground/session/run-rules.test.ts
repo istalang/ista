@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { buildOf, fixtureBuild, program, writtenHost } from '../testing/fixture.test-kit.ts';
-import { sessionTest, startedAt } from './session.test-kit.ts';
+import { savedBy, sessionTest, startedAt } from './session.test-kit.ts';
 
 let tested: ReturnType<typeof sessionTest> | undefined;
 
@@ -211,12 +211,12 @@ describe('a call answered with a crash', () => {
     );
     // The wait belongs to the panel of the module that implements the call.
     expect(waits.contexts.get('welcome')?.waits).toMatchObject([{ call: 1, standIn: 'mail' }]);
-    const saves = waits.saves.length;
+    const saves = savedBy(waits).length;
     await done({ kind: 'answer', call: 1, outcome: { kind: 'crash', message: 'Down.' } });
     const over = await ended();
     expect(over.run?.end).toEqual({ how: 'crashed', call: 1 });
     expect(over.contexts.get('welcome/1')).toMatchObject({ state: 'waiting' });
-    expect(over.saves.length).toBeGreaterThanOrEqual(saves);
+    expect(savedBy(over).length).toBeGreaterThanOrEqual(saves);
   });
 });
 

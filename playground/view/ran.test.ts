@@ -1,0 +1,80 @@
+/**
+ * The tree of what a run started (ran.ts): how each stands as it is drawn, and what hiding the
+ * returned leaves.
+ */
+
+import type { EventOf } from '@istalang/ista/playground';
+import { describe, expect, it } from 'vitest';
+import { ranTree, standingState } from './ran.ts';
+
+type Standing = EventOf<'start' | 'context'>;
+
+const start = (state: Standing['state']): EventOf<'start'> => ({
+  kind: 'start',
+  name: 'main',
+  function: '/pkg/main.main()',
+  state,
+  waits: [],
+});
+
+const context = (
+  name: string,
+  state: Standing['state'],
+  parent: EventOf<'context'>['parent'],
+): EventOf<'context'> => ({
+  kind: 'context',
+  name,
+  function: '/pkg/main.work',
+  state,
+  waits: [],
+  parent,
+});
+
+const tree = (contexts: readonly EventOf<'context'>[], state: Standing['state'] = 'waiting') => ({
+  starts: new Map([['main', start(state)]]),
+  contexts: new Map(contexts.map((each) => [each.name, each])),
+});
+
+const names = (nodes: ReturnType<typeof ranTree>) =>
+  nodes.map(({ ran, depth }) => `${'  '.repeat(depth)}${'start' in ran ? ran.start : ran.context}`);
+
+describe('the tree of what ran', () => {
+  const ran = tree([
+    context('order', 'returned', { start: 'main' }),
+    context('order/1', 'waiting', { context: 'order' }),
+    context('mail', 'returned', { start: 'main' }),
+    context('own#1', 'resting', undefined),
+  ]);
+
+  it('lists each context under what made it, one a person started beside the starts', () => {
+    expect(names(ranTree(ran))).toEqual(['main', '  order', '    order/1', '  mail', 'own#1']);
+  });
+
+  it('hides what returned, but what still has something shown under it', () => {
+    expect(names(ranTree(ran, true))).toEqual(['main', '  order', '    order/1', 'own#1']);
+  });
+
+  it('keeps the one selected, though it returned', () => {
+    expect(names(ranTree(ran, true, { context: 'mail' }))).toContain('  mail');
+  });
+
+  it('hides a returned start with all under it returned', () => {
+    const over = tree([context('mail', 'returned', { start: 'main' })], 'returned');
+    expect(ranTree(over, true)).toEqual([]);
+  });
+});
+
+describe('how something that ran stands, as drawn', () => {
+  it.each([
+    ['running', false, 'running'],
+    ['waiting', false, 'waiting'],
+    ['resting', false, 'waiting'],
+    ['resting', true, 'ended'],
+    ['waiting', true, 'ended'],
+    ['unsettled', true, 'ended'],
+    ['returned', true, 'returned'],
+    ['failed', true, 'failed'],
+  ] as const)('%s, its run ended %s, is %s', (state, ended, drawn) => {
+    expect(standingState(start(state), ended)).toBe(drawn);
+  });
+});

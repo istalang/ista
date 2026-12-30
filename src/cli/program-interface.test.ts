@@ -98,6 +98,8 @@ describe('what an interface tells a host', () => {
           key: '/pkg/main.approve(Int)',
           mark: null,
           async: false,
+          module: '/pkg/main',
+          name: 'approve',
           parameters: [{ name: 'amount', type: { kind: 'primitive', name: 'Int' } }],
           result: { schema: { type: 'integer' } },
           location: '/pkg/main:18:4',

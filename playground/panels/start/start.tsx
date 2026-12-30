@@ -1,6 +1,7 @@
 /**
  * Start (playground/README.md, Page rules): the functions of the program a person may
- * call, each with a form for its inputs. `main` is one of them wherever the program has one.
+ * call, its own alone (`ownStarts`), each with a form for its inputs. `main` is one of them
+ * wherever the program has one.
  *
  * - **The session decides whether it starts:** a refusal is said under the form, and says what
  *   refused it; nothing is started then.
@@ -8,6 +9,7 @@
  */
 
 import type { InterfaceStart, JsonValue, ProgramInterface } from '@istalang/ista/interface';
+import { ownStarts } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Fold } from '../../kit/blocks/fold.tsx';
 import { Card, Empty, Panel, Text } from '../../kit/blocks/layout.tsx';
@@ -77,7 +79,7 @@ export function Start({ session }: { readonly session: BaseSession }): ReactNode
         />
       ) : (
         <Card>
-          {build.interface.starts.map((start) => (
+          {ownStarts(build.interface).map((start) => (
             <Fold
               detail={signature(start, build.interface.types.read)}
               isOpen={open === start.key}

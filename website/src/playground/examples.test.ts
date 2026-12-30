@@ -89,5 +89,5 @@ it.each(examples)('builds “$title” clean and plays it to its end', async (ex
   await session.until('the build to be taken', ({ build: shown }) => shown?.taken !== undefined);
   await session.startMain();
   const { starts } = await playedOut(session, answers);
-  expect(starts.get('main')).toMatchObject({ state: 'finished', result });
+  expect(starts.get('main')).toMatchObject({ state: 'returned', result });
 });

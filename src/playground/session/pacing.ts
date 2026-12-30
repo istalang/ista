@@ -14,6 +14,8 @@
  *   (apart, a `select` could decide as no real run would), the clock moved to it if it is ahead.
  * - **Moved by hand,** never back: the timers passed fire in order while playing, the clock at
  *   each in turn, and are held, due, when paused. A timer let through late fires at the present.
+ * - **Only a timer something awaits counts:** a run keeps a timer its code holds, a `select`'s
+ *   that lost among them, and letting that one through would be a step spent on nothing.
  * - **Each run's next timer is all that is known:** the runtime tells the earliest instant each
  *   run waits for, so a later timer of the same run shows once the earlier one fired.
  * - **Only when the runner is quiet:** one thing at a time, each once nothing is ready, so the
@@ -38,8 +40,10 @@ interface PacingSeams {
   readonly link: () => RunnerLink | undefined;
   /** Whether a stand-in says something of its own waits for the person. */
   readonly needsPerson: () => boolean;
-  /** A crash was let through to the call `call`. */
-  readonly crashed: (call: number) => void;
+  /** Whether something of `timer`'s run awaits a timer due by then. */
+  readonly isAwaited: (timer: TimerNamed) => boolean;
+  /** `timer` was let through. */
+  readonly fired: (timer: TimerNamed) => void;
   readonly watching: PaceWatching;
 }
 
@@ -93,7 +97,7 @@ export class Pacing {
   #heardTimers(): void {
     const quiet = this.#seams.link()?.quiet;
     if (quiet !== undefined) {
-      this.#timers = quiet.timers;
+      this.#timers = quiet.timers.filter((timer) => this.#seams.isAwaited(timer));
     }
   }
 
@@ -258,9 +262,6 @@ export class Pacing {
       const answer = this.#seams.calls().take();
       if (answer !== undefined) {
         link.turn({ kind: 'settle', ...answer });
-        if (answer.outcome.kind === 'crash') {
-          this.#seams.crashed(answer.call);
-        }
       }
     } else {
       const { timer } = next;
@@ -269,6 +270,7 @@ export class Pacing {
         this.#tellClock();
       }
       link.turn({ kind: 'fire', timer, now: this.#now });
+      this.#seams.fired(timer);
       this.#timers = this.#timers.filter(
         (each) => !(sameRan(each.of, timer.of) && each.at === timer.at),
       );
