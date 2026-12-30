@@ -203,7 +203,8 @@ describe('a record that dropped its earlier steps', () => {
     script.tell({
       kind: 'record',
       stream: 'context:welcome',
-      first: 3,
+      // A library's step from before is still held: the person's are gone up to the third.
+      first: 0,
       last: welcomeStop,
       dropped: true,
       authorsFrom: 3,
