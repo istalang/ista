@@ -14,19 +14,22 @@
  *   beginning the first time its code runs; the run tells the rest, since its code runs once per
  *   resumption and ends by parking, returning, stopping or a panic (executions/executions.ts).
  * - **A variable is told where it is written,** after the instruction that wrote its register, or
- *   wrote through a place or a reference rooted at it, or called with a reference to it or after a
+ *   wrote through a place or a reference into it, a shared struct it holds included, at any depth
+ *   (definition/analysis/borrows.ts), or called with such a reference or after a
  *   closure captured its cell, each of which may have. Comparing every variable with what it held
  *   after every statement was rejected: it walks every collection each statement.
  * - **Registers keep one name each** in a program that records (registers/names.ts): a variable is
  *   read after the instruction writing it, when a register sharing its name may hold another's.
  */
 
+import { borrowSources, ownersOf } from '../../definition/analysis/borrows.ts';
 import { writtenGoingOn } from '../../definition/instructions/effects.ts';
 import { endsBlock, type Instruction } from '../../definition/instructions/instruction.ts';
 import type { Register } from '../../definition/operands.ts';
 import { type CodeFunction, isToldByStatement } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { hasRole } from '../../definition/tables/type-facts.ts';
+import { nodesReachedFrom } from '../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import type { EntryScope, Records } from './entry-scope.ts';
 
@@ -132,7 +135,10 @@ export function changesTold(scope: RecordScope): (instruction: Instruction) => s
   const { entry } = scope;
   const variables = new Map(variablesOf(entry).map((variable) => [variable.register, variable]));
   const isVariable = (register: Register) => variables.has(register);
-  const roots = referredVariables(entry, isVariable);
+  const sources = borrowSources(entry);
+  /** The variables a write through `register` lands in: those it borrows from, however far. */
+  const behind = (register: Register) => ownersOf(register, sources, isVariable);
+  const isReference = (register: Register) => entry.registers[register]?.type.kind === 'reference';
   const captured = capturedVariables(scope, isVariable);
   const told = (registers: Iterable<Register>) =>
     [...new Set(registers)]
@@ -143,19 +149,17 @@ export function changesTold(scope: RecordScope): (instruction: Instruction) => s
       .join('');
   return (instruction) => {
     switch (instruction.kind) {
-      case 'store':
-        return told([instruction.place.root.register]);
+      case 'store': {
+        const { register } = instruction.place.root;
+        return told([register, ...behind(register)]);
+      }
       case 'endLend':
-        return told([roots.get(instruction.reference) ?? instruction.reference]);
+        return told([instruction.reference, ...behind(instruction.reference)]);
       case 'call': {
         const passed = instruction.arguments.flatMap((each) =>
           each.kind === 'omitted' ? [] : [each.register],
         );
-        return told([
-          ...passed.flatMap((each) => roots.get(each) ?? []),
-          ...captured,
-          instruction.dst,
-        ]);
+        return told([...passed.filter(isReference).flatMap(behind), ...captured, instruction.dst]);
       }
       default:
         // Nothing follows the line of an instruction control never goes on from, nor a `park`'s,
@@ -168,43 +172,20 @@ export function changesTold(scope: RecordScope): (instruction: Instruction) => s
 }
 
 /**
- * The variable each reference register of `entry` refers into, over the whole entry, whatever the
- * order its instructions run in.
- */
-function referredVariables(entry: CodeFunction, isVariable: (register: Register) => boolean) {
-  const roots = new Map<Register, Register>();
-  for (const each of entry.instructions) {
-    if (
-      (each.kind === 'reference' || each.kind === 'lend') &&
-      isVariable(each.place.root.register)
-    ) {
-      roots.set(each.kind === 'lend' ? each.into : each.dst, each.place.root.register);
-    }
-  }
-  return roots;
-}
-
-/**
  * The variables a closure of `scope`'s entry took the cell of, which any call may write: each
  * cell variable a captured register may hold, through however many copies and moves, wherever
  * they stand in the entry.
  */
 function capturedVariables(scope: RecordScope, isVariable: (register: Register) => boolean) {
   const sources = new Map<Register, Register[]>();
-  const reached: Register[] = [];
+  const taken: Register[] = [];
   for (const each of scope.entry.instructions) {
     if (each.kind === 'copy' || each.kind === 'move') {
-      sources.set(each.dst, [...(sources.get(each.dst) ?? []), each.src]);
+      memo(sources, each.dst, () => []).push(each.src);
     } else if (each.kind === 'closure') {
-      reached.push(...each.captures);
+      taken.push(...each.captures);
     }
   }
-  const seen = new Set<Register>();
-  for (let next = reached.pop(); next !== undefined; next = reached.pop()) {
-    if (!seen.has(next)) {
-      seen.add(next);
-      reached.push(...(sources.get(next) ?? []));
-    }
-  }
-  return new Set([...seen].filter((from) => isVariable(from) && holdsCell(scope, from)));
+  const held = nodesReachedFrom(taken, (register) => sources.get(register) ?? []);
+  return new Set([...held].filter((from) => isVariable(from) && holdsCell(scope, from)));
 }
