@@ -483,6 +483,52 @@ program itself makes into a context, a returned value where the record dropped i
 failed context for a crash in its delegated job, and `unsettled` for a start stopped with work
 open; `own-calls.ts` is gone; and both "P5a review" lines of `debts.md` are ticked.
 
+## P5g · Breakpoints
+
+The human asked: a breakpoint on a line, where the run stops.
+
+- **Set** by a press in the margin of the code, a dot there as VS Code draws it, in the web's
+  editor and in every file shown read only, a library's too; pressed again it goes. It follows its
+  line as the text is edited, stays over a clean start and a reload, and one on a line that begins no
+  statement moves to the next that does.
+- **Listed** in the Debugger's Pause section by file and line, each a link with a switch and a way
+  to remove it; one press switches all off.
+- **A hit pauses the run and the page stands on that line,** its context selected, every panel of
+  that place. Code between two awaits runs whole before a page can hear of it, so the run stops
+  after that stretch, nothing more passing, while the page stands at the line as if stopped there.
+  Said once where breakpoints are listed: calls made later in the stretch are already made.
+- **Play goes on to the next hit,** in what already ran after the place first, then by running.
+  A step stops at a hit on its way. To the end does not.
+- The session decides a hit, not the page, so both shells and a second page agree.
+
+**Done when** tests show a hit in a context, in a loop (each pass), in a library's line and twice
+in one stretch, Play going from each to the next; one switched off passed over; one following an
+edit above it; and a browser test of each shell.
+
+## P5h · Files, tabs and sizes
+
+The human asked: files edited in tabs, a closable panel of them left of the code as VS Code has it,
+and the panels resized by dragging.
+
+- **Explorer:** left of the code, opened and closed by a button and by ⌘B / Ctrl+B. The project's
+  files as a tree, folders folding; a section per library under it, folded at first, read only. A
+  file with errors is marked. In the web: new file, new folder, rename, delete (asked first), and the
+  workspace keeps them; the file of `main` can't be deleted. In local mode nothing is edited, so it
+  lists and opens alone.
+- **Tabs:** over the code, one per file open, closable, in italics while only looked at (a single
+  press, or a line gone to) and kept once edited or pressed twice, as VS Code's preview is. Going
+  to a line opens its file in the preview tab. Each keeps its scroll and undo.
+- **Local mode** gets the same place for its code, in place of the Source panel, beside its panels;
+  the page still never writes a file.
+- **Sizes:** the explorer, the panels at the right and the timeline are dragged by their edges, with
+  a least size each, by keyboard too, back to the first size on a double press, remembered by the
+  browser. At phone width the present layout stays, the explorer a drawer.
+
+**Done when** browser tests of each shell show: two files edited in tabs and built together, a new
+file imported and run, a rename and a delete, a line of a library opened from the call stack in the
+preview tab, each edge dragged and its size there after a reload, and 390 px without a sideways
+scroll.
+
 ## P6 · Debts
 
 Every line of `debts.md` still open after Round 2, paid, or taken to the human as a `todo.md`
