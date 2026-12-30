@@ -104,3 +104,80 @@ RISK:
 - QA's ambiguities (above) are product rulings, undecided.
 - Local shell browser tests last ran green (9/9) before the final QA fixes; web ran after.
 - The stub-shell flake fails more often alone on this branch (3 of 4) than before it (1 of 4).
+
+REOPENED — the time shown, the selection, plan.md "Library lines" (the page's half):
+
+SHIPPED:
+- The time beside the buttons: reported as stuck; it did not reproduce and nothing was changed.
+  The human ruled it fine. His run is now a browser test (`website/src/playground/page.nightly.test.ts`):
+  at every place the time shown is the ruler's over the line.
+- **The place looked at selects its context** (6794d30867, 916a018fb9). Cause: selection (the view)
+  and position (React page state) were two states with a rule keeping them apart. The page's view
+  now holds the position and derives the selection from it (`src/playground/page/view.ts`), so a
+  plug-in's panel follows too. One picked by hand holds until the place next moves; at the present
+  the last one picked by hand stands.
+- **Library lines** (58029a7e55, a4c27abbbb):
+  - The code always shows the line stood on. A library's file is read only and says whose it is
+    (`library orm 0.1.0`), in the editor's head, in Source, in the debugger's lines. Values and
+    stack are of that line's frame.
+  - Back and Forward pass over a library's lines and the moments standing on them. "Step through
+    libraries" in the timeline, off at first and there only where the program links a library,
+    makes them stops. It changes the walk alone.
+  - A row or a mark goes to its own place whatever the toggle says; a row made in a library says
+    its file, line and library.
+  - Back at the present, the editor shows the program again where the walk had led elsewhere.
+- Done-when: the shop walked both ways in a browser (`examples/orm/page/page.nightly.test.ts`), every
+  place of its run in a session (`shop-example.slow.test.ts`), a small linked library
+  (`playground/frame/timeline/walk-libraries.test.ts`).
+
+DEVIATED:
+- A moment stands on the line its `site` names (`view/history/line-stood.ts`), no more on the last
+  line before it: with library lines recorded, `main` returning from the line that called a library
+  has the library's lines last.
+- One line is never a place twice running: a block run per item on one line is one stop, where it
+  last began. Without it 7 of 64 presses over the shop changed nothing. So a one-line loop is not
+  stepped pass by pass.
+- The debugger's Variables are of the innermost frame with a line, a library's too; before, of the
+  person's nearest.
+- contracts.md §7.3 amended: the position selects its context, a moment's line, library places
+  passed over, P5c's `useStops` bullet replaced.
+- `page.nightly.test.ts` of the shop was red since P5e (the Database panel's words): repaired. Line
+  assertions of statements removed there and in `dev-playground.slow.nightly.test.ts`; p4a adds its own.
+
+PLAN IMPACT:
+- p4b: the walk and the marks take a record with gaps (tested); `status.ts` `replaying` is p4b's to
+  change to `authorsFrom`.
+- p4a (`authorSite`, `CallLink`): no code of this half reads a call's site. In the shop's page test
+  keep its lines and this branch's words.
+
+DEBT FILED (debts.md, open, besides those above):
+- The clock moved by hand while playing jumps past timers (p1c merged the fix: tick it with the merge).
+- `library-lines.test.ts`, one test of p4a's: failed once on a busy machine, passed 9 runs after; cause unknown.
+- A statement in the Database panel links into the ORM (ruled: p4a, `authorSite`).
+
+QA (nuka, r62):
+> Selection: approve. 6794d30867 and 916a018fb9 meet contracts §7.3 as amended. Note: looking again at
+> the place already stood on (same mark pressed twice) drops a hand selection. [Kept, on purpose.]
+> Library lines: approve. 58029a7e55, a4c27abbbb, 78bc564a34 meet every P5b item of the reopened
+> done-when, each with a test that passes. Green: quick playground + src/playground 571, web
+> end-to-end 10/10, shop page nightly 2/2, shop-example.slow 1/1. No test added: coverage is whole.
+> Not rerun: local ista dev nightly, and P4a commits were not judged (their own QA). Notes, not
+> blocking: (1) "Step through libraries" is hidden at small widths (small:hidden), so a phone cannot
+> turn it on; the plan does not say. (2) canGoBack reads moments only, so with every earlier moment
+> standing in a library Back is disabled though a line of the person could be reached, by reading
+> alone, not reproduced. (3) The review debt of a Database statement linking into the ORM stands for
+> the lead. Earlier ambiguities, debts and the unverified artboard pass stand.
+
+REVIEW (gima, r61):
+> 6794d30867: approve. 916a018fb9: approve.
+> Library lines (58029a7e55 and the merge feade1b05e): approve with debt. "A moment stands on the line
+> its site names" keeps one home; the walk takes its rule of what is a stop as a parameter, so a place
+> shows the same however it was come to. Root cause of the debt: one `site` answers two questions,
+> "which line ran" and "which line of mine caused it".
+> a4c27abbbb: approve, all three nits paid. 78bc564a34: approve, formatting only.
+
+RISK:
+- Checked on 78bc564a34: the local shell's browser tests and the shop in a session, 11/11.
+- QA's note 2 cannot happen today: a run's first moment is a start beginning, which stands in no library.
+- Until p4b merges, a long run's record loses the person's early lines to the library's.
+- Still owed: the human's own look at the artboards, and his word on these changes in the page.
