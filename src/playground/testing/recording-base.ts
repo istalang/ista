@@ -154,6 +154,7 @@ export function recordingCall(name = 'main'): RecordingCall {
       effect: undefined,
       resolver: () => resolver,
       site: () => undefined,
+      authorSite: () => undefined,
       job: () => undefined,
       future: undefined,
     },

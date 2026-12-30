@@ -62,6 +62,7 @@ async function ranToTheEnd(page: Page): Promise<void> {
 /** What the host half says of the purchase's two lines, and where the page says they were written. */
 const wroteTwo = /2 rows changed, [\d.]+ ms/u;
 const lineOfPurchase = /purchase\.ista:\d+/u;
+const lineOfShop = /(?:main|migrate|playground|purchase)\.ista:\d+/u;
 
 const sold = [
   '_orm_done 2',
@@ -106,6 +107,9 @@ it('shows the shop on a database in the page: its schema first, then the tables 
   const written = statements.filter({ hasText: 'insert into "order_lines"' }).first();
   expect(await written.textContent()).toMatch(wroteTwo);
   expect(await written.textContent(), 'its line in the shop').toMatch(lineOfPurchase);
+  // Every statement runs at one line of the library's: each row names the line of the shop that led to it.
+  const rows = await statements.allTextContents();
+  expect(rows.filter((row) => !lineOfShop.test(row))).toEqual([]);
 
   // Tables: what the database holds, the rows of a first page with their total.
   await view(database, 'Tables');

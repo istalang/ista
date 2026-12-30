@@ -12,10 +12,12 @@
  *   program let go of once a crash was let through: that is the crash unwinding what awaited
  *   beside it, not the program choosing.
  * - **Where it was made** is the context that delegated the job whose live code called, where one
- *   did, at the line of the call itself, else of that `delegate`.
+ *   did, at the line of the call itself, else of that `delegate`. The author's line that led to
+ *   it is read the same way: a job's own code is often a library's alone, and the line of theirs
+ *   that had it delegated is up the stack of the `delegate`.
  */
 
-import type { Site } from '../../../runtime/instance-state.ts';
+import type { Delegation, JobLink } from '../../../runtime/natives/instance-capabilities.ts';
 import type { InputChecks } from '../../build/input-check.ts';
 import type { Answerer, EventOf } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
@@ -35,7 +37,7 @@ interface CallSeams {
   ) => { readonly host: string; readonly standIn?: string } | undefined;
 }
 
-const jobKey = (instance: string, job: number) => `${instance} ${job}`;
+const jobKey = ({ instance, job }: JobLink) => `${instance} ${job}`;
 const fillingKey = (of: RanBy, future: number) => `${streamOf(of)} ${future}`;
 
 export class Calls {
@@ -44,7 +46,7 @@ export class Calls {
   /** The calls answered and held, in the order they were. */
   readonly #held: number[] = [];
   /** Where each delegated job's `delegate` stood. */
-  readonly #delegations = new Map<string, Site | undefined>();
+  readonly #delegations = new Map<string, Delegation>();
   /** The job each call's live code ran, for who asks which call a job made. */
   readonly #jobs = new Map<number, string>();
   /** The call filling each future, by the runs it is of and its id there. */
@@ -113,7 +115,7 @@ export class Calls {
    * one a wait on the job is on, open or answered; none of a start's, which delegates none.
    */
   madeByJob(by: RanBy, job: number): CallShown | undefined {
-    const delegated = 'context' in by ? jobKey(by.context, job) : undefined;
+    const delegated = 'context' in by ? jobKey({ instance: by.context, job }) : undefined;
     if (delegated === undefined) {
       return undefined;
     }
@@ -122,15 +124,16 @@ export class Calls {
     );
   }
 
-  delegated(instance: string, job: number, site: Site | undefined): void {
-    this.#delegations.set(jobKey(instance, job), site);
+  delegated(delegation: Delegation): void {
+    this.#delegations.set(jobKey(delegation), delegation);
   }
 
-  called({ call, key, arguments: passed, by, job, site, waits, fills }: Called): void {
-    const delegated = job === undefined ? undefined : jobKey(job.instance, job.job);
+  called({ call, key, arguments: passed, by, job, waits, fills, ...stood }: Called): void {
+    const delegated = job === undefined ? undefined : jobKey(job);
     if (delegated !== undefined) {
       this.#jobs.set(call, delegated);
     }
+    const delegation = delegated === undefined ? undefined : this.#delegations.get(delegated);
     if (fills !== undefined) {
       this.#fillings.set(fillingKey(fills.in, fills.future), call);
     }
@@ -145,7 +148,8 @@ export class Calls {
       asked: this.#seams.now(),
       host: this.#seams.implementer(key)?.host,
       by,
-      site: site ?? (delegated === undefined ? undefined : this.#delegations.get(delegated)),
+      site: stood.site ?? delegation?.site,
+      authorSite: stood.authorSite ?? delegation?.authorSite,
     });
   }
 

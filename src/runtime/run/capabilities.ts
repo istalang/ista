@@ -137,8 +137,9 @@ function contextsOf(run: Run, { delegated, sited }: CapabilitySeams): NativeCont
       run.executions.awaitsJob(job);
       if (delegated !== undefined) {
         // Where its `delegate` stands is read now, off the stack; a discarded segment's never leaves.
-        const site = sited === true ? run.traces.site() : undefined;
-        const delegation = { instance: run.instance.name, job, site };
+        const [site, authorSite] =
+          sited === true ? [run.traces.site(), run.traces.authorSite()] : [];
+        const delegation = { instance: run.instance.name, job, site, authorSite };
         run.world.whenCommitted(run, () => delegated(delegation));
       }
     },

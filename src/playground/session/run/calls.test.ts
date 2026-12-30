@@ -5,10 +5,12 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import {
   buildOf,
   fixtureBuild,
   fixtureProgram,
+  linkedKit,
   program,
   writtenHost,
 } from '../../testing/fixture.test-kit.ts';
@@ -21,6 +23,28 @@ const send = '/pkg/main.send(String, String)';
 const asking = program(
   'extern live async fn ask(question: String) -> Int',
   'live async fn main() -> Int: await ask("How many?")',
+);
+
+/** A library making a call in the live code that asks it, and one its context delegates. */
+const kit = linkedKit({
+  mail: program(
+    runtimeImport,
+    'extern live async fn send(text: String) -> Int',
+    'live async fn sent(text: String) -> Int:',
+    '  await send(text)',
+    'ista async fn sentOnce(text: String) -> Int:',
+    '  await runtime.delegate send(text)',
+  ),
+});
+
+const mailing = program(
+  runtimeImport,
+  "from '/lib/kit/mail' import sent, sentOnce",
+  'live async fn main() -> Int:',
+  '  _ = await sent("live")',
+  '  await runtime.once("job") working()',
+  'ista async fn working() -> Int:',
+  '  await sentOnce("delegated")',
 );
 
 let tested: ReturnType<typeof sessionTest> | undefined;
@@ -75,6 +99,30 @@ describe('an external call', () => {
         state: 'done',
         outcome: { kind: 'value', json: '{"_type":"Ok","value":{"id":2}}' },
       },
+    ]);
+  });
+
+  it("a library makes is told at the library's line, beside the author's line that led to it", async () => {
+    const { startMain, leftToPerson, done } = testing(buildOf(mailing, [], kit));
+    await startMain();
+    await leftToPerson(1);
+    await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '1' } });
+    const { calls } = await leftToPerson(2);
+    expect(
+      [...calls.values()].map(({ site, authorSite }) => [
+        [site?.module, site?.line, site?.library],
+        [authorSite?.module, authorSite?.line, authorSite?.library],
+      ]),
+    ).toEqual([
+      [
+        ['/lib/kit/mail', 4, true],
+        ['/pkg/main', 4, undefined],
+      ],
+      // The job's call by the line its context delegated it at, not by the one `main` waits at.
+      [
+        ['/lib/kit/mail', 6, true],
+        ['/pkg/main', 7, undefined],
+      ],
     ]);
   });
 

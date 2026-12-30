@@ -99,7 +99,15 @@ export function statementCall(
     words: { title: sql, ...(result === undefined ? {} : { result }) },
     host: `${library}/host/sqlite/playground.ts`,
     by,
-    site: { function: '/pkg/main.main', module: '/pkg/main', line: 10 + call, column: 3 },
+    // Every statement runs at one line of the library's; the program's own that led to it is its own.
+    site: {
+      function: `${library}/running/connections.perform`,
+      module: `${library}/running/connections`,
+      line: 38,
+      column: 38,
+      library: true,
+    },
+    authorSite: { function: '/pkg/main.main', module: '/pkg/main', line: 10 + call, column: 3 },
   } as EventOf<'call'>;
 }
 
