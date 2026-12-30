@@ -1,0 +1,118 @@
+/**
+ * The web shell end to end, in a real browser and the page's own frame
+ * (docs/work/playground/plan.md, "End-to-end, run by the lead"): a program edited and run,
+ * another example picked with its panels, and what the frame must do in either shell
+ * (../frame/both-shells.test-kit.ts): a held call answered, the debugger stepping through a real
+ * record, an endless loop stopped while the page stays alive.
+ *
+ * The shell's own tests keep a stub frame (web-shell.nightly.test.ts); here a person's presses go
+ * through the frame's header, tabs, panels and timeline, on the tests' examples (testing/).
+ */
+
+import type { Page } from 'playwright';
+import { expect, it } from 'vitest';
+import { longTestTimeout } from '../../test/timeouts.ts';
+import { openedPage } from '../browser.test-kit.ts';
+import { bothShellsTests } from '../frame/both-shells.test-kit.ts';
+import {
+  contextsListed,
+  panel,
+  ready,
+  runMain,
+  strip,
+  tab,
+  tabTitles,
+} from '../frame/frame-driven.test-kit.ts';
+
+const timeout = longTestTimeout;
+
+const wide = { width: 1400, height: 1000 };
+
+/** The test page opened in the frame, its first build taken. */
+async function opened(): Promise<Page> {
+  const page = await openedPage('web/testing/framed.html');
+  await page.setViewportSize(wide);
+  await page.locator('.monaco-editor').first().waitFor();
+  await ready(page);
+  return page;
+}
+
+const buildSaid = /^Build \d+/u;
+const build = (page: Page) => page.locator('header').getByText(buildSaid);
+
+const example = (page: Page) => page.getByRole('combobox', { name: 'Example' });
+
+/**
+ * Replaces the program with `lines`, typed as a person types them: the editor keeps a line's
+ * indentation at Enter, so a line gives only the spaces it adds.
+ */
+async function typed(page: Page, lines: readonly string[]): Promise<void> {
+  await page.locator('.monaco-editor').first().click();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.press('Backspace');
+  for (const line of lines) {
+    // biome-ignore lint/performance/noAwaitInLoops: keys are pressed one after another.
+    await page.keyboard.insertText(line);
+    await page.keyboard.press('Enter');
+  }
+}
+
+/** A program logging `said`, as `typed` takes it. */
+const saying = (said: string): readonly string[] => [
+  "from '/std/log' import * as log",
+  'live async fn main() -> Int:',
+  `  log.info("${said}")`,
+  '41',
+];
+
+it('runs a program as it was edited, and offers the build of an edit made after a run', {
+  timeout,
+}, async () => {
+  const page = await opened();
+  await typed(page, saying('edited once'));
+  // Nothing has run: the new build is taken by itself.
+  await build(page).getByText('Build 2, up to date').waitFor();
+  await runMain(page).click();
+  const logs = await panel(page, 'Logs');
+  await logs.getByText('edited once').waitFor();
+  expect(await contextsListed(page)).toContain('main (returned)');
+
+  await typed(page, saying('edited twice'));
+  // Something has run: the next build is offered, and the page goes on showing the old run.
+  await strip(page).getByText('Build 3 is ready.').waitFor();
+  expect(await logs.getByText('edited once').count()).toBe(1);
+  await page.getByRole('button', { name: 'Switch to build 3' }).click();
+  await build(page).getByText('Build 3, up to date').waitFor();
+  expect(await contextsListed(page)).toEqual([]);
+  await runMain(page).click();
+  await logs.getByText('edited twice').waitFor();
+  expect(await logs.getByText('edited once').count()).toBe(0);
+});
+
+it('shows another example’s panels once it is picked, and runs it', { timeout }, async () => {
+  const page = await opened();
+  await tab(page, 'Outbox').waitFor();
+  expect(await tabTitles(page)).toEqual(expect.arrayContaining(['Outbox', 'Held mail']));
+  await example(page).selectOption('notes');
+  await tab(page, 'Notes').waitFor();
+  const titles = await tabTitles(page);
+  expect(titles).not.toContain('Outbox');
+  expect(titles).not.toContain('Held mail');
+  await runMain(page).click();
+  const notes = await panel(page, 'Notes');
+  await notes.getByText('noted: second').waitFor();
+  expect(await notes.getByRole('listitem').allInnerTexts()).toEqual([
+    'noted: first',
+    'noted: second',
+  ]);
+});
+
+bothShellsTests({
+  fixture: opened,
+  looping: async () => {
+    const page = await opened();
+    await example(page).selectOption('loop');
+    await build(page).getByText('Build 2, up to date').waitFor();
+    return page;
+  },
+});

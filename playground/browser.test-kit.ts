@@ -10,6 +10,8 @@
  *   (`npx playwright install --only-shell chromium`); without it, opening fails saying so.
  * - One server and one browser per test file, a browser page per call, closed through
  *   test/teardowns.ts.
+ * - **A page served by anything else** is opened in the same browser (`browserPage`): the page
+ *   `ista dev` serves is the build's, at the server's own address.
  */
 
 import { type Browser, chromium, type Page } from 'playwright';
@@ -19,15 +21,25 @@ import { packageSources } from '../test/package-sources.ts';
 import { whenFileDone, whenTestDone } from '../test/teardowns.ts';
 import { pageConfig } from './vite.config.ts';
 
-/** The served page's address and the browser to open it in. */
-interface Served {
-  readonly address: string;
-  readonly browser: Browser;
+let launched: Promise<Browser> | undefined;
+
+/** This test file's browser, launched once. */
+function browser(): Promise<Browser> {
+  if (launched === undefined) {
+    const launching = chromium.launch();
+    launched = launching;
+    whenFileDone(async () => {
+      launched = undefined;
+      await (await launching).close();
+    });
+  }
+  return launched;
 }
 
-let served: Promise<Served> | undefined;
+let served: Promise<string> | undefined;
 
-async function serve(): Promise<Served> {
+/** The workspace's dev server, its address. */
+async function serve(): Promise<string> {
   const shims = Object.entries(pageConfig.resolve?.alias ?? {}).map(([find, replacement]) => ({
     find,
     replacement: String(replacement),
@@ -48,9 +60,15 @@ async function serve(): Promise<Served> {
   if (address === undefined) {
     throw new Error("the playground's dev server has no address");
   }
-  const browser = await chromium.launch();
-  whenFileDone(() => browser.close());
-  return { address, browser };
+  return address;
+}
+
+/** The page at `address`, whoever serves it, opened in a browser page of this test's own. */
+export async function browserPage(address: string): Promise<Page> {
+  const page = await (await browser()).newPage();
+  whenTestDone(() => page.close());
+  await page.goto(address);
+  return page;
 }
 
 /**
@@ -64,9 +82,5 @@ export async function openedPage(path = ''): Promise<Page> {
       served = undefined;
     });
   }
-  const { address, browser } = await served;
-  const page = await browser.newPage();
-  whenTestDone(() => page.close());
-  await page.goto(new URL(path, address).href);
-  return page;
+  return browserPage(new URL(path, await served).href);
 }

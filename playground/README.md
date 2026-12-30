@@ -113,6 +113,11 @@ Beside their code, run by the root's vitest, each tier by a file's name:
   shell's is `web/testing/`, a stub frame and the fixture plug-in. A night's tier only, since each costs a browser. The browser is
   downloaded once per machine: `npx playwright install --only-shell chromium`. By hand:
   `ISTA_NIGHTLY=1 npx vitest run --project quick playground`.
+- **End to end, in the real frame:** `web/end-to-end.nightly.test.ts` (the web shell) and
+  `local/dev-page.slow.nightly.test.ts` (the built `ista dev` as a process, its page the build's,
+  so `slow`'s: `ISTA_NIGHTLY=1 npx vitest run --project slow playground/local`). What the frame
+  must do in both is said once, in `frame/both-shells.test-kit.ts`, which each registers with how
+  it opens its page; `frame/frame-driven.test-kit.ts` drives and reads the page as a person does.
 - **The build's outputs** (`*.slow.test.ts`): what `dist/playground-page/` holds.
 
 ## Add a built-in panel
