@@ -53,6 +53,12 @@ export function dayAndTime(time: number, year?: number): string {
   return `${dayOf(time, year)}, ${clockTime(time)}`;
 }
 
+/** `time` as a ruler labels it: `29 Dec, 10:00`, the weekday left to where there is room for it. */
+export function monthDayAndTime(time: number): string {
+  const date = new Date(time);
+  return `${date.getDate()} ${months[date.getMonth()]}, ${clockTime(time)}`;
+}
+
 /** A time as a database or a log writes one, to the minute: `2026-12-29 10:00`. */
 export function stamp(time: number): string {
   const date = new Date(time);

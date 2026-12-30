@@ -1,56 +1,28 @@
 /**
- * The frame's header (the canvas, Shell): whose page it is, how the build stands, what is
- * selected, and the three things done to the whole: run `main`, reset, switch the theme.
+ * The frame's header (the canvas, Shell): whose page it is, how the build stands, and the three
+ * things done to the whole: run `main`, reset, switch the theme. What is selected is chosen in
+ * the debugger's tree and the timeline's tracks, which both show it: the header has no choice
+ * of a context.
  *
  * - **Run main is there wherever the program has a `main`**, locally too, and while no build
  *   has worked, disabled, since what the program has is not known yet. A `main` taking inputs
  *   opens Start instead: the header has no form.
- * - The choice of a context lists what the debugger's tree does, in its order.
  */
 
-import { sameRan, streamOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge } from '../kit/blocks/badge.tsx';
 import { Button } from '../kit/blocks/button.tsx';
 import { builtInIds } from '../panels/built-in-ids.ts';
 import { type BaseSession, saying, tell } from '../view/base-session.ts';
-import { EVERYTHING, hasRan, ranTree, standingWords } from '../view/ran.ts';
-import { mainRuns, runEnd } from '../view/run.ts';
+import { hasRan } from '../view/ran.ts';
+import { mainRuns } from '../view/run.ts';
 import { refusalWords } from '../view/start-refusal.ts';
 import type { Theme } from './layout.ts';
 import { buildWords } from './strip.ts';
 
-const CONTEXT = 'Context';
 const RUN = 'Run main';
 const RESET = 'Reset…';
 const ISTA = 'Ista';
-const emSpace = '\u2003';
-
-function ContextChoice({ session }: { readonly session: BaseSession }): ReactNode {
-  const { viewed } = session;
-  const nodes = ranTree(viewed);
-  if (nodes.length === 0) {
-    return null;
-  }
-  const chosen = nodes.findIndex(({ ran }) => sameRan(ran, viewed.selection));
-  return (
-    <label className="ml-3.5 flex min-w-0 flex-[0_1_330px] items-center gap-2.5 text-[13px] text-mute small:order-5 small:m-0 small:basis-full">
-      <span>{CONTEXT}</span>
-      <select
-        className="min-h-8 min-w-0 max-w-[420px] flex-1 rounded-[7px] border border-line2 bg-raise px-2 py-1 font-medium text-[13.5px] text-ink small:min-h-11"
-        onChange={(event) => session.select(nodes[Number(event.target.value)]?.ran)}
-        value={chosen}
-      >
-        <option value={-1}>{EVERYTHING}</option>
-        {nodes.map((node, at) => (
-          <option key={streamOf(node.ran)} value={at}>
-            {`${emSpace.repeat(node.depth)}${node.words} (${standingWords(node.standing, runEnd(viewed))})`}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
 
 /** Runs the program's `main`, or opens Start where it takes inputs. */
 function runMain(session: BaseSession): void {
@@ -108,7 +80,6 @@ export function Header({
           onPress={() => tell(session, { kind: 'takeBuild' })}
         >{`Switch to build ${stayedBehind}`}</Button>
       )}
-      <ContextChoice session={session} />
       <span className="min-w-0 flex-1 small:hidden" />
       <div className="flex items-center gap-2">
         {taken !== undefined && taken.main === undefined ? null : (

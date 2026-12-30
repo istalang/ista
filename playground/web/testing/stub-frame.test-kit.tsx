@@ -124,6 +124,14 @@ export function StubFrame({ view, loadPanel, source }: WebFrameProps) {
   return (
     <div className="grid h-screen grid-cols-2 gap-2">
       <section aria-label="Editor" className="h-full min-h-96">
+        {source.back === undefined ? null : (
+          <p>
+            {`${source.file}, read only`}
+            <button onClick={source.back.press} type="button">
+              {source.back.title}
+            </button>
+          </p>
+        )}
         {source.editor}
       </section>
       <div className="flex flex-col gap-2 overflow-auto">

@@ -14,11 +14,23 @@
  *   (`goTo`). One of the project's is the language server's document too, by its file's address,
  *   so it is coloured and hovered as the program is; it is let go of as the program is replaced,
  *   since another example's files lie where it did.
+ * - **The run's marks are decorations** (`mark`): whole lines by the classes the source read
+ *   only is drawn by (../../kit/source/source-view.tsx), and what a line changed after its end.
+ *   Of the document shown alone, and gone with it.
  */
 
-import { type IPosition, languages, editor as monacoEditor, Uri } from 'monaco-editor';
+import { type IPosition, languages, editor as monacoEditor, Range, Uri } from 'monaco-editor';
+import {
+  drawnAs,
+  type LineMark,
+  markClasses,
+  STRONG_NUMBER,
+  strong,
+  VALUE_MARK,
+} from '../../kit/source/line-mark.ts';
 import { languageClient } from './language-client.ts';
 import { languageId } from './language-id.ts';
+import { CODE_LABEL, tabPassesUntilEdited } from './tab-key.ts';
 
 /**
  * The type code is set in, as the page's read-only source is (../../kit/source/source-view.tsx):
@@ -45,10 +57,58 @@ export interface IstaEditor {
   readonly showProgram: () => void;
   /**
    * Goes to `at`, lines and columns from one: in the program, or in `other`, a file of the
-   * project given by its address and its text.
+   * project given by its address and its text. `focus` puts the caret there, ready for the
+   * keyboard; without it the line is only brought into sight.
    */
-  readonly goTo: (at: IPosition, other?: OtherDocument) => void;
+  readonly goTo: (at: IPosition, other: OtherDocument | undefined, focus: boolean) => void;
+  /** Marks the lines of the document shown; none clears them. */
+  readonly mark: (marks: EditorMarks | undefined) => void;
   readonly dispose: () => void;
+}
+
+/** The marks of one document's lines, as the run gives them. */
+export interface EditorMarks {
+  readonly marked: ReadonlyMap<number, LineMark>;
+  /** What a line changed, written after it. */
+  readonly values: ReadonlyMap<number, readonly string[]>;
+  /** The mark of every line `marked` leaves out. */
+  readonly rest?: LineMark | undefined;
+  /** The lines are of a build older than the code: the run's marks are drawn muted (`drawnAs`). */
+  readonly old: boolean;
+}
+
+/** `marks` as decorations of `model`: a line's mark over its whole width, its values after its end. */
+function decorationsOf(
+  model: monacoEditor.ITextModel,
+  { marked, values, rest, old }: EditorMarks,
+): monacoEditor.IModelDeltaDecoration[] {
+  const lines = Array.from({ length: model.getLineCount() }, (_, at) => at + 1);
+  return lines.flatMap((line) => {
+    const mark = marked.get(line) ?? rest;
+    const end = model.getLineMaxColumn(line);
+    const written = values.get(line) ?? [];
+    return [
+      ...(mark === undefined
+        ? []
+        : [
+            {
+              // A line's own class is its background's: the text of a dimmed line is dimmed by
+              // the same class on the text itself.
+              range: new Range(line, 1, line, end),
+              options: {
+                isWholeLine: true,
+                className: drawnAs(mark, old),
+                ...(mark === 'dim' ? { inlineClassName: markClasses.dim } : {}),
+                ...(strong.has(mark) ? { lineNumberClassName: STRONG_NUMBER } : {}),
+              },
+            },
+          ]),
+      ...written.map((value) => ({
+        range: new Range(line, end, line, end),
+        options: { after: { content: value, inlineClassName: VALUE_MARK }, showIfCollapsed: true },
+      })),
+    ];
+  });
 }
 
 /** A document shown beside the program: its address, and its text as it stands. */
@@ -57,13 +117,41 @@ interface OtherDocument {
   readonly text: string;
 }
 
+/** The model of `other`, holding its text as it stands now. */
+function modelOf({ document: address, text: its }: OtherDocument): monacoEditor.ITextModel {
+  const held = monacoEditor.getModel(Uri.parse(address));
+  if (held !== null && held.getValue() !== its) {
+    held.setValue(its);
+  }
+  return held ?? monacoEditor.createModel(its, languageId, Uri.parse(address));
+}
+
 /** Shows `model` in `editor`, at `at` where one is given. */
 function show(editor: monacoEditor.ICodeEditor, model: monacoEditor.ITextModel, at?: IPosition) {
-  editor.setModel(model);
+  if (editor.getModel() !== model) {
+    editor.setModel(model);
+  }
   if (at !== undefined) {
     editor.setPosition(at);
     editor.revealPositionInCenter(at);
   }
+}
+
+/** Goes to `at` of `model`: the caret there where `focus` asks, else the line brought into sight. */
+function goneTo(
+  editor: monacoEditor.ICodeEditor,
+  model: monacoEditor.ITextModel,
+  at: IPosition,
+  focus: boolean,
+) {
+  if (focus) {
+    show(editor, model, at);
+    // As a definition gone to leaves it: the caret at the line, ready for the keyboard.
+    editor.focus();
+    return;
+  }
+  show(editor, model);
+  editor.revealLineInCenterIfOutsideViewport(at.lineNumber);
 }
 
 let isSetUp = false;
@@ -119,6 +207,7 @@ export function istaEditor(
   const editor = monacoEditor.create(place, {
     model,
     'semanticHighlighting.enabled': true,
+    ariaLabel: CODE_LABEL,
     automaticLayout: true,
     ...codeType,
     minimap: { enabled: false },
@@ -126,19 +215,13 @@ export function istaEditor(
     tabSize: 2,
   });
   const stopMeasuring = measuredAsFontsLoad();
+  const tabKey = tabPassesUntilEdited(editor);
+  const marks = editor.createDecorationsCollection();
   // After the model: the client syncs the models there are as it starts.
   languageClient(language);
   const readOnlyElsewhere = editor.onDidChangeModel(() =>
     editor.updateOptions({ readOnly: editor.getModel() !== model }),
   );
-  /** The model of `other`, holding its text as it stands now. */
-  const modelOf = ({ document: address, text: its }: OtherDocument) => {
-    const held = monacoEditor.getModel(Uri.parse(address));
-    if (held !== null && held.getValue() !== its) {
-      held.setValue(its);
-    }
-    return held ?? monacoEditor.createModel(its, languageId, Uri.parse(address));
-  };
   return {
     text: () => model.getValue(),
     version: () => model.getVersionId(),
@@ -164,13 +247,15 @@ export function istaEditor(
       return () => listening.dispose();
     },
     showProgram: () => editor.setModel(model),
-    goTo: (at, other) => {
-      show(editor, other === undefined ? model : modelOf(other), at);
-      // As a definition gone to leaves it: the caret at the line, ready for the keyboard.
-      editor.focus();
+    goTo: (at, other, focus) =>
+      goneTo(editor, other === undefined ? model : modelOf(other), at, focus),
+    mark: (given) => {
+      const shown = editor.getModel();
+      marks.set(given === undefined || shown === null ? [] : decorationsOf(shown, given));
     },
     dispose: () => {
       stopMeasuring();
+      tabKey.dispose();
       readOnlyElsewhere.dispose();
       editor.dispose();
       model.dispose();

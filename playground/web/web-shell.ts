@@ -9,7 +9,8 @@
  * - **Another example asks first** when the code was edited: `choose` then only notes what is
  *   asked, and `answer` replaces the code or leaves it. Replacing is the editor's own edit, so the
  *   server and the build get the example's text as they get any other.
- * - **A source line gone to is shown in the editor** (source-lines.ts), another file's read only.
+ * - **A source line gone to is shown in the editor,** another file's read only, and the editor
+ *   follows what the page looks at, the run's marks on its lines (source-lines.ts).
  * - **A reload opens what was open,** its text as it was left; an example the page no longer
  *   offers is forgotten.
  * - The state is a store, as the view is: `get` gives the same object until it changes.
@@ -24,7 +25,7 @@ import { type BundledModules, heldAt } from './held-modules.ts';
 import type { SessionOpening } from './session/session-messages.ts';
 import { workerTransport } from './session/worker-transport.ts';
 import { programDocument } from './session/workspace-document.ts';
-import { sourceLinesShown } from './source-lines.ts';
+import { type RunInEditor, runInEditor } from './source-lines.ts';
 
 /** What a page gives its playground. */
 export interface WebShellOptions {
@@ -59,6 +60,8 @@ export interface WebShell {
   };
   /** Shows the program in the editor again. */
   readonly showProgram: () => void;
+  /** Shows the code as the page looks at it: the run's marks, and the line stood on. */
+  readonly look: RunInEditor['look'];
   readonly loadPanel: LoadPanel;
   readonly examples: readonly Example[];
   readonly chosen: {
@@ -250,7 +253,7 @@ export function webShell({
   const keep = () => keepCode(storage, { example: chosen.get().open.id, text: editor.text() });
   // Every edit is kept as it is made: a reload may come before any pause.
   const stopKeeping = editor.onChange(keep);
-  const stopShowingLines = sourceLinesShown(view, editor);
+  const inEditor = runInEditor(view, editor);
   build();
 
   return {
@@ -258,6 +261,7 @@ export function webShell({
     editor: place,
     reading: { get: editor.reading, subscribe: editor.onReading },
     showProgram: editor.showProgram,
+    look: inEditor.look,
     loadPanel: panelLoader(view, panels),
     examples,
     chosen: { get: chosen.get, subscribe: chosen.subscribe },
@@ -266,7 +270,7 @@ export function webShell({
     dispose: () => {
       pause.stop();
       stopKeeping();
-      stopShowingLines();
+      inEditor.stop();
       chosen.clear();
       view.close();
       editor.dispose();

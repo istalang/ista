@@ -3,16 +3,23 @@
  *
  * What stands is read by the frame its wait stands in, never by a step: a step leaves the record's
  * window while the wait stands, and the frame does not (docs/arch/playground.md, The record).
+ * Looking back, what is selected is read where it stood at the position (`stoodThen`), at the
+ * line it stood on.
  */
 
 import {
   type RanBy,
   type Standing,
+  sameRan,
   streamOf,
   type VariablesAnswer,
+  type Viewed,
 } from '@istalang/ista/playground';
 import { useAsked } from '../../kit/session/use-asked.ts';
 import type { BaseSession } from '../../view/base-session.ts';
+import { lineStepOf, type Place } from '../../view/history/line-stood.ts';
+import type { Looked } from '../../view/history/position.ts';
+import { stepsRead } from '../../view/history/steps-read.ts';
 
 /** Where a stack is read in a stream: at a step of it, or in a frame as it stands. */
 export type StackPlace = { readonly at: number } | { readonly frame: number };
@@ -30,6 +37,48 @@ export function standingPlace(
     return { frame };
   }
   return last === undefined ? undefined : { at: last };
+}
+
+/**
+ * Where `ran` stood as `looked` was: the place looked at where it is its own, else its last moment
+ * by then. `began` says whether it had begun at all; no place where it stood at no step yet.
+ */
+export function stoodThen(
+  viewed: Pick<Viewed, 'moments'>,
+  looked: Looked,
+  ran: RanBy,
+): { readonly began: boolean; readonly place: Place | undefined } {
+  if (sameRan(ran, looked.ran)) {
+    const { step, moment } = looked;
+    return { began: true, place: step === undefined ? undefined : { moment: moment.moment, step } };
+  }
+  const stream = streamOf(ran);
+  const last = viewed.moments
+    .slice(0, looked.moment.moment + 1)
+    .findLast((moment) => moment?.stream === stream);
+  return {
+    began: last !== undefined,
+    place: last?.step === undefined ? undefined : { moment: last.moment },
+  };
+}
+
+/**
+ * Where the stack of `ran` is read as it stood at `place`, looking back: at the line it stood on
+ * then (../../view/history/line-stood.ts). Undefined while that is asked, or with no place.
+ */
+export function useStoodPlace(
+  { command, viewed }: Pick<BaseSession, 'command' | 'viewed'>,
+  ran: RanBy,
+  place: Place | undefined,
+): StackPlace | undefined {
+  const key =
+    place === undefined
+      ? undefined
+      : `${viewed.run?.run}:${streamOf(ran)}:line:${place.moment}:${place.step}`;
+  const at = useAsked(key, async () =>
+    place === undefined ? undefined : await lineStepOf(viewed, place, stepsRead(command)),
+  );
+  return at === undefined ? undefined : { at };
 }
 
 /** The stack of `ran` at `place`; undefined while asked, or where no record holds it. */

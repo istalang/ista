@@ -2,8 +2,8 @@
  * The web shell end to end, in a real browser and the page's own frame:
  * a program edited and run,
  * another example picked with its panels, and what the frame must do in either shell
- * (../frame/both-shells.test-kit.ts): a held call answered, the debugger stepping through a real
- * record, an endless loop stopped while the page stays alive.
+ * (../frame/both-shells.test-kit.ts): a held call answered, the run walked back and forward with
+ * the editor's lines marked, an endless loop stopped while the page stays alive.
  *
  * The shell's own tests keep a stub frame (web-shell.nightly.test.ts); here a person's presses go
  * through the frame's header, tabs, panels and timeline, on the tests' examples (testing/).
@@ -74,7 +74,7 @@ it('runs a program as it was edited, and offers the build of an edit made after 
   await runMain(page).click();
   const logs = await panel(page, 'Logs');
   await logs.getByText('edited once').waitFor();
-  expect(await contextsListed(page)).toContain('main (returned)');
+  expect(await contextsListed(page)).toContain('main, not saved, returned');
 
   await typed(page, saying('edited twice'));
   // Something has run: the next build is offered, and the page goes on showing the old run.
@@ -106,7 +106,71 @@ it('shows another example’s panels once it is picked, and runs it', { timeout 
   ]);
 });
 
+/** The program's text as the editor draws it. */
+const codeShown = (page: Page): Promise<string | null> =>
+  page.locator('.monaco-editor .view-lines').first().textContent();
+
+/** Where the keyboard is: in the code, in the tabs of the panels, or anywhere else of the page. */
+const keyboardIn = (page: Page): Promise<'code' | 'tabs' | 'elsewhere'> =>
+  page.evaluate(() => {
+    const on = document.activeElement ?? document.body;
+    if (on.closest('.monaco-editor') !== null) {
+      return 'code';
+    }
+    return on.closest('nav[aria-label="Panels"]') === null ? 'elsewhere' : 'tabs';
+  });
+
+it('reaches the panels by Tab from the header, typing nothing into the code on the way', {
+  timeout,
+}, async () => {
+  const page = await opened();
+  const code = await codeShown(page);
+  await runMain(page).focus();
+  // As many presses as a person makes before giving up: the header's last controls, the code
+  // pane, then the tabs.
+  const presses = 12;
+  const went: string[] = [];
+  for (let press = 0; press < presses && went.at(-1) !== 'tabs'; press += 1) {
+    // biome-ignore lint/performance/noAwaitInLoops: keys are pressed one after another.
+    await page.keyboard.press('Tab');
+    went.push(await keyboardIn(page));
+  }
+  expect(await codeShown(page)).toBe(code);
+  expect(went.at(-1), `Tab went through: ${went.join(', ')}`).toBe('tabs');
+});
+
+/**
+ * The lines the editor marks, each as `line:mark`. Monaco draws a line's decoration in an overlay
+ * of its own and the line's number in the margin, both at the line's top: they are matched by it.
+ */
+function editorMarked(page: Page): Promise<readonly string[]> {
+  return page
+    .locator('.monaco-editor')
+    .first()
+    .evaluate((editor) => {
+      const numbers = new Map(
+        [...editor.querySelectorAll<HTMLElement>('.margin-view-overlays > div')].map((line) => [
+          line.style.top,
+          line.querySelector('.line-numbers')?.textContent ?? '',
+        ]),
+      );
+      const marks = ['at', 'fail', 'replay', 'ran'];
+      return [...editor.querySelectorAll<HTMLElement>('.view-overlays > div')].flatMap((line) => {
+        const mark = marks.find((each) => line.querySelector(`.ista-line-${each}`) !== null);
+        return mark === undefined ? [] : [`${numbers.get(line.style.top)}:${mark}`];
+      });
+    });
+}
+
+/** The values the editor writes after its lines, their spaces as typed. */
+const editorValues = (page: Page): Promise<readonly string[]> =>
+  page
+    .locator('.monaco-editor .ista-line-value')
+    .evaluateAll((all) => all.map((value) => (value.textContent ?? '').replaceAll('\u00a0', ' ')));
+
 bothShellsTests({
+  codeMarked: editorMarked,
+  codeValues: editorValues,
   fixture: opened,
   looping: async () => {
     const page = await opened();

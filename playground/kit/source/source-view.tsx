@@ -5,17 +5,14 @@
  *
  * - **It colours, it never parses:** a span says what its text is (`keyword`, `string`), and a
  *   token of no tone here is plain. Text between spans is plain too.
- * - **A mark is the line's state:** where a context waits (`at`), where the program failed
- *   (`bad`), the step a replay stands on (`replay`), a line a replay already ran (`ran`).
- *   Under a replay the lines it has not run are dimmed.
- * - `old` says the lines are of a build older than the code: every mark is drawn muted.
+ * - **A mark is the line's state** (line-mark.ts).
+ * - `old` says the lines are of a build older than the code: the run's marks are drawn muted.
  */
 
 import type { SourceSpan } from '@istalang/ista/playground';
 import { memo, type ReactNode, useMemo } from 'react';
 import { type CodeTone, codeTones } from './code-tones.ts';
-
-export type LineMark = 'at' | 'fail' | 'replay' | 'ran' | 'dim';
+import { drawnAs, type LineMark, strong, VALUE_MARK } from './line-mark.ts';
 
 /** Each colour code is written in, as the class giving it. */
 const toneClasses: Readonly<Record<CodeTone, string>> = {
@@ -31,16 +28,6 @@ const classOf = (token: string): string => {
   const tone = Object.hasOwn(codeTones, token) ? codeTones[token] : undefined;
   return tone === undefined ? '' : toneClasses[tone];
 };
-
-const marks: Readonly<Record<LineMark, string>> = {
-  at: 'bg-ice-t shadow-[inset_3px_0_0_var(--color-ice)]',
-  fail: 'bg-err-t shadow-[inset_3px_0_0_var(--color-err)]',
-  replay: 'bg-hover outline-dashed outline-1 -outline-offset-1 outline-ink',
-  ran: '',
-  dim: 'opacity-70',
-};
-
-const strong: ReadonlySet<LineMark> = new Set(['at', 'fail', 'replay', 'ran']);
 
 interface Piece {
   readonly text: string;
@@ -88,11 +75,9 @@ function DrawnLine({
   readonly old: boolean;
   readonly values: readonly string[] | undefined;
 }): ReactNode {
-  const drawn = mark === undefined ? '' : marks[mark];
-  const muted = old && mark !== undefined && mark !== 'dim';
   return (
     <div
-      className={`flex items-center pr-3.5 ${muted ? 'shadow-[inset_3px_0_0_var(--color-line3)]' : drawn}`}
+      className={`flex items-center pr-3.5 ${mark === undefined ? '' : drawnAs(mark, old)}`}
       data-line={number}
       data-mark={mark}
     >
@@ -110,10 +95,7 @@ function DrawnLine({
         ))}
       </span>
       {values?.map((value) => (
-        <span
-          className="ml-4 rounded-[5px] border border-line3 border-dashed bg-card px-[7px] text-ink text-xs"
-          key={value}
-        >
+        <span className={VALUE_MARK} data-value="" key={value}>
           {value}
         </span>
       ))}

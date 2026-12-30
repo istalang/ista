@@ -3,13 +3,15 @@
  * then what ran as a tree, and of what is selected its line, its values, its call stack and its
  * saves; last, the one switch of the pace.
  *
- * - **It reads, the session runs:** the pace is the session's, a replay the page's own
- *   (../../view/replay.ts), and the values are the statement record's, asked as the step
- *   moves.
+ * - **It reads, the session runs:** the pace is the session's, the position looked at the
+ *   page's own (../../view/history/position.ts), and the values are the statement record's, asked as
+ *   the position moves.
+ * - **What is selected is read as it stood at the position;** with nothing selected, what the
+ *   position is in.
  * - **Sections fold, and stay folded:** which is the page's own state.
  */
 
-import { type RanBy, sameRan } from '@istalang/ista/playground';
+import type { RanBy } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Pill, Tick } from '../../kit/blocks/badge.tsx';
 import { Fold } from '../../kit/blocks/fold.tsx';
@@ -20,21 +22,20 @@ import { SourceView } from '../../kit/source/source-view.tsx';
 import { functionName } from '../../kit/words/function-name.ts';
 import { standingOf } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
-import { fileOf, lineWords, mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
-import { dayAndTime, yearOf } from '../../kit/words/times.ts';
+import { fileOf, lineWords } from '../../kit/words/sites.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { errorsOf } from '../../view/build.ts';
+import { type CodeLooked, useCodeLooked } from '../../view/history/code-looked.ts';
+import { marksIn } from '../../view/history/line-marks.ts';
+import { lookedAt, usePosition } from '../../view/history/position.ts';
+import { recordOf } from '../../view/history/record-of.ts';
 import { canPace } from '../../view/pace.ts';
-import { recordOf, useReplay } from '../../view/replay.ts';
-import { savesOf } from '../../view/saves.ts';
-import { futureWords } from '../shared/awaited.ts';
-import { type Marks, replayMarks, standingMarks } from '../shared/line-marks.ts';
-import { useSteps } from '../shared/record-asked.ts';
 import { useSource } from '../shared/use-source.ts';
 import { Contexts } from './contexts.tsx';
 import { Failure } from './failure.tsx';
 import { CallStack, Variables } from './frames.tsx';
-import { shownFrame, standingPlace, useStack } from './stack-asked.ts';
+import { Stops } from './saves.tsx';
+import { shownFrame, standingPlace, stoodThen, useStack, useStoodPlace } from './stack-asked.ts';
 import { statusOf } from './status.ts';
 import { useNow } from './use-now.ts';
 
@@ -83,67 +84,30 @@ function SourceAround({
   session,
   module,
   line,
-  marks,
+  code,
 }: {
   readonly session: BaseSession;
   readonly module: string;
   readonly line: number;
-  readonly marks: Marks;
+  readonly code: CodeLooked;
 }): ReactNode {
   const file = fileOf(module, session.viewed.build?.taken);
   const source = useSource(session, file);
   if (file === undefined || source === undefined) {
     return null;
   }
-  const moved = mayHaveMoved(session.viewed);
   return (
-    <Section name="source" title={`Source, ${file}${moved ? '. Lines may have moved' : ''}`}>
+    <Section name="source" title={`Source, ${file}${code.old ? '. Lines may have moved' : ''}`}>
       <div className="px-2.5 py-2">
         <SourceView
           around={line}
           boxed={true}
-          {...marks}
-          old={moved}
+          {...marksIn(code.marks, module)}
+          old={code.old}
           spans={source.spans}
           text={source.text}
         />
       </div>
-    </Section>
-  );
-}
-
-function Saves({
-  session,
-  ran,
-}: {
-  readonly session: BaseSession;
-  readonly ran: RanBy;
-}): ReactNode {
-  const { viewed } = session;
-  if ('start' in ran) {
-    return null;
-  }
-  const saves = savesOf(viewed).filter(({ context }) => context === ran.context);
-  const year = yearOf(viewed.clock ?? 0);
-  return (
-    <Section name="saves" title="Saves">
-      {saves.length === 0 ? <Row title="None yet" tone="mute" /> : null}
-      {saves
-        .map((save, at) => ({ save, number: at + 1 }))
-        .toReversed()
-        .map(({ save, number }) => {
-          const { site } = save;
-          return (
-            <Row
-              end={dayAndTime(save.at, year)}
-              key={number}
-              mono={true}
-              onPress={site === undefined ? undefined : () => session.openSource(site)}
-              title={String(number)}
-              value={site === undefined ? undefined : siteWords(site, viewed.build?.taken)}
-            />
-          );
-        })}
     </Section>
   );
 }
@@ -183,7 +147,21 @@ function noneWords({ viewed }: BaseSession): string {
   return viewed.run?.refused === undefined ? 'Nothing has run yet' : 'Nothing could start';
 }
 
-/** Of what is selected, or replayed: its line, its values, its call stack, its saves. */
+/** A context saves where it stops; a start saves nothing. */
+const SAVES = 'Saves';
+const AWAITS = 'Awaits, not saved';
+const NOT_BEGUN = 'It had not begun yet at this moment';
+const NO_LINE = 'It had run no line yet at this moment';
+
+/** Why nothing is read of what stood as `then` says; undefined where a step of it is. */
+function nothingThen(then: ReturnType<typeof stoodThen> | undefined): string | undefined {
+  if (then === undefined || then.place !== undefined) {
+    return;
+  }
+  return then.began ? NO_LINE : NOT_BEGUN;
+}
+
+/** Of what is selected, as it stands or as it stood at the position: its line, values, stack, stops. */
 function Selected({
   session,
   ran,
@@ -192,36 +170,27 @@ function Selected({
   readonly ran: RanBy;
 }): ReactNode {
   const { viewed } = session;
-  const replay = useReplay(viewed);
-  const replayed = replay !== undefined && sameRan(replay.ran, ran) ? replay : undefined;
+  const looked = lookedAt(viewed, usePosition(viewed));
+  const code = useCodeLooked(session);
   const standing = standingOf(ran, viewed);
-  // What a replay stands on has not returned yet.
+  const then = looked && stoodThen(viewed, looked, ran);
+  // What is looked at in the past has not returned or failed yet.
+  const now = then === undefined ? standing : undefined;
   const returned =
-    replayed === undefined && standing?.state === 'returned' && standing.returned !== undefined
-      ? recordedWords(standing.returned)
+    now?.state === 'returned' && now.returned !== undefined
+      ? recordedWords(now.returned)
       : undefined;
-  const place =
-    replayed === undefined
-      ? standingPlace(standing, recordOf(viewed, ran)?.last)
-      : { at: replayed.step };
+  const stood = useStoodPlace(session, ran, then?.place);
+  const place = then === undefined ? standingPlace(standing, recordOf(viewed, ran)?.last) : stood;
   const stack = useStack(session, ran, place);
-  const steps = useSteps(session, replayed);
+  const nothing = nothingThen(then);
   const frame = shownFrame(stack);
   const site = frame?.site;
-  const { error } = standing ?? {};
+  const { error } = now ?? {};
   return (
     <>
       {site === undefined ? null : (
-        <SourceAround
-          line={site.line}
-          marks={
-            replayed === undefined
-              ? standingMarks(viewed, site.module)
-              : replayMarks(steps ?? [], site.module, futureWords(viewed))
-          }
-          module={site.module}
-          session={session}
-        />
+        <SourceAround code={code} line={site.line} module={site.module} session={session} />
       )}
       {error === undefined ? null : (
         <Section name="error" title="Why it failed">
@@ -237,22 +206,32 @@ function Selected({
         name="variables"
         title={frame === undefined ? 'Variables' : `Variables of ${functionName(frame.function)}`}
       >
-        <Variables session={session} stack={stack} />
+        {nothing === undefined ? (
+          <Variables session={session} stack={stack} />
+        ) : (
+          <Row title={nothing} tone="mute" />
+        )}
       </Section>
       <Section name="stack" title="Call stack">
-        <CallStack session={session} stack={stack} />
+        {nothing === undefined ? (
+          <CallStack session={session} stack={stack} />
+        ) : (
+          <Row title={nothing} tone="mute" />
+        )}
       </Section>
-      <Saves ran={ran} session={session} />
+      <Section name="stops" title={'start' in ran ? AWAITS : SAVES}>
+        <Stops ran={ran} session={session} />
+      </Section>
     </>
   );
 }
 
 export function Debugger({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
-  const replay = useReplay(viewed);
+  const looked = lookedAt(viewed, usePosition(viewed));
   const now = useNow(viewed.run?.busySince !== undefined);
-  const status = statusOf(viewed, { replay, hasEditor: session.read === undefined, now });
-  const ran = replay?.ran ?? viewed.selection;
+  const status = statusOf(viewed, { looked, hasEditor: session.read === undefined, now });
+  const ran = viewed.selection ?? looked?.ran;
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <div className="flex flex-col items-center gap-2 px-3.5 py-3 text-center empty:hidden">

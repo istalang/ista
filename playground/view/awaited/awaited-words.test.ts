@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { scripted } from '../../kit/scripted.test-kit.ts';
-import { timerDue, waiting } from '../testing/leave.test-kit.ts';
+import { waiting } from '../../panels/testing/leave.test-kit.ts';
+import { timerDue } from '../../panels/testing/leave-history.test-kit.ts';
 import { awaitedWords } from './awaited-words.ts';
 
 describe('what is awaited', () => {

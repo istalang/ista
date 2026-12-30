@@ -14,12 +14,12 @@ import type { RecordedStep, Viewed } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import { closedAfterEach } from '../../../src/playground/session/record/statement-record.test-kit.ts';
 import { buildOf, program } from '../../../src/playground/testing/fixture.test-kit.ts';
-import { isStop } from '../../frame/timeline/replay-steps.ts';
 import { functionName } from '../../kit/words/function-name.ts';
 import { contextOwnName, contextWords } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
+import { futureWords } from '../../view/awaited/awaited.ts';
+import { isStop } from '../../view/history/steps-read.ts';
 import { outcomeWords } from '../calls/outcome-words.ts';
-import { futureWords } from '../shared/awaited.ts';
 import { askedWords } from '../shared/call-values.ts';
 import { libraryWords } from './library-words.ts';
 

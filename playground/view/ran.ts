@@ -79,9 +79,6 @@ export const hasRan = ({ starts, contexts }: Pick<Viewed, 'starts' | 'contexts'>
 /** What a start is said to be where a context's saves would be: its live code commits nothing. */
 export const NOT_SAVED = 'not saved';
 
-/** The choice of no start and no context: everything the run started. */
-export const EVERYTHING = 'Everything';
-
 /**
  * The tree in the order drawn, parents first; `hideReturned` leaves out what returned, but `kept`
  * and whatever has something under it that is shown: hiding it would hide that too.

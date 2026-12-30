@@ -16,9 +16,9 @@ import { Glyph } from '../../kit/blocks/badge.tsx';
 import { Row, type RowTone } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { clockTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
+import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import {
-  EVERYTHING,
   hideReturnedKey,
   NOT_SAVED,
   ranTree,
@@ -29,7 +29,8 @@ import { isEnded, runEnd } from '../../view/run.ts';
 import { timerOf } from '../../view/timers.ts';
 import { builtInIds } from '../built-in-ids.ts';
 import { callStanding, DUE_HELD } from '../shared/standing-words.ts';
-import { awaitedWords } from './awaited-words.ts';
+
+const EVERYTHING = 'Everything';
 
 interface WaitRow {
   readonly title: string;

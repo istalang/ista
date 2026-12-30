@@ -1,7 +1,7 @@
 /**
  * The debugger's one line of where things stand (the canvas, Messages): a pill and, where it
  * helps, a sentence saying why and what to do. One state at a time, the most pressing first: no
- * build, nothing can start, a replay, an ended run, a busy one, a paused one, then what is
+ * build, nothing can start, a look at what already ran, an ended run, a busy one, a paused one, then what is
  * selected.
  *
  * - **A run ended by a crashed call is said as `main`'s failure** where it has a `main`: the
@@ -22,9 +22,11 @@ import type { PillTone } from '../../kit/blocks/badge.tsx';
 import { ranWords } from '../../kit/words/names.ts';
 import { elapsed } from '../../kit/words/times.ts';
 import { buildStanding, compilingWords, NO_BUILD } from '../../view/build.ts';
+import { type Looked, REPLAY } from '../../view/history/position.ts';
+import { recordOf } from '../../view/history/record-of.ts';
+import { stepsOwned, stretchesOf } from '../../view/history/stretches.ts';
 import { PAUSED } from '../../view/pace.ts';
 import { hasRan, ranTree, type StandingState, standingState, stateWord } from '../../view/ran.ts';
-import { REPLAY, type Replay, recordOf } from '../../view/replay.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
 import { timersOf } from '../../view/timers.ts';
@@ -61,14 +63,14 @@ function refused(viewed: Viewed): Status | undefined {
   };
 }
 
-function replaying(viewed: Viewed, replay: Replay): Status {
-  const record = recordOf(viewed, replay.ran);
-  const cut = record?.dropped === true && replay.step === record.first;
+function replaying(viewed: Viewed, { ran, step, moment }: Looked): Status {
+  const record = recordOf(viewed, ran);
+  // The stretch stood in began before the first step its record still holds.
+  const owned = stepsOwned(stretchesOf(viewed.moments), moment.moment);
+  const cut = record?.dropped === true && owned !== undefined && owned.from < record.first;
+  const steps = step === undefined ? '' : `, step ${step + 1} of ${(record?.last ?? step) + 1}`;
   return {
-    pill: {
-      words: `${REPLAY}, step ${replay.step + 1} of ${(record?.last ?? replay.step) + 1}`,
-      tone: 'replay',
-    },
+    pill: { words: `${REPLAY}${steps}`, tone: 'replay' },
     message: cut
       ? 'Earlier steps are no longer kept. A context keeps its latest steps.'
       : 'A recording of what already ran. The program is not doing this now.',
@@ -184,18 +186,19 @@ function standing(viewed: Viewed, hasEditor: boolean): Status {
 
 /** What the status reads beside the view. */
 export interface StatusAt {
-  readonly replay: Replay | undefined;
+  /** What the position looks at; none for the present. */
+  readonly looked: Looked | undefined;
   readonly hasEditor: boolean;
   /** The real time, which a busy run's time is counted to. */
   readonly now: number;
 }
 
 /** Where things stand, as the debugger says it first. */
-export function statusOf(viewed: Viewed, { replay, hasEditor, now }: StatusAt): Status {
+export function statusOf(viewed: Viewed, { looked, hasEditor, now }: StatusAt): Status {
   return (
     noBuild(viewed.build) ??
     refused(viewed) ??
-    (replay && replaying(viewed, replay)) ??
+    (looked && replaying(viewed, looked)) ??
     ended(viewed) ??
     live(viewed, now) ??
     selected(viewed) ??

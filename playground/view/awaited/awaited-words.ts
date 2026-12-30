@@ -5,7 +5,7 @@
 
 import type { Viewed } from '@istalang/ista/playground';
 import { type AwaitedWords, awaitedPlainly } from '../../kit/words/recorded.ts';
-import { callWords } from '../../view/run.ts';
+import { callWords } from '../run.ts';
 
 /**
  * What is awaited, by its name: an external call by its function where the run holds it, and

@@ -1,7 +1,7 @@
 /**
  * Source (playground/README.md, Page rules): the project's files shown read only, where
- * the page holds no editor. What a `file:line` link goes to, with where the program stands, or a
- * replay, marked on its lines.
+ * the page holds no editor. What a `file:line` link goes to, and what follows the position looked
+ * at, with where the program stands, or stood then, marked on its lines.
  */
 
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
@@ -9,12 +9,10 @@ import { Blocks, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { useChosenUntil } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
-import { fileOf, mayHaveMoved } from '../../kit/words/sites.ts';
+import { fileOf } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { useReplay } from '../../view/replay.ts';
-import { futureWords } from '../shared/awaited.ts';
-import { replayMarks, standingMarks } from '../shared/line-marks.ts';
-import { useSteps } from '../shared/record-asked.ts';
+import { useCodeLooked } from '../../view/history/code-looked.ts';
+import { marksIn } from '../../view/history/line-marks.ts';
 import { useSource } from '../shared/use-source.ts';
 import { moduleShown } from './module-shown.ts';
 
@@ -76,27 +74,27 @@ export function Source({ session }: { readonly session: BaseSession }): ReactNod
   const { viewed } = session;
   const build = viewed.build?.taken;
   const files = build?.files ?? [];
-  const gone = viewed.source;
-  // The file picked by hand holds until a link goes to a line.
-  const [picked, pick] = useChosenUntil<string>('source:picked', gone);
-  const module = picked ?? moduleShown(viewed, build);
+  const code = useCodeLooked(session);
+  // The line the position stands on is followed before a line a link went to.
+  const gone = code.at ?? viewed.source;
+  // The file picked by hand holds until the page goes to another line.
+  const [picked, pick] = useChosenUntil<string>(
+    'source:picked',
+    gone && `${gone.module}:${gone.line}`,
+  );
+  const stoodIn = code.at !== undefined && fileOf(code.at.module, build) !== undefined;
+  const module = picked ?? (stoodIn ? code.at?.module : moduleShown(viewed, build));
   const file = module === undefined ? undefined : fileOf(module, build);
   const source = useSource(session, file);
-  const replay = useReplay(viewed);
-  const steps = useSteps(session, replay);
   const box = useLineInSight(
     gone?.module === module ? gone?.line : undefined,
     source !== undefined,
   );
-  const marks =
-    module === undefined || source === undefined || replay === undefined || steps === undefined
-      ? undefined
-      : replayMarks(steps, module, futureWords(viewed));
   return (
     <>
       <PanelHead
         about="The project's files, read only. Edit them in your editor."
-        moved={mayHaveMoved(viewed)}
+        moved={code.old}
         title="Source"
       />
       {files.length > 1 ? (
@@ -118,10 +116,10 @@ export function Source({ session }: { readonly session: BaseSession }): ReactNod
           </Blocks>
         ) : (
           <SourceView
-            old={mayHaveMoved(viewed)}
+            old={code.old}
             spans={source.spans}
             text={source.text}
-            {...(marks ?? standingMarks(viewed, module))}
+            {...marksIn(code.marks, module)}
           />
         )}
       </div>
