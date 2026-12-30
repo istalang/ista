@@ -406,6 +406,11 @@ The session holds no position: replay is the page's (design §2.4).
   that stream's moments whose `step` is at least `s`. Forward and Back walk steps within a
   stretch, then cross to the next or the previous moment in `moment` order, whatever stream it
   is of. One derivation, in the frame, for the timeline, the debugger and the code.
+- **A step looked at is a stop** (added by P5c, which built it ahead of the position):
+  `isStop` in `playground/frame/timeline/replay-steps.ts` says which steps of a record a person
+  stands on, a `statement` alone, so one press is one line; `useStops` asks the record for the
+  stops around a step. Forward and Back walk stops, never `step ± 1`; P5b's position keeps that
+  function and replaces the `Replay` it walks over.
 - **Selecting a context** changes which stream's stack and variables are read, at that stream's
   last moment at or before the position; it never moves the position.
 - **A save or any mark pressed** sets the position to that moment.

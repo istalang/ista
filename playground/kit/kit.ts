@@ -9,7 +9,7 @@
  */
 
 // A count in words is the package's, which a host half takes there; a panel takes it here.
-export { counted } from '@istalang/ista/playground';
+export { counted, things } from '@istalang/ista/playground';
 export {
   Badge,
   type BadgeTone,

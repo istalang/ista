@@ -76,7 +76,16 @@ export type Shown =
   | { readonly kind: 'shared'; readonly id: number; readonly type: number; readonly value: Shown }
   /** A handle to an instance (`spawn`'s), by the instance's name. */
   | { readonly kind: 'instance'; readonly type: number; readonly name: string | CutText }
-  | { readonly kind: 'object'; readonly id?: number; readonly type?: number };
+  /**
+   * Anything else, by its identity or its type; an extern value with what it holds where that is
+   * plain data (a `Decimal`'s units and scale), which whoever knows the type reads.
+   */
+  | {
+      readonly kind: 'object';
+      readonly id?: number;
+      readonly type?: number;
+      readonly payload?: Shown;
+    };
 
 /** A shown value told by its kind: any but the ones a JavaScript value says itself. */
 export type ShownByKind = Exclude<Shown, null | boolean | string | bigint | number>;

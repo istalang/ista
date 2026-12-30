@@ -104,7 +104,8 @@ export function builtFromWorkspace(
   entry: ModuleId,
   sideRunner: SideProgramRunner,
 ): WorkspaceBuild {
-  const compilation = compileProgram(programRootedAt(workspace.program, entry), entry, {
+  const program = programRootedAt(workspace.program, entry);
+  const compilation = compileProgram(program, entry, {
     describe: { constants: { named: [], everyPublic: true } },
     recording: true,
   });
@@ -129,7 +130,7 @@ export function builtFromWorkspace(
         module: bareModule(definition),
         interface: outcome.value,
         main: definition.purpose.kind === 'program' ? definition.purpose.main : undefined,
-        record: recordNamesOf(definition),
+        record: recordNamesOf(definition, program),
         diagnostics,
       };
     }

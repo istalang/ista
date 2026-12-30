@@ -1,15 +1,54 @@
 /**
- * A function as its author wrote it: a start key, an extern key and a trace spell it whole
- * (`/pkg/main.requestLeave(/pkg/main.Leave)`), and a person reads `requestLeave`. A type's name
- * is read the same way.
+ * A function as its author wrote it: a start key, an extern key, a trace and the statement record
+ * spell each whole (`/pkg/main.requestLeave(/pkg/main.Leave)`,
+ * `/std/runtime.delegate<#/std/prelude.Result<#/pkg/main.Receipt<>,String>>.lambda`), and a
+ * person reads `requestLeave`. A type's name is no reading of this module's: the build gives it
+ * as written (the record's names, the interface's shapes).
+ *
+ * - **A name is read by its structure, never cut at a dot:** type arguments hold modules' dots and
+ *   parameters' brackets of their own, so they are taken off by their brackets first, which
+ *   leaves one module path, at the start.
+ * - **A module's path ends at the first dot after its last slash:** `/pkg/main.Leave.approve` is
+ *   `Leave.approve` of `/pkg/main`, a folder's dots (`/pkg/a.b/main`) being the path's. A file
+ *   named with a dot of its own would be misread, and the toolchain names none.
  */
+
+/** The module's path with the dot after it, which a name with no brackets begins with. */
+const qualifier = /^#?(?<path>\/(?:.*\/)?[^/.]*)\./u;
+
+/** `key` with nothing between brackets: what stands outside its type arguments and parameters. */
+const unbracketed = (key: string): string =>
+  withoutBracketed(withoutBracketed(key, '<', '>'), '(', ')');
+
+/** The path of the module the function `key` spells is declared in. */
+export const modulePath = (key: string): string =>
+  qualifier.exec(unbracketed(key))?.groups?.path ?? '';
+
+/** `text` without what stands between `open` and `close`, nested ones too, at every depth. */
+function withoutBracketed(text: string, open: string, close: string): string {
+  let depth = 0;
+  let kept = '';
+  for (const character of text) {
+    if (character === open) {
+      depth += 1;
+    } else if (character === close && depth > 0) {
+      depth -= 1;
+    } else if (depth === 0) {
+      kept += character;
+    }
+  }
+  return kept;
+}
+
+/** What the compiler names the code of a block or a lambda written inside a function. */
+const block = /\.lambda$/u;
 
 /**
- * A key as the toolchain spells one: its module, a dot, the function's name, then its type
- * arguments (a trace's frame of a generic function) or its parameters, whose names hold dots of
- * their own and are no part of it.
+ * The name of the function a start key, an extern key, a trace's or a record's function spells:
+ * `requestLeave`, a method with its type (`Leave.approve`), and the code written inside a
+ * function, a block or a lambda, as `block in main`.
  */
-const spelled = /^(?:[^(<]*\.)?(?<name>[^.(<]*)/u;
-
-/** The name of the function a start key, an extern key or a trace's function spells. */
-export const functionName = (key: string): string => spelled.exec(key)?.groups?.name ?? key;
+export function functionName(key: string): string {
+  const bare = unbracketed(key).replace(qualifier, '');
+  return block.test(bare) ? `block in ${functionName(bare.replace(block, ''))}` : bare;
+}

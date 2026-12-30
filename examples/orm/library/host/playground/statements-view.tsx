@@ -18,6 +18,7 @@ import {
   List,
   RanLink,
   SiteLink,
+  things,
   yearOf,
 } from '@istalang/ista/playground/kit';
 import type { ReactNode } from 'react';
@@ -98,7 +99,7 @@ export function Statements({ session }: { readonly session: Session }): ReactNod
           </List>
         </Card>
       )}
-      <Elsewhere count={elsewhere} session={session} what="statements" />
+      <Elsewhere count={elsewhere} session={session} what={things(elsewhere, 'statement')} />
     </>
   );
 }

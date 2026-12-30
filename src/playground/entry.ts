@@ -21,7 +21,7 @@ export {
   within,
 } from '../definition/formats/interface-shape.ts';
 export { variantTagKey } from '../foundation/language/well-known/variants.ts';
-export { counted, countedInWords } from '../foundation/text/counted.ts';
+export { counted, countedInWords, things } from '../foundation/text/counted.ts';
 export { type HostAddress, packageHost, rootHost } from '../runtime/host/boundary/host-modules.ts';
 export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
 export type { Site } from '../runtime/instance-state.ts';

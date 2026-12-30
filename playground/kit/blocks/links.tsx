@@ -58,7 +58,7 @@ export function Elsewhere({
 }: {
   readonly session: Pick<Linked, 'select'>;
   readonly count: number;
-  /** What they are, as the note counts them: `calls`, `lines`. */
+  /** What they are, as the note counts them: `things(count, 'call')`, `to answer`. */
   readonly what: string;
 }): ReactNode {
   if (count === 0) {

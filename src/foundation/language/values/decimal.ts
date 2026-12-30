@@ -16,3 +16,19 @@ export function decimalKey({ units, scale }: DecimalParts): string {
 export function sameDecimal(left: DecimalParts, right: DecimalParts): boolean {
   return left.units === right.units && left.scale === right.scale;
 }
+
+/**
+ * A canonical Decimal in digits, as its `toString` writes it (decimal.ista `_written`): no
+ * exponent, and no zeros ending its fraction, since the canonical form holds none. For whoever
+ * shows a value without running the program, a record's reader.
+ */
+export function decimalText({ units, scale }: DecimalParts): string {
+  const digits = (units < 0n ? -units : units).toString();
+  const sign = units < 0n ? '-' : '';
+  if (scale === 0n) {
+    return `${sign}${digits}`;
+  }
+  const padded = digits.padStart(Number(scale) + 1, '0');
+  const point = padded.length - Number(scale);
+  return `${sign}${padded.slice(0, point)}.${padded.slice(point)}`;
+}

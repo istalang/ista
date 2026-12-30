@@ -9,7 +9,9 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { mainGives } from '../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
+import { decimalText as partsText } from '../../foundation/language/values/decimal.ts';
 import { decimalJsRoundings, type Rounding, roundings } from '../math/rounding-oracle.test-kit.ts';
+import { decimalParts } from './parts.ts';
 
 /** Exact arithmetic, whose text never takes an exponent. */
 const exact = Decimal.clone({
@@ -168,6 +170,23 @@ describe('decimal arithmetic', () => {
         expect(await ista(lines)).toEqual(expected);
       }),
       { numRuns: 4 },
+    );
+  });
+
+  // `decimalText` writes a Decimal with no program to run (a record's reader): held to the same
+  // oracle as `String(decimal)`, so the two homes of the written form cannot part.
+  it('is written from its parts as decimal.js writes it', () => {
+    fc.assert(
+      fc.property(
+        fc.bigInt({ min: -(10n ** 30n), max: 10n ** 30n }),
+        fc.nat(20),
+        (coefficient, places) => {
+          const parts = decimalParts(coefficient, BigInt(-places));
+          expect(partsText(parts)).toBe(
+            written(new exact(coefficient.toString()).times(`1e-${places}`)),
+          );
+        },
+      ),
     );
   });
 });

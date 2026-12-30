@@ -36,15 +36,16 @@ const marked = () =>
     (line) => `${line.getAttribute('data-line')}:${line.getAttribute('data-mark')}`,
   );
 
-const approveWait = /^call approve/u;
-const timerWait = /^a timer/u;
+const approveWait = /^approve/u;
+const timerWait = /^timer/u;
 const everyAwait = /^At every await/u;
 const welcomeRow = /^welcome/u;
 const savedLine = /main\.ista:17/u;
 const unknownName = /Unknown name/u;
 const variablesHead = /Variables/u;
-const timerDueHeld = /^a timer.*Due, held$/u;
+const timerDueHeld = /^timer.*Due, held$/u;
 const libraryRow = /^delegate/u;
+const decisionRow = /decision:/u;
 const ownFrameRow = /^welcome.*main\.ista:18$/u;
 
 describe('the debugger, before a first start', () => {
@@ -83,7 +84,7 @@ describe('the debugger, by how the whole stands', () => {
     ['the first build compiling', [builds.compiling], 'Compiling build 1'],
     ['no build that worked', [builds.neverWorked], 'Errors in your code, 1'],
     ['a build ready', ready, 'The build is ready. Start a function of the program in Start.'],
-    ['a run waiting', waiting, '2 waiting'],
+    ['a run waiting', waiting, '2 awaiting'],
     ['an answer held', held, 'Held: one answer.'],
     ['a timer due and held', dueHeld, 'Held: one timer.'],
     [
@@ -128,10 +129,11 @@ describe('the debugger, by its tree', () => {
     paneled(panel, waiting);
     expect(screen.getAllByRole('button').map(({ textContent }) => textContent)).toEqual(
       expect.arrayContaining([
-        'requestLeave 1not savedwaiting',
-        'call approvesince 09:00To answer',
-        'welcome("ada@example.com") · welcomewaiting',
-        'a timersince 09:00, until Thu 5 Mar, 09:00Clock',
+        'requestLeave 1not savedawaiting',
+        'approvesince 09:00To answer',
+        // A context by its function and first input, the name its program gave it beside.
+        'welcome, ada@example.comwelcomeawaiting',
+        'timersince 09:00, until Thu 5 Mar, 09:00Clock',
       ]),
     );
   });
@@ -151,10 +153,16 @@ describe('the debugger, by its tree', () => {
     expect(text()).toContain('Answered, held');
   });
 
-  it('draws what never returned of a run that is over as ended, and a failure as failed', () => {
+  it('draws a context of a run that failed at its last save, and the failure as failed', () => {
     paneled(panel, ended.crashed);
     expect(text()).toContain('requestLeave 1not savedfailed');
-    expect(text()).toContain('welcomeended');
+    expect(text()).toContain('welcomeat its last save');
+  });
+
+  it('draws what never returned of a run that was stopped by what it was doing, ended', () => {
+    paneled(panel, ended.stopped);
+    expect(text()).toContain('requestLeave 1not savedawaiting, ended');
+    expect(text()).toContain('welcomeawaiting, ended');
   });
 
   it('switches the pace, and has no switch once the run is over', () => {
@@ -260,8 +268,57 @@ describe('the debugger, by what holds a context up', () => {
   });
 });
 
+describe('the debugger, by the values of a frame', () => {
+  const decision = {
+    kind: 'struct',
+    type: 'Decision',
+    fields: [
+      { name: 'approved', value: true },
+      { name: 'by', value: 'omid' },
+      {
+        name: 'note',
+        value: { kind: 'none' },
+      },
+    ],
+  };
+  const frameOf = (variables: readonly unknown[]) => ({
+    frame: welcomeFrame,
+    function: '/pkg/main.welcome',
+    library: false,
+    site: { function: '/pkg/main.welcome', module: '/pkg/main', line: 18, column: 3 },
+    variables,
+  });
+  async function valued(variables: readonly unknown[]) {
+    const { view } = paneled(panel, waiting, {
+      answered: ({ kind }) =>
+        kind === 'variables' ? { result: { step: 4, stack: [frameOf(variables)] } } : undefined,
+    });
+    act(() => view.select({ context: 'welcome' }));
+    await waitFor(() => expect(text()).toContain('Variables of welcome'));
+  }
+
+  it('writes a struct on one row, and opens it into a row per field at a press', async () => {
+    await valued([{ name: 'decision', value: decision }]);
+    expect(text()).toContain('▸ decision:Decision{approved: true, by: "omid", note: none}');
+    press(decisionRow);
+    expect(text()).toContain('▾ decision:Decisionapproved:trueby:"omid"note:none');
+    press(decisionRow);
+    expect(text()).not.toContain('approved:true');
+  });
+
+  it('shows a name once where two variables of it hold the same, and both where they differ', async () => {
+    await valued([
+      { name: 'all', value: { kind: 'int', text: '3' } },
+      { name: 'all', value: { kind: 'int', text: '3' } },
+      { name: 'one', value: { kind: 'int', text: '1' } },
+      { name: 'one', value: { kind: 'int', text: '2' } },
+    ]);
+    expect(text()).toContain('all:3one:1one:2');
+  });
+});
+
 describe('the debugger, by the frames of a call stack', () => {
-  it('lists a library frame on the call stack by its name alone, the values those of the nearest own frame', async () => {
+  it('lists a library frame by its name and whose it is, the caller under it, the values those of the nearest own frame', async () => {
     const own = {
       frame: welcomeFrame,
       function: '/pkg/main.welcome',
@@ -283,7 +340,8 @@ describe('the debugger, by the frames of a call stack', () => {
     act(() => view.select({ context: 'welcome' }));
     await waitFor(() => expect(text()).toContain('Variables of welcome'));
     expect(text()).toContain('to:"ada@example.com"');
-    expect(text()).toContain('delegatelibrary');
+    // The library's frame first, whose it is beside it, and the frame that called it kept under.
+    expect(text()).toContain('delegatelibrary stdwelcomemain.ista:18');
     // A library frame has no line of its own to go to; the person's frame leads to its line.
     expect(screen.queryByRole('button', { name: libraryRow })).toBeNull();
     press(ownFrameRow);

@@ -56,10 +56,6 @@ const stepBack = /^Step back through /u;
 const play = /^Play: /u;
 const replay = /^Replay, step \d+ of \d+$/u;
 
-/** The numbers from `from` down to `to`. */
-const countedDown = (from: number, to: number): readonly number[] =>
-  Array.from({ length: from - to + 1 }, (_, at) => from - at);
-
 /** Registers the tests of what the frame must do in either shell, on pages opened by `shell`. */
 export function bothShellsTests(shell: ShellOpened): void {
   it('answers a held call in "to answer", and the program goes on with the answer', {
@@ -70,7 +66,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     expect(await paceLine(page)).toContain('Waiting for you: Mail to ada@example.com');
     const toAnswer = await panel(page, 'To answer');
     await toAnswer.getByText('("ada@example.com", "Welcome")').waitFor();
-    expect(await contextsListed(page)).toContain('main (waiting)');
+    expect(await contextsListed(page)).toContain('main (awaiting)');
 
     await answeredWithReceipt(page, '7');
     await contextStands(page, 'main (returned)');
@@ -93,55 +89,54 @@ export function bothShellsTests(shell: ShellOpened): void {
 
     await selected(page, 'main');
     const back = await walkedBack(page);
-    const steps = back.size;
-    expect([...back.keys()]).toEqual(countedDown(steps, 1));
+    const lines = [...back.keys()];
+    // Each press went to an earlier line, until none was kept.
+    expect(lines).toEqual(lines.toSorted((first, second) => second - first));
+    expect(lines.length).toBeGreaterThan(2);
     expect(await control(page, stepBack).isDisabled()).toBe(true);
     expect(await paceLine(page)).toContain('Replay of main');
-    // The last step: `main` returning from its last line, `id` the answered receipt's.
-    expect(back.get(steps)).toMatchObject({
-      steps,
+    // A replay stands on lines of the person's code alone: never inside a library's frame.
+    expect([...back.values()].filter(({ stack }) => stack[0]?.[1] === 'library std')).toEqual([]);
+    // The last line of `main`, `id` the answered receipt's.
+    expect(back.values().next().value).toMatchObject({
       variablesOf: 'main',
       variables: { id: '7' },
       stack: [['main', 'main.ista:25']],
     });
-    // Its first line, inside the library's `log.info`: a library frame has no line of its own.
-    const logging = [...back.values()].find(({ stack }) => stack[0]?.[0] === 'info');
-    expect(logging).toMatchObject({
-      variablesOf: 'main',
-      variables: {},
-      stack: [
-        ['info', 'library'],
-        ['main', 'main.ista:23'],
-      ],
-    });
-    // `id` is written once the context's result is in, and at no step before.
+    // The block `delegate` runs: the library's frames it was called through, then `main` under them.
+    const inBlock = [...back.values()].find(({ stack }) => stack[0]?.[0] === 'block in welcome');
+    expect(inBlock?.stack.slice(1, -1).map(([, whose]) => whose)).toEqual(
+      inBlock?.stack.slice(1, -1).map(() => 'library std'),
+    );
+    expect(inBlock?.stack.at(-1)).toEqual(['main', 'main.ista:24']);
+    // `id` is written once the context's result is in, and at no line before.
     const written = [...back].filter(([, { variables }]) => variables.id !== undefined);
-    expect(written.map(([step]) => step)).toEqual(countedDown(steps, steps - written.length + 1));
-    expect(written.length).toBeLessThan(steps);
+    expect(written.map(([step]) => step)).toEqual(lines.slice(0, written.length));
+    expect(written.length).toBeLessThan(lines.length);
 
-    // Forward shows again what back showed, and past the last step leaves the replay.
-    const forward = await walkedForward(page, steps);
+    // Forward shows again what back showed, a line at each press, and past the last leaves the replay.
+    const forward = await walkedForward(page, lines.length - 1);
     expect([...forward]).toEqual([...back].toReversed().slice(1));
     await steppedForward(page);
     // Entering the replay paused the program, and only Play lets it go on.
     expect(await replayLeft(page)).toMatchObject({ pill: 'Paused', variables: { id: '7' } });
 
     // A saved context: its own record, its variables by name.
-    await selected(page, 'welcome("ada@example.com")');
+    await selected(page, 'welcome, ada@example.com');
     const welcome = await walkedBack(page);
-    expect(welcome.get(welcome.size)).toMatchObject({
+    expect(welcome.values().next().value).toMatchObject({
       variablesOf: 'welcome',
-      variables: { to: '"ada@example.com"', receipt: 'Receipt{id: 7}' },
+      variables: { to: '"ada@example.com"' },
       stack: [['welcome', 'main.ista:19']],
     });
-    const spawning = [...welcome.values()].find(({ stack }) => stack[0]?.[0] === 'spawn');
+    // Its first line, before its first save: the block of `main` that called it is under it.
+    const spawning = [...welcome.values()].find(({ stack }) => stack[0]?.[1] === 'main.ista:17');
     expect(spawning).toMatchObject({
       variablesOf: 'welcome',
       variables: { to: '"ada@example.com"' },
       stack: [
-        ['spawn', 'library'],
         ['welcome', 'main.ista:17'],
-        ['lambda', 'main.ista:24'],
+        ['block in main', 'main.ista:24'],
       ],
     });
     expect(spawning?.variables.receipt).toBeUndefined();
@@ -154,7 +149,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     await mailHeld(page);
     // `main` waits for the person's answer: the run is alive, and playing.
     await selected(page, 'main');
-    await debuggerShows(page, 'Waiting');
+    await debuggerShows(page, 'Awaiting');
     expect(await saysPaused(page)).toBe(false);
     await steppedBack(page);
     await debuggerShows(page, replay);
@@ -162,7 +157,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     // Entering a replay pauses: nothing passes while what already ran is read.
     const paused = await comesToPause(page);
     await control(page, play).click();
-    expect((await replayLeft(page)).pill).toBe('Waiting');
+    expect((await replayLeft(page)).pill).toBe('Awaiting');
     expect(await paceLine(page)).toContain('Playing');
     expect(paused).toBe(true);
   });

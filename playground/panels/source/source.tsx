@@ -12,7 +12,7 @@ import { SourceView } from '../../kit/source/source-view.tsx';
 import { fileOf, mayHaveMoved } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { useReplay } from '../../view/replay.ts';
-import { awaitedWords } from '../shared/awaited.ts';
+import { futureWords } from '../shared/awaited.ts';
 import { replayMarks, standingMarks } from '../shared/line-marks.ts';
 import { useSteps } from '../shared/record-asked.ts';
 import { useSource } from '../shared/use-source.ts';
@@ -91,7 +91,7 @@ export function Source({ session }: { readonly session: BaseSession }): ReactNod
   const marks =
     module === undefined || source === undefined || replay === undefined || steps === undefined
       ? undefined
-      : replayMarks(steps, module, awaitedWords(viewed));
+      : replayMarks(steps, module, futureWords(viewed));
   return (
     <>
       <PanelHead

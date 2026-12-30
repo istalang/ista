@@ -14,8 +14,8 @@ import { Badge } from '../kit/blocks/badge.tsx';
 import { Button } from '../kit/blocks/button.tsx';
 import { builtInIds } from '../panels/built-in-ids.ts';
 import { type BaseSession, saying, tell } from '../view/base-session.ts';
-import { EVERYTHING, hasRan, ranTree, standingState, stateWord } from '../view/ran.ts';
-import { isEnded, mainRuns } from '../view/run.ts';
+import { EVERYTHING, hasRan, ranTree, standingWords } from '../view/ran.ts';
+import { mainRuns, runEnd } from '../view/run.ts';
 import { refusalWords } from '../view/start-refusal.ts';
 import type { Theme } from './layout.ts';
 import { buildWords } from './strip.ts';
@@ -33,7 +33,6 @@ function ContextChoice({ session }: { readonly session: BaseSession }): ReactNod
     return null;
   }
   const chosen = nodes.findIndex(({ ran }) => sameRan(ran, viewed.selection));
-  const ended = isEnded(viewed);
   return (
     <label className="ml-3.5 flex min-w-0 flex-[0_1_330px] items-center gap-2.5 text-[13px] text-mute small:order-5 small:m-0 small:basis-full">
       <span>{CONTEXT}</span>
@@ -45,7 +44,7 @@ function ContextChoice({ session }: { readonly session: BaseSession }): ReactNod
         <option value={-1}>{EVERYTHING}</option>
         {nodes.map((node, at) => (
           <option key={streamOf(node.ran)} value={at}>
-            {`${emSpace.repeat(node.depth)}${node.words} (${stateWord(standingState(node.standing, ended))})`}
+            {`${emSpace.repeat(node.depth)}${node.words} (${standingWords(node.standing, runEnd(viewed))})`}
           </option>
         ))}
       </select>

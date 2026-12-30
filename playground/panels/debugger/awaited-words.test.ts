@@ -1,0 +1,17 @@
+/** What is awaited, named bare (the canvas, Words). */
+
+import { describe, expect, it } from 'vitest';
+import { scripted } from '../../kit/scripted.test-kit.ts';
+import { timerDue, waiting } from '../testing/leave.test-kit.ts';
+import { awaitedWords } from './awaited-words.ts';
+
+describe('what is awaited', () => {
+  it('is named bare: a call by its function, a timer, a context by its name', () => {
+    const script = scripted();
+    script.tell(...waiting);
+    const words = awaitedWords(script.view.get());
+    expect(words({ kind: 'call', call: 1 })).toBe('approve');
+    expect(words({ kind: 'timer', until: timerDue })).toBe('timer');
+    expect(words({ kind: 'instance', instance: 'welcome' })).toBe('welcome');
+  });
+});

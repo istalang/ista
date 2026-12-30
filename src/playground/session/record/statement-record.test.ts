@@ -87,7 +87,7 @@ describe('stepping', () => {
     expect(
       mains.flatMap((step) => (step.kind === 'statement' ? [named(step.changed)] : [])),
     ).toEqual([
-      { order: expect.objectContaining({ kind: 'struct', type: '/pkg/main.Order' }) },
+      { order: expect.objectContaining({ kind: 'struct', type: 'Order' }) },
       { pending: expect.objectContaining({ kind: 'future' }) },
       { small: int(6) },
       { twice: int(6) },
@@ -120,7 +120,7 @@ describe('stepping', () => {
     expect(savedBy(viewed)).toContain('context:job');
     expect(viewed.contexts.get('job')).toMatchObject({
       function: '/pkg/main.work',
-      input: { kind: 'struct', type: '/pkg/main.Order' },
+      input: { kind: 'struct', type: 'Order' },
     });
     const { steps } = await all('context:job');
     const lines = steps.flatMap((step) => (step.kind === 'statement' ? [step.site?.line] : []));

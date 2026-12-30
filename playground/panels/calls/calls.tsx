@@ -7,7 +7,7 @@
  */
 
 import type { EventOf, Viewed } from '@istalang/ista/playground';
-import { counted, panelKey } from '@istalang/ista/playground';
+import { counted, panelKey, things } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge, type BadgeTone } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
@@ -165,7 +165,7 @@ export function Calls({ session }: { readonly session: BaseSession }): ReactNode
           }
         />
       ) : null}
-      <Elsewhere count={elsewhere} session={session} what="calls" />
+      <Elsewhere count={elsewhere} session={session} what={things(elsewhere, 'call')} />
     </Panel>
   );
 }

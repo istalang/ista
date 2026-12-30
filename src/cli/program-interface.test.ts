@@ -135,6 +135,29 @@ describe('what an interface tells a host', () => {
     });
   });
 
+  it("lists a declared type's keys in the order declared, and says a Decimal by its format", async () => {
+    const priced = `from '/std/decimal' import Decimal
+enum Shape { Box(width: Int, height: Int), Empty }
+struct Priced<T> { zeta: T, total: Decimal, shape: Shape, alpha: (Int, Int) }
+fn price(amount: Int) -> Priced<Int>:
+  Priced{zeta: amount, total: 84.80, shape: Shape.Empty, alpha: (1, 2)}
+`;
+    const written = await built({ 'main.ista': priced }, '--start', 'price');
+    expect(written).toMatchObject({
+      types: {
+        write: {
+          '/pkg/main.Priced<Int>': {
+            propertyOrder: ['zeta', 'total', 'shape', 'alpha'],
+            properties: { total: { type: 'string', format: 'decimal' } },
+          },
+          '/pkg/main.Shape': {
+            oneOf: [{ propertyOrder: ['width', 'height'] }, { propertyOrder: [] }],
+          },
+        },
+      },
+    });
+  });
+
   it("exports a constant's annotations, and where each part of its value is written", async () => {
     const written = await built({ 'main.ista': hosted }, '--start', 'rows', '--const', 'forms');
     expect(written).toMatchObject({
