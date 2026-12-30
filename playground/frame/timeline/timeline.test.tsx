@@ -33,6 +33,7 @@ const outboxTab = /^Outbox/u;
 const SELECT_MAIN = 'Whole of main';
 const NEXT = 'Next line';
 const startAwait = /^requestLeave 1: Awaiting approve, /u;
+const saveRow = /^1\s*Awaiting timer/u;
 const returnedMark = /^welcome.*: Returned, /u;
 /**
  * How many presses of Back lead from the present to a place: the start's stop, the context's
@@ -135,6 +136,54 @@ describe('the position looked at, by what the page shows of it', () => {
   });
 });
 
+/** What the timeline draws as selected, by its track's name; undefined with nothing selected. */
+const lit = () =>
+  document
+    .querySelector('[aria-label="What ran"] button[aria-pressed="true"]')
+    ?.getAttribute('aria-label') ?? undefined;
+const startLit = /^requestLeave 1, /u;
+const contextLit = /^welcome/u;
+
+describe('the context selected, as the place looked at moves', () => {
+  it('is the one of the place at every Back and every Forward, whatever was selected', async () => {
+    const script = looking();
+    act(() => script.view.select({ context: 'welcome' }));
+    await pressBack(toLast);
+    expect(lit()).toMatch(startLit);
+    // The debugger is its too: a start's stops, where a context has saves.
+    expect(document.body.textContent).toContain('Awaits, not saved');
+    await pressBack(1);
+    expect(lit()).toMatch(contextLit);
+    press(NEXT);
+    await waitFor(() => expect(lit()).toMatch(startLit));
+  });
+
+  it('is the one of a mark pressed, or of a save pressed in the debugger', async () => {
+    const script = looking();
+    act(() => script.view.select({ start: 'requestLeave#1' }));
+    press(savedMark);
+    expect(lit()).toMatch(contextLit);
+    press(startAwait);
+    expect(lit()).toMatch(startLit);
+    act(() => script.view.select({ context: 'welcome' }));
+    fireEvent.click(await screen.findByRole('button', { name: saveRow }));
+    expect(lit()).toMatch(contextLit);
+    expect(timeline()).toContain(OF_CONTEXT);
+  });
+
+  it('is again what was selected before looking back, at the present', async () => {
+    const script = looking();
+    await pressBack(1);
+    press(play);
+    expect(lit()).toBeUndefined();
+    act(() => script.view.select({ context: 'welcome' }));
+    await pressBack(1);
+    expect(lit()).toMatch(startLit);
+    press(play);
+    expect(lit()).toMatch(contextLit);
+  });
+});
+
 describe('the position looked at, as something else is selected', () => {
   it('stays where it is while another context is selected', async () => {
     const script = looking();
@@ -156,9 +205,9 @@ describe('the position looked at, as something else is selected', () => {
 
   it('reads what is selected as it stood at the position', async () => {
     const script = looking();
-    act(() => script.view.select({ context: 'welcome' }));
     // The start's last moment came after the context's stop: the context stood there by then.
     await pressBack(toLast);
+    act(() => script.view.select({ context: 'welcome' }));
     await waitFor(() =>
       expect(script.sentOf('variables').at(-1)).toMatchObject({
         stream: 'context:welcome',
@@ -167,6 +216,7 @@ describe('the position looked at, as something else is selected', () => {
     );
     // Back past its stop, its line and its beginning, to the start's: nothing of it is read.
     await pressBack(toFirst - toLast);
+    act(() => script.view.select({ context: 'welcome' }));
     expect(document.body.textContent).toContain('It had not begun yet at this moment');
   });
 

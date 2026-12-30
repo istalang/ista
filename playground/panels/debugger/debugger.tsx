@@ -27,7 +27,7 @@ import { type BaseSession, tell } from '../../view/base-session.ts';
 import { errorsOf } from '../../view/build.ts';
 import { type CodeLooked, useCodeLooked } from '../../view/history/code-looked.ts';
 import { marksIn } from '../../view/history/line-marks.ts';
-import { lookedAt, usePosition } from '../../view/history/position.ts';
+import { lookedAt } from '../../view/history/position.ts';
 import { recordOf } from '../../view/history/record-of.ts';
 import { canPace } from '../../view/pace.ts';
 import { useSource } from '../shared/use-source.ts';
@@ -170,7 +170,7 @@ function Selected({
   readonly ran: RanBy;
 }): ReactNode {
   const { viewed } = session;
-  const looked = lookedAt(viewed, usePosition(viewed));
+  const looked = lookedAt(viewed);
   const code = useCodeLooked(session);
   const standing = standingOf(ran, viewed);
   const then = looked && stoodThen(viewed, looked, ran);
@@ -228,7 +228,7 @@ function Selected({
 
 export function Debugger({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
-  const looked = lookedAt(viewed, usePosition(viewed));
+  const looked = lookedAt(viewed);
   const now = useNow(viewed.run?.busySince !== undefined);
   const status = statusOf(viewed, { looked, hasEditor: session.read === undefined, now });
   const ran = viewed.selection ?? looked?.ran;

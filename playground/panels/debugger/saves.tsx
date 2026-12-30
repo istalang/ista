@@ -11,7 +11,7 @@ import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { stretchWords } from '../../view/history/moment-words.ts';
-import { usePositionControl } from '../../view/history/position.ts';
+import { lookBack } from '../../view/history/position.ts';
 import { type Moment, type Stretch, stretchesOf, stretchOf } from '../../view/history/stretches.ts';
 
 const NONE = 'None yet';
@@ -31,13 +31,12 @@ export function Stops({
   readonly ran: RanBy;
 }): ReactNode {
   const { viewed } = session;
-  const { position, show } = usePositionControl(session);
   const isStart = 'start' in ran;
   const run = viewed.run?.run;
   const year = yearOf(viewed.clock ?? 0);
   const awaited = awaitedWords(viewed);
   const stretches = stretchesOf(viewed.moments);
-  const stretchLooked = position && stretchOf(stretches, position.moment);
+  const stretchLooked = viewed.position && stretchOf(stretches, viewed.position.moment);
   const rows = stretches
     .filter((stretch) => stretch.stream === streamOf(ran))
     .flatMap((stretch) => {
@@ -60,7 +59,9 @@ export function Stops({
           isOn={isLooked}
           key={shown.moment}
           mono={true}
-          onPress={run === undefined ? undefined : () => show({ run, moment: shown.moment })}
+          onPress={
+            run === undefined ? undefined : () => lookBack(session, { run, moment: shown.moment })
+          }
           title={String(number)}
           value={`${stretchWords(stretch, awaited)}${onLine(stretch.stop ?? shown)}`}
         />

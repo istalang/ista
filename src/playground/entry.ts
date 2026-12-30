@@ -66,6 +66,7 @@ export { type Store, type Stored, stored } from './page/store.ts';
 export type { Transport } from './page/transport.ts';
 export {
   type OpenedPanel,
+  type Position,
   type SourceLine,
   type View,
   type Viewed,
@@ -86,7 +87,7 @@ export type {
   SourceSpan,
   Standing,
 } from './protocol/page-events.ts';
-export { type RanBy, sameRan, streamOf, type TimerNamed } from './protocol/ran-by.ts';
+export { type RanBy, ranOf, sameRan, streamOf, type TimerNamed } from './protocol/ran-by.ts';
 export type {
   FrameShown,
   RecordedField,

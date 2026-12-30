@@ -96,8 +96,10 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
 - **A failed context** is drawn as `main`'s failure is.
 - **One position for the whole page:** Back and Forward walk every line and moment of the run,
   whatever ran it; the timeline's line, its clock, the debugger and the code all show that place.
-  A mark of the past or a save pressed looks at its moment. Selecting never moves it, and the
-  header has no choice of a context: the debugger's tree and the timeline's tracks select.
+  A mark of the past or a save pressed looks at its moment. Wherever it moves, its context is the
+  one selected. Another selected by hand (the debugger's tree, the timeline's tracks; the header
+  has no choice of one) is read as it stood there until the place next moves, and never moves it.
+  Back at the present, what was last selected by hand is selected.
 - **The timeline keeps every moment:** a mark per stop (a save, an await not saved, a return, a
   failure), each said by what it was, with where each stream ran between them.
 

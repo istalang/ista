@@ -16,7 +16,7 @@ import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { futureWords } from '../awaited/awaited.ts';
 import type { BaseSession } from '../base-session.ts';
 import { type CodeMarks, lookedMarks, standingMarks } from './line-marks.ts';
-import { type Looked, lookedAt, usePosition } from './position.ts';
+import { type Looked, lookedAt } from './position.ts';
 import { recordOf } from './record-of.ts';
 import { linesOf, stepsRead } from './steps-read.ts';
 
@@ -50,8 +50,8 @@ function useLookedSteps(
 /** The code as `session`'s page looks at it now. */
 export function useCodeLooked(session: Pick<BaseSession, 'command' | 'viewed'>): CodeLooked {
   const { viewed } = session;
-  const position = usePosition(viewed);
-  const looked = lookedAt(viewed, position);
+  const { position } = viewed;
+  const looked = lookedAt(viewed);
   const steps = useLookedSteps(session, looked);
   const old = mayHaveMoved(viewed);
   if (looked === undefined) {

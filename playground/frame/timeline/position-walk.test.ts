@@ -3,9 +3,8 @@
  * before its stop, in one order across every stream.
  */
 
-import type { RecordedStep } from '@istalang/ista/playground';
+import type { Position, RecordedStep } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
-import type { Position } from '../../view/history/position.ts';
 import type { StepsRead } from '../../view/history/steps-read.ts';
 import type { Moment } from '../../view/history/stretches.ts';
 import { canGoBack, placeAfter, placeBefore } from './position-walk.ts';

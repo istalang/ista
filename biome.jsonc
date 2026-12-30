@@ -374,6 +374,7 @@
         "playground/browser.test-kit.ts",
         "playground/frame/frame-driven.test-kit.ts",
         "playground/frame/both-shells.test-kit.ts",
+        "playground/frame/places-walked.test-kit.ts",
         "playground/web/testing/example-picked.test-kit.ts",
         "playground/**/*.nightly.test.ts"
       ],

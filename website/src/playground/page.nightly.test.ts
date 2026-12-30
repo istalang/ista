@@ -3,7 +3,8 @@
  * the site's own examples: what a person meets on a first visit, and that an example can be
  * followed. The picker is the canvas's menu, the page is drawn in its own fonts at the header's
  * height, an example leaves its call to the person, and a run paused in the debugger before its first
- * start is stepped one timer at a time.
+ * start is stepped one timer at a time. Looked back at, a run over several days says at every place
+ * the time that place is of.
  *
  * Driven and read as a person does it, by the frame's own kit
  * (playground/frame/frame-driven.test-kit.ts).
@@ -12,13 +13,16 @@
 import { expect, it } from 'vitest';
 import { openedPage } from '../../../playground/browser.test-kit.ts';
 import {
+  contextStands,
   control,
+  marksDrawn,
   paceSays,
   panel,
   ready,
   runMain,
   tabCounts,
 } from '../../../playground/frame/frame-driven.test-kit.ts';
+import { placesBack } from '../../../playground/frame/places-walked.test-kit.ts';
 import { pageConfig } from '../../../playground/vite.config.ts';
 import {
   exampleMenu,
@@ -48,6 +52,9 @@ async function opened(): Promise<Page> {
 
 const everyAwait = /^At every await/u;
 const forward = /^Forward/u;
+const ofReza = /^requestLeave, reza: .*, saved, /u;
+/** How often Reza's manager is reminded, two days apart. */
+const reminders = 3;
 const geistMonoFirst = /^"?Geist Mono"?,/u;
 const geistFirst = /^"?Geist"?,/u;
 const COSTS = 'Opening another example replaces the code and starts clean.';
@@ -131,4 +138,37 @@ it('steps a run paused before its first start, one timer at a time', { timeout }
   await control(page, forward).click();
   await logs.getByText('2 minutes left').waitFor();
   expect(await logs.getByText('1 minutes left').count()).toBe(0);
+});
+
+it('says at every place looked back at the time it is of, and selects its context', {
+  timeout,
+}, async () => {
+  const page = await opened();
+  await runMain(page).click();
+  await tabCounts(page, 'To answer', 2);
+  // Sara's leave is answered at once; Reza's waits, reminded every two days.
+  const toAnswer = await panel(page, 'To answer');
+  await toAnswer.getByRole('button', { name: 'Answer', exact: true }).first().click();
+  await toAnswer.getByRole('textbox').first().fill('mina');
+  await toAnswer.getByText('true', { exact: true }).click();
+  await toAnswer.getByRole('button', { name: 'Send answer' }).click();
+  await contextStands(page, 'requestLeave, sara, returned');
+  const clock = await panel(page, 'Clock');
+  const dayOn = clock.getByRole('button', { name: '+1 day' });
+  for (let reminder = 1; reminder <= reminders; reminder += 1) {
+    // biome-ignore-start lint/performance/noAwaitInLoops: each reminder follows the one before.
+    await dayOn.click();
+    await dayOn.click();
+    // His first save, then two a reminder: it went off, and the manager was told.
+    await expect
+      .poll(async () => (await marksDrawn(page)).filter((mark) => ofReza.test(mark)).length)
+      .toBe(1 + reminder * 2);
+    // biome-ignore-end lint/performance/noAwaitInLoops: each reminder follows the one before.
+  }
+
+  const places = await placesBack(page);
+  expect(places.map(({ time }) => time)).toEqual(places.map(({ ruler }) => ruler));
+  // The day it all began, and a day for each reminder.
+  expect(new Set(places.map(({ time }) => time)).size).toBe(1 + reminders);
+  expect(places.filter(({ of, selected }) => selected?.startsWith(of) !== true)).toEqual([]);
 });

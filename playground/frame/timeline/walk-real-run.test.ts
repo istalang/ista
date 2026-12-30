@@ -9,13 +9,12 @@
  * what it wrote steps later, once the wait on its line was answered.
  */
 
-import type { RecordedStep, Viewed } from '@istalang/ista/playground';
+import type { Position, RecordedStep, Viewed } from '@istalang/ista/playground';
 import { expect, it } from 'vitest';
 import { closedAfterEach } from '../../../src/playground/session/record/statement-record.test-kit.ts';
 import { buildOf, program } from '../../../src/playground/testing/fixture.test-kit.ts';
 import { lookedMarks } from '../../view/history/line-marks.ts';
 import { lineStepOf } from '../../view/history/line-stood.ts';
-import type { Position } from '../../view/history/position.ts';
 import { linesOf, type StepsRead } from '../../view/history/steps-read.ts';
 import { placeBefore } from './position-walk.ts';
 

@@ -1,8 +1,7 @@
 /**
  * What is the page's own (docs/arch/playground.md): a typed input, a filter, a folded
  * section, the open panels, the theme. Kept by the frame, outside any panel, by a key. The
- * frame and its own panels share one set of keys, on purpose (a replay is the debugger's and the
- * timeline's); a plug-in's panel gets a part of its own (`PageStateScope`).
+ * frame and its own panels share one set of keys, on purpose; a plug-in's panel gets a part of its own (`PageStateScope`).
  *
  * A panel is unmounted whenever another takes its place, and its tab still counts; state inside
  * the panel's component would be lost with it, so a half typed answer would vanish at a look at

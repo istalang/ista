@@ -19,7 +19,7 @@ import { usePageState } from '../../kit/page-state.ts';
 import { dayAndTime } from '../../kit/words/times.ts';
 import { builtInIds } from '../../panels/built-in-ids.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
-import { lookedAt, REPLAY, usePositionControl } from '../../view/history/position.ts';
+import { lookBack, lookedAt, REPLAY } from '../../view/history/position.ts';
 import { stepsRead } from '../../view/history/steps-read.ts';
 import { PAUSED } from '../../view/pace.ts';
 import { hideReturnedKey } from '../../view/ran.ts';
@@ -89,18 +89,16 @@ function modeOf(
   return run.paused ? { words: PAUSED, tone: 'you' } : { words: 'Playing', tone: 'wait' };
 }
 
-type Control = ReturnType<typeof usePositionControl>;
-
 /** What a press on a mark does: looks at it, moves the clock to it, or lets the next held through. */
-function pressed(session: BaseSession, { show, leave }: Control, press: MarkPress): void {
+function pressed(session: BaseSession, press: MarkPress): void {
   const run = session.viewed.run?.run;
   if (press.kind === 'lookAt') {
     if (run !== undefined) {
-      show({ run, moment: press.moment });
+      lookBack(session, { run, moment: press.moment });
     }
     return;
   }
-  leave();
+  session.look(undefined);
   if (press.kind === 'moveTo') {
     tell(session, { kind: 'clock', move: { timer: press.timer } });
   } else {
@@ -114,15 +112,10 @@ function pressed(session: BaseSession, { show, leave }: Control, press: MarkPres
   }
 }
 
-function RunControls({
-  session,
-  control: { position, show, leave },
-}: {
-  readonly session: BaseSession;
-  readonly control: Control;
-}): ReactNode {
+function RunControls({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
-  const { run } = viewed;
+  const { run, position } = viewed;
+  const leave = () => session.look(undefined);
   const isLive = run?.life === 'live';
   const isBusy = run?.busySince !== undefined;
   const isPlaying = isLive && !run.paused && position === undefined;
@@ -131,7 +124,7 @@ function RunControls({
   /** Shows `place`; where the walk leads nowhere, `none` says what then. */
   const walk = (place: ReturnType<typeof placeAfter>, none: () => void) => {
     place
-      .then((next) => (next === undefined ? none() : show(next)))
+      .then((next) => (next === undefined ? none() : lookBack(session, next)))
       .catch((error: unknown) => session.say(String(error)));
   };
   const play = () => {
@@ -199,10 +192,8 @@ function HideReturned({ session }: { readonly session: BaseSession }): ReactNode
 
 export function TimelineBar({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
-  const control = usePositionControl(session);
-  const { position } = control;
   const [hideReturned] = usePageState(hideReturnedKey, false);
-  const looked = lookedAt(viewed, position);
+  const looked = lookedAt(viewed);
   const mode = modeOf(session, looked !== undefined);
   const isHeldBack = viewed.run?.life === 'live' && viewed.run.paused && looked === undefined;
   // Looking back, the clock is that moment's: nothing takes time inside a stretch.
@@ -213,7 +204,7 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
       className={`min-w-0 border-line2 border-t bg-bg ${looked === undefined ? '' : 'shadow-[inset_0_2px_0_var(--color-ink)]'}`}
     >
       <div className="flex min-h-12 min-w-0 items-center gap-3.5 border-line border-b px-3.5 py-1.5 small:flex-wrap small:gap-x-2.5 small:gap-y-1 small:px-2.5">
-        <RunControls control={control} session={session} />
+        <RunControls session={session} />
         <Button
           aria-label="Open Clock"
           className="flex-none cursor-pointer whitespace-nowrap border-0 bg-transparent p-0 font-medium font-mono text-[16px] text-ink tracking-[-0.03em]"
@@ -235,9 +226,9 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
       </div>
       <Tracks
         end={runEnd(viewed)}
-        onPress={(press) => pressed(session, control, press)}
+        onPress={(press) => pressed(session, press)}
         onSelect={({ node }) => session.select(node.ran)}
-        timeline={timelineOf(viewed, hideReturned, position)}
+        timeline={timelineOf(viewed, hideReturned)}
       />
     </section>
   );

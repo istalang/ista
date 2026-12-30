@@ -413,6 +413,9 @@ The session holds no position: replay is the page's (design §2.4).
   function and replaces the `Replay` it walks over.
 - **Selecting a context** changes which stream's stack and variables are read, at that stream's
   last moment at or before the position; it never moves the position.
+- **The position selects its context** (the human, P5b reopened): wherever it moves, by Forward,
+  Back, a mark or a save, the context it is in is the one selected. One selected by hand holds until
+  it next moves; at the present, what was last selected by hand is.
 - **A save or any mark pressed** sets the position to that moment.
 - **A moment stands for the last line before it** (as built): that line is no place of its own,
   so the walk never shows one line twice, and a stream's stack at a moment is read at the step

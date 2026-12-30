@@ -7,9 +7,8 @@
  * - Forward past the last moment gives none, which is the present.
  */
 
-import type { Viewed } from '@istalang/ista/playground';
+import type { Position, Viewed } from '@istalang/ista/playground';
 import { placesBefore } from '../../view/history/line-stood.ts';
-import type { Position } from '../../view/history/position.ts';
 import type { StepsRead } from '../../view/history/steps-read.ts';
 import { stepsOwned, stretchesOf } from '../../view/history/stretches.ts';
 

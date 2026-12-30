@@ -14,13 +14,19 @@
  * - A pure reading of the view: the component only draws it.
  */
 
-import { type RanBy, sameRan, type TimerNamed, type Viewed } from '@istalang/ista/playground';
+import {
+  type RanBy,
+  ranOf,
+  sameRan,
+  type TimerNamed,
+  type Viewed,
+} from '@istalang/ista/playground';
 import { scopeOf } from '../../kit/session/scope.ts';
 import { clockTime, dayAndTime, dayOf, monthDayAndTime, yearOf } from '../../kit/words/times.ts';
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import type { Place } from '../../view/history/line-stood.ts';
 import { stretchWords } from '../../view/history/moment-words.ts';
-import { lookedAt, type Position, ranOf } from '../../view/history/position.ts';
+import { lookedAt } from '../../view/history/position.ts';
 import {
   type Moment,
   momentsOf,
@@ -111,7 +117,7 @@ function past(viewed: Viewed, stretches: readonly Stretch[], year: number): Draw
     const at = last?.at ?? 0;
     const shown = saved ?? stop;
     return {
-      ran: ranOf(viewed, stretch.stream),
+      ran: ranOf(stretch.stream),
       at,
       mark:
         shown === undefined
@@ -181,21 +187,16 @@ function labelsOf(times: readonly number[]): string[] {
   });
 }
 
-/** Where the line stands looking at `position`: the present where there is none. */
-function lineOf(
-  viewed: Viewed,
-  stretches: readonly Stretch[],
-  position: Position | undefined,
-  now: number,
-): LineAt {
-  const looked = lookedAt(viewed, position);
+/** Where the line stands: at the place looked at, or at the present. */
+function lineOf(viewed: Viewed, stretches: readonly Stretch[], now: number): LineAt {
+  const looked = lookedAt(viewed);
   const stretch = looked && stretchOf(stretches, looked.moment.moment);
   const column = stretch === undefined ? -1 : stretches.indexOf(stretch);
   if (looked === undefined || stretch === undefined) {
     return { column: now, along: 0, stream: undefined, place: undefined };
   }
   const { stream, moment } = looked.moment;
-  const { step } = position ?? {};
+  const { step } = viewed.position ?? {};
   const at = { column, stream, place: step === undefined ? { moment } : { moment, step } };
   if (stretch.going.includes(looked.moment)) {
     return { ...at, along: 0 };
@@ -207,14 +208,10 @@ function lineOf(
 }
 
 /**
- * The timeline of `viewed` looked at from `position`; `hideReturned` leaves out the tracks of
- * what returned.
+ * The timeline of `viewed`, as it is looked at; `hideReturned` leaves out the tracks of what
+ * returned.
  */
-export function timelineOf(
-  viewed: Viewed,
-  hideReturned: boolean,
-  position: Position | undefined,
-): Timeline {
+export function timelineOf(viewed: Viewed, hideReturned: boolean): Timeline {
   const nodes = ranTree(viewed, hideReturned, viewed.selection);
   const year = yearOf(viewed.clock ?? 0);
   const stretches = stretchesOf(viewed.moments);
@@ -246,6 +243,6 @@ export function timelineOf(
     labels: labelsOf(drawn.map(({ at }) => at)),
     tracks,
     now,
-    line: lineOf(viewed, stretches, position, now),
+    line: lineOf(viewed, stretches, now),
   };
 }

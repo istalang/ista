@@ -37,7 +37,8 @@ programs listing different hosts.
 
 - **The page holds no state of the run.** Every event carries the whole of what it tells, so a page
   is the fold of the events it heard (`page/projection.ts`), and a second page, a test and an agent
-  read the same. What a page keeps is its own: the selection, the panel opened, the source shown.
+  read the same. What a page keeps is its own: the place looked at, the selection, the panel
+  opened, the source shown.
 - **A start and a context are two kinds,** never told apart by a name: a host names its starts
   and a program its contexts, so one name may be both. Whatever names who ran something (a call,
   a log, a timer, a context's parent, the selection) is a ref, `{ start } | { context }`
@@ -176,11 +177,16 @@ build that does not record emits the code it did before.
   endless loop never hears its session and a flood starved its stop.
 - A stretch that failed and runs again from its last save is recorded once (`restored`).
 - **Looking back is the page's, never a state of the session:** one position for the whole page,
-  a moment and a step of its stretch, or the present (`playground/view/history/position.ts`). A stretch
+  a moment and a step of its stretch, or the present, held by its view (`Viewed.position`,
+  `page/view.ts`; what it looks at, `playground/view/history/position.ts`). A stretch
   (what set a stream going, its stop, its commit) is derived from the moments once
   (`view/history/stretches.ts`), for the timeline, the walk and the debugger. Back and Forward walk the
-  lines a stretch ran, then cross to the next moment of whatever stream; selecting changes whose
-  stack is read there, never the position; looking back pauses, and Play looks at the present.
+  lines a stretch ran, then cross to the next moment of whatever stream; looking back pauses, and
+  Play looks at the present.
+- **The selection is derived from the position:** wherever the place looked at moves, its context is
+  the one selected, for every panel. Another selected by hand is read as it stood there, never
+  moves the position, and holds until the place next moves. At the present the last one selected by
+  hand stands, so looking back leaves nothing selected behind it.
 - **A moment stands for the last line before it:** a stream stops some steps after its line, its
   calls returned by then, so its stack and values are read where that line began.
 - **The code follows the position, read once** (`playground/view/history/code-looked.ts`): the line stood
