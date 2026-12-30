@@ -83,12 +83,12 @@ export function Pill({
 }
 
 /** How a context or a start stands, and a wait under one. */
-export type GlyphState = 'running' | 'waiting' | 'finished' | 'failed' | 'ended' | 'wait';
+export type GlyphState = 'running' | 'waiting' | 'returned' | 'failed' | 'ended' | 'wait';
 
 const glyphs: Readonly<Record<GlyphState, string>> = {
   running: 'rounded-full border-2 border-ice bg-ice',
   waiting: 'rounded-full border-2 border-ice',
-  finished: 'rounded-full border-2 border-ok bg-ok',
+  returned: 'rounded-full border-2 border-ok bg-ok',
   failed: 'rounded-xs border-2 border-err bg-err',
   ended: 'rounded-xs border-2 border-line3 bg-line3',
   wait: 'rounded-xs border-[1.5px] border-dashed border-ice',

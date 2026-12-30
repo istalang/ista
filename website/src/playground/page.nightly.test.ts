@@ -1,0 +1,134 @@
+/**
+ * The site's playground in a real browser (page.ts, as src/pages/playground.astro holds it), with
+ * the site's own examples: what a person meets on a first visit, and that an example can be
+ * followed. The picker is the canvas's menu, the page is drawn in its own fonts at the header's
+ * height, an example leaves its call to the person, and a run paused in the debugger before its first
+ * start is stepped one timer at a time.
+ *
+ * Driven and read as a person does it, by the frame's own kit
+ * (playground/frame/frame-driven.test-kit.ts).
+ */
+
+import { expect, it } from 'vitest';
+import { openedPage } from '../../../playground/browser.test-kit.ts';
+import {
+  control,
+  paceSays,
+  panel,
+  ready,
+  runMain,
+  tabCounts,
+} from '../../../playground/frame/frame-driven.test-kit.ts';
+import { pageConfig } from '../../../playground/vite.config.ts';
+import {
+  exampleMenu,
+  examplePicker,
+  pickExample,
+} from '../../../playground/web/testing/example-picked.test-kit.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
+import { examples } from './examples.ts';
+
+const timeout = longTestTimeout;
+
+/** This folder served as the playground's own workspace is: the same plugins, another root. */
+const config = { ...pageConfig, root: import.meta.dirname };
+
+type Page = Awaited<ReturnType<typeof openedPage>>;
+
+const wide = { width: 1440, height: 900 };
+
+/** The site's page opened, its editor up and its first build taken. */
+async function opened(): Promise<Page> {
+  const page = await openedPage('testing/page.html', config);
+  await page.setViewportSize(wide);
+  await page.locator('.monaco-editor').first().waitFor();
+  await ready(page);
+  return page;
+}
+
+const everyAwait = /^At every await/u;
+const forward = /^Forward/u;
+const geistMonoFirst = /^"?Geist Mono"?,/u;
+const geistFirst = /^"?Geist"?,/u;
+const COSTS = 'Opening another example replaces the code and starts clean.';
+
+it('opens on the first example, its picker a menu saying what each does', { timeout }, async () => {
+  const page = await opened();
+  const [first] = examples;
+  expect(await examplePicker(page).textContent()).toContain(first.title);
+  expect(await page.getByText(COSTS).count()).toBe(0);
+  await examplePicker(page).click();
+  await page.getByText(COSTS).waitFor();
+  const choices = await exampleMenu(page)
+    .getByRole('menuitem')
+    .evaluateAll((items) =>
+      items.map((item) => [...item.children].map((part) => part.textContent)),
+    );
+  expect(choices).toEqual(examples.map(({ title, description }) => [title, description]));
+  await page.keyboard.press('Escape');
+  expect(await page.getByText(COSTS).count()).toBe(0);
+});
+
+it('is drawn in its own fonts, its header as tall as the design’s', { timeout }, async () => {
+  const page = await opened();
+  const drawn = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const frame = document.querySelector('[data-ista-frame]');
+    const codeOf = (line: Element | null) => {
+      if (line === null) {
+        return;
+      }
+      const { fontFamily, fontSize, lineHeight } = getComputedStyle(line);
+      return {
+        fontFamily,
+        fontSize,
+        lineHeight,
+        isLoaded: document.fonts.check(`${fontSize} ${fontFamily}`),
+      };
+    };
+    const loaded = [...document.fonts]
+      .filter(({ status, family }) => status === 'loaded' && family.includes('Geist'))
+      .map(({ family }) => family.replaceAll('"', ''));
+    return {
+      family: frame === null ? '' : getComputedStyle(frame).fontFamily,
+      loaded: [...new Set(loaded)].toSorted((one, other) => one.localeCompare(other)),
+      header: document.querySelector('header')?.getBoundingClientRect().height,
+      code: codeOf(document.querySelector('.monaco-editor .view-line')),
+    };
+  });
+  expect(drawn.family).toMatch(geistFirst);
+  expect(drawn.loaded).toEqual(['Geist', 'Geist Mono']);
+  expect(drawn.header).toBe(56);
+  expect(drawn.code?.fontFamily).toMatch(geistMonoFirst);
+  expect(drawn.code).toMatchObject({ fontSize: '13px', lineHeight: '23px', isLoaded: true });
+});
+
+it('leaves Rollout’s deploy to the person, the clock staying until it is answered', {
+  timeout,
+}, async () => {
+  const page = await opened();
+  await pickExample(page, 'Rollout');
+  await ready(page);
+  await runMain(page).click();
+  await tabCounts(page, 'To answer', 1);
+  const toAnswer = await panel(page, 'To answer');
+  await toAnswer.getByText('deploy').first().waitFor();
+  await paceSays(page, 'Waiting for you: deploy. The clock stays here until then.');
+  expect(await page.getByText('The program is over').count()).toBe(0);
+});
+
+it('steps a run paused before its first start, one timer at a time', { timeout }, async () => {
+  const page = await opened();
+  await pickExample(page, 'A timer');
+  await ready(page);
+  await (await panel(page, 'Debugger')).getByRole('button', { name: everyAwait }).click();
+  await paceSays(page, 'The next run starts paused');
+  await runMain(page).click();
+  await paceSays(page, 'Forward lets through the timer for main');
+  const logs = await panel(page, 'Logs');
+  await logs.getByText('3 minutes left').waitFor();
+  expect(await logs.getByText('2 minutes left').count()).toBe(0);
+  await control(page, forward).click();
+  await logs.getByText('2 minutes left').waitFor();
+  expect(await logs.getByText('1 minutes left').count()).toBe(0);
+});

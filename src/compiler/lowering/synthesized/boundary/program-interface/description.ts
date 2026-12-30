@@ -272,6 +272,7 @@ function describedStart(lowering: Lowering, startable: Startable, typed: Typed):
     key: startable.key,
     mark: startable.mark ?? null,
     async: startable.awaits,
+    ...declaredNameOf(lowering.checker, declaration),
     parameters: startable.parameters.map((type, index) => ({
       name: names[index] ?? `_${index}`,
       ...typed(type, 'read'),

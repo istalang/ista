@@ -130,6 +130,10 @@ export default defineConfig({
   ],
   test: {
     server: { deps: { external: [/\/dist\//u] } },
+    // A page writes a time in its person's zone (playground/kit/words/times.ts): one zone for
+    // every machine's run, so a time a test reads is the same everywhere.
+    // biome-ignore lint/style/useNamingConvention: the variable's own name.
+    env: { TZ: 'UTC' },
     testTimeout,
     maxWorkers: 4,
     setupFiles: ['test/teardowns-setup.ts'],

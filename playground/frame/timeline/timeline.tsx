@@ -17,9 +17,10 @@ import { ranWords } from '../../kit/words/names.ts';
 import { dayAndTime } from '../../kit/words/times.ts';
 import { builtInIds } from '../../panels/built-in-ids.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
+import { PAUSED } from '../../view/pace.ts';
 import { hideReturnedKey } from '../../view/ran.ts';
 import { REPLAY, useReplayControl } from '../../view/replay.ts';
-import { isEnded, PAUSED } from '../../view/run.ts';
+import { isEnded } from '../../view/run.ts';
 import { nextWords, paceWords } from './pace-words.ts';
 import { useStops } from './replay-steps.ts';
 import { type MarkPress, timelineOf } from './timeline-model.ts';
@@ -164,7 +165,7 @@ function HideReturned({ session }: { readonly session: BaseSession }): ReactNode
   const { starts, contexts } = session.viewed;
   const [hideReturned, setHideReturned] = usePageState(hideReturnedKey, false);
   const hasReturned = [...starts.values(), ...contexts.values()].some(
-    ({ state }) => state === 'finished',
+    ({ state }) => state === 'returned',
   );
   return hasReturned ? (
     <Button

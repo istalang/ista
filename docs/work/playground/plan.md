@@ -352,11 +352,31 @@ and the page's text is in Geist (the human's 6 and 7; B6, W1, W2, W8, W14, R1 as
 
 ## P5e · Panels against their artboards
 
-Clock, Calls, the Database plug-in and the local frame as their artboards: W11 to W15, R4 to R6,
-R8; the library's own tables hidden in Tables as in Schema.
+Clock, Calls, the Database plug-in and the local frame as their artboards: W11 to W13, W15, R4
+to R6, R8; the library's own tables hidden in Tables as in Schema. W14 is P5d's. Of R5, the
+file Source opens at and its files as a list are here; Source following the replay is P5b's.
 
 **Done when** each of PanelClock, PanelCalls, the Db artboards and Half matches in a browser, the
 shop's Calls shows the program's calls, and an edit in `ista dev` says a build is being made.
+
+## P5f · The commit says what ran
+
+Why: P5a's examiners named one root (`reports/p5a.md`, RISK): the runtime's commit says neither
+which call ran in a context nor how it ended, so the session infers `called` and `returned`.
+
+- The runtime tells, with a context's commit, the call that ran (its function, whoever made
+  it) and how it ended (its value, or its failure); the session's moments and standings read
+  that, and the inference from the record (`session/record/own-calls.ts`) is deleted.
+- What a stream returned has one shape, in a standing and in a moment.
+- A crash answered into a context's delegated job fails that context's stretch; a start whose
+  run stops with work open is `unsettled`.
+- The moment and standing shapes P5b reads stay as `contracts.md` §7 has them, but for the one
+  shape of a returned value, which P5f amends there and tells the lead.
+
+**Done when** tests of the session read `called` and `returned` with its value for a call the
+program itself makes into a context, a returned value where the record dropped its step, a
+failed context for a crash in its delegated job, and `unsettled` for a start stopped with work
+open; `own-calls.ts` is gone; and both "P5a review" lines of `debts.md` are ticked.
 
 ## P6 · Debts
 

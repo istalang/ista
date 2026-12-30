@@ -2,8 +2,10 @@
  * How the page writes a time (the canvas, Words): a day and a clock time, the year only where it
  * differs from the year the playground's clock started in, and a span in its two largest units.
  *
- * - **UTC, always:** a playground's clock is the program's, which knows no zone of a person's, so
- *   the same run reads the same on every machine and in a test.
+ * - **In the person's own zone, never UTC:** the clock starts at the real time, and a person
+ *   reads it against their own watch. The program's clock knows no zone, so the zone is the
+ *   page's alone, here: every time written and every time typed (`timeTyped`) goes through this
+ *   module. A test pins the zone (vitest.config.ts, browser.test-kit.ts).
  * - Never rounded to "about": a span says its days and hours, or its hours and minutes.
  */
 
@@ -35,14 +37,14 @@ const twoDigits = (count: number) => String(count).padStart(2, '0');
 /** The clock time of `time`: `10:00`. */
 export function clockTime(time: number): string {
   const date = new Date(time);
-  return `${twoDigits(date.getUTCHours())}:${twoDigits(date.getUTCMinutes())}`;
+  return `${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
 }
 
 /** The day of `time`, `Tue 29 Dec`, with its year unless it is `year`. */
 export function dayOf(time: number, year?: number): string {
   const date = new Date(time);
-  const own = date.getUTCFullYear();
-  const day = `${days[date.getUTCDay()]} ${date.getUTCDate()} ${months[date.getUTCMonth()]}`;
+  const own = date.getFullYear();
+  const day = `${days[date.getDay()]} ${date.getDate()} ${months[date.getMonth()]}`;
   return own === year ? day : `${day} ${own}`;
 }
 
@@ -52,7 +54,36 @@ export function dayAndTime(time: number, year?: number): string {
 }
 
 /** The year of `time`. */
-export const yearOf = (time: number): number => new Date(time).getUTCFullYear();
+export const yearOf = (time: number): number => new Date(time).getFullYear();
+
+const dateTyped =
+  /^(?<year>\d{4})-(?<month>\d\d)-(?<day>\d\d)(?:[ T](?<hours>\d\d):(?<minutes>\d\d))?$/u;
+
+/** How a person types a date and time, as `timeTyped` reads it. */
+export const TIME_TYPED_FORM = 'yyyy-mm-dd hh:mm';
+
+/**
+ * The time `typed` names, as `2027-01-04 09:00`, the time left out meaning midnight; undefined
+ * where it names none.
+ */
+export function timeTyped(typed: string): number | undefined {
+  const {
+    year,
+    month,
+    day,
+    hours = '0',
+    minutes = '0',
+  } = dateTyped.exec(typed.trim())?.groups ?? {};
+  return year === undefined
+    ? undefined
+    : new Date(
+        Number(year),
+        Number(month) - 1,
+        Number(day),
+        Number(hours),
+        Number(minutes),
+      ).getTime();
+}
 
 /** A span of `milliseconds` in its two largest units: `2 days 3 hours`, `35 minutes`. */
 export function span(milliseconds: number): string {

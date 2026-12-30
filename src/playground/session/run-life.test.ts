@@ -14,7 +14,7 @@ import {
   program,
   writtenHost,
 } from '../testing/fixture.test-kit.ts';
-import { sessionTest } from './session.test-kit.ts';
+import { savedBy, sessionTest } from './session.test-kit.ts';
 
 const outboxPage = /\/fixture\/host\/outbox-panel\.ts$/u;
 
@@ -34,21 +34,21 @@ describe('a run', () => {
   it('serves its contexts after main returned, and ends by itself once all are over', async () => {
     const { startMain, startIs, ended } = testing(fixtureBuild());
     await startMain();
-    const returned = await startIs('main', 'finished');
+    const returned = await startIs('main', 'returned');
     // The reminder was spawned by the welcome, and outlives the start that began it.
     expect(returned.contexts.get('welcome/1')).toMatchObject({
       parent: { context: 'welcome' },
       state: 'waiting',
     });
     expect(returned.run?.life).toBe('live');
-    const { contexts, run, saves } = await ended();
+    const { contexts, run, moments } = await ended();
     expect(run?.end).toEqual({ how: 'finished' });
     expect(contexts.get('welcome/1')).toMatchObject({
-      state: 'finished',
+      state: 'returned',
       result: '"reminded as 2"',
     });
     expect(contexts.get('welcome')).toMatchObject({ parent: { start: 'main' } });
-    expect(saves.map(({ context }) => context)).toContain('welcome/1');
+    expect(savedBy({ moments })).toContain('context:welcome/1');
   });
 
   it('that ended by itself starts clean at the next start, as a new run', async () => {
@@ -78,7 +78,7 @@ describe('a run', () => {
     const stopped = await ended();
     expect(stopped.run?.end).toEqual({ how: 'stopped' });
     // What was told of it stays, and nothing of it can be answered any more.
-    expect(stopped.calls.get(1)?.state).toBe('open');
+    expect(stopped.calls.get(1)?.state).toBe('unanswered');
     const late = await send({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '1' } });
     expect(late).toMatchObject({ kind: 'refused' });
     expect(await send({ kind: 'stop' })).toMatchObject({ kind: 'refused' });
@@ -156,8 +156,12 @@ describe('a start and a context of one name', () => {
     const { startMain, ended } = testing(buildOf(named));
     await startMain();
     const { starts, contexts, logs } = await ended();
-    expect(starts.get('main')).toMatchObject({ state: 'finished', result: '6' });
-    expect(contexts.get('main')).toMatchObject({ parent: { start: 'main' }, state: 'waiting' });
+    expect(starts.get('main')).toMatchObject({ state: 'returned', result: '6' });
+    expect(contexts.get('main')).toMatchObject({
+      parent: { start: 'main' },
+      state: 'returned',
+      returned: { kind: 'int', text: '5' },
+    });
     expect(logs.map(({ text, by }) => [text, by])).toEqual([
       ['starting', { start: 'main' }],
       ['working', { context: 'main' }],

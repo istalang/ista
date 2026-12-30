@@ -50,7 +50,7 @@ describe('a paused run', () => {
     await done({ kind: 'step' });
     await callIs(1, 'done');
     // Nothing is held now: the next step is the reminder's timer, an hour ahead.
-    await startIs('main', 'finished');
+    await startIs('main', 'returned');
     const timed = await until('the timer to be next', ({ next }) => next?.step?.kind === 'timer');
     const hour = startedAt + 3_600_000;
     expect(timed.next?.step).toEqual({
@@ -68,7 +68,7 @@ describe('a paused run', () => {
     expect(reminded.clock).toBe(hour);
     expect(reminded.contexts.get('welcome/1')?.state).toBe('waiting');
     await done({ kind: 'step' });
-    await contextIs('welcome/1', 'finished');
+    await contextIs('welcome/1', 'returned');
   });
 
   it('holds the timers the clock was moved past, due, and fires one at a step, late', async () => {
@@ -151,5 +151,72 @@ describe('a playing run', () => {
     expect(await send({ kind: 'clock', move: { to: startedAt } })).toMatchObject({
       kind: 'refused',
     });
+  });
+});
+
+describe('playing, with a person watching', () => {
+  /** A timer alone: nothing waits for a person, so play jumps to it. */
+  const waiting = program(
+    "from '/std/time' import * as time",
+    'live async fn main() -> Int:',
+    '  await time.delay(1h)',
+    '  7',
+  );
+  const lingers = 900;
+
+  /** A session that stays `lingers` before a jump, and the waits it started, each to end by hand. */
+  function lingering() {
+    const waits: { readonly end: () => void; called: 'no' | 'off' }[] = [];
+    const session = testing(buildOf(waiting), {
+      lingers,
+      every: (milliseconds, tick) => {
+        if (milliseconds !== lingers) {
+          return () => undefined;
+        }
+        const wait: (typeof waits)[number] = { end: tick, called: 'no' };
+        waits.push(wait);
+        return () => {
+          wait.called = 'off';
+        };
+      },
+    });
+    return { ...session, waits };
+  }
+
+  it('stays a moment where it is before the clock jumps to the next timer', async () => {
+    const { startMain, until, ended, waits } = lingering();
+    await startMain();
+    const stayed = await until('the timer to be next', ({ next }) => next?.step?.kind === 'timer');
+    await expect.poll(() => waits.length).toBe(1);
+    expect(stayed.clock).toBe(startedAt);
+    expect(stayed.run?.life).toBe('live');
+    waits[0]?.end();
+    const over = await ended();
+    expect(over.clock).toBe(startedAt + 3_600_000);
+    expect(over.starts.get('main')?.result).toBe('7');
+    expect(waits).toHaveLength(1);
+  });
+
+  it('calls the jump off when the person pauses first', async () => {
+    const { startMain, until, done, waits } = lingering();
+    await startMain();
+    await until('the timer to be next', ({ next }) => next?.step?.kind === 'timer');
+    await expect.poll(() => waits.length).toBe(1);
+    await done({ kind: 'pause' });
+    expect(waits[0]?.called).toBe('off');
+    const paused = await until('the pause', ({ run }) => run?.paused === true);
+    expect(paused.clock).toBe(startedAt);
+  });
+
+  it('calls the jump off when the session is closed, and tells nothing after', async () => {
+    const { startMain, until, session, view, waits } = lingering();
+    await startMain();
+    await until('the timer to be next', ({ next }) => next?.step?.kind === 'timer');
+    await expect.poll(() => waits.length).toBe(1);
+    session.close();
+    expect(waits[0]?.called).toBe('off');
+    const before = view.get();
+    waits[0]?.end();
+    expect(view.get()).toBe(before);
   });
 });

@@ -18,6 +18,10 @@ export const startedAt = 1_000_000;
 
 let sessions = 0;
 
+/** The streams that saved, a save each, in the order they did. */
+export const savedBy = ({ moments }: Pick<Viewed, 'moments'>): readonly string[] =>
+  moments.filter(({ what }) => what.kind === 'saved').map(({ stream }) => stream);
+
 /** How long a test waits for what it expects before it fails, in milliseconds. */
 const patience = 10_000;
 
@@ -32,6 +36,7 @@ export function sessionTest(
     runners: pairedRunner,
     every: () => () => undefined,
     realNow: () => startedAt,
+    lingers: 0,
     ...seams,
   });
   const view = viewOf(sessionTransport(session));

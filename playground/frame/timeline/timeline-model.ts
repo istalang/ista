@@ -16,6 +16,7 @@ import { scopeOf } from '../../kit/session/scope.ts';
 import { clockTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
 import { type RanNode, ranTree } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';
+import { savesOf } from '../../view/saves.ts';
 import { timersOf } from '../../view/timers.ts';
 
 /** What a press on a mark does. */
@@ -63,7 +64,7 @@ interface Happened {
 }
 
 function past(viewed: Viewed, nodes: readonly RanNode[], year: number): Happened[] {
-  const saves = viewed.saves.map(({ context, at, site }): Happened => {
+  const saves = savesOf(viewed).map(({ context, at, site }): Happened => {
     const ran = { context };
     return {
       ran,
@@ -156,7 +157,7 @@ export function timelineOf(viewed: Viewed, hideReturned: boolean): Timeline {
       .map(({ mark }) => mark);
     const mine = marks.filter(({ column }) => column < now);
     const { state } = node.standing;
-    const isLive = state === 'running' || state === 'waiting';
+    const isLive = state === 'running' || state === 'waiting' || state === 'resting';
     return {
       node,
       inScope: scope(node.ran),

@@ -25,26 +25,36 @@ export interface RanNode {
   readonly depth: number;
 }
 
-/** How something that ran stands, as it is drawn: its state, or `ended` (see `standingState`). */
-export type StandingState = RanNode['standing']['state'] | 'ended';
+/** How something that ran stands, as it is drawn (see `standingState`). */
+export type StandingState = 'running' | 'waiting' | 'returned' | 'failed' | 'ended';
 
-const stateWords: Readonly<Record<RanNode['standing']['state'], string>> = {
+const stateWords: Readonly<Record<StandingState, string>> = {
   running: 'running',
   waiting: 'awaiting',
-  finished: 'returned',
+  returned: 'returned',
   failed: 'failed',
+  ended: 'ended',
 };
 
 /** Where a context is left by a run that failed: what it saved last is all that stands of it. */
 const KEPT = 'at its last save';
 
-/** How `standing` stands; `ended` where its run is over and it never returned. */
+/**
+ * How `standing` stands, as drawn: a context at rest with no return told waits, for a call, and
+ * what never returned is `ended` once its run is over, as a start that ended unsettled is.
+ */
 export function standingState({ state }: RanNode['standing'], ended: boolean): StandingState {
-  return ended && (state === 'running' || state === 'waiting') ? 'ended' : state;
+  if (state === 'returned' || state === 'failed') {
+    return state;
+  }
+  if (ended || state === 'unsettled') {
+    return 'ended';
+  }
+  return state === 'running' ? 'running' : 'waiting';
 }
 
 /** `state` in a word, as a list says it. */
-export const stateWord = (state: RanNode['standing']['state']): string => stateWords[state];
+export const stateWord = (state: StandingState): string => stateWords[state];
 
 /**
  * How `standing` stands, in the words a list says it by (the canvas, Words); `end` is how its run
@@ -52,11 +62,14 @@ export const stateWord = (state: RanNode['standing']['state']): string => stateW
  * context of a run that failed by where that leaves it.
  */
 export function standingWords(standing: RanNode['standing'], end: RunEnd | undefined): string {
-  const { state } = standing;
-  if (end === undefined || (state !== 'running' && state !== 'waiting')) {
-    return stateWords[state];
+  const drawn = standingState(standing, end !== undefined);
+  if (drawn !== 'ended') {
+    return stateWords[drawn];
   }
-  return standing.kind === 'context' && !endedWell(end) ? KEPT : `${stateWords[state]}, ended`;
+  if (standing.kind === 'context' && end !== undefined && !endedWell(end)) {
+    return KEPT;
+  }
+  return `${stateWords[standing.state === 'running' ? 'running' : 'waiting']}, ended`;
 }
 
 /** Whether anything ran yet. */
@@ -69,14 +82,19 @@ export const NOT_SAVED = 'not saved';
 /** The choice of no start and no context: everything the run started. */
 export const EVERYTHING = 'Everything';
 
-/** The tree in the order drawn, parents first; `hideReturned` leaves out what returned, but `kept`. */
+/**
+ * The tree in the order drawn, parents first; `hideReturned` leaves out what returned, but `kept`
+ * and whatever has something under it that is shown: hiding it would hide that too.
+ */
 export function ranTree(
   { starts, contexts }: Pick<Viewed, 'starts' | 'contexts'>,
   hideReturned = false,
   kept?: RanBy,
 ): readonly RanNode[] {
   const shown = (node: RanNode) =>
-    !hideReturned || node.standing.state !== 'finished' || sameRan(node.ran, kept);
+    !hideReturned || node.standing.state !== 'returned' || sameRan(node.ran, kept);
+  const withBelow = (node: RanNode, below: RanNode[]) =>
+    shown(node) || below.length > 0 ? [node, ...below] : [];
   const under = (parent: RanBy | undefined, depth: number): RanNode[] =>
     [...contexts.values()]
       .filter((context) => sameRan(context.parent, parent))
@@ -88,8 +106,7 @@ export function ranTree(
         isStart: false,
         depth,
       }))
-      .filter(shown)
-      .flatMap((node) => [node, ...under(node.ran, depth + 1)]);
+      .flatMap((node) => withBelow(node, under(node.ran, depth + 1)));
   const started = [...starts.values()]
     .map(
       (start): RanNode => ({
@@ -100,8 +117,7 @@ export function ranTree(
         depth: 0,
       }),
     )
-    .filter(shown)
-    .flatMap((node) => [node, ...under(node.ran, 1)]);
+    .flatMap((node) => withBelow(node, under(node.ran, 1)));
   return [...started, ...under(undefined, 0)];
 }
 

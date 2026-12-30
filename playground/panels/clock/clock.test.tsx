@@ -42,7 +42,7 @@ describe('Clock, by how the run stands', () => {
 
   it('shows the time and that nothing is due', () => {
     const { report } = paneled(panel, ready);
-    expect(text()).toContain('Mon 2 Mar 2026, 09:00 UTC');
+    expect(text()).toContain('Mon 2 Mar 2026, 09:00');
     expect(text()).toContain('Nothing is due');
     expect(report()?.count).toBe(0);
   });

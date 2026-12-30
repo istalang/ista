@@ -1,12 +1,14 @@
 /**
  * What a start or a context returned, as Ista writes it (playground/README.md, Page rules): a
  * start's by the type its function returns, which the program's interface holds. The interface
- * lists the starts alone, so a context's result is written as its JSON alone says.
+ * lists the starts alone, so a context's result is written as its JSON alone says; a context at
+ * rest has no JSON of what its call returned, and is written as its record tells it.
  */
 
 import type { ProgramInterface } from '@istalang/ista/interface';
 import type { EventOf } from '@istalang/ista/playground';
 import { untyped } from '@istalang/ista/playground';
+import { recordedWords } from '../../kit/words/recorded.ts';
 import { written } from '../../kit/words/values.ts';
 
 type Returned = EventOf<'start'> | EventOf<'context'>;
@@ -16,8 +18,11 @@ export function returnedWords(
   ran: Returned,
   described: ProgramInterface | undefined,
 ): string | undefined {
-  if (ran.state !== 'finished' || ran.result === undefined) {
+  if (ran.state !== 'returned') {
     return;
+  }
+  if (ran.result === undefined) {
+    return ran.returned === undefined ? undefined : recordedWords(ran.returned);
   }
   const start =
     ran.kind === 'start' ? described?.starts.find(({ key }) => key === ran.function) : undefined;

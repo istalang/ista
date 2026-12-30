@@ -94,7 +94,7 @@ describe('an external call', () => {
     await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '42' } });
     const { starts, run, calls: answered } = await ended();
     expect(run?.end).toEqual({ how: 'finished' });
-    expect(starts.get('main')).toMatchObject({ state: 'finished', result: '42' });
+    expect(starts.get('main')).toMatchObject({ state: 'returned', result: '42' });
     expect(answered.get(1)).toMatchObject({ state: 'done', answerer: { kind: 'person' } });
   });
 
@@ -109,7 +109,7 @@ describe('an external call', () => {
     await done({ kind: 'answer', call: 1, outcome: answer });
     const { starts } = await until(
       'main to end',
-      (viewed) => viewed.starts.get('main')?.state === 'finished',
+      (viewed) => viewed.starts.get('main')?.state === 'returned',
     );
     expect(starts.get('main')?.result).toBe('7');
     await done({ kind: 'stop' });
@@ -126,7 +126,7 @@ describe('an external call', () => {
     await done({ kind: 'answer', call: 1, outcome: failure });
     const { starts, run } = await until(
       'main to end',
-      (viewed) => viewed.starts.get('main')?.state === 'finished',
+      (viewed) => viewed.starts.get('main')?.state === 'returned',
     );
     expect(starts.get('main')?.result).toBe('0');
     expect(run?.life).toBe('live');

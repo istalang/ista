@@ -11,9 +11,9 @@
  *   did, is not told again, so whoever keeps a record tells it whenever it may have changed.
  * - **What is held is bounded by what stands,** not by how long a run went on: of a standing
  *   thing only the latest event is held, since a page that heard an earlier one loses nothing by
- *   the later alone; of the events telling a moment (a log line, a save) the last `momentsKept`
- *   are, as the statement record keeps a ring. A page that had not heard a moment dropped is
- *   given the whole again.
+ *   the later alone; of the events telling a passing thing (a log line) the last `passingKept`
+ *   are, as the statement record keeps a ring. A page that had not heard one dropped is given
+ *   the whole again.
  * - **Every event of the run itself is held,** in its place: a page drops what it holds of a run
  *   as it hears of another (page/projection.ts), so a run's first event has to reach it before
  *   what was told of that run. They are as many as a person's commands, not as a program's steps.
@@ -27,11 +27,11 @@ import type { EventBody, EventOf, Hello, SessionEvent } from '../protocol/page-e
 type Heard = (event: Hello | SessionEvent) => void;
 
 /**
- * How the events of one kind are held (the banner): each telling of a moment, or how one thing
- * stands, which a later one of the same thing replaces.
+ * How the events of one kind are held (the banner): each telling a passing thing, or how one
+ * thing stands, which a later one of the same thing replaces.
  */
 type Held<Kind extends EventBody['kind']> =
-  | 'moment'
+  | 'passing'
   | {
       /** Which thing of its kind `event` tells the standing of; the one there is, where unsaid. */
       readonly of?: (event: EventOf<Kind>) => string;
@@ -54,47 +54,48 @@ const held = {
   standIn: { of: ({ standIn }) => standIn },
   record: { of: ({ stream }) => stream },
   panel: { of: ({ panel }) => panel, outlivesRun: true },
-  save: 'moment',
-  log: 'moment',
+  // Each moment of the run is a thing of its own, so every one is held for the run's life.
+  moment: { of: ({ moment }) => String(moment) },
+  log: 'passing',
 } satisfies { readonly [Kind in EventBody['kind']]: Held<Kind> };
 
 /** How the events of `kind` are held, as one of any kind is read. */
 const heldAs = (kind: EventBody['kind']): Held<EventBody['kind']> =>
   held[kind] as Held<EventBody['kind']>;
 
-/** The standing thing `event` tells of; none for one telling a moment. */
+/** The standing thing `event` tells of; none for one telling a passing thing. */
 function standingKey(event: EventBody): string | undefined {
   const how = heldAs(event.kind);
-  return how === 'moment' ? undefined : `${event.kind} ${how.of?.(event) ?? ''}`;
+  return how === 'passing' ? undefined : `${event.kind} ${how.of?.(event) ?? ''}`;
 }
 
 /** Whether the standing of the events of `kind` has the mark `mark`. */
 const isHeld = (kind: EventBody['kind'], mark: 'outlivesRun' | 'whole'): boolean => {
   const how = heldAs(kind);
-  return how !== 'moment' && how[mark] === true;
+  return how !== 'passing' && how[mark] === true;
 };
 
-/** How many of the events telling a moment a log holds, the oldest dropped first. */
-const momentsKeptByDefault = 10_000;
+/** How many of the events telling a passing thing a log holds, the oldest dropped first. */
+const passingKeptByDefault = 10_000;
 
 export class EventLog {
   readonly #session: string;
-  readonly #momentsKept: number;
+  readonly #passingKept: number;
   readonly #listeners = new Set<Heard>();
   /** What was last told of each standing thing, as text: one that tells nothing new isn't told. */
   readonly #told = new Map<string, string>();
   /** The latest event of each standing thing whose latest alone is held. */
   readonly #latest = new Map<string, SessionEvent>();
-  /** Every event of the kinds held whole, and the events telling a moment, each oldest first. */
+  /** Every event of the kinds held whole, and the events telling a passing thing, each oldest first. */
   #whole: SessionEvent[] = [];
-  #moments: SessionEvent[] = [];
+  #passing: SessionEvent[] = [];
   #count = 0;
   /** The number of the last event dropped whose telling nothing held stands for. */
   #lostThrough = 0;
 
-  constructor(session: string, momentsKept = momentsKeptByDefault) {
+  constructor(session: string, passingKept = passingKeptByDefault) {
     this.#session = session;
-    this.#momentsKept = momentsKept;
+    this.#passingKept = passingKept;
   }
 
   /** Numbers `body` and tells it to every listener, unless it tells how a thing already stands. */
@@ -107,8 +108,8 @@ export class EventLog {
     this.#count += 1;
     const event = { ...body, id: `${this.#session}:${this.#count}` };
     if (key === undefined || text === undefined) {
-      this.#moments.push(event);
-      const dropped = this.#moments.length > this.#momentsKept ? this.#moments.shift() : undefined;
+      this.#passing.push(event);
+      const dropped = this.#passing.length > this.#passingKept ? this.#passing.shift() : undefined;
       this.#lostThrough = dropped === undefined ? this.#lostThrough : numberOf(dropped);
     } else {
       this.#told.set(key, text);
@@ -151,13 +152,13 @@ export class EventLog {
       }
     }
     this.#whole = [];
-    this.#moments = [];
+    this.#passing = [];
     this.#lostThrough = this.#count;
   }
 
   /** Every event held, in the order they were told. */
   #held(): readonly SessionEvent[] {
-    return [...this.#latest.values(), ...this.#whole, ...this.#moments].sort(
+    return [...this.#latest.values(), ...this.#whole, ...this.#passing].sort(
       (first, second) => numberOf(first) - numberOf(second),
     );
   }

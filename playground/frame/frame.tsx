@@ -13,7 +13,7 @@
 
 import { programName, type View, type Viewed } from '@istalang/ista/playground';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Button } from '../kit/blocks/button.tsx';
+import { Button, type ButtonTone } from '../kit/blocks/button.tsx';
 import { Segmented } from '../kit/blocks/segmented.tsx';
 import { emptyPageState, PageStateContext, usePageState } from '../kit/page-state.ts';
 import type { LoadPanel } from '../kit/panel.ts';
@@ -25,18 +25,34 @@ import { copyText } from './clipboard.ts';
 import { Slots, Tabs } from './dock/dock.tsx';
 import { type PanelModules, usePanelModules } from './dock/panel-modules.ts';
 import { type PanelShown, panelsListed } from './dock/panels-listed.ts';
+import { addFonts } from './fonts.ts';
 import { Header } from './header.tsx';
 import { type Mode, type Side, useOpenPanels, useTheme } from './layout.ts';
 import { CONNECTED_AGAIN, type StripDo, type StripShown, stripOf } from './strip.ts';
 import { TimelineBar } from './timeline/timeline.tsx';
 
-/** Where the page's code is: its own editor, with what chooses an example; or a reader of the project's files. */
-/** The code as a page edits it: its editor, and the examples to choose among. */
+/** A message drawn under the header: what it says, and what can be done about it. */
+interface Message {
+  readonly tone: StripShown['tone'];
+  readonly words: string;
+  readonly actions: readonly {
+    readonly title: string;
+    readonly tone: ButtonTone;
+    readonly press: () => void;
+  }[];
+}
+
+/** What the page's own source asks the person before it goes on: the frame's one message while it stands. */
+export type SourceQuestion = Omit<Message, 'tone'>;
+
+/** The code as a page edits it: its editor, the examples to choose among, and what it asks. */
 export interface EditedSource {
   readonly editor: ReactNode;
   readonly examples?: ReactNode;
+  readonly question?: SourceQuestion | undefined;
 }
 
+/** Where the page's code is: its own editor, with what chooses an example; or a reader of the project's files. */
 export type FrameSource = EditedSource | { readonly read: ReadSource };
 
 export interface FrameProps {
@@ -52,25 +68,44 @@ const stripTones: Readonly<Record<StripShown['tone'], string>> = {
   wait: 'border-ice-l bg-ice-t',
 };
 
-function Strip({
-  strip,
-  onDo,
-}: {
-  readonly strip: StripShown;
-  readonly onDo: (does: StripDo) => void;
-}): ReactNode {
+function Strip({ tone, words, actions }: Message): ReactNode {
   return (
     <div
-      className={`flex flex-wrap items-center gap-3 border-b px-4 py-2 text-[13.5px] text-ink ${stripTones[strip.tone]}`}
+      className={`flex flex-wrap items-center gap-3 border-b px-4 py-2 text-[13.5px] text-ink ${stripTones[tone]}`}
       role="status"
     >
-      <span className="min-w-[220px] flex-1">{strip.words}</span>
-      {strip.actions.map(({ title, tone, does }) => (
-        <Button key={does} onPress={() => onDo(does)} tone={tone}>
+      <span className="min-w-[220px] flex-1">{words}</span>
+      {actions.map(({ title, tone: its, press }) => (
+        <Button key={title} onPress={press} tone={its}>
           {title}
         </Button>
       ))}
     </div>
+  );
+}
+
+/**
+ * The one message: the source's question before the frame's own strip, since the person asked
+ * for what it answers; a lost session before both, since nothing is done until it is back.
+ */
+function messageOf(
+  strip: StripShown | undefined,
+  does: Readonly<Record<StripDo, () => void>>,
+  question: SourceQuestion | undefined,
+  isLost: boolean,
+): Message | undefined {
+  if (question !== undefined && !isLost) {
+    return { tone: 'you', ...question };
+  }
+  return (
+    strip && {
+      ...strip,
+      actions: strip.actions.map(({ title, tone, does: done }) => ({
+        title,
+        tone,
+        press: does[done],
+      })),
+    }
   );
 }
 
@@ -130,14 +165,14 @@ function useReachedNote(
   });
 }
 
-/** The one message of the page, and what each of its actions does. */
-function useStrip(
+/** The one message of the page, with what each of its actions does. */
+function useMessage(
   view: View,
   session: BaseSession,
+  question: SourceQuestion | undefined,
 ): {
-  readonly strip: StripShown | undefined;
+  readonly message: Message | undefined;
   readonly stayedBehind: number | undefined;
-  readonly does: Readonly<Record<StripDo, () => void>>;
   readonly askReset: () => void;
 } {
   const { viewed } = session;
@@ -163,7 +198,11 @@ function useStrip(
     dismiss: () => setNote(undefined),
     reach: () => view.retry(),
   };
-  return { strip, stayedBehind, does, askReset: () => setResetAsked(true) };
+  return {
+    message: messageOf(strip, does, question, viewed.lost),
+    stayedBehind,
+    askReset: () => setResetAsked(true),
+  };
 }
 
 /** The modules of the plug-ins' panels listed, asked for once while the list is the same. */
@@ -256,7 +295,11 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
     session,
     modules: usePlugged(panels, loadPanel, viewed.panels),
   };
-  const { strip, stayedBehind, does, askReset } = useStrip(view, session);
+  const { message, stayedBehind, askReset } = useMessage(
+    view,
+    session,
+    'editor' in source ? source.question : undefined,
+  );
   useAsks(view, mode, openPanel, setSide);
   useReachedNote(viewed, setNote);
   const title =
@@ -289,7 +332,7 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
           />
         </div>
         <div>
-          {strip === undefined ? null : <Strip onDo={(each) => does[each]()} strip={strip} />}
+          {message === undefined ? null : <Strip {...message} />}
           {mode === 'web' ? (
             <div className="hidden border-line border-b px-3 py-2 small:block">
               <Segmented<Side>
@@ -316,6 +359,7 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
 
 export function Frame(props: FrameProps): ReactNode {
   const [state] = useState(emptyPageState);
+  useEffect(addFonts, []);
   return (
     <PageStateContext value={state}>
       <FrameBody {...props} />

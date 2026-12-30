@@ -8,6 +8,9 @@
  *   synchronous call is done as it is told answered: the program never waited for the session.
  * - **Checked before it is held** (build/input-check.ts): a module's answer that doesn't fit its
  *   call's type is held as the crash it would be.
+ * - **Unanswered:** a call open as the run ended was never answered, and so is one the
+ *   program let go of once a crash was let through: that is the crash unwinding what awaited
+ *   beside it, not the program choosing.
  * - **Where it was made** is the context that delegated the job whose live code called, where one
  *   did, at the line of the call itself, else of that `delegate`.
  */
@@ -46,9 +49,16 @@ export class Calls {
   readonly #jobs = new Map<number, string>();
   /** The call filling each future, by the runs it is of and its id there. */
   readonly #fillings = new Map<string, number>();
+  /** The call a crash was let through to, once one was. */
+  #crashedBy: number | undefined;
 
   constructor(seams: CallSeams) {
     this.#seams = seams;
+  }
+
+  /** The call a crash was let through to: its run ends once the program has it. */
+  get crashedBy(): number | undefined {
+    return this.#crashedBy;
   }
 
   /** The calls answered and held, in the order they will pass. */
@@ -61,11 +71,15 @@ export class Calls {
     return [...this.#calls.values()].some(({ state }) => state === 'open');
   }
 
-  /** Whether every call has ended: done, or let go of. */
+  /** Whether every call has ended: done, let go of, or never answered. */
   get allEnded(): boolean {
-    return [...this.#calls.values()].every(
-      ({ state }) => state === 'done' || state === 'withdrawn',
-    );
+    return [...this.#calls.values()].every(({ state }) => state !== 'open' && state !== 'held');
+  }
+
+  /** How the call `call` was answered, once its answer passed to the program. */
+  passed(call: number): Outcome | undefined {
+    const known = this.#calls.get(call);
+    return known?.state === 'done' ? known.outcome : undefined;
   }
 
   of(call: number): CallShown | undefined {
@@ -78,21 +92,18 @@ export class Calls {
     return call === undefined ? undefined : this.#calls.get(call);
   }
 
-  /** The open call the live code of `by`'s job `job` made; none of a start's, which delegates none. */
+  /**
+   * The last call the live code of `by`'s job `job` made that the program did not let go of: the
+   * one a wait on the job is on, open or answered; none of a start's, which delegates none.
+   */
   madeByJob(by: RanBy, job: number): CallShown | undefined {
-    return this.#ofJob(by, job).findLast(({ state }) => state === 'open' || state === 'held');
-  }
-
-  /** The last call the live code of `by`'s job `job` made, ended or not: what its future is of. */
-  lastOfJob(by: RanBy, job: number): CallShown | undefined {
-    return this.#ofJob(by, job).at(-1);
-  }
-
-  #ofJob(by: RanBy, job: number): CallShown[] {
     const delegated = 'context' in by ? jobKey(by.context, job) : undefined;
-    return delegated === undefined
-      ? []
-      : [...this.#calls.values()].filter((call) => this.#jobs.get(call.call) === delegated);
+    if (delegated === undefined) {
+      return undefined;
+    }
+    return [...this.#calls.values()].findLast(
+      (call) => call.state !== 'withdrawn' && this.#jobs.get(call.call) === delegated,
+    );
   }
 
   delegated(instance: string, job: number, site: Site | undefined): void {
@@ -133,7 +144,17 @@ export class Calls {
 
   withdrawn(call: number): void {
     this.#unhold(call);
-    this.#change(call, () => ({ state: 'withdrawn', toAnswer: false }));
+    const state = this.#crashedBy === undefined ? 'withdrawn' : 'unanswered';
+    this.#change(call, (known) => (known.state === 'done' ? {} : { state, toAnswer: false }));
+  }
+
+  /** The run ended: every call still open was never answered. */
+  runEnded(): void {
+    for (const { call, state } of [...this.#calls.values()]) {
+      if (state === 'open') {
+        this.#change(call, () => ({ state: 'unanswered', toAnswer: false }));
+      }
+    }
   }
 
   /** The module of the call answered it. */
@@ -175,6 +196,9 @@ export class Calls {
       return undefined;
     }
     this.#change(call, () => ({ state: 'done' }));
+    if (outcome.kind === 'crash') {
+      this.#crashedBy = call;
+    }
     return { call, outcome };
   }
 

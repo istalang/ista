@@ -73,7 +73,16 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   all a form asks for is the form's own fields.
 - **The selection** is one start or context with every context it started, or everything; a tab
   counts what the selection leaves out apart.
-- **Start and the header offer `main`** wherever the program has one, locally too.
+- **Start and the header offer `main`** wherever the program has one, locally too; while no
+  build has worked the header's Run main is there, disabled.
+- **A time is written and typed in the person's own zone** (`kit/words/times.ts`), never UTC:
+  the clock starts at the real time and is read against a person's own watch.
+- **The pace can be set before a first start,** in the debugger's Pause box; playing, the clock
+  stays about a second before it jumps to a timer, so a run can be followed.
+- **The page's fonts are the frame's** (`frame/fonts.ts`): Geist and Geist Mono, added to the
+  document by the frame itself, so a page of anyone's has them.
+- **What the page's own source asks** (an example about to replace edited code) is the one
+  message under the header while it stands, before the frame's own.
 - **A `file:line` link** goes to the source in the page (read only locally, the editor in a web
   page), never to the person's own editor.
 - **No "app" or "platform" in the page's texts:** a refused start says which stand-in failed and

@@ -1,4 +1,5 @@
-# An order: it is charged, and its customer told, each by a call that may take days.
+# An order: its card is charged, then it waits for the delivery, however many days that takes.
+# The shop answers `charge` and `tell`. Nothing answers `deliver`: you do, in "To answer".
 
 from '/std/log' import * as log
 from '/std/runtime' import * as runtime
@@ -6,14 +7,21 @@ from '/std/runtime' import * as runtime
 struct Receipt { id: Int }
 
 extern live async fn charge(customer: String, amount: Int) -> Result<Receipt, String>
+extern live async fn deliver(customer: String, receipt: Int) -> Result<String, String>
 extern live async fn tell(customer: String, text: String) -> Result<Receipt, String>
 
 ista async fn order(customer: String, amount: Int) -> String:
   match await runtime.delegate charge(customer, amount):
-    case Ok(receipt):
-      _ = await runtime.delegate tell(customer, `Paid, receipt ${receipt.id}.`)
-      `paid as ${receipt.id}`
     case Err(error): `not paid: ${error}`
+    case Ok(receipt):
+      log.info(`Paid, receipt ${receipt.id}. Waiting for the delivery.`)
+      match await runtime.delegate deliver(customer, receipt.id):
+        case Ok(place):
+          _ = await runtime.delegate tell(customer, `Your order is at ${place}.`)
+          `delivered to ${place}`
+        case Err(error):
+          _ = await runtime.delegate tell(customer, `Your order did not arrive: ${error}`)
+          `not delivered: ${error}`
 
 live async fn main() -> String:
   log.info("An order came in.")
