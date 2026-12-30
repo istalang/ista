@@ -163,7 +163,9 @@ it('opens the example picked last, asking nothing where no code was edited', {
   await pickExample(page, 'Loop');
   await page.getByLabel('Build').getByText(latestBuildTaken).waitFor();
   await examplePicker(page).getByText('Loop').waitFor();
-  expect(await page.locator('.view-lines').first().textContent()).toContain('rounds');
+  // The picker names an example as it is picked and a build may be the one before's: the code
+  // follows once the example opened, so it is waited for, never read at that instant.
+  await page.locator('.view-lines').filter({ hasText: 'rounds' }).first().waitFor();
   expect(await page.evaluate(() => (globalThis as unknown as { asked: string[] }).asked)).toEqual(
     [],
   );

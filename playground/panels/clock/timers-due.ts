@@ -2,9 +2,8 @@
 
 import type { PanelReport, Viewed } from '@istalang/ista/playground';
 import { scoped, scopeOf } from '../../kit/session/scope.ts';
-import type { BaseSession } from '../../view/base-session.ts';
+import { type BaseSession, isOverThere } from '../../view/base-session.ts';
 import { timersOf } from '../../view/timers.ts';
-import { isOverThere } from '../shared/standing-words.ts';
 
 export function clockReport(session: BaseSession): PanelReport {
   const { inside, elsewhere } = timersDue(session.there);

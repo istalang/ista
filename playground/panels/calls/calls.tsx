@@ -15,10 +15,9 @@ import { Card, Empty, Heading, Panel } from '../../kit/blocks/layout.tsx';
 import { Elsewhere } from '../../kit/blocks/links.tsx';
 import { List } from '../../kit/blocks/list.tsx';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
-import type { BaseSession } from '../../view/base-session.ts';
+import { type BaseSession, endedThere } from '../../view/base-session.ts';
 import { waitsNow } from '../../view/calls.ts';
 import { hasRan } from '../../view/ran.ts';
-import { endedWords } from '../../view/run.ts';
 import { builtInIds } from '../built-in-ids.ts';
 import { CallRow } from '../shared/call-row.tsx';
 import { callsMade, grouped } from './calls-made.ts';
@@ -58,7 +57,7 @@ export function Calls({ session }: { readonly session: BaseSession }): ReactNode
   return (
     <Panel
       about="Every call to the outside, newest first, under the module that answers it."
-      ended={endedWords(there)}
+      ended={endedThere(session)}
       moved={mayHaveMoved(there)}
       title="Calls"
     >

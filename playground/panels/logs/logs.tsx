@@ -22,9 +22,8 @@ import { ranWords } from '../../kit/words/names.ts';
 import { mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { decoded, writtenValue } from '../../kit/words/values.ts';
-import type { BaseSession } from '../../view/base-session.ts';
+import { type BaseSession, endedThere } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
-import { endedWords } from '../../view/run.ts';
 import { type Line, linesLogged } from './lines-logged.ts';
 
 type Level = Line['level'];
@@ -163,7 +162,7 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
   return (
     <Panel
       about="What the code wrote, oldest first."
-      ended={endedWords(there)}
+      ended={endedThere(session)}
       moved={mayHaveMoved(there)}
       title="Logs"
     >

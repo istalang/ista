@@ -18,7 +18,7 @@ import { Row, type RowTone } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { clockTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
-import type { BaseSession } from '../../view/base-session.ts';
+import { type BaseSession, isOverThere } from '../../view/base-session.ts';
 import {
   hideReturnedKey,
   NOT_SAVED,
@@ -29,7 +29,7 @@ import {
 import { runEnd } from '../../view/run.ts';
 import { timerOf } from '../../view/timers.ts';
 import { builtInIds } from '../built-in-ids.ts';
-import { callStanding, DUE_HELD, isOverThere } from '../shared/standing-words.ts';
+import { callStanding, DUE_HELD } from '../shared/standing-words.ts';
 
 const EVERYTHING = 'Everything';
 
@@ -153,7 +153,7 @@ export function Contexts({
                   mono={true}
                   onPress={row.onPress}
                   title={row.title}
-                  titleCuts={true}
+                  fit="cutTitle"
                   tone="mute"
                   value={sinceWords(wait, now)}
                 />

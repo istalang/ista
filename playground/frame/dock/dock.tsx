@@ -25,8 +25,7 @@ import { Button } from 'react-aria-components';
 import { Blocks, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
 import { PageStateScope, usePageState } from '../../kit/page-state.ts';
 import type { PanelModule } from '../../kit/panel.ts';
-import { type BaseSession, baseSessionOf } from '../../view/base-session.ts';
-import { endedWords } from '../../view/run.ts';
+import { type BaseSession, baseSessionOf, endedThere } from '../../view/base-session.ts';
 import type { Mode } from '../layout.ts';
 import { PanelBoundary, PanelFailure } from './panel-boundary.tsx';
 import type { PanelModules } from './panel-modules.ts';
@@ -218,10 +217,9 @@ function Plugged({
   readonly panel: PanelShown & { kind: 'plugged' };
   readonly docked: Docked;
 }): ReactNode {
-  const { now: viewed } = docked.session;
   return (
     <>
-      <PanelHead about={panel.from} ended={endedWords(viewed)} title={panel.title} />
+      <PanelHead about={panel.from} ended={endedThere(docked.session)} title={panel.title} />
       <div className="min-h-0 flex-1 overflow-auto">
         <PageStateScope name={`panel:${panel.key}`}>
           <Body docked={docked} panel={panel} />

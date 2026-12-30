@@ -13,11 +13,11 @@ import { Badge, type BadgeTone } from '../../kit/blocks/badge.tsx';
 import { CallLink, RanLink } from '../../kit/blocks/links.tsx';
 import { Item } from '../../kit/blocks/list.tsx';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
-import type { BaseSession } from '../../view/base-session.ts';
+import { type BaseSession, isOverThere } from '../../view/base-session.ts';
 import { callWords } from '../../view/run.ts';
 import { askedWords } from './call-values.ts';
 import { outcomeWords } from './outcome-words.ts';
-import { callStanding, isOverThere, type Unanswered } from './standing-words.ts';
+import { callStanding, type Unanswered } from './standing-words.ts';
 
 type Call = EventOf<'call'>;
 

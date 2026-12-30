@@ -18,12 +18,12 @@ import { Item, List } from '../../kit/blocks/list.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { dayAndTime, durations, span, yearOf } from '../../kit/words/times.ts';
-import type { BaseSession } from '../../view/base-session.ts';
+import { type BaseSession, endedThere, isOverThere } from '../../view/base-session.ts';
 import { answeredCalls, openCalls, waitsNow } from '../../view/calls.ts';
-import { callWords, endedWords } from '../../view/run.ts';
+import { callWords } from '../../view/run.ts';
 import { CallRow } from '../shared/call-row.tsx';
 import { askedWords, externOf } from '../shared/call-values.ts';
-import { callStanding, isOverThere } from '../shared/standing-words.ts';
+import { callStanding } from '../shared/standing-words.ts';
 import { AnswerForm } from './answer-form.tsx';
 
 type Call = EventOf<'call'>;
@@ -115,7 +115,7 @@ export function ToAnswer({ session }: { readonly session: BaseSession }): ReactN
   return (
     <Panel
       about="Calls that can wait, and that nothing answers."
-      ended={endedWords(there)}
+      ended={endedThere(session)}
       moved={mayHaveMoved(there)}
       title="To answer"
     >

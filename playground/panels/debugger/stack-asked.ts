@@ -68,38 +68,49 @@ export function stoodThen(
  * then (../../view/history/line-stood.ts). Undefined while that is asked, or with no place.
  */
 export function useStoodPlace(
-  { command, now: viewed }: Pick<BaseSession, 'command' | 'now'>,
+  { command, now }: Pick<BaseSession, 'command' | 'now'>,
   ran: RanBy,
   place: Place | undefined,
 ): StackPlace | undefined {
   const key =
     place === undefined
       ? undefined
-      : `${viewed.run?.run}:${streamOf(ran)}:line:${place.moment}:${place.step}`;
+      : `${now.run?.run}:${streamOf(ran)}:line:${place.moment}:${place.step}`;
   const at = useAsked(key, async () =>
-    place === undefined ? undefined : await lineStepOf(viewed, place, stepsRead(command)),
+    place === undefined ? undefined : await lineStepOf(now, place, stepsRead(command)),
   );
   return at === undefined ? undefined : { at };
 }
 
-/** The stack of `ran` at `place`; undefined while asked, or where no record holds it. */
+/** A stack asked for: what was answered, none where no record holds it, and whether it was yet. */
+export interface StackAsked {
+  readonly stack: VariablesAnswer | undefined;
+  /**
+   * Whether the session answered. Until it did nothing is known to be missing: said gone while
+   * merely asked, a place's steps read as dropped to anyone who looked in that moment.
+   */
+  readonly isAnswered: boolean;
+}
+
+/** The stack of `ran` at `place`, as far as it was answered. */
 export function useStack(
-  { command, now: viewed }: Pick<BaseSession, 'command' | 'now'>,
+  { command, now }: Pick<BaseSession, 'command' | 'now'>,
   ran: RanBy | undefined,
   place: StackPlace | undefined,
-): VariablesAnswer | undefined {
-  const run = viewed.run?.run;
+): StackAsked {
+  const run = now.run?.run;
   const key =
     ran === undefined || place === undefined
       ? undefined
       : `${run}:${streamOf(ran)}:${JSON.stringify(place)}`;
-  return useAsked(key, async () => {
+  const answered = useAsked(key, async () => {
     if (ran === undefined || place === undefined) {
       return;
     }
     const answer = await command({ kind: 'variables', stream: streamOf(ran), ...place });
-    return answer.kind === 'done' ? answer.result : undefined;
+    return { stack: answer.kind === 'done' ? answer.result : undefined };
   });
+  return { stack: answered?.stack, isAnswered: answered !== undefined };
 }
 
 /**

@@ -34,6 +34,7 @@ const button = /<button\b[^>]*>(?<words>.*?)<\/button>/gu;
 /** What the run wrote and asked, in all: `starting`, `asking`, `reminding`, `approved`; `approve`, `send`. */
 const written = 4;
 const asked = 2;
+const ENDED = 'Ended';
 /** The context asking for leave, as the tree names it: its function and first input. */
 const LEAVE = 'leave, 3';
 
@@ -72,9 +73,12 @@ describe('Logs, at the place looked at', () => {
     expect(asking.text).toContain('starting');
     expect(asking.text).not.toContain('asking');
     expect(asking.count).toBe(1);
+    // The run was not over there: the panel's head says its end at the present alone.
+    expect(asking.text).not.toContain(ENDED);
     const now = shown('logs', undefined);
     expect(now.text).toContain('approved');
     expect(now.count).toBe(written);
+    expect(now.text).toContain(ENDED);
   });
 });
 

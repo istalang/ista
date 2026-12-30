@@ -30,11 +30,10 @@ import {
   untilWords,
   yearOf,
 } from '../../kit/words/times.ts';
-import { type BaseSession, tell } from '../../view/base-session.ts';
+import { type BaseSession, endedThere, isOverThere, tell } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
-import { endedWords } from '../../view/run.ts';
 import type { TimerDue } from '../../view/timers.ts';
-import { DUE_HELD, isOverThere } from '../shared/standing-words.ts';
+import { DUE_HELD } from '../shared/standing-words.ts';
 import { timersDue } from './timers-due.ts';
 
 type Unit = keyof typeof durations;
@@ -131,14 +130,12 @@ function MoveForms({
             value={moving.amount}
           />
           <Labelled label={UNIT}>
-            <div>
-              <Segmented
-                choices={(Object.keys(durations) as Unit[]).map((id) => ({ id, title: id }))}
-                chosen={moving.unit}
-                label={UNIT}
-                onChoose={(unit) => setMoving({ ...moving, unit, problem: undefined })}
-              />
-            </div>
+            <Segmented
+              choices={(Object.keys(durations) as Unit[]).map((id) => ({ id, title: id }))}
+              chosen={moving.unit}
+              label={UNIT}
+              onChoose={(unit) => setMoving({ ...moving, unit, problem: undefined })}
+            />
           </Labelled>
           <Actions>
             <Button onPress={moveBy} tone="primary">
@@ -254,7 +251,7 @@ export function Clock({ session }: { readonly session: BaseSession }): ReactNode
   return (
     <Panel
       about="It started at the real time. It moves when you move it, or by itself while playing."
-      ended={endedWords(there)}
+      ended={endedThere(session)}
       moved={mayHaveMoved(there)}
       title="Clock"
     >

@@ -136,7 +136,7 @@ function Pause({ session }: { readonly session: BaseSession }): ReactNode {
         title="At every await"
         value="in the whole program"
       />
-      <Row depth={1} title={run.paused ? PACE.paused : PACE.playing} tone="mute" wraps={true} />
+      <Row depth={1} title={run.paused ? PACE.paused : PACE.playing} fit="wholeTitle" tone="mute" />
     </Section>
   );
 }
@@ -188,9 +188,10 @@ function Selected({
       : undefined;
   const stood = useStoodPlace(session, ran, then?.place);
   const place = then === undefined ? standingPlace(standing, recordOf(viewed, ran)?.last) : stood;
-  const stack = useStack(session, ran, place);
+  const { stack, isAnswered } = useStack(session, ran, place);
   // A step the record passed and holds no stack of was dropped; one it has not reached is to come.
-  const gone = place !== undefined && 'at' in place && wasTold(recordOf(viewed, ran), place.at);
+  const gone =
+    isAnswered && place !== undefined && 'at' in place && wasTold(recordOf(viewed, ran), place.at);
   const none = gone ? STEPS_GONE : NO_RECORD;
   const nothing = nothingThen(then);
   const frame = shownFrame(stack);

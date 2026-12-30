@@ -26,6 +26,7 @@ import {
   type Viewed,
   viewedThere,
 } from '@istalang/ista/playground';
+import { endedWords, isEnded } from './run.ts';
 
 /** Reads a source file's text and its highlighted spans: locally, the `source` command. */
 export type ReadSource = (file: string) => Promise<Commands['source']['result']>;
@@ -65,6 +66,18 @@ export function baseSessionOf(
     say,
   };
 }
+
+/**
+ * Whether the run was over at the place looked at: at the present alone, once it ended. At a
+ * place gone by it still ran, so a call open there reads as open and a timer as waiting, whatever
+ * became of them.
+ */
+export const isOverThere = ({ now, looksBack }: Pick<BaseSession, 'now' | 'looksBack'>): boolean =>
+  isEnded(now) && !looksBack;
+
+/** How the run ended, as a panel of the place looked at says it: nothing of a place gone by. */
+export const endedThere = (session: Pick<BaseSession, 'now' | 'looksBack'>): string | undefined =>
+  isOverThere(session) ? endedWords(session.now) : undefined;
 
 /**
  * Follows a command whose doing is told as events, so its answer shows nothing but a refusal: why

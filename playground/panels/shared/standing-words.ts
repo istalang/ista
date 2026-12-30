@@ -5,18 +5,8 @@
  */
 
 import type { EventOf } from '@istalang/ista/playground';
-import type { BaseSession } from '../../view/base-session.ts';
-import { isEnded } from '../../view/run.ts';
 
 type Call = EventOf<'call'>;
-
-/**
- * Whether the run was over at the place looked at: at the present alone, once it ended. At a
- * place gone by it still ran, so a call open there reads as open and a timer as waiting, whatever
- * became of them.
- */
-export const isOverThere = ({ now, looksBack }: Pick<BaseSession, 'now' | 'looksBack'>): boolean =>
-  isEnded(now) && !looksBack;
 
 /** How a call stands while no answer has reached the program. */
 export type Unanswered = 'crashed' | 'withdrawn' | 'held' | 'never' | 'open';

@@ -573,7 +573,7 @@ would show as of then (the Database panel asks for no other page, and says so).
 and contexts are of the place, the Debugger's tree of contexts too. `BaseSession.now` is the view
 at the present: the frame around the panels reads it (the timeline and the header draw the whole
 run), and so does what is done now. There is no third name. The run was not over at a place gone
-by (`isOverThere`, `panels/shared/standing-words.ts`): a call open there reads as open, a timer
+by (`isOverThere`, `playground/view/base-session.ts`; a panel's head says the end by `endedThere`): a call open there reads as open, a timer
 as waiting. Whether a call can be answered is asked of the present alone (`waitsNow`,
 `playground/view/calls.ts`), by To answer, its tab and Calls alike.
 
