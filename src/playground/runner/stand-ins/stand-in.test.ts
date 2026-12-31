@@ -90,6 +90,10 @@ describe("a host module's playground export", () => {
       `lists a panel with an icon the page has none of (${panelIcons.join(', ')})`,
     ],
     [
+      { id: 'mail', panels: [panel({ place: { at: 'main', icon: 'star' } })] },
+      `lists a panel with an icon the page has none of (${panelIcons.join(', ')})`,
+    ],
+    [
       { id: 'mail', panels: [panel({ place: { at: 'side', icon: 'mail', under: 'files' } })] },
       'lists a panel both under another and with an icon of its own',
     ],

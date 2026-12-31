@@ -252,6 +252,18 @@ describe('the list of databases', () => {
     expect(did).toEqual([{ kind: 'open', panel: 'database', item: 'main' }]);
   });
 
+  it('marks the database while its tab is in front', () => {
+    listed({ state: stateOf(), run: live });
+    expect(screen.getByRole('button').getAttribute('aria-current')).toBeNull();
+    cleanup();
+    listed({
+      state: stateOf(),
+      run: live,
+      isInFront: (panel, item) => panel === 'database' && item === 'main',
+    });
+    expect(screen.getByRole('button').getAttribute('aria-current')).toBe('true');
+  });
+
   it('says so before its host half published anything', () => {
     listed({});
     expect(text()).toContain('Read once a build is loaded.');

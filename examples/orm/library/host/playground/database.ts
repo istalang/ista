@@ -117,7 +117,12 @@ export function playgroundDatabase({ opened }: PlaygroundDatabase): {
           place: { at: 'side', under: 'files' },
           page: pages.list,
         },
-        { id: panelIds.database, title: 'Database', place: { at: 'main' }, page: pages.database },
+        {
+          id: panelIds.database,
+          title: 'Database',
+          place: { at: 'main', icon: 'database' },
+          page: pages.database,
+        },
       ],
     },
   };

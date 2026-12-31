@@ -3,7 +3,8 @@
  * many tables it holds, opening its panel in the main area (database-panel.tsx) at its name.
  *
  * A row as the explorer's files are drawn beside it (docs/work/playground/design-next/next.css, `.fl`), so the list
- * reads as part of that side panel: the page's own database icon, the name, and the count at the row's end.
+ * reads as part of that side panel: the page's own database icon, the name, and the count at the row's end, marked
+ * as the file in front is while its database is the tab in front.
  */
 
 import type { PanelSession } from '@istalang/ista/playground';
@@ -35,11 +36,13 @@ export default function DatabasesPanel({ session }: { readonly session: Session 
       </p>
     );
   }
+  const isOpen = session.isInFront(panelIds.database, state.name);
   return (
     <ul className="m-0 list-none p-0 pb-1.5">
       <li>
         <button
-          className="flex h-6 w-full cursor-pointer items-center gap-[7px] border-0 bg-transparent pr-3 pl-[29px] text-left text-[13px] text-text hover:bg-card small:h-11"
+          aria-current={isOpen ? 'true' : undefined}
+          className={`flex h-6 w-full cursor-pointer items-center gap-[7px] border-0 pr-3 pl-[29px] text-left text-[13px] small:h-11 ${isOpen ? 'bg-hover text-ink' : 'bg-transparent text-text hover:bg-raise'}`}
           onClick={() => session.open(panelIds.database, state.name)}
           type="button"
         >

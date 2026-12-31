@@ -32,5 +32,8 @@ export type PanelPlace =
   | { readonly at: 'side'; readonly under: string }
   /** A tab of the bottom panel. */
   | { readonly at: 'bottom' }
-  /** A tab of the main area, beside the files': listed nowhere, opened by a press somewhere. */
-  | { readonly at: 'main' };
+  /**
+   * A tab of the main area, beside the files': listed nowhere, opened by a press somewhere. Its
+   * tab carries `icon` before its title, where it names one.
+   */
+  | { readonly at: 'main'; readonly icon?: PanelIcon };

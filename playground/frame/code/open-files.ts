@@ -18,7 +18,7 @@
  *   or, one no build lists (a std module), by its document's address.
  */
 
-import { stored } from '@istalang/ista/playground';
+import { itemName, type OpenedPanel, stored } from '@istalang/ista/playground';
 
 /** A file's tab, and whether the file is only looked at. */
 export interface OpenFile {
@@ -35,9 +35,6 @@ export interface OpenPanel {
 }
 
 export type OpenTab = OpenFile | OpenPanel;
-
-/** What names an item in a key: its JSON, which is what tells two items apart. */
-export const itemName = (item: unknown): string => (item === undefined ? '' : JSON.stringify(item));
 
 /** What tells a tab from every other. */
 export const tabId = (tab: OpenTab): string =>
@@ -67,6 +64,12 @@ interface TabsOpen {
 /** The tab in front of `open`; none with no tab. */
 export const tabInFront = ({ tabs, front }: TabsOpen): OpenTab | undefined =>
   tabs.find((tab) => tabId(tab) === front);
+
+/** The panel whose tab is in front of `open`, by its key and item; none where a file is, or no tab. */
+export function panelInFront(open: TabsOpen): OpenedPanel | undefined {
+  const front = tabInFront(open);
+  return front?.kind === 'panel' ? { panel: front.key, item: front.item } : undefined;
+}
 
 /** `tabs` with `file` open: where it is, else as the one preview. */
 function withFile(tabs: readonly OpenTab[], file: string): readonly OpenTab[] {

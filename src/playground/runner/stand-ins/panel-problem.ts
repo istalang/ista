@@ -21,8 +21,12 @@ function placeProblem(value: unknown): string | undefined {
     return 'without a place';
   }
   const { at, icon, under } = value as Record<string, unknown>;
-  if (at === 'bottom' || at === 'main') {
+  const noIcon = `with an icon the page has none of (${panelIcons.join(', ')})`;
+  if (at === 'bottom') {
     return undefined;
+  }
+  if (at === 'main') {
+    return icon === undefined || isIcon(icon) ? undefined : noIcon;
   }
   if (at !== 'side') {
     return 'at a place the page has none of (side, bottom, main)';
@@ -30,7 +34,7 @@ function placeProblem(value: unknown): string | undefined {
   if (typeof under === 'string') {
     return icon === undefined ? undefined : 'both under another and with an icon of its own';
   }
-  return isIcon(icon) ? undefined : `with an icon the page has none of (${panelIcons.join(', ')})`;
+  return isIcon(icon) ? undefined : noIcon;
 }
 
 /** What is wrong with `value` as a panel listed, in words that follow "lists a panel"; none where it is one. */

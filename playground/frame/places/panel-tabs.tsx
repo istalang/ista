@@ -1,16 +1,18 @@
 /**
- * A panel in the main area: its tab among the files' (../code/open-files.ts), titled by the panel
- * or by what its module says of the item it was opened at, and the panel itself where its tab is
+ * A panel in the main area: its tab among the files' (../code/open-files.ts), under the icon its
+ * place names and titled by the panel or by what its module says of the item it was opened at, and the panel itself where its tab is
  * in front of the code.
  */
 
 import type { ReactNode } from 'react';
+import { PanelIcon } from '../../kit/place/panel-icon.tsx';
 import { type OpenFiles, type OpenPanel, tabId } from '../code/open-files.ts';
 import { Tab } from '../code/tabs.tsx';
 import { Count, PanelDrawn } from './panel/panel-drawn.tsx';
 import { type PanelAt, useStanding } from './panel/panel-standing.tsx';
 
 const GONE = 'This panel is not here any more.';
+const tabIcon = 14;
 
 function PanelTabDrawn({
   at,
@@ -24,8 +26,12 @@ function PanelTabDrawn({
   readonly onClose: () => void;
 }): ReactNode {
   const { title } = useStanding(at);
+  const { place } = at.panel;
   return (
     <Tab hint={at.panel.title} isShown={isShown} name={title} onClose={onClose} onShow={onShow}>
+      {place.at === 'main' && place.icon !== undefined ? (
+        <PanelIcon name={place.icon} size={tabIcon} />
+      ) : null}
       {title}
       <Count at={at} />
     </Tab>

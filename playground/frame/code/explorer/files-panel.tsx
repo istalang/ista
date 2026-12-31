@@ -6,18 +6,20 @@
 import { type ReactNode, useSyncExternalStore } from 'react';
 import type { BaseSession } from '../../../view/base-session.ts';
 import { useFrameOwn } from '../../places/frame-own.ts';
+import { tabInFront } from '../open-files.ts';
 import { Explorer } from './explorer.tsx';
 
 export function Files({ session }: { readonly session: BaseSession }): ReactNode {
   const { page, edits, onFileOpened } = useFrameOwn();
-  const { shown } = useSyncExternalStore(page.open.subscribe, page.open.get);
+  // The file in front alone is marked: under a panel's tab the editor's file is not what is looked at.
+  const front = tabInFront(useSyncExternalStore(page.open.subscribe, page.open.get));
   return (
     <Explorer
       edits={edits}
       onOpened={onFileOpened}
       open={page.open}
       session={session}
-      shown={shown}
+      shown={front?.kind === 'file' ? front.file : undefined}
     />
   );
 }

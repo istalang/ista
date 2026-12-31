@@ -21,6 +21,7 @@ import {
   type Answered,
   type CommandKind,
   type CommandOf,
+  type OpenedPanel,
   type PageSession,
   pageSessionOf,
   refusalOf,
@@ -48,14 +49,18 @@ export interface BaseSession extends PageSession, FrameGiven {
   readonly look: View['look'];
 }
 
-/** The session of the frame's own panel `panel`, or of the frame itself with none, as `view` stands. */
+/**
+ * The session of the frame's own panel `panel`, or of the frame itself with none, as `view` stands;
+ * `front` as `pageSessionOf` takes it.
+ */
 export function baseSessionOf(
   view: View,
   panel: string | undefined,
   { say }: FrameGiven,
+  front?: OpenedPanel,
 ): BaseSession {
   return {
-    ...pageSessionOf(view, panel),
+    ...pageSessionOf(view, panel, front),
     there: viewedThere(view.get()),
     now: view.get(),
     command: view.send,

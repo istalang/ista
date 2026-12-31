@@ -85,6 +85,7 @@ export {
   readPageOutputs,
   writtenPageOutputs,
 } from './page/page-outputs.ts';
+export { itemName } from './page/panels/item-name.ts';
 export { panelNamed } from './page/panels/panel-named.ts';
 export {
   isLive,

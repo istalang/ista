@@ -54,7 +54,7 @@ describe("the database's playground part", () => {
         {
           id: 'database',
           title: 'Database',
-          place: { at: 'main' },
+          place: { at: 'main', icon: 'database' },
           page: '../playground/database-panel.tsx',
         },
       ],

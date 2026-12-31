@@ -12,11 +12,11 @@
  *   it. Rejected: making it inert, which also stops reading it.
  */
 
+import { itemName } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Blocks, Empty } from '../../../kit/blocks/layout.tsx';
 import { PageStateScope } from '../../../kit/page-state.ts';
 import { PanelStands } from '../../../kit/place/place-given.ts';
-import { itemName } from '../../code/open-files.ts';
 import { PanelBoundary, PanelFailure } from './panel-boundary.tsx';
 import { type PanelAt, useStanding } from './panel-standing.tsx';
 

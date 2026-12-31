@@ -52,11 +52,11 @@ const over = <Session extends { readonly item: unknown }>(
  */
 export function useStanding(at: PanelAt): Standing {
   const { panel } = at;
-  const { view, session, modules } = useDocked();
+  const { view, session, modules, front } = useDocked();
   const [attempt, setAttempt] = usePageState(`panel-attempt:${panel.key}`, 0);
   if (panel.kind === 'own') {
     return {
-      ...over(panel.panel, baseSessionOf(view, panel.key, session), at),
+      ...over(panel.panel, baseSessionOf(view, panel.key, session, front), at),
       attempt,
       failure: undefined,
       reload: () => setAttempt(attempt + 1),
@@ -66,7 +66,7 @@ export function useStanding(at: PanelAt): Standing {
   return {
     ...over(
       loaded?.module as PanelModule<PanelSession> | undefined,
-      panelSessionOf(view, panel.standIn, panel.key),
+      panelSessionOf(view, panel.standIn, panel.key, front),
       at,
     ),
     attempt: loaded?.attempt ?? 0,
