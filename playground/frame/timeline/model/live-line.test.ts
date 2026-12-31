@@ -72,6 +72,19 @@ const delegatingOwn = program(
   '  await runtime.once("k") rollout()',
 );
 
+/** A context that delegates one function, then another once the first is over. */
+const oneThenAnother = program(
+  "from '/std/runtime' import * as runtime",
+  'extern live async fn ask() -> Int',
+  'live async fn noted(n: Int) -> Int:',
+  '  n + 1',
+  'ista async fn order() -> Int:',
+  '  const one = await runtime.delegate noted(1)',
+  '  one + await runtime.delegate ask()',
+  'live async fn main() -> Int:',
+  '  await runtime.once("k") order()',
+);
+
 /** A stream of an attempt of the job the context "b" asks by. */
 const ofAsking = /^job:0:\d+:b$/u;
 
@@ -124,7 +137,7 @@ describe('the line of a live function', () => {
     const [lane, ...others] = lanesOf(tracks, 'four');
     expect(others).toEqual([]);
     // Under its context, in the live look, named by what was delegated.
-    expect(lane?.node).toMatchObject({ words: 'ask', isLive: true, isStart: false });
+    expect(lane?.node).toMatchObject({ words: 'ask()', isLive: true, isStart: false });
     expect(lane?.node.depth).toBe((asking?.node.depth ?? 0) + 1);
     expect(tracks.indexOf(lane as Track)).toBe(tracks.indexOf(asking as Track) + 1);
     // One line over all it ran, its stops marks on it; no column of it the context's or the start's.
@@ -142,8 +155,17 @@ describe('the line of a live function', () => {
     await session.startMain();
     const viewed = await session.ended();
     const [lane] = lanesOf(timelineOf(viewed, new Map(), false).tracks, 'k');
-    expect(lane?.node.words).toBe('tested, europe');
+    expect(lane?.node.words).toBe('tested("europe")');
     expect(lane?.node.delegatedAt).toBe('main.ista:7');
+  });
+
+  it('gives each function a lane of its own, though its job began after the other ended', async () => {
+    const session = testing(buildOf(oneThenAnother));
+    await session.startMain();
+    await session.leftToPerson(1);
+    await session.done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '1' } });
+    const { tracks } = timelineOf(await session.ended(), new Map(), false);
+    expect(lanesOf(tracks, 'k').map(({ node }) => node.words)).toEqual(['noted(1)', 'ask()']);
   });
 
   it('gives two jobs of one context alive at once a lane each', async () => {
@@ -157,7 +179,7 @@ describe('the line of a live function', () => {
     );
     const { tracks, now } = timelineOf(viewed, new Map(), false);
     const lanes = lanesOf(tracks, 'k');
-    expect(lanes.map(({ node }) => node.words)).toEqual(['ask', 'ask']);
+    expect(lanes.map(({ node }) => node.words)).toEqual(['ask()', 'ask()']);
     // Each still lives: its line goes on to the present.
     expect(lanes.map(({ lived }) => lived)).toEqual(
       lanes.map(({ ran }) => [{ from: ran[0]?.from, to: now }]),

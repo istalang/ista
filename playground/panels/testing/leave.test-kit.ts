@@ -180,7 +180,7 @@ const welcome = (more: Partial<EventOf<'context'>> = {}): EventOf<'context'> => 
   name: 'welcome',
   parent: request,
   function: '/pkg/main.welcome',
-  input: 'ada@example.com',
+  inputs: ['ada@example.com'],
   state: 'waiting',
   waits: [
     {

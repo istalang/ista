@@ -1,8 +1,17 @@
-/** What ran, named as the canvas names it: a start by its function and number, a context by its function and input. */
+/** What ran, named as the canvas names it: a start by its function and number, a context by the call it runs. */
 
 import type { EventOf, RecordedValue } from '@istalang/ista/playground';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { contextOwnName, contextWords, type Ran, ranWords, startWords } from './names.ts';
+import {
+  contextOwnName,
+  contextWords,
+  givenLength,
+  type Ran,
+  ranWords,
+  runsWhole,
+  startWords,
+} from './names.ts';
 
 const start = (name: string, called: string): EventOf<'start'> => ({
   kind: 'start',
@@ -71,23 +80,55 @@ describe('a start', () => {
   });
 });
 
+const long = 'a customer whose name goes on and on';
+const days: RecordedValue = { kind: 'int', text: '3' };
+
 describe('a context', () => {
   it.each<[string, Partial<Context>, string]>([
-    ['its function and a struct input by its first field', { input: sara }, 'requestLeave, sara'],
     [
-      'its function and a text input bare',
-      { input: 'ada@example.com' },
-      'requestLeave, ada@example.com',
+      'the call it is: its function and what it was given, as values are written',
+      { inputs: ['ada@example.com'] },
+      'requestLeave("ada@example.com")',
     ],
-    ['its function alone with no input', {}, 'requestLeave'],
-    ['its function alone where its input has no short words', { input: null }, 'requestLeave'],
+    ['every input in order', { inputs: ['2.4', days] }, 'requestLeave("2.4", 3)'],
+    ['a call given nothing', { inputs: [] }, 'requestLeave()'],
+    ['its function alone where what it was given is not told', {}, 'requestLeave'],
+    ['an input too long either way as "..."', { inputs: [long] }, 'requestLeave(...)'],
     [
-      'a long input cut',
-      { input: 'a customer whose name goes on and on' },
-      'requestLeave, a customer whose name go…',
+      'the inputs that fit beside one that does not',
+      { inputs: [long, days] },
+      'requestLeave(..., 3)',
+    ],
+    [
+      'an input too long whole by the few words the page has for it',
+      { inputs: [sara] },
+      'requestLeave(sara)',
+    ],
+    [
+      'one with no such words as "..."',
+      { inputs: [{ kind: 'array', items: [long, long], length: 2 }] },
+      'requestLeave(...)',
     ],
   ])('is named by %s', (_, more, words) => {
     expect(contextWords(context(more))).toBe(words);
+  });
+
+  it('has a name no longer than its bound, its function never cut, whatever it was given', () => {
+    const input = fc.oneof(
+      fc.string(),
+      fc.integer().map((value): RecordedValue => ({ kind: 'int', text: String(value) })),
+      fc.constant(sara),
+    );
+    fc.assert(
+      fc.property(fc.array(input, { maxLength: 12 }), (inputs) => {
+        const words = contextWords(context({ inputs }));
+        expect(words.startsWith('requestLeave(')).toBe(true);
+        expect(words.endsWith(')')).toBe(true);
+        expect(words.length).toBeLessThanOrEqual('requestLeave()'.length + givenLength);
+        // The whole call says every input, whatever its length.
+        expect(runsWhole(context({ inputs }))?.length).toBeGreaterThanOrEqual(words.length);
+      }),
+    );
   });
 
   it('names its jobs too: a job is its context, whichever attempt of it', () => {
@@ -101,21 +142,21 @@ describe('a context', () => {
   });
 
   it('has the name its program gave it beside, where its words are not that name', () => {
-    expect(contextOwnName(context({ input: sara }), held)).toBe('leave-sara');
+    expect(contextOwnName(context({ inputs: [sara] }), held)).toBe('leave-sara');
     expect(contextOwnName(unnamed, held)).toBeUndefined();
   });
 
   it('has its function and its number beside where a start of the page made it, which no program named', () => {
     const started = [
-      context({ name: 'key#2', parent: undefined, startedBy: 'person', input: sara }),
-      context({ name: 'key#3', parent: undefined, startedBy: { standIn: 'hr' }, input: sara }),
+      context({ name: 'key#2', parent: undefined, startedBy: 'person', inputs: ['sara'] }),
+      context({ name: 'key#3', parent: undefined, startedBy: { standIn: 'hr' }, inputs: ['sara'] }),
     ];
     const contexts = new Map(
       [context({ name: 'leave-sara' }), ...started].map((each) => [each.name, each]),
     );
     expect(started.map((each) => contextWords(each))).toEqual([
-      'requestLeave, sara',
-      'requestLeave, sara',
+      'requestLeave("sara")',
+      'requestLeave("sara")',
     ]);
     expect(started.map((each) => contextOwnName(each, { contexts }))).toEqual([
       'requestLeave 1',

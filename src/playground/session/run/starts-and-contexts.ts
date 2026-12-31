@@ -100,7 +100,7 @@ export class StartsAndContexts {
   readonly #streams = new Map<string, Kept>();
 
   /** What each context and each job runs, by its stream, as its record said (../record/statement-record.ts). */
-  readonly #running = new Map<string, Pick<EventOf<'context'>, 'function' | 'input'>>();
+  readonly #running = new Map<string, Pick<EventOf<'context'>, 'function' | 'inputs'>>();
   /** Who asked the start that makes each context a start of the session's makes. */
   readonly #startedBy = new Map<string, StartedBy>();
 
@@ -367,11 +367,11 @@ export class StartsAndContexts {
     });
   }
 
-  /** The context or the job `of` runs `called`, given `input` first: said with it from now, known or not yet. */
-  runs(of: RanBy, called: string, input: RecordedValue | undefined): void {
+  /** The context or the job `of` runs `called`, given `inputs`: said with it from now, known or not yet. */
+  runs(of: RanBy, called: string, inputs: readonly RecordedValue[] | undefined): void {
     this.#running.set(streamOf(of), {
       function: called,
-      ...(input === undefined ? {} : { input }),
+      ...(inputs === undefined ? {} : { inputs }),
     });
     const known = this.#of(of);
     if (known !== undefined) {
