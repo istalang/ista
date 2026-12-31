@@ -263,7 +263,17 @@ export function timelineOf(viewed: Viewed, places: PlacesHeld, shows: Shows, sca
   const lanes = lanesUnder(shown, viewed, stretches, now);
   const line = lineOf(viewed, stretches, layout, (stream) => rowKey(lanes, stream));
   const { hideReturned } = shows;
-  const read = { viewed, stretches, now, looked: line.column, hideReturned, drawn, isDrawn };
+  const { isStopDrawn } = shown;
+  const read = {
+    viewed,
+    stretches,
+    now,
+    looked: line.column,
+    hideReturned,
+    drawn,
+    isDrawn,
+    isStopDrawn,
+  };
   const tracks = tracksOf(nodes, lanes, read);
   const times = drawn.map(({ at }) => at);
   const placed = labelsPlaced(laid.columns);

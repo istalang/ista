@@ -7,8 +7,9 @@
  *   the clock stays, or it awaited a context, whose work is on that context's track whatever the
  *   clock did. A context has a piece a stretch: between two it is saved, and rests.
  * - **A wait for what is not drawn is no break** (rows-shown.ts), a start's and a context's
- *   alike: where all a stop awaited is contexts and jobs with no track, their work has none to be
- *   on, so the line goes on over it whatever the clock did, as over a call it made.
+ *   alike: where a stop is itself in a hidden path (a wait inside code a line called), or all it
+ *   awaited is contexts and jobs with no track, that work has no track to be on, so the line
+ *   goes on over it whatever the clock did, as over a call it made.
  * - **A job's work is in a lane under its context** (the canvas, A job's work), drawn as live
  *   code, which it is: one line from the job's beginning to its end, its stops marks on it. The
  *   context's own row keeps its durable stretches and its saves alone. A lane is named by the
@@ -94,7 +95,7 @@ export interface Track {
 export type Lanes = ReadonlyMap<string, readonly (readonly JobLaid[])[]>;
 
 /** What the rows are read off. */
-export interface RowsRead extends Pick<RowsShown, 'isDrawn'> {
+export interface RowsRead extends Pick<RowsShown, 'isDrawn' | 'isStopDrawn'> {
   readonly viewed: Viewed;
   readonly stretches: readonly Stretch[];
   /** The column of the present. */
@@ -182,7 +183,7 @@ function awaitedUndrawn(
  */
 function piecesOf(
   ran: readonly number[],
-  read: Pick<RowsRead, 'stretches' | 'isDrawn' | 'viewed'>,
+  read: Pick<RowsRead, 'stretches' | 'isDrawn' | 'isStopDrawn' | 'viewed'>,
   answers?: readonly number[],
 ): readonly Piece[] {
   const { stretches } = read;
@@ -198,7 +199,8 @@ function piecesOf(
     const goesOn =
       stopped !== undefined &&
       began !== undefined &&
-      (awaitedUndrawn(stopped, read) ||
+      (!read.isStopDrawn(stopped) ||
+        awaitedUndrawn(stopped, read) ||
         (answers !== undefined &&
           stopped.at === began.at &&
           !stopped.stood.waits.some(({ kind }) => kind === 'instance') &&

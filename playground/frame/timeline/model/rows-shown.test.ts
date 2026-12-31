@@ -37,6 +37,11 @@ const slow = program(
   '  await time.delay(1h)',
   '  await time.delay(1h)',
   '  count',
+  'ista async fn patient(count: Int) -> Int:',
+  '  await time.delay(1h)',
+  '  await time.delay(1h)',
+  '  await time.delay(1h)',
+  '  count',
   'live async fn noted(count: Int) -> Int:',
   '  await time.delay(1h)',
   '  count + 1',
@@ -44,7 +49,7 @@ const slow = program(
 
 const imports = [
   "from '/std/runtime' import * as runtime",
-  "from '/lib/kit/slow' import noted, thrice, twice",
+  "from '/lib/kit/slow' import noted, patient, thrice, twice",
 ];
 
 /** Awaits a context of the library's, then one of its own. */
@@ -65,6 +70,17 @@ const callsIn = program(
   '  const one = 1',
   '  const got = await thrice(one)',
   '  got + one',
+);
+
+/** The same call, made by a context of its own. */
+const contextCallsIn = program(
+  ...imports,
+  'ista async fn order() -> Int:',
+  '  const one = 1',
+  '  const got = await patient(one)',
+  '  got + one',
+  'live async fn main() -> Int:',
+  '  await runtime.once("k") order()',
 );
 
 /** A context of its own that delegates a job of the library's, between two lines of its own. */
@@ -149,6 +165,17 @@ describe('the timeline, by the paths shown', () => {
     // Hidden: the stretch that called it, and the one that came back to the program's own line.
     expect(own.streams).toEqual(['start:main', 'start:main']);
     expect([own.idle, own.hiddenStops]).toEqual([0, 0]);
+    // One line through where it waited on the hidden code, three hours gone by.
+    expect(own.piecesOf('start:main')).toEqual([{ from: 0, to: 1 }]);
+  });
+
+  it('does the same on the row of a context of the program’s own', async () => {
+    const drawn = await ran(contextCallsIn);
+    expect((await drawn(libraryShown)).piecesOf('context:k')).toHaveLength(4);
+    const own = await drawn(ownCodeShown);
+    expect(own.streams.filter((stream) => stream === 'context:k')).toHaveLength(2);
+    expect(own.piecesOf('context:k')).toEqual([{ from: 1, to: 2 }]);
+    expect(own.hiddenStops).toBe(0);
   });
 
   it('gives a job of a hidden path no lane, the line of the context that awaited it going on', async () => {

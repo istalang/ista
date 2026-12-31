@@ -277,8 +277,8 @@ stands, for what already ran and for what the step lets run alike.
   history/lines.ts), unless the place stood on is itself in one. On the timeline a context or job
   of a hidden path's function has no row, and a stretch that began no line shown and stopped in a
   hidden path no column, whoever's row it is on (the session's `places` says which began one);
-  the line of what awaited only what has no row runs on over the wait, and a stop in a hidden
-  path is no place to look at (`rowsShown`, `playground/frame/timeline/model/rows-shown.ts`, the
+  the line of a row runs on over a wait inside hidden code and over one for only what has no
+  row, and a stop in a hidden path is no place to look at (`rowsShown`, `playground/frame/timeline/model/rows-shown.ts`, the
   one place that says what is drawn). What is selected is drawn whatever its path. The tree a person ticks is of the modules the build
   read, their roots as the compiler names them (`path-tree.ts`, `frame/timeline/filter/`), never
   a list of the page's. Whose code a path is (`isOfLibrary`) still decides what is not a matter
