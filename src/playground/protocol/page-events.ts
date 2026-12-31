@@ -172,9 +172,10 @@ export type EventBody =
       readonly missed: boolean;
       /**
        * Where a move of the clock by hand was on its way to as this stop ended it: the rest of
-       * the move is dropped, and nothing takes it up again. None where it cut no move.
+       * the move is dropped, and nothing takes it up again. None where it cut no move, and
+       * with no `place`.
        */
-      readonly cutMove?: number;
+      readonly cutMove: number | undefined;
     }
   /** What one step would let through, and the answers held, in the order they will pass. */
   | {

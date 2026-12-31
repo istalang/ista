@@ -76,6 +76,14 @@ interface Step {
   readonly ends: (end: StepEnd) => void;
 }
 
+type Hit = Omit<EventOf<'hit'>, 'kind'>;
+
+/** Where a run stands at a breakpoint, or that it stands at none, with what the stop cut. */
+type Stood = Pick<Hit, 'place' | 'cutMove'> & Partial<Pick<Hit, 'hits'>>;
+
+const nowhere: Stood = { place: undefined, cutMove: undefined };
+const noHit: Hit = { ...nowhere, hits: 0, missed: false };
+
 /** How a step came to its end: there, or short of it. */
 export type StepEnd = 'there' | NonNullable<Stepped['short']>;
 
@@ -87,7 +95,7 @@ export class Pacing {
    */
   #pace: 'playing' | 'paused' | 'stepping' | 'stopped' = 'playing';
   /** The breakpoint the run stands at, until anything passes; and how many it stood at. */
-  #hit: Omit<EventOf<'hit'>, 'kind'> = { place: undefined, hits: 0, missed: false };
+  #hit: Hit = noHit;
   #now = 0;
   /** Where the last clean start set the clock. */
   #started = 0;
@@ -139,7 +147,7 @@ export class Pacing {
     // What a breakpoint stopped, nobody paused: the next run plays.
     const wasStopped = this.#pace === 'stopped';
     this.#pace = this.paused && !wasStopped ? 'paused' : 'playing';
-    this.#hit = { place: undefined, hits: this.#hit.hits, missed: false };
+    this.#hit = { ...noHit, hits: this.#hit.hits };
     if (wasStopped) {
       this.#seams.paceChanged();
     }
@@ -217,20 +225,19 @@ export class Pacing {
     this.pause();
     this.#pace = pace;
     // Before the run is told paused, or over: whoever hears it stopped knows where.
-    this.#stands({ place, hits: this.#hit.hits + 1, ...(cutMove !== undefined && { cutMove }) });
+    this.#stands({ place, cutMove, hits: this.#hit.hits + 1 });
     this.#seams.paceChanged();
   }
 
   /** Something passes: the run stands at no breakpoint any more. */
   #goOn(): void {
     if (this.#hit.place !== undefined) {
-      const { cutMove: _, ...stood } = this.#hit;
-      this.#hit = stood;
-      this.#stands({ place: undefined });
+      this.#stands(nowhere);
     }
   }
 
-  #stands(change: Partial<Omit<EventOf<'hit'>, 'kind'>>): void {
+  /** Where the run stands is told whole, a move it cut with it: neither outlives the other. */
+  #stands(change: Stood | { readonly missed: true }): void {
     this.#hit = { ...this.#hit, ...change };
     this.#seams.emit({ kind: 'hit', ...this.#hit });
   }

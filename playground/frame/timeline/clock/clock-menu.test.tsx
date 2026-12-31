@@ -118,7 +118,7 @@ describe('a move of the clock a breakpoint ended', () => {
       "The clock's move to Mon 9 Mar, 09:00 ended at the breakpoint.",
     );
     // It goes on: the stop it was said at is over.
-    script.tell({ kind: 'hit', place: undefined, hits: 1, missed: false });
+    script.tell({ kind: 'hit', place: undefined, hits: 1, missed: false, cutMove: undefined });
     expect(timeline().textContent).not.toContain("The clock's move");
   });
 });

@@ -81,6 +81,22 @@ describe('a run with breakpoints', () => {
     expect(on.cutMove).toBeUndefined();
   });
 
+  it('says no move was cut at a stop that cut none, after one that did', async () => {
+    const hour = 3_600_000;
+    const tested = stepped(testing, undefined, { lingers: hour });
+    await stopAt(tested, [13]);
+    await tested.startMain();
+    await tested.done({ kind: 'clock', move: { by: hour } });
+    const cut = await hitOf(tested, () => true);
+    expect(tested.view.get().cutMove).toBeDefined();
+    // A line that already ran, stood at by playing on from the run's first moment: no move is under way.
+    await stopAt(tested, [5]);
+    await tested.done({ kind: 'play', from: { moment: 0 } });
+    const { cutMove } = await tested.until('the earlier stop', ({ hit }) => hit !== cut);
+    expect(tested.view.get().hit).toBeDefined();
+    expect(cutMove).toBeUndefined();
+  });
+
   it('stops twice in one stretch, and in a function a line calls', async () => {
     const tested = stepped(testing);
     await stopAt(tested, [5, 16]);
