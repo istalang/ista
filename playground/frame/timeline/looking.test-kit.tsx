@@ -9,6 +9,7 @@ import { expect } from 'vitest';
 import type { LoadPanel } from '../../kit/panel.ts';
 import { scripted } from '../../kit/scripted.test-kit.ts';
 import { waiting } from '../../panels/testing/leave.test-kit.ts';
+import { diskSource } from '../code/edited-source.test-kit.ts';
 import { Frame } from '../frame.tsx';
 import { showSide } from '../framed.test-kit.tsx';
 
@@ -29,7 +30,7 @@ export function looking(
   });
   // As a first visit, then with the debugger beside the code: what a place shows is read off it.
   localStorage.clear();
-  render(<Frame loadPanel={loadPanel} source={{ read: script.read }} view={script.view} />);
+  render(<Frame loadPanel={loadPanel} source={diskSource(script.view)} view={script.view} />);
   script.tell(...waiting);
   showSide('Debugger');
   return script;
@@ -56,7 +57,7 @@ export const toLineBefore = toStop + 1;
 /** The first line recorded: `welcome`'s, before its stop. */
 export const FIRST = '2:1';
 export const minutesOn = 5;
-export const OF_CONTEXT = 'welcome, ada@example.com, line ';
+export const OF_CONTEXT = 'welcome("ada@example.com"), line ';
 export const savedMark = /^welcome.*: Awaiting timer, saved/u;
 /**
  * A button by its name: the timeline's own where it has one so named, since the Debugger's head

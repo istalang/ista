@@ -77,16 +77,19 @@ export interface DocumentsHeard {
 
 /**
  * Serves the language over `connection`, for the projects `projectsOf` makes of what the client
- * opens, telling `heard` of each document written.
+ * opens, telling `heard` of each document written. What it returns lets go of what the server
+ * holds beside the connection (a pass of diagnostics not run yet), for whoever ends a connection
+ * the client did not shut down: a pass run after it would write to a connection that is gone.
  */
 export function serveLanguage(
   connection: Connection,
   projectsOf: (params: InitializeParams) => ServedProjects,
   heard?: DocumentsHeard,
-): void {
+): () => void {
+  let stop: () => void = () => undefined;
   connection.onInitialize((params) => {
     const projects = projectsOf(params);
-    syncDocuments(connection, projects, heard);
+    stop = syncDocuments(connection, projects, heard);
     for (const provider of providers) {
       provider.register(connection, projects, params.capabilities);
     }
@@ -97,18 +100,19 @@ export function serveLanguage(
     return { capabilities, serverInfo: { name: 'ista' } };
   });
   connection.listen();
+  return () => stop();
 }
 
 /**
  * Keeps each project's texts as the client's, publishing a project's diagnostics after every
  * change to one of its documents, and every project's when the client's files changed, until
- * shutdown.
+ * shutdown, or until what it returns is called.
  */
 function syncDocuments(
   connection: Connection,
   projects: ServedProjects,
   heard: DocumentsHeard | undefined,
-): void {
+): () => void {
   const publishers = new WeakMap<ServedProject, ReturnType<typeof diagnosticsPublisher>>();
   const publisherOf = (project: ServedProject) =>
     memo(publishers, project, () => diagnosticsPublisher(connection, project));
@@ -146,9 +150,11 @@ function syncDocuments(
       publisherOf(project).schedule();
     }
   });
-  connection.onShutdown(() => {
+  const stop = () => {
     for (const project of projects.all()) {
       publisherOf(project).stop();
     }
-  });
+  };
+  connection.onShutdown(stop);
+  return stop;
 }

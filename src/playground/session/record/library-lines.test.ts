@@ -133,7 +133,7 @@ describe("a library's lines in the record", () => {
     expect(job?.waits.map(({ site }) => [site?.module, site?.line])).toEqual([
       ['/lib/kit/jobs', 3],
     ]);
-    expect(job).toMatchObject({ function: '/lib/kit/jobs.work', input: int(4) });
+    expect(job).toMatchObject({ function: '/lib/kit/jobs.work', inputs: [int(4)] });
     await session.done({ kind: 'clock', move: { by: 1000 } });
     await session.startIs('main', 'returned');
   });

@@ -307,13 +307,16 @@
       // A session's link to its runner, and the machine's time and timers it watches by: every
       // shell's (`ista dev`, and a page's worker through the package's entry).
       "src/playground/session/runner-link.ts",
+      // The language server composed over a connection: `ista lsp`'s, the package's entry's
+      // (language-server.ts), and the one `ista dev` gives its page's editor.
+      "src/editor/lsp/server.ts",
       // Where a line went between two texts of a file: a session's breakpoints from build to build,
       // and a page's editor from the build to its own text, through the package's entry.
       "src/playground/build/lines-moved.ts",
       // What `ista dev`'s server and its page say to each other: the addresses, written by the
       // one and read by the other, and what a page's build tells whoever serves it, written by
       // the page's build in playground/ and read by the server.
-      "src/playground/page/local-addresses.ts",
+      "src/playground/page/local/local-addresses.ts",
       "src/playground/page/page-outputs.ts",
       // The fallible patterns' entry (§11.3): `match` and `is` are its only callers, both
       // expressions, but it stands by construct with the walk it drives (patterns/walk/), as

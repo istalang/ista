@@ -8,6 +8,11 @@ import type { Page } from 'playwright';
 import { expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import { openedPage } from '../browser.test-kit.ts';
+import {
+  editorBreakpoints,
+  editorMarginPressed,
+  editorMarked,
+} from '../editor/marks/editor-marked.test-kit.ts';
 import { codeRegion, fileRow, filesListed, tabsOpen } from '../frame/code/code-driven.test-kit.ts';
 import { LINKED } from '../frame/code/linked-project.test-kit.ts';
 import { codeInShellsTests } from '../frame/code-in-shells.test-kit.ts';
@@ -23,11 +28,6 @@ import {
   until,
 } from '../frame/frame-driven.test-kit.ts';
 import { buildPressed } from '../frame/top-button.test-kit.ts';
-import {
-  editorBreakpoints,
-  editorMarginPressed,
-  editorMarked,
-} from './testing/editor-marked.test-kit.ts';
 import { pickExample } from './testing/example-picked.test-kit.ts';
 
 const timeout = longTestTimeout;

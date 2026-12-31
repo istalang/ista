@@ -36,8 +36,8 @@ const button = /<button\b[^>]*>(?<words>.*?)<\/button>/gu;
 const written = 4;
 const asked = 2;
 const ENDED = 'Ended';
-/** The context asking for leave, as the tree names it: its function and first input. */
-const LEAVE = 'leave, 3';
+/** The context asking for leave, as the tree names it: the call it runs. */
+const LEAVE = 'leave(3)';
 
 /** The run walked back, with what a panel shows and counts at a place. */
 async function walked(running: Run = ran) {

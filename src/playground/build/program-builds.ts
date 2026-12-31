@@ -108,11 +108,14 @@ const failed = (message: string): BuildRead => ({
   hosts: [],
 });
 
+/** The digest of `text`, which tells it from another text of its file. */
+export const digestOfText = (text: string): string => bytesToHex(sha256(utf8ToBytes(text)));
+
 const digests = new WeakMap<SourceText, string>();
 
 /** The digest of a source's text, computed once for all the builds the source lasts through. */
 const digestOf = (source: SourceText): string =>
-  memo(digests, source, () => bytesToHex(sha256(utf8ToBytes(source.text))));
+  memo(digests, source, () => digestOfText(source.text));
 
 /** The path a build names the source of the module `id` by: its file's, or a std module's document. */
 function fileOf(id: ModuleId, source: SourceText): string {
@@ -149,7 +152,23 @@ export function textsOfProgram(asked: ProgramAsked | NoProgram): TextsRead {
   return { told, digests: new Map(files.map(({ path, digest }) => [path, digest])) };
 }
 
-type SourceTree = ReturnType<typeof readOf>['sources'][number];
+type Read = ReturnType<typeof readOf>;
+type SourceTree = Read['sources'][number];
+
+/** `files`, each with the text of the source read of it, the one at its place in `sources`. */
+const textsOf = (files: Read['files'], sources: readonly SourceTree[]): ProjectRead['files'] =>
+  files.map((file, at) => ({ ...file, text: sources[at]?.tree.source.text ?? '' }));
+
+/**
+ * The source files of `asked` as its workspace stands, each with its text, and the module it is
+ * rooted at: nothing is built.
+ */
+export function filesOfProgram(
+  asked: ProgramAsked | NoProgram,
+): Pick<ProjectRead, 'files'> & Partial<Pick<ProjectRead, 'entry'>> {
+  const { files, sources } = readOf(asked);
+  return { files: textsOf(files, sources), ...('none' in asked ? {} : { entry: asked.entry }) };
+}
 
 export class ProgramBuilds {
   readonly #sideRunner: SideProgramRunner;
@@ -191,7 +210,7 @@ export class ProgramBuilds {
   /** The build of `asked`, of the `sources` read of it, each a file of `files`. */
   #made(
     { workspace, entry, hosts, unfit, instead }: ProgramAsked,
-    files: ReturnType<typeof readOf>['files'],
+    files: Read['files'],
     sources: readonly SourceTree[],
   ): BuildRead {
     const built = instead?.() ?? builtFromWorkspace(workspace, entry, this.#sideRunner);
@@ -199,7 +218,7 @@ export class ProgramBuilds {
     const project = {
       entry,
       packages: heldPackages(workspace.program),
-      files: files.map((file, at) => ({ ...file, text: sources[at]?.tree.source.text ?? '' })),
+      files: textsOf(files, sources),
     };
     return { ...made, hosts: made.kind === 'built' ? hosts : [], project };
   }

@@ -202,8 +202,8 @@ export type EventBody =
    * A context, as it stands by its last commit. `parent` is what of the program made it.
    * `startedBy` is who asked the start that made it, where a start of the session's did and no
    * code of the program's: its name is then the session's own for it, no program's. `function`
-   * and `input` are the function of the person's it runs and what that was given first, once its
-   * statement record told them.
+   * and `inputs` are the function of the person's it runs and what that call was given, in
+   * order, once its statement record told them; a block, which nobody calls, has none.
    */
   | ({
       readonly kind: 'context';
@@ -211,7 +211,7 @@ export type EventBody =
       readonly parent: RanBy | undefined;
       readonly startedBy?: StartedBy;
       readonly function?: string;
-      readonly input?: RecordedValue;
+      readonly inputs?: readonly RecordedValue[];
     } & Standing)
   /**
    * An attempt of a job a context delegated, as its live code stands in the start `by` serving it:
@@ -226,7 +226,7 @@ export type EventBody =
       readonly by: string;
       readonly delegatedAt: Site | undefined;
       readonly function?: string;
-      readonly input?: RecordedValue;
+      readonly inputs?: readonly RecordedValue[];
     } & JobNamed &
       Standing)
   /**
@@ -356,7 +356,12 @@ export type EventBody =
       readonly othersFrom: number;
     }
   /** A panel's file changed: the frame loads it again, with this attempt. */
-  | { readonly kind: 'panel'; readonly panel: string; readonly attempt: number };
+  | { readonly kind: 'panel'; readonly panel: string; readonly attempt: number }
+  /**
+   * The project's files moved on the disk, a shell's that has one: `moves` counts them. A page
+   * that edits them lists them again; what a build says of them is the `build` event's.
+   */
+  | { readonly kind: 'disk'; readonly moves: number };
 
 /** An event as a page hears it: `id` is `<session>:<n>`, `n` counting up by one. */
 export type SessionEvent = { readonly id: string } & EventBody;

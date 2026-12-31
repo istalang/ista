@@ -48,6 +48,9 @@ function withoutBracketed(text: string, open: string, close: string): string {
 /** What the compiler names the code of a block or a lambda written inside a function. */
 const block = /\.lambda$/u;
 
+/** Whether `key` spells the code of a block or a lambda, which nobody calls by a name. */
+export const isBlock = (key: string): boolean => block.test(ownName(key));
+
 /**
  * The name of the function a start key, an extern key, a trace's or a record's function spells:
  * its own, and the code written inside a function, a block or a lambda, as `block in main`.

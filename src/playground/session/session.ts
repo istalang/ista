@@ -38,6 +38,7 @@ import { Breakpoints, breakpointCommands } from './breakpoints/breakpoints.ts';
 import { type BuildHeld, Builds, startKind } from './builds.ts';
 import { done } from './commands/command-answers.ts';
 import { recordCommands } from './commands/record-commands.ts';
+import { type ShellChange, ShellChanges } from './commands/shell-changes.ts';
 import { type Shell, shellCommands } from './commands/shell-commands.ts';
 import { EventLog } from './event-log.ts';
 import { Pacing } from './pacing/index.ts';
@@ -70,7 +71,7 @@ export class Session {
   /** The run's number: another at each clean state. */
   #number = 0;
   readonly #contextCalls = new ContextCalls();
-  readonly #panelAttempts = new Map<string, number>();
+  readonly #changes = new ShellChanges();
 
   constructor(seams: SessionSeams) {
     this.#seams = seams;
@@ -112,18 +113,21 @@ export class Session {
     this.#tell(this.#builds.shown());
   }
 
-  /** The texts stand as `texts` reads, a shell's telling at each change of them. */
-  textsRead(texts: TextsRead): void {
-    if (this.#builds.read(texts)) {
+  /** The texts stand as `texts` reads, a shell's telling at each change of them; whether they moved. */
+  textsRead(texts: TextsRead): boolean {
+    const isMoved = this.#builds.read(texts);
+    if (isMoved) {
       this.#tell(this.#builds.shown());
     }
+    return isMoved;
   }
 
-  /** A panel's file changed: the pages load it again. */
-  panelChanged(panel: string): void {
-    const attempt = (this.#panelAttempts.get(panel) ?? 0) + 1;
-    this.#panelAttempts.set(panel, attempt);
-    this.#tell({ kind: 'panel', panel, attempt });
+  /**
+   * Something changed outside any run, a shell's telling (commands/shell-changes.ts): the pages do
+   * again what they do of it.
+   */
+  changed(change: ShellChange): void {
+    this.#tell(this.#changes.told(change));
   }
 
   /** Tells `heard` the events after the id `after`, then each as it comes; what stops it. */

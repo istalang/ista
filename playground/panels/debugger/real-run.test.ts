@@ -101,10 +101,10 @@ async function awaiting() {
 }
 
 describe('a real run, in the names the page gives', () => {
-  it('names a context by its function and its first input, its own name beside', async () => {
+  it('names a context by the call it runs, its own name beside', async () => {
     const { session } = await awaiting();
     const sara = session.view.get().contexts.get('leave-sara');
-    expect(sara && contextWords(sara)).toBe('requestLeave, sara');
+    expect(sara && contextWords(sara)).toBe('requestLeave(sara)');
     expect(sara && contextOwnName(sara, session.view.get())).toBe('leave-sara');
   });
 });

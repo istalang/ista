@@ -13,6 +13,7 @@ import { scripted } from '../../kit/scripted.test-kit.ts';
 import { dueHeld, ended, ready, waiting } from '../../panels/testing/leave.test-kit.ts';
 import { welcomeStop } from '../../panels/testing/leave-history.test-kit.ts';
 import { waitingInLibrary } from '../../panels/testing/leave-library.test-kit.ts';
+import { diskSource } from '../code/edited-source.test-kit.ts';
 import { Frame } from '../frame.tsx';
 import { Selecting } from '../places/outbox.test-kit.tsx';
 import {
@@ -45,6 +46,8 @@ import {
   toStop,
   toTheEnd,
 } from './looking.test-kit.tsx';
+import { scaleOf, scaleTurns } from './model/scale.ts';
+import { timelineOf } from './model/timeline-model.ts';
 
 const dueAndHeld = /A timer, due and held/u;
 /** How wide the tracks are drawn, past their head. */
@@ -73,7 +76,7 @@ describe('the line, as a slider at the present', () => {
     ['stopped as it waited', ended.stopped, 'requestLeave 1, awaiting, ended, '],
   ])('says how what is selected stands, once it %s', (_how, events, said) => {
     const script = scripted();
-    render(<Frame loadPanel={noPanel} source={{ read: script.read }} view={script.view} />);
+    render(<Frame loadPanel={noPanel} source={diskSource(script.view)} view={script.view} />);
     act(() => {
       script.tell(...events);
       script.view.select({ start: 'requestLeave#1' });
@@ -98,12 +101,39 @@ describe("the timeline's scale", () => {
     // The scale is of how it is drawn alone: the place looked at is the same.
     expect(place()).toBe(looked);
   });
+
+  it('is kept by the browser: the page opened again has it as it was left', async () => {
+    const scale = () => screen.getByRole<HTMLInputElement>('slider', { name: 'Scale' });
+    looking();
+    await movedBack(1);
+    fireEvent.change(scale(), { target: { value: '1' } });
+    cleanup();
+    // A page of its own, with nothing of the first but what the browser kept.
+    const script = scripted();
+    render(<Frame loadPanel={noPanel} source={diskSource(script.view)} view={script.view} />);
+    script.tell(...waiting);
+    await waitFor(() => expect(scale().value).toBe('1'));
+  });
+
+  it('writes fewer times on its ruler where columns are narrow, each still told from the day before it', () => {
+    const script = looking();
+    script.tell(...ended.finished);
+    const viewed = script.view.get();
+    const { labels, ruler } = timelineOf(viewed, new Map(), false, scaleOf(-scaleTurns));
+    expect(ruler.length).toBeLessThan(labels.length);
+    expect(timelineOf(viewed, new Map(), false).ruler.map(({ words }) => words)).toEqual(labels);
+    for (const [at, { column, words }] of ruler.entries()) {
+      // A day began in a column since the time written before: this one says its day.
+      const since = labels.slice((ruler[at - 1]?.column ?? -1) + 1, column + 1);
+      expect(words.includes(',')).toBe(since.some((label) => label.includes(',')));
+    }
+  });
 });
 
 describe('the position looked at', () => {
   it('has no line to move, and no step to take, while nothing has happened', () => {
     const script = scripted();
-    render(<Frame loadPanel={noPanel} source={{ read: script.read }} view={script.view} />);
+    render(<Frame loadPanel={noPanel} source={diskSource(script.view)} view={script.view} />);
     script.tell(...ready);
     expect(screen.queryByRole('slider')).toBeNull();
     for (const name of [...stepNames, toTheEnd]) {
@@ -343,7 +373,7 @@ describe('the timeline, by what happened', () => {
 
   it('lets a due timer through while the run lives, and says it never went off once it ended', () => {
     const script = scripted();
-    render(<Frame loadPanel={noPanel} source={{ read: script.read }} view={script.view} />);
+    render(<Frame loadPanel={noPanel} source={diskSource(script.view)} view={script.view} />);
     act(() => {
       script.tell(...dueHeld);
     });

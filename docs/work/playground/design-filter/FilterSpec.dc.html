@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Timeline filter</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ista.css">
+<link rel="stylesheet" href="./next.css">
+<link rel="stylesheet" href="./filter.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ista sp" data-theme="dark" style="min-height: 100vh">
+<h1>Timeline filter</h1>
+<ul>
+<li>One button takes the place of the checkboxes <b>Step into libraries</b> and <b>Hide returned</b>. The zoom slider stays to its right.</li>
+<li>The dropdown opens upwards, with its right edge on the button’s.</li></ul>
+<section><h2>The paths</h2><ul>
+<li>One tree with three top items: <b>/pkg (your code)</b>, <b>/lib</b> and <b>/std</b>. All three look and work the same.</li>
+<li>At first only /pkg is ticked, and all three are closed.</li>
+<li>The arrow opens a path. The tick shows or hides it with everything under it.</li>
+<li>A dash means partly shown. Pressing it shows all of that path.</li>
+<li>Only paths the program uses are listed. The list scrolls when it is long.</li></ul></section>
+<section><h2>The button’s label</h2><ul>
+<li>It names the top items that are shown, also when only a part is. With none ticked it reads <b>Nothing</b>.</li></ul></section>
+<section><h2>What hiding does</h2><ul>
+<li>Steps in a hidden path are left off the timeline, and the step buttons pass over them.</li>
+<li>A breakpoint in a hidden path still stops.</li></ul></section>
+<section><h2>Hide returned</h2><ul>
+<li>Works as it does now, apart from the paths. It does not change the button’s label.</li></ul></section>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 700, "height": 760}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

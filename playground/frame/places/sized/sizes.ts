@@ -4,8 +4,7 @@
  * choice, kept by the browser; what they never set is the page's own.
  */
 
-import { usePageState } from '../../../kit/page-state.ts';
-import { browserStorage, keep, readKept } from '../../layout/browser-storage.ts';
+import { useKept } from '../../layout/kept-state.ts';
 
 /** What a person set of the page's division, sizes in pixels. */
 export interface Division {
@@ -44,23 +43,20 @@ function isDivision(value: unknown): value is Division {
   );
 }
 
-const kept = (): Division => readKept(browserStorage(), divisionKey, isDivision) ?? {};
+const none: Division = {};
 
 /** The page's division, and how a part of it is set; `undefined` gives one back to the page. */
 export function useDivision(): readonly [
   Division,
   <Key extends keyof Division>(part: Key, value: Division[Key] | undefined) => void,
 ] {
-  const [division, setDivision] = usePageState<Division | undefined>('division', undefined);
+  const [division, setDivision] = useKept(divisionKey, isDivision, none);
   return [
-    division ?? kept(),
+    division,
     (part, value) =>
-      // From what is held as it is set: two parts set in one press are both kept.
       setDivision((held) => {
-        const { [part]: _, ...others } = held ?? kept();
-        const next: Division = value === undefined ? others : { ...others, [part]: value };
-        keep(browserStorage(), divisionKey, next);
-        return next;
+        const { [part]: _, ...others } = held;
+        return value === undefined ? others : { ...others, [part]: value };
       }),
   ];
 }

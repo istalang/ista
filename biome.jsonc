@@ -10,6 +10,7 @@
       // A designer's artboards, kept as drawn for phases to build against; not the project's code.
       "!docs/work/**/design-next",
       "!docs/work/**/design-run",
+      "!docs/work/**/design-filter",
       "!examples/hosted-app/uikit/styles/tokens.css",
       "!examples/hosted-app/uikit/styles/theme.css",
       "!examples/hosted-app/uikit/styles/motion.css",
@@ -373,7 +374,7 @@
       "includes": [
         "examples/FormBuilder/src/main.tsx",
         "examples/hosted-app/main.tsx",
-        "playground/main.tsx"
+        "playground/local/main.tsx"
       ],
       "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
     },
@@ -390,7 +391,7 @@
         "playground/frame/loop-stopped.test-kit.ts",
         "playground/frame/places-walked.test-kit.ts",
         "playground/frame/top-button.test-kit.ts",
-        "playground/web/testing/editor-marked.test-kit.ts",
+        "playground/editor/marks/editor-marked.test-kit.ts",
         "playground/web/testing/example-picked.test-kit.ts",
         "playground/**/*.nightly.test.ts"
       ],

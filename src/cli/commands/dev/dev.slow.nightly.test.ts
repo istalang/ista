@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { tempProject } from '../../../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
-import { localAddresses, panelKey } from '../../../playground/page/local-addresses.ts';
+import { localAddresses, panelKey } from '../../../playground/page/local/local-addresses.ts';
 import { int } from '../../../playground/session/record/statement-record.test-kit.ts';
 import { asked, devProcess, fixtureProject, freePort, pageAt } from './dev.test-kit.ts';
 

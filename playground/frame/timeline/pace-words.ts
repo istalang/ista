@@ -4,17 +4,11 @@
  * next, never guessed.
  */
 
-import {
-  type EventOf,
-  isSamePlace,
-  type RanBy,
-  runThere,
-  type Viewed,
-} from '@istalang/ista/playground';
+import { type EventOf, isSamePlace, type RanBy, type Viewed } from '@istalang/ista/playground';
 import { ranWords, standingOf } from '../../kit/words/names.ts';
 import { stoodLineWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
-import { futureWords } from '../../view/awaited/awaited.ts';
+import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import { openCalls } from '../../view/calls.ts';
 import { momentWords } from '../../view/history/moment-words.ts';
 import type { Looked } from '../../view/history/position.ts';
@@ -125,7 +119,8 @@ export function stoodWords(viewed: Viewed, ran: RanBy, { at, isRead }: Stood): s
  */
 function placeWords(viewed: Viewed, { place, moment, step }: Looked): string | undefined {
   if (place.step === undefined) {
-    const words = momentWords(moment, futureWords(runThere(viewed)));
+    // By its name, as its mark says it: how what it awaited stands is a variable's to say.
+    const words = momentWords(moment, awaitedWords(viewed));
     return `${words.charAt(0).toLowerCase()}${words.slice(1)}`;
   }
   return step === undefined ? undefined : `step ${step + 1}`;

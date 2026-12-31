@@ -13,6 +13,7 @@ export function Files({ session }: { readonly session: BaseSession }): ReactNode
   const { page, edits, onFileOpened } = useFrameOwn();
   // The file in front alone is marked: under a panel's tab the editor's file is not what is looked at.
   const front = tabInFront(useSyncExternalStore(page.open.subscribe, page.open.get));
+  const unsaved = useSyncExternalStore(page.unsaved.subscribe, page.unsaved.get);
   return (
     <Explorer
       edits={edits}
@@ -20,6 +21,7 @@ export function Files({ session }: { readonly session: BaseSession }): ReactNode
       open={page.open}
       session={session}
       shown={front?.kind === 'file' ? front.file : undefined}
+      unsaved={unsaved}
     />
   );
 }

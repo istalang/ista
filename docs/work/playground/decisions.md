@@ -547,3 +547,37 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 **His word.** The Start panel is removed, replaced by the designer's page "Run menu"; the Calls icon is inbox-like, since it holds whatever needs the person.
 
 **Decided for him.** One new phase, P11, with both (they share the icon bar); the designer's files kept in `design-run/` for the implementer; a reviewer on the phase, QA by the final QA on the rebuilt pages; the inbox icon from the product's own icon set, by his earlier ruling on icons.
+
+## The timeline's filter by path (P12)
+
+**Question.** The human gave the designer's page "Timeline filter" for the timeline's bar: it
+governs both stepping and whether a lane is drawn, and a hidden lane's caller shows no gap.
+How is it built and checked, and what of what the page leaves open?
+
+**Decided.** A phase of its own, P12, in its own worktree beside P10 and P11, with a reviewer
+and the final QA. One "is this path shown" rule replaces "is it a library" for stepping and
+for drawing. A lane is hidden when its function's path is; hidden steps take no column. A
+breakpoint in a hidden path still stops (the page says so). The choice is kept across reloads,
+as the zoom is (the page does not say).
+
+**Why.** It changes what stepping enters, so it is not a small tweak; it touches only the
+timeline, so it runs beside the two phases in flight.
+
+**Alternatives.** A reopening of P9 without examiners (too much behaviour for no review);
+keeping the choice for the session only.
+
+**Where.** `plan.md` § P12, `design-next.md` § What the timeline shows, `design-filter/`.
+
+## A saved file keeps its byte order mark
+
+**Question.** P10's QA found that saving an edited file that began with a byte order mark
+drops the mark; the spec is silent.
+
+**Decided.** The save keeps it: saving changes only what the person edited.
+
+**Why.** A save that silently rewrites bytes the person never touched shows up as a diff they
+did not make.
+
+**Alternatives.** Dropping it (the mark is useless in UTF-8, but that is a formatter's call).
+
+**Where.** P10, the dev server's write.

@@ -156,11 +156,8 @@ it('brings a section unfolded under a long one into what is seen of the sections
   await expect.poll(() => isUncovered(first)).toBe(true);
 });
 
-/** The bottom bar's height where a pointer presses its buttons, and where a finger does. */
-const [rowHigh, rowHighTouched] = [42, 46];
-
 it.each(pages)(
-  "keeps the bottom panel's bar one row, with the clock's menu whole over it, $width wide",
+  "keeps every control of the bottom panel's bar in sight, in a row below where one is short, with the clock's menu whole over it, $width wide",
   {
     timeout,
   },
@@ -169,12 +166,16 @@ it.each(pages)(
     await page.getByRole('button', { name: 'Dismiss' }).click();
     const tabs = page.getByRole('navigation', { name: 'Bottom panels' });
     await tabs.getByText('Timeline').click();
-    const row = await boxOf(tabs.locator('xpath=..'));
-    expect(row.height).toBeLessThanOrEqual(size.isDrawer ? rowHighTouched : rowHigh);
-    // What does not fit is scrolled to inside the bar: the page itself never scrolls sideways.
+    const row = tabs.locator('xpath=..');
+    // Nothing of the bar is scrolled to, in it or in the page: what does not fit is in a row below.
+    expect(await row.evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
+    const controls = await row.getByRole('button').all();
+    for (const { x, width } of await Promise.all(controls.map(boxOf))) {
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x + width).toBeLessThanOrEqual(size.width);
+    }
     const clock = page.getByRole('button', { name: 'Move the clock' });
-    await clock.scrollIntoViewIfNeeded();
     await clock.click();
     const menu = await boxOf(page.getByRole('dialog', { name: 'Move the clock' }));
     expect(menu.x).toBeGreaterThanOrEqual(0);

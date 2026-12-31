@@ -14,8 +14,8 @@
  *   its `delegate`'s. Where the build says that block
  *   is one call of a function (build/record-names.ts `soleCalls`: the short form
  *   `runtime.once("id") work(order)`, or the same in braces), the context runs that function,
- *   with the first input that call gave it; any other first call is named as itself, with its
- *   own first input: a longer block, which takes none, or a function a start of the page's
+ *   with the inputs that call gave it; any other first call is named as itself, with its
+ *   own inputs: a longer block, which has none, or a function a start of the page's
  *   called straight into the context. Rejected: naming
  *   it by the first call the block happens to make, which is a helper's in a longer block.
  * - **A wait's stack is its frame's, as it stands:** the runtime names the frame in the wait
@@ -35,6 +35,7 @@
  *   (`functionCalled`, `shown`), as it does a step's.
  */
 
+import { isBlock } from '../../../definition/keys/spelled-names.ts';
 import { isOfLibrary, isOfStd } from '../../../foundation/language/names/code-owner.ts';
 import { LastKept } from '../../../foundation/structures/collections/last-kept.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
@@ -69,8 +70,12 @@ export interface RecordSeams {
   readonly size: StepsKept;
   /** What a future the runs of `of` hold is of by `cause`, said as what is awaited is. */
   readonly awaited: (of: RanBy, cause: TimeTold<WaitCause>) => Awaited;
-  /** The context or the job `of` runs `function_`, given `input` first, if anything. */
-  readonly runs: (of: RanBy, function_: string, input: RecordedValue | undefined) => void;
+  /** The context or the job `of` runs `function_`, given `inputs`; none of a block, or of a call told late. */
+  readonly runs: (
+    of: RanBy,
+    function_: string,
+    inputs: readonly RecordedValue[] | undefined,
+  ) => void;
 }
 
 /** What stands for a stream not heard of: it has no step. */
@@ -236,11 +241,13 @@ export class StatementRecord {
     }
     kept.named = 'yes';
     // The function it runs is this call's, a block's one call or what a start called into it.
-    const input = event.inputs?.[0];
+    const called = functionName(reading.names, event.function);
+    // A block is called by nobody: it was given nothing to say.
+    const inputs = isBlock(called) ? undefined : event.inputs;
     this.#seams.runs(
       of,
-      functionName(reading.names, event.function),
-      input === undefined ? undefined : readValue(input, reading),
+      called,
+      inputs?.map((input) => readValue(input, reading)),
     );
   }
 

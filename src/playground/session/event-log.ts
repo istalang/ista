@@ -60,6 +60,7 @@ const held = {
   standIn: { of: ({ standIn }) => standIn, kept: standInStatesKept },
   record: { of: ({ stream }) => stream },
   panel: { of: ({ panel }) => panel, outlivesRun: true },
+  disk: { outlivesRun: true },
   // Each moment of the run is a thing of its own, so every one is held for the run's life.
   moment: { of: ({ moment }) => String(moment) },
   log: 'passing',

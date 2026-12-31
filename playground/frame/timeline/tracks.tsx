@@ -15,10 +15,11 @@ import type { RunEnd } from '@istalang/ista/playground';
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Button } from 'react-aria-components';
 import { Glyph } from '../../kit/blocks/badge.tsx';
+import { runsWhole } from '../../kit/words/names.ts';
 import { NOT_SAVED, standingState, standingWords } from '../../view/ran.ts';
 import { useWidth } from '../layout/use-width.ts';
 import { inSight, sightOf, useDragging } from './dragging.ts';
-import type { Column, Layout } from './model/columns.ts';
+import { type Column, type Layout, labelWidth } from './model/columns.ts';
 import type { Mark, MarkPress, Track } from './model/rows.ts';
 import type { Timeline } from './model/timeline-model.ts';
 import { Ruler } from './ruler.tsx';
@@ -27,17 +28,7 @@ import type { Seek } from './seek.ts';
 const indent = 14;
 const rowHeight = 26;
 
-/** How wide a column's time is written, centred on its mark. */
-const labelWidth = 84;
 const isSaid = (step: number | undefined) => step !== undefined;
-
-/** Where the time of `column` is written: centred on its mark, no wider than to the mark before. */
-function labelPlace(columns: readonly Column[], column: number) {
-  const mark = columns[column]?.mark ?? 0;
-  const before = columns[column - 1]?.mark;
-  const width = Math.min(labelWidth, before === undefined ? labelWidth : mark - before);
-  return { left: mark - width / 2, width };
-}
 
 const marks: Readonly<Record<Mark['kind'], string>> = {
   save: 'size-[11px] rounded-full bg-ice',
@@ -61,6 +52,16 @@ const head =
 
 const WHAT_RAN = 'What ran';
 const DELEGATED_AT = 'Delegated at';
+
+/**
+ * What a row's name says where the pointer rests: the call it runs whole, which its name may have
+ * cut, and of a job the line that delegated it; none for a start, whose name is all of it.
+ */
+function nameTitle({ standing, delegatedAt }: Track['node']): string | undefined {
+  const whole = standing.kind === 'start' ? undefined : runsWhole(standing);
+  const at = delegatedAt === undefined ? undefined : `${DELEGATED_AT} ${delegatedAt}`;
+  return whole === undefined || at === undefined ? (whole ?? at) : `${whole}. ${at}`;
+}
 
 /** Where a track ran: from what set it going to where it stopped, or on to the present. */
 function Ran({
@@ -149,10 +150,7 @@ function TrackRow({
       >
         <span className="flex-none" style={{ width: node.depth * indent }} />
         <Glyph square={node.isLive} state={state} />
-        <span
-          className="truncate"
-          title={node.delegatedAt === undefined ? undefined : `${DELEGATED_AT} ${node.delegatedAt}`}
-        >
+        <span className="truncate" title={nameTitle(node)}>
           {node.words}
         </span>
         {node.isStart ? (
@@ -257,7 +255,7 @@ export function Tracks({
   readonly seek: Seek;
   readonly onPress: (press: MarkPress) => void;
 }): ReactNode {
-  const { labels, tracks, now, line, layout } = timeline;
+  const { ruler, tracks, now, line, layout } = timeline;
   const { left: at } = line;
   const box = useRef<HTMLDivElement>(null);
   const dragging = useDragging(box, seek);
@@ -279,14 +277,13 @@ export function Tracks({
         <div className="sticky top-0 z-3 flex h-6 border-line border-b bg-pane">
           <div className={head} data-head="" />
           <Ruler dragging={dragging} said={said} seek={seek} timeline={timeline}>
-            {labels.map((label, column) => (
+            {ruler.map(({ column, left, words }) => (
               <span
                 className="absolute top-1 overflow-hidden whitespace-nowrap text-center text-mute text-xs leading-4"
-                // biome-ignore lint/suspicious/noArrayIndexKey: a column is its place.
                 key={column}
-                style={labelPlace(layout.columns, column)}
+                style={{ left, width: labelWidth }}
               >
-                {label}
+                {words}
               </span>
             ))}
           </Ruler>
