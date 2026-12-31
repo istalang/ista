@@ -470,3 +470,10 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 - **Where it shows:** the timeline's "Step into libraries" on every page; `std:` files opened read-only. **For the human to overrule** if the slowdown on std-heavy loops is too much.
 - **Amended by the human, same day:** the std is a library like any other, only placed elsewhere. No window of its own and no std case beside the library's: one rule for what is recorded line by line, one window for every line not the person's (sized so the shop loses none), std files in the build's file list as a library's.
 - **Amended again by the human:** all `.ista` files are treated exactly the same; whether a file is stepped into is only a matter of its path (`/std`, `/lib`, `/pkg`), by the pattern that already exists. No kind per origin is recorded; what a reader needs of a file's origin is derived from its path in one function.
+
+## The human overruled P9's drawing; five changes placed
+
+- **His word (Leave example):** main is one continuous line to its end; delegates go in separate new lanes; a lane is reused when a live thread ended and another is spawned later; the top-left icon must be the brand's; a scale slider at the far right of the timeline's buttons; a keyboard shortcut to save a file.
+- **Placed:** P9 reopened (continuous live line, job lanes, lane reuse, scale slider: one dev, they share the timeline's files); P7a (brand icon); P5h (Cmd/Ctrl+S). No examiners, by his rule for small changes; the final QA rechecks.
+- **My readings, for him to overrule:** a job's lane sits under its context, named by what was delegated; lanes are given first-free per context; the context's own row keeps its durable stretches and saves; the slider scales the columns' width, kept per page; the shortcut does what each shell already means by saving, and if no shell has such a notion the dev asks before building one.
+- **Withdrawn:** my amendment that a start's line breaks where it awaits a context.
