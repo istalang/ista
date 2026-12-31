@@ -175,3 +175,27 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
   would grow the package's surface for a rule about tidiness.
 - **Alternatives:** entries for every kit; paying `main`'s 19 here.
 - **Shows in:** P2c's report, the tracker.
+
+## The close re-read's findings go to P6, not back to their phases
+
+**Question.** The quality reviewer approved its re-read and left one finding paid in part (D7) and eight small new ones of the same kinds (a `Place` and a breakpoint spelled again, a mirrored map, a cache over a cache). Reopen each phase that wrote one, or pay them together?
+
+**Decided.** Five lines in `debts.md` § P6, paid by P6.
+
+**Why.** `plan.md` gives P6 what the re-read and the final QA leave. The findings cross four or five phases and share one cause (a shape with no constructor, key or equality beside its type), so one hand pays them once; five reopenings would each fix a part.
+
+**Alternatives.** Reopening P5a, P5b, P4b, P5g and P5h, each for a few lines.
+
+**Where.** `debts.md` § P6, the lines beginning "Close re-read".
+
+## Five tests that fail only with every random case: tracker, not this task
+
+**Question.** P2c's one nightly run showed five failures that reproduce with `ISTA_NIGHTLY=1` and pass in a day's draw: four in `compiled-by-use.sweep.test.ts`, one in completion's `literal-field.test.ts`. Chase them here?
+
+**Decided.** Tracker B978 and B979. Not run on `main`.
+
+**Why.** The branch changes no checker and no completion file, and the conformance programs they fail on came from `main` on 2026-12-27. Your ruling: no nightly in the task.
+
+**Alternatives.** One run of the two files on `main` to prove where they come from (5 minutes of the queue).
+
+**Where.** `docs/work/tracker.md`, B978, B979.
