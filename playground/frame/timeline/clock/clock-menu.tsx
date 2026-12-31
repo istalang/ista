@@ -114,13 +114,19 @@ export function ClockMenu({ session }: { readonly session: BaseSession }): React
         <Dialog aria-label={MOVE_THE_CLOCK} className="outline-none">
           {due === undefined ? null : (
             <>
-              <Button className={item} onPress={() => move({ timer: { of: due.of, at: due.at } })}>
+              <Button
+                className={`${item} py-1`}
+                onPress={() => move({ timer: { of: due.of, at: due.at } })}
+              >
                 <ControlIcon icon="clock" side={ICON} />
-                <span className="flex-none">{NEXT_DUE}</span>
-                {/* The name gives way, never the time: when it is due is what the row is read for. */}
-                <span className="ml-auto flex min-w-0 text-[12.5px] text-mute">
-                  <span className="truncate">{ranWords(due.of, now)}</span>
-                  <span className="flex-none">{`, ${dayAndTime(due.at, yearOf(now.clock ?? due.at))}`}</span>
+                {/* Two lines: beside the title, a time with its year leaves a name three letters. */}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span>{NEXT_DUE}</span>
+                  {/* The name gives way, never the time: when it is due is what the row is read for. */}
+                  <span className="flex min-w-0 text-[12.5px] text-mute">
+                    <span className="truncate">{ranWords(due.of, now)}</span>
+                    <span className="flex-none">{`, ${dayAndTime(due.at, yearOf(now.clock ?? due.at))}`}</span>
+                  </span>
                 </span>
               </Button>
               <Apart />
