@@ -36,23 +36,18 @@ PLAN IMPACT:  - `open(builtInIds.calls, call)` leads to a call left for the pers
 DEFERRED:     none
 DEBT FILED:   - [ ] Found by P8a, older than it: `website/src/playground/page.nightly.test.ts`, "leaves Rollout's deploy to
               the person…" is flaky (timed out in P8a's run and once on the task branch at 7611ad4f39; passed in QA's three runs).
-QA:           "P8a QA re-examined at ee41933bce (after the merge with P8b): VERDICT pass
-              - Merge conflicts resolved rightly: both `answer` and `clock` are gone from the built-in panels and ids, and both sides' debts are kept. None of the spec's four texts came back.
-              - P8b's own behavior I did not judge: only that P8a still holds with it.
-              - The hidden Pause head now has a test.
-              - Quick tests of playground/{panels,frame,kit,view} and src/playground: 849 passed. Browser suites (the site's page, playground/web end-to-end): 24 passed, so they now cover the fold fix's code too. Typecheck of root, playground and website/src/playground, and biome on those folders: clean.
-              - Rollout's browser test passed again: two runs here, no failure.
-              Still for a ruling, not blocking: a call its stand-in has not answered yet is listed and counted under Answered, as "Nobody yet"."
+QA:           "P8a QA re-examined at 038abb6179: VERDICT pass
+              - Pause keeps its head and "At every await" once a run is over, as the drawing's stopped scene has it. Seen in a real browser (site example "A timer"): run over, switch pressed, Run main, and the next run starts Paused at its first timer.
+              - Test added, uncommitted, for you to commit: src/playground/session/run-life.test.ts, "is told the pause chosen for the next run, which starts paused by it". A real session: pause and play after the end are told, and the next run starts paused. The tests you had covered the panel's press and a run ended at a breakpoint, not the next run itself. Green.
+              - Quick tests of playground and src/playground: 937 passed, the new one included. Browser suites (site page, playground/web end-to-end): 24 passed. Typecheck of root and playground, and biome on both folders: clean.
+              - The ruling on calls in flight under Answered is noted; I have no open points.
+              - Your report's DEBT line says Rollout passed in QA's three runs: with this one, that is now right.
+              - Not run: `ista dev`'s own browser test, on this commit. Widths under 760 px were not looked at."
               Its first verdict was fail (a section folded by hand unfolded by itself when its call moved section); fixed in 8fb102a5a0.
-              Earlier ambiguity it raised: the drawing's stopped scene keeps Pause with "At every await"; here Pause is absent then.
-REVIEW:       "P8a re-review through ee41933bce: APPROVE, verdict recorded. No new findings.
-              Judged: 8fb102a5a0 (a lead is followed once as an event, better than the derived version I suggested: a call moving from To answer to Answered no longer unfolds that section), d65b62de7c, the debts lines, and the merge resolution (the answer and clock entries both gone from built-in.ts and built-in-panels.ts, nothing lost in debts.md).
-              Not judged: the design of the P8b commits that came with the merge, which have their own examiner. I read only how they meet P8a.
-              Quick tests of panels, frame, kit, view and src/playground protocol and page pass on the merged tree (549), cohesion clean. No browser test run by me."
+REVIEW:       "P8a re-review of 038abb6179: APPROVE, verdict recorded, no findings and no open debt of mine. The rule is one getter (pauseChosen), read by restart and by what an ended run is told, with a session test; the report is corrected. Quick tests of src/playground/session and playground panels, view and frame pass (588). No browser test run by me."
               Its first verdict was changes (led sections, one call row, one inset, browser tests, stale docs): all closed.
+              QA's test of the next run (run-life.test.ts) was committed after both verdicts, with this report: test only.
 RISK:         - Browser files run by me once, before the merge with P8b: web/end-to-end.nightly (17/18, the one failure fixed and
                 rerun green), local/dev-page.slow.nightly (22/22), website page.nightly (5/6, Rollout, see debt). The full,
                 slow and nightly suites were not run on the merged tree.
-              - The Pause switch after the run is over is covered by a component test and a session test, not looked at
-                in a browser by me.
               - Widths under 760 px were not looked at.
