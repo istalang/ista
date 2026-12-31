@@ -36,8 +36,8 @@ tags: [playground, plan]
   | 3 | P4b, P5a, P5b, P3 in parallel | P5f; P3 also P2b |
   | 4 | P2c | wave 3 |
   | 5 | P7a, P7b in parallel (the next layout, `design-next.md`) | wave 4, and the final QA's fixes merged |
-  | 6 | P8a, P8b, P8c in parallel | P7a |
-  | Close | quality recheck, full test run (both done before wave 5), final QA after wave 6, P6, merge review | below |
+  | 6 | P8a, P8b, P8c in parallel | P7a, P7b |
+  | Close | quality recheck and full test run (done after wave 4, and again after wave 6), final QA after wave 6, P6, merge review | below |
 
 - **Files two phases of a wave share** have one owner; the other adds what is named and no more:
 
@@ -57,8 +57,8 @@ tags: [playground, plan]
   that nothing a person sees changed; the behaviour changes are named in each section.
 - **No full verify in a phase, and no nightly in the task:** a dev runs quick tests, both
   typechecks, lint, and a slow test only by its file when it touched it. The lead alone runs
-  `test:full`, twice: when P4a merges, since it changes the lowering, the code generator and the
-  recorder under everything after it; and after wave 4. The nightly tier runs outside tasks.
+  `test:full`, three times: when P4a merges, since it changes the lowering, the code generator and the
+  recorder under everything after it; after wave 4; and after wave 6. The nightly tier runs outside tasks.
 - **Each phase makes true what it changed** in `docs/arch/` and `docs/reuse/`, in its own commits.
 - **A finding refused** is said in the phase's report with its reason, and its line goes.
 - **A paid line is deleted** from `debts.md` by who pays it.
@@ -293,27 +293,30 @@ After wave 6 the lead runs `test:full` once more and the quality reviewer reads 
 | File | Owner | Who else, for what |
 |---|---|---|
 | `playground/frame/**` but P7b's | P7a | P7b: the `stayedBehind` line of `frame.tsx`, the timeline's Stop, the dot of `code/tabs.tsx`. P8b: the clock button's module, mounted where P7a left its place |
-| `frame/header.tsx`, `frame/message/`, `web/web-shell.ts`, `web/session/session-host.ts`, `web/editor/breakpoints/breakpoints-in-editor.ts`, `build/program-builds.ts`, `view/build.ts`, `src/playground/protocol/` and `session/builds.ts` for the build, `src/cli/commands/dev/`, `docs/arch/playground.md` § Builds, `contracts.md` §3 | P7b | none |
+| `frame/header.tsx`, `frame/message/`, `web/web-shell.ts`, `web/session/session-host.ts`, `web/editor/breakpoints/breakpoints-in-editor.ts`, `build/program-builds.ts`, `view/build.ts`, `src/playground/protocol/`, `session/builds.ts` and `session/session.ts` (`made`, `#start`; `build` refused while a run lives) for the build, `kit/words/sites.ts` (`mayHaveMoved`), the "No errors" words of `frame/code/code-pane.tsx`, the standing's lines of `panels/debugger/{debugger.tsx,status.ts}`, `src/cli/commands/dev/`, `docs/arch/playground.md` § Builds, `contracts.md` §3 | P7b | none |
 | `frame-driven.test-kit.ts`, `both-shells.test-kit.ts` | P7a | P7b, a kit file of its own; wave 6, what is theirs after P7a's merge |
 | `PanelHead` without `about` at every caller, the texts `trust` (`frame.tsx`) and `PLAYS` (`run-controls.tsx`), the run buttons moved to `view/pace/` | P7a | none: done before wave 6 splits |
 | `playground/panels/{start,debugger,calls,answer}`, the kit's `Fold` and section | P8a | P8b: the Clock opener's line of `debugger/contexts.tsx`. P8c: the filter line of `calls/calls-made.ts` |
 | `panels/built-in.ts`, `built-in-ids.ts` | each its own line | P8a deletes `answer`, P8b deletes `clock` |
 | `playground/panels/clock`, the clock button | P8b | none |
-| `examples/orm/**`, `playground/panels/logs`, `CallWords` and its readers, `PanelReport.words` | P8c | none |
+| `examples/orm/**`, `playground/panels/logs`, `CallWords` and its readers, the run's order number (`protocol/page-events.ts`, `session/run/`) | P8c | none |
 
 ## P7a · The frame without a right panel
 
-- **Scope:** `design-next.md` § The page, § Where a panel stands, § A plug-in's panels (the frame's
-  half: `section`, the items under Files, a panel as a tab of the main area), § The run buttons,
+- **Scope:** `design-next.md` § The page, § Where a panel stands: it says so itself (the whole
+  contract: every `place`, `open` with a subject, built-ins declared as plug-ins are), § The run buttons,
   twice (the module and its keys; the Debugger's mount is P8a's). The bottom panel's one bar with
   Timeline and Logs. `about` gone from `PanelHead` and its callers, `trust` and `PLAYS` deleted. The dock and `Side` deleted, with every test of them rewritten to the new
-  places. The database panel still opens, as it is, in the main area.
+  places. The database panel, as it is, declared `{ at: 'main' }` and opened from a stand-in section
+  of the frame's tests, so every place is exercised before wave 6.
 - **Owns:** `playground/frame/**` (but P7b's files), `panels/built-in*.ts`, the kit's panel contract,
-  `src/playground/runner/stand-ins/` for `section`, `docs/arch/playground-plugins.md`, `contracts.md` §6.
+  `src/playground/runner/stand-ins/` and `protocol/` for `place`, `docs/arch/playground-plugins.md`, `contracts.md` §6.
 
 **Done when** at 1440, 1100, 800 and 390 px the page has the drawing's regions and sizes
 (`next.css`: 48, 272, the bars' heights), no panel is reachable only through a right panel, every
-`session.open` caller lands on its panel's new place, and no module names the dock or a side.
+`session.open` caller lands on its panel's new place, no module names the dock or a side, and a test
+plug-in with one panel at each `place` (its own icon, under Files, bottom, main with two subjects)
+is drawn at each with no line of the frame naming it.
 
 ## P7b · One top button
 
@@ -347,8 +350,7 @@ moves the clock to it, a move cut by a breakpoint says so, and no `clock` panel 
 
 ## P8c · Databases in the main area, statements in Logs
 
-- **Scope:** `design-next.md` § A plug-in's panels (the plug-in's half: one panel per database,
-  Schema then a tab per table) and § A call shown as a line of Logs.
+- **Scope:** `design-next.md` § The database plug-in and § A call shown as a line of Logs.
 - **Owns:** as the table says. It runs once, by file, each browser test it rewrote.
 
 **Done when** the shop example, in the web page and under `ista dev`, matches

@@ -85,15 +85,15 @@ phases:
     worktree: own
   - id: p8a
     title: Start, Debugger and Calls as sections
-    needs: [p7a]
+    needs: [p7a, p7b]
     worktree: own
   - id: p8b
     title: Clock on the timeline
-    needs: [p7a]
+    needs: [p7a, p7b]
     worktree: own
   - id: p8c
     title: Databases in the main area, statements in Logs
-    needs: [p7a]
+    needs: [p7a, p7b]
     worktree: own
   - id: p6
     title: Debts

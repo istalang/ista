@@ -236,18 +236,6 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 
 **Where.** `plan.md` § The next layout; `design-next.md`.
 
-## Where a plug-in's panel stands without a right panel
-
-**Question.** The drawing shows the database only: a section at the foot of Files, a tab of the main area. It says nothing of any other plug-in's panel.
-
-**Decided.** The database's rule is every plug-in's: a plug-in names a section (`section`, "Databases"; left out, its package's name), its panels are items under it, and an item opens as a tab of the main area. The database is one panel per database.
-
-**Why.** One place for one concept, and a plug-in keeps the contract it writes today but for one word.
-
-**Alternatives.** A plug-in choosing among side, bottom and main (three places to design and test, none drawn); an icon of the bar per plug-in.
-
-**Where.** `design-next.md` § A plug-in's panels.
-
 ## Statements reach Logs as calls, not as log lines
 
 **Question.** "Database: statements → lines in Logs". A new way for a stand-in to log, or the calls it words already?
@@ -280,7 +268,7 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 - A build is made only while no run lives, so no build is offered beside a run: Switch, Stay and the offered badge are deleted.
 - A breakpoint pressed in the margin builds nothing; on edited text it lands on the nearest line of the last build.
 - While the texts are ahead of the build, the error list and counts are the last attempt's and "No errors" is not said.
-- The database stays one panel for its one database; several are not built. Its item says its tables ("3 tables"), by a new `words` of a panel's report.
+- Several databases are not built beyond what the list and a tab's subject give; `Databases` is `{ main }`.
 - Logs gets the drawing's Clear, hiding lines in the view only.
 - `test:full` once more after wave 6, and the quality reviewer reads the two waves' diff. A browser test a phase rewrote is run once by its file: one file, not the nightly tier, which your ruling keeps out of the task.
 
@@ -289,3 +277,15 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 **Alternatives.** Keeping the offered build for a build made during a run (two models of which build is in use); several databases from the drawing's sample data.
 
 **Where.** `design-next.md` § One top button, and which build is in use; `plan.md` § The next layout.
+
+## What of an editor's extension points is built now
+
+**Question.** Your ruling: a panel decides where it is shown (its own icon in the side bar, under an existing panel, or opened in the content area), extensible as an editor's is. How much of that model now?
+
+**Decided.** Four places in one union a panel declares (`side` with an icon, `side` under another panel, `bottom`, `main`), `open` with a subject for several tabs of one panel, built-ins declared the same way as plug-ins. An icon is a name of the kit's set. Not built: menus and commands contributed to the bars, a panel dragged to another place.
+
+**Why.** The four places are every place the page has, and the database needs two of them. Menus and moving panels have no user yet; the union is where they would be added.
+
+**Alternatives.** Icons as a plug-in's own SVG (a second look in the bar, and SVG in a bundle); view containers apart from views, as the editor has them (two concepts where `under` gives one).
+
+**Where.** `design-next.md` § Where a panel stands: it says so itself.

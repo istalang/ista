@@ -15,37 +15,46 @@ The drawing is the reference: `design-next/` (its `README.md` first, then `NextS
 
 Rows: top bar, middle, bottom panel. Middle columns: icon bar (48 px), side panel (272 px, dragged as the explorer is today; closed: gone), main area. No right panel, no `Side = 'code' | 'panels'`.
 
-- **Icon bar:** Files, Start, Debugger, Calls, in that order. One side panel open at a time; pressing the open one's icon closes it. A panel's `PanelReport` count stands on its icon (Calls: the calls to answer). It replaces the files button of the editor's tab row; `Mod+B` opens and closes Files.
+- **Icon bar:** an icon per side panel that has one: Files, Start, Debugger, Calls, then a plug-in's. One side panel open at a time; pressing the open one's icon closes it. A panel's `PanelReport` count stands on its icon (Calls: the calls to answer). It replaces the files button of the editor's tab row; `Mod+B` opens and closes Files.
 - **Main area:** one row of tabs over one body. A tab is a file or a plug-in's panel (below).
 - **Bottom panel:** one bar: the tabs Timeline and Logs, then the open tab's buttons. Its dragged height is the whole panel's.
 - **Narrow widths:** the drawing has none. The icon bar stays; under 760 px the side panel is a drawer over the main area, as the explorer is today, and the bottom panel keeps its tabs. `Segmented` Code/Panels goes with the right panel.
 
-## Where a panel stands
+## Where a panel stands: it says so itself
 
-One field, on the frame's own list of panels, never on a panel module: `place: 'side' | 'bottom' | 'main'`.
+As an editor's extensions do: a panel's declaration says where it is shown, and the frame has places, not a list of panels it knows. Built-in and plug-in panels are declared the same way and drawn by the same code; the frame names no built-in.
 
-| Panel | Place |
-|---|---|
-| Start, Debugger, Calls | `side`, an icon each |
-| To answer | no panel: the first section of Calls; the id `answer` is gone, its openers open Calls |
-| Logs | `bottom`, beside the frame's Timeline |
-| Clock | no panel: the timeline's marks and the clock button's menu; the id `clock` is gone |
-| a plug-in's panel | `main` |
+A declaration is `{ id, title, page, place }` (`PanelListed`; a plug-in writes it in `PlaygroundPart.panels`). `place` is a union by kind:
 
-`session.open(id)` opens a panel wherever it stands: a side panel shows, the bottom's tab is chosen, a main one gets its tab.
+| `place` | What it is | Who uses it now |
+|---|---|---|
+| `{ at: 'side', icon }` | a side panel of its own, with its icon in the bar, after those before it | Files, Start, Debugger, Calls |
+| `{ at: 'side', under: <id of a side panel> }` | a collapsing section at the foot of that side panel, titled by `title` | the database's list, under Files |
+| `{ at: 'bottom' }` | a tab of the bottom panel | Logs (Timeline is the frame's, first) |
+| `{ at: 'main' }` | a tab of the main area, beside the file tabs; listed nowhere, opened by a press somewhere (`open`) | a database |
 
-## A plug-in's panels
+- `icon` is a name of the kit's icon set, not a drawing: the page keeps one look, and a panel's bundle carries no SVG.
+- `under` names a side panel by its id, a built-in's or another plug-in's; an id that is not there is said in the page's messages and the panel stands as a side panel of its own.
+- A panel's `report` count stands where the panel does: on its icon, at its section's head, on its tab.
+- **Opening:** `session.open(id)` shows a panel wherever it stands: its side panel shown, its section unfolded, its bottom tab chosen, its main tab opened. A main panel may be opened about something: `session.open(id, { subject, title })` gives one tab per `subject` (a text), titled `title`, and the panel reads its `subject` from its session. Without one, a main panel has one tab, titled by its `title`.
+- The main area's tabs are a union by kind: a file, or a panel by its key and subject. Nothing a file tab does (the dot, errors, the editor) is asked of a panel tab.
+- A panel's body is drawn by the frame the same way at every place (boundary, `PageStateScope`); `PanelHead` is a panel's own to use and has no `about`.
+- What is not built: a plug-in's own place, menus or commands contributed to the bars, a panel moved by the person from one place to another. The union is where they would be added.
 
-The contract a plug-in writes is unchanged but for one word: `PlaygroundPart` gains `section` (a plural noun, "Databases"), under which its panels are listed at the foot of the Files panel, one item per panel, each `{id, title, page}` as today. Left out, the section is the package's name. Pressing an item opens the panel as a tab of the main area, beside the file tabs, titled by the panel's `title`; its count (`report`) stands at the item's right.
+Of the built-ins: To answer is no panel but the first section of Calls (the id `answer` is gone, its openers open Calls); Clock is no panel but the timeline's marks and the clock button's menu (the id `clock` is gone).
 
-- The main area's tabs are a union by kind: a file, or a panel by its key (`panelKey`). Nothing a file tab does (edited dot, errors, the editor) is asked of a panel tab.
-- A panel's body in the main area is drawn by the frame exactly as a plugged panel is drawn today (boundary, `PageStateScope`), without `PanelHead`.
-- The database plug-in keeps its one panel, which is its one database (`Databases` is `{ main }`; `shop` and `audit` are the drawing's sample data, and no support for several is built). Its title is the database's name, given by the host module. It opens on Schema, then a tab per table with its rows, inside the panel's own body; pressing a table in the schema opens its rows. Its Statements tab is gone.
-- An item's right-hand word: `PanelReport` gains `words` (a short text, "3 tables", "empty"), shown at an item in place of the bare count. The database reports its tables, no longer its statements.
+## The database plug-in
+
+Two panels, both the plug-in's own:
+
+- **Databases:** `{ at: 'side', under: 'files' }`, a section listing its databases, each with its tables' count ("3 tables", "empty"). Pressing one opens the panel below about it.
+- **A database:** `{ at: 'main' }`, opened with the database's name as `subject` and `title`. It opens on Schema, then a tab per table with its rows, inside its own body; pressing a table in the schema opens its rows. Its Statements tab is gone.
+
+`Databases` is `{ main }` today, so the list has one item; `shop` and `audit` are the drawing's sample data, and nothing more is built for several than the list and the subject already give.
 
 ## A call shown as a line of Logs
 
-No new channel. A stand-in already words each call (`describe`, `CallWords`), and `quiet` already says "Calls leaves it out": one field says where a call is listed, `listed: 'calls' | 'logs' | 'nowhere'` (`calls` the default), in place of `quiet` if pacing's reading of `quiet` means the same (P8c checks; if it does not, pacing keeps a field named for what it means). A held call keeps its event's id as a held log does, and that id is the order of the one list. A call listed in Logs is a line of the one list, in its order among the log lines, with its noun as its kind, its panel's title (the database), its result, and its line of code; a failed one is red. Calls does not list it (the one filter in `panels/calls/calls-made.ts` is P8c's line). Logs' filter by kind has it as a kind. A failed one raises Logs' attention (`logsReport`), no panel's. Logs gets the drawing's Clear: it hides the lines up to now in the view; nothing held is deleted.
+No new channel. A stand-in already words each call (`describe`, `CallWords`), and `quiet` already says "Calls leaves it out": one field says where a call is listed, `listed: 'calls' | 'logs' | 'nowhere'` (`calls` the default), in place of `quiet` if pacing's reading of `quiet` means the same (P8c checks; if it does not, pacing keeps a field named for what it means). The order of the one list is a number of the run, given by the session (`RunKept`, one counter) when a call is first asked and when a line is logged, and carried in both events' bodies. Not an event's id: a call is told again, under a new id, each time its standing changes. A call listed in Logs is a line of the one list, in its order among the log lines, with its noun as its kind, its stand-in's title (the database), its result, and its line of code; a failed one is red. Calls does not list it (the one filter in `panels/calls/calls-made.ts` is P8c's line). Logs' filter by kind has it as a kind. A failed one raises Logs' attention (`logsReport`), no panel's. Logs gets the drawing's Clear: it hides the lines up to now in the view; nothing held is deleted.
 
 ## One top button, and which build is in use
 
@@ -66,7 +75,7 @@ No new channel. A stand-in already words each call (`describe`, `CallWords`), an
 
 ## The run buttons, twice
 
-Play, step back, over, into and out are one module in `playground/view/pace/` (a panel may not import `frame/`), taking the session and a size. The places they step over (`usePlaces`) move there with them and are asked once per session however many mounts read them. The keys F8 to F11 are bound once by the frame, not by a mounted button. The timeline mounts them; the Debugger's header mounts them smaller.
+Play, step back, over, into and out are one module in `playground/view/pace/` (a panel may not import `frame/`), taking the session and a size. What they use moves out of `frame/` with them (`page-key`, the frame's portal, `newestPlace`), so `view/` imports nothing of `frame/`. The places they step over (`usePlaces`) move there with them and are asked once per session however many mounts read them. The keys F8 to F11 are bound once by the frame, not by a mounted button. The timeline mounts them; the Debugger's header mounts them smaller.
 
 ## Clock, on the timeline
 
