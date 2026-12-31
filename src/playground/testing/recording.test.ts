@@ -127,6 +127,7 @@ describe('a recording base', () => {
       ['settled', 'later', 3],
     ]);
     expect(base.scratch?.()).toBe('/tmp/kept');
+    expect(recordingBase().base.scratch).toBeUndefined();
   });
 
   it('drops what a hearing throws: the module is called and answers as if unheard', async () => {
@@ -143,7 +144,6 @@ describe('a recording base', () => {
     expect(await later(2, recordingCall().call)).toBe(3);
     // The promise's hearing has run by now, and rejected nothing (vitest fails on one unhandled).
     await new Promise((passed) => setTimeout(passed, 0));
-    expect(recordingBase().base.scratch).toBeUndefined();
   });
 
   it('records what a host half asks of the program, and answers its calls as the test says', async () => {
