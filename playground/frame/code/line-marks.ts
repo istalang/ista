@@ -72,8 +72,11 @@ function gathering() {
 
 type Gathering = ReturnType<typeof gathering>;
 
+/** What the marks of a program as it stands are read off: named, so whoever keeps them knows what they go stale by. */
+type Standing = Pick<Viewed, 'starts' | 'contexts' | 'moments' | 'selection' | 'build' | 'source'>;
+
 /** Where what is in scope awaits, and where what of it failed did. */
-function markStanding(viewed: Viewed, { of }: Gathering) {
+function markStanding(viewed: Standing, { of }: Gathering) {
   const scope = scopeOf(viewed);
   const inScope = ranTree(viewed).filter(({ ran }) => scope(ran));
   for (const { site } of inScope.flatMap(({ standing }) => standing.waits)) {
@@ -106,7 +109,7 @@ export function withLink(marks: CodeMarks, link: SourceLine | undefined): CodeMa
 }
 
 /** The marks while the program is looked at as it stands, on the line `stood`. */
-export function standingMarks(viewed: Viewed, stood: Site | undefined): CodeMarks {
+export function standingMarks(viewed: Standing, stood: Site | undefined): CodeMarks {
   const gathered = gathering();
   const { byModule, of } = gathered;
   if (stood !== undefined) {

@@ -349,7 +349,7 @@ PLAN IMPACT:
 
 DEBT FILED (gima's review; both wait for files P5a and P4b own, to pay once those are merged):
 - The stack's reading back to `view/history/`, with `standingPlace` (`frame-shown.ts`, P5a's).
-- `useDerived` as `useMemo` over the parts the marks take, once `line-marks.ts` (P4b's) takes a `Pick`.
+- Paid since P4b merged: the marks are kept by `useMemo` over the parts they take.
 
 CHECKS: the whole quick tier, 15,674 passed; typechecks, lint, cohesion, knip, citations, layers. In
 browsers: the web shell, the site's page, the shop's, `ista dev`'s page and server. One fails, P2c's

@@ -25,7 +25,6 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 ## P5b
 
 - [ ] P5b review (0c7c659c78), cohesion, not blocking, once P5a is merged (`frame-shown.ts` is its): the stack at the place looked at is read by the timeline and by the debugger, yet it lives among the debugger's own frames (`playground/panels/debugger/frames/stack-there.ts`, with `line-stood.ts`, `record-of.ts`), so the frame's `timeline/controls/stepping.ts` reaches into a panel. Move the reading to `playground/view/history/`, where it was, and `standingPlace` with it; the panel keeps `shownFrame` and what it draws.
-- [ ] P5b review (0c7c659c78), DRY, not blocking, once P4b is merged (`line-marks.ts` is its): `useDerived` (`playground/frame/code/code-looked.ts`) is React's `useMemo` written again, and its list of ten parts is held true by hand: complete today, but a mark read off one more part of the view would be drawn stale and nothing would say so. Have `standingMarks`, and what `lookedMarks` is given, take only the parts they read (a `Pick`), then `useMemo` over those parts, whose list the lint checks.
 
 ## P3
 
