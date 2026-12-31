@@ -58,14 +58,17 @@ function decimalOf(type: string | undefined, payload: Shown | undefined): string
 
 const time = wellKnownName(wellKnown.time);
 
+/** The last millisecond a JavaScript `Date` holds, either side of 1970. */
+const lastDate = 8.64e15;
+
 /**
  * The milliseconds of the `Time` a struct of type `type` holding `fields` is (time.ista: a struct
- * of its one whole number); none for any other, and for one past a JavaScript number, which is
- * no date.
+ * of its one whole number); none for any other, and for one past the last date JavaScript has,
+ * which a page could not write.
  */
 function timeOf(type: string | undefined, fields: readonly Shown[]): number | undefined {
   const [value] = fields;
-  return type === time && typeof value === 'bigint' && Number.isSafeInteger(Number(value))
+  return type === time && typeof value === 'bigint' && Math.abs(Number(value)) <= lastDate
     ? Number(value)
     : undefined;
 }
