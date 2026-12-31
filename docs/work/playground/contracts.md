@@ -131,12 +131,34 @@ never says which.
 | `stepTo { way, of, from?, libraries }` | a debugger's step: `way` is `back`, `over`, `into`, `out` within the stream of `of`, or `context`, the next line another runs (a library's counts only with `libraries`: a wait resumed on its line to wait again is passed over); `from` a `Place { moment, step? }`, `libraries` whether an into stops at a library's lines. It pauses the program. Answered `{ place, short?, call? }`: at once where what already ran holds the place, else once the run came to it, paused there. `short` says why it came to none, `place` then the newest of `of`: `person` (what it steps waits for the person: by its own waits where nothing else among them can come, through the contexts it awaits for any call open for the person, even beside a timer; `call` names that call), `nothing` (nothing is left to let through), `left` (the person did something else to the pace). `context`, where `of` is held back so by another's call, stands where that one waits, nothing run. `back` from the first line is refused |
 | `places { after, libraries }` | every place there is to look at (§7.3): `{ stretches }`, each `{ moment, places, ran }`, `moment` the first of its stretch, `places` in order, `ran` whether it began a line; those of the stretches that a moment after the one numbered `after` is of, all with −1. A library's lines only with `libraries` |
 | `clock { by \| to \| timer }` | move the clock by hand |
-| `build { version }`, `example { id }` | web only: build the program as of that version of its texts (how many changes the page made to them); switch to an example's text and host modules, a clean start |
+| `build { version? }` | both shells, and the only way a build is made after the first: build the program's texts as they stand. Refused while a run lives. `version` only where the page's edits travel on another channel (the web: how many changes it made to them), so the build waits for them. A good build is taken at once, a clean state on it |
+| `example { id }` | web only: switch to an example's text and host modules, a clean start |
 | `source { file }` | local only: answered with the text and its highlighted spans |
-| `stop`, `takeBuild`, `tryAgain` | kill the runner; switch to the offered build; a new runner after a refused start |
+| `stop`, `tryAgain` | kill the runner; a new runner after a refused start |
 | `standIn { id, command }` | to a host half; answered |
 | `steps { stream, from, to }`, `variables { stream, at }` | the record (§4), a stream named by `streamOf(ran)` (`start:<name>`, `context:<name>`); `steps` answers the steps numbered `from` to `to`, both among them, that are kept, each with its number and each statement with what it changed: the numbers have holes where steps were dropped (§4), so a step is found by its `step`, never by its place in the answer, and what dropped steps changed under a statement kept is told once per variable, as it last stood; `variables` takes `at`, a step, or `frame`, a running frame: the stack at that step, innermost first, library frames included, as the step begins: what its own line writes is there from the next one on, or the stack of that frame as it stands now, which is kept whatever steps were dropped; a frame some line waits for says `isWaitedFor`, which a step out goes to; refused for a step not kept or a frame that runs no more. Names are resolved and a value is a `RecordedValue` (`protocol/record/record-protocol.ts`): a whole number as its digits, a struct's fields by name, a future as `{ id, of }` |
 
+**Which build is in use, and how the texts stand against it.** Nothing builds by itself after a
+shell's first build: not an edit, not a file changed on disk, not a breakpoint pressed. A build is
+made only while no run lives, so there is one build at a time, `taken`, and none offered beside it.
+
+- A shell tells its session the texts as they stand whenever they change (`Session.textsRead`, what
+  `ProgramBuilds.texts` reads of a workspace, a query that builds and keeps nothing): the key a build
+  of them would be told by, and each file's digest.
+- `texts` (`TextsStanding`) is derived from that reading at each telling, never set:
+
+  | `texts` | Means | The top button |
+  | --- | --- | --- |
+  | `built` | the texts are those the build in use read | Run main |
+  | `ahead` | they differ, and no build of them was tried | Build |
+  | `failed` | they differ, and the last attempt, of these very texts, failed | Build |
+
+  The comparison is with the build in use, never with the last attempt: text put back as the build
+  read it is `built` again, and a failed attempt's diagnostics go with it. With no build in use yet
+  it is `failed` or `ahead` by the last attempt alone.
+- `changed` are the files, by the path a build names them, whose text differs from the build's in
+  use, one made or deleted since among them; empty where `texts` is `built`.
+- `stale` and `offered` are gone, and `behind` (a page's word for "the last build failed") with them.
 
 An answer is `Answered<Kind>`: `done` with its result, or `refused` with why. How one is read
 (`resultOf`, `refusalOf`) and a refusal written (`refused`) are beside the type, for a session, a
@@ -144,7 +166,7 @@ transport that could not reach one and a page alike.
 
 | Event | Carries |
 | --- | --- |
-| `build` | number, diagnostics, interface, offered or taken, stale, `making` (a shell is making one); its files; `project`: the entry, files and packages as last read, whatever came of the build |
+| `build` | `taken`, the one build in use (number, interface, its files); `latest`; `making` (a shell is making one); `project`: the entry, files and packages as last read, whatever came of the build; `texts` and `changed`, below; `diagnostics`: the build's in use where the texts are its own, else the last attempt's |
 | `run` | none, playing, paused or ended (how: `RunEnd`), build, busy since, what refuses every start (`refused`), and once its runner loaded `leftToPerson`: the keys of the asynchronous externs no host module implements, so a call of one waits for the person |
 | `next` | what one step would let through, and the held queue |
 | `start`, `context` | two kinds, never one: name and how it stands (`Standing`, §7.2). A start says its `function` (its start key) and `isMain`, whether it is the start of the program's `main`: its `name` is the session's own spelling, which tells it from another and says nothing more, so no reader compares or parses one. A context says its `parent` (a ref), `startedBy` where a start of the session's made it, and the `function` it runs with its first `input` once its record told them: the function a block of one call calls, with what that call gave it; any other block by its own name, with no input. No `wait` event: a wait is told with what waits |
