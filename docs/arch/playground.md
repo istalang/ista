@@ -113,6 +113,8 @@ build always records and exports every start and every exportable public constan
 - **A run ends** when it is stopped, when a call is answered with a crash, when `main` panics,
   when its runner fails, or by itself once everything started is over and nothing of a stand-in's
   holds it open. An ended run is kept, read only, until the next clean start.
+- **Only a person begins a live run anew** by starting `main`. A stand-in's start of it is refused
+  then: it is made anew with the run, so one that starts `main` as it connects would never end.
 - **A start is answered with what it began** (`Commands.start`): a start, or the context an
   `ista` function runs in, which the session alone knows. Such a context says who asked its
   start (`startedBy`, a person or a stand-in), and its name is the session's key, so a page names

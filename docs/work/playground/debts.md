@@ -12,10 +12,6 @@ tags: [playground, debts]
 
 Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `plan.md` that pays each.
 
-## P1c
-
-- [ ] P1c QA, for the lead to place, older than wave 1: a stand-in whose `connect` starts `main` (`base.app.start`) restarts the run for ever once a person presses `main` too, while it loads or while it lives. Starting `main` in a live run begins clean, a clean start connects the stand-ins anew, and that `connect` starts `main` again (`src/playground/session/session.ts`, `#start` through `#startedFor`): over a thousand runs in three seconds, with no words to the person, who was answered `done`. To rule: a stand-in's start of `main` where a run lives is refused, as its own log says, or joins what is there; only a person's begins clean. To see it: a `sessionTest` of a host with `connect: (base) => base.app.start('/pkg/main.main()')`, then `startMain()`.
-
 ## P5e
 
 - [ ] Merge re-review, not blocking: capitalising a word is written twice in the panels (`capital`, `playground/panels/debugger/status.ts`; `titled`, `playground/panels/logs/logs.tsx`).

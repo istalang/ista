@@ -28,7 +28,6 @@
 
 import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import type { BuildMade } from '../build/program-builds.ts';
-import type { JsonText } from '../protocol/json-text.ts';
 import type { Answered, CommandKind, CommandOf } from '../protocol/page-commands.ts';
 import type { EventBody, Hello, RunEnd, SessionEvent } from '../protocol/page-events.ts';
 import type { StartedBy } from '../protocol/ran-by.ts';
@@ -166,7 +165,7 @@ export class Session {
       command: CommandOf<Kind>,
     ) => Promise<Answered<Kind>> | Answered<Kind>;
   } = {
-    start: ({ function: function_, arguments: passed }) => this.#start(function_, passed, 'person'),
+    start: (asked) => this.#start(asked, 'person'),
     call: (command) => {
       if (this.#run.life !== 'live') {
         return refused('No run lives to call into.');
@@ -226,9 +225,10 @@ export class Session {
     return why === undefined ? done(undefined) : refused(why);
   }
 
-  async #start(function_: string, passed: JsonText, by: StartedBy): Promise<Answered<'start'>> {
+  async #start(asked: CommandOf<'start'>, by: StartedBy): Promise<Answered<'start'>> {
+    const isLive = this.#run.life === 'live';
     // Nothing of an ended run is kept by starting in its build: the newest one runs, from now.
-    if (this.#run.life !== 'live') {
+    if (!isLive) {
       this.#takeNewest();
       this.#pacing.begins(this.#seams.realNow());
     }
@@ -236,12 +236,11 @@ export class Session {
     if (taken === undefined) {
       return refused('No build of the program runs yet.');
     }
-    const kind = startKind(taken, this.#kept.checks?.arguments, function_, passed);
+    const kind = startKind(taken, asked, { by, isLive, check: this.#kept.checks?.arguments });
     if (kind.refused !== undefined) {
       return refused(kind.refused);
     }
-    const isMain = function_ === taken.main;
-    if (runnerOf(this.#run) === undefined || (this.#run.life === 'live' && isMain)) {
+    if (runnerOf(this.#run) === undefined || kind.isAnew) {
       this.#clean();
     }
     const runner = runnerOf(this.#run);
@@ -250,23 +249,23 @@ export class Session {
     if (runner === undefined || inUse === undefined) {
       return refused('The run it was to start in ended first.');
     }
-    if (runner !== inUse || (isMain && this.#run.life === 'live')) {
+    if (runner !== inUse || (kind.isMain && this.#run.life === 'live')) {
       // What it was decided on stands no more: another build took the place of the one loading,
       // or another start of `main` began the run first. It is decided again.
-      return this.#start(function_, passed, by);
+      return this.#start(asked, by);
     }
     const { refusal } = this.#kept;
     if (refusal !== undefined) {
       return refused(`Nothing was started. ${refusal}`);
     }
-    return this.#begin(runner, { ...kind, isMain }, { function: function_, arguments: passed }, by);
+    return this.#begin(runner, kind, asked, by);
   }
 
   /** Makes `call` a start of the live run on `runner`, which it begins where none lives. */
   #begin(
     runner: RunnerLink,
     { inContext, isMain }: { readonly inContext: boolean; readonly isMain: boolean },
-    call: Omit<CommandOf<'start'>, 'kind'>,
+    { function: function_, arguments: passed }: CommandOf<'start'>,
     by: StartedBy,
   ): Answered<'start'> {
     const live =
@@ -275,13 +274,14 @@ export class Session {
         : { life: 'live' as const, runner, starts: 0, isServing: false };
     live.starts += 1;
     this.#run = live;
-    const name = isMain ? 'main' : `${call.function}#${live.starts}`;
+    const name = isMain ? 'main' : `${function_}#${live.starts}`;
     if (inContext) {
-      this.#contextCalls.make(runner, { context: name, ...call }, by, this.#kept.standing);
+      const call = { context: name, function: function_, arguments: passed };
+      this.#contextCalls.make(runner, call, by, this.#kept.standing);
     } else {
       live.isServing = false;
-      this.#kept.standing.started(name, call.function);
-      runner.turn({ kind: 'start', name, ...call });
+      this.#kept.standing.started(name, function_);
+      runner.turn({ kind: 'start', name, function: function_, arguments: passed });
     }
     this.#tellRun();
     return done({ ran: inContext ? { context: name } : { start: name } });
@@ -342,7 +342,7 @@ export class Session {
         return;
       case 'requested':
         if (told.request.kind === 'start') {
-          this.#startedFor(told.standIn, told.request.function, told.request.arguments);
+          this.#startedFor(told.standIn, told.request);
         } else {
           runner.turn(told.request);
         }
@@ -363,10 +363,10 @@ export class Session {
   }
 
   /** Makes the start a stand-in's host half asked for; a refusal is told as its own words. */
-  async #startedFor(standIn: string, function_: string, passed: JsonText): Promise<void> {
-    const answer = await this.#start(function_, passed, { standIn });
+  async #startedFor(standIn: string, asked: CommandOf<'start'>): Promise<void> {
+    const answer = await this.#start(asked, { standIn });
     if (answer.kind === 'refused') {
-      this.#kept.standInSaid(standIn, `Its start of ${function_} was refused: ${answer.why}`);
+      this.#kept.standInSaid(standIn, `Its start of ${asked.function} was refused: ${answer.why}`);
     }
   }
 
