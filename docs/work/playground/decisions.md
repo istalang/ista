@@ -521,3 +521,9 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 **Question.** P9's reopening named the lane of a delegated live function by where it was delegated (`main.ista:13`): the page is told no name for it.
 
 **Decided.** The lane is named by the function the job runs (`test`), as a context is named by its function; the session tells it. Where it was delegated stays reachable from the lane, not its name. P9 reopened once more for it, no examiners.
+
+## Lanes belong to a function (the human's word)
+
+**His word.** A lane is reused only by jobs of the same function, so its name stays; a second lane of a function only while two of its jobs run at once; different functions one after another keep different lanes.
+
+**Decided with it.** The lane is named by the function alone; a job's first input and where it was delegated are said on the job's own stretch. This replaces "function and first input" above.
