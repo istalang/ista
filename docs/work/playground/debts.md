@@ -63,3 +63,4 @@ A second witness: check each against the code before paying it. The first two ar
 - [ ] Final QA 5, R2 (ruled, `decisions.md`): a failed attempt's errors are forgotten once the texts are the build in use's own again; today a later edit brings them back and paints a right line red.
 - [ ] Final QA 5, R3: stopped at a breakpoint, the timeline has no word that the program is over.
 - [ ] Final QA 5, R5: the shop's first comment points to a "Database panel" that is gone.
+- [ ] After the Debugger's top block was removed (P8a reopened): the timeline's end word says why a run ended in failure (a crash's or panic's message, a lost runner's reason) and tells a stopped run from a finished one ("The program is over." for both today); pays Final QA 5's R3 too. P6.

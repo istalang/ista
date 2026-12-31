@@ -442,3 +442,11 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 - **Why:** autopilot does not wait for an example; the found defect matches "from main" and gives the wrong place.
 - **Alternatives:** wait for his clicks (blocks the wave); make Next context always land on a context's very first line (would go back in time, against "after current").
 - **Where it shows:** Next context in the timeline bar and the Debugger's head. **To confirm by the human** on his test page.
+
+## What the Debugger's removed top block alone said
+
+- **Question:** the human had the Debugger's top block (pill and message) removed. It alone said: why a run ended in a failure (a crash's or panic's message, a lost runner's reason), that a run was stopped rather than finished, how long a line has run without an await (a possible endless loop), the step's number of a place looked at, "N awaiting", "Held: one answer.".
+- **Decided:** the block stays removed with nothing in its place in the Debugger. Two of its facts are owed elsewhere and go to P6: the timeline's end word says why a run ended in failure (a lost runner's reason included) and tells a stopped run from a finished one; this also pays the final QA's R3. The rest (step number, "N awaiting", "Held", the running line's seconds) stays unsaid: the timeline and Calls show them by position and count.
+- **Why:** a failure with no reason anywhere is a defect of the page, not a matter of layout; the others repeat what is drawn.
+- **Alternatives:** keep a one-line status in the Debugger's head (against his word); say nothing (a crash would read "The run ended.").
+- **Where it shows:** the timeline's last word of a track. **For the human to overrule.**
