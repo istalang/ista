@@ -636,3 +636,9 @@ hidden code is still his to see and step into.
 once inside.
 
 **Where.** P12 reopened; `research/exploratory-qa-11.md`.
+
+## The human's word on the task's end (not a decision of mine)
+
+Autopilot to the end of the task, but **no merge into main until he is back**: everything up
+to and including the merge review, then stop before `herd task done` and report. While he is
+away no page is rebuilt for his look; rebuilds are only what QA needs.
