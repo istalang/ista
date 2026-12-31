@@ -168,6 +168,32 @@ describe('a run looked back at, from what a page holds', () => {
     expect(stood(3)).toBe(call);
   });
 
+  it("has a call the program let go of later open, the person's where it was left for them", () => {
+    const asked = {
+      kind: 'call',
+      state: 'withdrawn',
+      key: '/pkg/main.ask()',
+      waits: true,
+      arguments: '[]',
+      asked: 0,
+      askedWhere: { before: 1 },
+      endedWhere: { before: 3 },
+      host: undefined,
+      by: { start: 'main' },
+      site: undefined,
+      authorSite: undefined,
+    } as const;
+    const calls = new Map<number, EventOf<'call'>>([
+      [1, { ...asked, call: 1, toAnswer: true }],
+      [2, { ...asked, call: 2, toAnswer: false }],
+    ]);
+    const stood = (place: number, call: number) => at(place, { calls }).calls.get(call);
+    expect(stood(2, 1)).toMatchObject({ state: 'open', toAnswer: true });
+    expect(stood(2, 1)?.endedWhere).toBeUndefined();
+    expect(stood(2, 2)).toMatchObject({ state: 'open', toAnswer: false });
+    expect(stood(3, 1)).toBe(calls.get(1));
+  });
+
   it('has a start and a context standing as their last moment by the place left them, whole', () => {
     const wait = {
       kind: 'timer',

@@ -180,7 +180,7 @@ describe('a context that panics', () => {
 });
 
 describe('a call the program let go of', () => {
-  it('is withdrawn, waits for nobody, and no longer holds the run open', async () => {
+  it("is withdrawn, the person's as it was left, and no longer holds the run open", async () => {
     const racing = program(
       "from '/std/time' import * as time",
       'extern live async fn ask(question: String) -> Int',
@@ -196,7 +196,8 @@ describe('a call the program let go of', () => {
     await leftToPerson(1);
     await done({ kind: 'clock', move: { by: 1000 } });
     const { calls, starts, run } = await ended();
-    expect(calls.get(1)).toMatchObject({ state: 'withdrawn', toAnswer: false });
+    // Left for the person until then: a page looking back at an earlier place asks them there.
+    expect(calls.get(1)).toMatchObject({ state: 'withdrawn', toAnswer: true });
     expect(starts.get('main')?.returned).toEqual(int(0));
     expect(run?.end).toEqual({ how: 'finished' });
     const late = await send({ kind: 'answer', call: 1, outcome: value('1') });

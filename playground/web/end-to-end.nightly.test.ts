@@ -18,6 +18,7 @@ import {
   contextsListed,
   debuggerPill,
   debuggerShows,
+  mailLeftToPerson,
   panel,
   ready,
   runMain,
@@ -53,6 +54,9 @@ const opensNotes = /^Open Notes/u;
 
 /** The line that keeps a program from building, as the editor draws it. */
 const brokenLine = /^fn.!$/u;
+
+/** The row of a wait on a timer. */
+const timerWaits = /timer.*since .*until /u;
 
 const buildSaid = /^Build \d+/u;
 const build = (page: Page) => page.locator('header').getByText(buildSaid);
@@ -175,6 +179,36 @@ it('shows another example’s panels once it is picked, and runs it', { timeout 
     'noted: first',
     'noted: second',
   ]);
+});
+
+it('shows all of the row of a wait on a timer, however narrow its panel', {
+  timeout,
+}, async () => {
+  const page = await opened();
+  await mailLeftToPerson(page);
+  await runMain(page).click();
+  const shown = await panel(page, 'Debugger');
+  const row = shown.getByRole('button').filter({ hasText: timerWaits });
+  await row.waitFor();
+  /** Which words of the row are cut short, or squeezed to nothing. */
+  const cut = () =>
+    row.evaluate((button) =>
+      [...button.querySelectorAll('span')]
+        .filter(({ children, textContent }) => children.length === 0 && textContent !== '')
+        .filter(({ scrollWidth, clientWidth }) => clientWidth === 0 || scrollWidth > clientWidth)
+        .map(({ textContent }) => textContent),
+    );
+  // A panel narrow in a wide frame, then a frame narrow itself.
+  await shown.evaluate((article) => {
+    article.style.width = '272px';
+  });
+  expect((await row.boundingBox())?.width).toBeLessThanOrEqual(272);
+  expect(await cut(), 'a panel 272 px wide').toEqual([]);
+  await shown.evaluate((article) => {
+    article.style.width = '';
+  });
+  await page.setViewportSize({ width: 900, height: 1000 });
+  expect(await cut(), 'a page 900 px wide').toEqual([]);
 });
 
 /** The program's text as the editor draws it. */

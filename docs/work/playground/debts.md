@@ -33,3 +33,4 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - [ ] Final QA, R4: looking back at a run that played, Clock says "Due, held" of the second of two timers of one instant; nothing was held.
 - [ ] Final QA, R5: a move of the clock cut by a breakpoint ends there (`decisions.md`), and the page says so; today the rest is dropped with no word.
 - [ ] Final QA, R6: neighbouring places can look the same but for the step's number (`main`, line 22, places 32 to 34 of Leave after an answer), so a key pressed there seems to do nothing.
+- [ ] P5b, seen three times under load: `src/cli/commands/dev/dev-playground.test.ts` ("is built with nothing else touched", another case each time) takes 0.6 s or its whole 20 s, and passes alone: a build is waited for that never comes, as if the watch missed a change. May be what once kept `ista dev`'s page 30 s without Run main. Not looked into.

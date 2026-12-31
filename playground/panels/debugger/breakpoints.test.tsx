@@ -7,7 +7,7 @@
 
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ready, waiting } from '../testing/leave.test-kit.ts';
+import { ended, ready, waiting } from '../testing/leave.test-kit.ts';
 import { held, module } from '../testing/leave-breakpoints.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
 import { Debugger } from './debugger.tsx';
@@ -55,4 +55,25 @@ it('stands where a breakpoint stopped the run, saying so', () => {
   expect(screen.getByRole('status').textContent).toBe('At a breakpoint');
   act(() => view.look({ run: 1, moment: 0 }));
   expect(screen.getByRole('status').textContent).not.toBe('At a breakpoint');
+});
+
+describe('a run that ended since a breakpoint stopped it', () => {
+  it.each([
+    ['was stopped', ended.stopped, 'The program was stopped.'],
+    ['finished', ended.finished, 'The program ran on to its end.'],
+    ['crashed', ended.crashed, 'The program ran on until it failed.'],
+  ] as const)('is said to have ended as it did, once it %s', (_how, events, words) => {
+    const { tell, view } = paneled({ default: Debugger }, waiting);
+    const place = { moment: 1 };
+    act(() => {
+      tell({ kind: 'hit', place, hits: 1, missed: false });
+      view.look({ run: view.get().run?.run ?? 0, ...place });
+    });
+    expect(text()).toContain('Nothing passes until you step or play.');
+    act(() => {
+      tell(...events.slice(waiting.length));
+    });
+    expect(text()).toContain('At a breakpoint');
+    expect(text()).toContain(`${words} Play goes on to the next breakpoint it came to.`);
+  });
 });
