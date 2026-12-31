@@ -200,8 +200,12 @@ it('shows a statement the database refused as a red line of Logs, and as no call
   expect(await calls.getByText('_orm_done').count(), 'no statement is a call listed').toBe(0);
 });
 
-/** Whether the code pane says the file it shows is the library's. */
-const inLibrary = (page: Page) => page.getByText(ofLibrary).first().isVisible();
+/**
+ * Whether the code pane says the file it shows is the library's. Read in the main area alone: a row
+ * of the Debugger's stack says whose a library's frame is too, cut to nothing where it has no room.
+ */
+const inLibrary = (page: Page) =>
+  page.getByLabel('Main area').getByText(ofLibrary).first().isVisible();
 /** An await's row of the debugger standing in the library. */
 const awaitInside = /^\d+\s*Awaiting .* \w+\.ista:\d+, library orm /u;
 const ofLibrary = /^library orm /u;
