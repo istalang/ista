@@ -515,3 +515,9 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 **Question.** The final QA: Step over on `await b` (a job's future) lands in the middle of the job; the documented rule allowed it.
 
 **Decided.** Step over lands on the next line of the one stepping, never inside the job: stepping over never enters another's work, as with a call. P9's reopening amends the rule.
+
+## A job's lane is named by the function delegated
+
+**Question.** P9's reopening named the lane of a delegated live function by where it was delegated (`main.ista:13`): the page is told no name for it.
+
+**Decided.** The lane is named by the function the job runs (`test`), as a context is named by its function; the session tells it. Where it was delegated stays reachable from the lane, not its name. P9 reopened once more for it, no examiners.
