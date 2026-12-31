@@ -21,8 +21,8 @@ import type { ProjectDocuments } from './project-documents.ts';
 /** The page's editor following its tabs. */
 export interface ShownFile
   extends Pick<IstaEditor, 'isTypedIn' | 'mark' | 'margin' | 'onShown' | 'shown'> {
-  /** Goes to `at` of `file`, its tab looked at; `focus` puts the caret there. */
-  readonly goTo: (file: string, at: IPosition, focus: boolean) => void;
+  /** Goes to `at` of the file shown; `focus` puts the caret there. */
+  readonly goTo: (at: IPosition, focus: boolean) => void;
   /** Lets go of the documents of files that are not the project's. */
   readonly forgetOthers: () => void;
   readonly dispose: () => void;
@@ -68,7 +68,7 @@ export function shownFile({ place, project, open, textAt }: ShownFrom): ShownFil
     margin: editor.margin,
     shown: editor.shown,
     onShown: editor.onShown,
-    goTo: (_file, at, focus) => editor.goTo(at, focus),
+    goTo: editor.goTo,
     forgetOthers: () => {
       const { scheme } = Uri.parse(projectDocument(project.main));
       for (const model of monacoEditor.getModels()) {

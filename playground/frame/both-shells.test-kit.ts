@@ -78,7 +78,7 @@ async function mailHeld(page: Page): Promise<void> {
   await standCounts(page, 'To answer', 1);
 }
 
-const play = /^Play: /u;
+const play = /^Play/u;
 const stop = /^Stop: /u;
 const toTheEnd = /^To the end: /u;
 const stepOver = /^Step over: /u;
@@ -302,8 +302,6 @@ export function bothShellsTests(shell: ShellOpened): void {
     // The line stood on stays in sight as the page gets as small as a phone.
     const size = page.viewportSize();
     await page.setViewportSize(phone);
-    // There the code or the panels are shown, one at a time.
-    await page.getByRole('radio', { name: 'Main area' }).click();
     await page.waitForTimeout(settled);
     expect(await shell.codeMarked(page)).toContain('23:replay');
     await page.setViewportSize(size ?? phone);

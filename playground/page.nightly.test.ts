@@ -22,7 +22,7 @@ it('mounts styled in a browser', { timeout: longTestTimeout }, async () => {
   expect(await brand.evaluate((element) => getComputedStyle(element).fontWeight)).toBe('600');
 });
 
-it('has the regions of its layout at their sizes, the side panel a drawer where it is narrow', {
+it('has the regions of its layout at their sizes, the side panel shut where it is narrow', {
   timeout: longTestTimeout,
 }, async () => {
   const page = await openedPage();
@@ -42,12 +42,9 @@ it('has the regions of its layout at their sizes, the side panel a drawer where 
   ] as const);
   await page.reload();
   await expect.poll(() => width(side)).toBe(dragged);
-  // Narrow, the side panel is shut, and opened it lies over the code, which keeps its width.
+  // Narrow, the side panel is shut until asked for, the code as wide as the icons leave it.
   await page.setViewportSize(narrow);
   await expect.poll(() => side.count()).toBe(0);
-  expect(await width(code)).toBe(narrow.width - 48);
-  await icons.getByLabel('Files').click();
-  await side.waitFor();
   expect(await width(code)).toBe(narrow.width - 48);
   await page.setViewportSize(tiny);
   await page.getByText('at least 360 pixels wide').waitFor();

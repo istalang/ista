@@ -24,6 +24,7 @@ import {
   sideTitles,
   stand,
   strip,
+  timelineShown,
 } from '../frame/frame-driven.test-kit.ts';
 import {
   editorBreakpoints,
@@ -92,15 +93,17 @@ it('runs a program as it was edited, and offers the build of an edit made after 
   await runMain(page).click();
   const logs = await panel(page, 'Logs');
   await logs.getByText('edited once').waitFor();
-  expect(await contextsListed(page)).toContain('main, not saved, returned');
 
   await typed(page, saying('edited twice'));
   // Something has run: the next build is offered, and the page goes on showing the old run.
   await strip(page).getByText('Build 3 is ready.').waitFor();
   expect(await logs.getByText('edited once').count()).toBe(1);
+  await timelineShown(page);
+  expect(await contextsListed(page)).toContain('main, not saved, returned');
   await page.getByRole('button', { name: 'Switch to build 3' }).click();
   await build(page).getByText('Build 3, up to date').waitFor();
   expect(await contextsListed(page)).toEqual([]);
+  await panel(page, 'Logs');
   await runMain(page).click();
   await logs.getByText('edited twice').waitFor();
   expect(await logs.getByText('edited once').count()).toBe(0);
@@ -176,25 +179,25 @@ it('shows all of the row of a wait on a timer, however narrow its panel', {
 const codeShown = (page: Page): Promise<string | null> =>
   page.locator('.monaco-editor .view-lines').first().textContent();
 
-/** Where the keyboard is: in the code, in the tabs of the panels, or anywhere else of the page. */
+/** Where the keyboard is: in the code, in the tabs of the bottom panel, or anywhere else of the page. */
 const keyboardIn = (page: Page): Promise<'code' | 'tabs' | 'elsewhere'> =>
   page.evaluate(() => {
     const on = document.activeElement ?? document.body;
     if (on.closest('.monaco-editor') !== null) {
       return 'code';
     }
-    return on.closest('nav[aria-label="Panels"]') === null ? 'elsewhere' : 'tabs';
+    return on.closest('nav[aria-label="Bottom panels"]') === null ? 'elsewhere' : 'tabs';
   });
 
-it('reaches the panels by Tab from the header, typing nothing into the code on the way', {
+it('reaches the bottom panel by Tab from the header, typing nothing into the code on the way', {
   timeout,
 }, async () => {
   const page = await opened();
   const code = await codeShown(page);
   await runMain(page).focus();
-  // As many presses as a person makes before giving up: the header's last controls, the code
-  // pane, then the tabs.
-  const presses = 12;
+  // As many presses as a person makes before giving up: the header's last controls, the icons
+  // and the side panel, the code, then the tabs under it.
+  const presses = 30;
   const went: string[] = [];
   for (let press = 0; press < presses && went.at(-1) !== 'tabs'; press += 1) {
     // biome-ignore lint/performance/noAwaitInLoops: keys are pressed one after another.

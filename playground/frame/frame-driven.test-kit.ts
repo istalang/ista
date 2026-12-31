@@ -7,6 +7,9 @@
  * - **A reading waits for what it reads:** the debugger asks the session for a step's stack, so
  *   its sections say nothing is recorded until the answer is in (`movedFrom`). A place is read
  *   off the timeline's line, the one thing here read by an attribute: the line says nothing.
+ * - **The timeline is the bottom tab shown** to every reading and control here. A test that shows
+ *   another (Logs) shows the timeline again before it drives or reads the run (`timelineShown`):
+ *   the bottom panel has one bar, the open tab's.
  * - **It drives and reads, and asserts nothing:** what must hold is said by the tests
  *   (both-shells.test-kit.ts, and each shell's own).
  * - Both shells run the playground's fixture program (src/playground/testing/fixture/), whose
@@ -82,12 +85,13 @@ const isOn = async (pressed: Locator, attribute: string): Promise<boolean> =>
  * which is listed nowhere: something on the page opens it.
  */
 export function stand(page: Page, title: string): Promise<Locator> {
-  const named = new RegExp(`^${title}( |$)`, 'u');
+  // A count follows the title with no space where it is drawn beside it.
+  const named = new RegExp(`^${title}(\\s|\\d|$)`, 'u');
   const icon = sideIcons(page).and(page.getByLabel(title, { exact: true }));
   const bottom = page
     .getByRole('navigation', { name: 'Bottom panels' })
     .getByRole('button', { name: named });
-  const head = page.locator('button[aria-expanded]').filter({ hasText: named });
+  const head = page.getByRole('button', { name: named }).and(page.locator('[aria-expanded]'));
   return until(`the panel ${title} to be listed`, async () => {
     for (const found of [icon, bottom, head]) {
       // biome-ignore lint/performance/noAwaitInLoops: the first that is there is the one.
@@ -97,7 +101,9 @@ export function stand(page: Page, title: string): Promise<Locator> {
     }
     for (const each of await sideIcons(page).all()) {
       // biome-ignore lint/performance/noAwaitInLoops: one side panel is open at a time.
-      await each.click();
+      if (!(await isOn(each, 'aria-pressed'))) {
+        await each.click();
+      }
       if ((await head.count()) > 0) {
         return { stands: head.first() };
       }
@@ -110,17 +116,28 @@ export function stand(page: Page, title: string): Promise<Locator> {
 export const standCounts = async (page: Page, title: string, count: number): Promise<void> =>
   (await stand(page, title)).getByText(String(count), { exact: true }).waitFor();
 
-/** The panel titled `title`, shown where it stands unless it is. */
+/**
+ * The panel titled `title`, shown where it stands unless it is. Read again until it is drawn: a
+ * side panel's icon shuts the one open, so a press decided as the page's width changed is undone
+ * by the next.
+ */
 export async function panel(page: Page, title: string): Promise<Locator> {
   const its = await stand(page, title);
   const isHead = (await its.getAttribute('aria-expanded')) !== null;
-  if (!(await isOn(its, isHead ? 'aria-expanded' : 'aria-pressed'))) {
-    await its.click();
-  }
   const shown = page.getByRole('article', { name: title, exact: true });
-  await shown.waitFor();
-  return shown;
+  return until(`the panel ${title} to be drawn`, async () => {
+    if (await shown.isVisible()) {
+      return { stands: shown };
+    }
+    if (!(await isOn(its, isHead ? 'aria-expanded' : 'aria-pressed'))) {
+      await its.click();
+    }
+    return { stood: 'not drawn' };
+  });
 }
+
+/** The timeline shown again in the bottom panel, after another of its tabs was. */
+export const timelineShown = (page: Page): Promise<Locator> => panel(page, 'Timeline');
 
 /** Tells the fixture's mail, in its panel, to leave the next mail for the person. */
 export async function mailLeftToPerson(page: Page): Promise<void> {

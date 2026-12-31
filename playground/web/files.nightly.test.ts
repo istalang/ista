@@ -15,6 +15,7 @@ import {
   contextStands,
   control,
   debuggerShows,
+  panel,
   ready,
   runMain,
   selected,
@@ -102,7 +103,10 @@ async function mainReturned(page: Page): Promise<string | undefined> {
   await selected(page, 'main');
   await debuggerShows(page, over);
   const returned = page.getByRole('article', { name: 'Debugger' }).getByText('returned:');
-  return (await returned.locator('..').textContent())?.replace('returned:', '').trim();
+  const said = (await returned.locator('..').textContent())?.replace('returned:', '').trim();
+  // The debugger took the side panel: the files are shown again, for what the test does next.
+  await panel(page, 'Files');
+  return said;
 }
 
 it('builds two files edited in their tabs together', { timeout }, async () => {
@@ -255,10 +259,11 @@ it('keeps the breakpoints of each file on its own lines, through edits, a reload
   await expect.poll(() => editorMarked(page)).toContain('7:replay');
 
   // Deleted, its breakpoint goes with it.
+  await panel(page, 'Files');
   await page.getByRole('button', { name: 'What to do with costs.ista' }).click();
   await page.getByRole('menuitem', { name: 'Delete…' }).click();
   await page.getByRole('button', { name: 'Delete costs.ista' }).click();
-  const debugging = page.getByRole('article', { name: 'Debugger' });
+  const debugging = await panel(page, 'Debugger');
   await expect
     .poll(() => debugging.getByRole('button', { name: removesBreakpoint }).count())
     .toBe(1);

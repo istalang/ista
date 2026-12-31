@@ -46,6 +46,7 @@ import {
   selected,
   sideTitles,
   strip,
+  timelineShown,
 } from '../frame/frame-driven.test-kit.ts';
 
 const timeout = longTestTimeout;
@@ -121,6 +122,7 @@ it('takes the build of an edited file: by itself while nothing ran, then once th
   // The file as it is now is read from the project, read only.
   await codeRegion(page).getByText('log.info("edited twice")').waitFor();
 
+  await timelineShown(page);
   await page.getByRole('button', { name: 'Switch to build 3' }).click();
   await build(page).getByText('Build 3, up to date').waitFor();
   expect(await contextsListed(page)).toEqual([]);
@@ -149,11 +151,12 @@ it('says its session is lost, reaches a restarted ista dev at the same address a
   expect(page.url()).toBe(dev.address);
   await strip(page).getByText(RESTARTED).waitFor({ timeout: 60_000 });
   // It starts over: nothing of the lost session's run is left, and `main` runs again.
-  expect(await contextsListed(page)).toEqual([]);
   await logs.getByText('Nothing logged').waitFor();
+  await timelineShown(page);
+  expect(await contextsListed(page)).toEqual([]);
   await ready(page);
   await ranToTheEnd(page);
-  await logs.getByText('welcoming').waitFor();
+  await (await panel(page, 'Logs')).getByText('welcoming').waitFor();
 });
 
 it('goes to a line of the project’s code from where main stands', {
@@ -163,6 +166,7 @@ it('goes to a line of the project’s code from where main stands', {
   await ranToTheEnd(page);
   await selected(page, 'main');
   expect((await debuggerShows(page, 'Ended')).stack).toEqual([['main', 'main.ista:25']]);
+  await panel(page, 'Files');
   await fileRow(page, 'package.ista').click();
   await (await panel(page, 'Debugger')).getByRole('button', { name: lastLine }).click();
   await expect.poll(() => tabsOpen(page)).toEqual(['[main.ista]', '~package.ista~']);

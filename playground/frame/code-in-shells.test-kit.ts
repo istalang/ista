@@ -106,6 +106,7 @@ export function codeInShellsTests(linked: () => Promise<Page>): void {
     await code.getByText(LINKED).waitFor();
     await code.getByText('read only').waitFor();
     await code.getByText('delay').first().waitFor();
+    await panel(page, 'Files');
     await page.getByRole('region', { name: 'Files' }).getByRole('button', { name: LINKED }).click();
     await page.getByRole('treegrid', { name: LINKED }).getByText('jobs.ista').waitFor();
   });
