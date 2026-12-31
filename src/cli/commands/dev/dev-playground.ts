@@ -8,6 +8,8 @@
  *   told how the program's texts now stand, and each bundled panel a file of which moved is told
  *   changed, which loads that panel again in the pages, whole: a panel keeps no state the session
  *   doesn't.
+ * - **The page edits the project's own files** (project-edits.ts): it lists them and writes one,
+ *   and a write is a change of the disk like any other, heard by the same watch.
  * - **A change builds nothing.** The first build is made as the playground starts; every later
  *   one is a page's `build` command, of the disk as it then stands. A panel is no part of a
  *   build, so its reload stays automatic.
@@ -23,6 +25,7 @@ import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SideProgramRunner } from '../../../definition/run/side-programs.ts';
+import { servedProjects } from '../../../editor/lsp/served-projects.ts';
 import { thrownMessage } from '../../../foundation/structures/thrown.ts';
 import { panelKey } from '../../../playground/page/local-addresses.ts';
 import { type PageOutputs, readPageOutputs } from '../../../playground/page/page-outputs.ts';
@@ -31,9 +34,11 @@ import { realTime } from '../../../playground/session/runner-link.ts';
 import { Session } from '../../../playground/session/session.ts';
 import { orNothing } from '../../../project/errno.ts';
 import type { ProjectFiles } from '../../../project/project-files.ts';
+import { languageServed } from './language-served.ts';
 import { Panels } from './panels.ts';
 import { type Listening, playgroundServer, type Served } from './playground-server.ts';
 import { type ProgramNamed, ProjectBuilds } from './project-builds.ts';
+import { ProjectEdits } from './project-edits.ts';
 import { projectToken } from './token.ts';
 import { WatchedFolders } from './watched-folders.ts';
 
@@ -90,8 +95,11 @@ function settled(run: () => void) {
   };
 }
 
-/** A session in this process on `given`'s runners, its sources read through `builds`. */
-function sessionOf(given: DevPlayground, builds: ProjectBuilds): Session {
+/**
+ * A session in this process on `given`'s runners, its sources read through `builds`, the
+ * project's own files listed and written through `edits`.
+ */
+function sessionOf(given: DevPlayground, builds: ProjectBuilds, edits: ProjectEdits): Session {
   const session: Session = new Session({
     id: randomUUID(),
     runners: given.runners,
@@ -99,6 +107,8 @@ function sessionOf(given: DevPlayground, builds: ProjectBuilds): Session {
     shell: {
       source: builds.source,
       build: () => built(session, builds).then(() => undefined),
+      files: edits.files,
+      save: edits.save,
     },
   });
   return session;
@@ -132,12 +142,25 @@ const pageTextsIn = (folder: string): readonly string[] =>
     .filter((file) => classed.some((extension) => file.endsWith(extension)))
     .map((file) => readFileSync(join(folder, file), 'utf8'));
 
+/** `panels` as a server serves them, each bundled panel's files watched (`watchRead`) from then on. */
+const watchedPanels = (panels: Panels, watchRead: () => Promise<void>): Served['panels'] => ({
+  module: (key) =>
+    panels.module(key)?.then(async (module) => {
+      await watchRead();
+      return module;
+    }),
+  stylesheet: () => panels.stylesheet(),
+});
+
 /** Starts the playground of a project; its server, listening. */
 export async function startedPlayground(given: DevPlayground): Promise<Listening> {
   const builds = new ProjectBuilds(given.program, given.files, given.sideRunner);
   const outputs = pageOutputsIn(given.page);
   const panels = new Panels(outputs, pageTextsIn(given.page));
-  const session = sessionOf(given, builds);
+  const session = sessionOf(given, builds, new ProjectEdits(builds));
+  const language = languageServed(() =>
+    servedProjects(builds.root, { files: given.files, sideRunner: given.sideRunner }),
+  );
   const stopListening = session.listen(undefined, (event) => {
     if (event.kind === 'standIn') {
       for (const { id, page } of event.panels) {
@@ -154,10 +177,12 @@ export async function startedPlayground(given: DevPlayground): Promise<Listening
 
   /**
    * Reads what moved: how the program's texts now stand told, with nothing built (a build is the
-   * page's to ask for), each changed panel told, the watch brought up to date.
+   * page's to ask for), each page's language server and each changed panel told, the watch brought
+   * up to date.
    */
   async function moved(): Promise<void> {
     session.textsRead(builds.texts());
+    language.filesChanged();
     for (const panel of await panels.changed()) {
       session.panelChanged(panel);
     }
@@ -168,29 +193,21 @@ export async function startedPlayground(given: DevPlayground): Promise<Listening
     settling.stop();
     watched.close();
     stopListening();
+    language.close();
     session.close();
   }
-
-  /** The panels, each bundled panel's files watched from then on. */
-  const served: Served['panels'] = {
-    module: (key) =>
-      panels.module(key)?.then(async (module) => {
-        await watchRead();
-        return module;
-      }),
-    stylesheet: () => panels.stylesheet(),
-  };
 
   await built(session, builds);
   await moved();
   const token = projectToken(builds.root, given.tokens);
   const page = { folder: given.page, outputs };
-  const server = await playgroundServer({ session, panels: served, page, token }, given.port).catch(
-    (error: unknown) => {
-      stop();
-      throw error;
-    },
-  );
+  const server = await playgroundServer(
+    { session, language, panels: watchedPanels(panels, watchRead), page, token },
+    given.port,
+  ).catch((error: unknown) => {
+    stop();
+    throw error;
+  });
   return {
     address: server.address,
     close: async () => {

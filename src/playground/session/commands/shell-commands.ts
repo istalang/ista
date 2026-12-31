@@ -1,6 +1,7 @@
 /**
  * The commands a session only passes on (docs/arch/playground.md): what its shell
- * alone can do (a build of the open texts, another example, a source file's text). A session
+ * alone can do (a build of the open texts, another example, a source file's text, the project's
+ * files on a disk and a write of one). A session
  * whose shell has no such part refuses the command, saying so.
  */
 
@@ -9,7 +10,7 @@ import type { Answered, CommandOf, Commands } from '../../protocol/page-commands
 import { refused } from '../../protocol/page-commands.ts';
 import { done } from './command-answers.ts';
 
-type ShellKind = 'build' | 'example' | 'source';
+type ShellKind = 'build' | 'example' | 'source' | 'files' | 'save';
 
 /** What its shell alone can do for a session: each command it takes, answered or thrown. */
 export type Shell = {
@@ -59,4 +60,6 @@ export const shellCommands = (
   example: (command: CommandOf<'example'>) => doneByShell(shell(), command),
   source: (command: CommandOf<'source'>) =>
     doneByShell(shell(), { ...command, of: builds.shownOf }),
+  files: (command: CommandOf<'files'>) => doneByShell(shell(), command),
+  save: (command: CommandOf<'save'>) => doneByShell(shell(), command),
 });

@@ -29,7 +29,12 @@ async function served(port = 0) {
   const panels = new Panels(pageOutputs, [pageScript]);
   panels.listed(panelKey('mail', 'outbox'), new URL('outbox-panel.ts', fixtureHost).href);
   const page = { folder: builtPage(), outputs: pageOutputs };
-  const server = await playgroundServer({ session: tested.session, panels, page, token }, port);
+  // No test here asks of an editor's language server (language-served.test.ts).
+  const language = { open: () => () => undefined, take: () => false };
+  const server = await playgroundServer(
+    { session: tested.session, language, panels, page, token },
+    port,
+  );
   whenTestDone(async () => {
     tested.close();
     await server.close();

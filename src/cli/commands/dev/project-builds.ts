@@ -25,9 +25,11 @@ import { standingView } from '../../../editor/lsp/project-loader.ts';
 import { type ServedProjects, servedProjects } from '../../../editor/lsp/served-projects.ts';
 import {
   type BuildToMake,
+  filesOfProgram,
   type NoProgram,
   type ProgramAsked,
   ProgramBuilds,
+  type ProjectRead,
   type TextsRead,
   textsOfProgram,
 } from '../../../playground/build/program-builds.ts';
@@ -95,6 +97,11 @@ export class ProjectBuilds {
   /** The program's texts as the disk stands, as a build of them would be told; nothing is built. */
   texts(): TextsRead {
     return textsOfProgram(this.#asked());
+  }
+
+  /** The program's source files as the disk stands, a library's and the std's among them. */
+  files(): ProjectRead['files'] {
+    return filesOfProgram(this.#asked());
   }
 
   /** The program as the disk names it now, or why none is found to build. */

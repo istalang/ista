@@ -83,6 +83,20 @@ export interface SourceSpan {
   readonly token: string;
 }
 
+/** A text of a file on the disk, with the digest that tells it from another text of the file. */
+export interface DiskText {
+  readonly text: string;
+  readonly digest: string;
+}
+
+/** A project's own files as its disk holds them, for a page that edits them. */
+export interface ProjectOnDisk {
+  /** The address of the project's root folder, which its files' documents lie under. */
+  readonly root: string;
+  /** Each file a page may write, by the path a build names it. */
+  readonly files: Readonly<Record<string, DiskText>>;
+}
+
 /** Each command, with what it is answered with when it is done. */
 export interface Commands {
   /**
@@ -177,6 +191,25 @@ export interface Commands {
   readonly source: {
     readonly command: { readonly file: string };
     readonly result: { readonly text: string; readonly spans: readonly SourceSpan[] };
+  };
+  /**
+   * Locally: the project's own files as the disk holds them now, a library's and the std's never
+   * among them. These alone a page may `save`.
+   */
+  readonly files: { readonly command: object; readonly result: ProjectOnDisk };
+  /**
+   * Locally: writes `text` as the file `file`, one that `files` listed, named as it listed it.
+   * `of` is the digest of the disk's text the page's is an edit of, none for a file the disk had
+   * lost: refused where the disk holds another by now, so no change made there is written over
+   * unseen. Nothing is built.
+   */
+  readonly save: {
+    readonly command: {
+      readonly file: string;
+      readonly text: string;
+      readonly of: string | undefined;
+    };
+    readonly result: { readonly digest: string };
   };
   /** Kills the runner. */
   readonly stop: { readonly command: object; readonly result: undefined };

@@ -1,10 +1,11 @@
 /**
  * `ista dev`'s server (docs/arch/playground.md): a session's page, its events down
- * and its commands up, the panels' modules and the one stylesheet, on this machine alone. The
+ * and its commands up, its editor's language server both ways, the panels' modules and the one
+ * stylesheet, on this machine alone. The
  * addresses and what crosses them are the package's (playground/page/local-addresses.ts), which
  * the page's transport reads too; who is answered is guard.ts's.
  *
- * - **Node's own server:** five routes and a folder of files need no framework, and the
+ * - **Node's own server:** seven routes and a folder of files need no framework, and the
  *   toolchain ships to every project that installs it.
  * - **The page's import map is written into the page as it is served,** from what its build told
  *   (page/page-outputs.ts), so the built page is one file whatever shares modules with it.
@@ -17,8 +18,11 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { thrownMessage } from '../../../foundation/structures/thrown.ts';
+import type { LanguageOpened } from '../../../playground/page/language-link.ts';
 import {
   eventLine,
+  languageOfPath,
+  lineOf,
   localAddresses,
   panelOfPath,
   type Sent,
@@ -27,11 +31,14 @@ import {
 import { type PageOutputs, pageFiles } from '../../../playground/page/page-outputs.ts';
 import type { Session } from '../../../playground/session/session.ts';
 import { type Admitted, admitted } from './guard.ts';
+import type { LanguageServed } from './language-served.ts';
 import type { Panels } from './panels.ts';
 
 /** What a server serves. */
 export interface Served {
   readonly session: Session;
+  /** The language servers of its pages' editors. */
+  readonly language: Pick<LanguageServed, 'open' | 'take'>;
   readonly panels: Pick<Panels, 'module' | 'stylesheet'>;
   /** The folder of the built page, and what its build told of it. */
   readonly page: { readonly folder: string; readonly outputs: PageOutputs };
@@ -152,6 +159,41 @@ async function takeCommand(session: Session, request: IncomingMessage, response:
   answer(response, code, { type: types.json, body: JSON.stringify(answered) });
 }
 
+/** The messages of the language server's connection `id`, each a line, while the request is open. */
+function streamLanguage(language: Served['language'], id: string, response: ServerResponse) {
+  response.writeHead(status.ok, { 'content-type': types.events });
+  response.flushHeaders();
+  const opened: LanguageOpened = { opened: id };
+  response.write(lineOf(opened));
+  response.on(
+    'close',
+    language.open(id, (message) => response.write(lineOf(message))),
+  );
+}
+
+/** Gives the language server's connection `id` the messages posted for it. */
+async function takeLanguage(
+  language: Served['language'],
+  id: string,
+  request: IncomingMessage,
+  response: ServerResponse,
+) {
+  const body = await bodyOf(request);
+  let messages: unknown;
+  try {
+    messages = JSON.parse(body ?? '');
+  } catch {
+    messages = undefined;
+  }
+  if (!Array.isArray(messages)) {
+    answer(response, status.badRequest, said('A language server is posted an array of messages.'));
+  } else if (language.take(id, messages)) {
+    answer(response, status.ok, said(''));
+  } else {
+    answer(response, status.notFound, said('No such connection is open.'));
+  }
+}
+
 /** The text `path` encodes; undefined where it encodes none. */
 function decoded(path: string): string | undefined {
   try {
@@ -195,10 +237,16 @@ async function route(
   response: ServerResponse,
 ): Promise<void> {
   const isCommand = path === localAddresses.commands;
-  if (request.method !== (isCommand ? 'POST' : 'GET')) {
+  const language = languageOfPath(path);
+  const isPosted = request.method === 'POST';
+  if (!(isPosted ? isCommand || language !== undefined : request.method === 'GET' && !isCommand)) {
     answer(response, status.notAllowed, said('A command is posted, and nothing else is.'));
   } else if (isCommand) {
     await takeCommand(served.session, request, response);
+  } else if (language !== undefined) {
+    await (isPosted
+      ? takeLanguage(served.language, language, request, response)
+      : streamLanguage(served.language, language, response));
   } else if (path === localAddresses.events(undefined)) {
     streamEvents(served.session, query.get('after') ?? undefined, response);
   } else {
