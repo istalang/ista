@@ -96,7 +96,7 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   counts what the selection leaves out apart.
 - **Start and the header offer `main`** wherever the program has one, locally too; while the
   first build is made the header's Run main is there, disabled.
-- **The header has one button** (`view/top-action.ts`): Stop while a run lives, Build while the
+- **The header has one button** (`frame/top-action.ts`): Stop while a run lives, Build while the
   code is not the build's in use, else Run main. Nothing builds by itself, in either shell.
 - **A time is written and typed in the person's own zone** (`kit/words/times.ts`), never UTC:
   the clock starts at the real time and is read against a person's own watch.

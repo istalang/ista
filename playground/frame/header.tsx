@@ -4,7 +4,7 @@
  * in the debugger's tree and the timeline's tracks, which both show it: the header has no choice
  * of a context.
  *
- * - **One button, three words** (../view/top-action.ts): Stop while a run lives, Build while the
+ * - **One button, three words** (top-action.ts): Stop while a run lives, Build while the
  *   code is not the build's in use, else Run main. Nothing builds by itself, so Build is the only
  *   way to a new build.
  * - **Run main is there wherever the program has a `main`**, locally too, and while no build
@@ -18,9 +18,9 @@ import { Button } from '../kit/blocks/button.tsx';
 import { builtInIds } from '../panels/built-in-ids.ts';
 import { type BaseSession, saying, tell } from '../view/base-session.ts';
 import { hasRan } from '../view/ran.ts';
-import { type TopAction, topAction } from '../view/top-action.ts';
 import type { Theme } from './layout/layout.ts';
 import { buildWords } from './message/strip.ts';
+import { type TopAction, topAction } from './top-action.ts';
 
 const RUN = 'Run main';
 const BUILD = 'Build';

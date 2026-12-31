@@ -31,10 +31,7 @@ import type { LoadPanel, PanelModule } from '../kit/panel.ts';
 import { breakpointsInEditor } from './editor/breakpoints/breakpoints-in-editor.ts';
 import { editorMarks } from './editor/editor-marks.ts';
 import { languageClient } from './editor/language/language-client.ts';
-import {
-  type ProjectHeld,
-  projectDocuments,
-} from './editor/project-documents.ts';
+import { type ProjectHeld, projectDocuments } from './editor/project-documents.ts';
 import { shownFile } from './editor/shown-file.ts';
 import { type Example, hostsOf } from './examples/examples.ts';
 import { type KeptCode, keepCode, readKeptCode } from './examples/kept-code.ts';
