@@ -382,3 +382,53 @@ RISK:
   - In a context running a library's function alone, a call before the library's first wait names the
     person's `once` line and one after it the library's: the contract says so, no test holds it.
   - p5b's version of the page's test drops the assertion on the purchase's line: keep this branch's.
+
+---
+
+REOPENED: the observer (plan.md § P4a, design-observer.md) — f48441b548, D14 e2ccf27102, D5 and D6 2d8d7ac887; P5h merged in
+
+SHIPPED:
+  - One folder, `src/runtime/observer/`, holds all a host that watches its runs may hear; one
+    registration, `HostBinding.observer`, takes the place of `sited`, `recording` and three reports.
+  - Lint refuses the playground an import of the run's insides (`playgroundRuntime` in
+    `dependency-layers.mjs`), and its session, page, record and history anything of the runtime but
+    the observer. `test/playground-layer.test.ts` shows both.
+  - Nothing done unobserved: a run has a recorder only where somebody listens, and what its segments
+    did only where a host watches (`recording-unheard.test.ts`).
+  - A recording build is marked `recording`, in its Definition (v34) and run tables (v13).
+  - `whose` on a site and on a build's file, in place of `library`.
+  - A wait on a timer tells its future's id, so two timers of one instant are two.
+  - What a start gave is shown at ten times a variable's size.
+  - `readBack` clears what it holds whatever was told; `Shown` is dispatched exhaustively; which
+    entries show a frame is decided once; one of the two `inDeclaredOrder` is `asDeclared`.
+  - D14: a write is found by the ownership analysis. D5, D6: one home for spelled names and one for
+    the schema dialect, its `$ref` spelling included.
+  - Found by P5h, paid: a trace line whose path holds an unusual line terminator is read back.
+REFUSED, accepted by the lead: Q2-a, Q2-b, `awaitsJob` in the snapshot, `FlowBlock.starts` and
+  `written`, `_delegated` and `_jobBegan`.
+LIMIT (D14, as before): a write through an alias read by a call, or by another variable sharing the
+  struct, is not told under the other's name.
+CHANGED BESIDE THE PLAN:
+  - A log of a job served while no start runs is told `by` a start named `playground`, no context of
+    that name. The words shown are the same.
+  - A plain build under an observer shows no returned value: a recording build alone does.
+PLAN IMPACT: the page's `Awaited` does not carry the timer's `future` yet; P5f takes it.
+DEBT FILED: none.
+COST, instructions per unit against main (0960a86ece); before is 975c8b9180. The timer and plain rows
+  are medians of 7 with main against its own copy as control (+0.04%); the native row is a median of 5
+  without it.
+  | row | before | now |
+  |---|---|---|
+  | native call | +1.8% | 0.0% |
+  | await on a timer | +1.5% | +0.36%, +0.39% (two sessions) |
+  | plain async await | +1.3% | +0.33%, +0.64% (two sessions) |
+  | commit | no reading | no reading: the control itself differs by 1.1% |
+  Two rows are over the plan's 0.3%, with no line found that costs it: the resume and end hooks, and the
+  new fields, removed alone, change either row by 0.04 points at most.
+  RULING: <pending>
+CHECKED on the merged code: quick suite, 15,603 passed and one failed; sweeps, `src/live`, `src/runtime`
+  and two more slow files, 6,863 passed; typecheck of the root and playground, biome on the files
+  touched, cohesion, citations, layers. Lint fixes in three files came after the suites.
+  The failure is `src/formatter/comments/comments-anywhere.test.ts`, a rare random case in code this
+  branch does not touch: seed -963207132, path "39:0", sent to the lead.
+NOT RUN: the nightly tier, full verify.
