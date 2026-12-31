@@ -12,6 +12,10 @@ tags: [playground, debts]
 
 Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `plan.md` that pays each.
 
+## P5f
+
+- [ ] P5e (the refactor), for the lead to place: a `Time` that crossed as JSON (a call's arguments and answer, a start's result) still reads as its text, `"2026-12-29T10:00:00.000Z"`: its schema is `{type: "string"}` with nothing saying it is a time, so `playground/kit/words/values.ts` cannot tell it from a `String`. The interface's schema would mark it (`format`), then the reader writes it by `stamp` as the record's reader does.
+
 ## P4b
 
 - [ ] Final QA R5, its second half (P5e reopened): a `Decimal` among a log's fields reads quoted, `total="84.8"`. The fields reach the page as untyped JSON (`log.fields`), where a `Decimal` is its text, so the page cannot tell it from a `String`; the record tells one as `decimal`. The log would tell its fields as recorded values, as a start's result is told (session and runtime, P5a's).
