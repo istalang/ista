@@ -157,14 +157,14 @@ type FrameCode = Pick<CodeFunction, 'instructions'>;
 
 /**
  * Whether `entry` of `program` is told statement by statement as it runs (docs/arch/definition.md,
- * "Recording"), the one reading of it: written in the program's own packages (`written`), in a
+ * "Recording"), the one reading of it: lowering gives such an entry alone its `variables`, in a
  * recording build.
  */
 export function isToldByStatement(
   { recording }: { readonly recording?: true | undefined },
   entry: FunctionDefinition,
 ): entry is CodeFunction {
-  return recording === true && entry.kind === 'code' && entry.written === true;
+  return recording === true && entry.kind === 'code' && entry.variables !== undefined;
 }
 
 /** Whether a call of `entry` starts an execution of its own, which may wait: a live or ista one. */

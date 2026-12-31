@@ -5,15 +5,16 @@
  * - **Wherever a step over, into or out can land, there is a place** (stepping.ts): each line begun,
  *   none twice running in one frame, where it first began; and where a call returned to a line that
  *   waits for it. A library's lines only with `libraries`, as a step into stops at them.
- * - **A step where its stream stopped is that stop's place,** its save with it: nothing ran
- *   between, so standing at either is the same.
+ * - **A step where its stream stopped is that stop's place,** its save with it: nothing a person
+ *   steps through ran between, so standing at either is the same. What a library ran between
+ *   counts where it is stepped into, and is part of the line that called it where it is not.
  * - What set a stretch going is a place too, but for a beginning, which stands on no line.
  */
 
 import { lastIndexAtMost } from '../../foundation/structures/collections/sorted.ts';
 import type { StretchPlaces } from '../protocol/page-commands.ts';
 import { type CallsTold, callsIn } from './calls-told.ts';
-import { isSameLine, type LineOf, linesOf, type StepOutline } from './lines.ts';
+import { isSameLine, type LineOf, linesStood, type StepOutline } from './lines.ts';
 import { waitedBy } from './stepping.ts';
 import {
   type Moment,
@@ -33,7 +34,7 @@ export const placeGoing = ({ going }: Stretch): Moment | undefined =>
 
 /**
  * The step from which `stop`'s stream stood on the line it stopped on, nothing else begun since, by
- * `lines`, those it ran up to there; after every step where the last line begun is another.
+ * `lines`, those a step may stand on (`linesStood`) that it ran up to there; after every step where the last line begun is another.
  */
 export function stoodFrom(lines: readonly LineOf<StepOutline>[], stop: Moment): number {
   const other = lines.findLastIndex((line) => !isSameLine(line.site, stop.site));
@@ -51,13 +52,6 @@ export function among<Numbered extends { readonly step: number }>(
   const after = (step: number) => lastIndexAtMost(numbered, (each) => each.step, step) + 1;
   return numbered.slice(after(steps.from - 1), after(steps.to));
 }
-
-/** The lines a step may stand on, of those `steps` began: a library's only with `libraries`. */
-export const linesStood = (
-  steps: readonly StepOutline[],
-  libraries: boolean,
-): readonly LineOf<StepOutline>[] =>
-  linesOf(steps).filter(({ site }) => libraries || site.whose !== 'library');
 
 /** The frames a step out ends, of those `lines` ran in. */
 function framesLeft(lines: readonly LineOf<StepOutline>[], calls: CallsTold): ReadonlySet<number> {
@@ -98,7 +92,7 @@ export function placesOf(
     }
     const steps = outline(stream);
     const stood = linesStood(steps, libraries);
-    const made = { lines: linesOf(steps), stood, landable: stepsLandable(steps, stood) };
+    const made = { stood, landable: stepsLandable(steps, stood) };
     streams.set(stream, made);
     return made;
   };
@@ -112,13 +106,13 @@ export function placesOf(
     const going = placeGoing(stretch);
     const landing = read(stream);
     const its = {
-      lines: among(landing.lines, owned.get(stretch)),
+      stood: among(landing.stood, owned.get(stretch)),
       landable: among(landing.landable, owned.get(stretch)),
     };
     return [
       {
         moment: first.moment,
-        ran: among(landing.stood, owned.get(stretch)).length > 0,
+        ran: its.stood.length > 0,
         places: [
           ...(going === undefined ? [] : [{ moment: going.moment }]),
           ...(stop === undefined
@@ -133,19 +127,24 @@ export function placesOf(
 
 /** What is read of a stream for its places, each in the order of its steps. */
 interface Landing {
-  /** Every line begun, a library's too. */
-  readonly lines: readonly LineOf<StepOutline>[];
-  /** Those of them a step may stand on. */
+  /** The lines begun a step may stand on. */
   readonly stood: readonly LineOf<StepOutline>[];
   readonly landable: readonly { readonly step: number }[];
 }
 
-/** The `landable` steps of `stop`'s stretch that are places apart from it, `lines` those it began. */
+/** The `landable` steps of `stop`'s stretch that are places apart from it, `stood` the lines it began. */
 function apartFrom(
   stop: Moment,
-  { lines, landable }: Pick<Landing, 'lines' | 'landable'>,
+  { stood, landable }: Pick<Landing, 'stood' | 'landable'>,
 ): Landing['landable'] {
-  const atStop = stoodFrom(lines, stop);
-  const isLine = new Set(lines.map(({ step }) => step));
+  const atStop = stoodFrom(stood, stop);
+  const isLine = new Set(stood.map(({ step }) => step));
   return landable.filter(({ step }) => !(step >= atStop && isLine.has(step)));
 }
+
+/** The last of `moments` that is `stream`'s, among those numbered `upTo` at most; none with nothing told of it by then. */
+export const lastMomentOf = (
+  moments: readonly Moment[],
+  stream: string,
+  upTo: number = moments.length - 1,
+): Moment | undefined => moments.findLast((each) => each.stream === stream && each.moment <= upTo);

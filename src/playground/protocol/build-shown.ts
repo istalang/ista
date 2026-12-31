@@ -1,7 +1,6 @@
 /** A build and the project it was made of, as a page reads them (page-events.ts, `build`). */
 
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
-import type { CodeOwner } from '../../foundation/language/names/code-owner.ts';
 
 /** The project as it was last read, whether what was made of it is in use or failed. */
 export interface ProjectShown {
@@ -9,11 +8,10 @@ export interface ProjectShown {
   readonly entry: string;
   /** Its packages, the linked ones among them, by their canonical paths. */
   readonly packages: ProgramInterface['packages'];
-  /** Each source file and the module it is, and whose it is: a library's is never the person's to edit. */
+  /** Each source file and the module it is, whose path says whose it is: a library's is never the person's to edit. */
   readonly files: readonly {
     readonly path: string;
     readonly module: string;
-    readonly whose: CodeOwner;
   }[];
 }
 

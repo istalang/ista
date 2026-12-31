@@ -7,78 +7,16 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { timersOf } from '../../page/held/timers-due.ts';
-import { type Awaited, callAwaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { fixtureBuild } from '../../testing/fixture.test-kit.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach, int } from '../record/statement-record.test-kit.ts';
 import { startedAt } from '../session.test-kit.ts';
-
-type Moment = EventOf<'moment'>;
+import { brief, flaws, of } from './moments.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
 
 const hour = 3_600_000;
-
-/** A moment in brief: whose it is, what happened, and what it awaited or was answered by. */
-function brief(moment: Moment): string {
-  const awaited = on(moment)
-    .map((each) => (each.kind === 'instance' ? each.instance : (callAwaited(each) ?? each.kind)))
-    .join('+');
-  return [moment.stream, moment.what.kind, ...(awaited === '' ? [] : [awaited])].join(' ');
-}
-
-function on({ what, stood }: Moment): readonly Awaited[] {
-  if (what.kind === 'awaited') {
-    return stood.waits;
-  }
-  return what.kind === 'answered' ? [what.on] : [];
-}
-
-const of = (moments: readonly Moment[], stream: string) =>
-  moments.filter((moment) => moment.stream === stream);
-
-const ends = new Set<Moment['what']['kind']>(['returned', 'failed', 'unsettled']);
-
-/** The rules `now` breaks standing after `before` in its stream, each in a word. */
-function brokenBy({ stream, step, what, stood }: Moment, before: Moment | undefined): string[] {
-  const isStart = stream.startsWith('start:');
-  const after = before?.what.kind;
-  const rules: readonly (readonly [string, boolean])[] = [
-    ['begins first', (before === undefined) === (what.kind === 'began')],
-    ['steps never go back', before?.step === undefined || (step ?? -1) >= before.step],
-    [
-      'an answer and a call stand where the moment before did',
-      (what.kind !== 'answered' && what.kind !== 'called') || step === before?.step,
-    ],
-    ['awaits something', what.kind !== 'awaited' || stood.waits.length > 0],
-    ['a context alone saves', what.kind !== 'saved' || !isStart],
-    [
-      'a save follows a wait or a return',
-      what.kind !== 'saved' || after === 'awaited' || after === 'returned',
-    ],
-    ["nothing follows a start's end", !(isStart && after !== undefined && ends.has(after))],
-  ];
-  return rules.filter(([, holds]) => !holds).map(([rule]) => rule);
-}
-
-/**
- * What `moments` break of the rules that hold of any run's, whatever ran (contracts.md §7.1):
- * numbered by one from 0, in the order of the clock, and each stream's own order (`brokenBy`).
- */
-function flaws(moments: readonly Moment[]): string[] {
-  const last = new Map<string, Moment>();
-  return moments.flatMap((now, index) => {
-    const before = last.get(now.stream);
-    last.set(now.stream, now);
-    const broken = [
-      ...(now.moment === index ? [] : ['numbered by one']),
-      ...(now.at >= (moments[index - 1]?.at ?? now.at) ? [] : ['in the order of the clock']),
-      ...brokenBy(now, before),
-    ];
-    return broken.map((rule) => `moment ${now.moment}, ${brief(now)}: ${rule}`);
-  });
-}
 
 /** Two contexts, one after the other, each waiting an hour. */
 const twoContexts = program(
@@ -126,13 +64,14 @@ describe('the moments of a run', () => {
       ...Array.from({ length: 5 }, () => 2),
     ]);
     for (const stream of ['start:main', 'context:a', 'context:b']) {
-      const [began, awaited, ...rest] = of(moments, stream);
+      const [began, ...rest] = of(moments, stream);
       const answered = rest.find(({ what }) => what.kind === 'answered');
       const returned = rest.find(({ what }) => what.kind === 'returned');
-      // It began before anything was recorded; an answer stands where the wait it ends did, and
+      const before = rest[answered === undefined ? -1 : rest.indexOf(answered) - 1];
+      // It began before anything was recorded; an answer stands where the moment before did, and
       // the stretch it begins ends further on.
       expect(began?.step).toBeUndefined();
-      expect(answered?.step).toBe(awaited?.step);
+      expect(answered?.step).toBe(before?.step);
       expect(returned?.step).toBeGreaterThan(answered?.step ?? Number.NaN);
     }
     expect(moments.at(-1)).toMatchObject({
@@ -162,7 +101,7 @@ describe('the moments of a run', () => {
     const { startMain, ended, session } = testing(buildOf(twoContexts));
     await startMain();
     const { moments } = await ended();
-    const heard: Moment[] = [];
+    const heard: EventOf<'moment'>[] = [];
     session.listen(undefined, (event) => {
       if (event.kind === 'moment') {
         heard.push(event);

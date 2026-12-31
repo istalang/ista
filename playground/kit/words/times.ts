@@ -71,8 +71,8 @@ export const yearOf = (time: number): number => new Date(time).getFullYear();
 const dateTyped =
   /^(?<year>\d{4})-(?<month>\d\d)-(?<day>\d\d)(?:[ T](?<hours>\d\d):(?<minutes>\d\d))?$/u;
 
-/** How a person types a date and time, as `timeTyped` reads it. */
-export const TIME_TYPED_FORM = 'yyyy-mm-dd hh:mm';
+/** How a person types a date and time, as `timeTyped` reads it, and one typed so. */
+export const TIME_TYPED = { form: 'yyyy-mm-dd hh:mm', example: '2027-01-04 09:00' } as const;
 
 /**
  * The time `typed` names, as `2027-01-04 09:00`, the time left out meaning midnight; undefined

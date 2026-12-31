@@ -1,18 +1,18 @@
 /**
- * How the panels of the main area are drawn among its tabs (../code/code-pane.tsx): the code's
+ * How the panels of the main area are drawn among its tabs (../../code/code-pane.tsx): the code's
  * place knows the tabs and nothing of panels, so what draws one is handed to it.
  */
 
 import type { ReactNode } from 'react';
-import { type OpenFiles, type OpenPanel, tabId } from '../code/open-files.ts';
-import type { PanelAt } from './panel/panel-standing.tsx';
+import type { PanelAt } from '../panel/panel-read.tsx';
+import type { PanelShown } from '../panels-listed.ts';
+import { type MainOpen, type OpenPanel, tabId } from './main-open.ts';
 import { PanelInMain, PanelTab } from './panel-tabs.tsx';
-import type { PanelShown } from './panels-listed.ts';
 
 /** The drawing of the panels `panels` among the tabs `open` holds. */
-export function mainPanels(panels: readonly PanelShown[], open: OpenFiles) {
+export function mainPanels(panels: readonly PanelShown[], open: MainOpen) {
   /** The panel a tab is of, at its item; none once the panel is listed no more. */
-  const atOf = ({ key, item }: OpenPanel): PanelAt | undefined => {
+  const atOf = ({ panel: key, item }: OpenPanel): PanelAt | undefined => {
     const panel = panels.find((each) => each.key === key);
     return panel && { panel, item: { of: item } };
   };

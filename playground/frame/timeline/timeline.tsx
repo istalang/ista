@@ -13,7 +13,7 @@
  *   which went: the order is the session's, never the person's pick.
  */
 
-import { runThere } from '@istalang/ista/playground';
+import { isPaused, isPlaying, runThere } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { Pill, type PillTone, Tick } from '../../kit/blocks/badge.tsx';
@@ -25,7 +25,6 @@ import { intoLibrariesKey, lookBack, lookedAt, newestPlace } from '../../view/hi
 import { Control } from '../../view/pace/controls/control.tsx';
 import { useRunActionsGiven } from '../../view/pace/controls/run-actions.ts';
 import { RunButtons } from '../../view/pace/controls/run-buttons.tsx';
-import { isPlaying } from '../../view/pace/pace.ts';
 import { hideReturnedKey, nothingShown } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
@@ -110,11 +109,10 @@ function Ticked({
   );
 }
 
-/** Whether a step into stops at a library's lines; offered where the program links one. */
-function IntoLibraries({ session }: { readonly session: BaseSession }): ReactNode {
+/** Whether a step into stops at a library's lines: every program can call one, the std. */
+function IntoLibraries(): ReactNode {
   const [on, setOn] = usePageState(intoLibrariesKey, false);
-  const links = session.build?.taken?.files?.some(({ whose }) => whose === 'library');
-  return links === true ? <Ticked on={on} onChange={setOn} title={INTO_LIBRARIES} /> : null;
+  return <Ticked on={on} onChange={setOn} title={INTO_LIBRARIES} />;
 }
 
 function HideReturned({ session }: { readonly session: BaseSession }): ReactNode {
@@ -146,9 +144,10 @@ function Controls({
   const actions = useRunActionsGiven();
   const replayed = lookedAt(now);
   const mode = modeOf(session, replayed !== undefined);
-  const isHeldBack = now.run?.life === 'live' && !isPlaying(now) && replayed === undefined;
+  const isHeldBack = isPaused(now) && replayed === undefined;
   const newest = newestPlace(now);
   const { clock: time } = runThere(now);
+  const pace = paceWords(now, replayed, code);
   return (
     <>
       <Apart />
@@ -180,10 +179,12 @@ function Controls({
       )}
       <span
         className={`min-w-[220px] flex-1 truncate pl-1 text-[13px] ${isHeldBack ? 'text-amber' : 'text-text'}`}
+        // A failure's reason is as long as its message: cut by the bar, whole where the pointer rests.
+        title={pace}
       >
-        {paceWords(now, replayed, code)}
+        {pace}
       </span>
-      <IntoLibraries session={session} />
+      <IntoLibraries />
       <HideReturned session={session} />
     </>
   );

@@ -70,3 +70,35 @@ it('answers a command still waiting as the page lets go of its session', async (
   transport.close();
   expect(await sent).toMatchObject({ kind: 'refused' });
 });
+
+it('hands on what the worker said in one go, in its order, a burst of events being one change to draw', async () => {
+  const listeners: ((event: { readonly data: unknown }) => void)[] = [];
+  const gathered: (() => void)[] = [];
+  const transport = workerTransport(
+    {
+      addEventListener: (_type, listener) => listeners.push(listener),
+      postMessage: () => undefined,
+    },
+    (work) => gathered.push(work),
+  );
+  const order: string[] = [];
+  transport.events(undefined, (event) => order.push(event.kind));
+  const answered = transport.send({ kind: 'play' }).then(() => order.push('answer'));
+  const says = (data: FromSession) => {
+    for (const each of listeners) {
+      each({ data });
+    }
+  };
+  const told = (kind: 'clock' | 'next') =>
+    ({ kind: 'event', stream: 1, event: { kind } }) as unknown as FromSession;
+  says(told('clock'));
+  says({ kind: 'answer', id: 1, answer: { kind: 'refused', why: 'Nothing runs.' } });
+  says(told('next'));
+  // Nothing is handed on as each is said, and one handing on is asked for however many were.
+  await Promise.resolve();
+  expect(order).toEqual([]);
+  expect(gathered).toHaveLength(1);
+  gathered[0]?.();
+  await answered;
+  expect(order).toEqual(['clock', 'next', 'answer']);
+});

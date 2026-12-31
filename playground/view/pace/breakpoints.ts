@@ -8,7 +8,13 @@
  * (`dotsOver`, `pressedAt`), by the lines the two texts share.
  */
 
-import { type CommandOf, linesMoved, type Viewed } from '@istalang/ista/playground';
+import {
+  type CommandOf,
+  linesMoved,
+  placeAt,
+  resultOf,
+  type Viewed,
+} from '@istalang/ista/playground';
 import type { BreakpointDot } from '../../kit/source/breakpoint-dot.ts';
 import { type BaseSession, tell } from '../base-session.ts';
 import { lookedAt } from '../history/position.ts';
@@ -28,6 +34,12 @@ export const dotsIn = (
         return [line, on && breakpoints.on ? stopped : 'off'];
       }),
   );
+
+/** The text of the file `module` in the build in use, asked of the session; none where no build has it. */
+export const builtText = async (
+  command: BaseSession['command'],
+  module: string,
+): Promise<string | undefined> => resultOf(await command({ kind: 'built', module }))?.text;
 
 /** `dots`, by the lines of the text `built`, by those of `shown`; as they are with nothing built. */
 export function dotsOver(dots: Dots, built: string | undefined, shown: string): Dots {
@@ -60,8 +72,8 @@ export function pressedAt(
 export function playOn(session: BaseSession): void {
   const place = lookedAt(session.now)?.place;
   session.look(undefined);
-  const { moment, step } = place ?? {};
-  const from =
-    moment === undefined ? {} : { from: step === undefined ? { moment } : { moment, step } };
-  tell(session, { kind: 'play', ...from });
+  tell(session, {
+    kind: 'play',
+    ...(place !== undefined && { from: placeAt(place.moment, place.step) }),
+  });
 }

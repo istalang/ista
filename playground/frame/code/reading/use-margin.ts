@@ -7,11 +7,10 @@
  * draw every line of the file again.
  */
 
-import { resultOf } from '@istalang/ista/playground';
 import { useCallback, useMemo, useRef } from 'react';
 import { useAsked } from '../../../kit/session/use-asked.ts';
 import { type BaseSession, tell } from '../../../view/base-session.ts';
-import { dotsIn, dotsOver, pressedAt } from '../../../view/pace/breakpoints.ts';
+import { builtText, dotsIn, dotsOver, pressedAt } from '../../../view/pace/breakpoints.ts';
 
 /** The margin of the file `module`, whose text is shown as `shown`. */
 export function useMargin(
@@ -26,7 +25,7 @@ export function useMargin(
       ? undefined
       : {
           key: `${session.build?.latest}:${module}`,
-          ask: async () => ({ text: resultOf(await command({ kind: 'built', module }))?.text }),
+          ask: async () => ({ text: await builtText(command, module) }),
         },
   );
   const { breakpoints } = now;

@@ -38,10 +38,11 @@
 
 import type { ProgramDebug } from '../../../../codegen/program-debug.ts';
 import type { Label } from '../../../../definition/operands.ts';
+import { entryPath } from '../../../../definition/run/entry-paths.ts';
 import type { RunTables } from '../../../../definition/run/run-tables.ts';
 import { failureMessage } from '../../../../foundation/language/failures/failure-messages.ts';
 import type { RunFailure } from '../../../../foundation/language/failures/run-failure.ts';
-import type { CodeOwner } from '../../../../foundation/language/names/code-owner.ts';
+import { isOfLibrary } from '../../../../foundation/language/names/code-owner.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { positionIn } from '../../../../foundation/text/line-map.ts';
 import { locationText } from '../../../../foundation/text/locations.ts';
@@ -51,7 +52,7 @@ import { siteAt } from '../../../observer/sites.ts';
 import { frameLine } from '../../../observer/traces.ts';
 import { OutOfFuel } from '../../executions/out-of-fuel.ts';
 import { CallRefused } from '../../executions/refused-calls.ts';
-import { isWritten, whoseEntry } from './code-owners.ts';
+import { isWritten } from './code-owners.ts';
 
 /**
  * A stack frame's location: where it is, then its line and column. It starts where a word does:
@@ -134,7 +135,7 @@ export class Traces {
     this.#printed?.();
     return nearestSite(
       this.#program,
-      this.#running().filter(({ writtenBy }) => writtenBy === 'author'),
+      this.#running().filter((frame) => frame.isWritten && frame.isAuthors),
     );
   }
 
@@ -220,7 +221,8 @@ function tracedFrameOf(program: Traced, index: number, pc: number): TracedFrame 
     ? undefined
     : {
         name: source.name,
-        writtenBy: isWritten(program.tables, index) ? whoseEntry(program.tables, index) : undefined,
+        isWritten: isWritten(program.tables, index),
+        isAuthors: !isOfLibrary(entryPath(program.tables, index)),
         ...at,
         offset: at.offset,
         inPrologue: pc < source.bodyStart,
@@ -291,8 +293,9 @@ function locations(stack: string | undefined): { readonly where: string; readonl
 /** What a trace reads of a frame: its function, where it stands, and whether in its prologue. */
 export interface TracedFrame {
   readonly name: string;
-  /** Whose code its entry is, where somebody wrote it in the program's own packages (code-owners.ts). */
-  readonly writtenBy: CodeOwner | undefined;
+  /** Whether somebody wrote its entry in the program's own packages, and in its author's (code-owners.ts). */
+  readonly isWritten: boolean;
+  readonly isAuthors: boolean;
   readonly module: number;
   /** The offset in its module's source of the instruction it is at. */
   readonly offset: number;
@@ -313,7 +316,7 @@ export function traceText(program: Traced, frames: readonly TracedFrame[]): stri
  * frame shows.
  */
 function nearestSite(program: Traced, frames: readonly TracedFrame[]): Site | undefined {
-  const nearest = frames.find(({ writtenBy }) => writtenBy !== undefined);
+  const nearest = frames.find((frame) => frame.isWritten);
   const module = nearest && program.tables.modules[nearest.module]?.id;
   const lineStarts = nearest && program.debug?.lineStarts[nearest.module];
   if (nearest === undefined || module === undefined || lineStarts === undefined) {

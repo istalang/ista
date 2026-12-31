@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-12-09
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -251,9 +251,9 @@ check costs the same either way. A host's `Budget` also caps a committed snapsho
 
 A recording build's run tells what it does to whoever listens: an observer (`RunObserver.recording`, "The observer") is asked once per stream, by whose it is, a `RunNamed`. A runtime keeps the streams (`Recordings`, `host/entries/entry-worlds.ts`) across its worlds; a record begun afresh is a new runtime's. A stream's state (`Recording`: its count of events, the frames of calls a snapshot keeps) is its own, and each run writes into it through its `Recorder`. A run nobody listens to has no recorder: the run and the code of a recording build ask for it by `?.`. `observer/record.ts` is the contract. A future of a host's call is told with that future's id in its run (`WaitCause`, kind `call`), which the host's extern is given too (`HostCall.future`), so a host ties a wait or a recorded future to the call it watched. A wait names the frame of the author's call it stands in (`Wait.frame`), which leads to its stack in the record.
 
-- **Streams.** One per instance and kind of run: an instance's durable runs follow each other in one stream; its live run is another, since an activation serves a context's jobs in a live run of the same name.
-- **Events.** `call` (a frame begins: its function, the frame that called it, its inputs, whose the function is: the author's, a library's or the std's), `statement` (a frame, an instruction of its function, which the debug information turns into a line), `set` (a variable holds a value, told after the statement that wrote it), `return`, `unwound` (a frame stopped or left by a panic, with no return), `of` (code in a frame whose statements are untold made a future of a timer, an external call or a context), `restored`. A frame's stack is its chain of callers.
-- **Which frames.** The person's and a library's always, with statements and variables: a line a library ran is a line of the record. A frame of the std's when its call was written, and, late and without inputs, when it stands between two told frames (a callback's caller), so a stack has no hole. Its statements never. An extern only when its call was written.
+- **Streams.** One per instance and kind of run: an instance's durable runs follow each other in one stream; its live run is another, since an activation serves a context's jobs in a live run of the same name. Each attempt of a delegated job is a stream of its own (`JobRan`: the instance, the job's number, the attempt, counted per runtime), whatever run serves it: from the code it was delegated down every call, under no frame of the loop serving it. That loop (the program's job server and what it calls of the std) is told in no stream.
+- **Events.** `call` (a frame begins: its function, the frame that called it, its inputs), `statement` (a frame, an instruction of its function, which the debug information turns into a line), `set` (a variable holds a value, told after the statement that wrote it), `return`, `unwound` (a frame stopped or left by a panic, with no return), `of` (code in a frame of the std's made a future of a timer, an external call or a context), `restored`. A frame's stack is its chain of callers.
+- **Which frames.** Every file's alike, with statements and variables: a line the std or a library ran is a line of the record, and whose it is, its path says to whoever reads. A frame with no statements to tell, an extern's or one lowering built, only when its call was written, and, late and without inputs, when it stands between two told frames, so a stack has no hole. What nobody in the program called is untold: the std's own code running the program has no caller told, until it calls the program's.
 - **Values** are shown, never held (`shown.ts`): a plain value as it is, a composite by its parts up to 64 of them and a text up to 400 characters, each saying its real size, a whole number of more digits by its sign and how many (what a start gave, told once, at ten times those sizes); a future, a shared struct or another object by its id, a handle to an instance by the instance's name, a future with what it is of, as a wait on it is told (`WaitCause`: a timer, its instant and the future it fills, an instance by name, a host extern's call by its key) and, for an async call's, that call's frame. Type and function numbers are the Definition's.
 - **What a value refers to needs no library name.** The run knows what a native's future is of (executions/waits.ts `causeOf`, the one reading, a wait's too); a call of the std's given such a future gives one of the same (the std wraps a native's future in a call of its own); and a frame of the std's tells what each such future made inside it is of, so a future carrying a frame leads to its context through the record alone (`runtime.run` opens the store before it calls).
 - **Restored.** A commit marks the stream (`Recorder.saved`). A run read back from the last commit says `restored` with how many events stand: what was told since never happened, so a stretch that failed and ran again is recorded once. Frames of calls parked at the commit keep their numbers, found again by their execution's id, which a snapshot keeps.
@@ -395,11 +395,15 @@ snapshot another program runs is `translated` into its terms.
     loop's left out, with how many still run, `open`; who made an invocation is its own to say,
     `Invocation.bookkeeping`; a return is often told a bookkeeping commit after the program's last
     step, once the std gave the call its result).
-  - `waiting`, a live run's waits each time they change, since it commits nothing.
+  - `waiting`, a live run's waits each time they change, since it commits nothing; a job's are its
+    own, apart from those of the run serving it, and its end takes them, untold.
+  - `served`, a job's life in the run serving it (`JobLife`): begun, by which run, and ended,
+    `returned` where it gave its result, else `stopped`.
   - `delegated`, a job with the line of its `delegate` and the author's that led to it, at its commit.
   - `recording`, who listens to a stream of the record.
   - **A run is named by one shape,** `RunNamed`, an instance or a live run, which may bear one name: in
-    a commit, a waiting timer, a log record, a record's stream and a host's call alike.
+    a commit, a waiting timer, a log record, a record's stream and a host's call alike. What ran
+    is that or a job (`Ran`): a job's waits, logs and stream say the job.
   - **A wait** (`Wait`) is a parked call's on something outside its run, at the line that really ran
     (`Site`: the function, the module, a line and a column, and whose code the module is; only the
     std's code stands at the line that called it), on a timer or a host's answer, by the id of the

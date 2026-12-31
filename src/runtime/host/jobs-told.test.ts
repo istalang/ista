@@ -77,7 +77,8 @@ describe('what a host hears of a delegated job', () => {
     const { waits } = await heardOf('/pkg/main.main()');
     const of = (ran: Ran) =>
       waits.filter(([by]) => ranKey(by) === ranKey(ran)).map(([, where]) => kinds(where));
-    expect(of(job('k'))).toEqual([['call'], []]);
+    // Its end takes its waits: none is told gone.
+    expect(of(job('k'))).toEqual([['call']]);
     // The run serving it awaits its context and nothing else.
     expect(of(main).flat()).not.toContain('call');
     expect(of(main)).toContainEqual(['instance']);

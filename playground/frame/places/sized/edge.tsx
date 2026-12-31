@@ -3,11 +3,19 @@
  * the arrow keys, and pressed twice for the size the page gives it. A separator, as a window
  * splitter is.
  *
- * The size is read off the page as a drag begins, so a part never set, whose size is the page's
- * own, is dragged from where it stands.
+ * The size is read off the page: a part never set, whose size is the page's own, is dragged from
+ * where it stands, and its edge tells the size it is drawn at and the most it may be (`useDrawn`),
+ * never the least it could be, nor one set that the page's box holds it short of.
  */
 
-import { type PointerEvent, type ReactNode, useRef, useState } from 'react';
+import {
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { limits, type Part, useDivision } from './sizes.ts';
 
 /** How far an arrow key moves an edge, in pixels. */
@@ -59,22 +67,62 @@ function sizeOf(part: Part, edge: HTMLElement): number {
   return Math.round((edges[part].isAcross ? box?.height : box?.width) ?? limits[part].least);
 }
 
+/** The most `part` may be, in pixels, by the page's own box; none where the page is not measured. */
+function roomOf(part: Part, edge: HTMLElement): number | undefined {
+  const page = edge.closest('[data-ista-frame]')?.getBoundingClientRect();
+  const room = Math.round(
+    ((edges[part].isAcross ? page?.height : page?.width) ?? 0) * limits[part].most,
+  );
+  return room > 0 ? room : undefined;
+}
+
+interface Drawn {
+  /** None where the part is not measured (a page not laid out). */
+  readonly size: number | undefined;
+  readonly most: number | undefined;
+}
+
+const notDrawn: Drawn = { size: undefined, most: undefined };
+
+/** How `part` is drawn, whose edge `edge` is, read again whenever it or the page's box is resized. */
+function useDrawn(part: Part, edge: RefObject<HTMLElement | null>): Drawn {
+  const [drawn, setDrawn] = useState(notDrawn);
+  useLayoutEffect(() => {
+    const held = edge.current;
+    const sized = held?.closest(`[data-part=${part}]`);
+    if (held === null || sized === null || sized === undefined) {
+      return;
+    }
+    const measure = () => {
+      const size = sizeOf(part, held);
+      setDrawn({ size: size > 0 ? size : undefined, most: roomOf(part, held) });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(sized);
+    const page = held.closest('[data-ista-frame]');
+    if (page !== null) {
+      observer.observe(page);
+    }
+    return () => observer.disconnect();
+  }, [part, edge]);
+  return drawn;
+}
+
 /** The edge of `part`, placed in the element whose size it sets (`data-part`). */
 export function Edge({ part }: { readonly part: Part }): ReactNode {
   const [division, setDivision] = useDivision();
   const { title, isAcross, grows, place } = edges[part];
-  const { least, most } = limits[part];
-  /** The size it had as the keyboard came to it: a part never set has no other to say. */
-  const [measured, setMeasured] = useState<number>(least);
+  const { least } = limits[part];
+  const own = useRef<HTMLDivElement | null>(null);
+  const drawn = useDrawn(part, own);
   /** Where the last drag began, the size there, and whether it moved: a press alone sets no size. */
   const from = useRef<
     { readonly at: number; readonly size: number; hasMoved: boolean } | undefined
   >(undefined);
   const resize = (edge: HTMLElement, size: number) => {
-    const page = edge.closest('[data-ista-frame]')?.getBoundingClientRect();
-    const room = ((isAcross ? page?.height : page?.width) ?? 0) * most;
     // A page not measured gives no room to hold it to.
-    const held = room > 0 ? Math.min(size, room) : size;
+    const held = Math.min(size, roomOf(part, edge) ?? size);
     setDivision(part, Math.round(Math.max(least, held)));
   };
   const at = ({ clientX, clientY }: PointerEvent) => (isAcross ? clientY : clientX);
@@ -83,11 +131,11 @@ export function Edge({ part }: { readonly part: Part }): ReactNode {
     <div
       aria-label={title}
       aria-orientation={isAcross ? 'horizontal' : 'vertical'}
+      aria-valuemax={drawn.most}
       aria-valuemin={least}
-      aria-valuenow={division[part] ?? measured}
+      aria-valuenow={drawn.size ?? division[part] ?? least}
       className={`absolute z-4 touch-none select-none hover:bg-ice-l focus-visible:bg-ice-l active:bg-ice-l ${place}`}
       onDoubleClick={() => setDivision(part, undefined)}
-      onFocus={({ currentTarget }) => setMeasured(sizeOf(part, currentTarget))}
       onKeyDown={(event) => {
         const way = keysOf(isAcross).get(event.key);
         if (way !== undefined) {
@@ -114,6 +162,7 @@ export function Edge({ part }: { readonly part: Part }): ReactNode {
           resize(event.currentTarget, began.size + (at(event) - began.at) * grows);
         }
       }}
+      ref={own}
       role="separator"
       tabIndex={0}
     />

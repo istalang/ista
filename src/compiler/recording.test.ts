@@ -65,16 +65,14 @@ describe('a recording build', () => {
     expect(calls).toEqual([false, false, true, true, true]);
   });
 
-  it("leaves a library's entries as any build has them", () => {
-    // An entry's `body` is an index, which the entries added to the person's code move.
-    const libraryOf = (built: Definition) =>
-      built.functions
-        .filter((entry) => !entry.name.startsWith('/pkg/'))
-        .map((entry) => ({ ...entry, body: undefined }));
-    const plain = new Map(libraryOf(builtAs(main, {})).map((entry) => [entry.name, entry]));
-    const library = libraryOf(definition);
-    expect(library.length).toBeGreaterThan(0);
-    expect(library).toEqual(library.map(({ name }) => plain.get(name)));
+  it("begins statements in the std's entries as in the person's", () => {
+    const told = definition.functions.filter(
+      (entry) =>
+        entry.kind === 'code' &&
+        entry.name.startsWith('/std/') &&
+        entry.instructions.some(({ kind }) => kind === 'statement'),
+    );
+    expect(told.map(({ name }) => name)).toContain('/std/prelude.map<Int, Int, Never>');
   });
 });
 

@@ -30,7 +30,7 @@ export interface PanelsPlaced {
 const strayIcon: PanelIcon = 'box';
 
 /** Where a panel stands, for whoever shows it: its side panel and section, or its tab. */
-export type Standing =
+export type StandsAt =
   | { readonly at: 'side'; readonly side: string; readonly section: string | undefined }
   | { readonly at: 'bottom' | 'main' };
 
@@ -78,10 +78,7 @@ export function panelsPlaced(
 }
 
 /** Where the panel `key` stands in `placed`; none for one not listed. */
-export function standingOf(
-  { sides, bottom, main }: PanelsPlaced,
-  key: string,
-): Standing | undefined {
+export function standsAt({ sides, bottom, main }: PanelsPlaced, key: string): StandsAt | undefined {
   const side = sides.find(
     ({ panel, sections }) => panel.key === key || sections.some((each) => each.key === key),
   );

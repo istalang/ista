@@ -14,7 +14,7 @@
  *   (`untitled:Untitled-1`), which no canonical path can equal, as each of those starts with `/`.
  */
 
-import { ownerOf } from '../../foundation/language/names/code-owner.ts';
+import { isOfStd } from '../../foundation/language/names/code-owner.ts';
 import {
   importedPlace,
   importPathOf,
@@ -96,7 +96,7 @@ export function unnamedModuleId(uri: string): ModuleId {
 
 /** Whether the toolchain ships module `id` (§19.2): its externs are the runtime's, not a host's. */
 export function isStdModuleId(id: ModuleId): boolean {
-  return ownerOf(id) === 'std';
+  return isOfStd(id);
 }
 
 /** The std name of a shipped module's id, `time` for `/std/time`; undefined for any other module. */

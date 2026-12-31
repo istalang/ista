@@ -1,5 +1,5 @@
 /**
- * A section that folds (docs/work/playground/design-next.md, Sections): the whole width of where
+ * A section that folds (docs/arch/playground-plugins.md, Where a panel stands): the whole width of where
  * it stands, its head a button saying whether it is open, its body drawn only while it is. One
  * look for every panel's sections and the frame's, with no box around any.
  *

@@ -7,10 +7,9 @@
  * program that plays tells moments faster than they are answered, and none would ever be kept.
  */
 
-import { resultOf, type StretchPlaces, type Viewed } from '@istalang/ista/playground';
+import { isPlaying, resultOf, type StretchPlaces, type Viewed } from '@istalang/ista/playground';
 import { useEffect, useRef, useState } from 'react';
 import type { BaseSession } from '../base-session.ts';
-import { isPlaying } from './pace.ts';
 
 export type PlacesHeld = ReadonlyMap<number, StretchPlaces>;
 

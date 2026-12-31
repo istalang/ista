@@ -41,8 +41,10 @@ describe("the lines of a context's job, while a start awaits the context", () =>
     );
     const ofMain = asked.moments.filter(({ stream }) => stream === 'start:main');
     expect(ofMain.map(({ what }) => what.kind)).toEqual(['began', 'awaited']);
-    // No step of the job is the start's: its record ends where it awaited the context.
-    expect(asked.records.get('start:main')?.last).toBe(ofMain.at(-1)?.step);
+    // No step of the job is the start's: nothing of its block is in the start's record.
+    const { steps } = await done({ kind: 'steps', stream: 'start:main', from: 0, to: 9999 });
+    const called = steps.flatMap((step) => (step.kind === 'call' ? [step.function] : []));
+    expect(called.filter((name) => name.startsWith('/pkg/main.order'))).toEqual([]);
     expect(kinds(asked.moments, job)).toEqual(['began', 'awaited']);
     const awaited = asked.moments.findLast(({ stream }) => stream === job);
     expect(awaited?.stood.waits).toMatchObject([{ kind: 'call', call: 1 }]);

@@ -5,6 +5,7 @@
  * or a key, from where the context selected stands, and where the page stands by the answer.
  */
 
+import { streamOf } from '@istalang/ista/playground';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -27,8 +28,6 @@ import {
   toStop,
   toTheEnd,
 } from '../../../frame/timeline/looking.test-kit.tsx';
-import { waiting } from '../../../panels/testing/leave.test-kit.ts';
-import { waitingInLibrary } from '../../../panels/testing/leave-library.test-kit.ts';
 
 afterEach(cleanup);
 
@@ -133,6 +132,25 @@ describe('a step to the next context', () => {
       { way: 'context', of: { context: 'welcome' }, from: { moment: 3 } },
     ]);
   });
+
+  it('never goes back in time: one gone to where it stands, before the place looked at, is the present', async () => {
+    // Nothing of another's ran after the place looked at: the session answers where the one gone
+    // to stands, a place before this one.
+    const stands = { moment: 3 };
+    const script = looking(noPanel, ({ kind }) =>
+      kind === 'stepTo' ? { result: { place: stands } } : undefined,
+    );
+    const { moments, run } = script.view.get();
+    const last = moments.length - 1;
+    expect(moments[last]?.stream).toBe(streamOf({ start: 'requestLeave#1' }));
+    expect(last).toBeGreaterThan(stands.moment);
+    // A step of its last stretch: after everything the other context ran.
+    act(() => script.view.look({ run: run?.run ?? -1, moment: last, step: 0 }));
+    expect(script.view.get().position).toMatchObject({ moment: last, step: 0 });
+    press(nextContext);
+    await waitFor(() => expect(lit()).toMatch(contextLit));
+    expect(script.view.get().position).toBeUndefined();
+  });
 });
 
 describe('the steps, by what they lead to', () => {
@@ -144,10 +162,8 @@ describe('the steps, by what they lead to', () => {
     expect(control(stepOut)).toHaveProperty('disabled', true);
   });
 
-  it('go into a library’s lines where the tick says so, offered where one is linked', () => {
+  it('go into a library’s lines where the tick says so, offered though the program links none: the std is one', () => {
     const script = looking();
-    expect(screen.queryByRole('button', { name: intoLibraries })).toBeNull();
-    script.tell(...waitingInLibrary.slice(waiting.length));
     press(intoLibraries);
     press(stepInto);
     expect(script.sentOf('stepTo')).toMatchObject([{ way: 'into', libraries: true }]);

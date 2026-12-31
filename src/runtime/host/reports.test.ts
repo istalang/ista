@@ -100,7 +100,6 @@ describe('what a host hears of a run', () => {
       [main, [['instance', '/pkg/main:9:15', undefined]]],
       // The context's job, whose block gave back the call's future and returned: it waits at no line.
       [job, [['call', undefined, undefined]]],
-      [job, []],
       [main, [['timer', '/pkg/main:10:3', undefined]]],
       // It returned: nothing of it waits any more.
       [main, []],

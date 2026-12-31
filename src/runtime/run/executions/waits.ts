@@ -20,8 +20,8 @@
  *   awaiting it does, so a run serving jobs tells its own waits and each
  *   job's apart (observer/runs.ts `JobRan`). A job's is told with no written frame left in its
  *   chain too, at no line: what it delegated gave back a future and returned, and the job waits
- *   on it all the same. Its wait on its own instance from no written frame is the runtime's, the
- *   reply that ends it, and left out as the job loop's are.
+ *   on it all the same. The reply that follows is the loop's own call, no job's (runtime.ista
+ *   `_worked`), and left out as the job loop's are.
  * - Asked through `Run.waits` and `Run.waitsByJob`, the run's own answers, never read off its
  *   parts by a host.
  */
@@ -51,21 +51,16 @@ export function waitsWithJobs(run: Run): readonly WaitOf[] {
     const chain = [parked.frame, ...run.executions.awaitersOf(parked)];
     const own = chain.find((each) => isWritten(run.tables, each.function));
     const job = chain.find((each) => each.execution.job !== undefined)?.execution.job;
-    const told = own === undefined ? causes.filter((cause) => isOfJob(cause, job)) : causes;
-    if (told.length === 0) {
+    if (causes.length === 0 || (own === undefined && job === undefined)) {
       return [];
     }
     const site = run.traces.siteOf(chain);
     const waypoint = waypointOf(run, parked.frame);
     const frame = own && run.recorder?.toldFrame(own.execution.object);
     const place = { site, waypoint, ...(frame === undefined ? {} : { frame }) };
-    return told.map((cause) => ({ wait: { ...place, ...cause }, job }));
+    return causes.map((cause) => ({ wait: { ...place, ...cause }, job }));
   });
 }
-
-/** Whether `cause`, of a wait with no written frame in its chain, is what `job` delegated awaits (the banner). */
-const isOfJob = (cause: WaitCause, job: JobRan | undefined): boolean =>
-  job !== undefined && !(cause.kind === 'instance' && cause.instance === job.instance);
 
 /** What `parked` waits on that no call of its run gives: each known cause, or `other` once. */
 function causesOf(run: Run, parked: Execution): readonly WaitCause[] {

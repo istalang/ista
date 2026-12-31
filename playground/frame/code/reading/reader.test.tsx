@@ -61,10 +61,7 @@ describe('the code of a page that reads the files', () => {
 
   it('opens the file the program begins in, never the first by name, read as the session gives it', async () => {
     const { project } = builds.ready;
-    const files = [
-      { path: 'a-first.ista', module: '/pkg/a-first', whose: 'author' as const },
-      ...project.files,
-    ];
+    const files = [{ path: 'a-first.ista', module: '/pkg/a-first' }, ...project.files];
     const { sentOf } = reading([{ ...builds.ready, project: { ...project, files } }]);
     await waitFor(() => expect(text()).toContain('line 24'));
     expect(sentOf('source')).toEqual([{ kind: 'source', file: 'main.ista' }]);

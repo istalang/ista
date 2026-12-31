@@ -13,10 +13,11 @@
  *   stopped at (`statementLinesOf`).
  */
 
+import { isOfLibrary } from '../../../foundation/language/names/code-owner.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { linesMoved } from '../../build/lines-moved.ts';
 import type { RecordNames } from '../../build/record-names.ts';
-import type { Breakpoint, CommandOf } from '../../protocol/page-commands.ts';
+import { type Breakpoint, breakpointKey, type CommandOf } from '../../protocol/page-commands.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import type { BuildHeld } from '../builds.ts';
 import { done, heldOr } from '../commands/command-answers.ts';
@@ -73,9 +74,7 @@ const byPlace = (one: Breakpoint, other: Breakpoint): number =>
 
 /** `breakpoints` in their files' order, one a line: the last given of two that came to one. */
 const inOrder = (breakpoints: readonly BreakpointShown[]): readonly BreakpointShown[] =>
-  [...new Map(breakpoints.map((each) => [`${each.module}:${each.line}`, each])).values()].sort(
-    byPlace,
-  );
+  [...new Map(breakpoints.map((each) => [breakpointKey(each), each])).values()].sort(byPlace);
 
 /** Where a line of the text `from` gives of its module is in `to`, each file's two compared once. */
 function lineFrom(from: (module: string) => string | undefined, to: BuildHeld | undefined) {
@@ -120,7 +119,8 @@ export class Breakpoints {
   /** Changes the one on a line, as a press in its margin or on its switch asks (`Commands`). */
   change({ module, line, change }: Omit<CommandOf<'breakpoint'>, 'kind'>): void {
     const { at, on } = this.#held;
-    const isThere = (each: Breakpoint) => each.module === module && each.line === line;
+    const key = breakpointKey({ module, line });
+    const isThere = (each: Breakpoint) => breakpointKey(each) === key;
     if (change === 'switch') {
       this.set(
         at.map((each) => (isThere(each) ? { ...each, on: !each.on } : each)),
@@ -177,13 +177,10 @@ export class Breakpoints {
       const columns = new Map(
         set.map(({ module, line }) => [`${module}:${line}`, linesIn(build, module)?.get(line)]),
       );
-      const libraries = new Set(
-        build.project?.files.filter(({ whose }) => whose === 'library').map(({ module }) => module),
-      );
       this.#stops = {
         line: ({ module, line, column }) => columns.get(`${module}:${line}`) === column,
-        authors: set.some(({ module }) => !libraries.has(module)),
-        libraries: set.some(({ module }) => libraries.has(module)),
+        authors: set.some(({ module }) => !isOfLibrary(module)),
+        libraries: set.some(({ module }) => isOfLibrary(module)),
       };
     }
     return this.#stops;

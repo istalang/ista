@@ -2,13 +2,13 @@
  * The program's databases, listed under the files (database.ts, `{ at: 'side', under: 'files' }`): each with how
  * many tables it holds, opening its panel in the main area (database-panel.tsx) at its name.
  *
- * A row as the explorer's files are drawn beside it (docs/work/playground/design-next/next.css, `.fl`), so the list
- * reads as part of that side panel: the page's own database icon, the name, and the count at the row's end, marked
+ * A row is the kit's row of a side panel (`SideRow`), the one the explorer's files are drawn with beside it, so the
+ * list reads as part of that panel: the page's own database icon, the name, and the count at the row's end, marked
  * as the file in front is while its database is the tab in front.
  */
 
 import type { PanelSession } from '@istalang/ista/playground';
-import { counted, PanelIcon } from '@istalang/ista/playground/kit';
+import { counted, PanelIcon, SideRow } from '@istalang/ista/playground/kit';
 import type { ReactNode } from 'react';
 import { type DatabaseState, panelIds } from './shown.ts';
 import { tablesListed } from './tables-listed.ts';
@@ -42,13 +42,17 @@ export default function DatabasesPanel({ session }: { readonly session: Session 
       <li>
         <button
           aria-current={isOpen ? 'true' : undefined}
-          className={`flex h-6 w-full cursor-pointer items-center gap-[7px] border-0 pr-3 pl-[29px] text-left text-[13px] small:h-11 ${isOpen ? 'bg-hover text-ink' : 'bg-transparent text-text hover:bg-raise'}`}
+          className="block w-full cursor-pointer border-0 bg-transparent p-0 text-left text-text"
           onClick={() => session.open(panelIds.database, state.name)}
           type="button"
         >
-          <PanelIcon name="database" size={iconSize} tone="text-ice" />
-          <span className="min-w-0 truncate">{state.name}</span>
-          <span className="ml-auto flex-none text-[12px] text-mute">{tablesWords(state)}</span>
+          <SideRow
+            icon={<PanelIcon name="database" size={iconSize} tone="text-ice" />}
+            isShown={isOpen}
+          >
+            <span className="min-w-0 flex-1 truncate">{state.name}</span>
+            <span className="flex-none text-[12px] text-mute">{tablesWords(state)}</span>
+          </SideRow>
         </button>
       </li>
     </ul>

@@ -4,7 +4,7 @@
  */
 
 import type { Page } from 'playwright';
-import { OVER, paceLine, paceSays } from './frame-driven.test-kit.ts';
+import { paceLine, paceSays, STOPPED } from './frame-driven.test-kit.ts';
 import { topButton } from './top-button.test-kit.ts';
 
 /** What the timeline says while a line runs without reaching an await. */
@@ -58,7 +58,7 @@ export async function loopStopped(page: Page, noticed = 15): Promise<LoopStopped
   const stop = topButton(page, 'Stop');
   const stopped = await stop
     .click({ timeout: 10_000 })
-    .then(() => paceSays(page, OVER))
+    .then(() => paceSays(page, STOPPED))
     .then(
       () => true,
       () => false,

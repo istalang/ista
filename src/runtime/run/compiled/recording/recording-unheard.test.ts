@@ -90,7 +90,7 @@ it('shows what a start gave at ten times the size of a variable', async () => {
 
 it('forgets a call begun in a run read back before anything of its stream was told', () => {
   const recording = new Recording(() => undefined, true);
-  recording.began(7, recording.frame(0, undefined, { whose: 'std', lines: false }));
+  recording.began(7, recording.frame(0, undefined, { makes: false, serving: false }));
   recording.readBack();
   expect(recording.frameOf(7)).toBeUndefined();
   expect(recording.told).toBe(0);

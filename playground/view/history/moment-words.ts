@@ -20,7 +20,7 @@ const plain: Readonly<Record<Exclude<Kind, 'called' | 'awaited' | 'answered' | '
   };
 
 /** What `moment` was, in a few words: what it awaited and why it failed are how it stood. */
-function momentWords({ what, stood }: Moment, awaited: AwaitedWords): string {
+export function momentWords({ what, stood }: Moment, awaited: AwaitedWords): string {
   switch (what.kind) {
     case 'called':
       return `Called ${functionName(what.function)}`;

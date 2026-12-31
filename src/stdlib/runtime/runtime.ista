@@ -378,6 +378,12 @@ extern live fn _jobBegan(key: String, number: Int)
 
 # Runs `job` and replies with its result, which has its loop let go of it.
 live async fn _runJob(host: _Runtime, key: String, esc job: _Job):
+  const number = job.number
+  const result = await _worked(key, job)
+  _ = await _jobCall(host, key) _reply(number, result)
+
+# The job itself, a call of its own: it begins as this does and is over with its result, so the
+# reply that follows is the loop's, no part of the job.
+live async fn _worked(key: String, esc job: _Job) -> Json:
   _jobBegan(key, job.number)
-  const result = await job.run()
-  _ = await _jobCall(host, key) _reply(job.number, result)
+  await job.run()

@@ -17,7 +17,7 @@
 import type { Site } from '../../../runtime/observer/sites.ts';
 import { linesOf } from '../../history/lines.ts';
 import { momentsOf, ownerOf, stretchesOf } from '../../history/stretches.ts';
-import type { Place } from '../../protocol/page-commands.ts';
+import type { Place } from '../../protocol/place.ts';
 import type { RunKept } from '../run/run-kept.ts';
 
 /** What a build is stopped at. */
@@ -122,7 +122,7 @@ export class Hits {
   #places(stream: string, from: number, stopsAt: StopsAt): readonly Place[] {
     const { record, moments } = this.#kept;
     const { told } = moments;
-    return linesOf(record.outline(stream, from))
+    return linesOf(record.outlineFrom(stream, from))
       .filter(({ site }) => stopsAt.line(site))
       .flatMap(({ step }) => {
         const owner = ownerOf(told, stream, step);

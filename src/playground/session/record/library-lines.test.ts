@@ -2,11 +2,13 @@
  * A library's lines in the record (docs/arch/playground.md, The record), through a session: a
  * statement a library ran is a step with its own site, a frame of it stands on its own line, and
  * a wait made inside it stands on the library's line, each site saying it is a library's; the
- * std's lines are never told.
+ * std's lines are told alike.
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { functionName } from '../../../definition/keys/spelled-names.ts';
+import { isOfLibrary } from '../../../foundation/language/names/code-owner.ts';
 import { buildOf, linkedKit, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach, int, named } from './statement-record.test-kit.ts';
 
@@ -72,16 +74,19 @@ async function parked() {
 }
 
 describe("a library's lines in the record", () => {
-  it("are steps with their own sites, each saying it is a library's; the std's are none", async () => {
+  it("are steps with their own sites, the std's among them", async () => {
     const { session } = await parked();
     const { steps } = await session.done({ kind: 'steps', stream, from: 0, to: 99 });
-    const sites = steps.flatMap((step) => (step.kind === 'statement' ? [step.site] : []));
-    expect(sites.map((site) => [site?.module, site?.line, site?.whose])).toEqual([
-      ['/pkg/main', 3, 'author'],
-      ['/lib/kit/api', 3, 'library'],
-      ['/lib/kit/api', 4, 'library'],
-      ['/pkg/main', 4, 'author'],
-      ['/lib/kit/api', 6, 'library'],
+    const all = steps.flatMap((step) => (step.kind === 'statement' ? [step.site] : []));
+    // `paused` calls the std's `time.delay`, which runs lines of its own.
+    expect(all.map((site) => site?.module)).toContain('/std/time');
+    const sites = all.filter((site) => site?.module.startsWith('/std/') !== true);
+    expect(sites.map((site) => [site?.module, site?.line])).toEqual([
+      ['/pkg/main', 3],
+      ['/lib/kit/api', 3],
+      ['/lib/kit/api', 4],
+      ['/pkg/main', 4],
+      ['/lib/kit/api', 6],
     ]);
     expect(sites[1]).toMatchObject({ function: '/lib/kit/api.doubled', column: 3 });
   });
@@ -94,13 +99,10 @@ describe("a library's lines in the record", () => {
         step.kind === 'statement' && step.site?.module === '/lib/kit/api' && step.site.line === 4,
     );
     const { stack } = await session.done({ kind: 'variables', stream, at: returning?.step ?? -1 });
-    expect(
-      stack.map(({ function: called, whose, site }) => [called, whose, site?.module, site?.line]),
-    ).toEqual([
-      ['/lib/kit/api.doubled', 'library', '/lib/kit/api', 4],
-      ['/pkg/main.main', 'author', '/pkg/main', 3],
+    expect(stack.map(({ function: called, site }) => [called, site?.module, site?.line])).toEqual([
+      ['/lib/kit/api.doubled', '/lib/kit/api', 4],
+      ['/pkg/main.main', '/pkg/main', 3],
     ]);
-    expect(stack[0]?.site?.whose).toBe('library');
     expect(stack[0]?.variables.map(({ name }) => name)).toEqual(['count', 'twice']);
   });
 
@@ -114,10 +116,9 @@ describe("a library's lines in the record", () => {
       module: '/lib/kit/api',
       line: 6,
       column: 3,
-      whose: 'library',
     });
     const { stack } = await session.done({ kind: 'variables', stream, frame: wait?.frame ?? -1 });
-    expect(stack[0]).toMatchObject({ function: wait?.site?.function, whose: 'library' });
+    expect(stack[0]).toMatchObject({ function: wait?.site?.function });
     expect(stack[0]?.site).toEqual(wait?.site);
   });
 
@@ -129,8 +130,8 @@ describe("a library's lines in the record", () => {
       (viewed) => viewed.contexts.get('job')?.state === 'waiting',
     );
     const job = contexts.get('job');
-    expect(job?.waits.map(({ site }) => [site?.module, site?.line, site?.whose])).toEqual([
-      ['/lib/kit/jobs', 3, 'library'],
+    expect(job?.waits.map(({ site }) => [site?.module, site?.line])).toEqual([
+      ['/lib/kit/jobs', 3],
     ]);
     expect(job).toMatchObject({ function: '/lib/kit/jobs.work', input: int(4) });
     await session.done({ kind: 'clock', move: { by: 1000 } });
@@ -145,7 +146,7 @@ describe("a library's lines in the record", () => {
     const { first, last } = viewed.records.get(stream) ?? { first: -1, last: -1 };
     const { steps } = await session.done({ kind: 'steps', stream, from: first, to: last });
     const lines = steps.flatMap((step) =>
-      step.kind === 'statement' && step.site?.whose !== 'library' ? [step] : [],
+      step.kind === 'statement' && !isOfLibrary(step.site?.module ?? '') ? [step] : [],
     );
     expect(lines.map(({ site }) => site?.line)).toEqual([3, 4, 5]);
     expect(lines.map(({ changed }) => named(changed))).toEqual([
@@ -195,12 +196,16 @@ describe("a library's lines in the record", () => {
       expect(steps.map(({ step }) => step)).not.toContain(first?.step);
       const { stack } = await session.done({ kind: 'variables', stream, at: first?.step ?? -1 });
       expect(
-        stack.map(({ whose, site, variables }) => [whose, site?.line, named(variables)]),
+        stack
+          .slice(-2)
+          .map(({ function: called, site, variables }) => [
+            functionName(called),
+            site?.line,
+            named(variables),
+          ]),
       ).toEqual([
-        // The std's delay, which made the wait, under the library's line that called it.
-        ['std', undefined, {}],
-        ['library', 6, { count: int(2) }],
-        ['author', 3, {}],
+        ['paused', 6, { count: int(2) }],
+        ['main', 3, {}],
       ]);
       const answers = await Promise.all(
         viewed.moments.map(({ step }) =>

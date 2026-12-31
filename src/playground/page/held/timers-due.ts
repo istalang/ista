@@ -5,8 +5,7 @@
  */
 
 import { timersWaiting } from '../../history/waits-stood.ts';
-import type { WaitShown } from '../../protocol/awaited.ts';
-import type { TimerWaiting } from '../../protocol/ran-by.ts';
+import type { TimerWaiting, WaitShown } from '../../protocol/awaited.ts';
 import type { RunThere } from './run-there.ts';
 
 /**

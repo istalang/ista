@@ -8,6 +8,7 @@ import {
   builtInIds,
   callAwaited,
   type EventOf,
+  isPaused,
   sameRan,
   streamOf,
   type TimerStands,
@@ -24,7 +25,6 @@ import { clockTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import { type BaseSession, isOverThere } from '../../view/base-session.ts';
 import { useClockMenu } from '../../view/pace/clock-menu-open.ts';
-import { holdsDue } from '../../view/pace/pace.ts';
 import {
   hideReturnedKey,
   NOT_SAVED,
@@ -50,9 +50,13 @@ const DUE_HELD = 'Due, held';
 const DUE = 'Due';
 const NEVER_WENT_OFF = 'Never went off';
 
-/** How a timer the clock reached is said at the place `session` looks at: held at the present alone (`holdsDue`). */
+/**
+ * How a timer the clock reached is said at the place `session` looks at: held at the present alone,
+ * which only a paused run says. Playing, it is about to go off; of a place gone by nothing kept
+ * tells which it was.
+ */
 const dueWords = ({ now, looksBack }: Pick<BaseSession, 'now' | 'looksBack'>): string =>
-  !looksBack && holdsDue(now) ? DUE_HELD : DUE;
+  !looksBack && isPaused(now) ? DUE_HELD : DUE;
 
 const timerEnds = {
   ahead: () => ({ end: 'Clock', endTone: 'wait' }),

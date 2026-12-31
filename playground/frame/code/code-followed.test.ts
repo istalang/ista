@@ -5,8 +5,8 @@
 
 import type { View, Viewed } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
+import { mainOpen } from '../places/main/main-open.ts';
 import { codeFollowed } from './code-followed.ts';
-import { openFiles } from './open-files.ts';
 
 const file = (path: string, module: string) => ({ path, module });
 
@@ -15,11 +15,14 @@ function following({ isTypedIn = false } = {}) {
   let viewed = {
     build: {
       diagnostics: [],
-      taken: { files: [file('main.ista', 'main'), file('a.ista', 'a'), file('b.ista', 'b')] },
+      taken: {
+        files: [file('main.ista', 'main'), file('a.ista', 'a'), file('b.ista', 'b')],
+        interface: { packages: {} },
+      },
     },
     run: { life: 'live', paused: true },
   } as unknown as Viewed;
-  const open = openFiles('main.ista');
+  const open = mainOpen('main.ista');
   const went: string[] = [];
   const look = codeFollowed({ get: () => viewed } as Pick<View, 'get'>, open, {
     goTo: (path, { line }, focus) => {
@@ -34,10 +37,7 @@ function following({ isTypedIn = false } = {}) {
     stands: (module?: string, line = 1) =>
       look({
         isRead: true,
-        at:
-          module === undefined
-            ? undefined
-            : { module, function: 'main', line, column: 1, whose: 'author' },
+        at: module === undefined ? undefined : { module, function: 'main', line, column: 1 },
       }),
     /** The page looks at another place, whose line is still asked of the record. */
     asks: () => look({ isRead: false, at: undefined }),

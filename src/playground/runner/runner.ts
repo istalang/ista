@@ -25,7 +25,9 @@
 
 import type { BareProgram } from '../../codegen/build/built-module.ts';
 import { decodeJson } from '../../definition/formats/codec.ts';
+import { entryPath } from '../../definition/run/entry-paths.ts';
 import { embeddedTables } from '../../definition/run/run-tables.ts';
+import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
 import { textModuleAddress } from '../../foundation/language/names/module-addresses.ts';
 import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import { hostProblemWords, hostsTogether } from '../../runtime/host/boundary/host-modules.ts';
@@ -40,7 +42,7 @@ import { type InputChecks, inputChecksOf } from '../build/input-check.ts';
 import type { Channel } from '../protocol/runner/runner-channel.ts';
 import type { Told } from '../protocol/runner/runner-told.ts';
 import type { Ask, Turn } from '../protocol/runner/runner-turns.ts';
-import { timeTold } from '../protocol/time-told.ts';
+import { timeTold } from '../protocol/values/time-told.ts';
 import { heldClock } from './held-clock.ts';
 import { type ConnectedStandIns, connectedStandIns } from './stand-ins/connected-stand-ins.ts';
 import { heardExterns } from './stand-ins/heard-externs.ts';
@@ -184,10 +186,15 @@ class RunnerLoop {
       return;
     }
     const send = this.#send;
-    const told = toldRecord({ send: this.#told, stepsKept: ask.stepsKept });
+    const keyed = embeddedTables(held.program.tables);
+    const told = toldRecord({
+      send: this.#told,
+      stepsKept: ask.stepsKept,
+      isLibrary: (called) => isOfLibrary(entryPath(keyed.tables, called)),
+    });
     this.#record = told;
     this.#run = paceLive(
-      embeddedTables(held.program.tables),
+      keyed,
       {
         natives: stdNatives,
         seed: freshSeed(),

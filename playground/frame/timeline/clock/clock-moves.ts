@@ -10,7 +10,7 @@
  */
 
 import { type CommandOf, type TimerDue, timersOf, type Viewed } from '@istalang/ista/playground';
-import { durations, timeTyped } from '../../../kit/words/times.ts';
+import { durations, TIME_TYPED, timeTyped } from '../../../kit/words/times.ts';
 import { type BaseSession, tell } from '../../../view/base-session.ts';
 import { isEnded } from '../../../view/run.ts';
 
@@ -45,7 +45,7 @@ export function moveTyped(
 ): { readonly move: Move } | { readonly problem: string } {
   const to = timeTyped(typed);
   if (to === undefined) {
-    return { problem: 'Like 2027-01-04 09:00' };
+    return { problem: `Like ${TIME_TYPED.example}` };
   }
   return to < now
     ? { problem: 'That is before the current time. Time only moves forward.' }

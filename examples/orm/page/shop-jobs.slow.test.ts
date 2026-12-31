@@ -10,7 +10,7 @@
  * Slow: the library is a hundred modules to build.
  */
 
-import { contextOf, ranOf, stretchesOf, trackOf } from '@istalang/ista/playground';
+import { contextOf, isOfLibrary, ranOf, stretchesOf, trackOf } from '@istalang/ista/playground';
 import { exampleBuild } from 'ista-playground/web/page-program';
 import { exampleStarted } from 'ista-playground/web/testing/example-started.test-kit';
 import { expect, it } from 'vitest';
@@ -58,7 +58,7 @@ it("tells the shop's jobs on their context's track, `main` awaiting from its lin
   // led to the `delegate`.
   const [ofJob = '', transaction] =
     [...jobs].find(([, { delegatedAt }]) => delegatedAt?.line === lines.transaction) ?? [];
-  expect(transaction?.delegatedAt).toMatchObject({ module: purchase, whose: 'author' });
+  expect(transaction?.delegatedAt).toMatchObject({ module: purchase });
   const { steps } = await session.done({ kind: 'steps', stream: ofJob, from: 0, to: 9999 });
   const inBlock = steps.find(
     (step) =>
@@ -71,8 +71,8 @@ it("tells the shop's jobs on their context's track, `main` awaiting from its lin
     stream: ofJob,
     at: inBlock?.step ?? -1,
   });
-  expect(stack[0]).toMatchObject({ whose: 'author', site: { line: lines.inBlock } });
-  expect(stack.at(-1)?.whose).toBe('library');
+  expect(stack[0]).toMatchObject({ site: { module: purchase, line: lines.inBlock } });
+  expect(isOfLibrary(stack.at(-1)?.function ?? '')).toBe(true);
   const functions = stack.map((frame) => frame.function);
   expect(functions.filter((name) => serving.test(name) || name === '/pkg/main.main')).toEqual([]);
   const ofMain = await session.done({ kind: 'steps', stream: main, from: 0, to: 99_999 });

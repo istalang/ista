@@ -20,7 +20,8 @@
 import { type InputChecks, inputChecksOf } from '../../build/input-check.ts';
 import { personAwaited } from '../../history/person-awaited.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
-import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';
+import type { Where } from '../../protocol/place.ts';
+import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
 import type { StandInLoaded, Told } from '../../protocol/runner/runner-told.ts';
 import type { Turn } from '../../protocol/runner/runner-turns.ts';
 import type { StepsKept } from '../../record/stream-steps.ts';
@@ -78,13 +79,13 @@ interface StandIn {
 /**
  * How many steps of each stream of the statement record are kept, unless the session says. The
  * others' window is the larger: a library runs thousands of steps under a line of the person's.
- * The ORM example's shop, the one example with a library, tells 21,998 steps in `main`, 18 of them
- * the person's, so 25,000 holds it whole where 10,000 had dropped 11,990. What a window costs
- * grows with it: reading a stack walks every step held (2.6 ms at 10,000, 4.7 at 25,000, 7.7 at
- * 50,000), a stream a runner tells whole, at most four times a second, is copied in 31 ms, 88
- * and 183, and a step is about half a kilobyte.
+ * The ORM example's shop, the largest example, tells 77,745 of a library's and the std's in `main`
+ * beside 22 of the person's, so 100,000 holds it whole. What a window costs
+ * grows with it: reading a stack walks every step held once (7 ms at 25,000, 20 at 77,000), then goes on
+ * from there; and a step is about half a kilobyte (37 MB at 77,000), of each stream, on each side
+ * of the runner's channel.
  */
-const stepsKeptUnlessSaid: StepsKept = { authors: 10_000, others: 25_000 };
+const stepsKeptUnlessSaid: StepsKept = { authors: 10_000, others: 100_000 };
 
 type LoadTurn = Extract<Turn, { kind: 'load' }>;
 
@@ -122,7 +123,7 @@ export class RunKept {
     this.moments = new Moments({
       emit,
       now,
-      momentAt: (of) => this.record.momentAt(of),
+      momentAt: (of, frame) => this.record.momentAt(of, frame),
       awaited: (of, wait) => this.standing.awaited(of, wait),
       shown: (of, heard) => this.standing.shown(of, heard),
       passed: (call) => this.calls.passed(call),
@@ -315,7 +316,7 @@ export class RunKept {
   }
 
   /**
-   * Where in the run what happens now does (protocol/ran-by.ts `Where`): before the next moment
+   * Where in the run what happens now does (protocol/place.ts `Where`): before the next moment
    * to happen, and at the step `step` of the stream of `by` where its code did it.
    */
   #where(step?: number, by?: RanBy): Where {

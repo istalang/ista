@@ -13,7 +13,6 @@
  * run's async calls are all found in its own stream (`frameOf`), whichever each is told into.
  */
 
-import type { CodeOwner } from '../../../../foundation/language/names/code-owner.ts';
 import type { RecordEvent } from '../../../observer/record.ts';
 
 /** A call running, as the stream knows it. */
@@ -28,15 +27,49 @@ export interface FrameNote {
   readonly id: number;
   readonly function: number;
   readonly parent: FrameNote | undefined;
-  readonly whose: CodeOwner;
-  /** Whether its statements are told: the person's code or a library's, never the std's. */
-  readonly lines: boolean;
+  /**
+   * Whether a line of it is where a future is said to be made: code of the program's own packages,
+   * told by its statements. The std's passes on what the language made for whoever called it.
+   */
+  readonly makes: boolean;
+  /**
+   * Whether it is of the loop serving the program's jobs (runtime.ista `_serve`): that call or
+   * one of the std's it led to, the runtime's work for a context, told in no stream.
+   */
+  readonly serving: boolean;
   /** Whether it is an async call's: it runs on after its caller, under whoever resumes it. */
   isAsync: boolean;
   /** Where its `call` stands in the stream; none while untold. */
   toldAt: number | undefined;
   /** Running or parked, or ended: returned, stopped or left by a panic. */
   ended: boolean;
+}
+
+/** Ends every frame from `from` up to `until`, itself left alone, as left with no return. */
+export function unwind(from: FrameNote | undefined, until: FrameNote | undefined): void {
+  for (let each = from; each !== undefined && each !== until; each = each.parent) {
+    unwound(each);
+  }
+}
+
+/** Ends `frame` as left with no return, told where it was told at all. */
+export function unwound(frame: FrameNote): void {
+  if (frame.ended) {
+    return;
+  }
+  frame.ended = true;
+  if (frame.toldAt !== undefined) {
+    frame.stream.tell({ kind: 'unwound', frame: frame.id });
+  }
+}
+
+/** Whether some caller of `frame` was told and runs. */
+export function isUnderTold({ parent }: FrameNote): boolean {
+  let caller = parent;
+  while (caller !== undefined && (caller.toldAt === undefined || caller.ended)) {
+    caller = caller.parent;
+  }
+  return caller !== undefined;
 }
 
 export class Recording {
@@ -85,7 +118,7 @@ export class Recording {
   frame(
     called: number,
     parent: FrameNote | undefined,
-    { whose, lines }: Pick<FrameNote, 'whose' | 'lines'>,
+    { makes, serving }: Pick<FrameNote, 'makes' | 'serving'>,
   ): FrameNote {
     this.#frames += 1;
     return {
@@ -94,8 +127,8 @@ export class Recording {
       id: this.#frames - 1,
       function: called,
       parent,
-      whose,
-      lines,
+      makes,
+      serving,
       isAsync: false,
       toldAt: undefined,
       ended: false,

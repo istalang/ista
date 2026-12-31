@@ -4,7 +4,7 @@
  * (../../page/tipped-button.tsx). The key is bound by whoever owns what it does (run-actions.ts):
  * a control may be drawn twice.
  *
- * The icons are the drawing's the human approved (docs/work/playground/plan.md, Stepping): in
+ * The icons are those of the drawing the human approved (playground/README.md, Page rules): in
  * outline for a step, its dot the line stood on, filled for what the run does.
  */
 

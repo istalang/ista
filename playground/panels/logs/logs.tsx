@@ -1,7 +1,7 @@
 /**
  * Logs (docs/arch/playground.md, The run): what the code logged and the calls listed here (a
- * statement a database ran), oldest first in the order they happened, a row each
- * (docs/work/playground/design-next/Next.dc.html), each leading to where it was written.
+ * statement a database ran), oldest first in the order they happened, a row each, each leading
+ * to where it was written.
  *
  * - **Its filter stands in the bar of its place** (`InBar`): a text sought in what a row says,
  *   what is shown (everything, the logs, or a kind of call), and Clear.
@@ -22,7 +22,7 @@ import { Button as AriaButton } from 'react-aria-components';
 import { Button } from '../../kit/blocks/button.tsx';
 import { TextInput } from '../../kit/blocks/fields/field.tsx';
 import { Picked } from '../../kit/blocks/fields/picked.tsx';
-import { Icon } from '../../kit/blocks/icon.tsx';
+import { ActionIcon } from '../../kit/blocks/icon.tsx';
 import { Actions } from '../../kit/blocks/layout.tsx';
 import type { Choice } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
@@ -98,8 +98,8 @@ const tones: Readonly<
 };
 
 /**
- * The drawing's columns (next.css `.lr`), with one it does not draw, what ran the line, after its
- * kind; its last 160 px where it draws 130: a line of a file with a longer name
+ * The columns of a row as the approved drawing has them, with one it does not draw, what ran the
+ * line, after its kind; its last 160 px where it draws 130: a line of a file with a longer name
  * (`playground.ista:18`) keeps its number, which is what the column is read for.
  */
 const columns =
@@ -179,7 +179,6 @@ function emptyWhy({ there }: BaseSession, all: number, left: number): string {
 }
 
 const CLEAR = 'Clear';
-const clearIcon = 'M2.5 4h5M2.5 8h7.5M2.5 12h7.5M10 2.5l3.2 3.2M13.2 2.5 10 5.7';
 const EARLIER = 'Show earlier lines';
 
 /** The filter, in the bar of the panel's place: a text, what is shown, and Clear. */
@@ -221,7 +220,7 @@ function LogsBar({
           onPress={() => clear?.()}
           said={CLEAR}
         >
-          <Icon path={clearIcon} />
+          <ActionIcon name="clear" />
         </TippedButton>
       </div>
     </InBar>

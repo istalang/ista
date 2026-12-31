@@ -3,7 +3,14 @@
  * whoever ran the place, by the debugger and by the timeline's steps alike.
  */
 
-import { type Place, type RanBy, sameRan, streamOf, type Viewed } from '@istalang/ista/playground';
+import {
+  lastMomentOf,
+  type Place,
+  type RanBy,
+  sameRan,
+  streamOf,
+  type Viewed,
+} from '@istalang/ista/playground';
 import type { Looked } from './position.ts';
 
 /**
@@ -18,10 +25,7 @@ export function stoodThen(
   if (sameRan(ran, looked.ran)) {
     return { began: true, place: looked.step === undefined ? undefined : looked.place };
   }
-  const stream = streamOf(ran);
-  const last = now.moments
-    .slice(0, looked.moment.moment + 1)
-    .findLast((moment) => moment.stream === stream);
+  const last = lastMomentOf(now.moments, streamOf(ran), looked.moment.moment);
   return {
     began: last !== undefined,
     place: last?.step === undefined ? undefined : { moment: last.moment },

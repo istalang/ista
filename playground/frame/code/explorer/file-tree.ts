@@ -1,20 +1,22 @@
 /**
- * The files the explorer lists (docs/work/playground/plan.md § P5h), as a tree of folders:
+ * The files the explorer lists (explorer.tsx), as a tree of folders:
  * folders first, then files, each by name, as VS Code orders them.
  *
  * - **A folder is a part of its files' paths,** as a project held in memory has it; one a person
  *   made with no file in it yet is given beside them.
  * - **A library's files are named from the library's own folder,** the deepest that holds them
- *   all: where it lies beside the project (`../library/`) is no part of what it is.
+ *   all: where it lies beside the project (`../library/`) is no part of what it is, nor is the
+ *   `std:` of a std module's document.
  */
 
-import type { ProjectShown } from '@istalang/ista/playground';
+import { isOfLibrary, type ProjectShown } from '@istalang/ista/playground';
 import { libraryWords } from '../../../kit/words/library-words.ts';
+import { fileName } from '../../../kit/words/sites.ts';
 
 interface TreeFile {
   readonly kind: 'file';
   readonly name: string;
-  /** The file as the page names it (../open-files.ts). */
+  /** The file as the page names it (../../places/main/main-open.ts). */
   readonly file: string;
 }
 
@@ -97,7 +99,9 @@ export const fileTree = (
 
 /** The deepest folder holding every one of `files`, its slash with it; the root's is empty. */
 function folderOfAll(files: readonly string[]): string {
-  const [one = '', ...others] = files.map((file) => file.slice(0, file.lastIndexOf('/') + 1));
+  const [one = '', ...others] = files.map((file) =>
+    file.slice(0, file.length - fileName(file).length),
+  );
   return others.reduce((shared, folder) => {
     let held = shared;
     while (!folder.startsWith(held)) {
@@ -110,7 +114,7 @@ function folderOfAll(files: readonly string[]): string {
 /** The libraries whose files `project` lists, each by its name. */
 export function librariesOf(project: ProjectShown | undefined): readonly LibraryFiles[] {
   const byLibrary = Map.groupBy(
-    (project?.files ?? []).filter(({ whose }) => whose === 'library'),
+    (project?.files ?? []).filter(({ module }) => isOfLibrary(module)),
     ({ module }) => libraryWords(module, project),
   );
   return [...byLibrary]
@@ -131,7 +135,7 @@ export function librariesOf(project: ProjectShown | undefined): readonly Library
 
 /** The files of `project` that are its own, no library's. */
 export const ownFiles = (project: ProjectShown | undefined): readonly string[] =>
-  (project?.files ?? []).flatMap(({ path, whose }) => (whose === 'library' ? [] : [path]));
+  (project?.files ?? []).flatMap(({ path, module }) => (isOfLibrary(module) ? [] : [path]));
 
 /** Every folder a file at `file` lies in, the outermost first. */
 export const foldersOf = (file: string): readonly string[] =>

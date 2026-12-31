@@ -34,24 +34,28 @@ import {
   lineStoodOn,
   lineStoppedOn,
   linesOf,
+  linesStood,
   type StepOutline,
 } from '../../history/lines.ts';
-import { among, linesStood, placesOf, stoodAtEnd, stoodFrom } from '../../history/places.ts';
+import { among, lastMomentOf, placesOf, stoodAtEnd, stoodFrom } from '../../history/places.ts';
 import { type StoodOn, stepLanded } from '../../history/stepping.ts';
 import {
-  besideOnTrack,
   type Moment,
-  nextStretch,
-  ofAnotherTrack,
-  onTrack,
   ownerOf,
   type Stretch,
   stepsOwned,
-  stretchBefore,
   stretchesOf,
   stretchOf,
 } from '../../history/stretches.ts';
-import type { Place, StepAsked, StepWay, StretchPlaces } from '../../protocol/page-commands.ts';
+import {
+  besideOnTrack,
+  nextStretch,
+  ofAnotherTrack,
+  onTrack,
+  stretchBefore,
+} from '../../history/track-stretches.ts';
+import type { StepAsked, StepWay, StretchPlaces } from '../../protocol/page-commands.ts';
+import type { Place } from '../../protocol/place.ts';
 import { type JobNamed, type RanBy, ranOf, streamOf, trackOf } from '../../protocol/ran-by.ts';
 
 interface Seams {
@@ -126,7 +130,8 @@ export class PlacesStepped {
       return began && this.#lineOf({ of: onTrack(of), moment: began.moment - 1, libraries });
     }
     const landed = stepLanded(steps, standing, way, libraries);
-    const own = landed === undefined ? undefined : this.#placeAt(stream, steps, landed);
+    const lines = linesStood(steps, libraries);
+    const own = landed === undefined ? undefined : this.#placeAt(stream, lines, landed);
     const beside = this.#beside(asked, { way, stream, standing, landed });
     if (own === undefined || beside === undefined) {
       return own ?? beside;
@@ -181,7 +186,7 @@ export class PlacesStepped {
 
   /** The newest place of `stream`; none with nothing told of it. */
   newest(stream: string): Place | undefined {
-    const last = this.#seams.moments().findLast((moment) => moment.stream === stream);
+    const last = lastMomentOf(this.#seams.moments(), stream);
     return last && { moment: last.moment };
   }
 
@@ -202,14 +207,14 @@ export class PlacesStepped {
     };
   }
 
-  /** The place of the step `step` of `stream` (the banner). */
-  #placeAt(stream: string, steps: readonly StepOutline[], step: number): Place | undefined {
+  /** The place of the step `step` of `stream` (the banner), `lines` those a step may stand on. */
+  #placeAt(stream: string, lines: readonly LineOf<StepOutline>[], step: number): Place | undefined {
     const owner = ownerOf(this.#seams.moments(), stream, step);
     if (owner?.step === undefined) {
       return this.newest(stream);
     }
     const { step: stopped } = owner;
-    const ran = linesOf(steps).filter((line) => line.step <= stopped);
+    const ran = lines.filter((line) => line.step <= stopped);
     const isWhereItStops = step >= stoodFrom(ran, owner) && ran.some((line) => line.step === step);
     return isWhereItStops ? this.#stoppedAt(owner) : { moment: owner.moment, step };
   }
@@ -242,6 +247,6 @@ export class PlacesStepped {
     const line = found === undefined ? undefined : lines(found).at(back ? -1 : 0);
     return found === undefined || line === undefined
       ? undefined
-      : this.#placeAt(found.stream, this.#seams.outline(found.stream), line.step);
+      : this.#placeAt(found.stream, streams.get(found.stream) ?? [], line.step);
   }
 }

@@ -1,5 +1,5 @@
 /**
- * What the protocol's types refuse (docs/work/playground/design-session.md, The wire): a shape a
+ * What the protocol's types refuse (docs/arch/playground.md, Protocols): a shape a
  * page or a session would have to guard against is no value of them, so no reader guards.
  */
 

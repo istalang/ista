@@ -6,6 +6,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { isOfLibrary } from '../../../foundation/language/names/code-owner.ts';
 import type { BuildMade } from '../../build/program-builds.ts';
 import { streamOf } from '../../protocol/ran-by.ts';
 import { fixtureBuild } from '../../testing/fixture.test-kit.ts';
@@ -78,7 +79,7 @@ describe('the call stack at a step', () => {
     const streams = await ran();
     // No step stands on a library's frame alone: under it is the person's code that led to it.
     const alone = streams.flatMap(({ outermost }) =>
-      outermost.filter((frame) => frame?.whose !== 'author'),
+      outermost.filter((frame) => isOfLibrary(frame?.function ?? '/')),
     );
     expect(alone).toEqual([]);
     const ofMain = streams.find(({ stream }) => stream === 'start:main')?.outermost ?? [];
@@ -97,13 +98,13 @@ describe('the call stack at a line', () => {
     await session.done({ kind: 'answer', call: 1, outcome: paid });
     await session.until('main to return', ({ starts }) => starts.get('main')?.state === 'returned');
     const stream = 'start:main';
-    const { steps } = await session.done({ kind: 'steps', stream, from: 0, to: 99 });
+    const { steps } = await session.done({ kind: 'steps', stream, from: 0, to: 9999 });
     const lines = steps.filter(({ kind }) => kind === 'statement');
     const stacks = await Promise.all(
       lines.map(({ step }) => session.done({ kind: 'variables', stream, at: step })),
     );
     for (const { stack } of stacks) {
-      expect(stack.at(-1)).toMatchObject({ function: main, whose: 'author' });
+      expect(stack.at(-1)).toMatchObject({ function: main });
       expect(stack[0]?.site).toBeDefined();
     }
     // The block `delegate` runs is the job's own, no step of the start's: its stack ends at the
@@ -120,12 +121,12 @@ describe('the call stack at a line', () => {
     // The block, or what it handed on once it returned: the call it made.
     const outermost = new Set(inBlock.map(({ stack }) => stack.at(-1)?.function));
     expect(outermost).toEqual(new Set([block, '/pkg/main.charge']));
-    expect(inBlock.flatMap(({ stack }) => stack.map(({ whose }) => whose))).not.toContain('std');
+    const functions = inBlock.flatMap(({ stack }) => stack.map((frame) => frame.function));
+    expect(functions.filter((name) => name.startsWith('/std/runtime.'))).toEqual([]);
     // Under it is the line of the `delegate` that asked for it.
     expect(session.view.get().jobs.get(job)?.delegatedAt).toMatchObject({
       function: '/pkg/main.order',
       line: 6,
-      whose: 'author',
     });
   });
 });

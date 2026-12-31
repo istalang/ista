@@ -7,6 +7,7 @@ import { recordingBuild } from '../../../../compiler/recording.test-kit.ts';
 import { encodeDefinition } from '../../../../definition/definition.ts';
 import type { FunctionDefinition } from '../../../../definition/tables/functions.ts';
 import type { Definition } from '../../../../definition/tables/index.ts';
+import { isOfLibrary } from '../../../../foundation/language/names/code-owner.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { positionIn } from '../../../../foundation/text/line-map.ts';
@@ -23,6 +24,8 @@ export interface RecordedProgram {
   /** The stream of the live run named `instance`, or of the durable instance, printed. */
   readonly printed: (instance: string, kind?: 'live' | 'durable') => string[];
   readonly events: (instance: string, kind?: 'live' | 'durable') => readonly RecordEvent[];
+  /** Of `events`, those of the program's own frames, no library's. */
+  readonly own: (instance: string, kind?: 'live' | 'durable') => readonly RecordEvent[];
 }
 
 /**
@@ -66,6 +69,7 @@ export function recordedProgram(
     definition,
     test,
     events,
+    own: (instance, kind) => ownEvents(definition, events(instance, kind)),
     printed: (instance, kind) => printedEvents(definition, main, events(instance, kind)),
   };
 }
@@ -75,7 +79,23 @@ export async function runMain(recorded: RecordedProgram): Promise<void> {
   await recorded.test.runtime.deploy(encodeDefinition(recorded.definition)).start('main', {});
 }
 
-/** `events`, a line each: indented by its frame's depth, a statement by its line and text. */
+/** Those of `events` of a frame of the program's own code, no library's. */
+function ownEvents(definition: Definition, events: readonly RecordEvent[]): readonly RecordEvent[] {
+  const own = new Set(
+    events.flatMap((event) =>
+      event.kind === 'call' && !isOfLibrary(definition.functions[event.function]?.name ?? '')
+        ? [event.frame]
+        : [],
+    ),
+  );
+  return events.filter((event) => event.kind !== 'restored' && own.has(event.frame));
+}
+
+/**
+ * `events`, a line each: indented by its frame's depth, a statement by its line and text. A
+ * library's call the program's code made is its line and its return's alone, with the calls of the
+ * program's within; what else it did, line by line as any code, is left out.
+ */
 function printedEvents(
   definition: Definition,
   source: string,
@@ -83,20 +103,49 @@ function printedEvents(
 ): string[] {
   const depths = new Map<number, { readonly entry: FunctionDefinition; readonly depth: number }>();
   const frameOf = (frame: number) => depths.get(frame) ?? unreachable(`Frame ${frame} is untold.`);
-  return events.map((event) => {
+  const isLibrary = (frame: number | undefined) =>
+    frame !== undefined && isOfLibrary(frameOf(frame).entry.name);
+  /** The frames printed: the program's own, and a library's it called. */
+  const shown = new Set<number>();
+  const isShown = (event: RecordEvent) => {
     if (event.kind === 'restored') {
-      return `restored, ${event.kept} kept`;
+      return true;
+    }
+    if (event.kind === 'call') {
+      const isOwn = !isOfLibrary(definition.functions[event.function]?.name ?? '');
+      if (isOwn || !isLibrary(event.parent)) {
+        shown.add(event.frame);
+      }
+    } else if (event.kind === 'statement' || event.kind === 'set') {
+      return !isLibrary(event.frame);
+    }
+    return shown.has(event.frame);
+  };
+  /** How many lines were printed of the first events, by how many events. */
+  const linesOf: number[] = [];
+  const all: string[] = [];
+  for (const event of events) {
+    linesOf.push(all.length);
+    const isPrinted = isShown(event);
+    // Every call is read, printed or not: what is within it is indented under it.
+    const line = isPrinted || event.kind === 'call' ? [printed(event)] : [];
+    all.push(...line.filter(() => isPrinted));
+  }
+  return all;
+  function printed(event: RecordEvent): string {
+    if (event.kind === 'restored') {
+      return `restored, ${linesOf[event.kept]} kept`;
     }
     if (event.kind === 'call') {
       const depth = event.parent === undefined ? 0 : frameOf(event.parent).depth + 1;
       const entry = definition.functions[event.function] ?? unreachable('No such function.');
       depths.set(event.frame, { entry, depth });
       const inputs = event.inputs?.map((each) => printedValue(definition, each)).join(', ');
-      return `${'  '.repeat(depth)}> ${entry.name}(${inputs ?? '…'})${event.whose === 'author' ? '' : ` ${event.whose}`}`;
+      return `${'  '.repeat(depth)}> ${entry.name}(${inputs ?? '…'})`;
     }
     const { entry, depth } = frameOf(event.frame);
     return `${'  '.repeat(depth)}${printedWithin({ definition, source }, entry, event)}`;
-  });
+  }
 }
 
 /** `event` of a frame of `entry`, as its line reads past the frame's indent. */

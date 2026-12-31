@@ -1,6 +1,6 @@
 /**
- * The marks on the lines of code (line-marks.ts), by what the final test of the page found wrong
- * (docs/work/playground/research/exploratory-qa-2.md): an error of code no build ever took is on
+ * The marks on the lines of code (line-marks.ts), by what a test of the whole page by hand once
+ * found wrong: an error of code no build ever took is on
  * its line all the same (B9), a line a link went to has a mark of its own that hides nothing the
  * run says (W1), and a value beside a line is one piece the editor never cuts in two (W9).
  */
@@ -18,7 +18,6 @@ const site = (line: number): Site => ({
   module,
   line,
   column: 3,
-  whose: 'author',
 });
 
 /** What the page holds once `events` are told. */
@@ -88,7 +87,6 @@ describe('a value beside a line', () => {
       kind: 'call',
       function: `${module}.main()`,
       parent: undefined,
-      whose: 'author',
       inputs: [],
     },
     {

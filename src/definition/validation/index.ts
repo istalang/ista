@@ -102,12 +102,8 @@ function codeIssues(
       `${where}: ${String(entry.spans.length)} spans for ${String(instructions.length)} instructions.`,
     );
   }
-  if (told !== (entry.variables !== undefined)) {
-    issues.push(
-      told
-        ? `${where}: it is told statement by statement, yet lists no variables.`
-        : `${where}: it lists variables, yet no record tells its statements.`,
-    );
+  if (!told && entry.variables !== undefined) {
+    issues.push(`${where}: it lists variables, yet no record tells its statements.`);
   }
   if (!told && instructions.some(({ kind }) => kind === 'statement')) {
     issues.push(`${where}: it says where statements begin, yet no record tells them.`);

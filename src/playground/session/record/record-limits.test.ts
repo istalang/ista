@@ -154,7 +154,7 @@ describe('a variable holding a timer', () => {
 });
 
 describe("a stream that dropped the person's steps behind an older step of a library's", () => {
-  // plan.md § P4b: "see 'earlier steps are no longer kept' once the size is passed". The page says
+  // A page says "earlier steps are no longer kept" once the size is passed. It says
   // so of a stretch that began before `record.authorsFrom`, which a `record` event says for it:
   // `first` is the oldest step held, a library's here, and says nothing of the person's.
   it('says where they were dropped: none of them is numbered from `authorsFrom` on', async () => {
@@ -164,19 +164,21 @@ describe("a stream that dropped the person's steps behind an older step of a lib
       '  const text = "ab".repeat(2)',
       '  const upTo = await ask("how many?")',
       '  let total = 0',
-      '  for each in 0..upTo:',
-      '    total = total + each',
-      '  total + await ask("more?")',
+      '  while total < upTo:',
+      '    total = total + 1',
+      '  total',
     );
     const stream = 'start:main';
     const lines = async (stepsKept: number) => {
-      const { startMain, leftToPerson, done } = testing(buildOf(counting), { stepsKept });
+      const { startMain, leftToPerson, done, ended } = testing(buildOf(counting), { stepsKept });
       await startMain();
       await leftToPerson(1);
       await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '20' } });
-      const record = (await leftToPerson(2)).records.get(stream);
+      const record = (await ended()).records.get(stream);
       const { steps } = await done({ kind: 'steps', stream, from: 0, to: record?.last ?? -1 });
-      const held = steps.flatMap(({ kind, step }) => (kind === 'statement' ? [step] : []));
+      const held = steps.flatMap((step) =>
+        step.kind === 'statement' && step.site?.module === '/pkg/main' ? [step.step] : [],
+      );
       return { record, held };
     };
     const whole = await lines(10_000);

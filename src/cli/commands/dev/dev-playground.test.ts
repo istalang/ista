@@ -45,7 +45,10 @@ describe("a project's playground", () => {
     expect(built.build).toMatchObject({
       taken: {
         number: 2,
-        files: [{ path: 'main.ista', module: '/pkg/main' }, { path: 'package.ista' }],
+        files: expect.arrayContaining([
+          { path: 'main.ista', module: '/pkg/main' },
+          { path: 'std:prelude.ista', module: '/std/prelude' },
+        ]),
       },
       texts: 'built',
       changed: [],
@@ -208,7 +211,7 @@ type Page = Awaited<ReturnType<typeof startedProject>>['page'];
 /** The build numbered `latest`, asked for once the watch heard the code is none the last build read. */
 async function builtOnceHeard(page: Page, latest: number) {
   await page.until(
-    'the change to be heard',
+    `the change to be heard before build ${latest}`,
     ({ build }) => build?.texts === 'ahead' && build.latest === latest - 1,
   );
   await page.view.send({ kind: 'build' });

@@ -11,6 +11,7 @@
 
 import {
   type BuildShown,
+  isOfLibrary,
   type Moment,
   type RanBy,
   type Stretch,
@@ -21,7 +22,7 @@ import {
 import type { ReactNode } from 'react';
 import { Row } from '../../kit/blocks/row.tsx';
 import { libraryWords } from '../../kit/words/library-words.ts';
-import { siteWords } from '../../kit/words/sites.ts';
+import { siteWords, stoodLineWords } from '../../kit/words/sites.ts';
 import { clockTime, dayAndTime, dayOf, monthDayAndTime, yearOf } from '../../kit/words/times.ts';
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import type { BaseSession } from '../../view/base-session.ts';
@@ -32,7 +33,7 @@ const NONE = 'None yet';
 
 /** A library's line a moment stood on, by its file and whose it is; none where it is the program's own. */
 function inLibrary({ site }: Moment, build: BuildShown | undefined): string | undefined {
-  return site?.whose === 'library'
+  return site !== undefined && isOfLibrary(site.module)
     ? `${siteWords(site, build)}, ${libraryWords(site.module, build?.interface)}`
     : undefined;
 }
@@ -80,7 +81,9 @@ export function Stops({
         .filter((words) => words !== undefined)
         .join(', ');
       const line =
-        library === undefined && stood.site !== undefined ? `line ${stood.site.line}` : undefined;
+        library === undefined && stood.site !== undefined
+          ? stoodLineWords(stood.site, session.build)
+          : undefined;
       return (
         <Row
           end={whenWords(shown.at, now.clock ?? shown.at)}

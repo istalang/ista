@@ -3,6 +3,7 @@
  * package's manifest, its other modules, a library it links, whose host modules a runner is told are the library's.
  */
 
+import { isOfLibrary } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import { projectModule } from '../editor/breakpoints/project-breakpoints.ts';
 import { type Example, hostsOf } from '../examples/examples.ts';
@@ -110,8 +111,10 @@ describe("a page's program", () => {
     const page = pageProgram(shop.text, shop.files);
     const build = built(page.pending(hostsOf(shop), shop.id)?.());
     const paths = build.project?.files.map(({ path }) => path) ?? [];
-    // Its manifests among them: one changed is another build.
-    expect(paths.toSorted()).toEqual([
+    // Its manifests among them: one changed is another build. The std's by their documents.
+    const isStd = (path: string) => path.startsWith('std:');
+    expect(paths.filter(isStd)).toContain('std:prelude.ista');
+    expect(paths.filter((path) => !isStd(path))).toEqual([
       '../mail/send.ista',
       'main.ista',
       'package-lock.ista',
@@ -124,14 +127,9 @@ describe("a page's program", () => {
     }
     expect(page.source({ file: 'prices.ista', of: 'inUse' }).text).toBe('const price = 40\n');
     // A page names the module of a file by its path alone, whatever is built.
-    for (const { path, module, whose } of build.project?.files ?? []) {
-      expect(whose === 'library' || projectModule(path) === module).toBe(true);
+    for (const { path, module } of build.project?.files ?? []) {
+      expect(isOfLibrary(module) || projectModule(path) === module).toBe(true);
     }
-    // The library's alone say they are a library's.
-    const libraries = build.project?.files
-      .filter(({ whose }) => whose === 'library')
-      .map(({ module }) => module);
-    expect(libraries).toEqual(['/lib/mail/send']);
     expect(page.source({ file: '../mail/send.ista', of: 'inUse' }).text).toContain(
       'extern live fn send',
     );

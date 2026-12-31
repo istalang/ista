@@ -12,13 +12,13 @@
  *   it. Rejected: making it inert, which also stops reading it.
  */
 
-import { itemName } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Blocks, Empty } from '../../../kit/blocks/layout.tsx';
 import { PageStateScope } from '../../../kit/page-state.ts';
 import { PanelStands } from '../../../kit/place/place-given.ts';
+import { panelAtId } from '../panels-listed.ts';
 import { PanelBoundary, PanelFailure } from './panel-boundary.tsx';
-import { type PanelAt, useStanding } from './panel-standing.tsx';
+import { type PanelAt, usePanelRead } from './panel-read.tsx';
 
 const DOT = '•';
 
@@ -46,7 +46,7 @@ export function Count({
   readonly at: PanelAt;
   readonly on?: keyof typeof counts;
 }): ReactNode {
-  const { failure, report } = useStanding(at);
+  const { failure, report } = usePanelRead(at);
   const { box, hot, cool, failed } = counts[on];
   if (failure !== undefined) {
     return <span className={`${box} text-err`}>{failed}</span>;
@@ -65,7 +65,7 @@ export function Count({
 
 /** A panel as it stands: drawn, still coming, or failed to come; its own failure kept its own. */
 function Body({ at }: { readonly at: PanelAt }): ReactNode {
-  const { drawn, attempt, failure, reload } = useStanding(at);
+  const { drawn, attempt, failure, reload } = usePanelRead(at);
   if (drawn !== undefined) {
     return (
       <PanelBoundary key={attempt} onReload={reload}>
@@ -94,7 +94,7 @@ function Scoped({ at, children }: { readonly at: PanelAt; readonly children: Rea
   if (panel.kind === 'own' && item === undefined) {
     return children;
   }
-  const name = `panel:${panel.key}${item === undefined ? '' : `:${itemName(item.of)}`}`;
+  const name = item === undefined ? `panel:${panel.key}` : panelAtId(panel.key, item.of);
   return <PageStateScope name={name}>{children}</PageStateScope>;
 }
 

@@ -28,22 +28,6 @@ export type RanBy =
   | { readonly context: string }
   | { readonly job: JobNamed };
 
-/** A start or a context: what has a track of its own. */
-export type Track = Exclude<RanBy, { readonly job: JobNamed }>;
-
-/** Whose track what `ran` did is on: its own, a job's its context's. */
-export const trackOf = (ran: RanBy): Track => ('job' in ran ? { context: ran.job.context } : ran);
-
-/** Whether what `first` and `second` did is on one track: one start, or one context with its jobs. */
-export const sameTrack = (first: RanBy, second: RanBy): boolean =>
-  sameRan(trackOf(first), trackOf(second));
-
-/** The context `ran` is, or is a job of; none for a start. */
-export const contextOf = (ran: RanBy): string | undefined => {
-  const track = trackOf(ran);
-  return 'context' in track ? track.context : undefined;
-};
-
 /**
  * The name of the statement record's stream of what `ran`: a start's live run, a context's durable
  * runs, or one attempt of a job (docs/arch/playground.md, The record). A context's name, the one
@@ -80,37 +64,21 @@ export function sameRan(first: RanBy | undefined, second: RanBy | undefined): bo
   return streamOf(first) === streamOf(second);
 }
 
-/** An instant some timer of a run is due at: what fires, every timer of that run due by then together. */
-export interface TimerNamed {
-  readonly of: RanBy;
-  readonly at: number;
-}
-
-/**
- * A timer something awaits, by the future it fills in its run (awaited.ts `Awaited.timer`): what
- * is shown, two of one instant being two.
- */
-export interface TimerWaiting extends TimerNamed {
-  readonly timer: number;
-}
-
-/**
- * Where in a run something happened, as its session tells it: enough to order it against any
- * place a page looks at (page/held/run-there.ts), a line as well as a moment.
- *
- * - `before`: it happened before the moment so numbered, after every one below: how many moments
- *   had happened as the session heard of it. The order among every stream.
- * - `ran`: the stream whose code did it, where one is known to have, and the last step of its
- *   record then: the order within that stream, a line's. None for what no stream's code did (an
- *   answer let through, a stand-in's own doing) or a stream with no record.
- *
- * Two orders, since neither says the other: a stream's moments are told as it stops, so `before`
- * is the same for all a stretch did, and a step says nothing of another stream.
- */
-export interface Where {
-  readonly before: number;
-  readonly ran?: { readonly stream: string; readonly step: number };
-}
-
 /** Who asked a start the session made: the person at a page, or a stand-in's host half. */
 export type StartedBy = 'person' | { readonly standIn: string };
+
+/** A start or a context: what has a track of its own. */
+export type Track = Exclude<RanBy, { readonly job: JobNamed }>;
+
+/** Whose track what `ran` did is on: its own, a job's its context's. */
+export const trackOf = (ran: RanBy): Track => ('job' in ran ? { context: ran.job.context } : ran);
+
+/** Whether what `first` and `second` did is on one track: one start, or one context with its jobs. */
+export const sameTrack = (first: RanBy, second: RanBy): boolean =>
+  sameRan(trackOf(first), trackOf(second));
+
+/** The context `ran` is, or is a job of; none for a start. */
+export const contextOf = (ran: RanBy): string | undefined => {
+  const track = trackOf(ran);
+  return 'context' in track ? track.context : undefined;
+};

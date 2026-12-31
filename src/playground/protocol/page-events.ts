@@ -19,13 +19,14 @@
 import type { LogLevel } from '../../runtime/instance-state.ts';
 import type { Site } from '../../runtime/observer/sites.ts';
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
-import type { Awaited, WaitShown } from './awaited.ts';
+import type { Awaited, TimerNamed, WaitShown } from './awaited.ts';
 import type { BuildShown, ProjectShown } from './build-shown.ts';
-import type { JsonText } from './json-text.ts';
-import type { Breakpoint, Place } from './page-commands.ts';
-import type { JobNamed, RanBy, StartedBy, TimerNamed, Where } from './ran-by.ts';
+import type { Breakpoint } from './page-commands.ts';
+import type { Place, Where } from './place.ts';
+import type { JobNamed, RanBy, StartedBy } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
 import type { CallWords, Failure, Outcome, PanelListed } from './runner/runner-told.ts';
+import type { JsonText } from './values/json-text.ts';
 
 /** How a run ended. */
 export type RunEnd =
@@ -74,7 +75,7 @@ export interface Standing {
 /**
  * What happened at a moment of a run (the `moment` event). A stretch is derived, never told: a
  * stream runs from a `began`, `called` or `answered` to its next `awaited`, `returned`, `failed`
- * `unsettled` or `ran`, and a `saved` follows the end of the stretch it saved.
+ * or `unsettled`, and a `saved` follows the end of the stretch it saved.
  *
  * It says nothing the moment's `stood` says: what an `awaited` awaits is `stood.waits`, and why a
  * `failed` did `stood.error`. What a call returned is what happened, so the moment's own.

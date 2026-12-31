@@ -7,6 +7,7 @@
  * Slow: the library is a hundred modules to build, and the session reads the record of every statement of them.
  */
 
+import { isOfLibrary } from '@istalang/ista/playground';
 import { exampleBuild } from 'ista-playground/web/page-program';
 import { exampleStarted } from 'ista-playground/web/testing/example-started.test-kit';
 import { expect, it } from 'vitest';
@@ -14,7 +15,7 @@ import { placeNear } from '../../../playground/frame/timeline/columns.ts';
 import { timelineOf } from '../../../playground/frame/timeline/timeline-model.ts';
 import { ownStarts } from '../../../src/playground/build/own-starts.ts';
 import { linesOf } from '../../../src/playground/history/lines.ts';
-import type { Place } from '../../../src/playground/protocol/page-commands.ts';
+import type { Place } from '../../../src/playground/protocol/place.ts';
 import { ranOf } from '../../../src/playground/protocol/ran-by.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import type { DatabaseState } from '../library/host/playground/shown.ts';
@@ -83,7 +84,7 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
       places.map(async ({ moment, step }) => {
         const { stream = '' } = viewed.moments[moment] ?? {};
         const [line] = step === undefined ? [] : linesOf(await read(stream, step));
-        return line?.site.whose === 'library';
+        return line !== undefined && isOfLibrary(line.site.module);
       }),
     );
   expect(await inside([...own.values()].flatMap(({ places }) => places))).not.toContain(true);

@@ -38,21 +38,22 @@ describe('the libraries of a project', () => {
     const file = (path: string, module: string) => ({
       path,
       module,
-      whose: 'library' as const,
     });
     const project = {
       entry: '/pkg/main',
       packages: { '/lib/orm': { version: '0.1.0' }, '/lib/kit': { version: '2.0.0' } },
       files: [
-        { path: 'main.ista', module: '/pkg/main', whose: 'author' as const },
+        { path: 'main.ista', module: '/pkg/main' },
         file('../library/schema/table.ista', '/lib/orm/schema/table'),
         file('../library/orm.ista', '/lib/orm/orm'),
         file('vendor/kit/jobs/run.ista', '/lib/kit/jobs/run'),
+        file('std:time.ista', '/std/time'),
       ],
     } as unknown as ProjectShown;
     expect(librariesOf(project).map(({ words, files }) => [words, brief(files)])).toEqual([
       ['library kit 2.0.0', ['vendor/kit/jobs/run.ista']],
       ['library orm 0.1.0', [{ schema: ['../library/schema/table.ista'] }, '../library/orm.ista']],
+      ['library std', ['std:time.ista']],
     ]);
   });
 });

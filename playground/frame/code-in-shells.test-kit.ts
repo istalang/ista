@@ -27,10 +27,12 @@ import { LINKED } from './code/linked-project.test-kit.ts';
 import {
   contextStands,
   control,
+  lineHandle,
   panel,
   ready,
   runMain,
   selected,
+  timeline,
 } from './frame-driven.test-kit.ts';
 
 const timeout = longTestTimeout;
@@ -41,6 +43,7 @@ const farDown = 900;
 const settled = 300;
 const pauseNext = 'At every await';
 const play = /^Play/u;
+const stepInto = /^Step into: /u;
 /** The frames of the call stack: the library's function waiting, and the program's that called it. */
 const workFrame = /^work.*jobs\.ista:4$/u;
 const mainFrame = /^main\s*main\.ista:4$/u;
@@ -87,6 +90,32 @@ export function codeInShellsTests(linked: () => Promise<Page>): void {
     await codeRegion(page).getByText('await').first().waitFor();
     await fileRow(page, 'prices.ista').click();
     await expect.poll(() => firstLineInSight(page)).toBe(left);
+  });
+
+  it('steps into the std as into any library once libraries are stepped into, its file read only', {
+    timeout,
+  }, async () => {
+    const page = await linked();
+    await runMain(page).click();
+    await contextStands(page, 'main, not saved, awaiting');
+    await selected(page, 'main');
+    const placesHeld = async () => Number(await lineHandle(page).getAttribute('aria-valuemax'));
+    const own = await placesHeld();
+    await timeline(page).getByRole('button', { name: 'Step into libraries' }).click();
+    // The std's lines are places once the session said them.
+    await expect.poll(placesHeld).toBeGreaterThan(own);
+    await lineHandle(page).focus();
+    await page.keyboard.press('Home');
+    // `main`, then the library's `work`, then the std's `time.delay` it calls.
+    for (const file of ['[~jobs.ista~]', '[~time.ista~]']) {
+      // biome-ignore lint/performance/noAwaitInLoops: each step goes on from the one before.
+      await control(page, stepInto).click();
+      await expect.poll(() => tabsOpen(page)).toContain(file);
+    }
+    const code = codeRegion(page);
+    await code.getByText('library std').waitFor();
+    await code.getByText('read only').waitFor();
+    await code.getByText('fn delay').first().waitFor();
   });
 
   it('opens a library’s line from the call stack, read only, and lists the library’s files', {

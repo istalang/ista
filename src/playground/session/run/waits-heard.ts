@@ -19,7 +19,7 @@ import { waitStoodOn } from '../../history/waits-stood.ts';
 import { type Awaited, callAwaited, type WaitShown } from '../../protocol/awaited.ts';
 import { contextOf, type RanBy, sameRan } from '../../protocol/ran-by.ts';
 import type { WaitTold } from '../../protocol/runner/runner-told.ts';
-import type { TimeTold } from '../../protocol/time-told.ts';
+import type { TimeTold } from '../../protocol/values/time-told.ts';
 import type { Calls, Crashed } from './calls.ts';
 import type { WaitHeard } from './moments.ts';
 

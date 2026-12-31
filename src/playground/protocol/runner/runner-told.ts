@@ -30,9 +30,9 @@ import type { Site } from '../../../runtime/observer/sites.ts';
 import type { TraceLine } from '../../../runtime/observer/traces.ts';
 import type { Wait } from '../../../runtime/observer/waits.ts';
 import type { StreamState } from '../../record/stream-steps.ts';
-import type { JsonText } from '../json-text.ts';
 import type { JobNamed, RanBy } from '../ran-by.ts';
-import type { TimeTold } from '../time-told.ts';
+import type { JsonText } from '../values/json-text.ts';
+import type { TimeTold } from '../values/time-told.ts';
 import type { PanelPlace } from './panel-place.ts';
 import type { Turn } from './runner-turns.ts';
 

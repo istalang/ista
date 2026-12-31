@@ -266,6 +266,11 @@
       // The one walk of a shown value's kinds, beside the type (`Shown`): a kind added there fails
       // to compile here, whoever rewrites values, a playground's session today.
       "src/runtime/observer/record.ts",
+      // Who ran what a host hears, with the text telling two apart, and a timer it is told waits:
+      // the observer's contract, kept whole in its folder though the host's own halves alone read
+      // these by name today.
+      "src/runtime/observer/runs.ts",
+      "src/runtime/observer/waits.ts",
       // The maker of a root package's host address stands beside `HostAddress` and its other
       // makers, whoever names a host: a built program's own runner today, and every test kit.
       "src/runtime/host/boundary/host-modules.ts",
@@ -284,6 +289,9 @@
       // What a selection covers, for every panel's list and its tab's count: the page's own panels
       // and a plug-in's through the package's entry, used here by the fixture alone.
       "src/playground/page/panels/scope.ts",
+      // What tells a breakpoint apart, beside its type: the session's order and a page's list of
+      // them, the page's through the package's entry.
+      "src/playground/protocol/page-commands.ts",
       // A stream's name is the protocol's (`steps`, `variables`, the `record` event): a page spells
       // it by `streamOf` as the session does, through the package's entry.
       "src/playground/protocol/ran-by.ts",

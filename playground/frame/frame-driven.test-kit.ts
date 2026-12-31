@@ -57,8 +57,9 @@ export const control = (page: Page, says: string | RegExp): Locator =>
 export const paceLine = async (page: Page): Promise<string> =>
   (await timeline(page).textContent()) ?? '';
 
-/** What the timeline says of a run that was stopped or ran to its end. */
+/** What the timeline says of a run that ran to its end, and of one that was stopped. */
 export const OVER = 'The program is over';
+export const STOPPED = 'The program was stopped';
 
 /** The timeline once it says `words`. */
 export const paceSays = (page: Page, words: string): Promise<void> =>

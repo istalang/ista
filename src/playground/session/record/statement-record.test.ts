@@ -6,6 +6,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { isOfLibrary } from '../../../foundation/language/names/code-owner.ts';
 import { callAwaited } from '../../protocol/awaited.ts';
 import { streamOf } from '../../protocol/ran-by.ts';
 import type { RecordedStep } from '../../protocol/record/record-protocol.ts';
@@ -40,7 +41,7 @@ const ordering = program(
 const brief = (step: RecordedStep): string => {
   switch (step.kind) {
     case 'call':
-      return `> ${step.function}${step.whose === 'author' ? '' : ` ${step.whose}`}`;
+      return `> ${step.function}`;
     case 'statement':
       return `${step.site?.line}`;
     default:
@@ -71,13 +72,21 @@ describe('stepping', () => {
   it('goes through main, forward and back, each step with what it changed', async () => {
     const { all, stackAt } = await orderingWaits();
     const { steps } = await all('start:main');
-    // What follows `main`'s last line is the run serving the context's job, the library's.
-    const mains = steps.slice(0, 10);
+    /** The steps of the program's own code, and its calls: what a library ran within is its own. */
+    const own = new Set(
+      steps.flatMap((step) =>
+        step.kind === 'call' && !isOfLibrary(step.function) ? [step.frame] : [],
+      ),
+    );
+    // What follows `main`'s last line is the run serving the context's job.
+    const mains = steps
+      .filter((step) => own.has(step.frame) || (step.kind === 'call' && own.has(step.parent ?? -1)))
+      .slice(0, 10);
     expect(mains.map(brief)).toEqual([
       '> /pkg/main.main',
       '13',
       '14',
-      '> /std/runtime.once<Int> std',
+      '> /std/runtime.once<Int>',
       '15',
       '> /pkg/main.double',
       '10',
@@ -108,14 +117,16 @@ describe('stepping', () => {
     }
     expect(back).toEqual(forward);
     // Inside `double`, `main` stands at the line calling it, `small` not written yet.
-    const inside = await stackAt('start:main', 6);
+    const stepOf = (line: number) =>
+      steps.find((step) => step.kind === 'statement' && step.site?.line === line)?.step ?? -1;
+    const inside = await stackAt('start:main', stepOf(10));
     expect(inside.map((frame) => [frame.function, frame.site?.line])).toEqual([
       ['/pkg/main.double', 10],
       ['/pkg/main.main', 15],
     ]);
     // A line's own variable is there from the next: `twice`, written on line 10, on line 11.
     expect(named(inside[0]?.variables ?? [])).toEqual({ n: int(3) });
-    const after = await stackAt('start:main', 7);
+    const after = await stackAt('start:main', stepOf(11));
     expect(named(after[0]?.variables ?? [])).toMatchObject({ twice: int(6) });
     expect(Object.keys(named(inside[1]?.variables ?? []))).toEqual(['order', 'pending']);
   });
@@ -128,10 +139,12 @@ describe('stepping', () => {
       input: { kind: 'struct', type: 'Order' },
     });
     const { steps } = await all('context:job');
-    const lines = steps.flatMap((step) => (step.kind === 'statement' ? [step.site?.line] : []));
-    expect(lines).toEqual([14, 5, 6]);
+    const isOwn = (step: RecordedStep) =>
+      step.kind === 'statement' && !isOfLibrary(step.site?.module ?? '');
+    const lines = steps.filter(isOwn).map(brief);
+    expect(lines).toEqual(['14', '5', '6']);
     const totals: unknown[] = [];
-    for (const { step } of steps.filter(({ kind }) => kind === 'statement').slice(1)) {
+    for (const { step } of steps.filter(isOwn).slice(1)) {
       // biome-ignore lint/performance/noAwaitInLoops: a page steps one at a time.
       totals.push(named((await stackAt('context:job', step))[0]?.variables ?? []).total);
     }
@@ -150,22 +163,22 @@ describe('a waiting context', () => {
       frame: wait?.frame ?? -1,
     });
     // The block that called it gave its future and returned: `work` alone still runs.
-    expect(stack.map((frame) => [frame.function, frame.whose, frame.site?.line])).toEqual([
-      ['/pkg/main.work', 'author', 6],
+    expect(stack.map((frame) => [frame.function, frame.site?.line])).toEqual([
+      ['/pkg/main.work', 6],
     ]);
     expect(named(stack[0]?.variables ?? [])).toMatchObject({ total: int(4) });
   });
 
-  it("has the std's frames in its call stack, each with no line of its own", async () => {
+  it("has the std's frames in its call stack, each on a line of its own", async () => {
     const { all, stackAt } = await orderingWaits();
     const called = (await all('context:job')).steps.find(
-      (step) => step.kind === 'call' && step.whose === 'std',
+      (step) => step.kind === 'call' && isOfLibrary(step.function),
     );
     const stack = await stackAt('context:job', called?.step ?? -1);
-    expect(stack.map((frame) => [frame.function, frame.whose, frame.site?.line])).toEqual([
-      ['/std/runtime.delegate<Int>', 'std', undefined],
-      ['/pkg/main.work', 'author', 6],
-      ['/pkg/main.main.lambda', 'author', 14],
+    expect(stack.map((frame) => [frame.function, frame.site?.line])).toEqual([
+      ['/std/runtime.delegate<Int>', undefined],
+      ['/pkg/main.work', 6],
+      ['/pkg/main.main.lambda', 14],
     ]);
     // The job's live code is a stream of its own: the block alone, none of the frames serving it.
     const job = streamOf({ job: { context: 'job', number: 0, attempt: 0 } });
@@ -173,9 +186,7 @@ describe('a waiting context', () => {
       (step) => step.kind === 'call' && step.function === '/pkg/main.work.lambda',
     );
     const served = await stackAt(job, serving?.step ?? -1);
-    expect(served.map((frame) => [frame.function, frame.whose])).toEqual([
-      ['/pkg/main.work.lambda', 'author'],
-    ]);
+    expect(served.map((frame) => frame.function)).toEqual(['/pkg/main.work.lambda']);
     const ofMain = (await all('start:main')).steps.map((step) =>
       step.kind === 'call' ? step.function : undefined,
     );
@@ -347,8 +358,10 @@ describe('a stream past its size', () => {
     const counting = program(
       'fn sum(upTo: Int) -> Int:',
       '  let total = 0',
-      '  for each in 0..upTo:',
+      '  let each = 0',
+      '  while each < upTo:',
       '    total = total + each',
+      '    each = each + 1',
       '  total',
       'live async fn main() -> Int:',
       '  sum(5)',

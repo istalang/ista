@@ -199,7 +199,6 @@ describe('the line stood on while the program plays', () => {
       function: '/pkg/main.main',
       line,
       column: 1,
-      whose: 'author' as const,
     });
     const moment = (stream: string, kind: 'awaited' | 'saved', line: number, number: number) => ({
       kind: 'moment' as const,

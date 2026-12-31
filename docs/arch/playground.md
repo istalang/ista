@@ -111,7 +111,7 @@ very texts failed). A shell tells the session what its texts read as at each cha
 (`Session.textsRead`, of `textsOfProgram`, which builds and keeps nothing); the comparison is with
 the build in use, never with the last attempt, so text put back reads as built. `build.changed`
 names the files that differ. The diagnostics told are the build's in use while the texts are its
-own, else the last attempt's: an editor's own squiggles are live, a page's lists are a build's.
+own, else the last attempt's: an editor's own squiggles are live, a page's lists are a build's. An attempt is forgotten once the texts are the build in use's own again: its errors are of a text that is nowhere.
 
 Its maker gives a build as one to make, known at once where something moved, and a shell makes it
 inside `Session.building`, so a page tells a build under way from none, only when one is. Every shell makes them by one unit (`build/program-builds.ts`): a
@@ -149,8 +149,13 @@ build always records and exports every start and every exportable public constan
   with no return told is `resting`, and one whose commit says a call is still open runs. What a
   start or a context returned has one shape, `returned`, a value as the record shows one.
 - **A failure that came into a stream as it waited** (a crash let through) is told where it
-  waited: its `failed` moment at the wait's line, its error naming the wait's frame. A start's
-  stream holds the jobs of its contexts too, so its last step is no place to read a failure.
+  waited: its `failed` moment at the wait's line, its error naming the wait's frame.
+- **A delegated job is a third who ran** (`RanBy`: a start, a context, or a context's job by its
+  number and attempt, `protocol/ran-by.ts`): its steps, moments, waits, logs and calls are its
+  own, from where the runtime says it began to where it ended (returned, or `unsettled`; `failed`
+  where a crash came into its call), and its `delegate`'s line is told with it (`delegatedAt`),
+  the last row of its stack. It is on its context's track (`trackOf`): drawn on that row in the
+  look of live code, named as its context, and stepped as its context's.
 - **What a run's end leaves open** is told as it ends, standing on what it awaited: a start not
   over is `unsettled` at its wait, keeping its waits as a context left open keeps its own, and a
   crash let through to a call a context's job made failed that context, told before the start
@@ -158,24 +163,24 @@ build always records and exports every start and every exportable public constan
 - **The wait a stream stands on** is the first naming a frame, else the first
   (`history/waits-stood.ts`), for the session's moments and the page's stack alike.
 - **Moments** (`session/run/moments.ts`) are the run's one history, over every start and context:
-  began, called, awaited, answered, saved, returned, failed, unsettled, ran, each numbered in one
+  began, called, awaited, answered, saved, returned, failed, unsettled, each numbered in one
   order with its stream's step and the clock's time as it happened. Read off what each change of
   a stream tells (a commit's calls, a start's end, its waits gone and standing), told as the
   runner goes quiet, once, and kept whole for the run's life. A context's own commits are its
   saves, the runtime's bookkeeping commits left out, each told after the end of the stretch it
   saved; a stretch that failed is a failed moment, never a save. What a call returned is its
   `returned` moment's own, whether or not its stream came to rest by it.
-- **Every step has an owner as the runner goes quiet** (`ownerOf`, `history/stretches.ts`, the
-  one search): a stream that waits and ran lines since its last moment, a start serving its
-  context's job, is told `ran`, standing as it stood, so those lines are places when they ran.
+- **Every step has an owner** (`ownerOf`, `history/stretches.ts`, the one search): the stop of
+  the stretch it ran in. A start that awaits a context runs nothing of the context's jobs, so its
+  line breaks at that wait whatever the clock did.
 - **Start** begins a host's start of a function that runs live, and calls one that runs in a
   context into a context of its own (`<key>#<n>`), by what the interface says each is, in the
   build in use. A person is offered the program's own functions alone
   (`build/own-starts.ts`).
-- **One rule for locations:** a site is the line that really ran, a library's saying so
-  (`Site.whose`), and only what the std does stands at the line that called it. A recording
-  build tells a library's statements as the person's, and a build lists a library's files among
-  its own, each saying whose it is, read as any other and never edited. A call alone says a second line,
+- **One rule for locations:** a site is the line that really ran, a library's
+  too, and only what the std does stands at the line that called it. A build lists every file it
+  was made of, a library's and the std's (`std:time.ista`) among its own, read as any other and only
+  the person's edited. A call alone says a second line,
   `authorSite`, the person's that led to it: a library makes all its calls at one line of its
   own, so that is the line a row of calls shows and links (the kit's `CallLink`).
 
@@ -224,7 +229,8 @@ stands, for what already ran and for what the step lets run alike.
 - **One rule of where a step lands** (`src/playground/history/stepping.ts`), over the record's
   calls and lines: over, back and out go by the frame stood in and its callers, into by the first
   line begun under it. A block of the person's that a library calls is entered by into, whether or
-  not a library's own lines are stopped at, and left for the person's line that called the
+  not a library's own lines are stopped at (`linesStood`, history/lines.ts, the one place that
+  asks: by the path of the function alone, the std a library as any), and left for the person's line that called the
   library. Out lands on the line that made the call, the call's work done. A frame that ended
   before the one it called waits for nothing, as the block that begins a context: out goes past
   it, and out of a context's own function is not offered (`FrameShown.isWaitedFor`).
@@ -240,14 +246,20 @@ stands, for what already ran and for what the step lets run alike.
   timer, or a context reminded for ever would run the clock on for ever. The page names that call,
   and Next context goes to whose it is, nothing run. It stops short too where nothing is left to
   let through, or as the person does something else to the pace, a pause among it.
+- **A track is stepped as one** (`session/run/places-stepped.ts`): a context's lines and its
+  jobs' are walked in the order they ran, from the stream of the place stood on. Over, out and
+  back run whole a job delegated beneath the line stood on; only into enters it. A start has none
+  of the lines of the jobs it serves.
 - **Every place a step can stand on is one place of the run** (`placesOf`,
   `src/playground/history/places.ts`), which the page asks for as the run goes on (`places`) and
   drags its line over: held to the steps by a test that explores each from each.
-- **Next context** goes to the next stretch of another's that ran a line: another than the context
+- **Next context** goes to the next stretch of another track's that ran a line: another than the track
   of the place looked at, whoever is selected, so each press goes on from where the last one came
   to. A wait resumed on the line
   it stood on, to wait again, shows nothing new and is passed; so is a library's own work, unless
-  its lines are stepped into.
+  its lines are stepped into. It never goes back in time: where nothing of another's ran
+  later and the one gone to is where it waits, a place before the one looked at, the page looks at
+  the present with that context selected.
 - **The page stands where the answer says** (`playground/view/pace/controls/stepping.ts`),
   that context selected. A step stopped short leaves it at the present, saying why in a note over the
   page, which moves nothing under it and is gone once the page is of another place, run or build.
@@ -289,16 +301,19 @@ answers to the runner, at every line. Rejected: a page deciding a hit, which two
 ## The record
 
 `session/record/` keeps what a recording build's runs told, statement by statement: each statement
-of the person's code with the values it changed, each call and return. Library code is recorded as
-frames only, and the language's own calls not at all, so the stack is known at every step. A
+with the values it changed, each call and return, in every `.ista` file alike: the person's, a
+library's, the std's. Whose a file is, its path says (`isOfLibrary`,
+`foundation/language/names/code-owner.ts`: `/pkg` is the person's), where it matters and nowhere
+in the record: which lines a step stands on, and which window a step is kept in. A function
+written in TypeScript has no lines, so a step goes over it. What nobody in the program called, the
+std's scheduling, is left out. A
 build that does not record emits code that names no recorder; what every build carries for a host
 that watches is `written` on the entries somebody wrote, and two calls the std makes per delegated
 job, by which a job's context learns its parent.
 
 - **A stream per start and per context** (`streamOf`), in two windows: the last steps of the
-  person's frames (10,000) and of every other's (25,000, which holds the ORM example's shop
-  whole; a test's seams say one size for both), a
-  library's lines and the std's calls, so a library's loop never pushes out the lines the person
+  person's frames (10,000) and of every library's, the std's among them (100,000, which holds the ORM example's shop
+  whole, 77,745 steps of them; a test's seams say one size for both), so a library's loop never pushes out the lines the person
   wrote. A step is numbered in the order told and keeps its number for the stream's life, so the
   numbers kept have holes where steps were dropped, between them as before them; a stream says
   from which number every step of the person's is kept (`authorsFrom`), and of the others'

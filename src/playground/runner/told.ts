@@ -14,7 +14,8 @@ import type { Shown } from '../../runtime/observer/record.ts';
 import type { JobRan, Ran, RunNamed } from '../../runtime/observer/runs.ts';
 import { traceLines } from '../../runtime/observer/traces.ts';
 import type { TimersFired } from '../../runtime/observer/waits.ts';
-import type { JobNamed, RanBy, TimerNamed } from '../protocol/ran-by.ts';
+import type { TimerNamed } from '../protocol/awaited.ts';
+import type { JobNamed, RanBy } from '../protocol/ran-by.ts';
 import type { ContextState, LogTold, StartEnd, Told } from '../protocol/runner/runner-told.ts';
 
 /**
@@ -61,7 +62,7 @@ export function ranBy(ran: Ran): RanBy {
 }
 
 /** Whose code did what the run `by` is told to have done: the job its live code ran, where it ran one. */
-export const whoRan = (by: RunNamed, job: JobRan | undefined): RanBy => ranBy(job ?? by);
+const whoRan = (by: RunNamed, job: JobRan | undefined): RanBy => ranBy(job ?? by);
 
 /** Who made a host's call. */
 export const callerOf = (call: Pick<HostCall, 'by' | 'job'>): RanBy => whoRan(call.by, call.job());

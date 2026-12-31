@@ -34,7 +34,8 @@ import { memo, SequenceMemo, weakly } from '../../../foundation/structures/memo/
 import type { Position } from '../../history/looking.ts';
 import type { WaitShown } from '../../protocol/awaited.ts';
 import type { EventOf, Standing } from '../../protocol/page-events.ts';
-import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';
+import type { Where } from '../../protocol/place.ts';
+import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
 import type { Projected } from './projection.ts';
 
 type Moment = EventOf<'moment'>;

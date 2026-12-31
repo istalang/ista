@@ -6,7 +6,7 @@
 import type { View } from '@istalang/ista/playground';
 import type { CodeLooked } from '../../frame/code/code-looked.ts';
 import { marksIn } from '../../frame/code/line-marks.ts';
-import type { OpenFiles } from '../../frame/code/open-files.ts';
+import type { MainOpen } from '../../frame/places/main/main-open.ts';
 import { moduleShown } from '../../kit/words/sites.ts';
 import type { ShownFile } from './shown-file.ts';
 
@@ -24,7 +24,7 @@ const isSameDrawing = (one: Drawn | undefined, other: Drawn | undefined): boolea
 /** Draws in `editor` the marks of the file `open` shows; `look` gives the code as it is looked at. */
 export function editorMarks(
   view: View,
-  open: OpenFiles,
+  open: MainOpen,
   editor: ShownFile,
 ): { readonly look: (code: CodeLooked) => void; readonly stop: () => void } {
   let looked: CodeLooked | undefined;

@@ -16,6 +16,11 @@ const toldFrame = /"frame":(?<frame>\d+)/u;
 /** A line telling the variable `box` of the outermost frame. */
 const boxTold = /^ {4}box = /u;
 
+/** A line of a call of the std's, its return's or its name in one. */
+const ofStd = /^\s*[<>~] \/std\//u;
+/** The function a line's call is of, with no type arguments. */
+const callOf = /^\s*> (?<name>[\w/.]+)/u;
+
 describe('what a recording build of main tells', () => {
   it('tells a write through a field, an index, a pattern and a reference a call was given', async () => {
     const recorded = recordedProgram(
@@ -58,7 +63,11 @@ describe('what a recording build of main tells', () => {
       '    a = 15',
       '    b = 9',
       '  11| for (key, value) in ["k": a]:',
+      '  > /std/prelude.iterate<String, Int>({"k": 15})',
+      '  < /std/prelude.iterate<String, Int> fn /std/prelude._cursor<(String,Int)>.next',
       '  11| for (key, value) in ["k": a]:',
+      '  > /std/prelude.iterate<String, Int>.lambda(0)',
+      '  < /std/prelude.iterate<String, Int>.lambda ("k", 15)',
       '    key = "k"',
       '    value = 15',
       '  12| b += value',
@@ -82,7 +91,9 @@ describe('what a recording build of main tells', () => {
       ),
     );
     await runMain(recorded);
-    expect(recorded.printed('main')).toEqual([
+    // What the std ran to choose is its own.
+    const printed = recorded.printed('main').filter((line) => !ofStd.test(line));
+    expect(printed).toEqual([
       '> /pkg/main.main()',
       '  3| let chosen = await select:',
       '  > /pkg/main.seven()',
@@ -150,7 +161,7 @@ describe('what a recording build of main tells', () => {
     expect(waited.findLast((line) => line.startsWith('    n = '))).toBe('    n = 1');
   });
 
-  it('leaves out the calls the language makes for an operator, a loop, an await and a template', async () => {
+  it('leaves out the natives the language calls for an operator, and tells what it calls in Ista', async () => {
     const recorded = recordedProgram(
       lines(
         "from '/std/time' import * as time",
@@ -165,11 +176,19 @@ describe('what a recording build of main tells', () => {
       ),
     );
     await runMain(recorded);
-    // `time.delay(wait)` is the one call its author wrote: a template's parts are turned to text and
-    // joined by the language.
-    expect(recorded.printed('main').filter((line) => line.trimStart().startsWith('> '))).toEqual([
-      '> /pkg/main.main()',
-      '  > /std/time.delay<#/std/prelude.Live<>>(/std/time.Duration{3000}) std',
+    const called = recorded
+      .printed('main')
+      .flatMap((line) => callOf.exec(line)?.groups?.name ?? []);
+    // `sum += x` adds two whole numbers by a native; the rest run code of the std's.
+    expect([...new Set(called)]).toEqual([
+      '/pkg/main.main',
+      '/std/time.op_add',
+      '/std/prelude.includes',
+      '/std/prelude.iterate',
+      '/std/time.delay',
+      '/std/prelude.onAwait',
+      '/std/prelude.toString',
+      '/std/prelude.join',
     ]);
   });
 
@@ -206,9 +225,7 @@ describe('what a recording build of main tells', () => {
     await runMain(recorded);
     const { definition } = recorded;
     const held = (name: string) => {
-      const sets = recorded
-        .events('main')
-        .flatMap((event) => (event.kind === 'set' ? [event] : []));
+      const sets = recorded.own('main').flatMap((event) => (event.kind === 'set' ? [event] : []));
       const main = definition.functions.find((entry) => entry.name === '/pkg/main.main');
       const variables = main?.kind === 'code' ? (main.variables ?? []) : [];
       return JSON.stringify(sets.find((set) => variables[set.variable]?.name === name)?.value);
@@ -244,7 +261,7 @@ describe('what a recording build of main tells', () => {
     );
     await runMain(recorded);
     const sets = recorded
-      .events('k', 'durable')
+      .own('k', 'durable')
       .flatMap((event) => (event.kind === 'set' ? [event.value] : []));
     expect(sets).toMatchObject([{ kind: 'instance', name: 'k/1' }]);
   });

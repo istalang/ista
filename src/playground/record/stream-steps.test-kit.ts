@@ -7,13 +7,15 @@ import fc from 'fast-check';
 import type { RecordEvent } from '../../runtime/observer/record.ts';
 import { StreamSteps } from './stream-steps.ts';
 
+/** Whether `called` is a library's function, of those `call` draws. */
+export const isLibrary = (called: number): boolean => called >= 3;
+
 export const call = (frame: number, parent?: number, library = false): RecordEvent => ({
   kind: 'call',
   frame,
-  function: frame % 3,
+  function: (frame % 3) + (library ? 3 : 0),
   ...(parent === undefined ? {} : { parent }),
   inputs: [],
-  whose: library ? 'std' : 'author',
 });
 export const statement = (frame: number, at: number): RecordEvent => ({
   kind: 'statement',
@@ -30,7 +32,7 @@ export const returned = (frame: number): RecordEvent => ({ kind: 'return', frame
 
 /** A stream keeping `size` steps of each kind that heard `events`. */
 export const streamOf = (size: number, events: readonly RecordEvent[]) => {
-  const stream = new StreamSteps({ authors: size, others: size });
+  const stream = new StreamSteps({ authors: size, others: size }, isLibrary);
   for (const event of events) {
     stream.heard(event);
   }

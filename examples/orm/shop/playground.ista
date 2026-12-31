@@ -1,5 +1,5 @@
-# The shop in a playground: `ista dev playground` runs it on a scratch database, empty at every clean start, with the
-# library's Database panel beside it. Its host is the library's playground one, so it reads no `DATABASE_URL`.
+# The shop in a playground: `ista dev playground` runs it on a scratch database, empty at every clean start, which the
+# library lists under Databases, beside the files. Its host is the library's playground one, so it reads no `DATABASE_URL`.
 
 from '/std/log' import * as log
 from '/std/runtime' import * as runtime

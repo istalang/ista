@@ -16,11 +16,10 @@
  *   comes and goes with every await. Paused, stepped or started again, it leads.
  */
 
-import type { View, Viewed } from '@istalang/ista/playground';
+import { isPlaying, type View, type Viewed } from '@istalang/ista/playground';
 import { fileShown, moduleShown } from '../../kit/words/sites.ts';
-import { isPlaying } from '../../view/pace/pace.ts';
+import { filesOf, fileTabIn, type MainOpen, type OpenFile } from '../places/main/main-open.ts';
 import type { CodeLooked } from './code-looked.ts';
-import { filesOf, fileTabIn, type OpenFile, type OpenFiles } from './open-files.ts';
 
 type Line = NonNullable<ReturnType<View['get']>['source']>;
 
@@ -45,7 +44,7 @@ const isWanted = (
   isPreview ? moduleShown(file, viewed) !== undefined : tabs.some((tab) => tab.file === file);
 
 /** Shows `file`: a link (`byLink`) is a person's look, the position only leads, under whatever stands in front. */
-const showFile = (open: OpenFiles, file: string, byLink: boolean): void =>
+const showFile = (open: MainOpen, file: string, byLink: boolean): void =>
   byLink ? open.look(file) : open.lead(file);
 
 /** Whether the page looks at the present of a program that plays. */
@@ -58,7 +57,7 @@ const isSeenPlaying = (viewed: Pick<Viewed, 'run' | 'position'>): boolean =>
  */
 export function codeFollowed(
   view: Pick<View, 'get'>,
-  open: OpenFiles,
+  open: MainOpen,
   place: CodePlace,
 ): (code: Pick<CodeLooked, 'at' | 'isRead'>) => void {
   let gone: Line | undefined;

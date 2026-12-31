@@ -1,12 +1,19 @@
 /**
  * The debugger's reading of the statement record (docs/arch/playground.md, The record): the
  * values of the frame the program, or a replay, stands in, and the call stack above it. A frame
- * standing on a line leads to it, a library's too, which is muted and says whose it is, as one
- * with no line does, the std's. A job's stack ends at the block it was delegated: under it is
- * the line of the `delegate` that asked for it, the person's own (the canvas, A job's work).
+ * standing on a line leads to it, a library's too, the std's among them, which is muted
+ * and says whose it is, as one with no line does, a host's. A job's stack ends at the block it
+ * was delegated: under it is the line of the `delegate` that asked for it, the person's own
+ * (the canvas, A job's work).
  */
 
-import { type FrameShown, functionName, modulePath, type Site } from '@istalang/ista/playground';
+import {
+  type FrameShown,
+  functionName,
+  isOfLibrary,
+  modulePath,
+  type Site,
+} from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Row } from '../../../kit/blocks/row.tsx';
 import { libraryWords } from '../../../kit/words/library-words.ts';
@@ -93,10 +100,10 @@ export function CallStack({
         value={DELEGATED}
       />
     );
-  const rows = frames.map(({ frame, function: name, whose, site }) =>
+  const rows = frames.map(({ frame, function: name, site }) =>
     site === undefined ? (
       <Row
-        end={whose === 'author' ? '' : libraryWords(modulePath(name), session.manifest)}
+        end={isOfLibrary(name) ? libraryWords(modulePath(name), session.manifest) : ''}
         key={frame}
         mono={true}
         title={functionName(name)}
@@ -105,14 +112,14 @@ export function CallStack({
     ) : (
       <Row
         end={siteWords(site, session.build?.taken)}
-        endTone={old || site.whose === 'library' ? 'mute' : 'wait'}
+        endTone={old || isOfLibrary(site.module) ? 'mute' : 'wait'}
         isCurrent={frame === shown?.frame}
         key={frame}
         mono={true}
         onPress={() => session.openSource(site)}
         title={functionName(name)}
-        tone={site.whose === 'library' ? 'mute' : 'plain'}
-        value={site.whose === 'library' ? libraryWords(site.module, session.manifest) : undefined}
+        tone={isOfLibrary(site.module) ? 'mute' : 'plain'}
+        value={isOfLibrary(site.module) ? libraryWords(site.module, session.manifest) : undefined}
       />
     ),
   );

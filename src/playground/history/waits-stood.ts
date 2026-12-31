@@ -10,8 +10,8 @@
  *   so the pace and a timer's mark, at the present and looking back, count the same ones.
  */
 
-import type { Awaited } from '../protocol/awaited.ts';
-import type { RanBy, TimerWaiting } from '../protocol/ran-by.ts';
+import type { Awaited, TimerWaiting } from '../protocol/awaited.ts';
+import type { RanBy } from '../protocol/ran-by.ts';
 
 /** The wait a stream that stands on `waits` stands on (the banner); none where it waits on nothing. */
 export const waitStoodOn = <Wait extends { readonly frame?: number }>(

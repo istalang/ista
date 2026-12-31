@@ -21,6 +21,7 @@ export {
   within,
 } from '../definition/formats/schemas/interface-shape.ts';
 export { functionName, modulePath } from '../definition/keys/spelled-names.ts';
+export { isOfLibrary } from '../foundation/language/names/code-owner.ts';
 export {
   failureOf,
   isSuccess,
@@ -59,13 +60,12 @@ export {
   linesOf,
 } from './history/lines.ts';
 export { type Position, standingLine } from './history/looking.ts';
+export { isPaused, isPlaying } from './history/pace.ts';
 export { personAwaited } from './history/person-awaited.ts';
-export { placeGoing, stoodAtEnd } from './history/places.ts';
+export { lastMomentOf, placeGoing, stoodAtEnd } from './history/places.ts';
 export {
   type Moment,
   momentsOf,
-  nextStretch,
-  ofAnotherTrack,
   ownerOf,
   type Steps,
   type Stretch,
@@ -74,6 +74,7 @@ export {
   stretchesOf,
   stretchOf,
 } from './history/stretches.ts';
+export { nextStretch, ofAnotherTrack } from './history/track-stretches.ts';
 export { waitStoodOn } from './history/waits-stood.ts';
 export { nothingProjected, type Projected, projected } from './page/held/projection.ts';
 export { type RunThere, runThere, viewedThere } from './page/held/run-there.ts';
@@ -116,22 +117,26 @@ export {
   viewOf,
 } from './page/view.ts';
 export { protocolVersion } from './protocol/agreed.ts';
-export { type Awaited, callAwaited, type WaitShown } from './protocol/awaited.ts';
+export {
+  type Awaited,
+  callAwaited,
+  type TimerNamed,
+  type TimerWaiting,
+  type WaitShown,
+} from './protocol/awaited.ts';
 export type { BuildShown, ProjectShown } from './protocol/build-shown.ts';
-export type { JsonText } from './protocol/json-text.ts';
 export type {
   Answered,
   Breakpoint,
   CommandKind,
   CommandOf,
   Commands,
-  Place,
   SourceSpan,
   StepAsked,
   Stepped,
   StretchPlaces,
 } from './protocol/page-commands.ts';
-export { refusalOf, resultOf } from './protocol/page-commands.ts';
+export { breakpointKey, refusalOf, resultOf } from './protocol/page-commands.ts';
 export type {
   Answerer,
   EventBody,
@@ -142,6 +147,7 @@ export type {
   SessionEvent,
   Standing,
 } from './protocol/page-events.ts';
+export { isPlaceBefore, isSamePlace, type Place, placeAt, type Where } from './protocol/place.ts';
 export {
   contextOf,
   type JobNamed,
@@ -150,11 +156,8 @@ export {
   sameRan,
   sameTrack,
   streamOf,
-  type TimerNamed,
-  type TimerWaiting,
   type Track,
   trackOf,
-  type Where,
 } from './protocol/ran-by.ts';
 export type {
   FrameShown,
@@ -176,6 +179,7 @@ export type {
   Told,
 } from './protocol/runner/runner-told.ts';
 export type { Ask } from './protocol/runner/runner-turns.ts';
+export type { JsonText } from './protocol/values/json-text.ts';
 export { runner } from './runner/runner.ts';
 export { type RunnerPlace, runnerAt } from './runner/runner-handle.ts';
 export type {

@@ -42,7 +42,7 @@ export function fileOfDocument(address: string): string {
 }
 
 /** Whether the file at `path` is one of the project's own, not of a package it links. */
-const isInProject = (path: string): boolean => projectFile(path).startsWith(inProject);
+export const isInProject = (path: string): boolean => projectFile(path).startsWith(inProject);
 
 type Files = Readonly<Record<string, string>>;
 

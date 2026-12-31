@@ -22,9 +22,11 @@
 
 import {
   callAwaited,
+  isPaused,
   type Moment,
   momentsOf,
   type Place,
+  placeAt,
   placeGoing,
   type RanBy,
   ranOf,
@@ -44,12 +46,11 @@ import { clockTime, dayAndTime, dayOf, monthDayAndTime, yearOf } from '../../kit
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import { stretchWords } from '../../view/history/moment-words.ts';
 import { lookedAt } from '../../view/history/position.ts';
-import { holdsDue } from '../../view/pace/pace.ts';
 import type { PlacesHeld } from '../../view/pace/places-asked.ts';
 import { type RanNode, ranTree } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';
-import { type Layout, laidOut, type PlaceRanked } from './columns.ts';
-import { rankOf } from './seek.ts';
+import { type Layout, laidOut, type PlaceRanked, type StretchesLaid } from './columns.ts';
+import { columnOf, rankOf } from './seek.ts';
 
 /** What a press on a mark does. */
 export type MarkPress =
@@ -69,7 +70,7 @@ export interface Mark {
 }
 
 /** From the column `from` to the column `to`, both among them. */
-export interface Piece {
+interface Piece {
   readonly from: number;
   readonly to: number;
 }
@@ -107,7 +108,7 @@ export interface Timeline {
   /** The column of the present: past it is what is to come. */
   readonly now: number;
   /** Where each column and each place of what ran is drawn. */
-  readonly layout: Layout;
+  readonly layout: StretchesLaid;
   readonly line: LineAt;
 }
 
@@ -234,7 +235,7 @@ function coming(viewed: Viewed, year: number): Drawn[] {
         ];
   });
   const timers = timersOf(viewed, isEnded(viewed)).map(({ of, at, stands }): Drawn => {
-    if (stands === 'due' && holdsDue(viewed)) {
+    if (stands === 'due' && isPaused(viewed)) {
       return {
         ran: of,
         at,
@@ -284,14 +285,17 @@ function labelsOf(times: readonly number[]): string[] {
 function lineOf(viewed: Viewed, stretches: readonly Stretch[], layout: Layout): LineAt {
   const looked = lookedAt(viewed);
   const stretch = looked && stretchOf(stretches, looked.moment.moment);
-  const column = stretch === undefined ? -1 : stretches.indexOf(stretch);
+  const column = looked === undefined ? -1 : columnOf(stretches, looked.moment.moment);
   const { left, mark } = layout.columns[column] ?? { left: layout.present, mark: layout.present };
-  if (looked === undefined || stretch === undefined) {
+  if (looked === undefined) {
     return { column: stretches.length, left, stream: undefined, place: undefined };
   }
   const { stream, moment } = looked.moment;
   const { step } = viewed.position ?? {};
-  const place = step === undefined ? { moment } : { moment, step };
+  const place = placeAt(moment, step);
+  if (stretch === undefined) {
+    return { column, left: mark, stream, place };
+  }
   const rank = rankOf(stretch, place);
   const its = layout.places.filter((each) => each.column === column);
   const there = its.find((each) => each.rank === rank)?.left;
@@ -323,11 +327,12 @@ export function timelineOf(viewed: Viewed, places: PlacesHeld, hideReturned: boo
   const before = past(viewed, stretches, year);
   const drawn = [...before, ...coming(viewed, year)];
   const now = before.length;
-  const layout = laidOut(
+  const laid = laidOut(
     stretches.map((stretch) => placesOf(stretch, places)),
     drawn.length - now,
     viewed.moments.length - 1,
   );
+  const layout = { ...laid, stretches };
   const scope = scopeOf(viewed);
   const answers = personAnswers(viewed);
   const tracks = nodes.map((node): Track => {

@@ -110,8 +110,16 @@ describe("the database's playground part", () => {
       'b',
     ]);
     const read = await execute(handle, 'select text from notes');
-    const refused = await execute(handle, 'insert into nowhere values (1)');
     const words = (call: unknown) => recording.described.get(call as never);
+    const noMatch = await execute(handle, "select text from notes where text = 'none'");
+    expect(words(noMatch)?.result).toBe('no rows read');
+    const returned = await execute(handle, 'insert into notes (text) values (?1) returning text', [
+      'c',
+    ]);
+    expect(words(returned)?.result).toBe('1 row written');
+    const noneChanged = await execute(handle, "update notes set text = 'z' where text = 'none'");
+    expect(words(noneChanged)?.result).toBe('nothing written');
+    const refused = await execute(handle, 'insert into nowhere values (1)');
     expect(words(made)).toEqual({
       title: notes,
       noun: 'statement',

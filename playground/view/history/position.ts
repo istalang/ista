@@ -16,8 +16,9 @@
  *   other (src/playground/page/view.ts).
  */
 
-import type { Moment } from '@istalang/ista/playground';
 import {
+  isPlaying,
+  type Moment,
   type Place,
   type Position,
   type RanBy,
@@ -25,7 +26,6 @@ import {
   type Viewed,
 } from '@istalang/ista/playground';
 import { type BaseSession, tell } from '../base-session.ts';
-import { isPlaying } from '../pace/pace.ts';
 
 /** What the page looks at: the place, its moment, whose it is, and the step of that stream it is at. */
 export interface Looked {

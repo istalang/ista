@@ -6,12 +6,15 @@
  */
 
 import {
+  isPlaceBefore,
+  lastMomentOf,
   type Moment,
   momentsOf,
   nextStretch,
   ofAnotherTrack,
   type Place,
   personAwaited,
+  placeAt,
   type RanBy,
   ranOf,
   refusalOf,
@@ -48,12 +51,11 @@ export interface SteppedFrom {
 }
 
 /** `place` as a command names it, the run it is of left out. */
-const placeOf = ({ moment, step }: Place): Place =>
-  step === undefined ? { moment } : { moment, step };
+const placeOf = ({ moment, step }: Place): Place => placeAt(moment, step);
 
-/** The last moment of `of`, by its number; none with nothing told of it. */
+/** The last moment of `of`; none with nothing told of it. */
 const lastOf = ({ moments }: Pick<Viewed, 'moments'>, of: RanBy) =>
-  moments.findLast((moment) => moment.stream === streamOf(of));
+  lastMomentOf(moments, streamOf(of));
 
 /** Whether `moment` is on the track of `of`: its own, or a job's of its context. */
 const isOnTrack = (of: RanBy) => (moment: Moment) => sameTrack(ranOf(moment.stream), of);
@@ -164,13 +166,17 @@ function shortWords(viewed: Viewed, { short, call: held }: Stepped): string | un
 }
 
 /**
- * Whether `place`, come to from the present, is how its context stands there: its last, whoever
- * ran since. The page looks at the present still, and says the program is paused.
+ * Whether `place` is how its context stands now, its last, whoever ran since: come to from the
+ * present, or from a place after it. The page looks at the present, and says the program is
+ * paused: a step never takes it back in time, and one gone to where it waits, having run nothing
+ * since the place looked at, stands at the present.
  */
-const isStanding = (viewed: Viewed, { moment, step }: Place): boolean => {
-  const stream = viewed.moments[moment]?.stream;
+const isStanding = (viewed: Viewed, place: Place): boolean => {
+  const { position } = viewed;
+  const stream = viewed.moments[place.moment]?.stream;
   const last = stream === undefined ? undefined : lastOf(viewed, ranOf(stream));
-  return viewed.position === undefined && step === undefined && last?.moment === moment;
+  const isLast = place.step === undefined && last?.moment === place.moment;
+  return isLast && (position === undefined || isPlaceBefore(place, position));
 };
 
 /** Stands where the step of `of` came to, as the page is by then (`now`), and says why it is short of where it went. */

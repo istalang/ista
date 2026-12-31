@@ -1,8 +1,8 @@
 /**
  * @vitest-environment happy-dom
  *
- * The header's one button and its badge over a scripted session (docs/work/playground/
- * design-next.md, One top button): which of Build, Run main and Stop it is as the build and the
+ * The header's one button and its badge over a scripted session (playground/README.md, Page
+ * rules): which of Build, Run main and Stop it is as the build and the
  * run stand, and what a press sends.
  */
 

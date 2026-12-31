@@ -322,3 +322,31 @@ describe('the edges of the page', () => {
     expect(width()).toBe(beside);
   });
 });
+
+describe('an edge of the page, read', () => {
+  it('tell the size their part is drawn at, never set or set, and the most it may be', () => {
+    const drawn = 272;
+    const pageSide = 1000;
+    const measured = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function measuredBox(this: Element) {
+        const width = this.getAttribute('data-part') === 'side' ? drawn : pageSide;
+        return { width, height: pageSide } as DOMRect;
+      });
+    try {
+      plugged();
+      expect(
+        screen
+          .getByRole('separator', { name: 'Width of the side panel' })
+          .getAttribute('aria-valuenow'),
+      ).toBe(String(drawn));
+      expect(
+        screen
+          .getByRole('separator', { name: 'Width of the side panel' })
+          .getAttribute('aria-valuemax'),
+      ).toBe(String(pageSide / 2));
+    } finally {
+      measured.mockRestore();
+    }
+  });
+});

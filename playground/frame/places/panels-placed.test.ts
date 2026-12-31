@@ -3,7 +3,7 @@
 import type { PanelPlace, Viewed } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import type { PanelShown } from './panels-listed.ts';
-import { panelsPlaced, standingOf } from './panels-placed.ts';
+import { panelsPlaced, standsAt } from './panels-placed.ts';
 
 const own = (key: string, place: PanelPlace): PanelShown => ({
   kind: 'own',
@@ -59,12 +59,12 @@ describe('the panels placed', () => {
   });
 
   it("read a section's `under` as a panel is named: the plug-in's own first, else the page's", () => {
-    expect(standingOf(placed, 'db/inner')).toEqual({
+    expect(standsAt(placed, 'db/inner')).toEqual({
       at: 'side',
       side: 'db/side',
       section: 'db/inner',
     });
-    expect(standingOf(placed, 'db/list')).toEqual({
+    expect(standsAt(placed, 'db/list')).toEqual({
       at: 'side',
       side: 'files',
       section: 'db/list',
@@ -74,7 +74,7 @@ describe('the panels placed', () => {
   it('let a section under a section stand on its own, and say so', () => {
     expect(placed.strays).toHaveLength(1);
     expect(placed.strays[0]).toContain('rows asked to stand under “list”');
-    expect(standingOf(placed, 'db/rows')).toEqual({
+    expect(standsAt(placed, 'db/rows')).toEqual({
       at: 'side',
       side: 'db/rows',
       section: undefined,
@@ -84,8 +84,8 @@ describe('the panels placed', () => {
   it('are tabs of the bottom and of the main area, the frame’s own first', () => {
     expect(keys(placed.bottom)).toEqual(['timeline', 'db/statements']);
     expect(keys(placed.main)).toEqual(['db/database']);
-    expect(standingOf(placed, 'timeline')).toEqual({ at: 'bottom' });
-    expect(standingOf(placed, 'db/database')).toEqual({ at: 'main' });
-    expect(standingOf(placed, 'gone')).toBeUndefined();
+    expect(standsAt(placed, 'timeline')).toEqual({ at: 'bottom' });
+    expect(standsAt(placed, 'db/database')).toEqual({ at: 'main' });
+    expect(standsAt(placed, 'gone')).toBeUndefined();
   });
 });

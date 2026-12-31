@@ -135,3 +135,32 @@ it('steps out past a function that handed on what it called, to the line that wa
   expect(await walked(['out', 'over'], main, await at(main, 3))).toEqual(['8', '9.']);
   expect(await walked(['out', 'over'], main, await at(main, 4))).toEqual(['8', '9.']);
 });
+
+/** A call of the std's given a block, an operator of its types, and a wait. */
+const onStd = program(
+  "from '/std/time' import * as time",
+  'live async fn main() -> Int:',
+  '  const doubled = [1].map { it * 2 }',
+  '  const wait = 1s + 1s',
+  '  await time.delay(wait)',
+  '  doubled[0]',
+);
+
+describe('stepping through the std', () => {
+  it('goes into its functions only where libraries are stepped into, as into any library’s', async () => {
+    const tested = session(testing, onStd);
+    await tested.startMain();
+    await tested.ended();
+    const { walked, done } = tested;
+    expect(await walked(times(5, 'into'), main, undefined)).toEqual(['3', '3', '4', '5.', '6.']);
+    const [call, inside] = await walked(times(2, 'into'), main, undefined, true);
+    expect([call, inside?.startsWith('kit ')]).toEqual(['3', true]);
+    // With them passed no place is of its lines: a drag comes to the program's own alone.
+    const placesIn = async (libraries: boolean) =>
+      (await done({ kind: 'places', after: -1, libraries })).stretches.flatMap(
+        ({ places }) => places,
+      ).length;
+    expect(await placesIn(false)).toBeLessThan(8);
+    expect(await placesIn(true)).toBeGreaterThan(20);
+  });
+});

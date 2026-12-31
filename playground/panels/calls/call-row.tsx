@@ -4,7 +4,8 @@
  * Answered, so a call reads the same in both.
  *
  * Who answered is a badge whose shape says it before its colour: the person filled, a stand-in
- * dashed, a real service outlined.
+ * dashed, a real service outlined. One its stand-in says failed (`CallWords.failed`: a database's
+ * refusal, which the program was given as a value) says so after who answered, as a failure.
  */
 
 import type { EventOf } from '@istalang/ista/playground';
@@ -34,18 +35,23 @@ const unansweredTones: Readonly<Record<Unanswered, BadgeTone>> = {
   open: 'held',
 };
 
-/** Who answered `call`, or how it stands while nobody has. */
-function whoOf(call: Call, standing: CallStanding): Who {
-  if (standing.how !== 'answered') {
-    return { words: standing.words, tone: unansweredTones[standing.how] };
-  }
-  const { by } = standing;
+/** Who answered `call`. */
+function answererOf(call: Call, by: NonNullable<Call['answerer']>): Who {
   if (by.kind === 'person') {
     return { words: 'You', tone: 'you' };
   }
   return by.kind === 'standIn'
     ? { words: call.words?.answeredBy ?? `Stand-in: ${by.standIn}`, tone: 'standIn' }
     : { words: 'Real service', tone: 'real' };
+}
+
+/** Who answered `call`, and that it failed where it did, or how it stands while nobody has. */
+function whoOf(call: Call, standing: CallStanding): Who {
+  if (standing.how !== 'answered') {
+    return { words: standing.words, tone: unansweredTones[standing.how] };
+  }
+  const who = answererOf(call, standing.by);
+  return standing.failed ? { words: `${who.words}, failed`, tone: 'fail' } : who;
 }
 
 /** When it was asked and answered; of one nobody answered, since when, by the clock `now`. */

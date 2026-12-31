@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { sessionTransport } from '../../page/session-transport.ts';
 import { viewOf } from '../../page/view.ts';
-import type { Place } from '../../protocol/page-commands.ts';
+import type { Place } from '../../protocol/place.ts';
 import { streamOf } from '../../protocol/ran-by.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach } from '../record/statement-record.test-kit.ts';

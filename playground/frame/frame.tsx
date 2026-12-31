@@ -32,7 +32,6 @@ import { type CodeLooked, useCodeLooked } from './code/code-looked.ts';
 import { CodePane, type PageCode } from './code/code-pane.tsx';
 import type { ExplorerEdits } from './code/explorer/editing.ts';
 import { type DeleteAsked, deleteQuestion, fileChanges } from './code/file-changes.ts';
-import { type OpenFiles, panelInFront } from './code/open-files.ts';
 import type { ProjectFiles } from './code/project-files.ts';
 import { ReadFile } from './code/reading/read-file.tsx';
 import { useReader } from './code/reading/reader.ts';
@@ -44,7 +43,8 @@ import { useMessage, useReachedNote, useSay } from './message/use-message.ts';
 import { framePanels } from './own-panels.ts';
 import { BottomPlace } from './places/bottom-place.tsx';
 import { FrameOwnGiven } from './places/frame-own.ts';
-import { mainPanels } from './places/main-panels.tsx';
+import { type MainOpen, panelInFront } from './places/main/main-open.ts';
+import { mainPanels } from './places/main/main-panels.tsx';
 import { DockedGiven } from './places/panel/docked.ts';
 import { useFrameGiven } from './places/panel/frame-given.ts';
 import { type PanelModules, usePanelModules } from './places/panel/panel-modules.ts';
@@ -59,7 +59,7 @@ export interface EditedSource {
   /** The editor, showing the file `open` shows. */
   readonly editor: ReactNode;
   readonly files: ProjectFiles;
-  readonly open: OpenFiles;
+  readonly open: MainOpen;
   /** Shows in the editor the code as the page looks at it: the run's marks, the line stood on. */
   readonly look: (code: CodeLooked) => void;
   readonly examples?: ReactNode;

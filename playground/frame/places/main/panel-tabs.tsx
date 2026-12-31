@@ -1,15 +1,15 @@
 /**
- * A panel in the main area: its tab among the files' (../code/open-files.ts), under the icon its
+ * A panel in the main area: its tab among the files' (main-open.ts), under the icon its
  * place names and titled by the panel or by what its module says of the item it was opened at, and the panel itself where its tab is
  * in front of the code.
  */
 
 import type { ReactNode } from 'react';
-import { PanelIcon } from '../../kit/place/panel-icon.tsx';
-import { type OpenFiles, type OpenPanel, tabId } from '../code/open-files.ts';
-import { Tab } from '../code/tabs.tsx';
-import { Count, PanelDrawn } from './panel/panel-drawn.tsx';
-import { type PanelAt, useStanding } from './panel/panel-standing.tsx';
+import { PanelIcon } from '../../../kit/place/panel-icon.tsx';
+import { Tab } from '../../code/tabs.tsx';
+import { Count, PanelDrawn } from '../panel/panel-drawn.tsx';
+import { type PanelAt, usePanelRead } from '../panel/panel-read.tsx';
+import { type MainOpen, type OpenPanel, tabId } from './main-open.ts';
 
 const GONE = 'This panel is not here any more.';
 const tabIcon = 14;
@@ -25,7 +25,7 @@ function PanelTabDrawn({
   readonly onShow: () => void;
   readonly onClose: () => void;
 }): ReactNode {
-  const { title } = useStanding(at);
+  const { title } = usePanelRead(at);
   const { place } = at.panel;
   return (
     <Tab hint={at.panel.title} isShown={isShown} name={title} onClose={onClose} onShow={onShow}>
@@ -51,20 +51,20 @@ export function PanelTab({
   readonly at: PanelAt | undefined;
   readonly tab: OpenPanel;
   readonly isShown: boolean;
-  readonly open: OpenFiles;
+  readonly open: MainOpen;
 }): ReactNode {
   const onClose = () => open.closeTab(tabId(tab));
-  const onShow = () => open.showPanel(tab.key, tab.item);
+  const onShow = () => open.showPanel(tab.panel, tab.item);
   return at === undefined ? (
     <Tab
       hint={GONE}
       isShown={isShown}
-      name={tab.key}
+      name={tab.panel}
       onClose={onClose}
       onShow={onShow}
       tone="text-mute"
     >
-      {tab.key}
+      {tab.panel}
     </Tab>
   ) : (
     <PanelTabDrawn at={at} isShown={isShown} onClose={onClose} onShow={onShow} />

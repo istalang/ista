@@ -279,8 +279,8 @@ describe('a start whose run is stopped with work open', () => {
     const awaited = own.findLast(({ what }) => what.kind === 'awaited');
     const end = own.at(-1);
     expect(awaited?.site?.function).toBe('/pkg/main.main');
-    // On its wait's line, at the step it awaited at: it ran nothing since.
-    expect(end).toMatchObject({ site: awaited?.site, step: awaited?.step });
+    // On its wait's line: no line of its own ran since.
+    expect(end).toMatchObject({ site: awaited?.site });
     expect(own.at(-2)).toBe(awaited);
     expect(end?.stood).toEqual({ state: 'unsettled', waits: starts.get('main')?.waits });
     expect(end?.stood.waits).toEqual(awaited?.stood.waits);

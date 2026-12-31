@@ -6,7 +6,7 @@
 import { type ReactNode, useSyncExternalStore } from 'react';
 import type { BaseSession } from '../../../view/base-session.ts';
 import { useFrameOwn } from '../../places/frame-own.ts';
-import { tabInFront } from '../open-files.ts';
+import { tabInFront } from '../../places/main/main-open.ts';
 import { Explorer } from './explorer.tsx';
 
 export function Files({ session }: { readonly session: BaseSession }): ReactNode {

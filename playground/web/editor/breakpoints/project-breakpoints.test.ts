@@ -74,4 +74,19 @@ describe('the breakpoints a page was left with', () => {
       },
     ]);
   });
+
+  it('go with a file renamed or deleted before its session answered', () => {
+    const { sent, held } = left({ 'main.ista': 'one\ntwo\n', 'prices.ista': 'one\ntwo\n' });
+    held.renamed('prices.ista', 'costs.ista');
+    held.removed('main.ista');
+    expect(sent.slice(1)).toEqual([
+      {
+        kind: 'breakpoints',
+        at: [at('/pkg/main', 2), at('/pkg/costs', 2)],
+        on: true,
+        texts: { '/pkg/costs': 'one\ntwo\n' },
+      },
+      { kind: 'breakpoints', at: [at('/pkg/costs', 2)], on: true, texts: {} },
+    ]);
+  });
 });

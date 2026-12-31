@@ -21,12 +21,12 @@
  * - The state is a store, as the view is: `get` gives the same object until it changes.
  */
 
-import { panelKey, stored, type View, viewOf } from '@istalang/ista/playground';
+import { panelKey, resultOf, stored, type View, viewOf } from '@istalang/ista/playground';
 import { codeFollowed } from '../frame/code/code-followed.ts';
 import type { CodeLooked } from '../frame/code/code-looked.ts';
-import { type OpenFiles, openFiles } from '../frame/code/open-files.ts';
 import type { ProjectFiles } from '../frame/code/project-files.ts';
 import { browserStorage, type KeepingStorage } from '../frame/layout/browser-storage.ts';
+import { type MainOpen, mainOpen } from '../frame/places/main/main-open.ts';
 import type { LoadPanel, PanelModule } from '../kit/panel.ts';
 import { breakpointsInEditor } from './editor/breakpoints/breakpoints-in-editor.ts';
 import { editorMarks } from './editor/editor-marks.ts';
@@ -66,7 +66,7 @@ export interface WebShell {
   /** The project's files, which the page lists and changes. */
   readonly files: ProjectFiles;
   /** The tabs open over the code; the editor shows the one shown. */
-  readonly open: OpenFiles;
+  readonly open: MainOpen;
   /** Shows the code as the page looks at it: its marks, and the line it stands on. */
   readonly look: (code: CodeLooked) => void;
   readonly loadPanel: LoadPanel;
@@ -226,13 +226,14 @@ function codeIn(
   held: ProjectHeld,
   language: MessagePort,
   textOf: (file: string) => string | undefined,
+  read: (file: string) => Promise<string | undefined>,
 ) {
   const textAt = (address: string) => textOf(fileOfDocument(address));
   const project = projectDocuments(held);
-  const open = openFiles(project.main);
+  const open = mainOpen(project.main);
   const place = document.createElement('div');
   place.className = 'h-full min-h-0 w-full';
-  const editor = shownFile({ place, project, open, textAt });
+  const editor = shownFile({ place, project, open, textAt, read });
   // After the documents: the client syncs those there are as it starts.
   return { project, open, place, editor, client: languageClient(language, textAt) };
 }
@@ -326,6 +327,7 @@ export function webShell({
     language,
     // Of the packages the project links alone: a file of its own that is no more has no text left.
     (file) => heldAt(outsideProject(choice.chosen.get().open.files), file),
+    async (file) => resultOf(await view.send({ kind: 'source', file }))?.text,
   );
   const { project, open, editor } = code;
   const build = () => view.send({ kind: 'build' });

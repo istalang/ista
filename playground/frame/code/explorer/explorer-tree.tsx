@@ -119,9 +119,7 @@ function Named({
   const count = errors.get(placeOf(node));
   return (
     <>
-      <span
-        className={`min-w-0 flex-1 truncate text-[13px] ${holdsError(node, errors) ? 'text-err' : ''}`}
-      >
+      <span className={`min-w-0 flex-1 truncate ${holdsError(node, errors) ? 'text-err' : ''}`}>
         {node.name}
       </span>
       {count === undefined ? null : (

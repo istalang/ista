@@ -203,15 +203,16 @@ type Awaited =
   `standInStatesKept` (32) states of a stand-in, by the session's log and the page's projection
   alike. Every moment of a run is held, with no hole, a moment's place its number.
 - `SessionSeams.stepsKept` says how many steps of the person's frames a session keeps of each
-  stream, and as many of the others'; unless said, 10,000 of the person's and 25,000 of the
+  stream, and as many of the others'; unless said, 10,000 of the person's and 100,000 of the
   others' (`session/run/run-kept.ts` says what a window costs).
 - Each entry of `BuildShown.files` carries `module`, the module's id as a `Site` names it, beside
   its path: the page reads a site's source through it and spells no module id itself.
 
 ## 4. The statement record
 
-- One stream per (instance, durable or live), in two windows, each of a size of its own (10,000 and 25,000): the last steps of the
-  person's frames (a call's `whose` is `author`), and the last of every other's, so a library's
+- One stream per (instance, durable or live), in two windows, each of a size of its own (10,000 and
+  100,000): the last steps of the person's frames, by the path of the function called, and the last
+  of every library's, the std's among them, so a library's
   steps never push out the person's. A step's number is its place in the order told, for the
   stream's life: the numbers kept run from `first` to `last` with holes where steps were dropped
   (a library's between two of the person's, or the reverse) or never happened (`restored`). What a
@@ -219,17 +220,15 @@ type Awaited =
   before them all, so a step kept still gives its stack and values, and a dropped start never
   loses the present.
 - Events (`src/runtime/observer/record.ts` is the exact shape):
-  - `call { frame, function, parent?, inputs?, whose }`: frames numbered per stream, the stack
-    the chain of `parent`; `whose` the function called is, `author`, `library` or
-    `std`: by its module, or for an extern by the module declaring it (§7.1a); `inputs` absent on a frame of the
-    std's told late.
+  - `call { frame, function, parent?, inputs? }`: frames numbered per stream, the stack
+    the chain of `parent`; `inputs` absent on a frame told late.
   - `statement { frame, at }`: `at` an instruction of the frame's function; its line from the
     Definition's spans.
   - `set { frame, variable, value }`: the variable by position in the entry's `variables`, after
     the statement that wrote it. The stream folds what a statement changed.
   - `return { frame, value }`; `unwound { frame }` (stopped, or left by a panic).
   - `restored { kept }`: only the stream's first `kept` events stand.
-  - `of { frame, of }`: code in a frame whose statements are untold (the std's) made a future; `of` is the runtime's `WaitCause`
+  - `of { frame, of }`: code in a frame of the std's made a future; `of` is the runtime's `WaitCause`
     (`runtime/observer/waits.ts`, the one a wait's reading uses): `timer { until, future }`,
     `instance { instance }`, `call { extern, future }`, the future's id in its run, which the
     host's extern is given too (`HostCall.future`). A future carrying `frame` leads to its cause
@@ -303,7 +302,7 @@ type Awaited =
 | `Driving.admit`, one world per run, `PacedRun.timers()`, `PacedRun.fire(timer)` | P1b | P1c |
 | **The authored mark,** now `written` (Library lines): one predicate at lowering (the entry is written from a body of the root package or one it links), a mark of its own on the Definition's entries in every build, its module saying which | P1b | the nearest line (P1b), the record (P4a, which stubs the predicate until P1b merges) |
 | `RunObserver.committed(Commit { instance, parent, own, state, waits })` (`runtime/observer/observer.ts`, bound as `HostBinding.observer`); `parent` is `Maker = { instance } \| { live }`, what made it (the instance that spawned it or whose job called into it first, else the live run), since an instance and a live run may bear one name; a context's panic is a commit whose `state.kind` is `panicked`; `own` is false for the job loop's bookkeeping and counts library code as well as authored; a waiting commit's timers and watched instances are in `waits` only | P1b | P1c |
-| `Site { function, module, line, column, whose }` (§7.1a), one-based, undefined in a release build: `HostCall.site()`, `LogRecord.site`, `Delegation.site`, `Wait.site`; the author's own line beside it, `HostCall.authorSite()`, `Delegation.authorSite` | P1b | P1c |
+| `Site { function, module, line, column }` (§7.1a), one-based, undefined in a release build: `HostCall.site()`, `LogRecord.site`, `Delegation.site`, `Wait.site`; the author's own line beside it, `HostCall.authorSite()`, `Delegation.authorSite` | P1b | P1c |
 | `Wait = { site, waypoint }` with a kind: `timer { until }`, `instance { instance }`, `call { extern }` (the extern's key, as `called.key` and `HostExterns` carry), `job { job }`, other. It carries no time: the session stamps `since` when it hears the wait | P1b | P1c |
 | The job link `JobLink { instance, job }`: `HostCall.job()`, `RunObserver.delegated(Delegation)`, and a wait of kind `job` carrying the same number | P1b | P1c, P4b |
 | An interface build of every exportable public constant: `--public-consts`, `describe.constants { named, everyPublic }` | P1b | P1c, P3 |
@@ -540,16 +539,15 @@ export interface Site {
   readonly module: string;
   readonly line: number;
   readonly column: number;
-  /** Whose code the module is: a library's is a package the program links. */
-  readonly whose: 'author' | 'library' | 'std';
 }
 ```
 
 - **A site is the line that really ran:** the nearest frame of the program's own code, the
   person's or a library's. Only the std's code stands at the line that called it. So a wait, a
-  save or a log made inside a library stands on the library's line, `whose: 'library'`.
-- **`whose` is the module's:** read off `module` in the one place a site is built
-  (`runtime/observer/sites.ts`, `ownerOf`), so a trace's text read back says the same.
+  save or a log made inside a library stands on the library's line.
+- **Whose a line is, its path says,** and nothing else: `isOfLibrary(module)`
+  (`foundation/language/names/code-owner.ts`), the std's paths among the libraries'. No event, frame,
+  site or file carries it.
 - **Only a line somebody wrote:** a site is never in code lowering built (an extern's wrapper),
   nor a wait's frame; `HostCall.site()`, `LogRecord.site`, `Delegation.site` and `Wait.site`
   follow the same rule, so an extern a library calls is told at the library's line.
@@ -568,18 +566,15 @@ export interface Site {
     a context running a library's function alone (`once("job") work()`), by the person's line of
     the `once` until the library first waits, by none after: their block has returned by then.
   - Of a call alone: a wait, a save, a log, a step and a frame stay at the line that really ran.
-- **A statement step** (`RecordedStep`, `statement.site`) of a library's frame is a step like
-  any other, its site saying so. The std tells no statement.
-- **A frame** (`FrameShown`), a call step (`RecordedStep`) and the runtime's `call` event say
-  `whose: 'author' | 'library' | 'std'` (`CodeOwner`, `foundation/language/names/code-owner.ts`),
-  as a site does. `site` is the line a frame stands on, a library's too, its variables told as
-  the person's are; none for a frame whose lines are never told (the std's, an extern's, a
-  struct's computing its defaults) and for one with no line in the record yet, or any more. So
-  `whose` says whether a frame can be stood on, `site` where it stands.
+- **A statement step** (`RecordedStep`, `statement.site`) stands at its own line, in whatever file.
+- **A frame's `site`** (`FrameShown`) is the line it stands on, in any file, its variables told
+  alike; none for a frame with no lines to tell (an extern's, a struct's computing its defaults) and
+  for one with no line in the record yet, or any more.
 - **A wait's `frame`** (`WaitShown.frame`) is the frame it really stands in, a library's where
   the wait was made there.
-- **A build's files** (`BuildShown.files`) list a library's among the person's, each
-  `whose: 'library'`, in both modes; `source` reads one as any other, and nothing edits it.
+- **A build's files** (`BuildShown.files`) list a library's and the std's among the person's, in
+  both modes, a std module's by its document (`std:time.ista`); `source` reads one as any other, and
+  nothing edits it.
 - **A log record says `by: RunNamed`** (`LogRecord.by`), and `recorded`, a count alone: the stream is `by`'s.
 - **A wait no written code led to** (the runtime's own job loop) is left out. One a library's
   function makes is told though the person's code is nowhere in its context: `once("job")` may
