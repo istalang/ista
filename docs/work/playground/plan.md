@@ -347,6 +347,7 @@ in the sources.
 
 **Done when** each menu item moves the clock as the Clock panel's control did, a due timer's mark
 moves the clock to it, a move cut by a breakpoint says so, and no `clock` panel or id is left.
+The bottom bar is one row at 1440, 1100, 800 and 390 px: what does not fit scrolls sideways in it.
 
 ## P8c · Databases in the main area, statements in Logs
 
@@ -356,7 +357,7 @@ moves the clock to it, a move cut by a breakpoint says so, and no `clock` panel 
 **Done when** the shop example, in the web page and under `ista dev`, matches
 `NextDatabase.dc.html`: the database listed under Files, opening as a tab on Schema, a table's rows
 by its tab or from the schema; its statements are lines of Logs in order, a failed one red, and
-none is listed in Calls.
+none is listed in Calls. Logs' filter and Clear stand in the bottom bar (`InBar`), not under it.
 
 ## Close
 

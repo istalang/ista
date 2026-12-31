@@ -7,7 +7,12 @@
   // A scenario's host module is loaded by its path, as `ista run --host` loads one.
   // A starter's files are what `ista init` writes into a user's folder, read as text
   // (src/cli/commands/init.ts).
-  "ignoreFiles": ["test/golden/scenarios/*.host.mjs", "templates/**"],
+  // The designer's artboards of a task are a drawing kept beside its plan, loaded by nothing.
+  "ignoreFiles": [
+    "test/golden/scenarios/*.host.mjs",
+    "templates/**",
+    "docs/work/**/design-next/**"
+  ],
   "workspaces": {
     ".": {
       // The combination engine loads its generator files by reading their folders

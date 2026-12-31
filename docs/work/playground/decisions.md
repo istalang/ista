@@ -330,3 +330,15 @@ The three sizes:
 **Alternatives.** Leaving the bar to wrap (the panel under it shrinks to nothing at 390); hiding buttons at narrow widths (keys only, with nothing to press on a phone).
 
 **Where.** `reports/p7a.md`; the briefs of P8b and P8c.
+
+## Two criteria added to wave 6, and the drawing kept out of knip
+
+**Question.** The rulings on P7a's sizes need an owner, and `npm run knip` failed on the designer's two css files.
+
+**Decided.** P8b's Done-when gains "the bottom bar is one row at the four widths"; P8c's gains "Logs' filter and Clear stand in the bottom bar". Plan approved again with them. `knip.jsonc` ignores `docs/work/**/design-next/**`, as `biome.jsonc` does.
+
+**Why.** A ruling with no criterion is checked by no examiner; the drawing is no source.
+
+**Alternatives.** A phase of their own (three lines of work each); deleting the css from the task's folder (the phases read it).
+
+**Where.** `plan.md` § P8b, § P8c; `knip.jsonc`.
