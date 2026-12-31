@@ -477,3 +477,15 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 - **Placed:** P9 reopened (continuous live line, job lanes, lane reuse, scale slider: one dev, they share the timeline's files); P7a (brand icon); P5h (Cmd/Ctrl+S). No examiners, by his rule for small changes; the final QA rechecks.
 - **My readings, for him to overrule:** a job's lane sits under its context, named by what was delegated; lanes are given first-free per context; the context's own row keeps its durable stretches and saves; the slider scales the columns' width, kept per page; the shortcut does what each shell already means by saving, and if no shell has such a notion the dev asks before building one.
 - **Withdrawn:** my amendment that a start's line breaks where it awaits a context.
+
+## What Cmd/Ctrl+S does, where no shell saves a file
+
+**Question.** The human asked for "keyboard shortcut like control+s (save) for a file". No shell has a notion of saving: the web page keeps every keystroke at once in the browser's storage, and `ista dev`'s page writes no file (the plan's ruling).
+
+**Decided.** Mod+S is the key of Build, in both shells, through the frame's one top action: where the button says Build it builds, and the header's badge says the result as it already does. With nothing to build, or while a run lives, it only prevents the browser's own save dialog.
+
+**Why.** In an editor, saving is the moment the person's text is taken in; here that moment is the build. It adds no new state and no new word, and in `ista dev` it takes in what was saved in the person's own editor.
+
+**Alternatives.** A note saying the code is kept as typed, building nothing (the key would do nothing useful). `ista dev` writing files (reverses the plan; a phase of its own, for the human to ask for).
+
+**Where it shows.** P5h's reopening: the frame's page key, the button's words, design.md and the README.
