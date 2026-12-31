@@ -276,3 +276,32 @@ describe('a module added to a linked library, its import written first', () => {
     },
   );
 });
+
+const kitFolder = /^kit(?=\/)/u;
+
+describe('a change no watch tells of', () => {
+  it('is heard all the same, nothing else touched', { timeout: longTestTimeout }, async () => {
+    // Below the project, what lies in `node_modules` is never told (watched-folders.ts): a library
+    // linked there stands for any change a watch misses.
+    const linked = 'node_modules/kit';
+    const files = Object.entries(shopLinkingKit(running('doubled(1)', doubled))).map(
+      ([path, text]) =>
+        [path.replace(kitFolder, `shop/${linked}`), text.replaceAll('../kit', linked)] as const,
+    );
+    const root = tempProject(Object.fromEntries(files));
+    const { page, failures } = await startedProject(join(root, 'shop'), { entry: 'main.ista' });
+    const first = await page.until('the first build', ({ build }) => build?.taken !== undefined);
+    expect(first.build).toMatchObject({ texts: 'built', changed: [] });
+
+    writeFileSync(
+      join(root, 'shop', linked, 'api.ista'),
+      'fn doubled(count: Int) -> Int: 2 * count\n',
+    );
+    const heard = await page.until('the change read', ({ build }) => build?.texts === 'ahead');
+    expect(heard.build).toMatchObject({
+      latest: 1,
+      changed: [expect.stringContaining('api.ista')],
+    });
+    expect(failures).toEqual([]);
+  });
+});

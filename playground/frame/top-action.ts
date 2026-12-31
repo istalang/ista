@@ -10,7 +10,7 @@
  */
 
 import type { Viewed } from '@istalang/ista/playground';
-import { buildStanding } from '../view/build.ts';
+import { buildStanding } from '../view/build/build.ts';
 import { startRefusal } from '../view/start-refusal.ts';
 
 export type TopAction =
@@ -27,6 +27,7 @@ export function topAction(viewed: Viewed): TopAction {
     return { does: 'stop' };
   }
   const { kind } = buildStanding(build);
+  // Its own rule, not `isBuilt` denied: a build being made (compiling, making) offers no Build.
   if (kind === 'ahead' || kind === 'failed' || kind === 'broken') {
     return { does: 'build' };
   }

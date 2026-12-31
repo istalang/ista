@@ -26,7 +26,7 @@ import type { Definition } from '../../../src/definition/tables/index.ts';
 import { validationIssues } from '../../../src/definition/validation/index.ts';
 import type { RecordEvent } from '../../../src/runtime/observer/record.ts';
 import { keptStreams } from '../../../src/runtime/run/compiled/recording/recording.test-kit.ts';
-import { isWritten } from '../../../src/runtime/run/compiled/traces/code-owners.ts';
+import { isWritten } from '../../../src/runtime/run/compiled/traces/written-code.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
 import {
   type Check,

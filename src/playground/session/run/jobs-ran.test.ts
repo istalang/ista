@@ -190,4 +190,35 @@ describe('a job whose own code panics', () => {
     expect(kinds(moments, stream ?? '')).toEqual(['began', 'awaited', 'answered', 'failed']);
     expect(ofHand).toMatchObject({ state: 'failed', waits: [] });
   });
+  /** Live code whose callee panics before any wait, as a start and as a context's job. */
+  const atOnce = program(
+    runtimeImport,
+    'live async fn now() -> Int:',
+    '  panic("now")',
+    'live async fn outer() -> Int:',
+    '  await now()',
+    'ista async fn order() -> Int:',
+    '  await runtime.delegate now()',
+    'live async fn main() -> Int:',
+    '  await runtime.once("k") order()',
+  );
+  const calls = { outer: 5, block: 7 };
+
+  it('fails as a start does where what it called panicked: on its own line that made the call', async () => {
+    const asStart = testing(buildOf(atOnce));
+    await asStart.done({ kind: 'start', function: '/pkg/main.outer()', arguments: '[]' });
+    const ofStart = (await asStart.ended()).moments.findLast(({ what }) => what.kind === 'failed');
+    expect(ofStart?.site).toMatchObject({ function: '/pkg/main.outer', line: calls.outer });
+    const asJob = testing(buildOf(atOnce));
+    await asJob.startMain();
+    const { moments, jobs, run } = await asJob.ended();
+    expect(run?.end).toMatchObject({ how: 'panicked', message: 'now' });
+    // The job's own code is the block its `delegate` runs, which called what panicked.
+    const ofJob = moments.findLast(({ stream }) => stream === job);
+    expect(ofJob).toMatchObject({
+      what: { kind: 'failed' },
+      site: { function: '/pkg/main.order.lambda', line: calls.block },
+    });
+    expect(jobs.get(job)?.error?.trace[0]).toMatchObject({ site: { function: '/pkg/main.now' } });
+  });
 });

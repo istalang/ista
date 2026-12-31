@@ -15,6 +15,7 @@ import { longTestTimeout } from '../../test/timeouts.ts';
 import { openedPage } from '../browser.test-kit.ts';
 import { bothShellsTests } from '../frame/both-shells.test-kit.ts';
 import {
+  buildStands,
   contextsListed,
   debuggerShows,
   mailLeftToPerson,
@@ -95,7 +96,7 @@ it('builds nothing of an edit until Build, which runs nothing, then runs the pro
   await build(page).getByText('Build 1, behind your code').waitFor();
   await page.getByTitle('Changed since the last build').waitFor();
   await buildPressed(page);
-  await build(page).getByText('Build 2, up to date').waitFor();
+  await buildStands(page, 2);
   expect(await page.getByTitle('Changed since the last build').count()).toBe(0);
   // Build ran nothing.
   expect(await contextsListed(page)).toEqual([]);
@@ -109,7 +110,7 @@ it('builds nothing of an edit until Build, which runs nothing, then runs the pro
   expect(await logs.getByText('edited once').count()).toBe(1);
   expect(await strip(page).getByText('is ready').count()).toBe(0);
   await buildPressed(page);
-  await build(page).getByText('Build 3, up to date').waitFor();
+  await buildStands(page, 3);
   await timelineShown(page);
   expect(await contextsListed(page)).toEqual([]);
   await panel(page, 'Logs');
@@ -136,7 +137,7 @@ it('reads text put back as built, and shows Stop through an edit of a program th
   await topButton(page, 'Run main').waitFor();
 
   await pickExample(page, 'Loop');
-  await build(page).getByText('Build 2, up to date').waitFor();
+  await buildStands(page, 2);
   await runMain(page).click();
   await topButton(page, 'Stop').waitFor();
   await page.locator('.monaco-editor .view-line').first().click();
@@ -269,7 +270,7 @@ it('keeps a breakpoint on its line as lines are typed above it, and drops it wit
   await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
   expect(await build(page).textContent()).toBe('Build 1, behind your code');
   await buildPressed(page);
-  await build(page).getByText('Build 2, up to date').waitFor();
+  await buildStands(page, 2);
   await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
   await runMain(page).click();
   await debuggerShows(page, 'At a breakpoint');
@@ -297,7 +298,7 @@ it('keeps a breakpoint on its line as code left with an error is mended after a 
   await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
   await page.reload();
   // No build of this session's works, so the page has the text alone to go by.
-  await page.locator('header').getByText('No build yet').waitFor();
+  await page.locator('header').getByText('No build has worked yet').waitFor();
   await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
   await typedFirst('# One.\n# Two.\n# Three.\n');
   await expect.poll(() => editorBreakpoints(page)).toEqual(['28']);
@@ -319,7 +320,7 @@ bothShellsTests({
   looping: async () => {
     const page = await opened();
     await pickExample(page, 'Loop');
-    await build(page).getByText('Build 2, up to date').waitFor();
+    await buildStands(page, 2);
     return page;
   },
 });

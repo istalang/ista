@@ -101,7 +101,10 @@ export function jobLife(life: JobLife): Extract<Told, { kind: 'served' }>['life'
     return { kind: 'began', by: life.by.name };
   }
   const { how } = life;
-  return { kind: 'ended', how: how instanceof Object ? { failed: failureTold(how.failed) } : how };
+  return {
+    kind: 'ended',
+    how: typeof how === 'string' ? how : { failed: failureTold(how.failed) },
+  };
 }
 
 /** How a start ended, as told: what it gave is `returned`, as its record shows a value. */

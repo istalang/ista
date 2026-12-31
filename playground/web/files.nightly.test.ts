@@ -12,6 +12,7 @@ import { codeRegion, fileRow, filesListed, tabsOpen } from '../frame/code/code-d
 import { LINKED } from '../frame/code/linked-project.test-kit.ts';
 import { codeInShellsTests } from '../frame/code-in-shells.test-kit.ts';
 import {
+  buildStands,
   contextStands,
   control,
   debuggerShows,
@@ -44,13 +45,9 @@ async function opened(title: string): Promise<Page> {
   await page.locator('.monaco-editor').first().waitFor();
   await ready(page);
   await pickExample(page, title);
-  await builds(page, 2);
+  await buildStands(page, 2);
   return page;
 }
-
-/** The page once build `number` is the one in use, of the code as it is. */
-const builds = (page: Page, number: number): Promise<void> =>
-  page.locator('header').getByText(`Build ${number}, up to date`).waitFor();
 
 const anyBuild = /Build (?<number>\d+)/u;
 const upToDate = /Build (?<number>\d+), up to date/u;
@@ -225,7 +222,7 @@ it('keeps the breakpoints of each file on its own lines, through edits, a reload
   await typedFirst(page, '# One.\n# Two.\n');
   await expect.poll(() => editorBreakpoints(page)).toEqual(['6']);
   await page.reload();
-  await page.locator('header').getByText('No build yet').waitFor();
+  await page.locator('header').getByText('No build has worked yet').waitFor();
   await expect.poll(() => editorBreakpoints(page)).toEqual(['6']);
   await fileRow(page, 'prices.ista').click();
   await expect.poll(() => editorBreakpoints(page)).toEqual(['6']);

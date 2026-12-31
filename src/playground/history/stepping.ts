@@ -37,9 +37,15 @@ export interface StoodOn {
   readonly stack: readonly FrameOf[];
 }
 
-/** Whether `caller` is a frame a step from `own` goes on in: the person's, or a library's from a library's. */
-const counts = (own: number, caller: number, { functionOf }: CallsTold): boolean =>
-  !isOfLibrary(functionOf(caller) ?? '') || isOfLibrary(functionOf(own) ?? '');
+/**
+ * Whether `caller` is a frame a step from `own` goes on in: the person's, or a library's from a
+ * library's. A frame whose call is held no more is nobody's known: no step goes on in it, and none
+ * is said to come from a library.
+ */
+function counts(own: number, caller: number, { functionOf }: CallsTold): boolean {
+  const [from, into] = [functionOf(own), functionOf(caller)];
+  return (into !== undefined && !isOfLibrary(into)) || (from !== undefined && isOfLibrary(from));
+}
 
 /** The frame waiting for `own` and what it waits for, the last to end between them; none where none does. */
 export function waitedBy(
@@ -101,7 +107,10 @@ export function stepLanded(
   libraries: boolean,
 ): number | undefined {
   const [stoodIn] = standing.stack;
-  const lines = linesStood(steps, libraries || isOfLibrary(stoodIn?.function ?? ''));
+  const lines = linesStood(
+    steps,
+    libraries || (stoodIn !== undefined && isOfLibrary(stoodIn.function)),
+  );
   const next = lines.filter(({ step }) => step > standing.after);
   // Nothing begun yet: the first line there is to stand on.
   if (stoodIn === undefined) {

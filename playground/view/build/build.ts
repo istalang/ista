@@ -53,6 +53,21 @@ export function buildStanding(build: Build | undefined): BuildStanding {
   return standings[build.texts](using, errors);
 }
 
+/** What is said of no build that worked, wherever one is missed. */
+export const NO_BUILD_WORKED = 'No build has worked yet';
+
+/**
+ * What is said in place of what a build would give, while there is none to use: the first being
+ * made, or none that worked. None once there is one.
+ */
+export function noBuildWords(build: Build | undefined): string | undefined {
+  const { kind } = buildStanding(build);
+  if (kind === 'compiling') {
+    return 'Waiting for the first build';
+  }
+  return kind === 'broken' ? NO_BUILD_WORKED : undefined;
+}
+
 const standings: Readonly<
   Record<Build['texts'], (using: number, errors: number) => BuildStanding>
 > = {

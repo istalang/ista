@@ -52,13 +52,16 @@ export const columnOf = (stretches: readonly Stretch[], moment: number): number 
 
 /** The places the keys go over: every one but where a stretch stopped in a library and is not at present, with `libraries` not asked for. */
 const passed = (now: Viewed, { places }: Layout, libraries: boolean): readonly PlaceDrawn[] =>
-  places.filter(
-    ({ place: { moment, step } }) =>
+  places.filter(({ place: { moment, step } }) => {
+    const site = now.moments[moment]?.site;
+    return (
       libraries ||
       step !== undefined ||
       moment === now.moments.length - 1 ||
-      !isOfLibrary(now.moments[moment]?.site?.module ?? ''),
-  );
+      site === undefined ||
+      !isOfLibrary(site.module)
+    );
+  });
 
 /** The place `key` leads to from the place the page of `now` looks at; none where it leads nowhere. */
 export function placeBy(

@@ -4,8 +4,9 @@
  * and shown in the frame's theme as it stands there.
  */
 
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useTheme } from '../../frame/layout/layout.ts';
+import { useSay } from '../../frame/message/use-message.ts';
 import type { WebShell } from '../web-shell.ts';
 import { showEditorTheme } from './editor-theme.ts';
 
@@ -13,6 +14,11 @@ import { showEditorTheme } from './editor-theme.ts';
 export function EditorPlace({ shell }: { readonly shell: WebShell }) {
   const { editor } = shell;
   const [theme] = useTheme();
+  // Under the header, where every refusal is said: the editor has no place of its own for words.
+  const say = useSay(shell.view);
+  const said = useRef(say);
+  said.current = say;
+  useEffect(() => shell.onUnread((why) => said.current(why)), [shell]);
   // A ref and no effect: the place is read for its colours once it is in the frame, which a ref
   // is called after, and again whenever the theme changes.
   const placed = useCallback(

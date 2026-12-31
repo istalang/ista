@@ -25,5 +25,17 @@ export function neighbourModule(url: string, name: string): URL {
  */
 export function textModuleAddress(code: string): string {
   const named = `${code}\n//# sourceURL=text-module-${hashText(code)}.js`;
-  return `data:text/javascript;charset=utf-8,${encodeURIComponent(named)}`;
+  return `${TEXT_MODULE}${encodeURIComponent(named)}`;
+}
+
+const TEXT_MODULE = 'data:text/javascript;charset=utf-8,';
+
+/**
+ * The text imported from `address`, a `textModuleAddress`, named as there; none of any other
+ * address. For whoever imports such a module from somewhere else than its address.
+ */
+export function textAtModuleAddress(address: string): string | undefined {
+  return address.startsWith(TEXT_MODULE)
+    ? decodeURIComponent(address.slice(TEXT_MODULE.length))
+    : undefined;
 }

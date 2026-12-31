@@ -223,9 +223,9 @@ field and variant names stay, natives read fields by name), the starts with each
 function what the run dispatches on: a code entry's module, `body`, `wrapping`, and `written` (set
 on an entry written from a body of the program's own packages, the root's or one it links, in
 every build, `entryMarks`: code a host is told a place in, as against the std's and code lowering
-built; whose it is, the author's or a library's, its module says, `ownerOf`, never a second mark;
+built; whose it is, the author's or a library's, its module's path says, `isOfLibrary`, never a second mark;
 read by `isWritten`,
-`runtime/run/compiled/traces/code-owners.ts`), the parameters
+`runtime/run/compiled/traces/written-code.ts`), the parameters
 it owns (`owns`, which a call through a function value reads), and the `frame` (parameters,
 registers; an ista one's `park`s, by label, and transients) only of an entry that starts an
 execution, whose frames the run builds, parks and restores; and an extern entry's `body` and key.

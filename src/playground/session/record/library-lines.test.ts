@@ -1,7 +1,7 @@
 /**
  * A library's lines in the record (docs/arch/playground.md, The record), through a session: a
  * statement a library ran is a step with its own site, a frame of it stands on its own line, and
- * a wait made inside it stands on the library's line, each site saying it is a library's; the
+ * a wait made inside it stands on the library's line, each site a library's by its path; the
  * std's lines are told alike.
  */
 

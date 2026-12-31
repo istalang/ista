@@ -30,9 +30,12 @@ const reason = /^reason/u;
 const by = /^by/u;
 
 describe('Start, by what the program declares', () => {
-  it('waits for a build that works', () => {
-    paneled(panel, [builds.compiling]);
-    expect(text()).toContain('Waiting for a build that works');
+  it.each([
+    ['the first build compiling', builds.compiling, 'Waiting for the first build'],
+    ['no build that worked', builds.neverWorked, 'No build has worked yet'],
+  ])('says there is none to start with %s', (_, build, words) => {
+    paneled(panel, [build]);
+    expect(text()).toContain(words);
   });
 
   it('lists main first, wherever the program declares it', () => {

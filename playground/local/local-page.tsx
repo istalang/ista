@@ -4,10 +4,11 @@
  * editor, so the page holds none.
  */
 
-import { refusalOf, resultOf, type View } from '@istalang/ista/playground';
+import type { View } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Frame } from '../frame/frame.tsx';
 import type { LoadPanel } from '../kit/panel.ts';
+import { sourceRead } from '../view/build/source-read.ts';
 
 export function LocalPage({
   view,
@@ -21,14 +22,7 @@ export function LocalPage({
     <Frame
       loadPanel={loadPanel}
       source={{
-        read: async (file) => {
-          const answer = await view.send({ kind: 'source', file });
-          const source = resultOf(answer);
-          if (source === undefined) {
-            throw new Error(refusalOf(answer) ?? 'The playground was restarted.');
-          }
-          return source;
-        },
+        read: (file) => sourceRead(view, file),
       }}
       view={view}
     />

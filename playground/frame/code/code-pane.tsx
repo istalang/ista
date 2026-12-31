@@ -14,7 +14,7 @@ import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
 import { libraryOfFile } from '../../kit/words/library-words.ts';
 import { fileName, isBuilt, lineWords, moduleShown } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { buildStanding, errorsByFile, errorsOf } from '../../view/build.ts';
+import { buildStanding, errorsByFile, errorsOf } from '../../view/build/build.ts';
 import { type MainOpen, type OpenPanel, tabInFront } from '../places/main/main-open.ts';
 import type { CodeLooked } from './code-looked.ts';
 import { MainTabs } from './tabs.tsx';

@@ -30,7 +30,7 @@ import { parkOf } from '../../../definition/run/run-frames.ts';
 import { frameOf } from '../../../definition/run/run-tables.ts';
 import type { JobRan } from '../../observer/runs.ts';
 import type { Wait, WaitCause } from '../../observer/waits.ts';
-import { isWritten } from '../compiled/traces/code-owners.ts';
+import { isWritten } from '../compiled/traces/written-code.ts';
 import type { Execution, Frame } from '../objects/execution.ts';
 import { Future } from '../objects/future.ts';
 import type { Run } from '../run.ts';

@@ -147,7 +147,14 @@ export type {
   SessionEvent,
   Standing,
 } from './protocol/page-events.ts';
-export { isPlaceBefore, isSamePlace, type Place, placeAt, type Where } from './protocol/place.ts';
+export {
+  barePlace,
+  isPlaceBefore,
+  isSamePlace,
+  type Place,
+  placeAt,
+  type Where,
+} from './protocol/place.ts';
 export {
   contextOf,
   type JobNamed,

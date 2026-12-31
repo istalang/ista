@@ -9,9 +9,9 @@
  */
 
 import {
+  barePlace,
   type CommandOf,
   linesMoved,
-  placeAt,
   resultOf,
   type Viewed,
 } from '@istalang/ista/playground';
@@ -74,6 +74,6 @@ export function playOn(session: BaseSession): void {
   session.look(undefined);
   tell(session, {
     kind: 'play',
-    ...(place !== undefined && { from: placeAt(place.moment, place.step) }),
+    ...(place !== undefined && { from: barePlace(place) }),
   });
 }

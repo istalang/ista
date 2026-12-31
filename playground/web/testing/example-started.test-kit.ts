@@ -8,10 +8,12 @@
 
 import type { BuildMade, RunnerHandle } from '@istalang/ista/playground';
 import {
+  filedTextModules,
   pairedRunner,
   type SessionTested,
   sessionTest,
 } from '@istalang/ista/playground/testing/run';
+import { tempProject } from '../../../test/project.test-kit.ts';
 import { whenTestDone } from '../../../test/teardowns.ts';
 import type { BundledModules } from '../held-modules.ts';
 import { bundleImport } from '../runner-host.ts';
@@ -31,11 +33,9 @@ export async function exampleStarted(
   hosts: BundledModules,
   { over = (runner) => runner, ...tested }: ExampleTested = {},
 ) {
-  const session = sessionTest(
-    build,
-    { runners: () => over(pairedRunner(bundleImport(hosts))) },
-    tested,
-  );
+  // An example's program is large: read from a file, its frames cost a stack read nothing.
+  const imported = filedTextModules(tempProject(), bundleImport(hosts));
+  const session = sessionTest(build, { runners: () => over(pairedRunner(imported)) }, tested);
   whenTestDone(session.close);
   const { run } = await session.until(
     'the build to be taken',

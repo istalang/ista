@@ -209,14 +209,15 @@ it('shows a statement the database refused as a red line of Logs, and as no call
 });
 
 /**
- * Whether the code pane says the file it shows is the library's. Read in the main area alone: a row
- * of the Debugger's stack says whose a library's frame is too, cut to nothing where it has no room.
+ * Whether the code pane says the file it shows is a library's, the ORM's or the std, which is one
+ * like any other. Read in the main area alone: a row of the Debugger's stack says whose a library's
+ * frame is too, cut to nothing where it has no room.
  */
 const inLibrary = (page: Page) =>
   page.getByLabel('Main area').getByText(ofLibrary).first().isVisible();
 /** An await's row of the debugger standing in the library. */
 const awaitInside = /^\d+\s*Awaiting .* \w+\.ista:\d+, library orm /u;
-const ofLibrary = /^library orm /u;
+const ofLibrary = /^library (?:orm|std)\b/u;
 const stoodOn = /:(?:replay|at)$/u;
 const boxedInLibrary = /^library \d+:(?:replay|at)$/u;
 /** A line of a file that is neither of the shop's. */
@@ -229,7 +230,7 @@ const ofTheShop = /^(?:main|purchase)\.ista/u;
 const enough = 12;
 const intoLibraries = 'Step into libraries';
 
-/** What one place shows of the code: the line boxed, and whether it is the library's. */
+/** What one place shows of the code: the line boxed, and whether it is a library's. */
 async function lineShown(page: Page): Promise<string> {
   const boxed = (await editorMarked(page)).find((mark) => stoodOn.test(mark));
   return `${(await inLibrary(page)) ? 'library ' : ''}${boxed ?? 'none'}`;
@@ -286,7 +287,8 @@ it('steps the shop from its beginning, into its library only when asked, and out
   const second = (await steppedByKey(page, 'F10')).stack[0]?.[1];
   expect(second).toMatch(ofTheShop);
   expect(second).not.toBe(first);
-  // Into, once asked to: the library's lines are stood on, and out leads back.
+  // Into, once asked to: a library's lines are stood on (the std's first, which `runtime.once`
+  // runs), and out leads back.
   await timeline(page).getByRole('button', { name: intoLibraries }).click();
   expect(await until('F11', ofLibraryFile)).toMatch(ofLibraryFile);
   await expect.poll(() => lineShown(page)).toMatch(boxedInLibrary);

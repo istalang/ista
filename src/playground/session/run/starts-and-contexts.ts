@@ -24,6 +24,8 @@
  *   made, it failed that job, then the context awaiting the job, which the runtime, whose live
  *   code panicked, tells of the start alone. So each is told failed before the start that awaited
  *   the context, which is then answered by a context that is over, and failed.
+ * - **A job's own panic fails the job alone,** with the failure its end carries: its context
+ *   stands as it stood, since whoever serves the context next runs the job again.
  * - **A crash fails what it came into where that waited** (waits-heard.ts `waitFailedAt`), each
  *   told failed at that wait's line, its error naming the wait's frame, as a wait names its own.
  * - **How each stands is derived here and nowhere else:** every change tells the moments how it

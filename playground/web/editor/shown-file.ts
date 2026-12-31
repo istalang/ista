@@ -12,6 +12,7 @@
  *   is let go of as another example's files take its place.
  */
 
+import { thrownMessage } from '@istalang/ista/playground';
 import { type IPosition, editor as monacoEditor, Uri } from 'monaco-editor';
 import type { MainOpen } from '../../frame/places/main/main-open.ts';
 import { fileOfDocument, isInProject, projectDocument } from '../session/workspace-document.ts';
@@ -36,8 +37,13 @@ export interface ShownFrom {
   readonly open: MainOpen;
   /** The text of the document at an address that is not the project's. */
   readonly textAt: (address: string) => string | undefined;
-  /** The text of the file `file` as the build in use read it, of one the page holds no text of. */
-  readonly read: (file: string) => Promise<string | undefined>;
+  /**
+   * The text of the file `file` as the build in use read it, of one the page holds no text of;
+   * fails saying why where it has none.
+   */
+  readonly read: (file: string) => Promise<string>;
+  /** Told why a file shown was not read: the editor stays empty, and the page says it. */
+  readonly unread: (why: string) => void;
 }
 
 /**
@@ -46,10 +52,11 @@ export interface ShownFrom {
  */
 function filesRead(
   read: ShownFrom['read'],
-  seams: Pick<IstaEditor, 'goTo'> & {
-    readonly isShown: (file: string) => boolean;
-    readonly isRead: () => void;
-  },
+  seams: Pick<IstaEditor, 'goTo'> &
+    Pick<ShownFrom, 'unread'> & {
+      readonly isShown: (file: string) => boolean;
+      readonly isRead: () => void;
+    },
 ) {
   const asked = new Set<string>();
   let meant: { readonly file: string; readonly at: IPosition; readonly focus: boolean } | undefined;
@@ -59,7 +66,11 @@ function filesRead(
         return;
       }
       asked.add(file);
-      const text = await read(file).finally(() => asked.delete(file));
+      const text = await read(file)
+        .catch((error: unknown) => {
+          seams.unread(thrownMessage(error));
+        })
+        .finally(() => asked.delete(file));
       if (text === undefined) {
         return;
       }
@@ -85,7 +96,7 @@ function filesRead(
 }
 
 /** An editor showing the file `open` shows. */
-export function shownFile({ place, project, open, textAt, read }: ShownFrom): ShownFile {
+export function shownFile({ place, project, open, textAt, read, unread }: ShownFrom): ShownFile {
   const editor = istaEditor(place, (address) => open.look(fileOfDocument(address)));
   /** The document of `file`, one that is not the project's made of its text as it is first shown. */
   const documentOf = (file: string) => {
@@ -98,6 +109,7 @@ export function shownFile({ place, project, open, textAt, read }: ShownFrom): Sh
   const reading = filesRead(read, {
     isShown: (file) => open.get().shown === file,
     isRead: () => follow(),
+    unread,
     goTo: editor.goTo,
   });
   const follow = () => {

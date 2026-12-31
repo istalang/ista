@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { callsIn, type FrameOf } from './calls-told.ts';
 import type { StepOutline } from './lines.ts';
-import { framesWaitedFor } from './stepping.ts';
+import { framesWaitedFor, waitedBy } from './stepping.ts';
 
 /** The person's `main` calls a library's function, which calls another and returns before it. */
 const whole: readonly StepOutline[] = [
@@ -52,5 +52,16 @@ describe('the calls told of a stream', () => {
     expect([...bare.callersOf(2)]).toEqual([1]);
     expect(bare.functionOf(0)).toBeUndefined();
     expect([...callsIn(held, stack).callersOf(2)]).toEqual([1, 0]);
+  });
+
+  it("take a caller whose call is held no more as nobody's: what waits is the same with it held", () => {
+    // A library's function calls a block of the person's, which nothing of the person's waits for.
+    const called: readonly StepOutline[] = [
+      { step: 0, frame: 1, kind: 'call', parent: undefined, function: '/lib/kit/api.each' },
+      { step: 1, frame: 2, kind: 'call', parent: 1, function: '/pkg/main.block' },
+      { step: 2, frame: 2, kind: 'statement', site: undefined },
+    ];
+    expect(waitedBy(2, callsIn(called))).toBeUndefined();
+    expect(waitedBy(2, callsIn(called.slice(1)))).toBeUndefined();
   });
 });

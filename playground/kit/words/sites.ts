@@ -7,7 +7,7 @@ import type { BuildShown, Site, Viewed } from '@istalang/ista/playground';
 
 /**
  * Whether the code is the build's in use: its lines are that build's, and its errors all there
- * are. The one reading of it, beside how the build stands (view/build.ts).
+ * are. The one reading of it, beside how the build stands (view/build/build.ts).
  */
 export const isBuilt = (build: Viewed['build']): boolean =>
   build?.taken !== undefined && build.texts === 'built';

@@ -12,6 +12,7 @@
 
 import { openedPage } from 'ista-playground/browser.test-kit';
 import {
+  buildStands,
   contextStands,
   control,
   debuggerShows,
@@ -129,7 +130,7 @@ it('leaves Rollout’s deploy to the person, the clock staying until it is answe
 }, async () => {
   const page = await opened();
   await pickExample(page, 'Rollout');
-  await ready(page);
+  await buildStands(page, 2);
   await runMain(page).click();
   await standCounts(page, 'Calls', 1);
   const calls = await panel(page, 'Calls');
@@ -141,7 +142,7 @@ it('leaves Rollout’s deploy to the person, the clock staying until it is answe
 it('steps a run paused before its first start, one timer at a time', { timeout }, async () => {
   const page = await opened();
   await pickExample(page, 'A timer');
-  await ready(page);
+  await buildStands(page, 2);
   await (await panel(page, 'Debugger')).getByRole('button', { name: everyAwait }).click();
   await paceSays(page, 'The next run starts paused');
   await runMain(page).click();

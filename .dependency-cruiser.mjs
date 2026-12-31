@@ -282,6 +282,13 @@ export default {
       to: { path: playgroundParts('frame', 'web', 'local') },
     },
     {
+      // The frame is drawn by a shell and knows neither: what a shell brings is the frame's props.
+      name: 'playground-frame-reaches-up',
+      severity: 'error',
+      from: { path: '^playground/frame/', pathNot: '\\.(test|test-kit)\\.tsx?$' },
+      to: { path: playgroundParts('web', 'local') },
+    },
+    {
       // A panel's folder is its own: what panels share is in panels/shared/, and the one list of
       // them all is built-in.ts, above every folder.
       name: 'playground-panel-reaches-another',
