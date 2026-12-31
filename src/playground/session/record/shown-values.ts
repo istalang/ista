@@ -9,11 +9,11 @@ import { wellKnown, wellKnownName } from '../../../foundation/language/well-know
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import type { Shown, ShownByKind } from '../../../runtime/observer/record.ts';
 import type { WaitCause } from '../../../runtime/observer/waits.ts';
+import { functionName } from '../../build/names-shown.ts';
 import type { FieldNames, RecordNames } from '../../build/record-names.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { RecordedField, RecordedValue } from '../../protocol/record/record-protocol.ts';
 import { type TimeTold, timeTold } from '../../protocol/time-told.ts';
-import { functionName } from './named.ts';
 
 /** What reading a value asks of the stream it is of. */
 export interface Reading {

@@ -149,7 +149,13 @@ export type {
   VariablesAnswer,
 } from './protocol/record/record-protocol.ts';
 export type { Channel, RunnerHandle } from './protocol/runner/runner-channel.ts';
-export type { CallWords, Outcome, PanelListed, Told } from './protocol/runner/runner-told.ts';
+export type {
+  CallWords,
+  Failure,
+  Outcome,
+  PanelListed,
+  Told,
+} from './protocol/runner/runner-told.ts';
 export type { Ask } from './protocol/runner/runner-turns.ts';
 export { runner } from './runner/runner.ts';
 export { type RunnerPlace, runnerAt } from './runner/runner-handle.ts';

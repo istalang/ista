@@ -13,6 +13,7 @@ import type { JobLink } from '../../runtime/observer/jobs.ts';
 import type { Commit } from '../../runtime/observer/observer.ts';
 import type { Shown } from '../../runtime/observer/record.ts';
 import type { RunNamed } from '../../runtime/observer/runs.ts';
+import { traceLines } from '../../runtime/observer/traces.ts';
 import type { WaitingTimer } from '../../runtime/observer/waits.ts';
 import type { RanBy, TimerNamed } from '../protocol/ran-by.ts';
 import type { ContextState, LogTold, StartEnd, Told } from '../protocol/runner/runner-told.ts';
@@ -60,14 +61,18 @@ export function startEnd(end: LiveEnd, returned: Shown | undefined): StartEnd {
     case 'finished':
       return { kind: 'finished', value: returned };
     case 'failed':
-      return { kind: 'failed', message: failureMessage(end.failure), trace: end.failure.trace };
+      return {
+        kind: 'failed',
+        message: failureMessage(end.failure),
+        trace: traceLines(end.failure.trace),
+      };
     default:
       return end;
   }
 }
 
 export const contextState = (state: Commit['state']): ContextState =>
-  state.kind === 'finished' ? { kind: 'finished' } : state;
+  'trace' in state ? { ...state, trace: traceLines(state.trace) } : { kind: state.kind };
 
 /** How a call into a context ended. */
 export function callEnd(answer: Answer): Extract<Told, { kind: 'returned' }>['end'] {

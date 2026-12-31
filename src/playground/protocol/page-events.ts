@@ -18,7 +18,6 @@
 
 import type { LogLevel } from '../../runtime/instance-state.ts';
 import type { Site } from '../../runtime/observer/sites.ts';
-import type { TraceLine } from '../../runtime/observer/traces.ts';
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
 import type { Awaited, WaitShown } from './awaited.ts';
 import type { BuildShown, ProjectShown } from './build-shown.ts';
@@ -26,7 +25,7 @@ import type { JsonText } from './json-text.ts';
 import type { Breakpoint, Place } from './page-commands.ts';
 import type { RanBy, StartedBy, TimerNamed, Where } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
-import type { CallWords, Outcome, PanelListed } from './runner/runner-told.ts';
+import type { CallWords, Failure, Outcome, PanelListed } from './runner/runner-told.ts';
 
 /** How a run ended. */
 export type RunEnd =
@@ -35,12 +34,8 @@ export type RunEnd =
   | { readonly how: 'finished' }
   /** A call was answered with a crash. */
   | { readonly how: 'crashed'; readonly call: number }
-  | {
-      readonly how: 'panicked';
-      readonly start: string;
-      readonly message: string;
-      readonly trace: string;
-    }
+  /** A start panicked: its trace is that start's (`Standing.error`). */
+  | { readonly how: 'panicked'; readonly start: string; readonly message: string }
   /** The runner itself failed: a bug of the toolchain's, or of a host module outside any call. */
   | { readonly how: 'failed'; readonly message: string };
 
@@ -69,15 +64,11 @@ export interface Standing {
   readonly waits: readonly WaitShown[];
   readonly returned?: RecordedValue;
   /**
-   * Why it failed, and the lines of its trace, innermost first, each a source line where it names
-   * one. `frame` is the frame it failed in, as a wait names its own (`WaitShown.frame`), where a
-   * failure came into it as it waited: its stack is that frame's, not its record's last step's.
+   * Why it failed. `frame` is the frame it failed in, as a wait names its own (`WaitShown.frame`),
+   * where a failure came into it as it waited: its stack is that frame's, not its record's last
+   * step's.
    */
-  readonly error?: {
-    readonly message: string;
-    readonly trace: readonly TraceLine[];
-    readonly frame?: number;
-  };
+  readonly error?: Failure & { readonly frame?: number };
 }
 
 /**

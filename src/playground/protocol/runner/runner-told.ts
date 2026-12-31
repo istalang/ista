@@ -27,6 +27,7 @@ import type { CallRan } from '../../../runtime/observer/calls-ran.ts';
 import type { Delegation, JobLink } from '../../../runtime/observer/jobs.ts';
 import type { RecordEvent, Shown } from '../../../runtime/observer/record.ts';
 import type { Site } from '../../../runtime/observer/sites.ts';
+import type { TraceLine } from '../../../runtime/observer/traces.ts';
 import type { Wait } from '../../../runtime/observer/waits.ts';
 import type { StreamState } from '../../record/stream-steps.ts';
 import type { JsonText } from '../json-text.ts';
@@ -40,6 +41,16 @@ import type { TimeTold } from '../time-told.ts';
 export type Outcome =
   | { readonly kind: 'value'; readonly json: JsonText }
   | { readonly kind: 'crash'; readonly message: string };
+
+/**
+ * Why a start or a context failed: the lines of its trace innermost first, each a source line
+ * where it names one. Read from the trace's text once, by the runner; none for a failure no code
+ * ran to (a start or a call refused).
+ */
+export interface Failure {
+  readonly message: string;
+  readonly trace: readonly TraceLine[];
+}
 
 /** A panel a stand-in lists, its page's address resolved against its host module's. */
 export interface PanelListed {
@@ -75,13 +86,13 @@ export type WaitTold = TimeTold<Wait>;
 /** How a start ended; `value` is what it gave, as its record shows one. */
 export type StartEnd =
   | { readonly kind: 'finished'; readonly value: Shown | undefined }
-  | { readonly kind: 'failed'; readonly message: string; readonly trace: string }
+  | ({ readonly kind: 'failed' } & Failure)
   | { readonly kind: 'unsettled' };
 
 /** Where a context stands by a commit. */
 export type ContextState =
   | { readonly kind: 'ready' | 'waiting' | 'finished' }
-  | { readonly kind: 'panicked' | 'terminated'; readonly message: string; readonly trace: string };
+  | ({ readonly kind: 'panicked' | 'terminated' } & Failure);
 
 /** What a stand-in's host half asks of the program (`Base.app`), which the session makes. */
 type AppRequest =

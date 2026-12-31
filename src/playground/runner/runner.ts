@@ -274,7 +274,7 @@ class RunnerLoop {
       if (!isRefusal(error)) {
         throw error;
       }
-      const end = { kind: 'failed', message: error.message, trace: '' } as const;
+      const end = { kind: 'failed', message: error.message, trace: [] } as const;
       this.#send({ kind: 'ended', start: turn.name, end });
     }
   }

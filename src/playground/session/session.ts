@@ -357,7 +357,7 @@ export class Session {
       default:
         this.#kept.heard(told);
         if (told.kind === 'ended' && told.start === 'main' && told.end.kind === 'failed') {
-          this.#mainFailed(told.end);
+          this.#mainFailed(told.end.message);
         }
         this.#pacing.pace();
     }
@@ -372,9 +372,9 @@ export class Session {
   }
 
   /** `main` failed: the run ends as its panic, unless a crash let through is what failed it. */
-  #mainFailed({ message, trace }: { readonly message: string; readonly trace: string }): void {
+  #mainFailed(message: string): void {
     if (this.#run.life === 'live' && this.#kept.calls.crashedBy === undefined) {
-      this.#ended({ how: 'panicked', start: 'main', message, trace });
+      this.#ended({ how: 'panicked', start: 'main', message });
     }
   }
 

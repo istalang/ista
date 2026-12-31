@@ -32,14 +32,19 @@
  */
 
 import type { Shown } from '../../../runtime/observer/record.ts';
-import { traceLines } from '../../../runtime/observer/traces.ts';
 import type { WaitCause } from '../../../runtime/observer/waits.ts';
 import { callAwaited } from '../../history/person-awaited.ts';
 import type { Awaited, TimerSet, WaitShown } from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing } from '../../protocol/page-events.ts';
 import type { RanBy, StartedBy, TimerNamed } from '../../protocol/ran-by.ts';
 import type { RecordedValue } from '../../protocol/record/record-protocol.ts';
-import type { ContextState, StartEnd, Told, WaitTold } from '../../protocol/runner/runner-told.ts';
+import type {
+  ContextState,
+  Failure,
+  StartEnd,
+  Told,
+  WaitTold,
+} from '../../protocol/runner/runner-told.ts';
 import type { TimeTold } from '../../protocol/time-told.ts';
 import type { Calls, Crashed } from './calls.ts';
 import type { Moments, Ran, Stood, StoodAs, WaitHeard } from './moments.ts';
@@ -363,16 +368,9 @@ export class StartsAndContexts {
   }
 }
 
-/** A failure as a page shows it: its trace read once, here, into the lines it names. */
-const failed = ({
-  message,
-  trace,
-}: {
-  readonly message: string;
-  readonly trace: string;
-}): StoodAs => ({
+const failed = ({ message, trace }: Failure): StoodAs => ({
   state: 'failed',
-  error: { message, trace: traceLines(trace) },
+  error: { message, trace },
 });
 
 /** `ended`, a failure naming the frame of the wait it came in at, where it did at one. */

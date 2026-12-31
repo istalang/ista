@@ -386,7 +386,6 @@ export const ended = {
       how: 'panicked',
       start: request.start,
       message: 'index 4 is out of range',
-      trace: 'at /pkg/main.requestLeave (/pkg/main:13:3)',
     }),
   ],
   failed: [...waiting, neverAnswered, over({ how: 'failed', message: 'the runner was lost' })],
