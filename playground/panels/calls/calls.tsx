@@ -55,11 +55,7 @@ export function Calls({ session }: { readonly session: BaseSession }): ReactNode
     ? 'This context has not called the outside.'
     : 'Nothing has run. Each call appears here with what was asked, what came back and who answered.';
   return (
-    <PlacePanel
-      about="Every call to the outside, newest first, under the module that answers it."
-      session={session}
-      title="Calls"
-    >
+    <PlacePanel session={session} title="Calls">
       <ScopedList
         empty={{ title: 'No calls yet', why }}
         left={(count) => things(count, 'call')}

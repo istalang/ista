@@ -26,7 +26,7 @@ type Line = NonNullable<ReturnType<View['get']>['source']>;
 
 /** Where a shell shows its code. */
 export interface CodePlace {
-  /** Goes to `line` of `file`, its tab looked at; `focus` puts the caret there, where there is one. */
+  /** Goes to `line` of `file`, whose tab is shown; `focus` puts the caret there, where there is one. */
   readonly goTo: (file: string, line: Pick<Line, 'line' | 'column'>, focus: boolean) => void;
   /** Whether the person types in it. */
   readonly isTypedIn: () => boolean;
@@ -43,6 +43,10 @@ const isWanted = (
   viewed: Pick<Viewed, 'build'>,
 ): boolean =>
   isPreview ? moduleShown(file, viewed) !== undefined : tabs.some((tab) => tab.file === file);
+
+/** Shows `file`: a link (`byLink`) is a person's look, the position only leads, under whatever stands in front. */
+const showFile = (open: OpenFiles, file: string, byLink: boolean): void =>
+  byLink ? open.look(file) : open.lead(file);
 
 /** Whether the page looks at the present of a program that plays. */
 const isSeenPlaying = (viewed: Pick<Viewed, 'run' | 'position'>): boolean =>
@@ -77,6 +81,7 @@ export function codeFollowed(
     } else if (focus || !isLedHere) {
       led = undefined;
     }
+    showFile(open, file, focus);
     place.goTo(file, line, focus);
   };
   /** The position leads nowhere now: the file it led to gives way to the one before. */
@@ -84,7 +89,7 @@ export function codeFollowed(
     const { tabs, shown } = open.get();
     const from = led?.to === shown ? led?.from : undefined;
     if (from !== undefined && isWanted(from, tabs, view.get())) {
-      open.look(from.file);
+      open.lead(from.file);
     }
     led = undefined;
   };

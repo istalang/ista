@@ -5,7 +5,17 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { panelIcons } from '../../protocol/runner/panel-place.ts';
 import { standInOf } from './stand-in.ts';
+
+/** A panel as a module lists one, but for `changed`. */
+const panel = (changed: object) => ({
+  id: 'outbox',
+  title: 'Outbox',
+  page: './outbox.ts',
+  place: { at: 'main' },
+  ...changed,
+});
 
 const from = { host: '/pkg/host/mail.ts', url: 'file:///project/host/mail.ts' };
 
@@ -16,8 +26,18 @@ describe("a host module's playground export", () => {
       summary: 'Mail it would have sent',
       connect: () => undefined,
       panels: [
-        { id: 'outbox', title: 'Outbox', page: './outbox-panel.ts' },
-        { id: 'held', title: 'Held', page: '../panels/held.ts' },
+        {
+          id: 'outbox',
+          title: 'Outbox',
+          place: { at: 'side', icon: 'mail' },
+          page: './outbox-panel.ts',
+        },
+        {
+          id: 'held',
+          title: 'Held',
+          place: { at: 'side', under: 'outbox' },
+          page: '../panels/held.ts',
+        },
       ],
     };
     const read = standInOf(from, exported);
@@ -28,8 +48,18 @@ describe("a host module's playground export", () => {
         host: from.host,
         summary: 'Mail it would have sent',
         panels: [
-          { id: 'outbox', title: 'Outbox', page: 'file:///project/host/outbox-panel.ts' },
-          { id: 'held', title: 'Held', page: 'file:///project/panels/held.ts' },
+          {
+            id: 'outbox',
+            title: 'Outbox',
+            place: { at: 'side', icon: 'mail' },
+            page: 'file:///project/host/outbox-panel.ts',
+          },
+          {
+            id: 'held',
+            title: 'Held',
+            place: { at: 'side', under: 'outbox' },
+            page: 'file:///project/panels/held.ts',
+          },
         ],
       },
     });
@@ -49,7 +79,24 @@ describe("a host module's playground export", () => {
     [{ id: 7 }, 'has no id'],
     [{ id: 'mail', summary: 7 }, 'has a summary that is no text'],
     [{ id: 'mail', connect: 'now' }, 'has a connect that is no function'],
-    [{ id: 'mail', panels: {} }, 'lists a panel without an id, a title and a page'],
+    [{ id: 'mail', panels: {} }, 'lists panels that are no list'],
+    [{ id: 'mail', panels: [panel({ place: undefined })] }, 'lists a panel without a place'],
+    [
+      { id: 'mail', panels: [panel({ place: { at: 'right' } })] },
+      'lists a panel at a place the page has none of (side, bottom, main)',
+    ],
+    [
+      { id: 'mail', panels: [panel({ place: { at: 'side', icon: 'star' } })] },
+      `lists a panel with an icon the page has none of (${panelIcons.join(', ')})`,
+    ],
+    [
+      { id: 'mail', panels: [panel({ place: { at: 'side', icon: 'mail', under: 'files' } })] },
+      'lists a panel both under another and with an icon of its own',
+    ],
+    [
+      { id: 'mail', panels: [panel({ id: 'logs' })] },
+      "lists a panel by an id of the page's own, logs",
+    ],
     [
       { id: 'mail', panels: [{ id: 'outbox', title: 'Outbox' }] },
       'lists a panel without an id, a title and a page',

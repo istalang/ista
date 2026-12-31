@@ -1,7 +1,8 @@
 /**
- * A part of the page a person may resize (sizes.ts): as wide, or as high, as they made it, else as
- * the page's own classes have it, and never past its limits, which are of the page's own box: a
- * playground may be a part of a page. Its edge (edge.tsx) reads what it measures off it.
+ * A part of the page a person may resize (sizes.ts): as wide, or as high, as they made
+ * it, else as the page's own classes have it, and never past its limits, which are of the page's
+ * own box: a playground may be a part of a page. Its edge (edge.tsx) reads what it
+ * measures off it.
  */
 
 import type { CSSProperties, ReactNode, Ref } from 'react';
@@ -23,10 +24,7 @@ const along = (part: Part, size: number | undefined): CSSProperties => ({
 });
 
 /** How each part is sized: across the page, or along it. */
-const styles = { explorer: across, panels: across, timeline: along } as const satisfies Record<
-  Part,
-  typeof across
->;
+const styles = { side: across, bottom: along } as const satisfies Record<Part, typeof across>;
 
 export function Sized({
   part,

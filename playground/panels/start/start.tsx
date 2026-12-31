@@ -83,7 +83,7 @@ export function Start({ session }: { readonly session: BaseSession }): ReactNode
   const [open, setOpen] = usePageState<string | undefined>('start:open', build?.main);
   const top = startRefusal(now)?.until ?? (isEnded(now) ? BEGINS_CLEAN : undefined);
   return (
-    <Panel about="The functions of this program you may call." title="Start">
+    <Panel title="Start">
       {top === undefined ? null : <Text muted={true}>{top}</Text>}
       {build === undefined ? (
         <Empty

@@ -31,7 +31,7 @@ function reading(events: readonly EventBody[]) {
   return script;
 }
 
-const code = () => screen.getByRole('region', { name: 'Code' });
+const code = () => screen.getByRole('region', { name: 'Main area' });
 const text = () => code().textContent ?? '';
 const marked = () =>
   [...document.querySelectorAll('[data-mark]')].map(
@@ -42,7 +42,7 @@ const errorAt = /^main\.ista:12/u;
 const tabs = () =>
   [
     ...screen
-      .getByRole('navigation', { name: 'Open files' })
+      .getByRole('navigation', { name: 'Open tabs' })
       .querySelectorAll<HTMLElement>('[data-preview]'),
   ].map((tab) => {
     const name = tab.dataset.preview === 'true' ? `~${tab.textContent}~` : tab.textContent;

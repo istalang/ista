@@ -299,8 +299,16 @@ type Awaited =
   frame reads it there (`useTheme`), and the editor is shown in the design's colours as they
   stand where it is placed.
 
-- Default export `Panel({ session })`; optional `report(session)`; `design.md` §4.2 is the
-  `session`. `session.send(command)` returns a promise of the answer.
+- Default export `Panel({ session })`; optional `report(session)` and `titleOf(item)`;
+  `design.md` §4.2 is the `session`. `session.send(command)` returns a promise of the answer.
+- A panel listed carries `place` (`PanelPlace`, `src/playground/protocol/runner/panel-place.ts`; protocol
+  version 5): `{ at: 'side', icon }`, `{ at: 'side', under }`, `{ at: 'bottom' }` or
+  `{ at: 'main' }`, checked as the list is read (`panelProblem`). The page's own panels declare
+  theirs the same way (`playground/panels/built-in.ts`, `frame/places/own-panels.ts`), their ids
+  the package's (`builtInIds`, `framePanelIds`, `src/playground/protocol/runner/built-in-panels.ts`),
+  which no plug-in's panel may take. `open(panel, item)` and `under` name a panel by one rule
+  (`panelNamed`); `design-next.md` § Where a panel stands is the whole contract.
+- `PanelHead({ title, moved, ended, children })` has no `about`: the place names the panel.
 - A panel's session is declared in two parts (`src/playground/page/panel-session.ts`):
   `PageSession`, what any panel of the page reads and does (`manifest`, `run`, `selection`,
   `select`, `starts`, `contexts`, `build`, `item`, `open`, `start`, `call`, `openSource`), made by

@@ -105,9 +105,10 @@ export const playground = {
 ## A panel
 
 The module at `page` default-exports a React component, `Panel({ session })`, and may export
-`report(session)`, a pure function giving `{ count, elsewhere, attention }` for its tab
-(`elsewhere` counts items outside the selection). The frame loads every listed panel's module,
-mounted or not, and calls `report` itself, so a tab is right with its panel closed.
+`report(session)`, a pure function giving `{ count, elsewhere, attention }`, shown where the
+panel is opened from (`elsewhere` counts items outside the selection), and `titleOf(item)`, what
+its tab of the main area says of an item. The frame loads every listed panel's module, mounted or
+not, and calls `report` itself, so a count is right with its panel closed.
 
 `session` is a value of the view as it stands, in two parts. `PageSession` is what any panel of
 the page reads and does, the frame's own included:
@@ -118,7 +119,7 @@ the page reads and does, the frame's own included:
 | `run` | none, playing, paused or ended, and its build |
 | `selection`, `select` | the start or context selected |
 | `starts`, `contexts`, `build` | as the page's view holds them: each start and context with its state and waits; the build that runs with its files, a newer one offered |
-| `item`, `open(panel, item)` | the item it was opened at; opens another panel, by its key, at one of its items |
+| `item`, `open(panel, item)` | the item it was opened at; shows another panel where it stands, at one of its items |
 | `start`, `call` | as the host half's, each answered |
 | `openSource(line)` | goes to a source line, in the page |
 | `looksBack` | whether the page looks at a place gone by: what is read is of then, what is done is done now |
@@ -134,10 +135,42 @@ externs its host module implements, whoever answered them). A command is answere
 - A panel that throws is replaced by its error in its own place, with a way to load it again;
   the program, the frame and every other panel go on.
 - What a person set in a panel is page state (`usePageState`), of which a plug-in's panel gets a
-  part of its own: a panel is unmounted whenever another takes its place.
+  part of its own, and each item of a main panel its own again: a panel is unmounted whenever
+  another takes its place.
 - The frame's own panels are panel modules too, on `PageSession`, with the whole view beside it
   where a plug-in's has one stand-in's part (`playground/view/base-session.ts`): what the
   contract names is never spelled a second way for them.
+
+## Where a panel stands
+
+A panel says where the page draws it, in the list its host module gives (`place`, `PanelPlace`,
+`src/playground/protocol/runner/panel-place.ts`); the frame names no panel, its own included
+(`playground/frame/places/`, `playground/panels/built-in.ts`).
+
+| `place` | Drawn as |
+| --- | --- |
+| `{ at: 'side', icon }` | a side panel of its own, under an icon of the page's (`panelIcons`) |
+| `{ at: 'side', under }` | a section at the foot of the side panel `under` names, folded by its head |
+| `{ at: 'bottom' }` | a tab of the bottom panel, beside Timeline |
+| `{ at: 'main' }` | a tab of the main area per item it is opened at, beside the files'; listed nowhere until something opens it |
+
+- **One rule of a panel's name** (`panelNamed`), for `open` and `under` alike: a bare id is the
+  plug-in's own panel if it lists one by that id, else one of the page's (`files`, `start`,
+  `debugger`, `calls`, `logs`, `timeline`); another plug-in's is named by its whole key. A plug-in
+  may give no panel an id of the page's own.
+- A section stands under a side panel only. One naming a section, or nothing, stands as a side
+  panel of its own, and the page says so: a plug-in's mistake hides no panel.
+- `open(panel, item)` shows the panel wherever it stands: its side panel opened and its section
+  unfolded, its tab of the bottom panel chosen, or its tab of the main area made for `item` and
+  brought in front. A main tab stays in front until a person looks at a file (a tab, the
+  explorer, a link): the code following the run moves under it.
+- **The place names the panel**: the icon's tooltip, the section's head, the tab. `PanelHead`
+  draws no title there, only what a panel says of itself (`moved`, `ended`, its buttons), and a
+  side panel's title where it is the whole of one.
+- What a bottom panel wants beside its tab, its own buttons or counts, it draws in `InBar`: the
+  frame's bar while it is the tab shown, a row of its own anywhere else.
+- The run's buttons are `RunButtons`, wherever a panel wants them: the frame binds their keys
+  once and gives every mount the same actions (`RunActionsGiven`).
 
 ## What a panel imports
 
@@ -185,8 +218,8 @@ plug-in is that library's design.
 
 ## How a panel reaches the page
 
-A panel is keyed `<stand-in>/<panel id>` (`panelKey`): what `LoadPanel(key, attempt)` takes, a
-`panel` event names and `session.open` opens. `attempt` grows each time a panel is loaded again,
+A panel is keyed `<stand-in>/<panel id>` (`panelKey`): what `LoadPanel(key, attempt)` takes and a
+`panel` event names. `attempt` grows each time a panel is loaded again,
 after it threw or its file changed, so a module the page holds is never given again.
 
 - **Under `ista dev`** (`src/cli/commands/dev/panels.ts`) a panel is bundled by rolldown when

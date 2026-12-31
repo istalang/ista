@@ -29,10 +29,7 @@ function readerOf(view: Pick<View, 'get'>): Reader {
   const open = openFiles();
   const gone = stored<GoneTo | undefined>(undefined);
   const look = codeFollowed(view, open, {
-    goTo: (file, { line }) => {
-      open.look(file);
-      gone.set({ file, line });
-    },
+    goTo: (file, { line }) => gone.set({ file, line }),
     isTypedIn: () => false,
   });
   return { open, gone, look };

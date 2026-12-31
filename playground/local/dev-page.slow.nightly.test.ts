@@ -44,8 +44,8 @@ import {
   ready,
   runMain,
   selected,
+  sideTitles,
   strip,
-  tabTitles,
 } from '../frame/frame-driven.test-kit.ts';
 
 const timeout = longTestTimeout;
@@ -104,17 +104,8 @@ it('takes the build of an edited file: by itself while nothing ran, then once th
   timeout,
 }, async () => {
   const { page, rewrite } = await running();
-  // The fixture plug-in's panels are listed under the frame's own.
-  expect(await tabTitles(page)).toEqual([
-    'Start',
-    'Debugger',
-    'Logs',
-    'Calls',
-    'To answer',
-    'Clock',
-    'Outbox',
-    'Held mail',
-  ]);
+  // The fixture plug-in's side panel is listed after the page's own.
+  expect(await sideTitles(page)).toEqual(['Files', 'Start', 'Debugger', 'Calls', 'Outbox']);
   rewrite(logged('edited once'));
   await build(page).getByText('Build 2, up to date').waitFor();
   await ranToTheEnd(page);

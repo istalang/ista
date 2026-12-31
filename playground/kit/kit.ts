@@ -67,6 +67,7 @@ export { Form, type FormField } from './form/form.tsx';
 export { ValueFields } from './form/value-fields.tsx';
 export { useChosenUntil, usePageState } from './page-state.ts';
 export type { LoadPanel, PanelModule } from './panel.ts';
+export { InBar } from './place/in-bar.tsx';
 export { typeWords } from './schema/type-words.ts';
 export { useAsked } from './session/use-asked.ts';
 export { usePlayground } from './session/use-playground.ts';

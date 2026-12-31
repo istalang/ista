@@ -24,5 +24,12 @@ export const playground: PlaygroundPart = {
     base = given;
     given.publish({ notes: [] });
   },
-  panels: [{ id: 'notes', title: 'Notes', page: './notes-panel.test-kit.tsx' }],
+  panels: [
+    {
+      id: 'notes',
+      title: 'Notes',
+      place: { at: 'side', icon: 'list' },
+      page: './notes-panel.test-kit.tsx',
+    },
+  ],
 };

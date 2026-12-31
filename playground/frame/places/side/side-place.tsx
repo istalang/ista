@@ -1,0 +1,89 @@
+/**
+ * The side panel's place: the one open beside the main area, resized by its edge, or drawn over
+ * it where the page is a phone's width; and under the panel, the sections other panels asked to
+ * stand in at its foot, each folded by its head.
+ */
+
+import type { ReactNode } from 'react';
+import { Fold } from '../../../kit/blocks/fold.tsx';
+import { Count, PanelDrawn } from '../panel/panel-drawn.tsx';
+import type { SidePanel } from '../panels-placed.ts';
+import type { PlacesOpen } from '../places-open.ts';
+import { Edge } from '../sized/edge.tsx';
+import { Sized } from '../sized/sized.tsx';
+
+const LEAVE = 'Close the side panel';
+
+/** The panel and its sections, one under another. */
+function Shown({
+  side: { panel, sections },
+  open,
+}: {
+  readonly side: SidePanel;
+  readonly open: Pick<PlacesOpen, 'isFolded' | 'fold'>;
+}): ReactNode {
+  return (
+    <>
+      <PanelDrawn at={{ panel }} className="flex-1" stands="side" />
+      {sections.map((section) => {
+        const isOpen = !open.isFolded(section.key);
+        return (
+          <Fold
+            count={<Count at={{ panel: section }} />}
+            isOpen={isOpen}
+            key={section.key}
+            onToggle={() => open.fold(section.key, isOpen)}
+            strong={true}
+            title={section.title}
+          >
+            <PanelDrawn at={{ panel: section }} className="max-h-[40cqh]" stands="section" />
+          </Fold>
+        );
+      })}
+    </>
+  );
+}
+
+export function SidePlace({
+  side,
+  open,
+}: {
+  readonly side: SidePanel;
+  readonly open: Pick<PlacesOpen, 'isDrawer' | 'leaveDrawer' | 'isFolded' | 'fold'>;
+}): ReactNode {
+  const shown = <Shown open={open} side={side} />;
+  if (open.isDrawer) {
+    return (
+      <>
+        <button
+          aria-label={LEAVE}
+          className="absolute inset-y-0 right-0 left-12 z-5 border-0 bg-[oklch(0.1_0.01_250/0.5)]"
+          onClick={open.leaveDrawer}
+          type="button"
+        />
+        <section
+          aria-label={side.panel.title}
+          className="absolute inset-y-0 left-12 z-6 flex w-[min(300px,calc(100%-48px))] flex-col border-line2 border-r bg-pane"
+          onKeyDown={({ key }) => {
+            if (key === 'Escape') {
+              open.leaveDrawer();
+            }
+          }}
+        >
+          {shown}
+        </section>
+      </>
+    );
+  }
+  return (
+    <Sized
+      className="relative flex flex-[0_1_auto] flex-col border-line border-r bg-pane"
+      label={side.panel.title}
+      part="side"
+      unset="w-[272px]"
+    >
+      {shown}
+      <Edge part="side" />
+    </Sized>
+  );
+}

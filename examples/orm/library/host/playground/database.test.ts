@@ -47,7 +47,14 @@ describe("the database's playground part", () => {
     const { playground } = partOver(await memoryDriver());
     expect(playground).toMatchObject({
       id: 'database',
-      panels: [{ id: 'database', title: 'Database', page: '../playground/database-panel.tsx' }],
+      panels: [
+        {
+          id: 'database',
+          title: 'Database',
+          place: { at: 'main' },
+          page: '../playground/database-panel.tsx',
+        },
+      ],
     });
   });
 

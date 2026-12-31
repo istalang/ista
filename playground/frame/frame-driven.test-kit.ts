@@ -63,28 +63,58 @@ export async function ready(page: Page): Promise<void> {
   await runMain(page).and(page.locator(':enabled')).waitFor();
 }
 
-/** The tab of the panel titled `title`, with its count. */
-export const tab = (page: Page, title: string): Locator =>
-  page
-    .getByRole('navigation', { name: 'Panels' })
-    .getByRole('button', { name: new RegExp(`^${title}( |$)`, 'u') });
+const sideIcons = (page: Page): Locator =>
+  page.getByRole('navigation', { name: 'Side panels' }).getByRole('button');
 
-/** The tab of `title` once it counts `count` items, its panel open or not. */
-export const tabCounts = (page: Page, title: string, count: number): Promise<void> =>
-  tab(page, title).getByText(String(count), { exact: true }).waitFor();
-
-/** The titles of the tabs the page lists, in their order, each without its count. */
-export function tabTitles(page: Page): Promise<readonly string[]> {
-  const tabs = page.getByRole('navigation', { name: 'Panels' }).getByRole('button');
-  return tabs.evaluateAll((buttons) =>
-    buttons.map((button) => button.firstChild?.textContent ?? ''),
+/** The titles of the side panels the page lists, in the order of their icons. */
+export const sideTitles = (page: Page): Promise<readonly string[]> =>
+  sideIcons(page).evaluateAll((icons) =>
+    icons.map((icon) => icon.getAttribute('aria-label') ?? ''),
   );
+
+const isOn = async (pressed: Locator, attribute: string): Promise<boolean> =>
+  (await pressed.getAttribute(attribute)) === 'true';
+
+/**
+ * What the panel titled `title` is opened by, with its count on it: its icon, its tab of the
+ * bottom panel, or the head of its section, found by opening each side panel in turn, since a
+ * section is drawn only under the side panel it stands in. Fails for a panel of the main area,
+ * which is listed nowhere: something on the page opens it.
+ */
+export function stand(page: Page, title: string): Promise<Locator> {
+  const named = new RegExp(`^${title}( |$)`, 'u');
+  const icon = sideIcons(page).and(page.getByLabel(title, { exact: true }));
+  const bottom = page
+    .getByRole('navigation', { name: 'Bottom panels' })
+    .getByRole('button', { name: named });
+  const head = page.locator('button[aria-expanded]').filter({ hasText: named });
+  return until(`the panel ${title} to be listed`, async () => {
+    for (const found of [icon, bottom, head]) {
+      // biome-ignore lint/performance/noAwaitInLoops: the first that is there is the one.
+      if ((await found.count()) > 0) {
+        return { stands: found.first() };
+      }
+    }
+    for (const each of await sideIcons(page).all()) {
+      // biome-ignore lint/performance/noAwaitInLoops: one side panel is open at a time.
+      await each.click();
+      if ((await head.count()) > 0) {
+        return { stands: head.first() };
+      }
+    }
+    return { stood: `side panels ${(await sideTitles(page)).join(', ')}` };
+  });
 }
 
-/** The panel titled `title`, opened by its tab unless it is open. */
+/** The panel `title` once it counts `count` items where it stands, drawn or not. */
+export const standCounts = async (page: Page, title: string, count: number): Promise<void> =>
+  (await stand(page, title)).getByText(String(count), { exact: true }).waitFor();
+
+/** The panel titled `title`, shown where it stands unless it is. */
 export async function panel(page: Page, title: string): Promise<Locator> {
-  const its = tab(page, title);
-  if ((await its.getAttribute('aria-pressed')) !== 'true') {
+  const its = await stand(page, title);
+  const isHead = (await its.getAttribute('aria-expanded')) !== null;
+  if (!(await isOn(its, isHead ? 'aria-expanded' : 'aria-pressed'))) {
     await its.click();
   }
   const shown = page.getByRole('article', { name: title, exact: true });

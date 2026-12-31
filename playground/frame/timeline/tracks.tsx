@@ -16,7 +16,6 @@ import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Button } from 'react-aria-components';
 import { Glyph } from '../../kit/blocks/badge.tsx';
 import { NOT_SAVED, standingState, standingWords } from '../../view/ran.ts';
-import { Sized } from '../layout/sized.tsx';
 import { useWidth } from '../layout/use-width.ts';
 import type { Column, Layout } from './columns.ts';
 import { inSight, sightOf, useDragging } from './dragging.ts';
@@ -202,7 +201,7 @@ function useFollowing(
 }
 
 /** The box the tracks scroll in: as high as it is made, but on a phone. */
-const boxShape = 'overflow-auto small:h-[132px]!';
+const boxShape = 'min-h-0 flex-1 overflow-auto';
 
 export function Tracks({
   timeline,
@@ -235,7 +234,7 @@ export function Tracks({
     tracks.findIndex(({ isSelected }) => isSelected),
   );
   return (
-    <Sized className={boxShape} part="timeline" ref={box} unset="h-[158px]">
+    <div className={boxShape} ref={box}>
       {/* biome-ignore lint/a11y/useSemanticElements: a group of buttons is no fieldset: nothing here is a form. */}
       <div
         aria-label={WHAT_RAN}
@@ -289,6 +288,6 @@ export function Tracks({
           />
         )}
       </div>
-    </Sized>
+    </div>
   );
 }

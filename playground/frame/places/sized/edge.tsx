@@ -1,6 +1,7 @@
 /**
- * The edge of a part of the page, by which it is resized (sizes.ts): dragged, moved by the arrow
- * keys, and pressed twice for the size the page gives it. A separator, as a window splitter is.
+ * The edge of a part of the page, by which it is resized (sizes.ts): dragged, moved by
+ * the arrow keys, and pressed twice for the size the page gives it. A separator, as a window
+ * splitter is.
  *
  * The size is read off the page as a drag begins, so a part never set, whose size is the page's
  * own, is dragged from where it stands.
@@ -24,20 +25,14 @@ interface EdgeShape {
 }
 
 const edges: Readonly<Record<Part, EdgeShape>> = {
-  explorer: {
-    title: 'Width of the files',
+  side: {
+    title: 'Width of the side panel',
     isAcross: false,
     grows: 1,
     place: '-right-[3px] inset-y-0 w-[7px] cursor-col-resize small:hidden',
   },
-  panels: {
-    title: 'Width of the panels',
-    isAcross: false,
-    grows: -1,
-    place: '-left-[4px] inset-y-0 w-[7px] cursor-col-resize small:hidden',
-  },
-  timeline: {
-    title: 'Height of the timeline',
+  bottom: {
+    title: 'Height of the bottom panel',
     isAcross: true,
     grows: -1,
     place: 'inset-x-0 -top-[4px] h-[7px] cursor-row-resize small:hidden',
@@ -60,15 +55,11 @@ const keysOf = (isAcross: boolean): ReadonlyMap<string, number> =>
 
 /** The size of `part`, whose edge `edge` is, as it is drawn. */
 function sizeOf(part: Part, edge: HTMLElement): number {
-  // The section the edge is of, or what in it has the size: the timeline's tracks, not its bar.
-  const sized = `[data-part=${part}]`;
-  const box = (
-    edge.closest(sized) ?? edge.parentElement?.querySelector(sized)
-  )?.getBoundingClientRect();
+  const box = edge.closest(`[data-part=${part}]`)?.getBoundingClientRect();
   return Math.round((edges[part].isAcross ? box?.height : box?.width) ?? limits[part].least);
 }
 
-/** The edge of `part`, placed in the element whose size it sets (`data-part`), or beside it. */
+/** The edge of `part`, placed in the element whose size it sets (`data-part`). */
 export function Edge({ part }: { readonly part: Part }): ReactNode {
   const [division, setDivision] = useDivision();
   const { title, isAcross, grows, place } = edges[part];

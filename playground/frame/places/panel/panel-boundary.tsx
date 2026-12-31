@@ -9,9 +9,9 @@
  */
 
 import { Component, type ReactNode } from 'react';
-import { Button } from '../../kit/blocks/button.tsx';
-import { Blocks, ErrorBox } from '../../kit/blocks/layout.tsx';
-import { copyText } from '../browser/clipboard.ts';
+import { Button } from '../../../kit/blocks/button.tsx';
+import { Blocks, ErrorBox } from '../../../kit/blocks/layout.tsx';
+import { copyText } from '../../browser/clipboard.ts';
 
 interface Props {
   readonly onReload: () => void;

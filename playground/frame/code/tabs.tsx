@@ -1,6 +1,7 @@
 /**
- * The files open over the code, as tabs (open-files.ts): the one shown marked, one only looked
- * at in italics. A press shows a tab, a second keeps it, the middle button or its cross closes it.
+ * The tabs of the main area: the files open over the code (open-files.ts), the one shown marked,
+ * one only looked at in italics, and after them whatever else is open there, drawn as the same
+ * tab (`Tab`). A press shows a tab, a second keeps it, the middle button or its cross closes it.
  */
 
 import { type ReactNode, useEffect, useRef } from 'react';
@@ -8,8 +9,75 @@ import { Icon } from '../../kit/blocks/icon.tsx';
 import { fileName } from '../../kit/words/sites.ts';
 import type { OpenFile, OpenFiles } from './open-files.ts';
 
-const LABEL = 'Open files';
+const LABEL = 'Open tabs';
 const cross = 'M4.500 4.500l7 7M11.500 4.500l-7 7';
+
+/** A tab of the main area, whatever it shows: what names it, and the cross that closes it. */
+export function Tab({
+  isShown,
+  name,
+  hint,
+  tone = '',
+  isPreview = false,
+  onShow,
+  onKeep,
+  onClose,
+  children,
+}: {
+  readonly isShown: boolean;
+  /** What it is called, by which its cross is named. */
+  readonly name: string;
+  /** What it is in full, said as the pointer rests on it. */
+  readonly hint?: string;
+  /** The classes of its words, where they are not the usual ones. */
+  readonly tone?: string;
+  readonly isPreview?: boolean;
+  readonly onShow: () => void;
+  /** A second press: what is only looked at is kept. */
+  readonly onKeep?: () => void;
+  readonly onClose: () => void;
+  /** What it shows of itself: its words, and what stands beside them. */
+  readonly children: ReactNode;
+}): ReactNode {
+  const place = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (isShown) {
+      place.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }
+  }, [isShown]);
+  const usual = isShown ? 'text-ink' : 'text-mute';
+  return (
+    <div
+      className={`group flex flex-none items-center border-line border-r pr-1 ${isShown ? 'bg-code shadow-[inset_0_2px_0_var(--color-ice)]' : 'bg-pane hover:bg-hover'}`}
+      ref={place}
+    >
+      <button
+        aria-pressed={isShown}
+        className={`flex min-h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap border-0 bg-transparent pr-1.5 pl-3 font-mono text-[12.5px] small:min-h-11 ${isPreview ? 'italic' : ''} ${tone === '' ? usual : tone}`}
+        data-preview={isPreview}
+        onAuxClick={({ button }) => {
+          if (button === 1) {
+            onClose();
+          }
+        }}
+        onClick={onShow}
+        onDoubleClick={onKeep}
+        title={hint}
+        type="button"
+      >
+        {children}
+      </button>
+      <button
+        aria-label={`Close ${name}`}
+        className={`grid size-5 cursor-pointer place-items-center rounded border-0 bg-transparent text-mute hover:bg-line hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 small:size-9 small:opacity-100 ${isShown ? '' : 'opacity-0'}`}
+        onClick={onClose}
+        type="button"
+      >
+        <Icon path={cross} />
+      </button>
+    </div>
+  );
+}
 
 function FileTab({
   tab: { file, isPreview },
@@ -22,44 +90,20 @@ function FileTab({
   readonly hasErrors: boolean;
   readonly open: OpenFiles;
 }): ReactNode {
-  const place = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (isShown) {
-      place.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    }
-  }, [isShown]);
   const name = fileName(file);
-  const tone = isShown ? 'text-ink' : 'text-mute';
   return (
-    <div
-      className={`group flex flex-none items-center border-line border-r pr-1 ${isShown ? 'bg-code shadow-[inset_0_2px_0_var(--color-ice)]' : 'bg-pane hover:bg-hover'}`}
-      ref={place}
+    <Tab
+      hint={file}
+      isPreview={isPreview}
+      isShown={isShown}
+      name={name}
+      onClose={() => open.close(file)}
+      onKeep={() => open.keep(file)}
+      onShow={() => open.look(file)}
+      tone={hasErrors ? 'text-err' : ''}
     >
-      <button
-        aria-pressed={isShown}
-        className={`min-h-9 cursor-pointer whitespace-nowrap border-0 bg-transparent pr-1.5 pl-3 font-mono text-[12.5px] small:min-h-11 ${isPreview ? 'italic' : ''} ${hasErrors ? 'text-err' : tone}`}
-        data-preview={isPreview}
-        onAuxClick={({ button }) => {
-          if (button === 1) {
-            open.close(file);
-          }
-        }}
-        onClick={() => open.look(file)}
-        onDoubleClick={() => open.keep(file)}
-        title={file}
-        type="button"
-      >
-        {name}
-      </button>
-      <button
-        aria-label={`Close ${name}`}
-        className={`grid size-5 cursor-pointer place-items-center rounded border-0 bg-transparent text-mute hover:bg-line hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 small:size-9 small:opacity-100 ${isShown ? '' : 'opacity-0'}`}
-        onClick={() => open.close(file)}
-        type="button"
-      >
-        <Icon path={cross} />
-      </button>
-    </div>
+      {name}
+    </Tab>
   );
 }
 
@@ -68,10 +112,14 @@ export function FileTabs({
   tabs,
   shown,
   errors,
+  children,
 }: {
   readonly open: OpenFiles;
   readonly tabs: readonly OpenFile[];
+  /** The file shown; none where something else stands in front of the code. */
   readonly shown: string | undefined;
+  /** What else is open beside the files, as tabs after theirs. */
+  readonly children?: ReactNode;
   /** How many errors the code of each file has. */
   readonly errors: ReadonlyMap<string, number>;
 }): ReactNode {
@@ -89,6 +137,7 @@ export function FileTabs({
           tab={tab}
         />
       ))}
+      {children}
     </nav>
   );
 }

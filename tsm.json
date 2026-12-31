@@ -59,6 +59,12 @@
       // The session of a built-in panel, made by whoever draws one: the frame, and the panels'
       // tests drawing one alone (test kits are outside the scan).
       "playground/view/base-session.ts",
+      // The run's buttons, their actions and keys, and the places they step through: made once by
+      // the frame and drawn by whoever wants them, the timeline today and the Debugger panel beside
+      // it (docs/arch/playground-plugins.md, Where a panel stands).
+      "playground/view/pace/controls/run-actions.ts",
+      "playground/view/pace/controls/run-buttons.tsx",
+      "playground/view/pace/places-asked.ts",
       // The kit, `@istalang/ista/playground/kit`: what a plug-in's panel is built from, whoever
       // writes one. Its users here are the frame's own panels, the first of them.
       "playground/kit/**",
@@ -283,6 +289,9 @@
       // A stream's name is the protocol's (`steps`, `variables`, the `record` event): a page spells
       // it by `streamOf` as the session does, through the package's entry.
       "src/playground/protocol/ran-by.ts",
+      // The ids of a page's own panels: the page's, through the package's entry, and read here to
+      // refuse a plug-in's panel one of them.
+      "src/playground/protocol/runner/built-in-panels.ts",
       // The statement record is a part of the session beside run/ (docs/arch/playground.md, Parts),
       // though one run's keeper alone holds it, since it lives and ends with that run.
       "src/playground/session/record/statement-record.ts",

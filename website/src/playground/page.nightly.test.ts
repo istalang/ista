@@ -23,8 +23,8 @@ import {
   runMain,
   selected,
   selectedTrack,
+  standCounts,
   steppedByKey,
-  tabCounts,
 } from 'ista-playground/frame/frame-driven.test-kit';
 import { draggedSlowly, placesStepped } from 'ista-playground/frame/line-dragged.test-kit';
 import { placesBack } from 'ista-playground/frame/places-walked.test-kit';
@@ -130,7 +130,7 @@ it('leaves Rollout’s deploy to the person, the clock staying until it is answe
   await pickExample(page, 'Rollout');
   await ready(page);
   await runMain(page).click();
-  await tabCounts(page, 'To answer', 1);
+  await standCounts(page, 'To answer', 1);
   const toAnswer = await panel(page, 'To answer');
   await toAnswer.getByText('deploy').first().waitFor();
   await paceSays(page, 'Waiting for you: deploy. The clock stays here until then.');
@@ -172,7 +172,7 @@ it('steps one request on while the other waits for the person, and says who main
 }, async () => {
   const page = await opened();
   await runMain(page).click();
-  await tabCounts(page, 'To answer', 2);
+  await standCounts(page, 'To answer', 2);
   await selected(page, 'requestLeave, reza');
   await debuggerShows(page, 'Awaiting');
   const day = await clockOf(page);
@@ -182,7 +182,7 @@ it('steps one request on while the other waits for the person, and says who main
   expect(await selectedTrack(page)).toMatch(ofRezaTrack);
   expect(await clockOf(page)).not.toBe(day);
   // His own question is open still, and hers.
-  await tabCounts(page, 'To answer', 1);
+  await standCounts(page, 'To answer', 1);
   const next = await steppedByKey(page, 'F10');
   expect(next.stack[0]?.[1]).toBe(lineOfLeave('const boss = managerOf(request.employee)'));
   const back = await steppedByKey(page, 'Shift+F10');
@@ -202,7 +202,7 @@ it('steps one request on while the other waits for the person, and says who main
   await page.keyboard.press('F9');
   await expect.poll(() => selectedTrack(page)).toMatch(ofSaraTrack);
   expect(await clockOf(page)).toBe(stopped);
-  await tabCounts(page, 'To answer', 1);
+  await standCounts(page, 'To answer', 1);
 });
 
 it('says at every place looked back at the time it is of, and selects its context', {
@@ -210,7 +210,7 @@ it('says at every place looked back at the time it is of, and selects its contex
 }, async () => {
   const page = await opened();
   await runMain(page).click();
-  await tabCounts(page, 'To answer', 2);
+  await standCounts(page, 'To answer', 2);
   // Sara's leave is answered at once; Reza's waits, reminded every two days.
   const toAnswer = await panel(page, 'To answer');
   await toAnswer.getByRole('button', { name: 'Answer', exact: true }).first().click();

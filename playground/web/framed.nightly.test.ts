@@ -33,7 +33,7 @@ const editorBackground = (page: Page) =>
 
 /** The background the design gives code, read where the editor stands. */
 const designBackground = (page: Page) =>
-  page.getByRole('region', { name: 'Code' }).evaluate((element) => {
+  page.getByRole('region', { name: 'Main area' }).evaluate((element) => {
     const probe = document.createElement('div');
     probe.style.backgroundColor = 'var(--color-code)';
     element.append(probe);
@@ -51,7 +51,7 @@ const designBackground = (page: Page) =>
 it('runs the program from the header into the frame’s panels', { timeout }, async () => {
   const page = await opened();
   await page.getByRole('button', { name: 'Run main' }).click();
-  await page.getByRole('navigation', { name: 'Panels' }).getByText('Logs').click();
+  await page.getByRole('navigation', { name: 'Bottom panels' }).getByText('Logs').click();
   const logged = page.getByText('welcoming');
   await logged.first().waitFor();
   expect(await logged.count()).toBeGreaterThan(0);
@@ -66,12 +66,16 @@ it('shows the editor in the frame’s colours, in either theme', { timeout }, as
   expect(await editorBackground(page)).toBe(await designBackground(page));
 });
 
-it('shows the code or the panels, one at a time, where it is narrow', { timeout }, async () => {
+it('draws the side panel over the code where it is narrow, opened by an icon', {
+  timeout,
+}, async () => {
   const page = await opened(small);
-  const code = page.getByRole('region', { name: 'Code' });
-  const panels = page.getByRole('region', { name: 'Panels' });
-  expect([await code.isVisible(), await panels.isVisible()]).toEqual([true, false]);
-  await page.getByRole('radio', { name: 'Panels' }).click();
-  await expect.poll(() => panels.isVisible()).toBe(true);
-  expect(await code.isVisible()).toBe(false);
+  const code = page.getByRole('region', { name: 'Main area' });
+  const start = page.getByRole('article', { name: 'Start' });
+  expect([await code.isVisible(), await start.count()]).toEqual([true, 0]);
+  const width = (await code.boundingBox())?.width;
+  await page.getByRole('navigation', { name: 'Side panels' }).getByLabel('Start').click();
+  await start.waitFor();
+  // A drawer: the code keeps its width under it.
+  expect((await code.boundingBox())?.width).toBe(width);
 });

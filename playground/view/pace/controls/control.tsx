@@ -1,6 +1,7 @@
 /**
- * One of the timeline's controls: an icon, and what it does said the same to the eye, as its
- * tooltip, and to a reader, with the key that presses it from anywhere on the page.
+ * One of the run's controls: an icon, and what it does said the same to the eye, as its tooltip,
+ * and to a reader, with the key that presses it from anywhere on the page. The key is said here
+ * and bound by whoever owns what it does (run-actions.ts): a control may be drawn twice.
  *
  * The icons are the drawing's the human approved (docs/work/playground/plan.md, Stepping): in
  * outline for a step, its dot the line stood on, filled for what the run does.
@@ -8,8 +9,8 @@
 
 import type { ReactNode } from 'react';
 import { Button, Tooltip, TooltipTrigger } from 'react-aria-components';
-import { useFramePortal } from '../../frame-portal.ts';
-import { keyWords, usePageKey } from '../../page-key.ts';
+import { useFramePortal } from '../../page/frame-portal.ts';
+import { keyWords } from '../../page/page-key.ts';
 
 const icons = {
   play: { outline: '', fill: 'M6 3.5v13l10-6.5z' },
@@ -40,19 +41,28 @@ const icons = {
 
 /** How a control is drawn: the one that plays, one that says words, or an icon alone. */
 const looks = {
-  main: 'w-[34px] justify-center small:w-11 bg-ice text-on',
+  main: 'justify-center bg-ice text-on',
   worded: 'gap-[7px] pr-2.5 pl-1.5 bg-raise text-ink hover:bg-hover',
-  plain: 'w-[34px] justify-center small:w-11 bg-transparent text-ink hover:bg-hover',
+  plain: 'justify-center bg-transparent text-ink hover:bg-hover',
 } as const;
+
+/** How large, by where it stands: in a bar of the page, or in a panel's head. */
+const sizes = {
+  bar: { box: 'h-8 rounded-lg small:h-11', square: 'w-8 small:w-11', icon: 20 },
+  head: { box: 'h-[26px] rounded-md small:h-11', square: 'w-[26px] small:w-11', icon: 16 },
+} as const;
+
+export type ControlSize = keyof typeof sizes;
 
 export interface ControlProps {
   readonly title: string;
-  /** What it does, in a line. */
-  readonly about: string;
+  /** What it does, in a line, where its title leaves anything to say. */
+  readonly about?: string;
   /** The key that presses it: `F10`, `Shift+F10`. */
   readonly keys?: string;
   readonly icon: keyof typeof icons;
   readonly look?: 'main' | 'plain';
+  readonly size?: ControlSize;
   /** What is written beside the icon, where it says more than the icon does. */
   readonly words?: string;
   readonly isDisabled: boolean;
@@ -65,26 +75,33 @@ export function Control({
   keys,
   icon,
   look = 'plain',
+  size = 'bar',
   words,
   isDisabled,
   onPress,
 }: ControlProps): ReactNode {
   const { outline, fill } = icons[icon];
-  const said = `${title}: ${about}`;
+  const said = about === undefined ? title : `${title}: ${about}`;
   const { placed, portal } = useFramePortal();
-  // A key of a control that does nothing now stays its own: F11 never fills the screen by chance.
-  usePageKey(keys, isDisabled ? undefined : onPress);
+  const { box, square, icon: side } = sizes[size];
+  const drawn = words === undefined ? look : 'worded';
   return (
     <TooltipTrigger delay={500}>
       <Button
         aria-label={said}
-        className={`flex h-[34px] cursor-pointer items-center rounded-lg border-0 text-[13px] small:h-11 disabled:cursor-default disabled:bg-transparent disabled:text-line3 ${looks[words === undefined ? look : 'worded']}`}
+        className={`flex flex-none cursor-pointer items-center border-0 text-[13px] disabled:cursor-default disabled:bg-transparent disabled:text-line3 ${box} ${drawn === 'worded' ? '' : square} ${looks[drawn]}`}
         isDisabled={isDisabled}
         onPress={onPress}
         ref={placed}
         {...(keys === undefined ? {} : { 'aria-keyshortcuts': keys })}
       >
-        <svg aria-hidden="true" className="flex-none" height="20" viewBox="0 0 20 20" width="20">
+        <svg
+          aria-hidden="true"
+          className="flex-none"
+          height={side}
+          viewBox="0 0 20 20"
+          width={side}
+        >
           <path
             d={outline}
             fill="none"

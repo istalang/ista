@@ -41,7 +41,6 @@ const farDown = 900;
 const settled = 300;
 const pauseNext = 'At every await';
 const play = /^Play/u;
-const filesToggle = /^Files \(/u;
 /** The frames of the call stack: the library's function waiting, and the program's that called it. */
 const workFrame = /^work.*jobs\.ista:4$/u;
 const mainFrame = /^main\s*main\.ista:4$/u;
@@ -116,15 +115,10 @@ export function codeInShellsTests(linked: () => Promise<Page>): void {
   }, async () => {
     const page = await linked();
     const first = await partSizes(page);
-    await edgeDragged(page, edges.explorer, 60, 0);
-    await edgeDragged(page, edges.panels, 90, 0);
-    await edgeDragged(page, edges.timeline, 0, -70);
+    await edgeDragged(page, edges.side, 60, 0);
+    await edgeDragged(page, edges.bottom, 0, -70);
     const set = await partSizes(page);
-    expect(set).toEqual({
-      explorer: first.explorer + 60,
-      panels: first.panels - 90,
-      timeline: first.timeline + 70,
-    });
+    expect(set).toEqual({ side: first.side + 60, bottom: first.bottom + 70 });
     await page.reload();
     await ready(page);
     expect(await partSizes(page)).toEqual(set);
@@ -138,20 +132,17 @@ export function codeInShellsTests(linked: () => Promise<Page>): void {
   it('fits a phone’s width, the files a drawer over the code', { timeout }, async () => {
     const page = await linked();
     // What was set on a wide page does not follow to a narrow one.
-    await edgeDragged(page, edges.timeline, 0, -120);
+    await edgeDragged(page, edges.bottom, 0, -120);
     await page.setViewportSize(phone);
     await expect.poll(() => page.getByRole('region', { name: 'Files' }).count()).toBe(0);
-    await page.getByRole('radio', { name: 'Code' }).click();
     const width = () => page.evaluate(() => document.documentElement.scrollWidth);
     expect(await width()).toBeLessThanOrEqual(phone.width);
-    await page.getByRole('button', { name: filesToggle }).click();
+    await page.getByRole('navigation', { name: 'Side panels' }).getByLabel('Files').click();
     await fileRow(page, 'prices.ista').click();
     await expect.poll(() => tabsOpen(page)).toEqual(['main.ista', '[~prices.ista~]']);
     // The file chosen, the drawer gives way to it.
     expect(await page.getByRole('region', { name: 'Files' }).count()).toBe(0);
     await codeRegion(page).getByText('40').first().waitFor();
-    expect(await width()).toBeLessThanOrEqual(phone.width);
-    await page.getByRole('radio', { name: 'Panels' }).click();
     await control(page, play).waitFor();
     expect(await width()).toBeLessThanOrEqual(phone.width);
   });

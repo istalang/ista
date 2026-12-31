@@ -104,7 +104,9 @@ const mail: EventOf<'standIn'> = {
   host: '/pkg/mail',
   package: { name: 'acme-mail', version: '1.2.0' },
   summary: 'Keeps what was sent',
-  panels: [{ id: 'outbox', title: 'Outbox', page: 'outbox.tsx' }],
+  panels: [
+    { id: 'outbox', title: 'Outbox', place: { at: 'side', icon: 'mail' }, page: 'outbox.tsx' },
+  ],
   state: { sent: ['ada@example.com'] },
   where: { before: 0 },
   needsPerson: false,

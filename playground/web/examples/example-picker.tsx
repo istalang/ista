@@ -8,13 +8,13 @@
  * the page alone.
  *
  * A menu, never the browser's own select, which shows no second line per choice. The menu is
- * the page's one widget library's, drawn inside the frame (../../view/frame-portal.ts).
+ * the page's one widget library's, drawn inside the frame (../../view/page/frame-portal.ts).
  */
 
 import { type ReactNode, useSyncExternalStore } from 'react';
 import { Menu, MenuItem, MenuTrigger, Popover, Text } from 'react-aria-components';
 import { Button } from '../../kit/blocks/button.tsx';
-import { useFramePortal } from '../../view/frame-portal.ts';
+import { useFramePortal } from '../../view/page/frame-portal.ts';
 import type { WebShell } from '../web-shell.ts';
 
 const words = {

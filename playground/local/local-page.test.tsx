@@ -19,6 +19,6 @@ it('is the frame without an editor, the files read through the session', async (
   expect(screen.queryByRole('textbox')).toBeNull();
   expect(document.querySelector('[data-ista-frame]')?.getAttribute('data-mode')).toBe('local');
   await waitFor(() =>
-    expect(screen.getByRole('region', { name: 'Code' }).textContent).toContain('line 24'),
+    expect(screen.getByRole('region', { name: 'Main area' }).textContent).toContain('line 24'),
   );
 });

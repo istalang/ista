@@ -43,7 +43,18 @@ describe('the files open', () => {
     open.close('b');
     expect(read(open)).toBe('[main]');
     open.close('main');
-    expect(open.get()).toEqual({ tabs: [], shown: undefined });
+    expect(open.get()).toMatchObject({ tabs: [], shown: undefined });
+  });
+
+  it('show a file led to as one looked at, without counting it as a look', () => {
+    const open = openFiles('main');
+    open.look('a');
+    const { looked } = open.get();
+    open.lead('b');
+    expect(read(open)).toBe('main [~b~]');
+    expect(open.get().looked).toBe(looked);
+    open.look('b');
+    expect(open.get().looked).toBe(looked + 1);
   });
 
   it('leave what is shown where another is closed', () => {

@@ -15,7 +15,6 @@ import { editedSource } from '../edited-source.test-kit.ts';
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
-const filesToggle = /^Files \(/u;
 const withErrors = /^main\.ista, \d+ errors?$/u;
 const row = (name: string | RegExp) => screen.getByRole('row', { name });
 const rows = () => screen.getAllByRole('row').map((each) => each.getAttribute('aria-label'));
@@ -41,7 +40,7 @@ describe('the explorer of an edited project', () => {
     fireEvent.click(button('New file'));
     named('Name of the new file', 'orders/buy');
     expect(files.get().files).toEqual(['main.ista', 'orders/buy.ista']);
-    expect(open.get()).toEqual({
+    expect(open.get()).toMatchObject({
       tabs: [
         { file: 'main.ista', isPreview: false },
         { file: 'orders/buy.ista', isPreview: false },
@@ -130,7 +129,9 @@ describe('the tabs over the code', () => {
     fireEvent.click(button('Close prices.ista'));
     expect(shown()).toBe('main.ista');
     fireEvent.click(button('Close main.ista'));
-    expect(screen.getByRole('region', { name: 'Code' }).textContent).toContain('No file is open');
+    expect(screen.getByRole('region', { name: 'Main area' }).textContent).toContain(
+      'No file is open',
+    );
   });
 
   it('keep a file whose row is pressed twice, wherever on the row', () => {
@@ -139,63 +140,5 @@ describe('the tabs over the code', () => {
     const icon = row('prices.ista').querySelector('svg');
     fireEvent.doubleClick(icon as SVGElement);
     expect(open.get().tabs).toContainEqual({ file: 'prices.ista', isPreview: false });
-  });
-
-  it('are left to the explorer’s button and its key', () => {
-    editing(['main.ista']);
-    const files = () => screen.queryByRole('region', { name: 'Files' });
-    expect(files()).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: filesToggle }));
-    expect(files()).toBeNull();
-    // What a person chose is kept for the next page.
-    cleanup();
-    editing(['main.ista']);
-    expect(files()).toBeNull();
-    fireEvent.keyDown(document.body, { key: 'b', ctrlKey: true });
-    expect(files()).not.toBeNull();
-  });
-});
-
-describe('the edges of the page', () => {
-  it('move by the arrow keys, are kept, and go back at a second press', () => {
-    editing(['main.ista']);
-    const edge = () => screen.getByRole('separator', { name: 'Width of the files' });
-    const width = () => screen.getByRole('region', { name: 'Files' }).style.width;
-    const first = width();
-    fireEvent.keyDown(edge(), { key: 'ArrowRight' });
-    const moved = width();
-    expect(moved).not.toBe(first);
-    cleanup();
-    editing(['main.ista']);
-    expect(width()).toBe(moved);
-    fireEvent.doubleClick(edge());
-    expect(width()).toBe(first);
-  });
-
-  it('are dragged while the pointer is held alone: one the browser took back resizes nothing', () => {
-    editing(['main.ista']);
-    const edge = screen.getByRole('separator', { name: 'Width of the files' });
-    const width = () => screen.getByRole('region', { name: 'Files' }).style.width;
-    fireEvent.pointerDown(edge, { button: 0, pointerId: 1, clientX: 200 });
-    fireEvent.pointerMove(edge, { pointerId: 1, clientX: 260 });
-    const dragged = width();
-    expect(dragged).not.toBe('');
-    edge.releasePointerCapture(1);
-    fireEvent.pointerMove(edge, { pointerId: 1, clientX: 400 });
-    expect(width()).toBe(dragged);
-  });
-
-  it('follow the pointer back to where it was pressed', () => {
-    editing(['main.ista']);
-    const edge = screen.getByRole('separator', { name: 'Width of the files' });
-    const width = () => screen.getByRole('region', { name: 'Files' }).style.width;
-    fireEvent.pointerDown(edge, { button: 0, pointerId: 1, clientX: 200 });
-    fireEvent.pointerMove(edge, { pointerId: 1, clientX: 201 });
-    const beside = width();
-    // A quick hand is heard far apart.
-    fireEvent.pointerMove(edge, { pointerId: 1, clientX: 600 });
-    expect(width()).not.toBe(beside);
-    fireEvent.pointerMove(edge, { pointerId: 1, clientX: 200 });
-    expect(width()).toBe(beside);
   });
 });

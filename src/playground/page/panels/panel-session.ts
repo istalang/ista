@@ -24,6 +24,7 @@ import type { EventOf } from '../../protocol/page-events.ts';
 import type { RanBy } from '../../protocol/ran-by.ts';
 import { type RunThere, runThere } from '../held/run-there.ts';
 import type { View, Viewed } from '../view.ts';
+import { panelNamed } from './panel-named.ts';
 
 /** What the `session` of any panel of a page holds, whoever brought the panel. */
 export interface PageSession {
@@ -51,7 +52,10 @@ export interface PageSession {
   readonly build: Viewed['build'];
   /** The item it was opened at, if another panel opened it at one. */
   readonly item: unknown;
-  /** Opens another panel at one of its items. */
+  /**
+   * Shows a panel wherever it stands, at one of its items if `item` is given: by its bare id
+   * (the opener's own, else one of the page's), or another plug-in's by its key (panel-named.ts).
+   */
   readonly open: (panel: string, item?: unknown) => void;
   readonly start: (
     function_: string,
@@ -94,7 +98,7 @@ export const isLive = ({ run }: Pick<PageSession, 'run'>): boolean =>
  */
 const paceOf = (paused: boolean) => (paused ? 'paused' : 'playing');
 
-/** What the panel `panel` reads and does of the page, as `view` stands; `panel` none for the frame itself. */
+/** What the panel keyed `panel` reads and does of the page, as `view` stands; `panel` none for the frame itself. */
 export function pageSessionOf(view: View, panel: string | undefined): PageSession {
   const viewed = view.get();
   const there = runThere(viewed);
@@ -118,7 +122,7 @@ export function pageSessionOf(view: View, panel: string | undefined): PageSessio
   };
 }
 
-/** The session of the panel `panel` of the stand-in `standIn`, as `view` stands. */
+/** The session of the panel keyed `panel` (`panelKey`) of the stand-in `standIn`, as `view` stands. */
 export function panelSessionOf(view: View, standIn: string, panel: string): PanelSession {
   const viewed = view.get();
   const there = runThere(viewed);
@@ -126,6 +130,7 @@ export function panelSessionOf(view: View, standIn: string, panel: string): Pane
   const then = there.standIns.get(standIn);
   return {
     ...pageSessionOf(view, panel),
+    open: (named, item) => view.open(panelNamed(named, standIn, viewed.standIns), item),
     state: then?.state,
     isStateLost: host !== undefined && then === undefined,
     send: (command) => view.send({ kind: 'standIn', id: standIn, command }),

@@ -244,11 +244,7 @@ export function Clock({ session }: { readonly session: BaseSession }): ReactNode
   const now = there.clock;
   const paused = there.run?.paused === true;
   return (
-    <PlacePanel
-      about="It started at the real time. It moves when you move it, or by itself while playing."
-      session={session}
-      title="Clock"
-    >
+    <PlacePanel session={session} title="Clock">
       <Card>
         <div className="flex flex-col gap-1.5 px-3.5 py-3">
           <div className="font-medium font-mono text-[26px] text-ink tracking-[-0.03em]">

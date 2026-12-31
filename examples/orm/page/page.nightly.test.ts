@@ -18,8 +18,6 @@ import {
   selected,
   selectedTrack,
   steppedByKey,
-  tab,
-  tabTitles,
   timeline,
   walkedBack,
   walkedOn,
@@ -81,8 +79,6 @@ async function opened(): Promise<Page> {
   await page.locator('.monaco-editor').first().waitFor({ timeout: patience });
   await runMain(page).and(page.locator(':enabled')).waitFor({ timeout: patience });
   await ready(page);
-  // The stand-in's tab is listed once its host module is loaded: SQLite's WebAssembly build, in the runner.
-  await tab(page, 'Database').waitFor({ timeout: patience });
   return page;
 }
 
@@ -90,7 +86,6 @@ it('shows the shop on a database in the page: its schema first, then the tables 
   timeout: 3 * longTestTimeout,
 }, async () => {
   const page = await opened();
-  expect(await tabTitles(page)).toContain('Database');
 
   // Before anything ran: an empty database, and the schema the program declares.
   const database = await panel(page, 'Database');

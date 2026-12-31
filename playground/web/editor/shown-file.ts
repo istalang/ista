@@ -68,10 +68,7 @@ export function shownFile({ place, project, open, textAt }: ShownFrom): ShownFil
     margin: editor.margin,
     shown: editor.shown,
     onShown: editor.onShown,
-    goTo: (file, at, focus) => {
-      open.look(file);
-      editor.goTo(at, focus);
-    },
+    goTo: (_file, at, focus) => editor.goTo(at, focus),
     forgetOthers: () => {
       const { scheme } = Uri.parse(projectDocument(project.main));
       for (const model of monacoEditor.getModels()) {

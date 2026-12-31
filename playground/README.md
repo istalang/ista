@@ -3,8 +3,8 @@ description: what the playground's workspace is (the frame, its panels, the kit 
 owner: tech-lead
 status: active
 applies_to: playground/
-last_verified: 2026-12-30
-last_updated: 2026-12-30
+last_verified: 2026-12-31
+last_updated: 2026-12-31
 tags: [playground, workspace, vite, testing]
 ---
 
@@ -34,7 +34,7 @@ What a playground is: `docs/arch/playground.md`; a plug-in and its panels:
   (`base-session.ts`).
 - `frame/`: the page around a session, `Frame({ view, loadPanel, source })`: header, one message
   (`message/`), the code (`code/`: the files in the explorer, the tabs open, the file shown), the
-  panels (`dock/`), the timeline, each as large as the person made it (`layout/`). Its mode is what
+  panels (`places/`), the timeline, each as large as the person made it (`layout/`). Its mode is what
   `source` is: the project's files edited (a web page's), or a reader of them (`ista dev`'s).
 - `local/`: the page `ista dev` serves, and how it loads a panel.
 - `build/`: what the build writes for `ista dev`.
@@ -83,9 +83,14 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
 - **A breakpoint is its file's:** drawn on its line as the file's own text goes on, kept by the
   browser with the files, set again under a file's new name and gone with a deleted one
   (`web/editor/breakpoints/project-breakpoints.ts`).
-- **The page is divided by hand:** the explorer, the panels and the timeline by their edges, or by
-  the arrow keys on one; a second press gives the page's own size back. The browser keeps the sizes
-  (`frame/layout/sizes.ts`). At a phone's width none of it applies, and the explorer is a drawer.
+- **The page has places, and a panel says which it stands at** (`frame/places/`,
+  `docs/arch/playground-plugins.md`, "Where a panel stands"): the icons of the side panels, the
+  side panel open with its sections, the main area's tabs of files and panels over the code, and
+  the bottom panel's one bar of tabs with what the tab shown puts in it.
+- **The page is divided by hand:** the side panel and the bottom panel by their edges, or by the
+  arrow keys on one; a second press gives the page's own size back. The browser keeps the sizes
+  (`frame/places/sized/sizes.ts`), which side panel is open and which sections are folded. Narrow,
+  the side panel is shut until asked for, and under a tablet's width it is a drawer over the code.
 - **The code is always the line stood on,** the present's too, the person's or a library's: a
   library's file is read only and says whose it is (`library orm 0.3.1`), as a row of a save or an
   await made there does. A link's line is marked as one, until the page or the program moves on.
@@ -137,7 +142,7 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   must travel as typed; neither draws a tagged enum (`oneOf` over `_type`) as a choice of
   variants without a custom widget for every kind; and each brings a validator and a theme the
   page has no use for.
-- **The edges between the parts: hand-written** (`frame/layout/edge.tsx`, `sized.tsx`).
+- **The edges between the parts: hand-written** (`frame/places/sized/edge.tsx`, `sized.tsx`).
   `react-resizable-panels` was weighed and left: it sizes every panel of a group itself, always,
   where a part here is as the page's own styles have it (the timeline as high as its bar and
   tracks) until a person drags it, and at a phone's width nothing is split at all.
@@ -229,5 +234,6 @@ Beside their code, run by the root's vitest, each tier by a file's name:
 
 1. A folder under `panels/` with its component, and its reading of the view in a `.ts` beside it
    (the tab's `report` reads the same, so the two never differ).
-2. Its id in `panels/built-in-ids.ts`, its line in `panels/built-in.ts`.
+2. Its id in `builtInIds` (`src/playground/protocol/runner/built-in-panels.ts`), its line in
+   `panels/built-in.ts`, with the place it stands at.
 3. A component test over `paneled`, in each state of `leave.test-kit.ts` it draws differently.

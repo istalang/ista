@@ -83,6 +83,7 @@ export {
   readPageOutputs,
   writtenPageOutputs,
 } from './page/page-outputs.ts';
+export { panelNamed } from './page/panels/panel-named.ts';
 export {
   isLive,
   type PageSession,
@@ -113,7 +114,6 @@ export {
 export { protocolVersion } from './protocol/agreed.ts';
 export { type Awaited, callAwaited, type WaitShown } from './protocol/awaited.ts';
 export type { BuildShown, ProjectShown } from './protocol/build-shown.ts';
-export { type BuiltInId, builtInIds, framePanelIds } from './protocol/built-in-panels.ts';
 export type { JsonText } from './protocol/json-text.ts';
 export type {
   Answered,
@@ -155,6 +155,8 @@ export type {
   StepsAnswer,
   VariablesAnswer,
 } from './protocol/record/record-protocol.ts';
+export { type BuiltInId, builtInIds, framePanelIds } from './protocol/runner/built-in-panels.ts';
+export type { PanelIcon, PanelPlace } from './protocol/runner/panel-place.ts';
 export type { Channel, RunnerHandle } from './protocol/runner/runner-channel.ts';
 export type {
   CallWords,

@@ -6,7 +6,7 @@
  */
 
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   builds,
   busy,
@@ -24,8 +24,20 @@ import {
 import { keys } from '../panels/testing/leave-interface.test-kit.ts';
 import { editedSource } from './code/edited-source.test-kit.ts';
 import type { FrameSource } from './frame.tsx';
-import { button, framed, message, timeline } from './framed.test-kit.tsx';
+import {
+  bottomTab,
+  button,
+  framed,
+  icon,
+  message,
+  openPanels,
+  sectionHead,
+  showSide,
+  timeline,
+} from './framed.test-kit.tsx';
 
+// Which side panel is open is kept by the browser: each test begins as a first visit does.
+beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 const play = /^Play/u;
@@ -40,13 +52,6 @@ const heldTimer = /held/iu;
 const EXAMPLE = 'Leave requests';
 
 const web: FrameSource = editedSource(undefined, { examples: <span>{EXAMPLE}</span> });
-
-const tab = (title: string) =>
-  within(screen.getByRole('navigation', { name: 'Panels' })).getByRole('button', {
-    name: (name) => name.startsWith(title),
-  });
-const openPanels = () =>
-  screen.getAllByRole('article').map((panel) => panel.getAttribute('aria-label'));
 
 /** The kinds of the commands sent that do something, what the page reads by itself left out. */
 const done = ({ sent }: Pick<ReturnType<typeof framed>, 'sent'>) =>
@@ -131,12 +136,13 @@ describe('the frame, by how the build stands', () => {
 });
 
 describe('the frame, by how the run stands', () => {
-  it('says what the run waits for, and counts it on its tab with the panel unmounted', () => {
+  it('says what the run waits for, and counts it where its panel stands with the panel unmounted', () => {
     framed(waiting);
-    expect(openPanels()).toEqual(['Debugger', 'Calls']);
-    expect(tab('To answer').textContent).toBe('To answer1');
-    expect(tab('Calls').textContent).toBe('Calls2');
-    expect(tab('Logs').textContent).toBe('Logs2');
+    expect(openPanels()).toEqual(['Files', 'Timeline']);
+    expect(icon('Calls').textContent).toBe('2');
+    expect(bottomTab('Logs').textContent).toBe('Logs2');
+    showSide('Calls');
+    expect(sectionHead('To answer').textContent).toContain('To answer1');
     expect(screen.getByRole('region', { name: 'Timeline' }).textContent).toContain(
       'Waiting for you: approve. The clock stays here until then.',
     );
@@ -145,8 +151,9 @@ describe('the frame, by how the run stands', () => {
   it('counts what the selection covers, and marks what it leaves out', () => {
     const script = framed(waiting);
     act(() => script.view.select({ context: 'welcome' }));
-    expect(tab('To answer').textContent).toBe('To answer•');
-    expect(tab('Calls').textContent).toBe('Calls1');
+    expect(icon('Calls').textContent).toBe('1');
+    showSide('Calls');
+    expect(sectionHead('To answer').textContent).toContain('To answer•');
   });
 
   it('paused, says what is next, and a step goes from the context that ran last', () => {
@@ -184,16 +191,13 @@ describe('the frame, by what holds the run up', () => {
     framed(contextFailed);
     expect(button(stop)).toHaveProperty('disabled', false);
     expect(timeline().textContent).not.toContain('The next start begins clean.');
-    expect(screen.getByRole('article', { name: 'Debugger' }).textContent).toContain(
-      'welcomefailed',
-    );
+    expect(showSide('Debugger').textContent).toContain('welcomefailed');
   });
 
   it('does not run main again from the header while it runs: Start does, and says it begins clean', () => {
     framed(mainRunning);
     expect(button('Run main')).toHaveProperty('disabled', true);
-    fireEvent.click(tab('Start'));
-    const start = screen.getByRole('article', { name: 'Start' });
+    const start = showSide('Start');
     expect(start.textContent).toContain('It is already running. Running it again begins clean.');
     expect(within(start).getByRole('button', { name: 'Run main' })).toHaveProperty(
       'disabled',
@@ -207,7 +211,7 @@ describe('the frame, by what holds the run up', () => {
     expect(tracksOf(welcomeTrack)).not.toEqual([]);
     fireEvent.click(button('Hide returned'));
     expect(tracksOf(welcomeTrack)).toEqual([]);
-    expect(screen.getByRole('article', { name: 'Debugger' }).textContent).not.toContain('welcome');
+    expect(showSide('Debugger').textContent).not.toContain('welcome');
     expect(tracksOf(requestTrack)).not.toEqual([]);
   });
 });
@@ -293,7 +297,7 @@ describe('the frame, while its session is out of reach', () => {
     script.lose();
     expect(message()).toContain('Lost the connection to ista on this computer. Trying again.');
     for (const part of [
-      screen.getByRole('region', { name: 'Panels' }).closest('main'),
+      screen.getByRole('main'),
       screen.getByRole('region', { name: 'Timeline' }).parentElement,
       screen.getByRole('banner').parentElement,
     ]) {
@@ -304,9 +308,7 @@ describe('the frame, while its session is out of reach', () => {
     script.resume();
     expect(message()).toContain('Connected again.');
     expect(message()).not.toContain('Lost the connection');
-    expect(
-      screen.getByRole('region', { name: 'Panels' }).closest('main')?.hasAttribute('inert'),
-    ).toBe(false);
+    expect(screen.getByRole('main').hasAttribute('inert')).toBe(false);
     // The run it held is still there: the same session went on.
     expect(script.view.get().starts.size).toBeGreaterThan(0);
   });
@@ -335,30 +337,38 @@ describe('the frame, by what is selected and open', () => {
     expect(script.view.get().selection).toEqual({ start: 'requestLeave#1' });
   });
 
-  it('locally shows two panels, the one opened taking the place of the older', () => {
+  it('shows one side panel at a time, the open one shut by its own icon', () => {
     framed(waiting);
-    fireEvent.click(tab('Clock'));
-    expect(openPanels()).toEqual(['Clock', 'Debugger']);
-    expect(tab('Clock').getAttribute('aria-pressed')).toBe('true');
-    expect(tab('Calls').getAttribute('aria-pressed')).toBe('false');
+    expect(icon('Files').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(icon('Debugger'));
+    expect(openPanels()).toEqual(['Debugger', 'Clock', 'Timeline']);
+    expect(icon('Files').getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(icon('Debugger'));
+    expect(openPanels()).toEqual(['Timeline']);
   });
 
-  it('with an editor shows it beside one panel', () => {
+  it('with an editor shows it in the main area, beside the side panel', () => {
     framed(waiting, web);
     expect(screen.getByRole('textbox', { name: 'Editor' })).toBeDefined();
     expect(document.body.textContent).toContain(EXAMPLE);
-    expect(openPanels()).toEqual(['Debugger']);
-    fireEvent.click(tab('Logs'));
-    expect(openPanels()).toEqual(['Logs']);
+    expect(openPanels()).toEqual(['Files', 'Timeline']);
+    fireEvent.click(bottomTab('Logs'));
+    expect(openPanels()).toEqual(['Files', 'Logs']);
   });
 });
 
-describe('the frame, by what its panels ask and list', () => {
-  it('opens the panel another asks for, and no other for a line gone to', () => {
+describe('the frame, by what its panels ask', () => {
+  it('opens the panel another asks for wherever it stands, and none for a line gone to', () => {
     const script = framed(waiting);
-    fireEvent.click(tab('Clock'));
     act(() => script.view.open('answer', 1));
-    expect(openPanels()).toContain('To answer');
+    // A section under Calls: its side panel is opened, the section unfolded.
+    expect(openPanels()).toEqual(['Calls', 'To answer', 'Timeline']);
+    fireEvent.click(sectionHead('To answer'));
+    expect(openPanels()).toEqual(['Calls', 'Timeline']);
+    act(() => script.view.open('answer', 1));
+    expect(openPanels()).toEqual(['Calls', 'To answer', 'Timeline']);
+    act(() => script.view.open('logs'));
+    expect(openPanels()).toEqual(['Calls', 'To answer', 'Logs']);
     act(() =>
       script.view.openSource({
         module: '/pkg/main',
@@ -366,15 +376,7 @@ describe('the frame, by what its panels ask and list', () => {
         column: 3,
       }),
     );
-    expect(openPanels()).toEqual(['To answer', 'Clock']);
-  });
-
-  it('groups the tabs: its own, then each package', () => {
-    framed(waiting);
-    const groups = [
-      ...screen.getByRole('navigation', { name: 'Panels' }).querySelectorAll('div > div'),
-    ].map(({ textContent }) => textContent);
-    expect(groups).toEqual(['Playground', 'acme-mail']);
+    expect(openPanels()).toEqual(['Calls', 'To answer', 'Logs']);
   });
 
   it('switches the theme', () => {

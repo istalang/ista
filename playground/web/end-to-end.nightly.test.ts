@@ -20,9 +20,9 @@ import {
   panel,
   ready,
   runMain,
+  sideTitles,
+  stand,
   strip,
-  tab,
-  tabTitles,
 } from '../frame/frame-driven.test-kit.ts';
 import {
   editorBreakpoints,
@@ -104,8 +104,8 @@ it('runs a program as it was edited, and offers the build of an edit made after 
 
 it('shows another example’s panels once it is picked, and runs it', { timeout }, async () => {
   const page = await opened();
-  await tab(page, 'Outbox').waitFor();
-  expect(await tabTitles(page)).toEqual(expect.arrayContaining(['Outbox', 'Held mail']));
+  await stand(page, 'Held mail');
+  expect(await sideTitles(page)).toContain('Outbox');
   // Nothing ran, so nothing is said to have stopped, not for a moment.
   await panel(page, 'Debugger');
   await page.evaluate(() => {
@@ -126,11 +126,9 @@ it('shows another example’s panels once it is picked, and runs it', { timeout 
   expect(await examplePicker(page).count()).toBe(1);
   await page.setViewportSize(size ?? wide);
   await pickExample(page, 'Notes');
-  await tab(page, 'Notes').waitFor();
+  await stand(page, 'Notes');
   expect(await page.evaluate(() => document.body.dataset.saidStopped)).toBeUndefined();
-  const titles = await tabTitles(page);
-  expect(titles).not.toContain('Outbox');
-  expect(titles).not.toContain('Held mail');
+  expect(await sideTitles(page)).not.toContain('Outbox');
   await runMain(page).click();
   const notes = await panel(page, 'Notes');
   await notes.getByText('noted: second').waitFor();
@@ -191,7 +189,7 @@ it('keeps a breakpoint on its line as lines are typed above it, and drops it wit
   await expect.poll(() => editorMarked(page)).toContain('25:replay');
   await pickExample(page, 'Notes');
   await page.getByRole('button', { name: opensNotes }).click();
-  await tab(page, 'Notes').waitFor();
+  await stand(page, 'Notes');
   await expect.poll(() => editorBreakpoints(page)).toEqual([]);
 });
 

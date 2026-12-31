@@ -23,7 +23,6 @@ function following({ isTypedIn = false } = {}) {
   const went: string[] = [];
   const look = codeFollowed({ get: () => viewed } as Pick<View, 'get'>, open, {
     goTo: (path, { line }, focus) => {
-      open.look(path);
       went.push(`${path}:${line}${focus ? ' caret' : ''}`);
     },
     isTypedIn: () => isTypedIn,
@@ -55,6 +54,18 @@ describe('the code following the page', () => {
     stands('a', 3);
     stands('a', 4);
     expect(went).toEqual(['a.ista:3', 'a.ista:4']);
+  });
+
+  it('shows the file it goes to, a look only where a link led there', () => {
+    const { stands, sees, open } = following();
+    const { looked } = open.get();
+    stands('a', 3);
+    expect(open.get()).toMatchObject({ shown: 'a.ista', looked });
+    stands();
+    expect(open.get()).toMatchObject({ shown: 'main.ista', looked });
+    sees({ source: { module: 'b', line: 2, column: 1 } });
+    stands();
+    expect(open.get()).toMatchObject({ shown: 'b.ista', looked: looked + 1 });
   });
 
   it('shows again what it led away from, once the program stands nowhere', () => {

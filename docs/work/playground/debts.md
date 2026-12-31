@@ -33,3 +33,4 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - [ ] Final QA, R4: looking back at a run that played, Clock says "Due, held" of the second of two timers of one instant; nothing was held.
 - [ ] Final QA, R5: a move of the clock cut by a breakpoint ends there (`decisions.md`), and the page says so; today the rest is dropped with no word.
 - [ ] Final QA, R6: neighbouring places can look the same but for the step's number (`main`, line 22, places 32 to 34 of Leave after an answer), so a key pressed there seems to do nothing.
+- [ ] P7a, for P8c to pay: the database panel stands in the main area, opened only by “See in Database” of a call until P8c gives it its list in the side panel, so `examples/orm/page/page.nightly.test.ts` cannot open it before a run (`panel(page, 'Database')` waits for a panel listed somewhere). P8c opens it from its section.

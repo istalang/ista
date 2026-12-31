@@ -14,6 +14,7 @@ import type { MailState } from '../testing/fixture/host/mail.ts';
 import { report as outboxReport } from '../testing/fixture/host/outbox-panel.ts';
 import { fixtureBuild } from '../testing/fixture.test-kit.ts';
 import { nothingProjected, projected } from './held/projection.ts';
+import { panelKey } from './local-addresses.ts';
 import { type PanelSession, panelSessionOf } from './panels/panel-session.ts';
 import { sessionTransport } from './session-transport.ts';
 import type { SessionLost } from './transport.ts';
@@ -29,7 +30,7 @@ function testing(...given: Parameters<typeof sessionTest>) {
 afterEach(() => tested?.close());
 
 const mailSession = (view: ReturnType<typeof viewOf>, panel = 'outbox') =>
-  panelSessionOf(view, 'mail', panel) as PanelSession<MailState>;
+  panelSessionOf(view, 'mail', panelKey('mail', panel)) as PanelSession<MailState>;
 
 describe("a page's view", () => {
   it('is what any page reads of the same events: a second one, listening late, holds the same', async () => {

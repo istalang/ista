@@ -11,7 +11,7 @@
 
 import { thrownMessage } from '@istalang/ista/playground';
 import { useEffect, useRef, useState } from 'react';
-import type { LoadPanel, PanelModule } from '../../kit/panel.ts';
+import type { LoadPanel, PanelModule } from '../../../kit/panel.ts';
 
 interface PanelLoaded {
   readonly attempt: number;
