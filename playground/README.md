@@ -219,7 +219,8 @@ The root's `npm run build` builds the package, then this workspace on it, straig
 declarations (`vite.kit.config.ts`, `tsconfig.kit.json`).
 
 - The page, at fixed names: `index.html`, `page.js`, `page.css`. `index.html` carries no import
-  map: `ista dev` writes it in.
+  map: `ista dev` writes it in. It links its icon, the brand's symbol (`brand/symbol.svg`), which
+  the build puts beside it: a browser given none asks the server's root, where nothing is served.
 - What a panel shares with the page, an entry each at a fixed name (`build/shared-modules.ts`):
   React and the kit, one instance on a page.
 - What tells `ista dev` of them (`build/page-outputs.ts`): the import map, each shared module's
