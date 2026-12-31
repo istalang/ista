@@ -20,6 +20,10 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - [ ] P5f QA, for the human to rule: what a start returned is now a value as the record shows one, so it is cut (64 parts, 400 characters of a text, 8 deep: `shownLimits`), where its whole JSON was written before. A start returning a struct holding an array of 100 items stands with the array cut at 61 and every field after it `…`. The plan asks for one shape and names neither; the program's result is the one value a person may want whole.
 - [ ] Found by P5h: `src/runtime/run/compiled/traces/trace-lines.test.ts` "reads back each frame it wrote" fails in about two of three night runs and now and then by day. The reader's pattern is of `.`, which stops at every line terminator (a carriage return, U+2028, U+2029), and the generator takes only `\n` out of its names (`{"function":"!","module":"/pkg/!<terminator>!"}`). Either the names take all four out, as no name a build gives holds one, or the pattern reads them (`s`).
 
+## P1c
+
+- [ ] P1c QA, for the lead to place, older than wave 1: a stand-in whose `connect` starts `main` (`base.app.start`) restarts the run for ever once a person presses `main` too, while it loads or while it lives. Starting `main` in a live run begins clean, a clean start connects the stand-ins anew, and that `connect` starts `main` again (`src/playground/session/session.ts`, `#start` through `#startedFor`): over a thousand runs in three seconds, with no words to the person, who was answered `done`. To rule: a stand-in's start of `main` where a run lives is refused, as its own log says, or joins what is there; only a person's begins clean. To see it: a `sessionTest` of a host with `connect: (base) => base.app.start('/pkg/main.main()')`, then `startMain()`.
+
 ## P5e
 
 - [ ] Merge re-review, not blocking: capitalising a word is written twice in the panels (`capital`, `playground/panels/debugger/status.ts`; `titled`, `playground/panels/logs/logs.tsx`).
