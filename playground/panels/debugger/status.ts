@@ -171,7 +171,7 @@ function ended(viewed: Viewed): Status | undefined {
 
 function paused(viewed: Viewed): Status {
   const answers = viewed.next?.held.length ?? 0;
-  const timers = timersOf(viewed).filter(({ due }) => due).length;
+  const timers = timersOf(viewed, false).filter(({ stands }) => stands === 'due').length;
   const held = [
     { count: answers, thing: 'answer' },
     { count: timers, thing: 'timer' },

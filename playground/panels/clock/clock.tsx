@@ -33,7 +33,7 @@ import {
 import { type BaseSession, isOverThere, tell } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
 import { PlacePanel } from '../shared/place-panel.tsx';
-import { DUE_HELD } from '../shared/standing-words.ts';
+import { DUE_HELD, NEVER_WENT_OFF } from '../shared/standing-words.ts';
 import { timersDue } from './timers-due.ts';
 
 type Unit = keyof typeof durations;
@@ -70,7 +70,6 @@ const GO_TO_A_DATE = 'Go to a date';
 const DATE_AND_TIME = 'date and time';
 const GO = 'Go';
 const MOVE_TO_IT = 'Move to it';
-const NEVER_WENT_OFF = 'Never went off';
 const DUE_NOW = 'Due now';
 
 function MoveForms({
@@ -170,52 +169,49 @@ function TimerRow({
   session,
   timer,
   now,
-  ended,
   canMove,
 }: {
   readonly session: BaseSession;
   readonly timer: TimerDue;
   readonly now: number;
-  readonly ended: boolean;
   /** Whether the clock can be moved to it: now, while the run lives. */
   readonly canMove: boolean;
 }): ReactNode {
   const year = yearOf(now);
   // Where and when it was made, as the record told; else where and since when it is waited for.
-  const { wait } = timer;
-  const made = wait && (wait.set ?? { at: wait.since, site: wait.site });
-  const set = made === undefined ? '' : `set ${dayAndTime(made.at, year)}`;
-  // Whether it is due is the timer's own word (`due`): the words, the badge and the way to move
+  const { of, at, wait, stands } = timer;
+  const made = wait.set ?? { at: wait.since, site: wait.site };
+  const set = `set ${dayAndTime(made.at, year)}`;
+  // How it stands is the timer's own word (`stands`): the words, the badge and the way to move
   // to it never disagree.
-  const until = timer.due ? DUE_NOW : aheadWords(timer.at - now);
-  const { of, at } = timer;
+  const until = { ahead: `${aheadWords(at - now)}, `, due: `${DUE_NOW}, `, missed: '' }[stands];
   return (
     <Item
       actions={
-        canMove && !timer.due ? (
+        canMove && stands === 'ahead' ? (
           <Button onPress={() => tell(session, { kind: 'clock', move: { timer: { of, at } } })}>
             {MOVE_TO_IT}
           </Button>
         ) : undefined
       }
-      badge={badgeOf(timer, ended)}
+      badge={badgeOf(timer)}
       links={
         <>
-          <SiteLink session={session} site={made?.site} />
+          <SiteLink session={session} site={made.site} />
           <RanLink ran={timer.of} session={session} />
         </>
       }
-      sub={[ended ? '' : until, set].filter((part) => part !== '').join(', ')}
+      sub={`${until}${set}`}
       title={dayAndTime(timer.at, year)}
     />
   );
 }
 
-function badgeOf(timer: TimerDue, ended: boolean): ReactNode {
-  if (ended) {
+function badgeOf({ stands }: TimerDue): ReactNode {
+  if (stands === 'missed') {
     return <Badge tone="off">{NEVER_WENT_OFF}</Badge>;
   }
-  return timer.due ? <Badge tone="held">{DUE_HELD}</Badge> : undefined;
+  return stands === 'due' ? <Badge tone="held">{DUE_HELD}</Badge> : undefined;
 }
 
 /** What stands in place of what would move the clock, while the panel shows a place gone by. */
@@ -241,7 +237,7 @@ function emptyWhy(session: BaseSession, elsewhere: number): string {
 
 export function Clock({ session }: { readonly session: BaseSession }): ReactNode {
   const { there } = session;
-  const due = timersDue(there);
+  const due = timersDue(session);
   const ended = isOverThere(session);
   // The clock is moved now: a place gone by shows its time and its timers, to be read.
   const past = session.looksBack;
@@ -277,7 +273,6 @@ export function Clock({ session }: { readonly session: BaseSession }): ReactNode
               {inside.map((timer) => (
                 <TimerRow
                   canMove={!(ended || past)}
-                  ended={ended}
                   key={`${streamOf(timer.of)}:${timer.timer}`}
                   now={now ?? 0}
                   session={session}

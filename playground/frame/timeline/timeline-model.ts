@@ -138,7 +138,6 @@ function past(viewed: Viewed, stretches: readonly Stretch[], year: number): Draw
 }
 
 function coming(viewed: Viewed, year: number): Drawn[] {
-  const ended = isEnded(viewed);
   const now = viewed.clock ?? 0;
   const held = (viewed.next?.held ?? []).flatMap((number): Drawn[] => {
     const call = viewed.calls.get(number);
@@ -156,9 +155,8 @@ function coming(viewed: Viewed, year: number): Drawn[] {
           },
         ];
   });
-  const timers = timersOf(viewed).map(({ of, at, due }): Drawn => {
-    // Once the run is over nothing is let through, not even one the clock had reached.
-    if (due && !ended) {
+  const timers = timersOf(viewed, isEnded(viewed)).map(({ of, at, stands }): Drawn => {
+    if (stands === 'due') {
       return {
         ran: of,
         at,
@@ -173,13 +171,14 @@ function coming(viewed: Viewed, year: number): Drawn[] {
     return {
       ran: of,
       at,
-      mark: ended
-        ? { kind: 'due', words: `Timer due ${when}, never went off`, press: undefined }
-        : {
-            kind: 'due',
-            words: `Timer due ${when}. Move to it`,
-            press: { kind: 'moveTo', timer: { of, at } },
-          },
+      mark:
+        stands === 'missed'
+          ? { kind: 'due', words: `Timer due ${when}, never went off`, press: undefined }
+          : {
+              kind: 'due',
+              words: `Timer due ${when}. Move to it`,
+              press: { kind: 'moveTo', timer: { of, at } },
+            },
     };
   });
   return [...held, ...timers];

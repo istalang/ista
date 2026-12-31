@@ -32,7 +32,7 @@ import { lookedAt } from '../../../view/history/position.ts';
 import { useStackThere } from '../../../view/history/stack-there.ts';
 import { stoodThen } from '../../../view/history/stood-then.ts';
 import { standingState } from '../../../view/ran.ts';
-import { callWords } from '../../../view/run.ts';
+import { callWords, isEnded } from '../../../view/run.ts';
 import type { PlacesHeld } from '../places-asked.ts';
 import { newestPlace } from '../seek.ts';
 
@@ -98,7 +98,7 @@ function nextContext(viewed: Viewed, { of }: SteppedFrom, places: PlacesHeld): R
     return asked.by;
   }
   const held = (next?.held ?? []).flatMap((call) => calls.get(call)?.by ?? []);
-  const waiting = [...held, ...timersOf(viewed).map((timer) => timer.of)];
+  const waiting = [...held, ...timersOf(viewed, isEnded(viewed)).map((timer) => timer.of)];
   return waiting.find((each) => !sameRan(each, of));
 }
 

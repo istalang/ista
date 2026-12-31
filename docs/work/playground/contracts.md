@@ -642,8 +642,8 @@ they stood at `viewed.position`. At the present it is `viewed` itself. Memoized 
   where the person answered it or it was never answered; one answered whose answer passed later
   is `held`. A call `unanswered` as its run ended keeps `toAnswer`: it was the person's, which To
   answer still lists; only one the program let go of is nobody's.
-- **Timers** are no field: what the streams await, each by its own name and with its wait, `due` by
-  the clock (`timersOf`, `src/playground/page/held/timers-due.ts`), read off the present as off a
+- **Timers** are no field: what the streams await, each by its own name and with its wait, and how it
+  `stands`: `ahead` or `due` by the clock, `missed` where the run was over (`timersOf`, `src/playground/page/held/timers-due.ts`), read off the present as off a
   place, by the one rule of them (`timersWaiting`, `src/playground/history/waits-stood.ts`), the pace's too.
 - **A stand-in:** the last event it told by the place, of those held. It tells first as it is
   loaded, so one with none by the place had its telling of then let go of: it is absent from

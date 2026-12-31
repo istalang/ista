@@ -41,3 +41,6 @@ export function callStanding(call: Call, ended: boolean): CallStanding {
 
 /** How a timer due while nothing passes is said, wherever one is listed. */
 export const DUE_HELD = 'Due, held';
+
+/** How a timer still waited for as its run ended is said, wherever one is listed. */
+export const NEVER_WENT_OFF = 'Never went off';

@@ -9,6 +9,8 @@ import {
   type EventOf,
   sameRan,
   streamOf,
+  type TimerDue,
+  timersOf,
   type WaitShown,
 } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
@@ -30,7 +32,7 @@ import {
 } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
 import { builtInIds } from '../built-in-ids.ts';
-import { callStanding, DUE_HELD } from '../shared/standing-words.ts';
+import { callStanding, DUE_HELD, NEVER_WENT_OFF } from '../shared/standing-words.ts';
 
 const EVERYTHING = 'Everything';
 
@@ -41,13 +43,17 @@ interface WaitRow {
   readonly onPress: (() => void) | undefined;
 }
 
-/** The end of the row of a wait on a timer due at `until`: held once the clock is past it. */
-function timerRow(session: BaseSession, until: number): Omit<WaitRow, 'title'> {
-  const { clock } = session.there;
-  const isHeld = clock !== undefined && until <= clock;
+const timerEnds = {
+  ahead: { end: 'Clock', endTone: 'wait' },
+  due: { end: DUE_HELD, endTone: 'you' },
+  missed: { end: NEVER_WENT_OFF, endTone: 'mute' },
+} as const satisfies Record<TimerDue['stands'], Omit<WaitRow, 'title' | 'onPress'>>;
+
+/** The end of the row of the wait `wait` on a timer, as that timer stands there. */
+function timerRow(session: BaseSession, wait: WaitShown): Omit<WaitRow, 'title'> {
+  const timer = timersOf(session.there, isOverThere(session)).find((each) => each.wait === wait);
   return {
-    end: isHeld ? DUE_HELD : 'Clock',
-    endTone: isHeld ? 'you' : 'wait',
+    ...timerEnds[timer?.stands ?? 'ahead'],
     onPress: () => session.open(builtInIds.clock),
   };
 }
@@ -77,7 +83,7 @@ function waitEnd(session: BaseSession, wait: WaitShown): Omit<WaitRow, 'title'> 
   const open = callAwaited(wait);
   const call = open === undefined ? undefined : session.there.calls.get(open);
   if (wait.kind === 'timer') {
-    return timerRow(session, wait.until);
+    return timerRow(session, wait);
   }
   if (call !== undefined) {
     return callRow(session, call);
