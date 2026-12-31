@@ -92,3 +92,12 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 - **Why:** a clean start is a person's act on the page; a plug-in doing it can loop, and has no reason to.
 - **Alternatives:** let it, guarded by a count; let it once per connect.
 - **Shows in:** `startKind` (`src/playground/session/builds.ts`), `docs/arch/playground.md`.
+
+## A panel bundle shadowed by a new file goes to the tracker
+
+- **Question:** P1e's QA: `ista dev` serves a panel's old bundle when a file is made where an import
+  would now resolve first, until a file the bundle read changes. Pay it now?
+- **Decided:** no; `docs/work/tracker.md` Q275.
+- **Why:** it needs a resolver of our own or a rebundle at every change, for a case a person meets
+  rarely and cures by saving any file of the panel.
+- **Alternatives:** rebundle every panel at every change (slower edits for all).

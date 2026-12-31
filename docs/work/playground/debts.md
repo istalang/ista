@@ -12,10 +12,6 @@ tags: [playground, debts]
 
 Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `plan.md` that pays each.
 
-## P1e
-
-- [ ] P1e QA, for the lead to rule: a panel's bundle that succeeded keeps no reading of what rolldown looked for and didn't find (`src/cli/commands/dev/panels.ts`), so a file made where an import would now resolve first (`part.ts` beside `part/index.ts`) leaves the old bundle served until a file it read changes. A failed bundle is tried again at any change; rolldown tells nobody what it missed, so paying this is a resolver of our own noting each candidate, or a rebundle at every change.
-
 ## P5f
 
 - [ ] P5e (the refactor), for the lead to place: a `Time` that crossed as JSON (a call's arguments and answer, a start's result) still reads as its text, `"2026-12-29T10:00:00.000Z"`: its schema is `{type: "string"}` with nothing saying it is a time, so `playground/kit/words/values.ts` cannot tell it from a `String`. The interface's schema would mark it (`format`), then the reader writes it by `stamp` as the record's reader does.
