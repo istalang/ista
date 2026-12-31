@@ -1,6 +1,6 @@
 /**
- * Whether a value meets a JSON Schema of a program's interface (interface.ts), read by zod's JSON
- * Schema reader. One reader: for a host checking what it is about to give a program (a
+ * Whether a value meets a JSON Schema of a program's interface (../interface.ts), read by zod's
+ * JSON Schema reader. One reader: for a host checking what it is about to give a program (a
  * playground's answers), and for the tests holding the schemas to the codecs they describe.
  *
  * - **An integer of any size meets an integer schema.** zod's integer is a safe one, and an
@@ -9,7 +9,8 @@
  */
 
 import { z } from 'zod';
-import type { JsonValue, ProgramInterface } from './interface.ts';
+import type { JsonValue, ProgramInterface } from '../interface.ts';
+import { isStated } from './schema-dialect.ts';
 
 /** `value` as zod reads JSON: every integer a safe one. */
 function plain(value: unknown): unknown {
@@ -33,8 +34,7 @@ export function schemaCheck(
   types: ProgramInterface['types']['read' | 'write'],
 ): (value: unknown) => string | undefined {
   // A schema that is no object says nothing of its values, as the empty one.
-  const stated = typeof schema === 'object' && schema !== null && !Array.isArray(schema);
-  const whole = { ...(stated ? schema : {}), $defs: types };
+  const whole = { ...(isStated(schema) ? schema : {}), $defs: types };
   const read = z.fromJSONSchema(plain(whole) as Parameters<typeof z.fromJSONSchema>[0]);
   return (value) => {
     const checked = read.safeParse(plain(value));

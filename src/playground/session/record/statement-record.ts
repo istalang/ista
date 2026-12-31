@@ -34,9 +34,9 @@
  *   (`functionCalled`, `shown`), as it does a step's.
  */
 
-import type { Site } from '../../../runtime/instance-state.ts';
-import type { RecordEvent, Shown } from '../../../runtime/run/compiled/recording/events.ts';
-import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
+import type { RecordEvent, Shown } from '../../../runtime/observer/record.ts';
+import type { Site } from '../../../runtime/observer/sites.ts';
+import type { WaitCause } from '../../../runtime/observer/waits.ts';
 import type { RecordNames } from '../../build/record-names.ts';
 import type { FrameOf } from '../../history/calls-told.ts';
 import type { StepOutline } from '../../history/lines.ts';

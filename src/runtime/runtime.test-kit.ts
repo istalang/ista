@@ -83,7 +83,7 @@ export function testRuntime({
   reports,
   budget,
   holderTestMode,
-  recording,
+  observer,
 }: TestRuntimeOptions = {}): TestRuntime {
   const inner = createRuntime({
     natives,
@@ -93,7 +93,7 @@ export function testRuntime({
     ...(reports === undefined ? {} : { reports }),
     ...(budget === undefined ? {} : { budget }),
     ...(holderTestMode === undefined ? {} : { holderTestMode }),
-    ...(recording === undefined ? {} : { recording }),
+    ...(observer === undefined ? {} : { observer }),
   });
   /** What a host call gives, `externs` bound unless it binds its own. */
   const entry = <Entry extends HostEntry>(given?: Entry) => ({ externs, ...given });

@@ -12,14 +12,6 @@ tags: [playground, debts]
 
 Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `plan.md` that pays each.
 
-## P4a
-
-- [ ] Merge review: the interface's `$ref` spelling has three homes (`json-schemas.ts` `pointerToken`, `definition/formats/interface-shape.ts` `refPrefix`, `src/cli/json-schema-arbitrary.test-kit.ts`); export the pair from the format's module.
-- [ ] Merge review, a question for the lead: a recording build is known by `variables` being present on an authored entry (`isToldByStatement`, `isRecording`'s scan in `codegen/instructions/recording.ts`), one field for two meanings; a mark on the Definition would say it.
-- [ ] Merge review, correctness, unsure: `Recording.readBack` returns before clearing `#calls` and `#endedSinceSave` when nothing was told (`src/runtime/run/compiled/recording/recording.ts`); the guard should skip the `restored` event alone.
-- [ ] P5f QA, for the human to rule: what a start returned is now a value as the record shows one, so it is cut (64 parts, 400 characters of a text, 8 deep: `shownLimits`), where its whole JSON was written before. A start returning a struct holding an array of 100 items stands with the array cut at 61 and every field after it `…`. The plan asks for one shape and names neither; the program's result is the one value a person may want whole.
-- [ ] Found by P5h: `src/runtime/run/compiled/traces/trace-lines.test.ts` "reads back each frame it wrote" fails in about two of three night runs and now and then by day. The reader's pattern is of `.`, which stops at every line terminator (a carriage return, U+2028, U+2029), and the generator takes only `\n` out of its names (`{"function":"!","module":"/pkg/!<terminator>!"}`). Either the names take all four out, as no name a build gives holds one, or the pattern reads them (`s`).
-
 ## P1c
 
 - [ ] Merge review: the page's fold appends every `save` and `log` for good and copies a map per `call`/`context` event (`src/playground/page/projection.ts`), where the session's log keeps ten thousand moments: a page that stayed open and one that reconnected show two histories. Cap the fold by the log's own constant.

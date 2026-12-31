@@ -3,7 +3,7 @@
  * context. The two are named apart by their kind, never by a name alone: a host names its starts
  * and a program its contexts, so a start `main` calling into a context `main` is ordinary, and
  * one name for both would show them as one (the runtime keeps them apart likewise:
- * runtime/instance-state.ts `RunNamed`).
+ * runtime/observer/runs.ts `RunNamed`).
  */
 
 /** A start, by the name its session gave it, or a context, by the name its program did. */

@@ -16,18 +16,10 @@
 import { arrayValue, tupleValue } from '../../../definition/values/builders.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Persistence } from '../../../foundation/language/well-known/marks.ts';
-import type { RunNamed } from '../../instance-state.ts';
+import type { InstanceEnd } from '../../instance-state.ts';
+import type { RunNamed } from '../../observer/runs.ts';
 import type { Future } from '../objects/future.ts';
 import { ContextConstants } from './context-constants.ts';
-
-/**
- * How an instance ended: with what it gave, and that outcome's JSON as a host reads it
- * (`plainOfJson`) when a codec writes it, or with the panic that ended it. The run tells it, a
- * snapshot's status keeps it and a host reads it, each as this one shape.
- */
-export type InstanceEnd =
-  | { readonly kind: 'finished'; readonly outcome: Value; readonly encoded?: unknown }
-  | { readonly kind: 'panicked'; readonly message: string; readonly trace: string };
 
 /**
  * What waits on an instance's end, told how it ended; whether its panic is heard there (§17.1), which

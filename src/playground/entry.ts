@@ -19,14 +19,14 @@ export {
   untyped,
   variantFields,
   within,
-} from '../definition/formats/interface-shape.ts';
-export { functionName, modulePath } from '../definition/keys/function-names.ts';
+} from '../definition/formats/schemas/interface-shape.ts';
+export { functionName, modulePath } from '../definition/keys/spelled-names.ts';
 export { variantTagKey } from '../foundation/language/well-known/variants.ts';
 export { counted, countedInWords, things } from '../foundation/text/counted.ts';
 export { type HostAddress, packageHost, rootHost } from '../runtime/host/boundary/host-modules.ts';
 export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
-export type { Site } from '../runtime/instance-state.ts';
-export type { TraceLine } from '../runtime/run/compiled/traces/trace-lines.ts';
+export type { Site } from '../runtime/observer/sites.ts';
+export type { TraceLine } from '../runtime/observer/traces.ts';
 export { linesMoved } from './build/lines-moved.ts';
 export { ownStarts } from './build/own-starts.ts';
 export {

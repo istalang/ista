@@ -53,15 +53,17 @@ export interface CompiledCode<Instantiate> {
   readonly debug?: ProgramDebug;
 }
 
+/**
+ * Whether a frame of `entry` is one a trace shows and a record tells: not a widened function value's
+ * wrapper's, whose call is its function's own (§8.1), nor the language's own machinery's (§12).
+ */
+export const showsFrame = ({ wrapping, untraced }: CodeFunction): boolean =>
+  wrapping !== true && untraced !== true;
+
 /** The frame instruction `pc` of `entry`, function `index`, shows on its line; null for none. */
 export function lineFrameOf(entry: CodeFunction, index: number, pc: number): LineFrame | null {
   const instruction = entry.instructions[pc];
-  if (
-    entry.wrapping === true ||
-    entry.untraced === true ||
-    instruction === undefined ||
-    instruction.kind === 'rebound'
-  ) {
+  if (!showsFrame(entry) || instruction === undefined || instruction.kind === 'rebound') {
     return null;
   }
   return [index, pc, instruction.kind === 'call' ? 1 : 0];
@@ -69,7 +71,7 @@ export function lineFrameOf(entry: CodeFunction, index: number, pc: number): Lin
 
 /** Each function's source and each module's line starts, of `definition`. */
 export function sourcesOf(
-  definition: Pick<Definition, 'functions' | 'modules'>,
+  definition: Pick<Definition, 'functions' | 'modules' | 'recording'>,
 ): Omit<ProgramDebug, 'lines'> {
   return {
     functions: definition.functions.map((entry) => ({
@@ -77,7 +79,7 @@ export function sourcesOf(
       offset: entry.span.start,
       offsets: entry.kind === 'code' ? entry.spans.map(({ start }) => start) : [],
       bodyStart: entry.kind === 'code' ? bodyStart(entry) : 0,
-      ...(isToldByStatement(entry) ? { variables: variableNames(entry) } : {}),
+      ...(isToldByStatement(definition, entry) ? { variables: variableNames(entry) } : {}),
     })),
     lineStarts: definition.modules.map(({ lineStarts }) => lineStarts),
   };

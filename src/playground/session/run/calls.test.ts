@@ -116,18 +116,18 @@ describe('an external call', () => {
     const { calls } = await leftToPerson(2);
     expect(
       [...calls.values()].map(({ site, authorSite }) => [
-        [site?.module, site?.line, site?.library],
-        [authorSite?.module, authorSite?.line, authorSite?.library],
+        [site?.module, site?.line, site?.whose],
+        [authorSite?.module, authorSite?.line, authorSite?.whose],
       ]),
     ).toEqual([
       [
-        ['/lib/kit/mail', 4, true],
-        ['/pkg/main', 4, undefined],
+        ['/lib/kit/mail', 4, 'library'],
+        ['/pkg/main', 4, 'author'],
       ],
       // The job's call by the line its context delegated it at, not by the one `main` waits at.
       [
-        ['/lib/kit/mail', 6, true],
-        ['/pkg/main', 7, undefined],
+        ['/lib/kit/mail', 6, 'library'],
+        ['/pkg/main', 7, 'author'],
       ],
     ]);
   });

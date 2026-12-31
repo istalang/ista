@@ -65,7 +65,7 @@ export const linesStood = (
   steps: readonly StepOutline[],
   libraries: boolean,
 ): readonly LineOf<StepOutline>[] =>
-  linesOf(steps).filter(({ site }) => libraries || site.library !== true);
+  linesOf(steps).filter(({ site }) => libraries || site.whose !== 'library');
 
 /** The frames a step out ends, of those `lines` ran in. */
 function framesLeft(lines: readonly LineOf<StepOutline>[], calls: CallsTold): ReadonlySet<number> {

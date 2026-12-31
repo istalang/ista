@@ -4,8 +4,8 @@
  * at a time each, wakes each when its timer is due or an instance it awaits has ended, and tells
  * of the ones only an operator moves on.
  *
- * - **Over the runtime's own seams** (runtime/host/binding.ts): the store and the clock come in,
- *   and it reaches no Node built-in, so a browser runs it as a process does.
+ * - **Over the runtime's own seams** (runtime/host/binding.ts): the store and the clock come
+ *   in, and it reaches no Node built-in, so a browser runs it as a process does.
  * - **An instance runs the program that began it** while that one is deployed, a new one the
  *   newest unless its call names another, so several builds, or several apps, share one host.
  * - **Turns are in memory:** one host per store. Several processes over one store need a lock of

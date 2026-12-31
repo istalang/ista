@@ -6,12 +6,12 @@
  * where a run waits, and the session, reading what a recorded future is of
  * (session/record/shown-values.ts), the statement record crossing as the run told it. Rejected:
  * the runner converting the record too, as the rule says of everything else. A recorded future
- * carries its cause wherever a value holds one (runtime/run/compiled/recording/shown.ts), so that
+ * carries its cause wherever a value holds one (runtime/observer/record.ts), so that
  * is a walk of every value of every event, in the run's hot path, and a second type of every
  * event, for a time a page reads of one future on a screen.
  */
 
-import type { Wait, WaitCause } from '../../runtime/run/executions/waits.ts';
+import type { Wait, WaitCause } from '../../runtime/observer/waits.ts';
 
 /** `Waiting` with a timer's due time in milliseconds. */
 export type TimeTold<Waiting> = Waiting extends { readonly kind: 'timer' }

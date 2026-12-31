@@ -1,7 +1,7 @@
 /**
  * The host binding (ir-first design, decision 10): what a host binds every program it runs to, in
- * one shape for a host's runtime (index.ts), a single start of a program (runtime/program.ts, and
- * `@istalang/ista/live` through it) and a test's world (testing/test-world.ts).
+ * one shape for a host's runtime (index.ts), a single start of a program (runtime/program.ts,
+ * and `@istalang/ista/live` through it) and a test's world (testing/test-world.ts).
  *
  * - **Per entry.** Each host call that runs code (a start, an activation, a retry, a termination)
  *   gives what it binds of its own in one shape, `HostEntry`: its externs, which the binding never
@@ -12,21 +12,18 @@
  */
 
 import type { Clock } from '../clock.ts';
-import type { InstanceState, LogRecord, RunNamed } from '../instance-state.ts';
+import type { LogRecord } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
-import type { Delegation } from '../natives/instance-capabilities.ts';
-import type { Recordings } from '../run/compiled/recording/recordings.ts';
-import type { Wait } from '../run/executions/waits.ts';
+import type { RunObserver } from '../observer/observer.ts';
 import type { HolderTestMode } from '../run/holders/lifetimes/index.ts';
-import type { CallRan } from '../run/instances/invocations.ts';
 import type { InstanceStore } from '../store.ts';
 import type { HostExterns } from './boundary/host-natives.ts';
 
 /**
- * The natives of the std, its clock, its secret seed,
- * which each instance it makes derives its own from (random-draws.ts `instanceSeed`), the store its
- * instances commit to, what it hears of the instances it doesn't advance itself, and what each step
- * of its programs may spend (`Budget`); what a test asks of its runs' holders (`HolderTestMode`).
+ * The natives of the std, its clock, its secret seed, which each instance it makes derives its own
+ * from (random-draws.ts `instanceSeed`), the store its instances commit to, what it hears of the
+ * instances it doesn't advance itself, who watches its runs, and what each step of its programs may
+ * spend (`Budget`); what a test asks of its runs' holders (`HolderTestMode`).
  */
 export interface HostBinding {
   readonly natives: Natives;
@@ -43,75 +40,17 @@ export interface HostBinding {
    */
   readonly traced?: () => void;
   /**
-   * The record a recording build's runs tell, a stream each: an instance's durable runs, or its
-   * live one (run/compiled/recording/recordings.ts). A snapshot read in a world apart is no run of
-   * the instance's, and tells nothing.
+   * Given by a host that watches its runs (observer/observer.ts): it is told where they stand and
+   * what they did. A snapshot read in a world apart is no run of the instance's, and tells nothing.
    */
-  readonly recording?: Recordings;
+  readonly observer?: RunObserver;
   readonly holderTestMode?: HolderTestMode;
-  /**
-   * Set by a host that shows where things happen (a playground): each log record and delegation
-   * says where the program's own code stood (instance-state.ts `Site`), which reads a stack each time,
-   * so no other host pays for it.
-   */
-  readonly sited?: true;
-}
-
-/** A commit of an instance (§14), as a host hears of it (`HostReports.committed`). */
-export interface Commit {
-  readonly instance: string;
-  /**
-   * What made the instance: the instance that spawned it, or whose job called into its context
-   * first, else the live run that did; none for one a host's call made or the store gave back
-   * unspawned.
-   */
-  readonly parent: RunNamed | undefined;
-  /**
-   * Whether the program's own work ran in the segment (a call into the instance no job loop made,
-   * or code of its packages resumed, its author's or a library's), or the segment ended the
-   * instance. Any other is the runtime's bookkeeping: the job loop taking over, taking a job,
-   * letting go of one, or a step of the std's alone.
-   */
-  readonly own: boolean;
-  /**
-   * Where it stands by this commit. A waiting one says no more here: what it waits on is `waits`'
-   * alone to tell, each timer and watched instance once.
-   */
-  readonly state: Exclude<InstanceState, { kind: 'waiting' }> | { readonly kind: 'waiting' };
-  /** Where it waits now, in the order its calls were made. */
-  readonly waits: readonly Wait[];
-  /**
-   * What the calls into it did in the segment, in order (run/instances/invocations.ts `CallRan`),
-   * a job loop's left out; of a panicked segment, the calls it began, which never happened (§14)
-   * but are what failed.
-   */
-  readonly calls: readonly CallRan[];
-  /**
-   * How many calls into it still run as it commits, begun and not returned: with one, an instance
-   * `waiting` with no wait runs on under an await of the std's own (a block's of its one call).
-   */
-  readonly open: number;
 }
 
 /** What a host hears of the instances it doesn't advance itself: their log records and panics. */
 export interface HostReports {
   readonly logs: (records: readonly LogRecord[]) => void;
   readonly panicked: (instance: string, panic: ReportedPanic) => void;
-  /**
-   * An instance committed (§14): a segment, told before what it did leaves it, or the panic that
-   * failed one, heard by a call or not (`panicked` tells only one no call heard).
-   */
-  readonly committed?: (commit: Commit) => void;
-  /**
-   * Where a live run's calls wait now, told each time that changed as the world ran it: a live
-   * run commits nothing, so this is all a host hears of where its code stands.
-   */
-  readonly waiting?: (instance: string, waits: readonly Wait[]) => void;
-  /**
-   * An instance delegated a job (§14), told as the segment that did commits. With `HostCall.job`
-   * it is the job link: what a job does as live code, tied to the `delegate` that asked for it.
-   */
-  readonly delegated?: (delegation: Delegation) => void;
 }
 
 /** What a host hears of a panic no call heard. */

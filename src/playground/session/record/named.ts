@@ -8,8 +8,8 @@
  *   nothing of its build, so one is a bug to see, not to hide.
  */
 
-import type { Site } from '../../../runtime/instance-state.ts';
-import { siteAt } from '../../../runtime/run/compiled/traces/sites.ts';
+import type { Site } from '../../../runtime/observer/sites.ts';
+import { siteAt } from '../../../runtime/observer/sites.ts';
 import type { RecordNames } from '../../build/record-names.ts';
 
 /** The name of function `index`, as a trace names it. */

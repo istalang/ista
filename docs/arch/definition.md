@@ -1,5 +1,5 @@
 ---
-description: the Definition (compiled program, IR v4, persisted as avsc bytes v33) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
+description: the Definition (compiled program, IR v4, persisted as avsc bytes v34) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
 owner: tech-lead
 status: active
 applies_to: ista
@@ -205,13 +205,13 @@ A function entry's `name` is for traces to read; names may repeat. It is the dec
 
 ## Recording
 
-A recording build (`BuildRequest.recording`) writes the same program so that a run of it can tell what it does, statement by statement, to whoever listens (docs/arch/runtime.md, "The record"). Only the program's own code is told so, the person's and a library's alike, since a line a library ran is a line of the record: an entry lowered from a body and marked `written`, which lowering decides once per entry (`FunctionContext.recorded`); the std's entries, and one lowering builds, a struct's computing its fields' defaults, are told as frames alone. The Definition says it with two things no other build has:
+A recording build (`BuildRequest.recording`) writes the same program so that a run of it can tell what it does, statement by statement, to whoever listens (docs/arch/runtime.md, "The record"). Only the program's own code is told so, the person's and a library's alike, since a line a library ran is a line of the record: an entry lowered from a body and marked `written`, which lowering decides once per entry (`FunctionContext.recorded`); the std's entries, and one lowering builds, a struct's computing its fields' defaults, are told as frames alone. The Definition says it is one (`recording`, which its run tables carry too), and holds three things no other build has:
 
 - A `statement` instruction where each statement begins, its span the statement's. A loop's header begins once per pass. It reads and writes nothing.
 - `variables` on the entry: each variable's name and register, a shadowed name once for each. Passes that renumber registers carry them as any register operand.
 - `written` on a `call` of such an entry that its author wrote as a call. The checker's flow says which those are (`written` on its `call` and `callValue`): a call expression no desugaring built. The calls the language makes for an operator, a conversion, a template's parts or a loop's cursor have none, so a record leaves them out.
 
-An entry told statement by statement (`isToldByStatement`, the one reading of it: `written`, and listing `variables`, which only a recording build's do) is left as lowering wrote it: the optimizer would merge the registers its variables live in and drop statements nothing reads. Every other entry of a recording build is what any build has, and codegen tells its calls alone (docs/arch/codegen.md, "Recording"). So a recording build is another program than the plain build of the same source: its frames differ, and with them its identity. A build without the option holds none of the three: its code, its run tables and its identity are byte for byte what they were, and its encoded Definition differs by the format's version and the absent mark of each optional field.
+An entry told statement by statement (`isToldByStatement`, the one reading of it: `written`, in a program marked `recording`) is left as lowering wrote it: the optimizer would merge the registers its variables live in and drop statements nothing reads. Every other entry of a recording build is what any build has, and codegen tells its calls alone (docs/arch/codegen.md, "Recording"). So a recording build is another program than the plain build of the same source: its frames differ, and with them its identity. A build without the option holds none of them.
 
 Rejected: a table of statement positions beside the code, which every pass moving instructions would have to carry; instructions reading each variable where it changes, which lengthen lives and which the ownership verifier and every analysis would have to know.
 

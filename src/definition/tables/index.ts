@@ -81,6 +81,12 @@ export const tables = z.strictObject({
   types: z.array(typeDefinition),
   functions: z.array(functionDefinition),
   /**
+   * Set on a recording build's (docs/arch/definition.md, "Recording"): each entry its author or a
+   * library wrote says where its statements begin and which registers its variables live in, and
+   * its run tells a record to whoever listens.
+   */
+  recording: z.literal(true).optional(),
+  /**
    * Each function's key number (../keys/key-numbers.ts), by its index, no two alike. `typeKeys` and
    * `dictionaryKeys` are the same for types and dictionaries.
    */

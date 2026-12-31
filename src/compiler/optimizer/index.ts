@@ -64,7 +64,9 @@ export function optimize(definition: Definition): Definition {
     functions: definition.functions.map((entry) =>
       // An entry told statement by statement is left as lowering wrote it: merged, the registers
       // its variables live in would read as one another, and a statement nothing reads would go.
-      entry.kind === 'code' && !isToldByStatement(entry) ? optimizedShared(entry, types) : entry,
+      entry.kind === 'code' && !isToldByStatement(definition, entry)
+        ? optimizedShared(entry, types)
+        : entry,
     ),
   });
 }

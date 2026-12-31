@@ -47,7 +47,7 @@ Under `ista run`, each record is one line of JSON on the error stream:
 {"fields":{"euros":900,"id":"7"},"instance":"request-7","level":"info","message":"approval asked","time":"2026-12-23T15:10:01.607Z"}
 ```
 
-`instance` names the instance that wrote it, so a filter on it tells the story of one request. In a host of your own, each activation gives you [its records as `logs`](/tools/runtime-api/). They aren't kept in the store, so pass them on at once to where your other logs go.
+`instance` names the instance that wrote it, so a filter on it tells the story of one request. In a host of your own, each activation gives you [its records as `logs`](/tools/runtime-api/), where that name is `by.name`. They aren't kept in the store, so pass them on at once to where your other logs go.
 
 A record of [durable code](/reference/marks/) goes out only when the instance is saved. This has two effects:
 

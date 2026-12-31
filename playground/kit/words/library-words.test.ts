@@ -38,8 +38,8 @@ describe("a library's module", () => {
 describe("a file's library", () => {
   const module = '/lib/orm/query';
   const files = [
-    { path: 'main.ista', module: '/pkg/main' },
-    { path: '../orm/query.ista', module, library: true },
+    { path: 'main.ista', module: '/pkg/main', whose: 'author' },
+    { path: '../orm/query.ista', module, whose: 'library' },
   ] as const;
   const project = { entry: '/pkg/main', packages, files };
   const none = { ...project, packages: {}, files: [] };

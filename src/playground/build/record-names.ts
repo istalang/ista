@@ -22,7 +22,7 @@ import {
   variantName,
 } from '../../compiler/program/declared-fields.ts';
 import type { Program } from '../../compiler/program/program.ts';
-import { declaredName, ownName } from '../../definition/keys/type-names.ts';
+import { declaredName, ownName } from '../../definition/keys/spelled-names.ts';
 import { type FunctionDefinition, isToldByStatement } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 
@@ -82,7 +82,7 @@ export function recordNamesOf(definition: Definition, program: Program): RecordN
     ),
     soleCalls: definition.functions.map((entry) => soleCallOf(definition, entry)),
     statements: definition.functions.map((entry) =>
-      isToldByStatement(entry)
+      isToldByStatement(definition, entry)
         ? entry.instructions.flatMap(({ kind }, at) => (kind === 'statement' ? [at] : []))
         : [],
     ),
@@ -123,7 +123,7 @@ function declaredPositions(
 
 /** The function `entry`'s body calls, where that call is all its author wrote there (`soleCalls`). */
 function soleCallOf(definition: Definition, entry: FunctionDefinition): number | undefined {
-  if (!isToldByStatement(entry)) {
+  if (!isToldByStatement(definition, entry)) {
     return undefined;
   }
   const statements = entry.instructions.filter(({ kind }) => kind === 'statement');

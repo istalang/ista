@@ -37,7 +37,7 @@
  *   how hosts are written, can't take.
  */
 
-import { functionName } from '../../../definition/keys/function-names.ts';
+import { functionName } from '../../../definition/keys/spelled-names.ts';
 import { hasRole } from '../../../definition/tables/type-facts.ts';
 import {
   JsonError,
@@ -47,11 +47,12 @@ import {
 } from '../../../definition/values/json-values.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { thrownMessage } from '../../../foundation/structures/thrown.ts';
-import type { RunNamed, Site } from '../../instance-state.ts';
 import type { Native, NativeContext, Natives } from '../../natives/index.ts';
-import type { JobLink } from '../../natives/instance-capabilities.ts';
 import { Panic } from '../../natives/panic.ts';
 import type { HostFilling, WithEffects, WithFutures } from '../../natives/run-capabilities.ts';
+import type { JobLink } from '../../observer/jobs.ts';
+import type { RunNamed } from '../../observer/runs.ts';
+import type { Site } from '../../observer/sites.ts';
 import { Refusal } from '../../refusal.ts';
 
 /** What a host extern is told about the call it runs. */
@@ -73,7 +74,7 @@ export interface HostCall {
   readonly resolver: () => HostResolver;
   /**
    * Where the program's own code stands that led to the call, a library's line saying so
-   * (instance-state.ts `Site`), read off the stack, so only while the extern runs.
+   * (observer/sites.ts `Site`), read off the stack, so only while the extern runs.
    */
   readonly site: () => Site | undefined;
   /**
@@ -85,13 +86,13 @@ export interface HostCall {
   readonly authorSite: () => Site | undefined;
   /**
    * The delegated job the calling live code runs, if it runs one (§14): the instance that
-   * delegated it, whose `delegate` a host hears of (`HostReports.delegated`), and its number there.
+   * delegated it, whose `delegate` a host hears of (`RunObserver.delegated`), and its number there.
    * Read from the calls running, so only while the extern runs.
    */
   readonly job: () => JobLink | undefined;
   /**
    * The id, in the calling run, of the future the call fills, by which a wait on it names this
-   * call (run/executions/waits.ts `Wait`); none for a call that gives no future.
+   * call (observer/waits.ts `Wait`); none for a call that gives no future.
    */
   readonly future: number | undefined;
 }

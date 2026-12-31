@@ -1,5 +1,5 @@
 /**
- * A run's value as the record holds it (events.ts `Shown`).
+ * A run's value as the record holds it (../../../observer/record.ts `Shown`).
  *
  * - **Cut at a size, never whole.** A statement of a loop tells its collection each pass, and a
  *   copy of ten thousand items each pass took 78 times as long as the 64 parts kept here. A text is
@@ -16,15 +16,34 @@ import { hasRole } from '../../../../definition/tables/type-facts.ts';
 import type { RunType } from '../../../../definition/tables/types.ts';
 import { instanceNameOf } from '../../../../definition/values/instance-handles.ts';
 import type { CompositeValue, Value } from '../../../../definition/values/values.ts';
-import type { WaitCause } from '../../executions/waits.ts';
+import type { CutText, Shown } from '../../../observer/record.ts';
+import type { WaitCause } from '../../../observer/waits.ts';
 import { Cell } from '../../objects/cell.ts';
 import { Future } from '../../objects/future.ts';
 import { Reference } from '../../objects/reference.ts';
 import { RunObject } from '../../objects/run-object.ts';
-import type { CutText, Shown } from './events.ts';
 
-/** How many parts of one value are shown, and how many characters of a text. */
-export const shownLimits = { parts: 64, text: 400, depth: 8 } as const;
+/** How much of a value is shown: its parts, the characters of a text, and how deep its parts go. */
+interface Limits {
+  readonly parts: number;
+  readonly text: number;
+  readonly depth: number;
+  /** The least whole number told by its size: one of more digits than a text shows characters. */
+  readonly largeInteger: bigint;
+}
+
+const decimal = 10n;
+
+const limitsOf = (size: Omit<Limits, 'largeInteger'>): Limits => ({
+  ...size,
+  largeInteger: decimal ** BigInt(size.text),
+});
+
+/** A value's, wherever the record tells one: each statement may tell it again. */
+export const shownLimits: Limits = limitsOf({ parts: 64, text: 400, depth: 8 });
+
+/** What a start gave, told once and the one value a person may want whole: ten times a value's. */
+export const resultLimits: Limits = limitsOf({ parts: 640, text: 4000, depth: 80 });
 
 /** What showing a value reads of its run and stream. */
 export interface Showing {
@@ -38,12 +57,13 @@ export interface Showing {
   readonly frameOf: (execution: number) => number | undefined;
 }
 
-const decimal = 10n;
 const hexadecimal = 16;
 
-/** The least whole number told by its size: one of more digits than a text shows characters. */
-const largeInteger = decimal ** BigInt(shownLimits.text);
 const digitsPerHexDigit = Math.log10(hexadecimal);
+
+/** Whether `value` is told by its size: it has more digits than a text shows characters. */
+const isLarge = (value: bigint, { largeInteger }: Limits): boolean =>
+  value >= largeInteger || value <= -largeInteger;
 
 /** A whole number past the size, by its sign and its digits, counted from its hexadecimal ones. */
 function shownLarge(value: bigint): Shown {
@@ -52,10 +72,10 @@ function shownLarge(value: bigint): Shown {
   return { kind: 'integer', negative, digits: Math.ceil(hexDigits * digitsPerHexDigit) };
 }
 
-/** `text`, cut at its size. */
-function shownText(text: string): string | CutText {
-  return text.length > shownLimits.text
-    ? { kind: 'text', start: text.slice(0, shownLimits.text), length: text.length }
+/** `text`, cut past `size` characters. */
+function shownText(text: string, size: number): string | CutText {
+  return text.length > size
+    ? { kind: 'text', start: text.slice(0, size), length: text.length }
     : text;
 }
 
@@ -63,9 +83,9 @@ function shownText(text: string): string | CutText {
 const payloadParts = 8;
 
 /** `payload` where it is plain data, a few parts at most: a number, a text, or a list of those. */
-function plainOf(payload: unknown): Shown | undefined {
+function plainOf(payload: unknown, size: number): Shown | undefined {
   if (typeof payload === 'string') {
-    return shownText(payload);
+    return shownText(payload, size);
   }
   if (typeof payload === 'bigint' || typeof payload === 'number' || typeof payload === 'boolean') {
     return payload;
@@ -73,31 +93,34 @@ function plainOf(payload: unknown): Shown | undefined {
   if (!Array.isArray(payload) || payload.length > payloadParts) {
     return undefined;
   }
-  const items = payload.map(plainOf);
+  const items = payload.map((item) => plainOf(item, size));
   return items.every((item) => item !== undefined) ? { kind: 'tuple', items } : undefined;
 }
 
 /** An extern value: its type, with what it holds where that is plain data, never a host's object. */
-function externShown(type: number, payload: unknown): Shown {
-  const plain = plainOf(payload);
+function externShown(type: number, payload: unknown, size: number): Shown {
+  const plain = plainOf(payload, size);
   return { kind: 'object', type, ...(plain === undefined ? {} : { payload: plain }) };
 }
 
 const absent: Shown = { kind: 'absent' };
 const cut: Shown = { kind: 'cut' };
 
-/** `value` as the record holds it; a register holding nothing is `absent`. */
-export function shownOf(value: unknown, showing: Showing): Shown {
-  return new Sized(showing).shown(value, 0);
+/** `value` as the record holds it, cut at `limits`; a register holding nothing is `absent`. */
+export function shownOf(value: unknown, showing: Showing, limits: Limits = shownLimits): Shown {
+  return new Sized(showing, limits).shown(value, 0);
 }
 
 /** One value being shown: how many of its parts the size still leaves room for. */
 class Sized {
   readonly #showing: Showing;
-  #left: number = shownLimits.parts;
+  readonly #limits: Limits;
+  #left: number;
 
-  constructor(showing: Showing) {
+  constructor(showing: Showing, limits: Limits) {
     this.#showing = showing;
+    this.#limits = limits;
+    this.#left = limits.parts;
   }
 
   shown(value: unknown, depth: number): Shown {
@@ -106,9 +129,9 @@ class Sized {
       return absent;
     }
     if (typeof value === 'string') {
-      return shownText(value);
+      return shownText(value, this.#limits.text);
     }
-    if (typeof value === 'bigint' && (value >= largeInteger || value <= -largeInteger)) {
+    if (typeof value === 'bigint' && isLarge(value, this.#limits)) {
       return shownLarge(value);
     }
     if (value === null || typeof value !== 'object') {
@@ -144,7 +167,7 @@ class Sized {
           kind: 'shared',
           id: object.object,
           type: object.shared,
-          value: depth >= shownLimits.depth ? cut : this.shown(object.value, depth + 1),
+          value: depth >= this.#limits.depth ? cut : this.shown(object.value, depth + 1),
         };
   }
 
@@ -181,24 +204,30 @@ class Sized {
         return { kind: 'function', function: value.function };
       case 'extern':
         return hasRole(this.#showing.types, value.type, 'instance')
-          ? { kind: 'instance', type: value.type, name: shownText(instanceNameOf(value)) }
-          : externShown(value.type, value.payload);
-      default:
+          ? {
+              kind: 'instance',
+              type: value.type,
+              name: shownText(instanceNameOf(value), this.#limits.text),
+            }
+          : externShown(value.type, value.payload, this.#limits.text);
+      case 'handle':
         return { kind: 'object', id: value.object };
+      default:
+        return value satisfies never;
     }
   }
 
   /** Each of `parts` in its place, one past the size or the depth standing as `cut`. */
   #placed(parts: readonly unknown[], depth: number): Shown[] {
     return parts.map((part) =>
-      this.#left <= 0 || depth >= shownLimits.depth ? cut : this.shown(part, depth + 1),
+      this.#left <= 0 || depth >= this.#limits.depth ? cut : this.shown(part, depth + 1),
     );
   }
 
   /** The first of `parts` the size leaves room for, none past the depth. */
   #leading<Part, Told>(parts: readonly Part[], depth: number, one: (part: Part) => Told): Told[] {
     const told: Told[] = [];
-    for (const part of depth >= shownLimits.depth ? [] : parts) {
+    for (const part of depth >= this.#limits.depth ? [] : parts) {
       if (this.#left <= 0) {
         break;
       }

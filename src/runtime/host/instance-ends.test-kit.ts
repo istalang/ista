@@ -17,8 +17,8 @@ export function heard() {
   const test = testRuntime({
     reports: {
       logs: (records) => {
-        for (const { instance, message } of records) {
-          logged.set(instance, [...(logged.get(instance) ?? []), message]);
+        for (const { by, message } of records) {
+          logged.set(by.name, [...(logged.get(by.name) ?? []), message]);
         }
       },
       panicked: () => undefined,

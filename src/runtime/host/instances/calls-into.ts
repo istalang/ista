@@ -14,7 +14,8 @@
 
 import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import type { Answer, RunNamed } from '../../instance-state.ts';
+import type { Answer } from '../../instance-state.ts';
+import type { RunNamed } from '../../observer/runs.ts';
 import { instanceSeed, seedBytes } from '../../random-draws.ts';
 import type { ContextCallEnd, InvocationEnd } from '../../run/instances/instances.ts';
 import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';

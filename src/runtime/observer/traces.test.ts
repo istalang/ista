@@ -2,8 +2,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { locationText } from '../../../../foundation/text/locations.ts';
-import { frameLine, traceLines } from './trace-lines.ts';
+import { locationText } from '../../foundation/text/locations.ts';
+import { frameLine, traceLines } from './traces.ts';
 
 /** A name as a build gives a function or a module: one line, no ` (` in it, no space at its ends. */
 const named = fc
@@ -11,13 +11,13 @@ const named = fc
   .map((text) => text.replaceAll('\n', ' ').replaceAll(' (', '(').trim())
   .filter((text) => text !== '');
 
-/** A module, and what a site in it says of whose it is: a linked package's alone says `library`. */
+/** A module, and whose a site in it says it is. */
 const owned = fc.oneof(
-  named.map((name) => ({ module: `/pkg/${name}` })),
-  named.map((name) => ({ module: `/std/${name}` })),
-  named.map((name) => ({ module: `/lib/${name}`, library: true as const })),
+  named.map((name) => ({ module: `/pkg/${name}`, whose: 'author' as const })),
+  named.map((name) => ({ module: `/std/${name}`, whose: 'std' as const })),
+  named.map((name) => ({ module: `/lib/${name}`, whose: 'library' as const })),
   // An unsaved buffer's, which no path names.
-  named.map((name) => ({ module: `untitled:${name}` })),
+  named.map((name) => ({ module: `untitled:${name}`, whose: 'author' as const })),
 );
 
 const frame = fc
