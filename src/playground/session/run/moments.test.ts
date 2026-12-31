@@ -9,7 +9,8 @@ import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { timersOf } from '../../page/held/timers-due.ts';
 import { type Awaited, callAwaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
-import { buildOf, fixtureBuild, program } from '../../testing/fixture.test-kit.ts';
+import { fixtureBuild } from '../../testing/fixture.test-kit.ts';
+import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { int } from '../record/statement-record.test-kit.ts';
 import { sessionTest, startedAt } from '../session.test-kit.ts';
 

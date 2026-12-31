@@ -5,13 +5,12 @@
  */
 
 import type { Viewed } from '@istalang/ista/playground';
-import { describe, expect, it } from 'vitest';
-import { closedAfterEach } from '../../../src/playground/session/record/statement-record.test-kit.ts';
-import { buildOf, program } from '../../../src/playground/testing/fixture.test-kit.ts';
+import { buildOf, closedAfterEach, program } from '@istalang/ista/playground/testing/run';
+import { afterEach, describe, expect, it } from 'vitest';
 import { recordedWords } from '../../kit/words/recorded.ts';
 import { futureWords } from '../../view/awaited/awaited.ts';
 
-const testing = closedAfterEach();
+const testing = closedAfterEach(afterEach);
 
 const leave = program(
   "from '/std/runtime' import * as runtime",

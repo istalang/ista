@@ -172,5 +172,5 @@ export type {
   PlaygroundPart,
 } from './runner/stand-ins/stand-in.ts';
 export type { Shell } from './session/commands/shell-commands.ts';
-export type { Watching } from './session/runner-link.ts';
+export { realTime, type Watching } from './session/runner-link.ts';
 export { Session, type SessionSeams } from './session/session.ts';

@@ -5,9 +5,13 @@
  */
 
 import { linesOf, type Place, type Position, type Site } from '@istalang/ista/playground';
-import { describe, expect, it } from 'vitest';
-import { closedAfterEach } from '../../../src/playground/session/record/statement-record.test-kit.ts';
-import { buildOf, linkedKit, program } from '../../../src/playground/testing/fixture.test-kit.ts';
+import {
+  buildOf,
+  closedAfterEach,
+  linkedKit,
+  program,
+} from '@istalang/ista/playground/testing/run';
+import { afterEach, describe, expect, it } from 'vitest';
 import { lineStepOf } from '../../view/history/line-stood.ts';
 import type { StepsRead } from '../../view/history/steps-read.ts';
 import { laidOut, placeNear } from './columns.ts';
@@ -15,7 +19,7 @@ import type { PlacesHeld } from './places-asked.ts';
 import { placeBy } from './seek.ts';
 import { timelineOf } from './timeline-model.ts';
 
-const testing = closedAfterEach();
+const testing = closedAfterEach(afterEach);
 
 const api = program(
   "from '/std/time' import * as time",

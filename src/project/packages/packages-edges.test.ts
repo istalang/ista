@@ -14,6 +14,7 @@ import { codesIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { diskFiles } from '../files/disk-files.ts';
 import { loadProject } from '../project.ts';
+import { gitLink, lockTextOf, manifest, pathLockedOf } from './package-texts.test-kit.ts';
 import {
   app,
   d,
@@ -21,11 +22,7 @@ import {
   diagnosticsOf,
   e,
   forms,
-  gitLink,
-  lockTextOf,
-  manifest,
   messagesOf,
-  pathLockedOf,
   project,
 } from './packages.test-kit.ts';
 

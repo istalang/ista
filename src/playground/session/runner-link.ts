@@ -33,6 +33,18 @@ export interface Watching {
   readonly realNow: () => number;
 }
 
+/**
+ * The machine's time, and its timers: how a link watches where it really runs. One home for every
+ * shell (`ista dev`'s process, a page's worker) and a test of a real thread.
+ */
+export const realTime: Watching = {
+  every: (milliseconds, tick) => {
+    const ticking = setInterval(tick, milliseconds);
+    return () => clearInterval(ticking);
+  },
+  realNow: () => Date.now(),
+};
+
 /** How often a runner is pinged, and how long one unanswered means busy, in milliseconds. */
 const pingEvery = 250;
 const busyAfter = 1500;

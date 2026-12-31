@@ -3,12 +3,15 @@
  * ended, and a value and a frame's variables as a test compares them.
  */
 
-import { afterEach } from 'vitest';
 import type { RecordedField, RecordedValue } from '../../protocol/record/record-protocol.ts';
 import { sessionTest } from '../session.test-kit.ts';
 
-/** `sessionTest`, each session it makes closed after the test that made it. */
-export function closedAfterEach(): typeof sessionTest {
+/**
+ * `sessionTest`, each session it makes closed after the test that made it: `afterEach` is the
+ * test runner's own hook, passed in, so this kit, which leaves the package (testing/run-kits.test-kit.ts),
+ * imports no test runner.
+ */
+export function closedAfterEach(afterEach: (done: () => void) => void): typeof sessionTest {
   const closing: (() => void)[] = [];
   afterEach(() => {
     for (const close of closing.splice(0)) {

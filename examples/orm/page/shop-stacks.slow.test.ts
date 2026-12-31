@@ -11,15 +11,12 @@
  */
 
 import { exampleBuild } from 'ista-playground/web/page-program';
-import { bundleImport } from 'ista-playground/web/runner-host';
+import { exampleStarted } from 'ista-playground/web/testing/example-started.test-kit';
 import { expect, it } from 'vitest';
 import { streamOf } from '../../../src/playground/protocol/ran-by.ts';
 import type { RunnerHandle } from '../../../src/playground/protocol/runner/runner-channel.ts';
 import type { Told } from '../../../src/playground/protocol/runner/runner-told.ts';
 import { StreamSteps } from '../../../src/playground/record/stream-steps.ts';
-import { pairedRunner } from '../../../src/playground/runner/paired-runner.test-kit.ts';
-import { sessionTest } from '../../../src/playground/session/session.test-kit.ts';
-import { whenTestDone } from '../../../test/teardowns.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { hosts } from './hosts.ts';
 import { shop } from './shop-example.ts';
@@ -57,22 +54,11 @@ it("has a stack down to the shop's own code at every step of its record", {
       }
     }
   };
-  const { startMain, until, close, view } = sessionTest(build, {
-    runners: () => overheard(pairedRunner(bundleImport(hosts)), kept),
+  const { ended } = await exampleStarted(build, hosts, {
+    over: (runner) => overheard(runner, kept),
+    patience: longTestTimeout,
   });
-  whenTestDone(close);
-  await until('the build to be taken', ({ build: { taken } = {} }) => taken !== undefined);
-  await startMain();
-  await new Promise<void>((resolve) => {
-    whenTestDone(
-      view.subscribe(() => {
-        if (view.get().run?.life === 'ended') {
-          resolve();
-        }
-      }),
-    );
-  });
-  expect(view.get().starts.get('main')).toMatchObject({ state: 'returned' });
+  expect((await ended()).starts.get('main')).toMatchObject({ state: 'returned' });
   const outermost = [...streams].map(([name, stream]) => ({
     name,
     frames: stream.read(0, stream.span.last).map(({ step }) => stream.stackAt(step)?.at(-1)),

@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { folder, symlink } from '../../packages/graph/packages.test-kit.ts';
-import { lockTextOf, pathLockedOf } from '../../project/packages/packages.test-kit.ts';
+import { lockTextOf, pathLockedOf } from '../../project/packages/package-texts.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 import { app, host, listing, ormLinks, ormLocks } from './linked-orm.test-kit.ts';
 

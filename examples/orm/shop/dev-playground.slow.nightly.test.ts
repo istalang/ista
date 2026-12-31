@@ -38,21 +38,7 @@ async function running() {
   const page = pageAt(dev.address);
   /** The view once `stands`, however long the shop's run takes. */
   const until = (what: string, stands: (viewed: Viewed) => boolean) =>
-    new Promise<Viewed>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        stop();
-        reject(new Error(`Waited for ${what}, which never stood.`));
-      }, patience);
-      const check = () => {
-        if (stands(page.view.get())) {
-          clearTimeout(timer);
-          stop();
-          resolve(page.view.get());
-        }
-      };
-      const stop = page.view.subscribe(check);
-      check();
-    });
+    page.until(what, stands, patience);
   /** Starts `main` from the page and waits for the run it began to end. */
   const ranMain = async () => {
     const before = await until('a build to run', ({ build }) => build?.taken !== undefined);

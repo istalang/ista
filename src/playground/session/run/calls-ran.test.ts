@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { ownerOf } from '../../history/stretches.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
-import { buildOf, program } from '../../testing/fixture.test-kit.ts';
+import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { int } from '../record/statement-record.test-kit.ts';
 import { sessionTest } from '../session.test-kit.ts';
 

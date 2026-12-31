@@ -416,6 +416,7 @@
         "src/hosting/host.ts",
         "src/playground/entry.ts",
         "src/playground/testing/entry.ts",
+        "src/playground/testing/run-kits.test-kit.ts",
         "playground/kit/kit.ts"
       ],
       "linter": { "rules": { "performance": { "noBarrelFile": "off" } } }

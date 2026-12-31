@@ -11,7 +11,8 @@ import { describe, expect, it } from 'vitest';
 import type { Run } from '../../../test/built-modules.test-kit.ts';
 import { git } from '../../packages/graph/packages.test-kit.ts';
 import { packageFolderOf } from '../../packages/hash.ts';
-import { lockedOf, lockTextOf, manifest } from '../../project/packages/packages.test-kit.ts';
+import { lockTextOf, manifest } from '../../project/packages/package-texts.test-kit.ts';
+import { lockedOf } from '../../project/packages/packages.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 import { app, host, listing, ormLinks, ormLocks, usesOrm } from '../hosts/linked-orm.test-kit.ts';
 

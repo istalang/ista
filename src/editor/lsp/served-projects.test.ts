@@ -13,13 +13,15 @@ import { tempProject } from '../../../test/project.test-kit.ts';
 import { packageFolderOf } from '../../packages/hash.ts';
 import { keptDiskFiles } from '../../project/files/disk-files.ts';
 import {
+  lockTextOf,
+  manifest as packageManifest,
+  pathLockedOf,
+} from '../../project/packages/package-texts.test-kit.ts';
+import {
   app,
   dependencies,
   forms,
   lockedOf,
-  lockTextOf,
-  manifest as packageManifest,
-  pathLockedOf,
   project,
 } from '../../project/packages/packages.test-kit.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';

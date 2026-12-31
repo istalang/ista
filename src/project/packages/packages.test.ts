@@ -21,13 +21,13 @@ import { diskFiles } from '../files/disk-files.ts';
 import { rootManifest } from '../package-root.ts';
 import { loadProject } from '../project.ts';
 import { packageLayoutOf } from './layout-reading.ts';
+import { gitLink } from './package-texts.test-kit.ts';
 import {
   app,
   d,
   dependencies,
   e,
   forms,
-  gitLink,
   lockedOf,
   messagesOf,
   project,

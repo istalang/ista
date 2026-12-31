@@ -220,6 +220,9 @@ Beside their code, run by the root's vitest, each tier by a file's name:
   so `slow`'s: `ISTA_NIGHTLY=1 npx vitest run --project slow playground/local`). What the frame
   must do in both is said once, in `frame/both-shells.test-kit.ts`, which each registers with how
   it opens its page; `frame/frame-driven.test-kit.ts` drives and reads the page as a person does.
+- **Kits from outside:** a test of the site or of an example takes a kit of this workspace by its
+  name, `ista-playground` (the `*.test-kit` exports of `package.json`), and the package's kits of a real run by
+  `@istalang/ista/playground/testing/run`; a test here takes the package's the same way.
 - **The build's outputs** (`*.slow.test.ts`): what `dist/playground-page/` holds.
 
 ## Add a built-in panel

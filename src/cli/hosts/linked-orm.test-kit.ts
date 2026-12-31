@@ -13,7 +13,11 @@ import {
 import type { Locked } from '../../packages/lock.ts';
 import type { PackageProgram, Source } from '../../packages/manifest.ts';
 import { manifestText } from '../../packages/schema/codec/manifest.ts';
-import { lockTextOf, manifest, pathLockedOf } from '../../project/packages/packages.test-kit.ts';
+import {
+  lockTextOf,
+  manifest,
+  pathLockedOf,
+} from '../../project/packages/package-texts.test-kit.ts';
 
 const pathLink = (mount: string, dir: string) => `"${mount}": Source.Path(dir: "${dir}")`;
 

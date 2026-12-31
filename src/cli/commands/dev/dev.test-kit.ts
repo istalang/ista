@@ -27,7 +27,8 @@ import { httpTransport } from '../../../playground/page/http-transport.ts';
 import { type PageOutputs, writtenPageOutputs } from '../../../playground/page/page-outputs.ts';
 import { type Viewed, viewOf } from '../../../playground/page/view.ts';
 import type { Hello, SessionEvent } from '../../../playground/protocol/page-events.ts';
-import { manifestWith } from '../../../project/packages/packages.test-kit.ts';
+import { stood } from '../../../playground/testing/stood.ts';
+import { manifestWith } from '../../../project/packages/package-texts.test-kit.ts';
 
 const playground = fileURLToPath(new URL('../../../playground/', import.meta.url));
 
@@ -121,22 +122,11 @@ export function pageAt(
       ),
   });
   whenTestDone(() => view.close());
-  const until = (what: string, stands: (viewed: Viewed) => boolean): Promise<Viewed> =>
-    new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        stop();
-        reject(new Error(`Waited for ${what}, which never stood.`));
-      }, patience);
-      const check = () => {
-        if (stands(view.get())) {
-          clearTimeout(timer);
-          stop();
-          resolve(view.get());
-        }
-      };
-      const stop = view.subscribe(check);
-      check();
-    });
+  const until = (
+    what: string,
+    stands: (viewed: Viewed) => boolean,
+    within = patience,
+  ): Promise<Viewed> => stood(view, what, stands, { patience: within });
   return {
     view,
     until,

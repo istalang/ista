@@ -22,6 +22,7 @@
         "src/hosting/host.ts",
         "src/playground/entry.ts",
         "src/playground/testing/entry.ts",
+        "src/playground/testing/run-kits.test-kit.ts",
         // `@istalang/ista/playground/node`: a module that is an entry by itself, no barrel.
         "src/playground/runner/thread-runner.ts",
         // `@istalang/ista/language-client`, likewise.

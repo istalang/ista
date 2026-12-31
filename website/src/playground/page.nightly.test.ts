@@ -10,8 +10,7 @@
  * (playground/frame/frame-driven.test-kit.ts).
  */
 
-import { expect, it } from 'vitest';
-import { openedPage } from '../../../playground/browser.test-kit.ts';
+import { openedPage } from 'ista-playground/browser.test-kit';
 import {
   contextStands,
   control,
@@ -26,15 +25,16 @@ import {
   selectedTrack,
   steppedByKey,
   tabCounts,
-} from '../../../playground/frame/frame-driven.test-kit.ts';
-import { draggedSlowly, placesStepped } from '../../../playground/frame/line-dragged.test-kit.ts';
-import { placesBack } from '../../../playground/frame/places-walked.test-kit.ts';
-import { pageConfig } from '../../../playground/vite.config.ts';
+} from 'ista-playground/frame/frame-driven.test-kit';
+import { draggedSlowly, placesStepped } from 'ista-playground/frame/line-dragged.test-kit';
+import { placesBack } from 'ista-playground/frame/places-walked.test-kit';
 import {
   exampleMenu,
   examplePicker,
   pickExample,
-} from '../../../playground/web/testing/example-picked.test-kit.ts';
+} from 'ista-playground/web/testing/example-picked.test-kit';
+import { expect, it } from 'vitest';
+import { pageConfig } from '../../../playground/vite.config.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { examples } from './examples.ts';
 

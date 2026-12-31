@@ -8,18 +8,14 @@
  */
 
 import { exampleBuild } from 'ista-playground/web/page-program';
-import { bundleImport } from 'ista-playground/web/runner-host';
+import { exampleStarted } from 'ista-playground/web/testing/example-started.test-kit';
 import { expect, it } from 'vitest';
 import { placeNear } from '../../../playground/frame/timeline/columns.ts';
 import { timelineOf } from '../../../playground/frame/timeline/timeline-model.ts';
 import { ownStarts } from '../../../src/playground/build/own-starts.ts';
 import { linesOf } from '../../../src/playground/history/lines.ts';
-import type { View } from '../../../src/playground/page/view.ts';
 import type { Place } from '../../../src/playground/protocol/page-commands.ts';
 import { ranOf } from '../../../src/playground/protocol/ran-by.ts';
-import { pairedRunner } from '../../../src/playground/runner/paired-runner.test-kit.ts';
-import { sessionTest } from '../../../src/playground/session/session.test-kit.ts';
-import { whenTestDone } from '../../../test/teardowns.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import type { DatabaseState } from '../library/host/playground/shown.ts';
 import { hosts } from './hosts.ts';
@@ -27,17 +23,6 @@ import { shop } from './shop-example.ts';
 
 /** More steps than any context of the shop has lines of the shop's own. */
 const presses = 60;
-
-/** The view once its run ended, however long the test's own limit lets it take. */
-const ended = (view: View) =>
-  new Promise<ReturnType<View['get']>>((resolve) => {
-    const stop = view.subscribe(() => {
-      if (view.get().run?.life === 'ended') {
-        stop();
-        resolve(view.get());
-      }
-    });
-  });
 
 it('builds the shop as a page builds it and runs it to its receipt, its tables published', {
   timeout: longTestTimeout,
@@ -54,14 +39,9 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
     '/pkg/purchase.buy(String, /std/prelude.Array</pkg/purchase.Wanted>)',
     '/pkg/purchase.demo()',
   ]);
-  const { startMain, until, close, view, done } = sessionTest(build, {
-    runners: () => pairedRunner(bundleImport(hosts)),
-  });
-  whenTestDone(close);
-  await until('the build to be taken', ({ build: { taken } = {} }) => taken !== undefined);
-  expect(view.get().run?.refused).toBeUndefined();
-  await startMain();
-  const viewed = await ended(view);
+  // However long the test's own limit lets the run take.
+  const { ended, done } = await exampleStarted(build, hosts, { patience: longTestTimeout });
+  const viewed = await ended();
   const { starts, standIns } = viewed;
   expect(starts.get('main')).toMatchObject({ state: 'returned' });
   // The receipt `main` gives: its order, and its total as the decimal it is.

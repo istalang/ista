@@ -8,7 +8,7 @@ import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { callAwaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { sessionTest, startedAt } from '../../session/session.test-kit.ts';
-import { buildOf, program } from '../../testing/fixture.test-kit.ts';
+import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { nothingProjected } from './projection.ts';
 import { runThere } from './run-there.ts';
 import { asker, hour, lines, main, ran } from './run-walked.test-kit.ts';

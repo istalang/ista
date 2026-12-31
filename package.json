@@ -117,6 +117,10 @@
       "types": "./dist/playground/testing/entry.d.ts",
       "default": "./dist/playground/testing/entry.js"
     },
+    "./playground/testing/run": {
+      "types": "./dist/playground/testing/run-kits.test-kit.d.ts",
+      "default": "./dist/playground/testing/run-kits.test-kit.js"
+    },
     "./playground/kit": {
       "types": "./dist/playground-page/library/types/kit/kit.d.ts",
       "default": "./dist/playground-page/library/kit.js"

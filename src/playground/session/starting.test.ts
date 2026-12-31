@@ -5,7 +5,8 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildOf, fixtureBuild, program } from '../testing/fixture.test-kit.ts';
+import { fixtureBuild } from '../testing/fixture.test-kit.ts';
+import { buildOf, program } from '../testing/program-build.test-kit.ts';
 import { int } from './record/statement-record.test-kit.ts';
 import { nameOf, sessionTest } from './session.test-kit.ts';
 

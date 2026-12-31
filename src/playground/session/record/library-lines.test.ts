@@ -5,12 +5,12 @@
  * std's lines are never told.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
-import { buildOf, linkedKit, program } from '../../testing/fixture.test-kit.ts';
+import { buildOf, linkedKit, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach, int, named } from './statement-record.test-kit.ts';
 
-const testing = closedAfterEach();
+const testing = closedAfterEach(afterEach);
 
 const api = program(
   "from '/std/time' import * as time",

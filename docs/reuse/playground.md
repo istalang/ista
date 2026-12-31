@@ -108,7 +108,11 @@ How the parts fit: `docs/arch/playground.md`; a plug-in's contract: `docs/arch/p
 - generate a value of any type the interface can describe, with its schema → `typedValues` (`playground/kit/schema/typed.test-kit.ts`)
 
 - drive a session as a page does, waiting for what stands → `sessionTest` (`src/playground/session/session.test-kit.ts`): `until`, `done`, `startMain`, `ended`, `callIs`, `leftToPerson`, `startIs`, `contextIs`
-- build a program a test writes, or the fixture's → `buildOf`, `fixtureBuild`, `program`, `mailHost`, `writtenHost` (`src/playground/testing/fixture.test-kit.ts`)
+- build a program a test writes, alone or beside a package it links → `buildOf`, `program`, `linkedKit` (`src/playground/testing/program-build.test-kit.ts`); the fixture's, and its hosts → `fixtureBuild`, `mailHost`, `writtenHost` (`src/playground/testing/fixture.test-kit.ts`)
+- wait for any store's value to stand some way, failing with what it waited for → `stood` (`src/playground/testing/stood.ts`), which `sessionTest`'s and `pageAt`'s `until` are; never a wait of your own
+- test a real run from outside the package (the UI workspace, the site, an example) → `@istalang/ista/playground/testing/run` (`src/playground/testing/run-kits.test-kit.ts`): `sessionTest`, `pairedRunner`, `closedAfterEach`, `nameOf`, `buildOf`, `program`, `linkedKit`, `stood`; never a kit of `src/playground` by its path
+- run an example as a page runs it, its `main` started on the page's host modules → `exampleStarted` (`playground/web/testing/example-started.test-kit.ts`), over `exampleBuild`
+- give a session the machine's time and timers, in a shell or a test of a real thread → `realTime` (`src/playground/session/runner-link.ts`)
 - run a runner in the test's thread → `pairedRunner` (`src/playground/runner/paired-runner.test-kit.ts`); it shares the thread's modules, so a stand-in is clean only at an address of its own
 - serve a session over HTTP in a test and read it as a page → `pageAt`, `asked`, `builtPage`, `fixtureProject`, and the built `ista dev` as a process, `devProcess` (`src/cli/commands/dev/dev.test-kit.ts`)
 - open a page of the UI workspace in a real browser, the package served from its sources → `openedPage(path)` (`playground/browser.test-kit.ts`); a frame that lists what a view holds → `StubFrame` (`playground/web/testing/stub-frame.test-kit.tsx`); a page served by anything else, as `ista dev`'s, in the same browser → `browserPage(address)` (same file)
@@ -120,6 +124,7 @@ How the parts fit: `docs/arch/playground.md`; a plug-in's contract: `docs/arch/p
 ## One-way rules
 
 - A test of a session waits for what it expects to stand (`until`), never for time to pass: a runner's messages arrive in tasks of their own.
+- A test outside the UI workspace takes its kits by the workspace's name (`ista-playground`, the `*.test-kit` exports of `playground/package.json`), and the package's by `@istalang/ista/playground/testing/run`, never by a path into either.
 - What a stand-in gives a page (its published state, a command's result) is made plain JSON by the runner (`forPage`, `src/playground/runner/told.ts`); a panel never sees a bigint, and the recording doubles give the same.
 - A session's command is answered `done` (`src/playground/session/commands/command-answers.ts`) or `refused` (`src/playground/protocol/page-commands.ts`, a transport's too), never a thrown error.
 - A test of the built `ista dev` as a process is a night's and the build's: `*.slow.nightly.test.ts`.

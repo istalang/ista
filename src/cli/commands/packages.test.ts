@@ -10,7 +10,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fileTempProject, tempProject as project } from '../../../test/project.test-kit.ts';
-import { manifestWith } from '../../project/packages/packages.test-kit.ts';
+import { manifestWith } from '../../project/packages/package-texts.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 
 /** A manifest for the package `name`, with `extra` lines (already indented) after its fields. */

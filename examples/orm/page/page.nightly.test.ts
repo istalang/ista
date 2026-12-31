@@ -8,8 +8,7 @@
  * Driven and read as a person does it, by the frame's own kit (playground/frame/frame-driven.test-kit.ts).
  */
 
-import { expect, it } from 'vitest';
-import { openedPage } from '../../../playground/browser.test-kit.ts';
+import { openedPage } from 'ista-playground/browser.test-kit';
 import {
   control,
   paceSays,
@@ -24,9 +23,10 @@ import {
   timeline,
   walkedBack,
   walkedOn,
-} from '../../../playground/frame/frame-driven.test-kit.ts';
-import { draggedSlowly, placesStepped } from '../../../playground/frame/line-dragged.test-kit.ts';
-import { editorMarked } from '../../../playground/web/testing/editor-marked.test-kit.ts';
+} from 'ista-playground/frame/frame-driven.test-kit';
+import { draggedSlowly, placesStepped } from 'ista-playground/frame/line-dragged.test-kit';
+import { editorMarked } from 'ista-playground/web/testing/editor-marked.test-kit';
+import { expect, it } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { browserConfig } from '../../vite.config.ts';
 

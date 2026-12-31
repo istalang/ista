@@ -8,14 +8,13 @@
  */
 
 import { linesOf, type Position, type RecordedStep } from '@istalang/ista/playground';
-import { expect, it } from 'vitest';
-import { closedAfterEach } from '../../../src/playground/session/record/statement-record.test-kit.ts';
-import { buildOf, program } from '../../../src/playground/testing/fixture.test-kit.ts';
+import { buildOf, closedAfterEach, program } from '@istalang/ista/playground/testing/run';
+import { afterEach, expect, it } from 'vitest';
 import { lineStepOf } from '../../view/history/line-stood.ts';
 import type { StepsRead } from '../../view/history/steps-read.ts';
 import { lookedMarks } from './line-marks.ts';
 
-const testing = closedAfterEach();
+const testing = closedAfterEach(afterEach);
 
 /** The line each statement is on is counted from 1, the import first. */
 const leave = program(

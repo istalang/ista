@@ -3,16 +3,17 @@
  * lets through to get where it goes, and what ends it short.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import type { Viewed } from '../page/view.ts';
 import type { Place } from '../protocol/page-commands.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
-import { program, writtenHost } from '../testing/fixture.test-kit.ts';
+import { writtenHost } from '../testing/fixture.test-kit.ts';
+import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { b, main, session } from './stepping.test-kit.ts';
 
-const testing = closedAfterEach();
+const testing = closedAfterEach(afterEach);
 const line8 = /^8/u;
 const line13 = /^13/u;
 
