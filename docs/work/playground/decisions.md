@@ -366,3 +366,17 @@ The three sizes:
 **Alternatives.** Keeping the feed for a later timers view (speculative, and recorded on every run meanwhile); leaving the deletion to P6.
 
 **Where.** P8b; `contracts.md`.
+
+## Three additions to where a panel stands, from the database's panels
+
+**Question.** P8c's QA found three points of the drawing the place contract could not give: the open database marked in its list (and no file marked meanwhile), the database's icon in its tab, and the list always opening a database on Schema.
+
+**Decided.** All three built in P8c: a panel's session tells which main panel and item is in front, and the explorer marks no file while a panel's tab is in front; `{ at: 'main' }` takes an optional `icon`, a name of the kit's set; the tab chosen is led by the opening, as Calls is.
+
+A statement's parameter values are shown nowhere now, as the drawing shows none. Left so, for you to overrule.
+
+**Why.** Each is drawn, and each is a thing any plug-in with a list and a main panel needs, not the database alone.
+
+**Alternatives.** Debt lines for P6 (the contract would change after its last examiner); the database reading the frame's tabs itself (a plug-in reaching into the page).
+
+**Where.** `design-next.md` § Where a panel stands; `docs/arch/playground-plugins.md`; P8c.
