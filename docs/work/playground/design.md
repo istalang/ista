@@ -78,8 +78,8 @@ states for the whole program.
   library's and the std's alike, with the values it changed, and each call and return with inputs and the returned value. A playground build
   always records; any other build is byte for byte what it is today. The call
   stack is so known at every step and wait. Whose a file is, its path says (`/std`, `/lib`, `/pkg`),
-  and nothing else tells them apart: with "Step into libraries" off, a line outside `/pkg` is no
-  place to stand; on, it is. A std function written in TypeScript has no lines, so a step goes
+  and nothing else tells them apart: a line of a path not ticked in the timeline's filter
+  (`design-next.md` § What the timeline shows) is no place to stand; of a ticked one, it is. A std function written in TypeScript has no lines, so a step goes
   over it. A library's file and the std's open read only.
 - The page steps forward and back through the record, for saved and unsaved code alike, and
   reads a context's variables by name from it. Nothing ever pauses inside a line.
@@ -362,7 +362,7 @@ The canvas is final; these are built as written here (evidence in
 - **Times are in the person's own zone.**
 - **No introduction of an example in the Debugger:** its description is in the picker's menu
   alone.
-- **At a phone's width** the timeline has no "Step into libraries" (everywhere else it is always there) and no "Hide returned", and the
+- **At a phone's width** the timeline keeps its filter button, and the
   code's head names its file alone: there is no room, and a phone is for looking.
 - **Files, tabs and sizes** (the human, after testing; the canvas has none): as VS Code's, in the
   page's own colours. The local page has them in place of the Source panel, so the Debugger lists no
