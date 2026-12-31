@@ -64,6 +64,21 @@ describe('the line, as a slider', () => {
   });
 });
 
+describe('the line, as a slider at the present', () => {
+  it.each([
+    ['returned', ended.finished, 'requestLeave 1, returned, '],
+    ['stopped as it waited', ended.stopped, 'requestLeave 1, awaiting, ended, '],
+  ])('says how what is selected stands, once it %s', (_how, events, said) => {
+    const script = scripted();
+    render(<Frame loadPanel={noPanel} source={{ read: script.read }} view={script.view} />);
+    act(() => {
+      script.tell(...events);
+      script.view.select({ start: 'requestLeave#1' });
+    });
+    expect(slider().getAttribute('aria-valuetext')).toContain(said);
+  });
+});
+
 describe('the position looked at', () => {
   it('has no line to move, and no step to take, while nothing has happened', () => {
     const script = scripted();

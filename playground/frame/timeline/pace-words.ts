@@ -4,13 +4,14 @@
  * next, never guessed.
  */
 
-import type { EventOf, RanBy, Viewed } from '@istalang/ista/playground';
+import { type EventOf, type RanBy, sameRan, type Viewed } from '@istalang/ista/playground';
 import { ranWords } from '../../kit/words/names.ts';
 import { siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { openCalls } from '../../view/calls.ts';
 import type { Looked } from '../../view/history/position.ts';
 import { canPace } from '../../view/pace/pace.ts';
+import { ranTree, standingWords } from '../../view/ran.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
@@ -69,9 +70,17 @@ function liveWords(viewed: Viewed): string {
   return next === undefined ? 'Nothing is due.' : `Moving to ${next}`;
 }
 
+/** How `ran` stands at the present, where it stands on no line: `main, returned`. */
+function standsWords(viewed: Viewed, ran: RanBy): string {
+  const node = ranTree(viewed).find((each) => sameRan(each.ran, ran));
+  const who = ranWords(ran, viewed);
+  return node === undefined ? who : `${who}, ${standingWords(node.standing, runEnd(viewed))}`;
+}
+
 /**
  * The line of what `ran` ran the page stands on: `requestLeave, reza, line 9`; who alone while its
- * line is still read.
+ * line is still read. With no line, a place looked back at is one before the first, and the present
+ * is said by how `ran` stands: over, or running.
  */
 export function stoodWords(viewed: Viewed, ran: RanBy, { at, isRead }: Stood): string {
   const who = ranWords(ran, viewed);
@@ -79,7 +88,9 @@ export function stoodWords(viewed: Viewed, ran: RanBy, { at, isRead }: Stood): s
     return who;
   }
   if (at === undefined) {
-    return `${who}, before its first line`;
+    return viewed.position === undefined
+      ? standsWords(viewed, ran)
+      : `${who}, before its first line`;
   }
   return `${who}, ${at.whose === 'library' ? siteWords(at, viewed.build?.taken) : `line ${at.line}`}`;
 }

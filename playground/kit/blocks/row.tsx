@@ -26,10 +26,14 @@ export type RowFit = 'cutValue' | 'cutTitle' | 'wholeTitle' | 'wholeValue';
 // Of two cut to one line, the one cut first takes all of the shortage before the other gives
 // any, so neither ever runs under the row's end.
 const CUT = 'min-w-0 truncate';
+// As narrow as a name cut first gets: a short word (`timer`) is whole, a long one still begins.
+const CUT_NAME = 'min-w-[6ch] truncate';
 const [first, last] = ['shrink-[9999]', 'shrink'];
 const fits: Readonly<Record<RowFit, { readonly title: string; readonly value: string }>> = {
   cutValue: { title: `${CUT} ${last}`, value: `${CUT} small:whitespace-normal ${first}` },
-  cutTitle: { title: `${CUT} ${first}`, value: `${CUT} small:whitespace-normal ${last}` },
+  // Its value goes on to a second line rather than lose its end, by the row's own width: a panel
+  // is narrow in a wide frame too.
+  cutTitle: { title: `${CUT_NAME} ${first}`, value: `min-w-0 text-pretty ${last}` },
   wholeTitle: { title: 'flex-1 text-pretty', value: `${CUT} small:whitespace-normal ${first}` },
   wholeValue: { title: `${CUT} ${last}`, value: 'min-w-0 wrap-anywhere whitespace-pre-wrap' },
 };
