@@ -108,10 +108,14 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   all a form asks for is the form's own fields.
 - **The selection** is one start or context with every context it started, or everything; a tab
   counts what the selection leaves out apart.
-- **Start and the header offer `main`** wherever the program has one, locally too; while the
-  first build is made the header's Run main is there, disabled.
+- **The header offers `main`** wherever the program has one, locally too; while the first build
+  is made its Run main is there, disabled.
 - **The header has one button** (`frame/top-bar/top-action.ts`): Stop while a run lives, Build while the
   code is not the build's in use, else Run main. Nothing builds by itself, in either shell.
+- **Any other function starts from the arrow joined to it** (`frame/top-bar/start/`): its list
+  names each with its inputs, `main` left out, and a function's dialog asks for them in the
+  page's one form. It is dimmed wherever nothing can start; beside Stop the function joins the
+  run, else it begins one.
 - **A time is written and typed in the person's own zone** (`kit/words/times.ts`), never UTC:
   the clock starts at the real time and is read against a person's own watch.
 - **The pace can be set before a first start,** in the debugger's Pause box; playing, the clock

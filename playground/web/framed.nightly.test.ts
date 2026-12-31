@@ -71,11 +71,11 @@ it('draws the side panel over the code where it is narrow, opened by an icon', {
 }, async () => {
   const page = await opened(small);
   const code = page.getByRole('region', { name: 'Main area' });
-  const start = page.getByRole('article', { name: 'Start' });
-  expect([await code.isVisible(), await start.count()]).toEqual([true, 0]);
+  const side = page.getByRole('article', { name: 'Debugger' });
+  expect([await code.isVisible(), await side.count()]).toEqual([true, 0]);
   const width = (await code.boundingBox())?.width;
-  await page.getByRole('navigation', { name: 'Side panels' }).getByLabel('Start').click();
-  await start.waitFor();
+  await page.getByRole('navigation', { name: 'Side panels' }).getByLabel('Debugger').click();
+  await side.waitFor();
   // A drawer: the code keeps its width under it.
   expect((await code.boundingBox())?.width).toBe(width);
 });

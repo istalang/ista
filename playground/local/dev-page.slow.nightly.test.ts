@@ -114,7 +114,7 @@ it('builds an edited file when asked and never by itself, what ran kept until th
 }, async () => {
   const { page, rewrite } = await running();
   // The fixture plug-in's side panel is listed after the page's own.
-  expect(await sideTitles(page)).toEqual(['Files', 'Start', 'Debugger', 'Calls', 'Outbox']);
+  expect(await sideTitles(page)).toEqual(['Files', 'Debugger', 'Calls', 'Outbox']);
   rewrite(logged('edited once'));
   // A file changed on disk builds nothing: the page says the build is behind, and offers Build.
   await build(page).getByText('Build 1, behind your code').waitFor();

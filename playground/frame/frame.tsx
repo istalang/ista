@@ -243,7 +243,8 @@ function FrameBody({ view, loadPanel, code, edits, question, title }: PageOver):
   const own = { page: code, code: looked, edits, places, onFileOpened: open.leaveDrawer };
   return (
     <div
-      className="@container-size/frame h-full bg-bg font-sans text-[14px] text-text leading-[1.45] antialiased"
+      // Positioned: what covers the whole page (a dialog's scrim) is laid out against it.
+      className="@container-size/frame relative h-full bg-bg font-sans text-[14px] text-text leading-[1.45] antialiased"
       data-ista-frame=""
       data-theme={theme}
     >

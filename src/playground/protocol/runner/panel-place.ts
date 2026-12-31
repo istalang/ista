@@ -14,9 +14,8 @@
 /** The icons a side panel may stand under in the bar. */
 export const panelIcons = [
   'files',
-  'start',
   'debugger',
-  'calls',
+  'inbox',
   'database',
   'mail',
   'list',

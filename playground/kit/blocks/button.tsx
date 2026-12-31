@@ -5,6 +5,8 @@
  * - **Amber is the person answering for the outside world, ice the program's own:** `you` sends
  *   an answer, `primary` starts or moves the program, `bad` crashes or ends something.
  * - Under 760px every target is 44px tall (the canvas's small width).
+ * - **Two buttons joined are still two** (the canvas, RunStates): each keeps its own border, their
+ *   corners square where they meet, the second as narrow as the arrow it holds.
  */
 
 import type { ReactNode } from 'react';
@@ -13,24 +15,37 @@ import { Button as AriaButton } from 'react-aria-components';
 export type ButtonTone = 'plain' | 'primary' | 'you' | 'fail' | 'ghost';
 
 const shape =
-  'inline-flex min-h-8 cursor-pointer items-center justify-center gap-[7px] whitespace-nowrap rounded-lg border px-3 py-[5px] text-[13px] font-medium disabled:cursor-default disabled:opacity-45 small:min-h-11';
+  'inline-flex min-h-8 cursor-pointer items-center justify-center gap-[7px] whitespace-nowrap rounded-lg border py-[5px] text-[13px] font-medium disabled:cursor-default disabled:opacity-45 small:min-h-11';
 
 const tones: Readonly<Record<ButtonTone, string>> = {
   plain: 'border-line2 bg-raise text-ink hover:border-line3 hover:bg-hover',
   primary: 'border-ice bg-ice text-on hover:brightness-108',
   you: 'border-amber bg-amber text-on hover:brightness-108',
   fail: 'border-err-l bg-transparent text-err',
-  ghost: 'border-transparent bg-transparent px-2 text-mute hover:bg-raise hover:text-ink',
+  ghost: 'border-transparent bg-transparent text-mute hover:bg-raise hover:text-ink',
+};
+
+/** Which of two joined buttons it is: the one that says what the pair does, or the arrow after it. */
+export type ButtonPart = 'first' | 'arrow';
+
+/** Its corners and its padding as it stands, alone or joined: one padding each, never two to choose between. */
+const stands: Readonly<Record<ButtonPart | 'alone', string>> = {
+  alone: 'px-3',
+  first: 'rounded-r-none px-3',
+  arrow: 'w-[30px] rounded-l-none px-0',
 };
 
 export function Button({
   tone = 'plain',
+  part,
   onPress,
   isDisabled = false,
   label,
   children,
 }: {
   readonly tone?: ButtonTone;
+  /** Where it is one of two joined; a button alone, without it. */
+  readonly part?: ButtonPart;
   /** What a press does; none where it opens what it is the trigger of, which the press is then. */
   readonly onPress?: () => void;
   readonly isDisabled?: boolean;
@@ -40,7 +55,7 @@ export function Button({
 }): ReactNode {
   return (
     <AriaButton
-      className={`${shape} ${tones[tone]}`}
+      className={`${shape} ${tones[tone]} ${stands[part ?? 'alone']}`}
       isDisabled={isDisabled}
       {...(onPress === undefined ? {} : { onPress })}
       {...(label === undefined ? {} : { 'aria-label': label })}

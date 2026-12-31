@@ -8,14 +8,13 @@
  * the page alone.
  *
  * A menu, never the browser's own select, which shows no second line per choice. The menu is
- * the page's one widget library's, drawn inside the frame (../../view/page/frame-portal.ts).
+ * the page's one (../../view/page/card-menu.tsx).
  */
 
 import { type ReactNode, useSyncExternalStore } from 'react';
-import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
+import { Text } from 'react-aria-components';
 import { Button } from '../../kit/blocks/button.tsx';
-import { CardPopover } from '../../view/page/card-popover.tsx';
-import { useFramePortal } from '../../view/page/frame-portal.ts';
+import { CardMenu, CardMenuItem } from '../../view/page/card-menu.tsx';
 import type { WebShell } from '../web-shell.ts';
 
 const words = {
@@ -24,16 +23,19 @@ const words = {
   opens: '▾',
 } as const;
 
-const choice =
-  'block cursor-pointer rounded-lg px-[11px] py-[9px] outline-none data-[focused]:bg-hover data-[hovered]:bg-hover';
+const choice = 'block rounded-lg px-[11px] py-[9px]';
 
 /** The picker of `shell`'s examples. */
 export function ExamplePicker({ shell }: { readonly shell: WebShell }): ReactNode {
   const { open } = useSyncExternalStore(shell.chosen.subscribe, shell.chosen.get);
-  const { placed, portal } = useFramePortal();
   return (
-    <div className="flex-none" ref={placed}>
-      <MenuTrigger>
+    <CardMenu
+      after={<p className="mx-[11px] mt-1.5 mb-[7px] text-[12.5px] text-mute">{words.costs}</p>}
+      offset={8}
+      onAction={(id) => shell.choose(id)}
+      placement="bottom start"
+      sized="w-[340px] rounded-xl p-1.5 small:w-[min(340px,86cqw)]"
+      trigger={
         <Button>
           <span className="text-mute mid:sr-only">{words.example}</span>
           {open.title}
@@ -41,32 +43,23 @@ export function ExamplePicker({ shell }: { readonly shell: WebShell }): ReactNod
             {words.opens}
           </span>
         </Button>
-        <CardPopover
-          offset={8}
-          placement="bottom start"
-          portal={portal}
-          sized="w-[340px] rounded-xl p-1.5 small:w-[min(340px,86cqw)]"
+      }
+    >
+      {shell.examples.map(({ id, title, description }) => (
+        <CardMenuItem
+          id={id}
+          key={id}
+          shaped={`${choice} ${id === open.id ? 'bg-ice-t' : ''}`}
+          textValue={title}
         >
-          <Menu className="outline-none" onAction={(id) => shell.choose(String(id))}>
-            {shell.examples.map(({ id, title, description }) => (
-              <MenuItem
-                className={`${choice} ${id === open.id ? 'bg-ice-t' : ''}`}
-                id={id}
-                key={id}
-                textValue={title}
-              >
-                <Text className="block font-medium text-[14px] text-ink" slot="label">
-                  {title}
-                </Text>
-                <Text className="text-[13px] text-mute" slot="description">
-                  {description}
-                </Text>
-              </MenuItem>
-            ))}
-          </Menu>
-          <p className="mx-[11px] mt-1.5 mb-[7px] text-[12.5px] text-mute">{words.costs}</p>
-        </CardPopover>
-      </MenuTrigger>
-    </div>
+          <Text className="block font-medium text-[14px] text-ink" slot="label">
+            {title}
+          </Text>
+          <Text className="text-[13px] text-mute" slot="description">
+            {description}
+          </Text>
+        </CardMenuItem>
+      ))}
+    </CardMenu>
   );
 }

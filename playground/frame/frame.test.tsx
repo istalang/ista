@@ -16,7 +16,6 @@ import {
   ended,
   held,
   leftToPerson,
-  mainRunning,
   ready,
   refused,
   waiting,
@@ -40,8 +39,6 @@ import {
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
-/** Start's section of `main`, by its head's name: the function, then its signature. */
-const mainSection = (name: string) => name.startsWith('main');
 const play = /^Play/u;
 const pause = /^Pause: /u;
 const over = /^Step over/u;
@@ -180,18 +177,6 @@ describe('the frame, by what holds the run up', () => {
     expect(button(stop)).toHaveProperty('disabled', false);
     expect(timeline().textContent).not.toContain('The next start begins clean.');
     expect(showSide('Debugger').textContent).toContain('welcomefailed');
-  });
-
-  it('does not run main again from the header while it runs: Start does, and says it begins clean', () => {
-    framed(mainRunning);
-    expect(screen.queryByRole('button', { name: 'Run main' })).toBeNull();
-    const start = showSide('Start');
-    fireEvent.click(within(start).getByRole('button', { name: mainSection }));
-    expect(start.textContent).toContain('It is already running. Running it again begins clean.');
-    expect(within(start).getByRole('button', { name: 'Start main' })).toHaveProperty(
-      'disabled',
-      false,
-    );
   });
 
   it('hides what returned from the timeline and the tree, when asked', () => {
