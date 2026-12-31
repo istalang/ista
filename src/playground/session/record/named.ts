@@ -16,6 +16,10 @@ import type { RecordNames } from '../../build/record-names.ts';
 export const functionName = ({ sources }: RecordNames, index: number): string =>
   sources.functions[index]?.name ?? `function ${index}`;
 
+/** The name of function `index` of the build named by `names`; its number with none. */
+export const functionNamed = (names: RecordNames | undefined, index: number): string =>
+  names === undefined ? `function ${index}` : functionName(names, index);
+
 /** The name of the variable at `position` among function `index`'s. */
 export const variableName = ({ sources }: RecordNames, index: number, position: number): string =>
   sources.functions[index]?.variables?.[position] ?? `variable ${position}`;

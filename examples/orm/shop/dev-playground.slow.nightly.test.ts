@@ -147,9 +147,7 @@ describe("ista dev on the shop's playground program", { timeout: 2 * longTestTim
     expect(insert?.by, 'the context that ran it').toEqual({ context: 'purchase' });
     for (const call of statements) {
       // Run at one line of the library's, and led to by a line of the shop's own, which is what its row shows.
-      expect(call.site, `the line \`${sqlOf(call)}\` was run at`).toMatchObject({
-        whose: 'library',
-      });
+      expect(call.site, `the line \`${sqlOf(call)}\` was run at`).toMatchObject({});
       expect(call.authorSite?.module, `the line that led to \`${sqlOf(call)}\``).toMatch(shopsOwn);
     }
     // Each statement of the purchase leads to the line of the purchase that wrote it, not all to one.

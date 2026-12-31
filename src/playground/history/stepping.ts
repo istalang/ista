@@ -11,8 +11,9 @@
  *   called is no caller to go out to: it gave another's future back without waiting for it, as the
  *   block that begins a context does at the context's first wait. Out goes past it, to whoever
  *   waits. Where nobody does, over from its own line goes on into what it handed on.
- * - **Into goes by all a frame leads to** as well: the first line begun under it, a library's only
- *   where asked (`libraries`) or stood in, so a block of the person's that a library calls is
+ * - **A library's line is landed on only where asked** (`libraries`) or where one is stood in, by
+ *   any way: what a line of the person's calls in one is run whole.
+ * - **Into goes by all a frame leads to** as well: the first line begun under it, so a block of the person's that a library calls is
  *   entered all the same. With none to enter it is the next line, as over.
  * - **Out lands as the call ends,** on the line that made it (lines.ts), the call's work done.
  * - **No step stays on its line:** what one line runs over and over (a loop written on it, a
@@ -21,9 +22,10 @@
  * - None where the record holds no such line, yet or any more.
  */
 
+import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
 import type { StepWay } from '../protocol/page-commands.ts';
 import { type CallsTold, callsIn, type FrameOf } from './calls-told.ts';
-import { isSameLine, type LineOf, linesOf, type StepOutline } from './lines.ts';
+import { isSameLine, type LineOf, linesStood, type StepOutline } from './lines.ts';
 
 /** Where a stream is stood in, among its steps. */
 export interface StoodOn {
@@ -36,9 +38,8 @@ export interface StoodOn {
 }
 
 /** Whether `caller` is a frame a step from `own` goes on in: the person's, or a library's from a library's. */
-const counts = (own: number, caller: number, { whose }: CallsTold): boolean =>
-  whose.get(caller) === 'author' ||
-  (whose.get(own) === 'library' && whose.get(caller) === 'library');
+const counts = (own: number, caller: number, { functions }: CallsTold): boolean =>
+  !isOfLibrary(functions.get(caller) ?? '') || isOfLibrary(functions.get(own) ?? '');
 
 /** The frame waiting for `own` and what it waits for, the last to end between them; none where none does. */
 export function waitedBy(
@@ -99,13 +100,12 @@ export function stepLanded(
   way: StepWay,
   libraries: boolean,
 ): number | undefined {
-  const lines = linesOf(steps);
-  const next = lines.filter(({ step }) => step > standing.after);
   const [stoodIn] = standing.stack;
-  // Nothing begun yet: the first line there is, the person's where they have one.
+  const lines = linesStood(steps, libraries || isOfLibrary(stoodIn?.function ?? ''));
+  const next = lines.filter(({ step }) => step > standing.after);
+  // Nothing begun yet: the first line there is to stand on.
   if (stoodIn === undefined) {
-    const first = next.find(({ site }) => libraries || site.whose !== 'library') ?? next[0];
-    return way === 'back' ? undefined : first?.step;
+    return way === 'back' ? undefined : next[0]?.step;
   }
   const own = stoodIn.frame;
   const calls = callsIn(steps, standing.stack);
@@ -136,8 +136,6 @@ export function stepLanded(
   return next.find(
     (line) =>
       !isStoodOn(standing, line) &&
-      (isOwn.has(line.frame) ||
-        ((libraries || line.site.whose !== 'library') &&
-          [...calls.callersOf(line.frame)].some((frame) => isOwn.has(frame)))),
+      (isOwn.has(line.frame) || [...calls.callersOf(line.frame)].some((frame) => isOwn.has(frame))),
   )?.step;
 }

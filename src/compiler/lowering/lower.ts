@@ -110,7 +110,7 @@ export function tablesOf(
     recording = false,
   }: LoweringOptions,
 ): DefinitionTables {
-  const ofStd = std.of({ rebindable });
+  const ofStd = std.of({ rebindable, recording });
   const requests = new TableRequests();
   const clean = checkedClean && recordedIn(requests, checkedClean);
   const reads = snapshot?.reads ?? unlogged;

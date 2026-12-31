@@ -18,7 +18,6 @@ const site = (line: number): Site => ({
   module,
   line,
   column: 3,
-  whose: 'author',
 });
 
 /** What the page holds once `events` are told. */
@@ -88,7 +87,6 @@ describe('a value beside a line', () => {
       kind: 'call',
       function: `${module}.main()`,
       parent: undefined,
-      whose: 'author',
       inputs: [],
     },
     {

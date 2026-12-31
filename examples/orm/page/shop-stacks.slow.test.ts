@@ -10,6 +10,7 @@
  * Slow: the library is a hundred modules to build.
  */
 
+import { isOfLibrary } from '@istalang/ista/playground';
 import { exampleBuild } from 'ista-playground/web/page-program';
 import { exampleStarted } from 'ista-playground/web/testing/example-started.test-kit';
 import { expect, it } from 'vitest';
@@ -38,13 +39,18 @@ it("has a stack down to the shop's own code at every step of its record", {
   timeout: longTestTimeout,
 }, async () => {
   const build = exampleBuild(shop);
+  if (build.kind !== 'built') {
+    throw new Error('The shop did not build.');
+  }
+  const { functions } = build.record.sources;
+  const isLibrary = (called: number) => isOfLibrary(functions[called]?.name ?? '');
   const streams = new Map<string, StreamSteps>();
   const kept = (told: Told) => {
     if (told.kind !== 'recorded' && told.kind !== 'recordStands') {
       return;
     }
     const name = streamOf(told.of);
-    const stream = streams.get(name) ?? new StreamSteps({ authors: size, others: size });
+    const stream = streams.get(name) ?? new StreamSteps({ authors: size, others: size }, isLibrary);
     streams.set(name, stream);
     if (told.kind === 'recordStands') {
       stream.stands(told.state);
@@ -66,7 +72,7 @@ it("has a stack down to the shop's own code at every step of its record", {
   expect(outermost.find(({ name }) => name === 'start:main')?.frames.length).toBeGreaterThan(1000);
   // No step stands on a library's frame alone.
   const alone = outermost.flatMap(({ frames }) =>
-    frames.filter((frame) => frame?.whose !== 'author'),
+    frames.filter((frame) => frame === undefined || isLibrary(frame.function)),
   );
   expect(alone).toEqual([]);
   // What was started is one call, under every step of its stream.

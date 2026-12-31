@@ -3,21 +3,21 @@
  * where a step lands (stepping.ts) and the line a call that ended leaves stood on (lines.ts).
  */
 
-import type { CodeOwner } from '../../foundation/language/names/code-owner.ts';
 import { callersOf } from '../record/callers.ts';
 import type { StepOutline } from './lines.ts';
 
-/** A frame of a stack, innermost first, with whose the function called is. */
+/** A frame of a stack, innermost first, with the function called by its name, which begins with its module's path. */
 export interface FrameOf {
   readonly frame: number;
-  readonly whose: CodeOwner;
+  readonly function: string;
 }
 
 /** What the steps held of a stream tell of its calls. */
 export interface CallsTold {
   /** The frame each frame was called in. */
   readonly parents: ReadonlyMap<number, number | undefined>;
-  readonly whose: ReadonlyMap<number, CodeOwner>;
+  /** The function each frame is a call of, by its name. */
+  readonly functions: ReadonlyMap<number, string>;
   /** The frames that led to `frame`, the nearest first. */
   readonly callersOf: (frame: number) => Iterable<number>;
   /** The step each frame ended at; after every step for one that has not. */
@@ -67,7 +67,7 @@ export function callsIn(steps: readonly StepOutline[], stack: readonly FrameOf[]
   }
   return {
     parents,
-    whose: new Map([...stack, ...calls].map(({ frame, whose }) => [frame, whose])),
+    functions: new Map([...stack, ...calls].map((each) => [each.frame, each.function])),
     callersOf: (frame) => callersOf(frame, (at) => parents.get(at)),
     endOf: (frame) => ends.get(frame) ?? Number.POSITIVE_INFINITY,
   };

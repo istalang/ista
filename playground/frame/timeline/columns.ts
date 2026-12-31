@@ -12,7 +12,7 @@
  *   gives a drag no more than one a pixel, and the arrow keys reach the rest.
  */
 
-import type { Place } from '@istalang/ista/playground';
+import type { Place, Stretch } from '@istalang/ista/playground';
 
 /** Between two places of a column. */
 const apart = 10;
@@ -50,6 +50,11 @@ export interface Layout {
   readonly present: number;
   /** Of it all, from its left to its right end. */
   readonly width: number;
+}
+
+/** A layout with the stretch each past column is of, in their order. */
+export interface StretchesLaid extends Layout {
+  readonly stretches: readonly Stretch[];
 }
 
 /** The columns of a run: a past one by its places, then `coming` of what is to come; `newest` its last moment. */

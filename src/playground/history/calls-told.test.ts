@@ -10,16 +10,16 @@ import { framesWaitedFor } from './stepping.ts';
 
 /** The person's `main` calls a library's function, which calls another and returns before it. */
 const whole: readonly StepOutline[] = [
-  { step: 0, frame: 0, kind: 'call', parent: undefined, whose: 'author' },
-  { step: 1, frame: 1, kind: 'call', parent: 0, whose: 'library' },
-  { step: 2, frame: 2, kind: 'call', parent: 1, whose: 'library' },
+  { step: 0, frame: 0, kind: 'call', parent: undefined, function: '/pkg/main.main' },
+  { step: 1, frame: 1, kind: 'call', parent: 0, function: '/lib/kit/api.each' },
+  { step: 2, frame: 2, kind: 'call', parent: 1, function: '/lib/kit/api.one' },
   { step: 3, frame: 1, kind: 'return' },
   { step: 4, frame: 2, kind: 'statement', site: undefined },
 ];
 /** The stack at the last step: the call still running hangs under `main`. */
 const stack: readonly FrameOf[] = [
-  { frame: 2, whose: 'library' },
-  { frame: 0, whose: 'author' },
+  { frame: 2, function: '/lib/kit/api.one' },
+  { frame: 0, function: '/pkg/main.main' },
 ];
 
 describe('the calls told of a stream', () => {

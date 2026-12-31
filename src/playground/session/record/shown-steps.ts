@@ -16,7 +16,7 @@ import type {
 } from '../../protocol/record/record-protocol.ts';
 import type { FrameHeld } from '../../record/calls-held.ts';
 import type { StepRead } from '../../record/steps-read.ts';
-import { functionName, statementSite, variableName } from './named.ts';
+import { functionName, functionNamed, statementSite, variableName } from './named.ts';
 import { type Reading, readValue } from './shown-values.ts';
 
 /** `read` with its values left out: what a step goes by. Nothing is placed with no build's names. */
@@ -27,7 +27,12 @@ export function outlined(
   const at = { step, frame: event.frame };
   switch (event.kind) {
     case 'call':
-      return { ...at, kind: 'call', parent: event.parent, whose: event.whose };
+      return {
+        ...at,
+        kind: 'call',
+        parent: event.parent,
+        function: functionNamed(names, event.function),
+      };
     case 'statement': {
       const isNamed = names !== undefined && called !== undefined;
       return {
@@ -49,7 +54,6 @@ export function stepRead(read: StepRead, reading: Reading): RecordedStep {
   if (outline.kind === 'call' && event.kind === 'call') {
     return {
       ...outline,
-      function: functionName(names, event.function),
       inputs: event.inputs?.map((input) => readValue(input, reading)),
     };
   }
@@ -79,7 +83,6 @@ export function frameRead(held: FrameHeld, reading: Reading): FrameShown {
   return {
     frame: held.frame,
     function: functionName(names, held.function),
-    whose: held.whose,
     site: held.at === undefined ? undefined : statementSite(names, held.function, held.at),
     variables: [...held.variables]
       .sort(([first], [second]) => first - second)

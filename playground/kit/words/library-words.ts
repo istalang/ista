@@ -12,7 +12,7 @@
  */
 
 import type { ProgramInterface } from '@istalang/ista/interface';
-import type { EventOf } from '@istalang/ista/playground';
+import { type EventOf, isOfLibrary } from '@istalang/ista/playground';
 
 const LIBRARY = 'library';
 const std = '/std/';
@@ -53,7 +53,7 @@ export function libraryOfFile(
   ] as const) {
     const file = files?.find((each) => each.module === module);
     if (file !== undefined) {
-      return file.whose === 'library' && packages !== undefined
+      return isOfLibrary(file.module) && packages !== undefined
         ? libraryWords(file.module, { packages })
         : undefined;
     }

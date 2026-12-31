@@ -18,7 +18,6 @@
  */
 
 import type { SpecialFloat } from '../../../definition/values/values.ts';
-import type { CodeOwner } from '../../../foundation/language/names/code-owner.ts';
 import type { Site } from '../../../runtime/observer/sites.ts';
 import type { Awaited } from '../awaited.ts';
 
@@ -92,16 +91,15 @@ export type RecordedValue =
 export type RecordedStep = {
   readonly step: number;
   readonly frame: number;
-} /** A call began: a frame of the stack, and whose the function called is. */ & (
+} /** A call began: a frame of the stack. */ & (
   | {
       readonly kind: 'call';
       readonly function: string;
       readonly parent: number | undefined;
-      readonly whose: CodeOwner;
-      /** What it was given; none for a frame of the std's told late, when they may have changed. */
+      /** What it was given; none for a frame told late, when they may have changed. */
       readonly inputs: readonly RecordedValue[] | undefined;
     }
-  /** A statement began, of the person's code or a library's, with what it changed. */
+  /** A statement began, with what it changed. */
   | {
       readonly kind: 'statement';
       readonly site: Site | undefined;
@@ -131,10 +129,9 @@ export interface StepsAnswer {
 export interface FrameShown {
   readonly frame: number;
   readonly function: string;
-  readonly whose: CodeOwner;
   /**
-   * The line it stands on; none for one whose lines are never told (the std's, a host's function,
-   * code nobody wrote), and for one that has begun no line the record still holds.
+   * The line it stands on; none for one with no lines to tell (a host's function, a native of
+   * the std's, code nobody wrote), and for one that has begun no line the record still holds.
    */
   readonly site: Site | undefined;
   /**

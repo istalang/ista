@@ -15,7 +15,6 @@ const site: Site = {
   module: '/pkg/main',
   line: 4,
   column: 3,
-  whose: 'author',
 };
 const stream = 'start:main';
 

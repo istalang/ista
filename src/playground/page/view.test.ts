@@ -199,7 +199,6 @@ describe('the line stood on by what ran lines while it waited', () => {
       function: '/pkg/main.main',
       line,
       column: 1,
-      whose: 'author' as const,
     });
     const moment = (
       stream: string,

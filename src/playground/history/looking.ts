@@ -13,6 +13,7 @@
  *   library's line is no place to be taken to. Once the run is over only a failure has a line.
  */
 
+import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
 import type { Site } from '../../runtime/observer/sites.ts';
 import type { Place } from '../protocol/place.ts';
 import { type RanBy, ranOf, streamOf } from '../protocol/ran-by.ts';
@@ -84,7 +85,7 @@ export function standingLine({
     passed.add(stream);
     const waits = stood.state === 'waiting' || stood.state === 'resting';
     const stands = paused || what.kind === 'failed' || (playing && waits);
-    const isElsewhere = playing && selected === undefined && site?.whose === 'library';
+    const isElsewhere = playing && selected === undefined && isOfLibrary(site?.module ?? '');
     if (isLast && stands && !isElsewhere && site !== undefined) {
       return site;
     }

@@ -26,7 +26,7 @@ import type { RunObserver } from '../../runtime/observer/observer.ts';
 import type { RecordEvent } from '../../runtime/observer/record.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
 import type { Told } from '../protocol/runner/runner-told.ts';
-import { type StepsKept, StreamSteps } from '../record/stream-steps.ts';
+import { type IsLibrary, type StepsKept, StreamSteps } from '../record/stream-steps.ts';
 import { ranBy } from './told.ts';
 
 /** How many events of one stream are gathered before its telling is considered. */
@@ -46,6 +46,8 @@ export interface ToldRecordSeams {
   readonly send: (told: Told) => void;
   /** How many steps of a stream its session keeps: what the runner keeps of it too. */
   readonly stepsKept: StepsKept;
+  /** Which functions of the build it runs are a library's. */
+  readonly isLibrary: IsLibrary;
   /** The machine's time, in milliseconds from any instant; the platform's unless said. */
   readonly now?: () => number;
 }
@@ -68,6 +70,7 @@ interface Gathered {
 export function toldRecord({
   send,
   stepsKept,
+  isLibrary,
   now = () => performance.now(),
 }: ToldRecordSeams): ToldRecord {
   const streams: Gathered[] = [];
@@ -104,7 +107,7 @@ export function toldRecord({
     recording: (run) => {
       const stream: Gathered = {
         of: ranBy(run),
-        steps: new StreamSteps(stepsKept),
+        steps: new StreamSteps(stepsKept, isLibrary),
         events: [],
         unread: 0,
         overran: false,

@@ -26,7 +26,7 @@ import type { Definition } from '../../../src/definition/tables/index.ts';
 import { validationIssues } from '../../../src/definition/validation/index.ts';
 import type { RecordEvent } from '../../../src/runtime/observer/record.ts';
 import { keptStreams } from '../../../src/runtime/run/compiled/recording/recording.test-kit.ts';
-import { whoseEntry } from '../../../src/runtime/run/compiled/traces/code-owners.ts';
+import { isWritten } from '../../../src/runtime/run/compiled/traces/code-owners.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
 import {
   type Check,
@@ -84,9 +84,6 @@ class Reading {
       ...(event.parent !== undefined && !this.#frames.has(event.parent)
         ? [`${name} is called by a frame never told`]
         : []),
-      ...(whoseEntry(this.#definition, event.function) === event.whose
-        ? []
-        : [`${name} is told as whose it is not, '${event.whose}'`]),
     ];
     this.#frames.set(event.frame, { called: event.function, ended: false });
     return issues;
@@ -105,9 +102,10 @@ class Reading {
     }
     const entry = this.#definition.functions[frame.called];
     if (event.kind === 'of') {
-      // What a future made inside it is of is for a frame whose lines are untold to say (runtime/observer/record.ts).
-      const untold = entry !== undefined && !isToldByStatement(this.#definition, entry);
-      return untold ? issues : [...issues, `an of in code told by statement, ${name}`];
+      // A line of the program's own code is where its future was made (runtime recording.ts `makes`).
+      return isWritten(this.#definition, frame.called)
+        ? [...issues, `an of in the program's own code, ${name}`]
+        : issues;
     }
     if (entry === undefined || !isToldByStatement(this.#definition, entry)) {
       return [...issues, `a ${event.kind} in code never told by statement, ${name}`];

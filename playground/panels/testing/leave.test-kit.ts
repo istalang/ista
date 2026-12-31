@@ -17,8 +17,8 @@ const project: NonNullable<Build['project']> = {
   entry: module,
   packages: leaveInterface.packages,
   files: [
-    { path: 'main.ista', module, whose: 'author' },
-    { path: 'hr.ista', module: '/pkg/hr', whose: 'author' },
+    { path: 'main.ista', module },
+    { path: 'hr.ista', module: '/pkg/hr' },
   ],
 };
 const shown = (number: number): NonNullable<Build['taken']> => ({

@@ -6,6 +6,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { isOfLibrary } from '../../../foundation/language/names/code-owner.ts';
 import type { BuildMade } from '../../build/program-builds.ts';
 import { fixtureBuild } from '../../testing/fixture.test-kit.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
@@ -77,7 +78,7 @@ describe('the call stack at a step', () => {
     const streams = await ran();
     // No step stands on a library's frame alone: under it is the person's code that led to it.
     const alone = streams.flatMap(({ outermost }) =>
-      outermost.filter((frame) => frame?.whose !== 'author'),
+      outermost.filter((frame) => isOfLibrary(frame?.function ?? '/')),
     );
     expect(alone).toEqual([]);
     const ofMain = streams.find(({ stream }) => stream === 'start:main')?.outermost ?? [];
@@ -94,18 +95,18 @@ describe('the call stack at a line', () => {
     await session.done({ kind: 'answer', call: 1, outcome: paid });
     await session.until('main to return', ({ starts }) => starts.get('main')?.state === 'returned');
     const stream = 'start:main';
-    const { steps } = await session.done({ kind: 'steps', stream, from: 0, to: 99 });
+    const { steps } = await session.done({ kind: 'steps', stream, from: 0, to: 9999 });
     const lines = steps.filter(({ kind }) => kind === 'statement');
     const stacks = await Promise.all(
       lines.map(({ step }) => session.done({ kind: 'variables', stream, at: step })),
     );
     for (const { stack } of stacks) {
-      expect(stack.at(-1)).toMatchObject({ function: main, whose: 'author' });
+      expect(stack.at(-1)).toMatchObject({ function: main });
       expect(stack[0]?.site).toBeDefined();
     }
     // The block `delegate` runs: the person's code, called through the runtime's own frames.
     const inBlock = stacks.find(({ stack }) => stack[0]?.function === '/pkg/main.order.lambda');
-    expect(inBlock?.stack.slice(1, -1).every(({ whose }) => whose === 'std')).toBe(true);
+    expect(inBlock?.stack.slice(1, -1).every((frame) => isOfLibrary(frame.function))).toBe(true);
     expect(inBlock?.stack.length).toBeGreaterThan(2);
   });
 });

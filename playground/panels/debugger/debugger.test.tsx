@@ -293,7 +293,6 @@ describe('the debugger, by the values of a frame', () => {
   const frameOf = (variables: readonly unknown[]) => ({
     frame: welcomeFrame,
     function: '/pkg/main.welcome',
-    whose: 'author',
     site: { function: '/pkg/main.welcome', module: '/pkg/main', line: 18, column: 3 },
     variables,
   });
@@ -331,14 +330,12 @@ describe('the debugger, by the frames of a call stack', () => {
     const own = {
       frame: welcomeFrame,
       function: '/pkg/main.welcome',
-      whose: 'author',
       site: { function: '/pkg/main.welcome', module: '/pkg/main', line: 18, column: 3 },
       variables: [{ name: 'to', value: 'ada@example.com' }],
     };
     const library = {
       frame: 1,
       function: '/std/runtime.delegate',
-      whose: 'std',
       site: undefined,
       variables: [],
     };

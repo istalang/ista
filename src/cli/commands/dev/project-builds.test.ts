@@ -46,26 +46,28 @@ describe("a project's builds", () => {
       hosts: [{ host: '/pkg/host/mail.ts', path: join(cwd, 'host/mail.ts') }],
       project: {
         entry: '/pkg/main',
-        files: [{ path: 'main.ista', module: '/pkg/main' }, { module: '/pkg/package' }],
+        files: expect.arrayContaining([
+          expect.objectContaining({ path: 'main.ista', module: '/pkg/main' }),
+          expect.objectContaining({ path: 'package.ista', module: '/pkg/package' }),
+        ]),
       },
     });
     expect(builds.paths).toContain(join(cwd, 'main.ista'));
     expect(builds.root).toBe(cwd);
   });
 
-  it("list a linked library's files among its own, each saying it is a library's, their source shown", () => {
+  it("list a linked library's files and the std's among its own, their source shown", () => {
     const root = tempProject(shopLinkingKit(doubling));
     const { builds } = buildsAt(join(root, 'shop'), 'main.ista');
     const build = builds.pending()?.();
     expect(build?.diagnostics).toEqual([]);
-    const libraries = build?.project?.files.filter(({ whose }) => whose === 'library') ?? [];
-    expect(libraries.map(({ module }) => module)).toEqual(['/lib/kit/api']);
-    expect(build?.project?.files.find(({ module }) => module === '/pkg/main')?.whose).toBe(
-      'author',
-    );
-    expect(builds.source({ file: libraries[0]?.path ?? '', of: 'inUse' }).text).toContain(
-      'fn doubled',
-    );
+    const textOf = (module: string) => {
+      const file = build?.project?.files.find((each) => each.module === module)?.path ?? '';
+      return builds.source({ file, of: 'inUse' }).text;
+    };
+    expect(textOf('/pkg/main')).toContain('doubled');
+    expect(textOf('/lib/kit/api')).toContain('fn doubled');
+    expect(textOf('/std/prelude')).toContain('Array');
     expect(builds.paths).toContain(join(root, 'kit/api.ista'));
   });
 

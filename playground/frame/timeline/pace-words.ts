@@ -6,6 +6,7 @@
 
 import {
   type EventOf,
+  isOfLibrary,
   isSamePlace,
   type RanBy,
   sameRan,
@@ -112,7 +113,7 @@ export function stoodWords(viewed: Viewed, ran: RanBy, { at, isRead }: Stood): s
       ? standsWords(viewed, ran)
       : `${who}, before its first line`;
   }
-  return `${who}, ${at.whose === 'library' ? siteWords(at, viewed.build?.taken) : `line ${at.line}`}`;
+  return `${who}, ${isOfLibrary(at.module) ? siteWords(at, viewed.build?.taken) : `line ${at.line}`}`;
 }
 
 /**

@@ -14,11 +14,11 @@
  *   call returned, so a write belongs to the moment it was told at, never to the statement that
  *   began it.
  * - **Two windows, each of a size of its own** (`StepsKept`, step-window.ts): the steps of the
- *   author's frames, and those of every other's (a library's lines, the std's calls). A library's
+ *   author's frames, and those of every library's, the std's among them. A library's
  *   loop tells thousands of steps under one line of the author's, and in one window they pushed
- *   out every line the author wrote. Whose a frame is its call says, so the frames of the
- *   author's running are kept (`#authored`); finding them from the calls as they stand was
- *   rejected, which applies every step held at each step told.
+ *   out every line the author wrote. Whose a frame is, the path of the function it calls says
+ *   (`IsLibrary`); the frames of the author's running are kept (`#authored`); finding them from
+ *   the calls as they stand was rejected, which applies every step held at each step told.
  * - **A step dropped leaves what it did with the step held before it** (`Step.lost`,
  *   calls-held.ts), or with the state before them all where none is: each call running, where it
  *   stands, what its variables hold. So the stack at a step held is that state with every step
@@ -79,9 +79,11 @@ export interface StreamState {
   readonly causes: CausesKept;
 }
 
-/** The frames of `frames` that are calls of the author's code. */
-const authoredOf = (frames: Frames): Set<number> =>
-  new Set([...frames.values()].filter(({ whose }) => whose === 'author').map(({ frame }) => frame));
+/**
+ * Whether the function numbered so in the build that runs is a library's, by its path
+ * (foundation/language/names/code-owner.ts).
+ */
+export type IsLibrary = (called: number) => boolean;
 
 /** How many steps a stream keeps: of the author's frames, and of every other's. */
 export interface StepsKept {
@@ -113,9 +115,11 @@ export class StreamSteps {
   /** The step last asked the calls at, and the calls as it began: where the next read goes on from. */
   #stood: { readonly step: Step; readonly frames: Frames } | undefined;
   readonly #causes: FutureCauses;
+  readonly #isLibrary: IsLibrary;
 
-  /** A stream keeping the last steps `kept` says. */
-  constructor(kept: StepsKept) {
+  /** A stream keeping the last steps `kept` says, of calls `isLibrary` tells apart. */
+  constructor(kept: StepsKept, isLibrary: IsLibrary) {
+    this.#isLibrary = isLibrary;
     this.#authors = new StepWindow(kept.authors);
     this.#others = new StepWindow(kept.others);
     this.#causes = new FutureCauses(kept.authors);
@@ -176,7 +180,11 @@ export class StreamSteps {
   /** The steps held were replaced, not added to: nothing read of them before holds. */
   #rewritten(): void {
     this.#stood = undefined;
-    this.#authored = authoredOf(this.#now());
+    this.#authored = new Set(
+      [...this.#now().values()]
+        .filter((held) => !this.#isLibrary(held.function))
+        .map(({ frame }) => frame),
+    );
   }
 
   #windows(): readonly StepWindow<Step>[] {
@@ -268,7 +276,7 @@ export class StreamSteps {
   /** The window holding the steps of `event`'s frame, which it begins or ends in `#authored`. */
   #windowOf(event: StepEvent): StepWindow<Step> {
     const { kind, frame } = event;
-    const authored = kind === 'call' ? event.whose === 'author' : this.#authored.has(frame);
+    const authored = kind === 'call' ? !this.#isLibrary(event.function) : this.#authored.has(frame);
     if (kind === 'call' && authored) {
       this.#authored.add(frame);
     } else if (kind === 'return' || kind === 'unwound') {
@@ -380,15 +388,20 @@ export class StreamSteps {
   }
 
   /**
-   * The stack at the step numbered `step`, innermost first: the frame the step is of, then each
-   * that called it, as they stood as it began, what it wrote not there yet; none for a step not
+   * The stack at the step numbered `step`, innermost first: the frame the step is of, or `from`
+   * where it was running, then each that called it, as they stood as it began, what it wrote not there yet; none for a step not
    * held. A frame the step ends is still its innermost. Each value says what its futures are of
    * as known now, so a holder may keep it past the step's drop, the stream forgetting those once
    * their calls ended and left it.
    */
-  stackAt(step: number): readonly FrameHeld[] | undefined {
+  stackAt(step: number, from?: number): readonly FrameHeld[] | undefined {
     const asked = this.#numbered(step);
-    return asked && chainFrom(this.#at(asked), asked.event.frame);
+    if (asked === undefined) {
+      return undefined;
+    }
+    const frames = this.#at(asked);
+    const { frame } = asked.event;
+    return chainFrom(frames, from !== undefined && frames.has(from) ? from : frame);
   }
 
   /**

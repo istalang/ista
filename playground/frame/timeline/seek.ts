@@ -11,16 +11,17 @@
  */
 
 import {
+  isOfLibrary,
   isSamePlace,
+  momentsOf,
   type Place,
   type Stretch,
-  stretchesOf,
   stretchOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import type { BaseSession } from '../../view/base-session.ts';
 import { lookBack, newestPlace } from '../../view/history/position.ts';
-import { type Layout, type PlaceDrawn, placeNear } from './columns.ts';
+import { type Layout, type PlaceDrawn, placeNear, type StretchesLaid } from './columns.ts';
 
 /** Where a key of a slider moves the line. */
 export type SeekKey = 'before' | 'after' | 'farBefore' | 'farAfter' | 'first' | 'newest';
@@ -41,6 +42,17 @@ export function rankOf({ going }: Stretch, { moment, step }: Place): number {
   return step ?? (isGoing ? -1 : Number.POSITIVE_INFINITY);
 }
 
+/**
+ * The column of `moment` among those of `stretches`; one of a stretch not drawn (timeline-model.ts
+ * `isDrawn`) is the one before it.
+ */
+export const columnOf = (stretches: readonly Stretch[], moment: number): number => {
+  const own = stretchOf(stretches, moment);
+  return own === undefined
+    ? stretches.findLastIndex((each) => (momentsOf(each)[0]?.moment ?? 0) <= moment)
+    : stretches.indexOf(own);
+};
+
 /** The places the keys go over: every one but where a stretch stopped in a library and is not at present, with `libraries` not asked for. */
 const passed = (now: Viewed, { places }: Layout, libraries: boolean): readonly PlaceDrawn[] =>
   places.filter(
@@ -48,13 +60,13 @@ const passed = (now: Viewed, { places }: Layout, libraries: boolean): readonly P
       libraries ||
       step !== undefined ||
       moment === now.moments.length - 1 ||
-      now.moments[moment]?.site?.whose !== 'library',
+      !isOfLibrary(now.moments[moment]?.site?.module ?? ''),
   );
 
 /** The place `key` leads to from the place the page of `now` looks at; none where it leads nowhere. */
 export function placeBy(
   now: Viewed,
-  layout: Layout,
+  layout: StretchesLaid,
   key: SeekKey,
   libraries: boolean,
 ): Place | undefined {
@@ -66,10 +78,10 @@ export function placeBy(
     return newestPlace(now);
   }
   const { position } = now;
-  const stretches = stretchesOf(now.moments);
+  const { stretches } = layout;
   const stretch = position && stretchOf(stretches, position.moment);
   // The present is past every column.
-  const column = stretch === undefined ? stretches.length : stretches.indexOf(stretch);
+  const column = position === undefined ? stretches.length : columnOf(stretches, position.moment);
   const rank =
     stretch === undefined || position === undefined
       ? Number.POSITIVE_INFINITY
@@ -87,7 +99,7 @@ export function placeBy(
 }
 
 /** What moves the line of `session`'s page over the places of `layout`. */
-export function seekOver(session: BaseSession, layout: Layout, libraries: boolean): Seek {
+export function seekOver(session: BaseSession, layout: StretchesLaid, libraries: boolean): Seek {
   const { now } = session;
   const look = (place: Place | undefined) => {
     const { run, position } = now;

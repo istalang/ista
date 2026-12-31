@@ -67,7 +67,11 @@ describe('a recording build of main', () => {
       '  5| let xs = [1, 2]',
       '    xs = [1, 2]',
       '  6| for x in xs:',
+      '  > /std/prelude.iterate<Int>([1, 2])',
+      '  < /std/prelude.iterate<Int> fn /std/prelude._cursor<Int>.next',
       '  6| for x in xs:',
+      '  > /std/prelude.iterate<Int>.lambda(0)',
+      '  < /std/prelude.iterate<Int>.lambda 1',
       '    x = 1',
       '  7| total += double(x)',
       '  > /pkg/main.double(1)',
@@ -76,6 +80,8 @@ describe('a recording build of main', () => {
       '  < /pkg/main.double 2',
       '    total = 2',
       '  6| for x in xs:',
+      '  > /std/prelude.iterate<Int>.lambda(1)',
+      '  < /std/prelude.iterate<Int>.lambda 2',
       '    x = 2',
       '  7| total += double(x)',
       '  > /pkg/main.double(2)',
@@ -85,15 +91,15 @@ describe('a recording build of main', () => {
       '    total = 6',
       '  6| for x in xs:',
       '  8| xs.push(total)',
-      '  > /std/prelude.push<Int>([1, 2], 6) std',
+      '  > /std/prelude.push<Int>([1, 2], 6)',
       '  < /std/prelude.push<Int> ()',
       '    xs = [1, 2, 6]',
       '  9| let text = "ab".repeat(2)',
-      '  > /std/strings.repeat("ab", 2) std',
+      '  > /std/strings.repeat("ab", 2)',
       '  < /std/strings.repeat "abab"',
       '    text = "abab"',
       '  10| let doubled = xs.map(double)',
-      '  > /std/prelude.map<Int, Int, Never>([1, 2, 6], fn /pkg/main.double) std',
+      '  > /std/prelude.map<Int, Int, Never>([1, 2, 6], fn /pkg/main.double)',
       '    > /pkg/main.double(1)',
       '        n = 1',
       '      2| n * 2',
@@ -113,22 +119,26 @@ describe('a recording build of main', () => {
     ]);
   });
 
-  it("tells a call of the std's as one frame, whatever it calls, and none of its statements", async () => {
+  it("tells a call of the std's by its own statements, as any other file's", async () => {
     const recorded = recordedProgram(summing);
     await runMain(recorded);
+    const { functions } = recorded.definition;
     const events = recorded.events('main');
-    const std = new Set(
+    const called = new Map(
+      events.flatMap((event) => (event.kind === 'call' ? [[event.frame, event.function]] : [])),
+    );
+    const told = new Set(
       events.flatMap((event) =>
-        event.kind === 'call' && event.whose === 'std' ? [event.frame] : [],
+        event.kind === 'statement' ? [functions[called.get(event.frame) ?? -1]?.name] : [],
       ),
     );
-    const beneath = events.filter(
-      (event) => event.kind === 'call' && event.whose === 'std' && std.has(event.parent ?? -1),
+    expect([...told]).toEqual(
+      expect.arrayContaining([
+        '/pkg/main.main',
+        '/pkg/main.double',
+        '/std/prelude.map<Int, Int, Never>',
+      ]),
     );
-    const within = events.filter(
-      (event) => (event.kind === 'statement' || event.kind === 'set') && std.has(event.frame),
-    );
-    expect([std.size, beneath, within]).toEqual([3, [], []]);
   });
 
   it('cuts a large value at a size, saying how large it is', async () => {
@@ -143,7 +153,7 @@ describe('a recording build of main', () => {
       ),
     );
     await runMain(recorded);
-    const sets = recorded.events('main').flatMap((event) => (event.kind === 'set' ? [event] : []));
+    const sets = recorded.own('main').flatMap((event) => (event.kind === 'set' ? [event] : []));
     const [long, many] = [sets.at(0)?.value, sets.at(-1)?.value];
     expect([long, many]).toMatchObject([
       { kind: 'text', length: 1500 },
@@ -168,7 +178,6 @@ describe('a recording build of main', () => {
     await runMain(recorded);
     expect(recorded.printed('main').filter((line) => line.includes('timer'))).toEqual([
       '    3| let timer = time.delay(2h)',
-      '    ~ /std/time.delay<#/std/prelude.Live<>> of timer',
       '    < /std/time.delay<#/std/prelude.Live<>> future of timer',
       '      timer = future of timer',
     ]);
@@ -259,7 +268,9 @@ describe('a recording build of a saved context', () => {
     '  11| _ = await rt.call("c") bump(1)',
     '      by = 1',
     '    4| count->value += by',
+    '    < /pkg/main.count shared /std/prelude.Shared {0}',
     '    5| let now = count->value',
+    '    < /pkg/main.count shared /std/prelude.Shared {1}',
     '      now = 1',
     '    6| if now > 100:',
     '    8| now',
@@ -270,7 +281,9 @@ describe('a recording build of a saved context', () => {
     '  12| _ = await rt.call("c") bump(200)',
     '      by = 200',
     '    4| count->value += by',
+    '    < /pkg/main.count shared /std/prelude.Shared {1}',
     '    5| let now = count->value',
+    '    < /pkg/main.count shared /std/prelude.Shared {201}',
     '      now = 201',
     '    6| if now > 100:',
     '    7| panic("too many")',
@@ -323,17 +336,18 @@ describe('a call that waited, saved, failed and ran again', () => {
     const failed = recorded.printed('c', 'durable');
     const resumed = failed.indexOf('    6| let after = before + 1');
     await recorded.test.runtime.retry('c');
-    expect(recorded.printed('c', 'durable')).toEqual([
-      ...failed.slice(0, resumed),
-      `restored, ${resumed} kept`,
-      ...failed.slice(resumed),
-    ]);
+    const again = recorded.printed('c', 'durable');
+    const restored = again.findIndex((line) => line.startsWith('restored'));
+    // Saved as it waited: what the std ran as the wait was over is told again with the rest.
+    expect(again[restored]).toBe(`restored, ${restored} kept`);
+    expect(again.toSpliced(restored, 1)).toEqual(failed);
+    expect(failed.slice(restored, resumed).filter((line) => !line.includes('/std/'))).toEqual([]);
     expect(failed.slice(resumed)).toEqual([
       '    6| let after = before + 1',
       '      after = 202',
       '    7| if after > 100:',
       '    8| panic("too many")',
-      '    > /std/prelude.panic("too many") std',
+      '    > /std/prelude.panic("too many")',
       '    x /std/prelude.panic',
       '  x /pkg/main.slow',
     ]);

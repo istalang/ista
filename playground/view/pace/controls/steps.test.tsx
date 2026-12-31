@@ -28,8 +28,6 @@ import {
   toStop,
   toTheEnd,
 } from '../../../frame/timeline/looking.test-kit.tsx';
-import { waiting } from '../../../panels/testing/leave.test-kit.ts';
-import { waitingInLibrary } from '../../../panels/testing/leave-library.test-kit.ts';
 
 afterEach(cleanup);
 
@@ -164,10 +162,8 @@ describe('the steps, by what they lead to', () => {
     expect(control(stepOut)).toHaveProperty('disabled', true);
   });
 
-  it('go into a library’s lines where the tick says so, offered where one is linked', () => {
+  it('go into a library’s lines where the tick says so, offered though the program links none: the std is one', () => {
     const script = looking();
-    expect(screen.queryByRole('button', { name: intoLibraries })).toBeNull();
-    script.tell(...waitingInLibrary.slice(waiting.length));
     press(intoLibraries);
     press(stepInto);
     expect(script.sentOf('stepTo')).toMatchObject([{ way: 'into', libraries: true }]);

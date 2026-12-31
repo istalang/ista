@@ -6,7 +6,15 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { call, returned, runs, set, statement, streamOf } from './stream-steps.test-kit.ts';
+import {
+  call,
+  isLibrary,
+  returned,
+  runs,
+  set,
+  statement,
+  streamOf,
+} from './stream-steps.test-kit.ts';
 import { StreamSteps } from './stream-steps.ts';
 
 /** `changed`, as each variable last stood: what steps dropped between wrote is told so. */
@@ -24,7 +32,7 @@ function numbersKept(steps: ReturnType<StreamSteps['read']>, size: number) {
     other: [],
   };
   for (const { step, event } of steps) {
-    if (event.kind === 'call' && event.whose === 'author') {
+    if (event.kind === 'call' && !isLibrary(event.function)) {
       authors.add(event.frame);
     }
     windows[authors.has(event.frame) ? 'author' : 'other'].push(step);
@@ -88,7 +96,7 @@ describe('a stream standing as another said', () => {
       fc.property(runs, fc.integer({ min: 1, max: 12 }), fc.nat(120), (events, size, cut) => {
         const at = Math.min(cut, events.length);
         const heard = streamOf(size, events.slice(0, at));
-        const stood = new StreamSteps({ authors: size, others: size });
+        const stood = new StreamSteps({ authors: size, others: size }, isLibrary);
         // What it held before is dropped, whatever it was.
         stood.heard(call(99));
         stood.stands(structuredClone(heard.state));

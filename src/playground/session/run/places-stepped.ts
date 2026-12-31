@@ -18,9 +18,10 @@ import {
   lineStoodOn,
   lineStoppedOn,
   linesOf,
+  linesStood,
   type StepOutline,
 } from '../../history/lines.ts';
-import { among, linesStood, placesOf, stoodAtEnd, stoodFrom } from '../../history/places.ts';
+import { among, placesOf, stoodAtEnd, stoodFrom } from '../../history/places.ts';
 import { type StoodOn, stepLanded } from '../../history/stepping.ts';
 import {
   lastMomentOf,
@@ -63,7 +64,9 @@ export class PlacesStepped {
     const stream = streamOf(of);
     const steps = this.#seams.outline(stream);
     const step = stepLanded(steps, this.#standing(stream, steps, from), way, libraries);
-    return step === undefined ? undefined : this.#placeAt(stream, steps, step);
+    return step === undefined
+      ? undefined
+      : this.#placeAt(stream, linesStood(steps, libraries), step);
   }
 
   /** Every place of the stretches that a moment after the one numbered `after` is of. */
@@ -94,14 +97,14 @@ export class PlacesStepped {
     };
   }
 
-  /** The place of the step `step` of `stream` (the banner). */
-  #placeAt(stream: string, steps: readonly StepOutline[], step: number): Place | undefined {
+  /** The place of the step `step` of `stream` (the banner), `lines` those a step may stand on. */
+  #placeAt(stream: string, lines: readonly LineOf<StepOutline>[], step: number): Place | undefined {
     const owner = ownerOf(this.#seams.moments(), stream, step);
     if (owner?.step === undefined) {
       return this.newest(stream);
     }
     const { step: stopped } = owner;
-    const ran = linesOf(steps).filter((line) => line.step <= stopped);
+    const ran = lines.filter((line) => line.step <= stopped);
     const isWhereItStops = step >= stoodFrom(ran, owner) && ran.some((line) => line.step === step);
     return isWhereItStops ? this.#stoppedAt(owner) : { moment: owner.moment, step };
   }
@@ -131,6 +134,6 @@ export class PlacesStepped {
     const [first] = next === undefined ? [] : ran(next);
     return next === undefined || first === undefined
       ? undefined
-      : this.#placeAt(next.stream, this.#seams.outline(next.stream), first.step);
+      : this.#placeAt(next.stream, streams.get(next.stream) ?? [], first.step);
   }
 }

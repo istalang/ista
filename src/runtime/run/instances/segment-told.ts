@@ -15,14 +15,24 @@
  * - Kept by the run, so a segment run again tells its own.
  */
 
+import { entryPath } from '../../../definition/run/entry-paths.ts';
 import type { RunTables } from '../../../definition/run/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
+import { isOfStd } from '../../../foundation/language/names/code-owner.ts';
 import type { CallRan } from '../../observer/calls-ran.ts';
 import type { RunObserver } from '../../observer/observer.ts';
 import type { Shown } from '../../observer/record.ts';
-import { isProgramCode } from '../compiled/traces/code-owners.ts';
 import type { Run } from '../run.ts';
 import { type Invocation, isCall } from './invocations.ts';
+
+/**
+ * Whether entry `index` of `program` is code of the program's own packages, its author's or a
+ * library's, built code included: any code but the std's, which is the language's and its
+ * runtime's own.
+ */
+function isProgramCode(program: Pick<RunTables, 'functions' | 'modules'>, index: number): boolean {
+  return program.functions[index]?.kind === 'code' && !isOfStd(entryPath(program, index));
+}
 
 export class SegmentTold {
   readonly #tables: RunTables;

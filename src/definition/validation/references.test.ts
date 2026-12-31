@@ -164,7 +164,7 @@ describe("validation of the tables' references", () => {
           },
         ],
       },
-      'function 0 (main.f): it is told statement by statement, yet lists no variables.',
+      'function 0 (main.f): it says where statements begin, yet no record tells them.',
     ],
   ])('refuses %s', (_, definition, issue) => {
     expect(validationIssues(definition).join('\n')).toContain(issue);
