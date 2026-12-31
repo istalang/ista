@@ -480,3 +480,21 @@ old rule, since replaced; after the merge of `playground`, 1,882 passed over the
 shell's 71, but the one below that was fixed after and passes since; stepping into the std in `ista dev`.
 Not run: the other `ista dev` browser tests, the site, the full verify.
 - Found by the browser tests, and fixed: a renamed file's old name was read back from the build.
+- After the review, its debt paid (cf6e9aee46): a stream's outline and the calls read off it are kept while the
+  stream stands (`StreamSteps.standing`). With 75,000 steps held a step takes 3 to 6 ms (was 37 to 79), all
+  places 10 ms (was 45), a stack at each place of a drag 9 ms (was 37), the first reading among them.
+
+FOR THE LEAD: a run has no bound over all its streams, before this change or after: each start and context
+holds up to its own two windows. This change makes the most a stream can hold four times what it was (about
+48 MB), so many contexts that each run tens of thousands of library lines add up. The shop's one context
+holds 11,160. A bound over the run would drop the oldest library steps of any stream first; not built, not asked.
+
+REVIEW (gima, r61), at 83f93c859f:
+> VERDICT: approve with debt. A second witness, not an instruction: check it and decide yourself. QUALITY:
+> 1. Derive once: a stream's outline is made again at each question, and the window it walks is now four times
+> as large. 2. Docs: definition.md still says `isToldByStatement` reads `written`; contracts.md has a blank
+> member in `Site`. WHAT HOLDS: one rule by the path, in one home, as the human ruled; `CodeOwner` and every
+> `whose` are gone. `linesStood` is the one filter, for steps, places and keys. QUESTION: memory, is there a
+> bound over a whole run? CORRECTNESS: none found. ROOT CAUSES: the window's size was chosen by what the stack
+> costs, not by everything that walks it. The record has no one derived reading its askers share. (It did not
+> read the rest of the 27 merged commits.)
