@@ -317,3 +317,26 @@ RISK:
 - After the merge of P4b no examiner owed a recheck; I ran src/playground, playground,
   examples/orm, src/cli/commands/dev (1188 passed), typecheck (root, playground), lint,
   cohesion, citations, depcruise. Not run: slow and nightly tiers, full verify, browser.
+
+ADDENDUM (the lead's rulings, #236758):
+- SHIPPED (9e8518a751): a `stepTo` that lands on a breakpoint's line stands at it, as play
+  stopping there does (`hits.after` counts the place landed on). A step's end and its standing
+  are one act (`Step.ends`, called as the step ends; `stepUntil` returns nothing), so nothing
+  passes in between: the reviewer's narrow debt (recheck 13) is paid by it and its line deleted.
+  Test: `pacing/plumbing.test.ts`, "stays behind a breakpoint a step lands on".
+- P4b and P3 taken in (02d3caa8ad, 75bff12dd0); conflicts in contracts.md and the imports of
+  `runner/runner.ts`. One P5a debt stays: the derivable timer event (P5b's, by the ruling).
+- REVIEW (miza), verbatim: "recheck 17 (9e8518a751; the merges 02d3caa8ad and 75bff12dd0 by
+  their conflict resolutions only […]). VERDICT: approve with debt. […] PAID: my recheck 13
+  debt and my question. […] The merges kept the right side of each conflict. Nothing new. One
+  P5a debt stays open: the timer event, derivable by the page. Read only, no tests run."
+- QA (muge), verbatim: "p5a recheck at 75bff12dd0: APPROVE (recorded). 9e8518a751 does what
+  the decision says: a stepTo landing on a breakpoint line is a hit, and plumbing stays held
+  there (its test). I also probed a loop: a step lands on the breakpoint, then each play stops
+  at the next pass once, and the last one runs clear. On the merged tree src/playground +
+  playground are 858/858, typecheck and lint of those folders clean. The p3 and p4b commits I
+  judged only by that run, not by review: they have their own examiners. Not run: slow tier
+  (the ORM and shop tests among it), nightly, full verify, browser."
+- Mine on the merged tree: 1199 tests (src/playground, playground, examples/orm,
+  src/cli/commands/dev), typecheck (root, playground, examples), lint, cohesion, citations,
+  depcruise.
