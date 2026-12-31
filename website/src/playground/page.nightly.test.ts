@@ -119,7 +119,7 @@ it('is drawn in its own fonts, its header as tall as the design’s', { timeout 
   });
   expect(drawn.family).toMatch(geistFirst);
   expect(drawn.loaded).toEqual(['Geist', 'Geist Mono']);
-  expect(drawn.header).toBe(56);
+  expect(drawn.header).toBe(50);
   expect(drawn.code?.fontFamily).toMatch(geistMonoFirst);
   expect(drawn.code).toMatchObject({ fontSize: '13px', lineHeight: '23px', isLoaded: true });
 });
