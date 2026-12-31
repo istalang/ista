@@ -1,6 +1,32 @@
 ---
 status: done
 ---
+PHASE p2b (reopened again: `src/live/browser-bundle.test.ts` failing on the merged branch) — done
+
+SHIPPED:
+- Cause: `sideEffects: false`, not P4a. With it off the test passes, with it on `ofCodegen` is `[]`: the run imports of `codegen/calling-convention.ts` only `directCallArities` (a number), which the bundler inlines, leaving of the module nothing. The bundle is right: no emitter ships in `@istalang/ista/live`.
+- The test and its banner say what holds: the live bundle holds no module of codegen but the calling convention (none, or that one); the host tab's bundle is shown to hold `emit.ts`, the control that the filter tells a codegen module (reviewer's nit). `docs/arch/codegen.md` stays true as written.
+- Ran: `src/live`'s quick tests, 14/14.
+
+DEVIATED: `src/live/browser-bundle.test.ts` is outside P2b's files; the lead's brief named it.
+PLAN IMPACT: none.
+DEFERRED: none.
+DEBT FILED: none.
+
+QA (vume, r29), verbatim:
+> P2b re-examined at 3e5b7fd451: approve (recorded). Both commits only change src/live/browser-bundle.test.ts, and neither touches my findings. The relaxation is sound: the live bundle still fails on any codegen module but calling-convention.ts, of which the run reads one number (directCallArities), and the tab test containing emit.ts shows the check can tell one. That file: 2/2 pass, biome clean. Nothing else rerun.
+
+REVIEW (bine, r26), verbatim:
+> p2b recheck 5: APPROVE. 5197e5dedd is right: the run imports only directCallArities from codegen/calling-convention.ts, so with sideEffects: false a bundler may drop that module, and the rule that matters (no emitter ships in live) is still held. I ran the file: 2 of 2 pass. One nit, not blocking, validate it yourself: expecting [] can now pass for the wrong reason. The old expectation of calling-convention.ts also proved that the codegen path filter matches anything; if the folder moved or the module ids changed shape, the new one would stay green. The banner already says a host tab ships the emitter, so asserting in the second test that the tab bundle does hold codegen/emit.ts gives that control. While there, compare the sliced path to calling-convention.ts exactly instead of endsWith. I judged this commit only, not the p4a work also on the branch since my last verdict.
+
+> p2b recheck 6: APPROVE. 3e5b7fd451 adds the control (the host tab holds emit.ts, by the same filter) and compares the path exactly. Ran the file: 2 of 2 pass. Nothing further on these commits.
+
+RISK: the worktree's `own-install` lacked `pathe` again (the outer checkout's install is behind the lockfile); `npm install` in the worktree fixed it.
+
+---
+
+# The reopening before (plan.md § P2b)
+
 PHASE p2b (reopened: plan.md § P2b) — done
 
 SHIPPED:

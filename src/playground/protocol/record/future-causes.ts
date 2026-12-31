@@ -14,8 +14,8 @@
  *   were to bound it.
  */
 
-import type { Shown } from '../../../runtime/observer/record.ts';
-import { withParts } from '../../../runtime/observer/record.ts';
+import { LastKept } from '../../../foundation/structures/collections/last-kept.ts';
+import { type Shown, withParts } from '../../../runtime/observer/record.ts';
 import type { WaitCause } from '../../../runtime/observer/waits.ts';
 import type { Following, StepEvent } from './calls-held.ts';
 
@@ -42,14 +42,13 @@ const copied = (causes: CausesKept): Map<number, Cause> =>
   new Map([...causes].map(([frame, cause]) => [frame, { ...cause }]));
 
 export class FutureCauses {
-  readonly #endedKept: number;
   #causes = new Map<number, Cause>();
   /** Those of frames that ended, in the order they ended. */
-  #ended = new Map<number, Cause>();
+  readonly #ended: LastKept<number, Cause>;
 
   /** Causes of which the last `endedKept` of calls that ended are kept. */
   constructor(endedKept: number) {
-    this.#endedKept = endedKept;
+    this.#ended = new LastKept(endedKept);
   }
 
   /** The causes as they stand, whole. */
@@ -60,11 +59,13 @@ export class FutureCauses {
   /** Stands as `kept` says: whatever it held is dropped. */
   stands(kept: CausesKept): void {
     this.#causes = copied(kept);
-    this.#ended = new Map(
-      [...this.#causes]
-        .filter(([, cause]) => cause.endedAt !== undefined)
-        .sort(([, first], [, second]) => (first.endedAt ?? 0) - (second.endedAt ?? 0)),
-    );
+    this.#ended.clear();
+    const ended = [...this.#causes]
+      .filter(([, cause]) => cause.endedAt !== undefined)
+      .sort(([, first], [, second]) => (first.endedAt ?? 0) - (second.endedAt ?? 0));
+    for (const [frame, cause] of ended) {
+      this.#keepEnded(frame, cause);
+    }
   }
 
   /** What the frame `frame`'s future is of, where its code said. */
@@ -84,10 +85,13 @@ export class FutureCauses {
       return;
     }
     cause.endedAt = at;
-    this.#ended.set(frame, cause);
-    const [longest] = this.#ended.keys();
-    if (this.#ended.size > this.#endedKept && longest !== undefined) {
-      this.#forget(longest);
+    this.#keepEnded(frame, cause);
+  }
+
+  #keepEnded(frame: number, cause: Cause): void {
+    const dropped = this.#ended.keep(frame, cause);
+    if (dropped !== undefined) {
+      this.#causes.delete(dropped[0]);
     }
   }
 
@@ -120,7 +124,7 @@ export class FutureCauses {
 
   /** Every step held was told at the event `horizon` or after: calls that ended before it are forgotten. */
   heldFrom(horizon: number): void {
-    for (const [frame, { endedAt = horizon }] of this.#ended) {
+    for (const [frame, { endedAt = horizon }] of this.#ended.entries()) {
       if (endedAt >= horizon) {
         return;
       }
@@ -135,13 +139,13 @@ export class FutureCauses {
         this.#forget(frame);
       } else if (cause.endedAt !== undefined && cause.endedAt >= kept) {
         cause.endedAt = undefined;
-        this.#ended.delete(frame);
+        this.#ended.drop(frame);
       }
     }
   }
 
   #forget(frame: number): void {
     this.#causes.delete(frame);
-    this.#ended.delete(frame);
+    this.#ended.drop(frame);
   }
 }

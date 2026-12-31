@@ -7,15 +7,14 @@
  *   place: nothing here decides anything of the run.
  * - **A new run drops the last one's:** the `run` event carries the run's number, and what was
  *   held of another run goes as it is heard. A stream that didn't resume drops everything.
+ * - **As much is held as the session holds** (session/event-log.ts): the last logs, and what a
+ *   stand-in told last, so a page that stayed and one that came back show one history.
  * - The state is immutable: each event gives a new one, sharing what it didn't change.
  */
 
-import {
-  type EventOf,
-  type Hello,
-  type SessionEvent,
-  standInStatesKept,
-} from '../../protocol/page-events.ts';
+import { withLast } from '../../../foundation/structures/collections/last-kept.ts';
+import { passingKept, standInStatesKept } from '../../protocol/agreed.ts';
+import type { EventOf, Hello, SessionEvent } from '../../protocol/page-events.ts';
 
 /** What a run told, dropped with it. */
 interface RunHeld {
@@ -36,6 +35,7 @@ interface RunHeld {
   readonly moments: readonly EventOf<'moment'>[];
   /** The external calls, by number. */
   readonly calls: ReadonlyMap<number, EventOf<'call'>>;
+  /** The last of the logs (`passingKept`), oldest first. */
   readonly logs: readonly EventOf<'log'>[];
   readonly standIns: ReadonlyMap<string, EventOf<'standIn'>>;
   /**
@@ -105,11 +105,8 @@ function toldBefore(
   { standIn }: EventOf<'standIn'>,
 ): readonly EventOf<'standIn'>[] {
   const latest = standIns.get(standIn);
-  const before = [
-    ...(standInsBefore.get(standIn) ?? []),
-    ...(latest === undefined ? [] : [latest]),
-  ];
-  return before.slice(Math.max(0, before.length - (standInStatesKept - 1)));
+  const before = standInsBefore.get(standIn) ?? [];
+  return latest === undefined ? before : withLast(before, latest, standInStatesKept - 1);
 }
 
 /** `held` after `heard`. */
@@ -147,7 +144,7 @@ function folded(held: Projected, event: SessionEvent): Projected {
     case 'call':
       return { ...held, calls: withEntry(held.calls, event.call, event) };
     case 'log':
-      return { ...held, logs: [...held.logs, event] };
+      return { ...held, logs: withLast(held.logs, event, passingKept) };
     case 'standIn':
       return {
         ...held,

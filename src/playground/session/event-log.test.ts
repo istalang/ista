@@ -4,12 +4,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  type EventBody,
-  type Hello,
-  type SessionEvent,
-  standInStatesKept,
-} from '../protocol/page-events.ts';
+import { protocolVersion, standInStatesKept } from '../protocol/agreed.ts';
+import type { EventBody, Hello, SessionEvent } from '../protocol/page-events.ts';
 import { EventLog } from './event-log.ts';
 
 const clock = (now: number): EventBody => ({ kind: 'clock', now, started: 0 });
@@ -48,7 +44,12 @@ describe("a session's events", () => {
     events.emit(log('two'));
     stop();
     events.emit(log('three'));
-    expect(hello).toEqual({ kind: 'hello', session: 's', resumed: false });
+    expect(hello).toEqual({
+      kind: 'hello',
+      protocol: protocolVersion,
+      session: 's',
+      resumed: false,
+    });
     expect(ids()).toEqual(['s:1', 's:2']);
   });
 

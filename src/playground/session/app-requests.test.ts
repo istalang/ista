@@ -77,6 +77,35 @@ describe('a call into a running context', () => {
     expect(late).toMatchObject({ kind: 'refused' });
   });
 
+  it('still open as the session is closed is refused', async () => {
+    const slow = program(
+      "from '/std/runtime' import * as runtime",
+      "from '/std/time' import * as time",
+      'ista async fn later() -> Int:',
+      '  await time.delay(1h)',
+      '  1',
+      'ista async fn taking() -> Int:',
+      '  await time.delay(2h)',
+      '  2',
+      'live async fn main() -> Int: await runtime.once("taker") taking()',
+    );
+    const { startMain, done, send, contextIs, close } = testing(buildOf(slow));
+    await done({ kind: 'pause' });
+    await startMain();
+    await contextIs('taker', 'waiting');
+    const sent = send({
+      kind: 'call',
+      context: 'taker',
+      function: '/pkg/main.later()',
+      arguments: '[]',
+    });
+    close();
+    expect(await sent).toEqual({
+      kind: 'refused',
+      why: 'The context ended before it answered.',
+    });
+  });
+
   it("from a stand-in's host half gives it the result as a value", async () => {
     const { startMain, done, contextIs, ended, until } = testing(buildOf(waiting, [asking()]));
     await until('the stand-in to load', ({ standIns }) => standIns.has('asking'));
@@ -122,6 +151,19 @@ describe('arguments the program cannot take', () => {
   });
 });
 
+/** A `main` that waits for the person. */
+const asked = program(
+  'extern live async fn ask(question: String) -> Int',
+  'live async fn main() -> Int: await ask("How many?")',
+);
+
+/** A stand-in that starts `main` as it connects. */
+const eager = () =>
+  writtenHost(
+    '/pkg/host/eager.ts',
+    "export default {};\nexport const playground = { id: 'eager', connect: (base) => base.app.start('/pkg/main.main()') };",
+  );
+
 describe("a start asked by a stand-in's host half", () => {
   it('is made by the session, beside what runs', async () => {
     const { startMain, done, contextIs, until } = testing(buildOf(waiting, [asking()]));
@@ -158,6 +200,32 @@ describe("a start asked by a stand-in's host half", () => {
     expect([...contexts.values()].map(({ parent, startedBy }) => ({ parent, startedBy }))).toEqual([
       { parent: undefined, startedBy: { standIn: 'asking' } },
     ]);
+  });
+
+  it('of `main` begins no run anew: refused where one lives, a person’s press going on', async () => {
+    const { startMain, until, view } = testing(buildOf(asked, [eager()]));
+    await until('the stand-in’s own start to begin', ({ starts }) => starts.has('main'));
+    const before = view.get().run?.run ?? 0;
+    expect(await startMain()).toEqual({ ran: { start: 'main' } });
+    const { run, logs } = await until('it to be told no', (viewed) => viewed.logs.length > 0);
+    expect(run).toMatchObject({ run: before + 1, life: 'live' });
+    expect(logs).toMatchObject([
+      {
+        by: { standIn: 'eager' },
+        text: 'Its start of /pkg/main.main() was refused: A run lives, and only a person begins it anew.',
+      },
+    ]);
+  });
+
+  it('of `main` as a person presses it while the runner loads leaves one run, the start of one', async () => {
+    const { startMain, leftToPerson, until, view } = testing(buildOf(asked, [eager()]));
+    const before = view.get().run?.run ?? 0;
+    expect(await startMain()).toEqual({ ran: { start: 'main' } });
+    await until('the stand-in to be told no', ({ logs }) => logs.length > 0);
+    const { run, starts, calls } = await leftToPerson(1);
+    expect(run).toMatchObject({ run: before, life: 'live' });
+    expect([...starts.keys()]).toEqual(['main']);
+    expect(calls.size).toBe(1);
   });
 
   it('that is refused is told as a log of the stand-in, never dropped', async () => {

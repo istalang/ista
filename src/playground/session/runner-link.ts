@@ -9,12 +9,18 @@
  *   whatever the program waits for, so only a thread that doesn't return to its loop, an endless
  *   loop of the program's or a long synchronous call of a module's, leaves one unanswered. Silence
  *   alone says nothing: an idle runner is silent too.
- * - A killed runner is heard no more, whatever was on its way.
+ * - **Everything asked of a runner is settled as it is killed:** its commands, and its loading
+ *   (`loaded`), which a start may be waiting on. That it is heard no more, whatever was on its
+ *   way, is its handle's (runner/runner-handle.ts).
  */
 
+import { Pending } from '../../foundation/structures/collections/pending.ts';
 import type { RunnerHandle } from '../protocol/runner/runner-channel.ts';
 import type { Told } from '../protocol/runner/runner-told.ts';
 import type { Turn } from '../protocol/runner/runner-turns.ts';
+
+/** What a link passes on: all but what answers its own asks. */
+export type ToldToSession = Exclude<Told, { kind: 'pong' | 'commanded' }>;
 
 type Quiet = Extract<Told, { kind: 'quiet' }>;
 type CommandAnswer = Extract<Told, { kind: 'commanded' }>['answer'];
@@ -33,28 +39,24 @@ const busyAfter = 1500;
 
 export class RunnerLink {
   readonly #runner: RunnerHandle;
-  readonly #commands = new Map<number, (answer: CommandAnswer) => void>();
+  readonly #commands = new Pending<number, CommandAnswer>();
   readonly #stopWatching: () => void;
   #sent = 0;
   #commandsSent = 0;
   #quiet: Quiet | undefined;
   #pinged: number | undefined;
   #busySince: number | undefined;
-  #hold: 'held' | 'killed' = 'held';
+  readonly #loaded = Promise.withResolvers<void>();
 
   /** Holds `runner`, `heard` told what it tells and `busyChanged` when it starts or stops answering. */
   constructor(
     runner: RunnerHandle,
     { every, realNow }: Watching,
-    heard: (told: Told) => void,
+    heard: (told: ToldToSession) => void,
     busyChanged: () => void,
   ) {
     this.#runner = runner;
-    runner.receive((told) => {
-      if (this.#hold === 'held') {
-        this.#heard(told, heard, busyChanged);
-      }
-    });
+    runner.receive((told) => this.#heard(told, heard, busyChanged));
     this.#stopWatching = every(pingEvery, () => {
       const now = realNow();
       if (this.#pinged === undefined) {
@@ -65,6 +67,11 @@ export class RunnerLink {
         busyChanged();
       }
     });
+  }
+
+  /** Settles once the runner told what it loaded, or was killed first. */
+  get loaded(): Promise<void> {
+    return this.#loaded.promise;
   }
 
   /** What the runner said of being quiet, while nothing was asked of it since. */
@@ -79,7 +86,7 @@ export class RunnerLink {
 
   /** Whether a command sent to a stand-in is still unanswered. */
   get isCommanding(): boolean {
-    return this.#commands.size > 0;
+    return this.#commands.isAny;
   }
 
   /** Asks the turn `turn` of the runner. */
@@ -93,24 +100,20 @@ export class RunnerLink {
   command(standIn: string, command: unknown): Promise<CommandAnswer> {
     this.#commandsSent += 1;
     const id = this.#commandsSent;
-    return new Promise((resolve) => {
-      this.#commands.set(id, resolve);
-      this.#runner.send({ kind: 'command', id, standIn, command });
-    });
+    return this.#commands.answerTo(id, () =>
+      this.#runner.send({ kind: 'command', id, standIn, command }),
+    );
   }
 
-  /** Kills the runner: every command still unanswered is answered as lost. */
+  /** Kills the runner: every command still unanswered is answered as lost, and it loads no more. */
   kill(): void {
-    this.#hold = 'killed';
     this.#stopWatching();
     this.#runner.kill();
-    for (const answer of this.#commands.values()) {
-      answer({ kind: 'threw', message: 'The run ended first.' });
-    }
-    this.#commands.clear();
+    this.#commands.settleAll({ kind: 'threw', message: 'The run ended first.' });
+    this.#loaded.resolve();
   }
 
-  #heard(told: Told, heard: (told: Told) => void, busyChanged: () => void): void {
+  #heard(told: Told, heard: (told: ToldToSession) => void, busyChanged: () => void): void {
     if (told.kind === 'pong') {
       this.#pinged = undefined;
       if (this.#busySince !== undefined) {
@@ -120,8 +123,7 @@ export class RunnerLink {
       return;
     }
     if (told.kind === 'commanded') {
-      this.#commands.get(told.id)?.(told.answer);
-      this.#commands.delete(told.id);
+      this.#commands.settle(told.id, told.answer);
       return;
     }
     if (told.kind === 'quiet') {
@@ -131,5 +133,8 @@ export class RunnerLink {
       this.#quiet = told;
     }
     heard(told);
+    if (told.kind === 'loaded') {
+      this.#loaded.resolve();
+    }
   }
 }

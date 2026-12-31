@@ -18,35 +18,62 @@
 import type { InputChecks } from '../build/input-check.ts';
 import type { BuildMade, ProjectRead } from '../build/program-builds.ts';
 import type { BuildShown, ProjectShown } from '../protocol/build-shown.ts';
-import type { JsonText } from '../protocol/json-text.ts';
+import type { CommandOf } from '../protocol/page-commands.ts';
 import type { EventOf } from '../protocol/page-events.ts';
+import type { StartedBy } from '../protocol/ran-by.ts';
 
 /** A build that can run, with its number. */
 export type BuildHeld = Extract<BuildMade, { kind: 'built' }> & { readonly number: number };
 
-/** How a start begins: live code as a run of its own, or in a context made for it; or why not. */
+/** How a start begins, or why not. */
 type StartKind =
   | { readonly refused: string }
-  | { readonly refused?: undefined; readonly inContext: boolean };
+  | {
+      readonly refused?: undefined;
+      /** Whether it runs in a context made for it; live code is a run of its own. */
+      readonly inContext: boolean;
+      readonly isMain: boolean;
+      /** Whether it begins the run that lives anew, as `main` does. */
+      readonly isAnew: boolean;
+    };
+
+/** What a start is asked beside. */
+interface StartBeside {
+  readonly by: StartedBy;
+  /** Whether a run lives. */
+  readonly isLive: boolean;
+  readonly check: InputChecks['arguments'] | undefined;
+}
 
 /**
- * How the start keyed `function_` of `build` begins, given `passed`: where its function runs
- * (§17.3), as the interface marks it. One into a context has its arguments checked here, by
- * `check`, since the call's own end is nobody's answer: a person hears at once what was unfit.
+ * How the start `asked` of `build` begins: where its function runs (§17.3), as the interface
+ * marks it.
+ *
+ * - One into a context has its arguments checked here, since the call's own end is nobody's
+ *   answer: a person hears at once what was unfit.
+ * - Only a person begins a run anew. A stand-in is itself made anew with the run, so one that
+ *   starts `main` as it connects would begin the next for ever.
  */
 export function startKind(
   build: BuildHeld,
-  check: InputChecks['arguments'] | undefined,
-  function_: string,
-  passed: JsonText,
+  asked: CommandOf<'start'>,
+  { by, isLive, check }: StartBeside,
 ): StartKind {
+  const { function: function_ } = asked;
   const start = build.interface.starts.find(({ key }) => key === function_);
   if (start === undefined) {
     return { refused: `The program has no start keyed '${function_}'.` };
   }
+  const isMain = function_ === build.main;
+  const isAnew = isMain && isLive;
+  if (isAnew && by !== 'person') {
+    return { refused: 'A run lives, and only a person begins it anew.' };
+  }
   const inContext = start.mark === 'ista';
-  const unfit = inContext ? check?.(function_, passed) : undefined;
-  return unfit === undefined ? { inContext } : { refused: `Nothing was started. ${unfit}` };
+  const unfit = inContext ? check?.(function_, asked.arguments) : undefined;
+  return unfit === undefined
+    ? { inContext, isMain, isAnew }
+    : { refused: `Nothing was started. ${unfit}` };
 }
 
 /** The files of `project` as a page reads them: their texts are asked for one at a time. */

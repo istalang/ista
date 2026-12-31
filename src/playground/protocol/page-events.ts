@@ -28,12 +28,6 @@ import type { RanBy, StartedBy, TimerNamed, Where } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
 import type { CallWords, Outcome, PanelListed } from './runner/runner-told.ts';
 
-/**
- * How many of a stand-in's published states are held, the latest that many: what a page reads
- * its state at a place of the run from, a session's log and a page's projection alike.
- */
-export const standInStatesKept = 32;
-
 /** How a run ended. */
 export type RunEnd =
   | { readonly how: 'stopped' }
@@ -327,6 +321,11 @@ export type SessionEvent = { readonly id: string } & EventBody;
 /** The first message of a stream of events. */
 export interface Hello {
   readonly kind: 'hello';
+  /**
+   * The version its session speaks (`protocolVersion`): a page reached by a server of another,
+   * as one left open over an upgrade is, reads nothing of what follows.
+   */
+  readonly protocol: number;
   readonly session: string;
   /** Whether what follows goes on from what the page asked after; false drops what the page holds. */
   readonly resumed: boolean;

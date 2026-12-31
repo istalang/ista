@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { whenTestDone } from '../../../../test/teardowns.ts';
 import { localAddresses, panelKey } from '../../../playground/page/local-addresses.ts';
 import type { Viewed } from '../../../playground/page/view.ts';
+import { protocolVersion } from '../../../playground/protocol/agreed.ts';
 import { int } from '../../../playground/session/record/statement-record.test-kit.ts';
 import { sessionTest } from '../../../playground/session/session.test-kit.ts';
 import { fixtureBuild } from '../../../playground/testing/fixture.test-kit.ts';
@@ -99,6 +100,7 @@ describe("ista dev's server", () => {
     );
     expect(page.hellos.at(-1)).toEqual({
       kind: 'hello',
+      protocol: protocolVersion,
       session: second.session.id,
       resumed: false,
     });

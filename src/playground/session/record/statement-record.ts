@@ -34,6 +34,7 @@
  *   (`functionCalled`, `shown`), as it does a step's.
  */
 
+import { LastKept } from '../../../foundation/structures/collections/last-kept.ts';
 import type { RecordEvent, Shown } from '../../../runtime/observer/record.ts';
 import type { Site } from '../../../runtime/observer/sites.ts';
 import type { WaitCause } from '../../../runtime/observer/waits.ts';
@@ -80,7 +81,7 @@ interface Kept {
   readonly of: RanBy;
   readonly stream: StreamSteps;
   /** By step: the stack at each a moment stands on, as it stood then (the banner). */
-  readonly stood: Map<number, readonly FrameHeld[]>;
+  readonly stood: LastKept<number, readonly FrameHeld[]>;
   /** Whether what its context runs was said, and the block's frame while its one call is to come. */
   named: 'no' | 'yes' | { readonly block: number; readonly calls: number };
 }
@@ -135,11 +136,7 @@ export class StatementRecord {
     }
     const stack = kept.stream.stackKept(last);
     if (stack !== undefined) {
-      kept.stood.set(last, stack);
-      const [oldest] = kept.stood.keys();
-      if (kept.stood.size > this.#seams.size.authors && oldest !== undefined) {
-        kept.stood.delete(oldest);
-      }
+      kept.stood.keep(last, stack);
     }
     const at = stack?.find((frame) => frame.at !== undefined);
     const site =
@@ -191,7 +188,7 @@ export class StatementRecord {
     const kept: Kept = {
       of,
       stream,
-      stood: new Map(),
+      stood: new LastKept(this.#seams.size.authors),
       named: 'context' in of ? 'no' : 'yes',
     };
     this.#streams.set(name, kept);

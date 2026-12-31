@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-30
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 tags: [playground, session, runner, host-modules]
 ---
 
@@ -61,23 +61,31 @@ programs listing different hosts.
 
 ## Protocols
 
-Both are types alone (`protocol/`), the same in both shells.
+Both are types (`protocol/`), the same in both shells, with what the two sides must agree on beside them
+(`agreed.ts`: the version, how much is held).
 
 - **Session ↔ runner:** the session asks, numbered; the runner tells. `quiet` names the last ask
   applied; "nothing else can happen" is a quiet after the last ask sent, no call open and no
   stand-in needing the person, and only then may play move the clock. A command to a stand-in and
   a ping take no turn. **Busy is an unanswered ping,** never silence: an idle runner is silent too.
+  A killed runner is heard no more, which its handle alone sees to (`runner/runner-handle.ts`), and
+  settles all that was asked of it: a start that waited for it to load goes on in the build that
+  took its place, or is refused.
 - **Page ↔ session:** commands, each answered (`done` or `refused` with words, never a thrown
   error), and events numbered `<session>:<n>`. A stream's first message is a hello; asked from the
   last id heard it goes on from it (`resumed`), otherwise it starts with what stands and the page
   drops what it held. A command names its session; another's is answered `wrongSession`.
+  The hello says the version its session speaks (`protocolVersion`): a page reached by a server of
+  another reads nothing of it, loads itself again once, and refuses commands with why.
 - **The log is bounded** (`session/event-log.ts`): of what stands it keeps the latest per thing,
-  of the logs the last ten thousand, and every moment and every `run` event whole. An
+  of the logs the last ten thousand (`passingKept`, as many as a page holds, so one that stayed
+  and one that came back show the same), and every moment and every `run` event whole. An
   event telling how a thing already stands is not told again, and a clean start drops what a run
   told.
 - **`Transport`** (`page/transport.ts`) is the one seam a page is written against: in-process,
   over HTTP to `ista dev`, over a worker's messages. One that can lose its session says so
   (`lost`) and goes on trying by itself; the view holds it (`Viewed.lost`) and the frame says it.
+  No command waits on a session that is gone, or was never reached: it is refused.
 - A place in the code is a `SourceLine`; what is awaited has one shape (`Awaited`), a wait's and
   a recorded future's alike.
 
@@ -105,6 +113,8 @@ build always records and exports every start and every exportable public constan
 - **A run ends** when it is stopped, when a call is answered with a crash, when `main` panics,
   when its runner fails, or by itself once everything started is over and nothing of a stand-in's
   holds it open. An ended run is kept, read only, until the next clean start.
+- **Only a person begins a live run anew** by starting `main`. A stand-in's start of it is refused
+  then: it is made anew with the run, so one that starts `main` as it connects would never end.
 - **A start is answered with what it began** (`Commands.start`): a start, or the context an
   `ista` function runs in, which the session alone knows. Such a context says who asked its
   start (`startedBy`, a person or a stand-in), and its name is the session's key, so a page names

@@ -208,3 +208,135 @@ P1c re-examined: pass, herd verdict p1c approve recorded. 9e6fcbb1a4 keeps the b
 REVIEW (rose) #228794, its note answered by a corrected comment, approved again (#228807):
 
 REVIEW: phase p1c (recheck 7, 9e6fcbb1a4 + docs) — VERDICT: approve. Stays is the one unit for both waits, keyed by reason, called off when its reason is gone (tested), and the banner states why no event tells the target. Nothing blocking. One note to validate: Stays.clear() also forgets stays that are over, and pause() clears, so pause then play then a second move stays a whole second again for the same never-answering call ("once" holds only without a pause between). A second at most; fine to leave, but the banner line "each is stayed for once" is true per clear, not per run.
+
+---
+
+# Reopened: the small mechanisms, one each (plan.md § P1c, wave 1)
+
+PHASE p1c — done
+
+SHIPPED:
+- `Pending` and `LastKept` (with `withLast` for a list shared as it stood), `src/foundation/structures/collections/`. `Pending`: the runner's link, calls into contexts, stand-ins' calls, the worker transport, and a fifth place the plan did not list, the web editor's language client. `LastKept`: the event log's lines, the stacks kept by step, the ended futures; the page's logs and stand-in states by `withLast`.
+- A page holds as many log lines as the session (`passingKept`), so one that stayed and one that came back show the same.
+- The killed runner is guarded in its handle alone; the link's and the session's own guards are gone. `Runner {link, loaded}` is gone: a run holds its `RunnerLink`, which settles `loaded` as it is killed.
+- One `#letGo` ends a run wherever it ends: runner killed, calls into contexts answered, a step under way ended as left.
+- A command to a server never reached is refused; one waiting as a transport closes too.
+- `Hello.protocol` (`protocolVersion`, 1). A page reached by a server of another version reads nothing of it, loads itself again once for each version, and refuses commands with why.
+
+WHAT A PERSON SEES CHANGE:
+- A start pressed while its runner loads goes on in a build made meanwhile, or is refused with why; never lost.
+- `main` pressed twice as it loads runs once more, clean, where both ran in one run.
+- A stand-in that starts `main` as it connects no longer restarts the run for ever once a person presses `main`.
+
+DEVIATED, yours to overrule:
+- **Only a person begins a live run anew.** A stand-in's start of `main` in a live run is refused and told in its log. QA left the rule open; I chose it (`startKind`, `docs/arch/playground.md`).
+- Outside my files. The three you accepted: `session/record/statement-record.ts` and `protocol/record/future-causes.ts`; `playground/main.tsx`; `session/run-state.ts`. **Not asked before:** `playground/web/editor/language/language-client.ts` (the fifth pending map, by "no second copy is found"), `session/builds.ts` (`startKind`), a comment in `session/pacing/index.ts`, and `hello` literals in `playground/kit/scripted.test-kit.ts` and two tests of `src/cli/commands/dev`.
+
+PLAN IMPACT:
+- New `protocol/agreed.ts` holds `protocolVersion`, `passingKept`, `standInStatesKept`, since `page-events.ts` was at the export cap. design-session.md has P5f move `standInStatesKept` beside the log; there the page would import the session for a number.
+- `protocolVersion` goes up by one at each change of the wire an older page would misread: P5f's types are the first.
+- `HttpSeams.reload` is optional. `EventLog`'s listeners get `protocol` in the hello; `Pending` and `protocolVersion` are exported by `/playground`.
+- P4b: `window.shift()` in `stream-steps.ts` is still a ring of its own (your Q3-c).
+
+DEFERRED: none.
+
+DEBT FILED:
+- P5b: a page of another version that loading again did not cure says only "Lost the connection"; `lost` should carry why, for `lostStrip` to word.
+- P2c: `playground/page.nightly.test.ts` "lays its panels out by the width of its own box" fails since P5h (checked on 7363ce5beb, before my commits). Its sibling in `dev.slow.nightly.test.ts` was mended by P2b.
+
+CHECKS, on the merged code (P4a, P2b in): build, every typecheck, lint, cohesion, citations, knip; 1010 quick tests of `src/playground`, `src/foundation`, `playground`, `src/cli/commands/dev` and the website's playground; 38 slow and slow nightly ones of `src/playground`, `playground`, `src/cli/commands/dev`. After it, one import line (typecheck, lint) and QA's test. Since the merge the `*.nightly.test.ts` browser tests that are not slow were not run; before it they passed but for the one filed.
+
+RISK: the page loading itself again (`main.tsx`, `sessionStorage`, `location.reload`) has no test; only the transport's call of it does. The web editor's language client has none of its own either, beyond the browser tests before the merge.
+
+QA (legi, r21), verbatim:
+
+#234574:
+
+P1c re-examined: pass (herd verdict p1c approve recorded). One older defect filed in debts.md for you to place: a stand-in that starts main in its connect restarts the run for ever.
+
+VERDICT: pass
+
+VIOLATIONS
+none in the five commits.
+
+CHECKED against plan.md § P1c "Done when"
+- One home each: Pending, LastKept/withLast, runnerAt's kill guard. A search of src/playground and playground/ found no second map of waiting answers and no second kill flag; `window.shift()` in protocol/record/stream-steps.ts is still a ring of its own.
+- A start asked while the runner loads: goes on in the newest build, is refused where the function is gone, or the run is stopped or closed. I also pressed main three times with a tryAgain between, and main and another start together in both orders: every one was answered, none lost.
+- A command to a server never reached is refused; another version's server is not read and says why.
+- What is asked of a lost side is settled: runner, context calls, worker transport, HTTP transport.
+- 92382376d8: a step under way is left only after the run's end was come to; its test covers it.
+Ran: quick tests of src/playground, src/foundation/structures, src/cli/commands/dev and playground/ (128 files, 912 green), lint of src and playground, both typechecks.
+
+FILED (docs/work/playground/debts.md, § P1c), not blocking
+- connect: (base) => base.app.start('/pkg/main.main()'), and the person presses main, while it loads or while it lives: clean start -> connect -> starts main -> clean start, over a thousand runs in 3 s, the person answered `done`. Not from these commits: with the new re-decision condition taken out it loops the same way.
+
+E2E TESTS ADDED
+none: the phase's own tests cover its behaviour. No test for the loop, since what should happen is yours to rule.
+
+UNCOVERED
+- Not run: slow and nightly tests, so dev.slow.nightly.test.ts as edited here is unproven by me, and two nightly tests are recorded in debts.md as failing since P5h.
+- The page loading itself again once for another version (playground/main.tsx, sessionStorage and location.reload) has no test; only the transport's call of `reload` does.
+- Pressing main while another start is still loading drops that other one, though it was answered `done` (main begins clean). It follows §2.2 as written.
+
+ROOT CAUSES (of the filed one)
+- "Starting main while a run lives begins clean" was written for a person's press, and #start applies it to whoever asks. A stand-in is part of what a clean start makes anew, so its asking for one feeds itself.
+
+#234796:
+
+P1c re-examined: pass, herd verdict p1c approve recorded. 66051c14f2 ends the restart loop I filed: a stand-in starting main in a live run is refused and told in its log, and the person keeps one run. Its test covers main pressed while the run lives; I added the other half, pressed while the runner loads (app-requests.test.ts, latest commit, 5 of 5 runs green). The merge kept P1c units (Pending, LastKept) in the three files it resolved. Ran: quick tests of src/playground, src/foundation/structures, src/cli/commands/dev and playground/ (130 files, 919 green before my added test), lint of src and playground, both typechecks. Not judged by me: the P4a and P2b commits that came with the merge, beyond those tests passing over them. Not run: slow and nightly tests.
+
+REVIEW (rose, r20), verbatim:
+
+#234161:
+
+REVIEW: phase p1c (recheck 1b627ddb74, 0deb6bcf23, 3d8254d795)
+VERDICT: changes required (three small fixes; the structure is good)
+
+A second witness, not an instruction: validate each point and decide. `Pending` and `LastKept` each replace real copies, the killed-runner rule has one home in runner-handle.ts, and `Runner` folding into `RunnerLink` removed a type. I ran two throwaway probes (deleted), not the suites.
+
+QUALITY — must fix
+1. Cohesion / no double standards — how many a page and the log both keep has two homes: `standInStatesKept` in `protocol/page-events.ts`, `passingKept` in `session/event-log.ts`, which `page/held/projection.ts` now imports from the session. Same kind of fact, shared by the same two sides. Put `passingKept` beside `standInStatesKept`.
+   cost if unfixed: the page side imports the session's log for one number, against the open debt that wants the page's bundle without the session.
+
+CORRECTNESS — must fix
+1. CONFIRMED: `main` started twice while its runner loads runs twice in ONE run. Both presses wait on `loaded`; the second finds the same runner and goes to `#begin`, though the run is live by then. Probe: both answered `{ start: 'main' }`, one `main` entry, two open calls of `ask`. The banner says starting `main` while a run lives begins clean. The code before had it too (I missed it), but it is the path this commit rewrites. Direction: the live-and-main decision is taken before the wait and is stale after it; take it again after, going round through `#start` as the replaced-runner case now does.
+2. CONFIRMED: `Session.close()` never calls `#contextCalls.lose()`, so a call into a context still open as the session closes waits for ever (probe: unanswered 500 ms after close; `#clean` and `#ended` both lose them). That is the thing this commit says cannot happen. One line; or have the runner's kill own it, so the three places cannot differ again.
+
+NOT BLOCKING
+1. A version mismatch that a reload does not cure (a cached page; `reload` runs once per version) leaves the frame saying "Lost the connection… Trying again" with "Try now", while the transport is closed for good and `retry` does nothing. The true words exist (`otherVersion`) but only as a command's refusal, and the frame is inert while lost, so nobody can see them. `lost` could carry why.
+2. `lastSession` uses `Pending` with made-up ids and an empty ask for one value awaited once: `Promise.withResolvers` for the first known, then `known`, is shorter and says it.
+3. `page-events.ts` banner ends "Types alone"; it holds two constants now (three with must-fix 1).
+
+ARCHITECTURE DOC
+Accurate, but for "settles all that was asked of it" until correctness 2 is fixed.
+
+ROOT CAUSE
+What ends a run is done by hand in three places (`close`, `#clean`, `#ended`), each its own subset of kill, lose the calls, stop the pace. One "let go of this run" they all use would make a fourth omission impossible.
+
+#234418:
+
+REVIEW: phase p1c (recheck 56506c47da)
+VERDICT: changes required (one regression from the fix; everything else is resolved)
+
+A second witness, not an instruction: validate it yourself and decide.
+
+RESOLVED: main pressed twice (decided again after the wait, tested); a call open at close is answered (tested); the shared numbers in protocol/agreed.ts; the other-version server asked again, its words filed in debts.md; lastSession on a plain promise; ToldToSession dropping the two dead cases. The quick tests of src/playground/session and src/playground/page pass (213).
+
+CORRECTNESS — must fix
+1. CONFIRMED regression: `#ended` now runs `#letGo()` first, whose `pacing.close()` ends the step under way as 'left', and only then `pacing.cameTo()`. `cameTo` then finds no step, takes its other branch and stands at the breakpoint, though it is past where the step stands: the case its own comment names ("the breakpoint may be past it"). Before, `cameTo` came first and `close` last.
+   Probe: main is `await time.delay(1h)` (3), `const one = 1` (4), `const two = 2` (5), `one + two` (6); breakpoint on 5, paused, step over from 3.
+     as committed:            step stands at 4, but `hit` is told at 5
+     cameTo before the close: step stands at 4, no `hit`
+   So a page is told of a breakpoint the person has not come to, each time a step lets the run finish past one. No test catches it.
+   Direction: keep the one `#letGo`, but call it last in `#ended`. It reads the runner from `this.#run`, which is `ended` by then, so hand it the run: `const run = this.#run; this.#run = { life: 'ended', end }; kept.ended(); cameTo(); this.#letGo(run)`. Add the probe above as a test in stepping-on or breakpoints.
+
+ROOT CAUSE
+Mine in part: I asked for one "let go of this run" and did not say that `pacing.close()` also answers a step, so where it is called is behaviour, not clean-up. Its doc comment says only "nothing more is paced"; it should say it ends the step under way as left.
+
+#234460:
+
+REVIEW: phase p1c (recheck 92382376d8) — VERDICT: approve. The step now comes to where the run ended before it is let go of, the test covers the probe case, and close() says it ends a step. Session quick tests pass. Nothing further.
+
+#234768:
+
+REVIEW: phase p1c (recheck 66051c14f2 + merge 5d1167227a) — VERDICT: approve. The rule sits in startKind, the one place a start is decided, and is re-decided after the wait, so a person always wins the race with a connect that starts main; tested, doc updated, debt removed. In the merge I read only what git shows as resolved by hand (debts.md, entry.ts, future-causes.ts, statement-record.ts): imports of both sides, nothing lost. The commits merged from p4a and p2b I did not re-review: they carry their own verdicts. src/playground quick tests pass on the merged tree (276). Nit, from the merge: future-causes.ts imports runtime/observer/record.ts twice (Shown, withParts); one import would do.

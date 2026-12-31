@@ -11,6 +11,7 @@
 
 import { encodeJson } from '../../definition/formats/codec.ts';
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
+import { Pending } from '../../foundation/structures/collections/pending.ts';
 import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import type { HostAddress, HostsTogether } from '../../runtime/host/boundary/host-modules.ts';
 import type { Answer } from '../../runtime/instance-state.ts';
@@ -45,7 +46,7 @@ export interface ConnectedStandIns {
 export function connectedStandIns(given: StandInsGiven): ConnectedStandIns {
   const { hosts, playgrounds } = given;
   const handlers = new Map<string, (command: unknown) => unknown>();
-  const calls = new Map<string, (answer: Answer) => void>();
+  const calls = new Pending<string, Answer>();
   const listed: StandInLoaded[] = [];
   const refusals: string[] = [];
   for (const { host, playground } of playgrounds) {
@@ -78,10 +79,7 @@ export function connectedStandIns(given: StandInsGiven): ConnectedStandIns {
         return { kind: 'threw', message: thrownMessage(error) };
       }
     },
-    returned: (answer) => {
-      calls.get(answer.call)?.(answer);
-      calls.delete(answer.call);
-    },
+    returned: (answer) => calls.settle(answer.call, answer),
   };
 }
 
@@ -90,7 +88,7 @@ function baseOf(
   { id: standIn }: PlaygroundPart,
   { externs, manifest, tell }: StandInsGiven,
   handlers: Map<string, (command: unknown) => unknown>,
-  calls: Map<string, (answer: Answer) => void>,
+  calls: Pending<string, Answer>,
 ): Base {
   let asked = 0;
   return {
@@ -123,19 +121,9 @@ function baseOf(
         const request = { kind: 'start', function: function_, arguments: passed } as const;
         tell({ kind: 'requested', standIn, request });
       },
-      call: (context, function_, arguments_ = []) => {
+      call: async (context, function_, arguments_ = []) => {
         asked += 1;
         const id = `${standIn}#${asked}`;
-        const answered = new Promise<unknown>((resolve, reject) => {
-          calls.set(id, (answer) => {
-            if (answer.kind === 'returned') {
-              resolve(answer.value);
-            } else {
-              const why = answer.kind === 'panicked' ? answer.message : 'The context ended first.';
-              reject(new Error(why));
-            }
-          });
-        });
         const passed = encodeJson(arguments_);
         const request = {
           kind: 'call',
@@ -144,8 +132,13 @@ function baseOf(
           function: function_,
           arguments: passed,
         } as const;
-        tell({ kind: 'requested', standIn, request });
-        return answered;
+        const answer = await calls.answerTo(id, () =>
+          tell({ kind: 'requested', standIn, request }),
+        );
+        if (answer.kind === 'returned') {
+          return answer.value;
+        }
+        throw new Error(answer.kind === 'panicked' ? answer.message : 'The context ended first.');
       },
     },
     manifest,
