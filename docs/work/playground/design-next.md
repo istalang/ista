@@ -109,3 +109,23 @@ Added after wave 8, by the human's word; `research/delegate-tracks.md` has the m
   (`_serve`, `_runJob`) are no part of it.
 - **Stepping.** Next context and Step treat a job as its context's: stepping within `purchase` walks
   its jobs' lines; `main` has none of them.
+
+## Editing and saving
+
+Overrules `design.md`'s "shown read only, with no editor" for `ista dev`, by the human's word.
+
+- **One editor.** Both shells show a project file in the same editor with the same
+  language-server client; the read-only viewer remains for a library's and the std's files.
+  The mode no longer decides whether source is editable; the file's origin does
+  (`isOfLibrary`).
+- **Unsaved text is the page's.** In `ista dev` an edit lives in the page until saved, marked
+  on the tab and the tree as VS Code marks it. The web shell has no unsaved state: it keeps
+  each keystroke, as before.
+- **Save is one frame command,** bound to Cmd/Ctrl+S, whose doing each shell gives: `ista dev`
+  writes the file through the dev server; the web shell's is already done. It always prevents
+  the browser's dialog.
+- **The server writes only what it listed** as the project's own files, by the identity it
+  listed them under, never by a path the page composes.
+- **The disk stays the truth.** A watched change to a file not edited in the page replaces its
+  text; to an edited one, the page keeps its text and says so, offering the disk's.
+- **Build is apart.** Saving builds nothing; what is built is what is on disk, as before.

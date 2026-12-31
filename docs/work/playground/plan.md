@@ -378,6 +378,27 @@ and every job's stretch is on `purchase`'s row; two contexts served by one start
 apart, each on its own row; a job's log says its context; a job run again after a withdrawn call is
 one row's two stretches, not one; `Moments` has no `ran` kind.
 
+## P10 · ista dev edits and saves files
+
+The human reversed the earlier ruling that `ista dev`'s page writes no file (`decisions.md`).
+Built to `design-next.md` § Editing and saving. Own worktree, beside P9's reopening: it touches
+the source area and the dev server, not the timeline. Reviewer and QA both: it writes the
+person's disk.
+
+Done when:
+
+- In `ista dev` a project file opens in the same editor the web shell uses (one editor, its
+  language-server client), editable; a library's and the std's files stay read only.
+- An edited file shows as unsaved on its tab and in the files tree; Cmd/Ctrl+S (one frame
+  command, each shell giving its save) writes it to disk and the mark goes; the browser's own
+  save dialog never opens. In the web shell the same key keeps the code as it is already kept.
+- The dev server writes only a file it listed as the project's own: a path outside the
+  project, a library's, a std's or one it never listed is refused, with tests over hostile
+  paths (`..`, absolute, symlink out of the project).
+- A file changed on disk while unedited in the page is taken in as before; while edited, the
+  page's text is kept and the page says the disk's changed, offering to load it.
+- Saving builds nothing: building stays the top button's.
+
 ## Close
 
 ## P6 · Debts
