@@ -223,3 +223,51 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 **Alternatives.** Play finishing the move (a remembered remainder, and Play doing two things).
 
 **Where.** `debts.md` § P6, R5.
+
+## The next layout: five phases in two waves, before the final QA runs again
+
+**Question.** The new design (`design-next/`) arrived during the close. Where does it go?
+
+**Decided.** P7a (the frame) and P7b (the top button) in parallel; then P8a (sections), P8b (clock), P8c (databases and Logs) in parallel. The final QA tests the whole once after them, then P6. Each phase has a reviewer and a QA by hand against the drawing's files.
+
+**Why.** The frame decides where every panel stands, so three phases wait for it; the top button shares no file with it. One final QA, not two.
+
+**Alternatives.** Finishing the task first and a new task for the layout (a merge review and a final QA of a page about to be rebuilt).
+
+**Where.** `plan.md` § The next layout; `design-next.md`.
+
+## Where a plug-in's panel stands without a right panel
+
+**Question.** The drawing shows the database only: a section at the foot of Files, a tab of the main area. It says nothing of any other plug-in's panel.
+
+**Decided.** The database's rule is every plug-in's: a plug-in names a section (`section`, "Databases"; left out, its package's name), its panels are items under it, and an item opens as a tab of the main area. The database is one panel per database.
+
+**Why.** One place for one concept, and a plug-in keeps the contract it writes today but for one word.
+
+**Alternatives.** A plug-in choosing among side, bottom and main (three places to design and test, none drawn); an icon of the bar per plug-in.
+
+**Where.** `design-next.md` § A plug-in's panels.
+
+## Statements reach Logs as calls, not as log lines
+
+**Question.** "Database: statements → lines in Logs". A new way for a stand-in to log, or the calls it words already?
+
+**Decided.** A stand-in's words for a call say where it is listed, Calls or Logs. Logs draws such a call as a line among the log lines.
+
+**Why.** A statement is a call the page already holds; a second record of it would be a copy kept in step.
+
+**Alternatives.** `log` on a stand-in's base, written at each statement.
+
+**Where.** `design-next.md` § A call shown as a line of Logs.
+
+## Narrow widths of the next layout
+
+**Question.** The drawing has no phone or half-screen board.
+
+**Decided.** The icon bar stays at every width; under 760 px the side panel is a drawer over the main area, as the explorer is today; the bottom panel keeps its tabs.
+
+**Why.** It is what the built page does with its explorer, so nothing new to learn or build.
+
+**Alternatives.** The icon bar as a bottom bar on a phone.
+
+**Where.** `design-next.md` § The page.

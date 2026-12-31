@@ -35,7 +35,9 @@ tags: [playground, plan]
   | 2 | P5f, alone in `src/playground` and `playground/` | P4a, P1c, P5e, P1e |
   | 3 | P4b, P5a, P5b, P3 in parallel | P5f; P3 also P2b |
   | 4 | P2c | wave 3 |
-  | Close | quality recheck, full test run, final QA, P6, merge review | below |
+  | 5 | P7a, P7b in parallel (the next layout, `design-next.md`) | wave 4, and the final QA's fixes merged |
+  | 6 | P8a, P8b, P8c in parallel | P7a |
+  | Close | quality recheck, full test run (both done before wave 5), final QA after wave 6, P6, merge review | below |
 
 - **Files two phases of a wave share** have one owner; the other adds what is named and no more:
 
@@ -279,6 +281,74 @@ The tests, which every wave before moved.
 
 **Done when** no test imports a playground kit that can ship by path (the rest listed for one tracker
 line, `decisions.md`).
+
+## The next layout (waves 5 and 6)
+
+The human's new design, after wave 4: `design-next/` is the drawing, `design-next.md` the state built.
+Each phase is built and examined against the drawing's own files, read again from the canvas first.
+Each has a reviewer, then a QA by hand in a browser; no suite beyond quick tests of what is touched.
+
+| File | Owner | Who else, for what |
+|---|---|---|
+| `playground/frame/**` but `header.tsx`, `message/` | P7a | P8b, the clock button's own module, mounted where P7a left its place; P8c, nothing |
+| `frame/header.tsx`, `frame/message/`, `web/web-shell.ts`, `build/program-builds.ts`, `src/cli/commands/dev/` | P7b | none |
+| `playground/panels/{start,debugger,calls,answer}`, `kit`'s `PanelHead` and the section | P8a | P8c, no file: it uses the section as merged or its own markup until then |
+| `playground/panels/clock`, `frame/timeline/` the clock button | P8b | none |
+| `examples/orm/**`, `playground/panels/logs`, `CallWords` | P8c | none |
+
+## P7a · The frame without a right panel
+
+- **Scope:** `design-next.md` § The page, § Where a panel stands, § A plug-in's panels (the frame's
+  half: `section`, the items under Files, a panel as a tab of the main area). The bottom panel's one
+  bar with Timeline and Logs. The run buttons as one module with keys bound by the frame, the
+  timeline's Stop gone. The dock and `Side` deleted, with every test of them rewritten to the new
+  places. The database panel still opens, as it is, in the main area.
+- **Owns:** `playground/frame/**` (but P7b's files), `panels/built-in*.ts`, the kit's panel contract,
+  `src/playground/runner/stand-ins/` for `section`, `docs/arch/playground-plugins.md`, `contracts.md` §6.
+
+**Done when** at 1440, 1100, 800 and 390 px the page has the drawing's regions and sizes
+(`next.css`: 48, 272, the bars' heights), no panel is reachable only through a right panel, every
+`session.open` caller lands on its panel's new place, and no module names the dock or a side.
+
+## P7b · One top button
+
+- **Scope:** `design-next.md` § One top button, but the Debugger's header (P8a) and the timeline's Stop (P7a).
+- **Owns:** as the table says, and `src/playground` where "differs from the build" is derived.
+
+**Done when** in the web page and under `ista dev`: an edit (and a file changed on disk) builds
+nothing and turns the button to Build with the badge's words; Build builds and runs nothing; a
+running program, an endless loop included, shows Stop through an edit; after Stop what was held
+stays, marked ended, and the next start is clean.
+
+## P8a · Start, Debugger and Calls as sections
+
+- **Scope:** `design-next.md` § Sections, and words removed; To answer inside Calls with its count on
+  the icon; the run buttons mounted in the Debugger's header.
+- **Owns:** as the table says.
+
+**Done when** the three panels match `NextLeft.dc.html` and `NextDebug.dc.html` at 272 px (words,
+order, counts, collapsing), no `answer` panel or id is left, and none of the spec's four texts is
+in the sources.
+
+## P8b · Clock on the timeline
+
+- **Scope:** `design-next.md` § Clock, on the timeline; the Clock panel and its id deleted, its
+  openers pointed at the menu; `debts.md` R4 and R5, which are the clock's.
+- **Owns:** as the table says.
+
+**Done when** each menu item moves the clock as the Clock panel's control did, a due timer's mark
+moves the clock to it, a move cut by a breakpoint says so, and no `clock` panel or id is left.
+
+## P8c · Databases in the main area, statements in Logs
+
+- **Scope:** `design-next.md` § A plug-in's panels (the plug-in's half: one panel per database,
+  Schema then a tab per table) and § A call shown as a line of Logs.
+- **Owns:** as the table says.
+
+**Done when** the shop example, in the web page and under `ista dev`, matches
+`NextDatabase.dc.html`: the database listed under Files, opening as a tab on Schema, a table's rows
+by its tab or from the schema; its statements are lines of Logs in order, a failed one red, and
+none is listed in Calls.
 
 ## Close
 
