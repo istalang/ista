@@ -10,7 +10,7 @@
 import { counted } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Tree, TreeItem, TreeItemContent } from 'react-aria-components';
-import { UnsavedDot } from '../unsaved-dot.tsx';
+import { UnsavedDot } from '../file-marks.tsx';
 import type { Naming, TreeEditing } from './editing.ts';
 import { placeOf, type TreeFolder, type TreeNode } from './file-tree.ts';
 import { NameField } from './name-field.tsx';

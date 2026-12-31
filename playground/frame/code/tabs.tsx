@@ -9,10 +9,9 @@ import { type ReactNode, useEffect, useRef, useSyncExternalStore } from 'react';
 import { ActionIcon } from '../../kit/blocks/icon.tsx';
 import { fileName } from '../../kit/words/sites.ts';
 import { type MainOpen, type OpenFile, type OpenPanel, tabId } from '../places/main/main-open.ts';
-import { UnsavedDot } from './unsaved-dot.tsx';
+import { ChangedMark, UnsavedDot } from './file-marks.tsx';
 
 const LABEL = 'Open tabs';
-const CHANGED = 'Changed since the last build';
 
 /** A tab of the main area, whatever it shows: what names it, and the cross that closes it. */
 export function Tab({
@@ -117,13 +116,7 @@ function FileTab({
       tone={hasErrors ? 'text-err' : ''}
     >
       {name}
-      {isChanged ? (
-        <span
-          className="ml-0.5 inline-block size-2 rounded-full bg-ink align-middle"
-          role="img"
-          title={CHANGED}
-        />
-      ) : null}
+      {isChanged ? <ChangedMark className="ml-0.5" /> : null}
     </Tab>
   );
 }

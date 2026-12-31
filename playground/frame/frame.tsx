@@ -37,7 +37,7 @@ import { type DeleteAsked, deleteQuestion, fileChanges } from './code/file-chang
 import type { FilesChanged, FilesHeld } from './code/project-files.ts';
 import { useTheme } from './layout/layout.ts';
 import { type SourceQuestion, Strip } from './message/message.tsx';
-import { useMessage, useReachedNote, useSay } from './message/use-message.ts';
+import { useMessage, useReachedNote, useSay, useUnsay } from './message/use-message.ts';
 import { framePanels } from './own-panels.ts';
 import { BottomPlace } from './places/bottom-place.tsx';
 import { FrameOwnGiven } from './places/frame-own.ts';
@@ -190,12 +190,21 @@ function EditedPage({
   );
 }
 
-/** Saves the file in front as Mod+S is pressed, which a browser then never takes for its own save. */
-function useSaveKey({ open, isEdited, save }: EditedCode, say: (note: string) => void): void {
+/**
+ * Saves the file in front as Mod+S is pressed, which a browser then never takes for its own save.
+ * Why one was not written is a note about that file: gone once a later save writes it, and once
+ * it is unsaved no longer (`useMessage`).
+ */
+function useSaveKey(
+  { open, isEdited, save }: EditedCode,
+  say: (note: string, of?: string) => void,
+): void {
+  const unsay = useUnsay();
   usePageKey('Mod+S', () => {
     const front = tabInFront(open.get());
     if (front?.kind === 'file' && isEdited(front.file)) {
-      save(front.file).then((why) => why !== undefined && say(why));
+      const { file } = front;
+      save(file).then((why) => (why === undefined ? unsay(file) : say(why, file)));
     }
   });
 }
@@ -229,7 +238,8 @@ function FrameBody({ view, loadPanel, code, edits, question, title }: PageOver):
   // Asked once for the page: the timeline's tracks and every mount of the run's buttons read it.
   const places = usePlaces(session, libraries);
   const actions = useRunActions(session, places);
-  const { message, askReset } = useMessage(view, session, question);
+  const unsaved = useSyncExternalStore(code.unsaved.subscribe, code.unsaved.get);
+  const { message, askReset } = useMessage(view, session, question, (file) => unsaved.has(file));
   useRunKeys(actions);
   useSaveKey(code, say);
   useAsks(view, open, say);
