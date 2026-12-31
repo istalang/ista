@@ -7,6 +7,8 @@
  *   in a register of its own, which no other variable's name reads.
  * - **The run** shows the output, panic and host calls its build's does: a hook telling the record
  *   changes nothing the program does.
+ * - **Heard by nobody,** the same build runs with no recorder, each hook of its code passed over, and
+ *   shows the same.
  * - **Each stream** reads in order with nothing missing: a frame is told once, before anything is
  *   told of it, by a caller told before it; nothing is told of a frame once it returned or was
  *   unwound; a statement and a variable are those of an entry told by statement, the person's
@@ -134,6 +136,9 @@ async function recordsAlike(_: undefined, { subject }: { readonly subject: Progr
     observing: { observer },
   });
   expect(recorded).toEqual(await observedOf(subject));
+  expect(await observedWith(subject, { relowering: recordingLowering })).toEqual(
+    await observedOf(subject),
+  );
   const definition = reloweredOf(subject, recordingLowering);
   let told = 0;
   for (const [stream, events] of streams) {
