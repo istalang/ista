@@ -46,20 +46,16 @@ import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
 import type {
-  RecordedStep,
   RecordedValue,
   StepsAnswer,
   VariablesAnswer,
 } from '../../protocol/record/record-protocol.ts';
 import type { TimeTold } from '../../protocol/time-told.ts';
 import type { FrameHeld } from '../../record/calls-held.ts';
-import {
-  type StepRead,
-  type StepsKept,
-  type StreamState,
-  StreamSteps,
-} from '../../record/stream-steps.ts';
-import { functionName, statementSite, variableName } from './named.ts';
+import { type StepsKept, type StreamState, StreamSteps } from '../../record/stream-steps.ts';
+import { fieldsLogged } from './log-fields.ts';
+import { functionName, statementSite } from './named.ts';
+import { frameRead, outlined, stepRead } from './shown-steps.ts';
 import { type Reading, readValue } from './shown-values.ts';
 import { TimersSet } from './timers-set.ts';
 
@@ -134,7 +130,7 @@ export class StatementRecord {
     if (kept === undefined || last === undefined) {
       return { step: undefined, site: undefined };
     }
-    const stack = kept.stream.stackKept(last);
+    const stack = kept.stream.stackAt(last);
     if (stack !== undefined) {
       kept.stood.keep(last, stack);
     }
@@ -158,6 +154,17 @@ export class StatementRecord {
    */
   stepToldBy(of: RanBy, events: number): number | undefined {
     return this.#streams.get(streamOf(of))?.stream.stepToldBy(events);
+  }
+
+  /**
+   * The fields the line logged at the step `step` of `of`'s stream was given, as the record holds
+   * them (log-fields.ts); none where it holds none of them.
+   */
+  fieldsLogged(of: RanBy, step: number): RecordedValue | undefined {
+    const kept = this.#streams.get(streamOf(of));
+    const reading = kept && this.#reading(kept);
+    const stack = kept?.stream.stackAt(step);
+    return reading && stack && fieldsLogged(stack, reading);
   }
 
   /** `value`, a value the runs of `of` showed, as a page reads it; none with no build's names. */
@@ -258,16 +265,7 @@ export class StatementRecord {
   outline(stream: string, from = 0): readonly StepOutline[] {
     const { names } = this.#seams;
     const { stream: kept } = this.#streams.get(stream) ?? {};
-    return (kept?.read(from, kept.span.last) ?? []).map(({ step, event, function: called }) => {
-      const { kind, frame } = event;
-      if (kind === 'call') {
-        return { step, frame, kind, parent: event.parent, whose: event.whose };
-      }
-      const isNamed = kind === 'statement' && names !== undefined && called !== undefined;
-      return kind === 'statement'
-        ? { step, frame, kind, site: isNamed ? statementSite(names, called, event.at) : undefined }
-        : { step, frame, kind };
-    });
+    return (kept?.read(from, kept.span.last) ?? []).map((read) => outlined(read, names));
   }
 
   /** By stream, the steps it holds: its last, and from which every one is kept. */
@@ -308,57 +306,4 @@ export class StatementRecord {
       })),
     };
   }
-}
-
-/** `read` as a page steps through it. */
-function stepRead(
-  { step, event, function: called, changed }: StepRead,
-  reading: Reading,
-): RecordedStep {
-  const { names } = reading;
-  const at = { step, frame: event.frame };
-  switch (event.kind) {
-    case 'call':
-      return {
-        ...at,
-        kind: 'call',
-        function: functionName(names, event.function),
-        parent: event.parent,
-        whose: event.whose,
-        inputs: event.inputs?.map((input) => readValue(input, reading)),
-      };
-    case 'statement':
-      return {
-        ...at,
-        kind: 'statement',
-        site: called === undefined ? undefined : statementSite(names, called, event.at),
-        changed:
-          called === undefined
-            ? []
-            : changed.map(({ variable, value }) => ({
-                name: variableName(names, called, variable),
-                value: readValue(value, reading),
-              })),
-      };
-    case 'return':
-      return { ...at, kind: 'return', value: readValue(event.value, reading) };
-    default:
-      return { ...at, kind: 'unwound' };
-  }
-}
-
-function frameRead(held: FrameHeld, reading: Reading): VariablesAnswer['stack'][number] {
-  const { names } = reading;
-  return {
-    frame: held.frame,
-    function: functionName(names, held.function),
-    whose: held.whose,
-    site: held.at === undefined ? undefined : statementSite(names, held.function, held.at),
-    variables: [...held.variables]
-      .sort(([first], [second]) => first - second)
-      .map(([variable, value]) => ({
-        name: variableName(names, held.function, variable),
-        value: readValue(value, reading),
-      })),
-  };
 }

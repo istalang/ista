@@ -274,8 +274,24 @@ job, by which a job's context learns its parent.
   moment stands on is kept with the stream (`StatementRecord.momentAt`, the last of them), so a
   place looked back at gives its stack and values whatever was dropped around it. What a dropped
   step did stays with the step kept before it, or with the state of the calls before them all: the
-  stack at any step kept is found by applying those up to it, the present stack and variables are
-  kept whatever is dropped, and all of it outlives the run's end.
+  stack at any step kept is found by applying those up to it, on from the step last asked, the
+  present stack and variables are kept whatever is dropped, and all of it outlives the run's end.
+- **A stack is whole down to what was started, at every step.** A caller ends before what it
+  called wherever it gave a future on without awaiting it, and where a run is stopped, each call
+  by itself. So a frame whose caller ended hangs under the nearest caller still running
+  (`record/calls-held.ts`), and the recorder tells a call told late under one alike: no step
+  stands on a library's frame alone.
+- **A statement says when it was over** (`RecordedStep.over`): it is read with all it wrote, also
+  what it wrote many steps later (`const id = await …`, once answered), and the step that ended
+  it, its frame's next statement or end. A page shows what it wrote from there on, and infers
+  nothing. A `select`'s case that binds is a statement of its own, so what it binds is beside the
+  arm taken.
+- **A log's fields are read off the record** where it holds them (`session/record/log-fields.ts`):
+  the inputs of the outermost call of `/std/log` still running as the line was written, the one
+  the program wrote. `log.write` takes JSON, where a `Decimal` and a time are texts. The JSON is
+  what was logged, a type writing its own as it likes (`toJson`), so Logs writes the JSON, and
+  takes of the record (`log.recorded`) only what a text of it is: a `Decimal` or a time whose own
+  JSON is that text, written as Variables writes one.
 - **Numbers become names only as a page reads** (`steps`, `variables`), by what the build kept
   beside its module (`build/record-names.ts`): a type by the name its author wrote, a struct's
   fields in the order declared (`compiler/program/declared-fields.ts`, the interface's too), a

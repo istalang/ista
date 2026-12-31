@@ -117,7 +117,8 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 ## P5b reaches six places outside its list
 
 - **Question:** P5b's dev asked to touch: `useAsked`'s one caller in the ORM panel (P3's), the
-  interface schema's mark of a `Time` (`format: date-time`, as `Decimal` has its own), the two
+  interface schema's mark of a `Time` (`format: "time-point"`, as `Decimal` has its own; not the standard
+  `date-time`, whose check refuses texts `Time.parse` takes), the two
   transports (`lost` says why), a line each in the Start and To-answer panels, and to leave two lines
   in Logs to P4b and one in `history/looking.ts` to P5a.
 - **Decided:** yes to all; the owners of the lines left to them were told.

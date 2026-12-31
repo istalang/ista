@@ -3,15 +3,17 @@
  * (docs/arch/playground.md, The record).
  *
  * - **What a future is of outlives its call:** a variable holds the future a library call gave long
- *   after that call ended. Each cause is kept by its frame until every step still held was told
- *   after the frame's end (`heldFrom`): a value told while the call ran takes the cause with it as
- *   its step is dropped (`withKnown`), which it is before then, and one told after the call ended
- *   takes it as it is heard (`withEnded`), the cause being final then.
+ *   after that call ended. A value told while the call ran takes the cause with it as its step is
+ *   dropped (`withKnown`), and one told after the call ended takes it as it is heard
+ *   (`withEnded`), the cause being final then.
  * - **Of the causes of calls that ended, the last are kept,** as many as a window holds steps: an
  *   author's line held while a library's calls end by the thousand would keep them all, so past
  *   that many a value of that line reads as a future of nothing known.
  *   Rejected: every cause kept for the stream's life, which grows with the run where the windows
- *   were to bound it.
+ *   were to bound it. Rejected too: a cause forgotten once every step held was told after its
+ *   call's end. A stack is held outside the stream as well (the calls last asked, a moment's kept
+ *   by a session), and a cause may be said after such a stack was taken: `once` gives its future
+ *   before its context is named. A holder then asked a cause the stream had let go.
  */
 
 import { LastKept } from '../../foundation/structures/collections/last-kept.ts';
@@ -120,16 +122,6 @@ export class FutureCauses {
   /** `value`, each future in it saying what it is of as known now. */
   known(value: Shown): Shown {
     return this.#causes.size > 0 ? withCauses(value, (frame) => this.of(frame)) : value;
-  }
-
-  /** Every step held was told at the event `horizon` or after: calls that ended before it are forgotten. */
-  heldFrom(horizon: number): void {
-    for (const [frame, { endedAt = horizon }] of this.#ended.entries()) {
-      if (endedAt >= horizon) {
-        return;
-      }
-      this.#forget(frame);
-    }
   }
 
   /** Only the first `kept` events told stand: what was said since is forgotten, an end since undone. */

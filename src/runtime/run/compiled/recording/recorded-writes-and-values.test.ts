@@ -69,6 +69,37 @@ describe('what a recording build of main tells', () => {
     ]);
   });
 
+  it('tells what a `case` binds as a statement of its own, on the arm that won', async () => {
+    const recorded = recordedProgram(
+      lines(
+        'live async fn seven() -> Int: 7',
+        'live async fn main() -> Int:',
+        '  let chosen = await select:',
+        '    case seven() as got:',
+        '      got + 1',
+        '    case seven(): 0',
+        '  chosen',
+      ),
+    );
+    await runMain(recorded);
+    expect(recorded.printed('main')).toEqual([
+      '> /pkg/main.main()',
+      '  3| let chosen = await select:',
+      '  > /pkg/main.seven()',
+      '    1| live async fn seven() -> Int: 7',
+      '  < /pkg/main.seven 7',
+      '  > /pkg/main.seven()',
+      '    1| live async fn seven() -> Int: 7',
+      '  < /pkg/main.seven 7',
+      '  4| case seven() as got:',
+      '    got = 7',
+      '  5| got + 1',
+      '    chosen = 8',
+      '  7| chosen',
+      '< /pkg/main.main 8',
+    ]);
+  });
+
   it('tells a write to a shared struct a variable holds inside another value', async () => {
     const recorded = recordedProgram(
       lines(
