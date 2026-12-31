@@ -85,9 +85,11 @@ export function standingLine({
     passed.add(stream);
     const waits = stood.state === 'waiting' || stood.state === 'resting';
     const stands = paused || what.kind === 'failed' || (playing && waits);
-    const isElsewhere = playing && selected === undefined && isOfLibrary(site?.module ?? '');
-    if (isLast && stands && !isElsewhere && site !== undefined) {
-      return site;
+    if (isLast && stands && site !== undefined) {
+      const isElsewhere = playing && selected === undefined && isOfLibrary(site.module);
+      if (!isElsewhere) {
+        return site;
+      }
     }
   }
   return undefined;
