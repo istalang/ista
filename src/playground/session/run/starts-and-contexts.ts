@@ -46,7 +46,7 @@ import type { EventBody, EventOf, Standing } from '../../protocol/page-events.ts
 import { type RanBy, type StartedBy, sameRan, streamOf } from '../../protocol/ran-by.ts';
 import type { RecordedValue } from '../../protocol/record/record-protocol.ts';
 import type { StartEnd, Told, WaitTold } from '../../protocol/runner/runner-told.ts';
-import type { TimeTold } from '../../protocol/time-told.ts';
+import type { TimeTold } from '../../protocol/values/time-told.ts';
 import type { Calls, Crashed } from './calls.ts';
 import type { Moments, Ran, StoodAs, WaitHeard } from './moments.ts';
 import {

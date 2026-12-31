@@ -2,7 +2,7 @@
  * The program's databases, listed under the files (database.ts, `{ at: 'side', under: 'files' }`): each with how
  * many tables it holds, opening its panel in the main area (database-panel.tsx) at its name.
  *
- * A row as the explorer's files are drawn beside it (docs/work/playground/design-next/next.css, `.fl`), so the list
+ * A row as the explorer's files are drawn beside it, so the list
  * reads as part of that side panel: the page's own database icon, the name, and the count at the row's end, marked
  * as the file in front is while its database is the tab in front.
  */

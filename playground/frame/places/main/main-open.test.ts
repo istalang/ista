@@ -2,14 +2,14 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { filesOf, type OpenFiles, type OpenTab, openFiles, tabId } from './open-files.ts';
+import { filesOf, type MainOpen, mainOpen, type OpenTab, tabId } from './main-open.ts';
 
 /** The tabs as they read: a preview between `~`, a panel `key@item`, the one in front between brackets. */
-const read = (open: OpenFiles): string => {
+const read = (open: MainOpen): string => {
   const { tabs, front } = open.get();
   const words = (tab: OpenTab) => {
     if (tab.kind === 'panel') {
-      return `${tab.key}@${String(tab.item)}`;
+      return `${tab.panel}@${String(tab.item)}`;
     }
     return tab.isPreview ? `~${tab.file}~` : tab.file;
   };
@@ -18,7 +18,7 @@ const read = (open: OpenFiles): string => {
 
 describe('the files open', () => {
   it('show a file looked at in the one preview tab, which the next takes', () => {
-    const open = openFiles('main');
+    const open = mainOpen('main');
     open.look('a');
     expect(read(open)).toBe('main [~a~]');
     open.look('b');
@@ -28,7 +28,7 @@ describe('the files open', () => {
   });
 
   it('keep a file edited or pressed twice, and the next looked at opens beside it', () => {
-    const open = openFiles('main');
+    const open = mainOpen('main');
     open.look('a');
     open.keep('a');
     open.look('b');
@@ -36,7 +36,7 @@ describe('the files open', () => {
   });
 
   it('show the tab beside the one closed, the next first', () => {
-    const open = openFiles('main');
+    const open = mainOpen('main');
     open.look('a');
     open.keep('a');
     open.look('b');
@@ -50,7 +50,7 @@ describe('the files open', () => {
   });
 
   it('show a file led to in front as one looked at, where no panel is in front', () => {
-    const open = openFiles('main');
+    const open = mainOpen('main');
     open.look('a');
     open.lead('b');
     expect(read(open)).toBe('main [~b~]');
@@ -58,14 +58,14 @@ describe('the files open', () => {
   });
 
   it('leave what is shown where another is closed', () => {
-    const open = openFiles('main');
+    const open = mainOpen('main');
     open.look('a');
     open.close('main');
     expect(read(open)).toBe('[~a~]');
   });
 
   it('follow a file renamed, its tab where it was', () => {
-    const open = openFiles('main');
+    const open = mainOpen('main');
     open.look('old/a');
     open.keep('old/a');
     open.look('b');
@@ -77,7 +77,7 @@ describe('the files open', () => {
 
 describe('the panels open among the files', () => {
   it('are one tab per panel and item, in the order opened, one opened again shown where it is', () => {
-    const open = openFiles('main');
+    const open = mainOpen('main');
     open.showPanel('db', 'shop');
     open.look('a');
     open.showPanel('db', 'audit');
@@ -87,7 +87,7 @@ describe('the panels open among the files', () => {
   });
 
   it('stay in front while the code is led from file to file under them, until a person looks at one', () => {
-    const open = openFiles('main');
+    const open = mainOpen('main');
     open.showPanel('db', 1);
     open.lead('a');
     expect(read(open)).toBe('main [db@1] ~a~');
@@ -97,17 +97,17 @@ describe('the panels open among the files', () => {
   });
 
   it("close by the files' rule: the tab beside comes in front, whatever it is", () => {
-    const open = openFiles('main');
+    const open = mainOpen('main');
     open.showPanel('db', 1);
     open.showPanel('db', 2);
-    open.closeTab(tabId({ kind: 'panel', key: 'db', item: 2 }));
+    open.closeTab(tabId({ kind: 'panel', panel: 'db', item: 2 }));
     expect(read(open)).toBe('main [db@1]');
-    open.closeTab(tabId({ kind: 'panel', key: 'db', item: 1 }));
+    open.closeTab(tabId({ kind: 'panel', panel: 'db', item: 1 }));
     expect(read(open)).toBe('[main]');
   });
 
   it('take the front from the last file closed, which the editor shows no more', () => {
-    const open = openFiles('main');
+    const open = mainOpen('main');
     open.showPanel('db', 1);
     open.look('main');
     open.close('main');
@@ -116,7 +116,7 @@ describe('the panels open among the files', () => {
   });
 
   it('leave the editor on a file as the one under a panel is closed', () => {
-    const open = openFiles('main');
+    const open = mainOpen('main');
     open.look('a');
     open.showPanel('db', 1);
     open.close('a');
@@ -125,7 +125,7 @@ describe('the panels open among the files', () => {
   });
 
   it('go with every other tab as another program takes the page', () => {
-    const open = openFiles('main');
+    const open = mainOpen('main');
     open.showPanel('db', 1);
     open.only('other');
     expect(read(open)).toBe('[other]');
@@ -140,11 +140,11 @@ describe('the tabs, whatever is done to them', () => {
     fc.tuple(fc.constant('showPanel' as const), item),
     fc.tuple(fc.constant('closePanel' as const), item),
   );
-  const done = (open: OpenFiles, [what, which]: readonly [string, string | number]) => {
+  const done = (open: MainOpen, [what, which]: readonly [string, string | number]) => {
     if (what === 'showPanel') {
       open.showPanel('db', which);
     } else if (what === 'closePanel') {
-      open.closeTab(tabId({ kind: 'panel', key: 'db', item: which }));
+      open.closeTab(tabId({ kind: 'panel', panel: 'db', item: which }));
     } else {
       open[what as 'look'](String(which));
     }
@@ -153,7 +153,7 @@ describe('the tabs, whatever is done to them', () => {
   it('hold each once, one of them in front, one preview at most, the editor on a file that is open', () => {
     fc.assert(
       fc.property(fc.array(step, { maxLength: 30 }), (steps) => {
-        const open = openFiles();
+        const open = mainOpen();
         for (const each of steps) {
           done(open, each);
           const { tabs, front, shown } = open.get();

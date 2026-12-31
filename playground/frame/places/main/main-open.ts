@@ -1,6 +1,6 @@
 /**
- * The tabs of the main area (docs/work/playground/plan.md § P5h, design-next.md § Where a panel
- * stands): the files open over the code and the panels opened there, one list in the order they
+ * What is open in the main area (docs/arch/playground-plugins.md, Where a panel stands), its
+ * tabs: the files open over the code and the panels opened there, one list in the order they
  * were opened, one of them in front. Of the page alone, and of either shell: what shows a file
  * (the page's editor, the reader of a project's files) follows it.
  *
@@ -27,18 +27,16 @@ export interface OpenFile {
   readonly isPreview: boolean;
 }
 
-/** A panel's tab: the panel by its key, at the item it was opened at. */
-export interface OpenPanel {
+/** A panel's tab: the panel opened, by its key, at the item it was opened at. */
+export interface OpenPanel extends OpenedPanel {
   readonly kind: 'panel';
-  readonly key: string;
-  readonly item: unknown;
 }
 
 export type OpenTab = OpenFile | OpenPanel;
 
 /** What tells a tab from every other. */
 export const tabId = (tab: OpenTab): string =>
-  tab.kind === 'file' ? `file:${tab.file}` : `panel:${tab.key}:${itemName(tab.item)}`;
+  tab.kind === 'file' ? `file:${tab.file}` : `panel:${tab.panel}:${itemName(tab.item)}`;
 
 const fileTab = (file: string, isPreview: boolean): OpenFile => ({ kind: 'file', file, isPreview });
 const isFile = (tab: OpenTab): tab is OpenFile => tab.kind === 'file';
@@ -68,7 +66,7 @@ export const tabInFront = ({ tabs, front }: TabsOpen): OpenTab | undefined =>
 /** The panel whose tab is in front of `open`, by its key and item; none where a file is, or no tab. */
 export function panelInFront(open: TabsOpen): OpenedPanel | undefined {
   const front = tabInFront(open);
-  return front?.kind === 'panel' ? { panel: front.key, item: front.item } : undefined;
+  return front?.kind === 'panel' ? front : undefined;
 }
 
 /** `tabs` with `file` open: where it is, else as the one preview. */
@@ -117,7 +115,7 @@ function closedIn(open: TabsOpen, isGone: (tab: OpenTab) => boolean): TabsOpen {
 }
 
 /** The tabs of the main area, held for a page. */
-export interface OpenFiles {
+export interface MainOpen {
   readonly get: () => TabsOpen;
   readonly subscribe: (changed: () => void) => () => void;
   /** Shows `file` in front, a preview unless it is open and kept already: a person's look, or a link's. */
@@ -130,8 +128,8 @@ export interface OpenFiles {
   /** Keeps the tab of `file`, where it is open. */
   readonly keep: (file: string) => void;
   readonly close: (file: string) => void;
-  /** Shows the panel `key` at `item` in front, its tab opened where it is not. */
-  readonly showPanel: (key: string, item: unknown) => void;
+  /** Shows the panel keyed `panel` at `item` in front, its tab opened where it is not. */
+  readonly showPanel: (panel: string, item: unknown) => void;
   /** Closes the tab `id` (`tabId`), whatever it is. */
   readonly closeTab: (id: string) => void;
   /** Closes the tabs of the files `isGone` says are no more. */
@@ -172,7 +170,7 @@ function renamedIn(open: TabsOpen, renamed: (file: string) => string): TabsOpen 
 }
 
 /** The tabs of a page's main area, the file `first` alone and kept where one is given. */
-export function openFiles(first?: string): OpenFiles {
+export function mainOpen(first?: string): MainOpen {
   const { get, set, subscribe } = stored<TabsOpen>(first === undefined ? none : alone(first));
   const closeFiles = (isGone: (file: string) => boolean) =>
     set(closedIn(get(), (tab) => isFile(tab) && isGone(tab.file)));
@@ -190,7 +188,7 @@ export function openFiles(first?: string): OpenFiles {
       }
     },
     close: (file) => closeFiles((each) => each === file),
-    showPanel: (key, item) => set(panelShownIn(get(), { kind: 'panel', key, item })),
+    showPanel: (panel, item) => set(panelShownIn(get(), { kind: 'panel', panel, item })),
     closeTab: (id) => set(closedIn(get(), (tab) => tabId(tab) === id)),
     gone: closeFiles,
     rename: (renamed) => set(renamedIn(get(), renamed)),

@@ -1,5 +1,5 @@
 /**
- * The page's code (docs/work/playground/plan.md § P5h): the files open as tabs, how the code
+ * The page's code (playground/README.md, Page rules): the files open as tabs, how the code
  * stands beside them, the one shown, and the errors of the code listed under it. Either shell's:
  * what shows a file is the page's own editor or a reader of the project's files.
  *
@@ -15,8 +15,8 @@ import { libraryOfFile } from '../../kit/words/library-words.ts';
 import { fileName, lineWords, moduleShown } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { buildStanding, errorsByFile, errorsOf, isBuilt } from '../../view/build.ts';
+import { type MainOpen, type OpenPanel, tabInFront } from '../places/main/main-open.ts';
 import type { CodeLooked } from './code-looked.ts';
-import { type OpenFiles, type OpenPanel, tabInFront } from './open-files.ts';
 import { MainTabs } from './tabs.tsx';
 
 const NO_ERRORS = 'No errors';
@@ -42,7 +42,7 @@ function noErrorWords(build: BaseSession['build']): string | undefined {
 export interface PageCode {
   /** What shows the file shown, the code looked at so. */
   readonly drawn: (code: CodeLooked, session: BaseSession) => ReactNode;
-  readonly open: OpenFiles;
+  readonly open: MainOpen;
   /** Whether the page edits `file`; what it does not is read only. */
   readonly isEdited: (file: string) => boolean;
   /** Shows the code as the page looks at it: the run's marks, the line stood on. */

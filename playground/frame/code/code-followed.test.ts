@@ -5,8 +5,8 @@
 
 import type { View, Viewed } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
+import { mainOpen } from '../places/main/main-open.ts';
 import { codeFollowed } from './code-followed.ts';
-import { openFiles } from './open-files.ts';
 
 const file = (path: string, module: string) => ({ path, module });
 
@@ -22,7 +22,7 @@ function following({ isTypedIn = false } = {}) {
     },
     run: { life: 'live', paused: true },
   } as unknown as Viewed;
-  const open = openFiles('main.ista');
+  const open = mainOpen('main.ista');
   const went: string[] = [];
   const look = codeFollowed({ get: () => viewed } as Pick<View, 'get'>, open, {
     goTo: (path, { line }, focus) => {

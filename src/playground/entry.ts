@@ -61,9 +61,8 @@ export {
 export { type Position, standingLine } from './history/looking.ts';
 export { isPaused, isPlaying } from './history/pace.ts';
 export { personAwaited } from './history/person-awaited.ts';
-export { placeGoing, stoodAtEnd } from './history/places.ts';
+export { lastMomentOf, placeGoing, stoodAtEnd } from './history/places.ts';
 export {
-  lastMomentOf,
   type Moment,
   momentsOf,
   nextOfAnother,
@@ -119,7 +118,6 @@ export {
 export { protocolVersion } from './protocol/agreed.ts';
 export { type Awaited, callAwaited, type WaitShown } from './protocol/awaited.ts';
 export type { BuildShown, ProjectShown } from './protocol/build-shown.ts';
-export type { JsonText } from './protocol/json-text.ts';
 export type {
   Answered,
   Breakpoint,
@@ -172,6 +170,7 @@ export type {
   Told,
 } from './protocol/runner/runner-told.ts';
 export type { Ask } from './protocol/runner/runner-turns.ts';
+export type { JsonText } from './protocol/values/json-text.ts';
 export { runner } from './runner/runner.ts';
 export { type RunnerPlace, runnerAt } from './runner/runner-handle.ts';
 export type {

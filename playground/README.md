@@ -74,7 +74,7 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   (F8 plays and pauses, F9 the next context, F10 over, Shift+F10 back, F11 into, Shift+F11 out), wherever
   on the page the keyboard is. "Step into libraries", there where the program links one, changes
   into alone. A step that stopped short says why in the page's one message.
-- **Files open as in VS Code** (`frame/code/open-files.ts`): one looked at (pressed once, or a line
+- **Files open as in VS Code** (`frame/places/main/main-open.ts`): one looked at (pressed once, or a line
   of it gone to) takes the one preview tab, its name in italics; edited or pressed twice it stays.
   Each tab keeps its scroll, and its undo where it is edited. ⌘B, Ctrl+B elsewhere, opens and
   closes the explorer: the project's tree, then a section per library, folded and read only.

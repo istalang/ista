@@ -65,7 +65,7 @@ export interface Mark {
 }
 
 /** From the column `from` to the column `to`, both among them. */
-export interface Piece {
+interface Piece {
   readonly from: number;
   readonly to: number;
 }

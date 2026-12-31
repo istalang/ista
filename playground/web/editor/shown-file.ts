@@ -1,7 +1,7 @@
 /**
- * The file the page's editor shows: the one the tabs show (../../frame/code/open-files.ts), as
- * its document. The tabs say which, and the editor follows; a definition gone to in another
- * file looks at that file's tab, as a press on it does.
+ * The file the page's editor shows: the one the tabs show (../../frame/places/main/main-open.ts),
+ * as its document. The tabs say which, and the editor follows; a definition gone to in another file
+ * looks at that file's tab, as a press on it does.
  *
  * - **A file of the project is edited in it,** and edited by hand its tab is kept.
  * - **Any other is read only:** a library's, its text the one its example gives, which is what is
@@ -12,7 +12,7 @@
  */
 
 import { type IPosition, editor as monacoEditor, Uri } from 'monaco-editor';
-import type { OpenFiles } from '../../frame/code/open-files.ts';
+import type { MainOpen } from '../../frame/places/main/main-open.ts';
 import { fileOfDocument, projectDocument } from '../session/workspace-document.ts';
 import { type IstaEditor, istaEditor } from './ista-editor.ts';
 import { languageId } from './language/language-id.ts';
@@ -32,7 +32,7 @@ export interface ShownFile
 export interface ShownFrom {
   readonly place: HTMLElement;
   readonly project: ProjectDocuments;
-  readonly open: OpenFiles;
+  readonly open: MainOpen;
   /** The text of the document at an address that is not the project's. */
   readonly textAt: (address: string) => string | undefined;
 }

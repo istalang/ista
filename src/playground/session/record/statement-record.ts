@@ -50,7 +50,7 @@ import type {
   StepsAnswer,
   VariablesAnswer,
 } from '../../protocol/record/record-protocol.ts';
-import type { TimeTold } from '../../protocol/time-told.ts';
+import type { TimeTold } from '../../protocol/values/time-told.ts';
 import type { FrameHeld } from '../../record/calls-held.ts';
 import { type StepsKept, type StreamState, StreamSteps } from '../../record/stream-steps.ts';
 import { fieldsLogged } from './log-fields.ts';

@@ -1,11 +1,11 @@
 /**
  * A project's files made, renamed and deleted by the person (project-files.ts), the tabs over the
- * code following (open-files.ts): a file made is opened to be typed in, one renamed keeps its
- * tab, one deleted has none.
+ * code following (../places/main/main-open.ts): a file made is opened to be typed in, one renamed
+ * keeps its tab, one deleted has none.
  */
 
 import type { SourceQuestion } from '../message/message.tsx';
-import type { OpenFiles } from './open-files.ts';
+import type { MainOpen } from '../places/main/main-open.ts';
 import { type FilesListed, isAtOrIn, movedPath, type ProjectFiles } from './project-files.ts';
 
 /** What a person does to the files of a project. */
@@ -16,7 +16,7 @@ export interface FileChanges {
   readonly remove: (path: string) => void;
 }
 
-export function fileChanges(files: ProjectFiles, open: OpenFiles): FileChanges {
+export function fileChanges(files: ProjectFiles, open: MainOpen): FileChanges {
   return {
     make: (path) => {
       files.create(path);

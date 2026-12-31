@@ -155,7 +155,7 @@ describe('a variable holding a timer', () => {
 });
 
 describe("a stream that dropped the person's steps behind an older step of a library's", () => {
-  // plan.md § P4b: "see 'earlier steps are no longer kept' once the size is passed". The page says
+  // A page says "earlier steps are no longer kept" once the size is passed. It says
   // so of a stretch that began before `record.authorsFrom`, which a `record` event says for it:
   // `first` is the oldest step held, a library's here, and says nothing of the person's.
   it('says where they were dropped: none of them is numbered from `authorsFrom` on', async () => {

@@ -10,8 +10,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { builds, ready } from '../../../panels/testing/leave.test-kit.ts';
 import type { EditedSource } from '../../frame.tsx';
 import { button, framed, message } from '../../framed.test-kit.tsx';
+import { filesOf } from '../../places/main/main-open.ts';
 import { editedSource } from '../edited-source.test-kit.ts';
-import { filesOf } from '../open-files.ts';
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);

@@ -1,7 +1,7 @@
 /**
  * Logs (docs/arch/playground.md, The run): what the code logged and the calls listed here (a
- * statement a database ran), oldest first in the order they happened, a row each
- * (docs/work/playground/design-next/Next.dc.html), each leading to where it was written.
+ * statement a database ran), oldest first in the order they happened, a row each, each leading
+ * to where it was written.
  *
  * - **Its filter stands in the bar of its place** (`InBar`): a text sought in what a row says,
  *   what is shown (everything, the logs, or a kind of call), and Clear.
@@ -98,8 +98,8 @@ const tones: Readonly<
 };
 
 /**
- * The drawing's columns (next.css `.lr`), with one it does not draw, what ran the line, after its
- * kind; its last 160 px where it draws 130: a line of a file with a longer name
+ * The columns of a row as the approved drawing has them, with one it does not draw, what ran the
+ * line, after its kind; its last 160 px where it draws 130: a line of a file with a longer name
  * (`playground.ista:18`) keeps its number, which is what the column is read for.
  */
 const columns =

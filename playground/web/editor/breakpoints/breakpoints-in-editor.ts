@@ -11,7 +11,7 @@
  */
 
 import type { View } from '@istalang/ista/playground';
-import type { OpenFiles } from '../../../frame/code/open-files.ts';
+import type { MainOpen } from '../../../frame/places/main/main-open.ts';
 import { moduleShown } from '../../../kit/words/sites.ts';
 import { dotsIn, dotsOver, pressedAt } from '../../../view/pace/breakpoints.ts';
 import type { KeptCode } from '../../examples/kept-code.ts';
@@ -23,7 +23,7 @@ interface Seams {
   readonly project: ProjectDocuments;
   /** The project as it was left before a reload; none where it opens anew. */
   readonly left: KeptCode | undefined;
-  readonly open: OpenFiles;
+  readonly open: MainOpen;
   readonly editor: ShownFile;
   /** What `kept` gives may be another now. */
   readonly moved: () => void;

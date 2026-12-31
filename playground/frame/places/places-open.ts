@@ -14,8 +14,8 @@ import { framePanelIds } from '@istalang/ista/playground';
 import { type RefObject, useState } from 'react';
 import { usePageState } from '../../kit/page-state.ts';
 import { usePageKey } from '../../view/page/page-key.ts';
-import type { OpenFiles } from '../code/open-files.ts';
 import { useWidth } from '../layout/use-width.ts';
+import type { MainOpen } from './main/main-open.ts';
 import type { PanelShown } from './panels-listed.ts';
 import { type PanelsPlaced, type SidePanel, standingOf } from './panels-placed.ts';
 import { useDivision } from './sized/sizes.ts';
@@ -87,7 +87,7 @@ function useSideOpen(sides: readonly SidePanel[], page: RefObject<Element | null
 export function usePlacesOpen(
   placed: PanelsPlaced,
   page: RefObject<Element | null>,
-  tabs: OpenFiles,
+  tabs: MainOpen,
 ): PlacesOpen {
   const { openSide, ...side } = useSideOpen(placed.sides, page);
   const [folded, setFolded] = usePageState('sections:folded', none);

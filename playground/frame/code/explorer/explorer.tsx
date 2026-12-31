@@ -1,5 +1,5 @@
 /**
- * The files of the page's project, beside its code (docs/work/playground/plan.md § P5h): the
+ * The files of the page's project, beside its code (playground/README.md, Page rules): the
  * project's own as a tree, and under it each library it links, folded at first, read only. Where
  * the page edits the project it makes, renames and deletes files here; where it only reads them,
  * the list is the project as the last build read it, whether that build is in use or failed.
@@ -12,7 +12,7 @@ import { PanelHead } from '../../../kit/blocks/layout.tsx';
 import { usePageState } from '../../../kit/page-state.ts';
 import type { BaseSession } from '../../../view/base-session.ts';
 import { errorsByFile } from '../../../view/build.ts';
-import type { OpenFiles } from '../open-files.ts';
+import type { MainOpen } from '../../places/main/main-open.ts';
 import { type ExplorerEdits, type TreeEditing, useEditing } from './editing.ts';
 import { ExplorerTree, type FileRows } from './explorer-tree.tsx';
 import { fileTree, librariesOf, ownFiles } from './file-tree.ts';
@@ -128,7 +128,7 @@ export function Explorer({
   onOpened,
 }: {
   readonly session: BaseSession;
-  readonly open: OpenFiles;
+  readonly open: MainOpen;
   readonly shown: string | undefined;
   readonly edits: ExplorerEdits | undefined;
   /** A file was opened: a drawer gives way to it. */
