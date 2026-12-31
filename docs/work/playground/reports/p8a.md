@@ -12,12 +12,16 @@ SHIPPED:      Start, Debugger and Calls are full-width sections that fold, no bo
 DEVIATED:     none of the plan. Readings of the drawing, where it or the spec is silent:
               - Calls is flat: no grouping by host module (`hostWords`, `CallGroup`, `grouped` deleted).
               - "Answered" is every call not left for the person, one in flight included, badged "Nobody yet"
-                (both examiners left this for a ruling).
+                (ruled by the lead: stands).
               - Deleted with the four texts, with no word in their place: "It takes no inputs.", the idle hints of the
                 Debugger ("The build is ready…", both "Press Run main…"), the breakpoints' empty text, the empty-state
                 explanations of Calls/To answer, the answer form's heading, "Leave it waiting".
                 "Nothing passes until you step or play." is kept (not one of the four).
-              - Pause has no head once the run is over with no breakpoint set (nothing to hold).
+              - Ruled by the lead: Pause keeps its head and "At every await" once the run is over, as the drawing's
+                stopped scene has it; the choice is the next run's (`canChoosePause`, view/pace/pace.ts). A run that is
+                over is told `paused` as the next run begins (`Pacing.pauseChosen`, session.ts `#tellRun`): one that ended
+                standing at a breakpoint reads not paused. This touches src/playground/session (pacing, session.ts).
+              - Ruled by the lead: calls in flight under "Answered" as "Nobody yet" stand.
               - A titled call left for the person still shows what was passed (it is what is answered).
 PLAN IMPACT:  - `open(builtInIds.calls, call)` leads to a call left for the person; there is no `answer` id.
               - panels/shared/{call-row,call-values,outcome-words} moved to panels/calls/; `answeredCalls` (view/calls.ts)
@@ -49,5 +53,6 @@ REVIEW:       "P8a re-review through ee41933bce: APPROVE, verdict recorded. No n
 RISK:         - Browser files run by me once, before the merge with P8b: web/end-to-end.nightly (17/18, the one failure fixed and
                 rerun green), local/dev-page.slow.nightly (22/22), website page.nightly (5/6, Rollout, see debt). The full,
                 slow and nightly suites were not run on the merged tree.
-              - Two rulings for the human: in-flight calls under "Answered"; Pause hidden after the run with no breakpoint.
+              - The Pause switch after the run is over is covered by a component test and a session test, not looked at
+                in a browser by me.
               - Widths under 760 px were not looked at.

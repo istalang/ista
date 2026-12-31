@@ -421,7 +421,9 @@ export class Session {
 
   #tellRun(): void {
     const of = { run: this.#number, taken: this.#builds.taken, loaded: this.#kept.loaded };
-    this.#tell(runShown(this.#run, { ...of, paused: this.#pacing.paused }));
+    // Over, nothing is held any more: the pace told is the one the next run begins with.
+    const paused = this.#run.life === 'ended' ? this.#pacing.pauseChosen : this.#pacing.paused;
+    this.#tell(runShown(this.#run, { ...of, paused }));
   }
 
   readonly #tell = (event: EventBody): void => this.#log.emit(event);
