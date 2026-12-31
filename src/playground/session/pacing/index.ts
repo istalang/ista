@@ -124,6 +124,14 @@ export class Pacing {
     return this.#pace !== 'playing';
   }
 
+  /**
+   * Whether the person chose to pause: what a breakpoint stopped, nobody paused. It is the pace
+   * the next run begins with, so what a run that is over is told as.
+   */
+  get pauseChosen(): boolean {
+    return this.paused && this.#pace !== 'stopped';
+  }
+
   get now(): number {
     return this.#now;
   }
@@ -135,9 +143,8 @@ export class Pacing {
     this.#target = undefined;
     this.#timers = [];
     this.close();
-    // What a breakpoint stopped, nobody paused: the next run plays.
     const wasStopped = this.#pace === 'stopped';
-    this.#pace = this.paused && !wasStopped ? 'paused' : 'playing';
+    this.#pace = this.pauseChosen ? 'paused' : 'playing';
     this.#stood.restarts();
     if (wasStopped) {
       this.#seams.paceChanged();

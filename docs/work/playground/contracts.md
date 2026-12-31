@@ -331,6 +331,11 @@ type Awaited =
   which no plug-in's panel may take. `open(panel, item)` and `under` name a panel by one rule
   (`panelNamed`); `design-next.md` § Where a panel stands is the whole contract.
 - `PanelHead({ title, moved, ended, children })` has no `about`: the place names the panel.
+- A panel of sections is `Panel` with `of="sections"` and a `Section` each (`kit/blocks/fold/fold.tsx`):
+  one look, no box, its folding the page's state at `folded:<name>`. Start, Debugger and Calls are
+  built so. Calls holds To answer, then Answered; there is no `answer` panel or id, and
+  `open(builtInIds.calls, call)` is how a call left for the person is led to. The Calls icon counts
+  what is left for the person (`callsReport`).
 - A panel's session is declared in two parts (`src/playground/page/panel-session.ts`):
   `PageSession`, what any panel of the page reads and does (`manifest`, `run`, `selection`,
   `select`, `starts`, `contexts`, `build`, `item`, `open`, `start`, `call`, `openSource`), made by
@@ -692,7 +697,7 @@ frame around the panels reads it (the timeline and the header draw the whole run
 what is done now. There is no third name. The run was not over at a place gone by (`isOverThere`,
 `playground/view/base-session.ts`; a panel's head says the end by `endedThere`): a call open
 there reads as open, a timer as waiting. Whether a call can be answered is asked of the present
-alone (`waitsNow`, `playground/view/calls.ts`), by To answer, its tab and Calls alike.
+alone (`waitsNow`, `playground/view/calls.ts`), by Calls' To answer and its icon alike.
 
 ### 7.6 Breakpoints
 

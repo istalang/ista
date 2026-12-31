@@ -92,7 +92,7 @@ function callRow(session: BaseSession, call: EventOf<'call'>): Omit<WaitRow, 'ti
   return {
     end: answeredIn(call),
     endTone: call.state === 'held' ? 'you' : 'wait',
-    onPress: () => session.open(call.toAnswer ? builtInIds.answer : builtInIds.calls, call.call),
+    onPress: () => session.open(builtInIds.calls, call.call),
   };
 }
 

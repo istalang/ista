@@ -4,10 +4,18 @@
  */
 
 import type { ReactNode } from 'react';
+import { INSET_ROWS } from '../fold/inset.ts';
 
-/** The rows of a card, a rule between each. */
-export function List({ children }: { readonly children: ReactNode }): ReactNode {
-  return <ul className="m-0 list-none p-0">{children}</ul>;
+/** The rows of a card or of a section (`inset`), a rule between each. */
+export function List({
+  children,
+  inset = false,
+}: {
+  readonly children: ReactNode;
+  /** The rows stand under a section's head (blocks/fold/fold.tsx), in a box of none. */
+  readonly inset?: boolean;
+}): ReactNode {
+  return <ul className={`m-0 list-none p-0 ${inset ? INSET_ROWS : ''}`}>{children}</ul>;
 }
 
 export function Item({
@@ -21,6 +29,7 @@ export function Item({
   actions,
   links,
   on = false,
+  children,
 }: {
   readonly number?: string;
   readonly title: string;
@@ -36,6 +45,8 @@ export function Item({
   readonly links?: ReactNode;
   /** The row another panel opened this one at. */
   readonly on?: boolean;
+  /** What is filled in of it, under its lines: the form answering a call. */
+  readonly children?: ReactNode;
 }): ReactNode {
   return (
     <li
@@ -43,13 +54,17 @@ export function Item({
       className={`flex flex-col gap-1.5 border-line border-b px-3 py-[11px] last:border-b-0 ${on ? 'bg-ice-t' : ''}`}
     >
       <div className="flex flex-wrap items-baseline gap-2">
-        {number === undefined ? null : (
-          <span className="font-mono text-[12px] text-mute">{number}</span>
-        )}
-        <span
-          className={`wrap-anywhere min-w-0 flex-1 font-medium text-ink ${mono ? 'font-mono text-[13px]' : ''}`}
-        >
-          {title}
+        {/* As wide as its words ask: a title too long for the badge beside it sends the badge
+            under it, and never is squeezed to a column of a few letters. */}
+        <span className="flex min-w-0 flex-auto items-baseline gap-2">
+          {number === undefined ? null : (
+            <span className="font-mono text-[12px] text-mute">{number}</span>
+          )}
+          <span
+            className={`wrap-anywhere min-w-0 font-medium text-ink ${mono ? 'font-mono text-[13px]' : ''}`}
+          >
+            {title}
+          </span>
         </span>
         {badge}
       </div>
@@ -69,6 +84,7 @@ export function Item({
           {links}
         </div>
       )}
+      {children}
     </li>
   );
 }

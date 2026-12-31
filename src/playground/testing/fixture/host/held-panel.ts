@@ -30,7 +30,7 @@ export default function Held({
         { key: call },
         createElement(
           'button',
-          { type: 'button', className: 'underline', onClick: () => session.open('answer', call) },
+          { type: 'button', className: 'underline', onClick: () => session.open('calls', call) },
           words?.title ?? key,
         ),
       ),

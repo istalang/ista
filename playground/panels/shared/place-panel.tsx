@@ -11,15 +11,13 @@ import { type BaseSession, endedThere } from '../../view/base-session.ts';
 
 export function PlacePanel({
   session,
-  title,
   children,
-}: {
+  ...panel
+}: Pick<Parameters<typeof Panel>[0], 'title' | 'of' | 'children'> & {
   readonly session: BaseSession;
-  readonly title: string;
-  readonly children: ReactNode;
 }): ReactNode {
   return (
-    <Panel ended={endedThere(session)} moved={mayHaveMoved(session.there)} title={title}>
+    <Panel {...panel} ended={endedThere(session)} moved={mayHaveMoved(session.there)}>
       {children}
     </Panel>
   );

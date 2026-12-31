@@ -144,6 +144,15 @@ describe('a run with breakpoints', () => {
     expect(await stops(tested)).toEqual(['start:main 4', 'start:main 4', 'start:main 4']);
   });
 
+  it('tells a run that ended standing at one as not paused: the next run plays', async () => {
+    const tested = stepped(testing, looping);
+    await stopAt(tested, [4]);
+    await tested.startMain();
+    await tested.ended();
+    await hitOf(tested, () => true);
+    expect(tested.view.get().run).toMatchObject({ life: 'ended', paused: false });
+  });
+
   it('stops once on a line whose block runs over and over on it', async () => {
     const tested = stepped(
       testing,

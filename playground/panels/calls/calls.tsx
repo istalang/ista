@@ -1,29 +1,36 @@
 /**
- * Calls (docs/arch/playground-plugins.md): every call to the outside, newest first, under the
- * module that answers it, each with what was asked, what came back and who answered.
+ * Calls (docs/arch/playground-plugins.md): every call to the outside, in two sections: those
+ * left for the person to answer (to-answer.tsx), then the rest, newest first, each with what was
+ * asked, what came back and who answered.
  *
- * A row is the one every list of calls draws (shared/call-row.tsx); what it leads to is this
- * panel's: the form of a call left for the person, or the panel its stand-in shows it in.
+ * - **The icon counts what is left for the person** (calls-made.ts), not every call made: it
+ *   asks for attention while one can be answered.
+ * - **A call answered leads to the panel its stand-in shows it in,** where the stand-in named one.
+ * - **Opened at a call, the section holding it then is unfolded** (the kit's `useLedInto`).
  */
 
 import type { EventOf, Viewed } from '@istalang/ista/playground';
-import { builtInIds, counted, panelKey, things } from '@istalang/ista/playground';
+import { panelKey, things } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Badge } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
-import { Card, Heading } from '../../kit/blocks/layout.tsx';
+import { Section } from '../../kit/blocks/fold/fold.tsx';
+import { useLedInto } from '../../kit/blocks/fold/led-into.ts';
+import { Aside } from '../../kit/blocks/layout.tsx';
+import { Elsewhere } from '../../kit/blocks/links.tsx';
 import { List } from '../../kit/blocks/lists/list.tsx';
-import { ScopedList } from '../../kit/blocks/lists/scoped-list.tsx';
+import { Row } from '../../kit/blocks/row.tsx';
 import type { BaseSession } from '../../view/base-session.ts';
-import { waitsNow } from '../../view/calls.ts';
-import { hasRan } from '../../view/ran.ts';
-import { CallRow } from '../shared/call-row.tsx';
+import { openCalls } from '../../view/calls.ts';
 import { PlacePanel } from '../shared/place-panel.tsx';
-import { callsMade, grouped } from './calls-made.ts';
+import { CallRow } from './call-row.tsx';
+import { callsAnswered, callsMade } from './calls-made.ts';
+import { ToAnswer } from './to-answer.tsx';
 
 type Call = EventOf<'call'>;
 
-const OPEN_IN = 'Open in To answer';
+// The sections, by the names the page keeps their folding under.
+const TO_ANSWER = 'calls:toAnswer';
+const ANSWERED = 'calls:answered';
 
 /** The panel of its stand-in's that shows `call`, where the stand-in named one: its key and title. */
 function shownIn(
@@ -39,11 +46,7 @@ function shownIn(
 }
 
 function actionOf(call: Call, session: BaseSession): ReactNode {
-  const { there } = session;
-  if (waitsNow(session.now, call)) {
-    return <Button onPress={() => session.open(builtInIds.answer, call.call)}>{OPEN_IN}</Button>;
-  }
-  const panel = shownIn(call, there);
+  const panel = shownIn(call, session.there);
   return panel === undefined ? undefined : (
     <Button onPress={() => session.open(panel.key, call.call)}>{`See in ${panel.title}`}</Button>
   );
@@ -51,39 +54,51 @@ function actionOf(call: Call, session: BaseSession): ReactNode {
 
 export function Calls({ session }: { readonly session: BaseSession }): ReactNode {
   const { there } = session;
-  const why = hasRan(there)
-    ? 'This context has not called the outside.'
-    : 'Nothing has run. Each call appears here with what was asked, what came back and who answered.';
+  const made = callsMade(there);
+  const open = openCalls(there).inside;
+  const answered = callsAnswered(made.inside);
+  const holds = (calls: readonly Call[]) => calls.some(({ call }) => call === session.item);
+  // Led by the opening itself, not the call it names: opened again at the same call, a section
+  // folded since is unfolded again.
+  useLedInto(
+    'calls',
+    session.item === undefined ? undefined : session.now.opened,
+    (holds(open) && TO_ANSWER) || (holds(answered) && ANSWERED) || undefined,
+  );
   return (
-    <PlacePanel session={session} title="Calls">
-      <ScopedList
-        empty={{ title: 'No calls yet', why }}
-        left={(count) => things(count, 'call')}
-        list={callsMade(there)}
-        session={session}
-      >
-        {(inside) =>
-          grouped(inside, there).map(({ host, title, noun, calls }) => (
-            <div className="flex flex-col gap-3.5" key={host ?? ''}>
-              <Heading badge={<Badge tone="off">{counted(calls.length, noun)}</Badge>}>
-                {title}
-              </Heading>
-              <Card>
-                <List>
-                  {calls.map((call) => (
-                    <CallRow
-                      actions={actionOf(call, session)}
-                      call={call}
-                      key={call.call}
-                      session={session}
-                    />
-                  ))}
-                </List>
-              </Card>
-            </div>
-          ))
-        }
-      </ScopedList>
+    <PlacePanel of="sections" session={session} title="Calls">
+      <Section count={open.length} name={TO_ANSWER} title="To answer">
+        {open.length === 0 ? (
+          <Row title="Nothing to answer" tone="mute" />
+        ) : (
+          <ToAnswer open={open} session={session} />
+        )}
+      </Section>
+      <Section count={answered.length} name={ANSWERED} title="Answered">
+        {answered.length === 0 ? (
+          <Row title="No calls yet" tone="mute" />
+        ) : (
+          <List inset={true}>
+            {answered.map((call) => (
+              <CallRow
+                actions={actionOf(call, session)}
+                call={call}
+                key={call.call}
+                session={session}
+              />
+            ))}
+          </List>
+        )}
+      </Section>
+      {made.elsewhere === 0 ? null : (
+        <Aside>
+          <Elsewhere
+            count={made.elsewhere}
+            session={session}
+            what={things(made.elsewhere, 'call')}
+          />
+        </Aside>
+      )}
     </PlacePanel>
   );
 }

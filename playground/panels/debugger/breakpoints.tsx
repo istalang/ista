@@ -1,7 +1,7 @@
 /**
  * The breakpoints in the debugger's Pause section (docs/arch/playground.md, Breakpoints): a switch
- * for them all, then each by its file and line, with a switch and a way to take it away. Said
- * under them once: what a run stopped at a line has done already.
+ * for them all, then each by its file and line, with a switch and a way to take it away; nothing
+ * while there is none. Said under them once: what a run stopped at a line has done already.
  */
 
 import type { ReactNode } from 'react';
@@ -11,7 +11,6 @@ import { Row } from '../../kit/blocks/row.tsx';
 import { fileOf, lineWords } from '../../kit/words/sites.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 
-const NONE = 'Press beside a line’s number in the code to have the run stop there.';
 const RAN_ON =
   'Code runs whole up to its next await, so what follows a breakpoint there has already run, its calls made.';
 const MISSED =
@@ -29,7 +28,7 @@ export function Breakpoints({ session }: { readonly session: BaseSession }): Rea
   const change = ({ module, line }: (typeof at)[number], to: 'switch' | 'toggle') =>
     tell(session, { kind: 'breakpoint', module, line, change: to });
   if (at.length === 0) {
-    return <Row fit="wholeTitle" title={NONE} tone="mute" />;
+    return null;
   }
   return (
     <>

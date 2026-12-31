@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   contextLit,
+  control,
   line,
   lit,
   looking,
@@ -126,7 +127,7 @@ describe('the steps, by what they lead to', () => {
     await movedBack(toStop);
     // `welcome` was called by no line of the person's.
     await waitFor(() => expect(marksOf('replay')).toEqual(['18']));
-    expect(screen.getByRole('button', { name: stepOut })).toHaveProperty('disabled', true);
+    expect(control(stepOut)).toHaveProperty('disabled', true);
   });
 
   it('go into a library’s lines where the tick says so, offered where one is linked', () => {
