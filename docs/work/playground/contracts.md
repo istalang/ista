@@ -188,7 +188,7 @@ type Awaited =
 
 ## 4. The statement record
 
-- One stream per (instance, durable or live), in two windows of one size: the last steps of the
+- One stream per (instance, durable or live), in two windows, each of a size of its own (10,000 and 25,000): the last steps of the
   person's frames (a call's `whose` is `author`), and the last of every other's, so a library's
   steps never push out the person's. A step's number is its place in the order told, for the
   stream's life: the numbers kept run from `first` to `last` with holes where steps were dropped
