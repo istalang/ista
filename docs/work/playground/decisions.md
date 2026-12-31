@@ -434,3 +434,11 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 - **Why:** "like VS Code" names the size; the bar may widen to fit as long as 390 px and the drawer under 760 px hold.
 - **Alternatives:** keep the bar's width and grow only the glyph (20 px); rejected as not VS Code's proportions.
 - **Where it shows:** the side bar of every playground page.
+
+## "Next context starts in the middle": what is fixed without his example
+
+- **Question:** the human reported that Next context, pressed from main, lands in the middle of the next context and not on its first step after the current place. P7a's dev could not reproduce it at the session: from any place of main it lands on the first line the next context ran after it.
+- **Decided:** fix what the dev did find: with main selected in the Debugger while the page looks at a place of another context, Next context returned the same place again (it left out the selected context, not the one looked at). Landing where a context resumes, when it already ran its first lines before the place stood at, stays: it is its first step after the current one. One bounded try in a browser (shop, Rollout) for a page-only difference; if none, the report says what was tried.
+- **Why:** autopilot does not wait for an example; the found defect matches "from main" and gives the wrong place.
+- **Alternatives:** wait for his clicks (blocks the wave); make Next context always land on a context's very first line (would go back in time, against "after current").
+- **Where it shows:** Next context in the timeline bar and the Debugger's head. **To confirm by the human** on his test page.
