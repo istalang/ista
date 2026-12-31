@@ -117,7 +117,8 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 ## P5b reaches six places outside its list
 
 - **Question:** P5b's dev asked to touch: `useAsked`'s one caller in the ORM panel (P3's), the
-  interface schema's mark of a `Time` (`format: date-time`, as `Decimal` has its own), the two
+  interface schema's mark of a `Time` (`format: "time-point"`, as `Decimal` has its own; not the standard
+  `date-time`, whose check refuses texts `Time.parse` takes), the two
   transports (`lost` says why), a line each in the Start and To-answer panels, and to leave two lines
   in Logs to P4b and one in `history/looking.ts` to P5a.
 - **Decided:** yes to all; the owners of the lines left to them were told.
@@ -151,3 +152,14 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 - Also accepted for P4b: `log.recorded` on the page's `log` event with a `protocolVersion` bump, and
   one checker line so a `case` that binds begins a statement.
 - **Shows in:** `design-session.md`, `contracts.md`, P4b's report.
+
+## Standing at a breakpoint is one rule, however the run came to it
+
+- **Question:** P5a's reviewer: a `stepTo` landing exactly on a line with a breakpoint set no hit,
+  so a stand-in's plumbing after it passed, where play stopping at that line held it. And: a job
+  with two open calls shows its last.
+- **Decided:** a `stepTo` landing on a breakpoint's line is a hit, as play's stop is; P5a builds it
+  before merging. A job showing its last open call is accepted.
+- **Why:** two behaviours for one place a person sees as the same is a double standard.
+- **Alternatives:** leave it, as rare.
+- **Shows in:** P5a's report.

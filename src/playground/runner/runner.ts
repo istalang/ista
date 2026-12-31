@@ -41,8 +41,10 @@ import type { Channel } from '../protocol/runner/runner-channel.ts';
 import type { Told } from '../protocol/runner/runner-told.ts';
 import type { Ask, Turn } from '../protocol/runner/runner-turns.ts';
 import { timeTold } from '../protocol/time-told.ts';
-import { type ConnectedStandIns, connectedStandIns } from './connected-stand-ins.ts';
 import { heldClock } from './held-clock.ts';
+import { type ConnectedStandIns, connectedStandIns } from './stand-ins/connected-stand-ins.ts';
+import { heardExterns } from './stand-ins/heard-externs.ts';
+import type { Hearing } from './stand-ins/stand-in.ts';
 import { callEnd, contextState, logTold, ranBy, startEnd, timerFired } from './told.ts';
 import { type ToldRecord, toldRecord } from './told-record.ts';
 import { type WatchedExterns, watchedExterns } from './watched-externs.ts';
@@ -60,13 +62,20 @@ interface Loaded {
   readonly unfit: InputChecks['arguments'];
 }
 
+/** Where a runner runs, as far as it differs by shell. */
+interface Place {
+  readonly imported: ModuleImport;
+  /** The folder its `place`th stand-in keeps files in, made when asked for; none with no disk. */
+  readonly scratch: ((place: number) => string) | undefined;
+}
+
 /**
  * Loads the build `ask` holds and its hosts, telling the session what it holds (`loaded`), and
  * after it what the stand-ins told as they connected.
  */
 async function loadedBuild(
   ask: Load,
-  imported: ModuleImport,
+  { imported, scratch }: Place,
   send: (told: Told) => void,
 ): Promise<Loaded> {
   const { default: program } = (await imported(textModuleAddress(ask.program))) as {
@@ -79,13 +88,17 @@ async function loadedBuild(
     problems,
   } = await hostsTogether(ask.hosts, ask.interface.packages, imported);
   const declared = ask.interface.externs.map(({ key, async: waits }) => ({ key, waits }));
-  const externs = watchedExterns(declared, given, send);
+  const hearings = new Map<string, Hearing>();
+  const heard = heardExterns(given, (key) => hearings.get(implementers[key] ?? ''));
+  const externs = watchedExterns(declared, heard, send);
   let connecting: Told[] | undefined = [];
   const standIns = connectedStandIns({
     hosts: ask.hosts,
     playgrounds,
     externs,
     manifest: ask.interface,
+    hearings,
+    scratch,
     tell: (each) => {
       if (connecting === undefined) {
         send(each);
@@ -114,7 +127,7 @@ class RunnerLoop {
   /** What tells with nothing told before it: the record's own telling. */
   readonly #told: (told: Told) => void;
   #record: ToldRecord | undefined;
-  readonly #imported: ModuleImport;
+  readonly #place: Place;
   readonly #turns: ({ readonly n: number } & Turn)[] = [];
   #wake: (() => void) | undefined;
   /** The number of the last turn applied. */
@@ -125,14 +138,14 @@ class RunnerLoop {
   #run: PacedRun | undefined;
   #stopServing: (() => void) | undefined;
 
-  constructor(send: (told: Told) => void, imported: ModuleImport) {
+  constructor(send: (told: Told) => void, place: Place) {
     // What the runs recorded is told before anything told after it (told-record.ts).
     this.#send = (told) => {
       this.#record?.flush();
       send(told);
     };
     this.#told = send;
-    this.#imported = imported;
+    this.#place = place;
   }
 
   /** Takes what the session asked: a ping and a command at once, a turn in its order. */
@@ -165,7 +178,7 @@ class RunnerLoop {
   async #load(ask: { readonly n: number } & Load): Promise<void> {
     this.#clock.set(BigInt(ask.now));
     this.#applied = ask.n;
-    const held = await loadedBuild(ask, this.#imported, this.#send);
+    const held = await loadedBuild(ask, this.#place, this.#send);
     this.#held = held;
     if (held.isRefused) {
       return;
@@ -321,12 +334,14 @@ function argumentsOf(json: string): readonly unknown[] {
 /**
  * Runs a runner on `channel`, importing the program's module and each host module through
  * `imported`: the platform's own, unless its shell brings the host modules itself, as a page's
- * bundle does.
+ * bundle does. `scratch`: the folder each of its stand-ins keeps files in, by the stand-in's
+ * place among them, where its shell has a disk.
  */
 export function runner(
   { send, receive }: Channel<Told, Ask>,
   imported: ModuleImport = platformImport,
+  scratch?: (place: number) => string,
 ): void {
-  const loop = new RunnerLoop(send, imported);
+  const loop = new RunnerLoop(send, { imported, scratch });
   receive((ask) => loop.asked(ask));
 }

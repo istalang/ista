@@ -1,9 +1,42 @@
 /**
  * What the playground part's tests share: an interface as a build of an ORM program gives it, as far as the part reads
- * it (discovered.ts), and a statement's recorded call as a session holds it.
+ * it (discovered.ts), a statement's recorded call as a session holds it, and the part connected to a recording base,
+ * its externs called as that base binds them.
  */
 
-import type { Base, EventOf } from '@istalang/ista/playground';
+import type { Base, EventOf, PlaygroundPart } from '@istalang/ista/playground';
+import { type RecordingBase, recordingBase } from '@istalang/ista/playground/testing';
+import type { Driver } from '../driver.ts';
+import { playgroundDatabase } from './database.ts';
+
+/** The panel's page as each host file names it. */
+const panel = '../playground/database-panel.tsx';
+
+/** The part over `driver`, as a host file that has its driver makes it. */
+export const partOver = (driver: Driver) => playgroundDatabase({ opened: () => driver, panel });
+
+type Externs = Parameters<RecordingBase['externs']>[0];
+
+/** The extern of `externs` the library names `name`, called as a test calls one. */
+export const externNamed =
+  (externs: Externs) =>
+  (name: string): ((...given: unknown[]) => unknown) =>
+    Object.entries(externs).find(([key]) => key.includes(`.${name}(`))?.[1] as unknown as (
+      ...given: unknown[]
+    ) => unknown;
+
+/**
+ * A part connected to a recording base of `manifest`, and its externs by name as that base binds them: heard by
+ * the part. With `mount`, keyed as a program holding the library there keys them.
+ */
+export function connectedTo(
+  { externs, playground }: { readonly externs: Externs; readonly playground: PlaygroundPart },
+  options: Parameters<typeof recordingBase>[0] & { readonly mount?: string },
+) {
+  const recording = recordingBase(options);
+  playground.connect?.(recording.base);
+  return { recording, extern: externNamed(recording.externs(externs, options.mount)) };
+}
 
 type Manifest = Base['manifest'];
 

@@ -69,6 +69,9 @@ const bodyModel = [...checkerModel, 'types/inference'];
  */
 const nodeLayers = ['cli', 'editor/lsp', 'project', 'editor/vscode-client'];
 
+/** What a playground's runner in a thread imports of Node: the thread, and its stand-ins' folder. */
+const threadBuiltins = ['worker_threads', 'fs', 'os', 'path', 'crypto'];
+
 /** Node's built-ins a module might reach, which no browser has. */
 const nodeBuiltins = [
   'fs',
@@ -306,10 +309,11 @@ export default {
     { from: { path: layerPath(nodeLayers) }, to: { dependencyTypes: ['core'] } },
     { from: { path: avscBuffers }, to: { path: '^buffer$', dependencyTypes: ['core'] } },
     // A playground's runner in a worker thread (`@istalang/ista/playground/node`): the thread's
-    // two ends, the only modules of the playground that import a built-in.
+    // two ends, the only modules of the playground that import a built-in. The thread, and the
+    // folder its stand-ins keep files in, which the two name, make and remove (`Base.scratch`).
     {
       from: { path: '^src/playground/runner/(thread-runner|runner-entry)\\.ts$' },
-      to: { path: '^worker_threads$', dependencyTypes: ['core'] },
+      to: { path: `^(${threadBuiltins.join('|')})$`, dependencyTypes: ['core'] },
     },
     // A panel imports the page's React, shared with it and never the package's own
     // (docs/arch/playground-plugins.md): the fixture's panels, which only tests load.

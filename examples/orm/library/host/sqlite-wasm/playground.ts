@@ -7,7 +7,13 @@
 import { playgroundDatabase } from '../playground/database.ts';
 import { memoryDriver } from './driver.ts';
 
-const { externs, playground: part } = playgroundDatabase(await memoryDriver());
+// Made as the module loads: `connect` can't wait for it.
+const driver = await memoryDriver();
+
+const { externs, playground: part } = playgroundDatabase({
+  opened: () => driver,
+  panel: '../playground/database-panel.tsx',
+});
 
 export const playground = part;
 export default externs;

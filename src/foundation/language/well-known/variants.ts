@@ -31,3 +31,25 @@ export const rangeEndLayout = {
  * helpers are given, so no field of a variant may take it.
  */
 export const variantTagKey = '_type';
+
+/**
+ * A `Result` as a host gives or takes one, and as its JSON reads (§12, §17.4): the one shape of
+ * each side, so no host module and no page spells a variant's name or the tag's key again.
+ */
+export type ResultValue<Value = unknown, Failure = unknown> =
+  | { readonly [variantTagKey]: typeof resultVariants.ok; readonly value: Value }
+  | { readonly [variantTagKey]: typeof resultVariants.err; readonly error: Failure };
+
+/** A result's success holding `value`. */
+export const successOf = <Value>(value: Value) =>
+  ({ [variantTagKey]: resultVariants.ok, value }) as const;
+
+/** A result's failure holding `error`. */
+export const failureOf = <Failure>(error: Failure) =>
+  ({ [variantTagKey]: resultVariants.err, error }) as const;
+
+/** Whether `result` is a success, whose `value` is then read; a failure's `error` otherwise. */
+export const isSuccess = <Value, Failure>(
+  result: ResultValue<Value, Failure>,
+): result is Extract<ResultValue<Value, Failure>, { readonly value: Value }> =>
+  result[variantTagKey] === resultVariants.ok;

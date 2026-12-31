@@ -6,9 +6,17 @@
  */
 
 import type { PanelSession } from '@istalang/ista/playground';
-import { decoded, scoped, untyped, writtenValue } from '@istalang/ista/playground/kit';
+import {
+  decoded,
+  isSuccess,
+  type ResultValue,
+  scoped,
+  untyped,
+  writtenValue,
+} from '@istalang/ista/playground/kit';
+import type { DbError } from '../database.ts';
 import { isExecute } from './discovered.ts';
-import { type DatabaseState, type Refusal, refusalWords } from './shown.ts';
+import { type DatabaseState, dbErrorWords } from './shown.ts';
 
 type Session = PanelSession<DatabaseState>;
 type Call = Session['calls'][number];
@@ -22,17 +30,16 @@ export interface Statement {
   readonly failure: string | undefined;
 }
 
-function failureOf({ outcome }: Call): string | undefined {
+/** How `call` failed, in words, where it did. */
+function failureWords({ outcome }: Call): string | undefined {
   if (outcome === undefined) {
     return;
   }
   if (outcome.kind === 'crash') {
     return outcome.message;
   }
-  const result = decoded(outcome.json) as { readonly _type: string; readonly error?: Refusal };
-  return result._type === 'Err' && result.error !== undefined
-    ? refusalWords(result.error)
-    : undefined;
+  const executed = decoded(outcome.json) as ResultValue<unknown, DbError>;
+  return isSuccess(executed) ? undefined : dbErrorWords(executed.error);
 }
 
 function statementOf(call: Call): Statement {
@@ -42,7 +49,7 @@ function statementOf(call: Call): Statement {
     call,
     sql,
     parameters: parameters.map((parameter) => writtenValue(parameter, untyped)),
-    failure: failureOf(call),
+    failure: failureWords(call),
   };
 }
 

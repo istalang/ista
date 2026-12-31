@@ -13,6 +13,9 @@
 export {
   counted,
   functionName,
+  isLive,
+  isSuccess,
+  type ResultValue,
   refusalOf,
   reportOf,
   resultOf,

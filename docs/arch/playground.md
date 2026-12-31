@@ -387,7 +387,11 @@ job, by which a job's context learns its parent.
 - `runner/`: `runner(channel)` is the same in a thread and a worker. It reads each host module's
   `playground` export, connects the stand-ins, watches the externs and drives the paced run.
   `thread-runner.ts` is its Node host; a page's worker is `playground/web/runner-host.ts`, which
-  gives `runner` the import of its bundle's host modules (`ModuleImport`).
+  gives `runner` the import of its bundle's host modules (`ModuleImport`). `stand-ins/` is what a
+  host half is given: the contract, each stand-in's base, and the hearing and latest-only
+  publishing a base and a test's recording base share. A thread's runner has a folder for its
+  stand-ins' files (`Base.scratch`), inside one its shell names and removes: `ista dev`'s as it
+  exits (`cli/commands/dev/scratch.ts`).
 - `page/`: the `Transport`s, `viewOf`, and `panelSessionOf`, the `session` a panel gets.
   `local-addresses.ts` is the one home of `ista dev`'s addresses and of a panel's key;
   `page-outputs.ts` names what the page's build tells `ista dev`.
@@ -425,4 +429,5 @@ behind a server on `127.0.0.1`.
 - A new fact for the page: an event kind in `protocol/page-events.ts`, told by the part that
   owns it, folded in `page/held/projection.ts`, keyed in `session/event-log.ts` if it stands.
 - A new thing a person does: a command in `Commands`, done in `Session`'s table.
-- A new thing a host half does: `Base` (`runner/stand-in.ts`), told through the runner's protocol.
+- A new thing a host half does: `Base` (`runner/stand-ins/stand-in.ts`), told through the runner's
+  protocol.

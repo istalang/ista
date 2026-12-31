@@ -5,19 +5,18 @@
  * - **A parameter is written beside the placeholder the statement names it by,** as the dialect writes one (`?1`,
  *   `$1`), so a value is found in the SQL above it.
  * - **Only a failure and a statement still running are badged:** what one gave is its line, said of every one.
+ * - **On the kit's list and its call item,** as every list of calls is: a statement leads to its line and its
+ *   context, and is marked where the panel was opened at it, as a call does in Calls.
  */
 
 import type { PanelSession } from '@istalang/ista/playground';
 import {
   Badge,
-  CallLink,
+  CallItem,
   Card,
   dayAndTime,
-  Elsewhere,
-  Empty,
-  Item,
   List,
-  RanLink,
+  ScopedList,
   things,
   yearOf,
 } from '@istalang/ista/playground/kit';
@@ -54,23 +53,16 @@ function StatementRow({
   // What its host half described it with: what it gave and how long it took, of a refusal too (database.ts).
   const gave = call.words?.result;
   return (
-    <Item
+    <CallItem
       badge={badgeOf(statement)}
+      call={call}
       code={
         parameters.length === 0
           ? undefined
           : parameters.map((value, at) => `${placeholder}${at + 1} = ${value}`).join(', ')
       }
-      links={
-        <>
-          <CallLink call={call} session={session} />
-          <RanLink ran={call.by} session={session} />
-        </>
-      }
-      mono={true}
-      number={String(call.call)}
-      on={session.item === call.call}
       problem={failure}
+      session={session}
       sub={gave === undefined ? ran : `${ran}. ${gave}`}
       title={sql}
     />
@@ -78,19 +70,20 @@ function StatementRow({
 }
 
 export function Statements({ session }: { readonly session: Session }): ReactNode {
-  const { inside, elsewhere } = statementsShown(session);
   return (
-    <>
-      {inside.length === 0 ? (
-        <Empty
-          title="No statements yet"
-          why={
-            session.selection === undefined
-              ? 'Each statement the program runs appears here with its parameters, how long it took and where it was run.'
-              : 'The selected context ran none.'
-          }
-        />
-      ) : (
+    <ScopedList
+      empty={{
+        title: 'No statements yet',
+        why:
+          session.selection === undefined
+            ? 'Each statement the program runs appears here with its parameters, how long it took and where it was run.'
+            : 'The selected context ran none.',
+      }}
+      left={(count) => things(count, 'statement')}
+      list={statementsShown(session)}
+      session={session}
+    >
+      {(inside) => (
         <Card>
           <List>
             {inside.toReversed().map((statement) => (
@@ -99,7 +92,6 @@ export function Statements({ session }: { readonly session: Session }): ReactNod
           </List>
         </Card>
       )}
-      <Elsewhere count={elsewhere} session={session} what={things(elsewhere, 'statement')} />
-    </>
+    </ScopedList>
   );
 }
