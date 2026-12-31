@@ -8,10 +8,12 @@
  * project of its own (served-projects.ts): a document belongs to the nearest manifest above its
  * file, else to the package the app opened.
  *
- * A file changed outside the editor is the program's own to find (language-service/workspace.ts),
- * whenever it is asked for. Only diagnostics are pushed with nobody asking, so a client's watch of
- * the files (`workspace/didChangeWatchedFiles`) asks for a pass of them, and what it says changed
- * is not read.
+ * A file changed outside the editor is found at a pass of diagnostics, which asks whether what
+ * the program read still stands (language-service/workspace.ts `refresh`); a request between two
+ * passes reads the program the last one left. A pass follows every edit, and a client's watch of
+ * the files (`workspace/didChangeWatchedFiles`) asks for one, what it says changed not read. The
+ * watch is each client's to give (the VS Code extension's, of the workspace folder's sources):
+ * with none, or for a library linked from outside that folder, the change shows at the next edit.
  *
  * A change is applied as the client sends it, a range's new text or the whole text
  * (document-changes.ts): Monaco's client sends ranges whatever a server announces, so one way of

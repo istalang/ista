@@ -9,12 +9,14 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { settledProject, settledUnder } from '../../../test/project.test-kit.ts';
+import { whenTestDone } from '../../../test/teardowns.ts';
 import { diagnose } from '../../compiler/compile.ts';
 import { memoryFiles } from '../../project/files/memory-files.ts';
 import { shopLinkingKit } from '../../project/packages/packages.test-kit.ts';
+import type { ProjectFiles } from '../../project/project-files.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { servedProjects } from './served-projects.ts';
-import { connectedClient } from './server.test-kit.ts';
+import { connectedClient, startedClient } from './server.test-kit.ts';
 
 /** A program of the shop calling a function of its kit's module `module`. */
 const calling = (module: string, name: string) =>
@@ -56,6 +58,41 @@ describe('a file changed outside the editor', () => {
     const publishing = client.nextDiagnostics(uri);
     await client.change(uri, calling('jobs', 'tripled'));
     expect(await publishing).toEqual([]);
+  });
+});
+
+describe('files that refuse to say whether they stand', () => {
+  it('have their pass logged, the server going on with the next', async () => {
+    const held = memoryFiles(new Map([['/held/main.ista', 'fn main() -> Int: 1\n']]));
+    const refusing = new Set<'now'>();
+    const files: ProjectFiles = {
+      ...held,
+      readings: () => {
+        const read = held.readings();
+        const isCurrent = () => {
+          if (refusing.has('now')) {
+            throw new Error('EACCES: the files refuse');
+          }
+          return read.isCurrent();
+        };
+        return { ...read, isCurrent };
+      },
+    };
+    const reading = { files, sideRunner: testSideRunner };
+    const { client, stop } = await startedClient('/held', {}, reading);
+    whenTestDone(stop);
+    const uri = 'file:///held/main.ista';
+    const opened = client.nextDiagnostics(uri);
+    await client.open(uri, 'fn main() -> Int: 1\n');
+    expect(await opened).toEqual([]);
+    refusing.add('now');
+    const refused = client.nextDiagnostics(uri);
+    await client.filesChanged();
+    await expect(refused).rejects.toThrow('the files refuse');
+    refusing.clear();
+    const next = client.nextDiagnostics(uri);
+    await client.change(uri, 'fn main() -> Int: "one"\n');
+    expect((await next).map(({ message }) => message)).toEqual(['Expected Int, found String.']);
   });
 });
 

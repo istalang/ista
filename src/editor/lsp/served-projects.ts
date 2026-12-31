@@ -14,8 +14,9 @@
  *   modules (file-loader.ts `fileModuleOf`): the same answer the loader gives the program.
  * - Asking makes no project: a root is read through its project's open texts where it has one,
  *   else through the server's files alone. It is asked afresh for every request, as which roots
- *   lie above a file is the server's files' to say, and each root's layout is kept while what it
- *   read stands anyway (project-loader.ts `layoutOf`).
+ *   lie above a file is the server's files' to say. A root with a project is seen by the layout
+ *   its last load left; one with none has no load to ask whether its layout stands, so the
+ *   asking does (project-loader.ts `standingView`).
  */
 
 import { dirname } from 'pathe';
@@ -29,7 +30,7 @@ import type { PackageReading } from '../../project/packages/manifests.ts';
 import type { ProjectFiles } from '../../project/project-files.ts';
 import { Workspace } from '../language-service/workspace.ts';
 import { fileOfUri, projectDocuments, type ServedProject } from './locations.ts';
-import { editorView, projectProgramLoader } from './project-loader.ts';
+import { editorView, projectProgramLoader, standingView } from './project-loader.ts';
 
 /** The projects of one server, each found by a document's URI. */
 export interface ServedProjects {
@@ -72,8 +73,12 @@ export function servedProjects(root: string, reading: PackageReading): ServedPro
    * How the package at `packageRoot` is seen now, making no project for it: through its project's
    * open texts, else the server's files alone, read afresh, as nothing keeps such a root's view.
    */
-  const viewOf = (packageRoot: string) =>
-    editorView(packageRoot, byRoot.get(packageRoot)?.workspace.openTexts ?? new Map(), reading);
+  const viewOf = (packageRoot: string) => {
+    const project = byRoot.get(packageRoot);
+    return project === undefined
+      ? standingView(packageRoot, new Map(), reading)
+      : editorView(packageRoot, project.workspace.openTexts, reading);
+  };
   /** Whether the package at `packageRoot` serves `file` as a module of one of its copies. */
   const servesAsCopy = (packageRoot: string, file: string) => {
     const { files, packages } = viewOf(packageRoot);
