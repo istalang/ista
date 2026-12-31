@@ -58,3 +58,8 @@ A second witness: check each against the code before paying it. The first two ar
 - [ ] Waves 5 and 6 read whole, to pay in P6 (2): 11 code banners cite `docs/work/playground/design-next*` or `plan.md`, which the close archives: cite `docs/arch` instead. `playground-plugins.md`, the `build` row, still says "a newer one offered".
 - [ ] After wave 6, the lead's run of the browser files: `playground/local/dev-page.slow.nightly.test.ts`, "says its session is lost…", waits for Logs' old empty words ("Nothing logged"), which P8c reworded ("Nothing has run yet."): fails alone, every time. The test's line, not the page.
 - [ ] After wave 6, same run: `examples/orm/page/page.nightly.test.ts`, "shows the shop on a database…" failed once beside the ten other files ("Waited for the panel Databases to be listed"), and passes alone.
+- [ ] Final QA 5 (`research/exploratory-qa-5.md`), K1, the cause of the "library file turns the build behind your code" line: `readOf` (`src/playground/build/program-builds.ts`) keys a build by its files in the program's module order, and a module opened as a document moves up it: same files, same digests, another `told`. No run needed: shop in the web, press `running/connections.ista` in the explorer.
+- [ ] Final QA 5, R1: Next due names its timer "re…" once the time has a year, at 1440 px too.
+- [ ] Final QA 5, R2 (ruled, `decisions.md`): a failed attempt's errors are forgotten once the texts are the build in use's own again; today a later edit brings them back and paints a right line red.
+- [ ] Final QA 5, R3: stopped at a breakpoint, the timeline has no word that the program is over.
+- [ ] Final QA 5, R5: the shop's first comment points to a "Database panel" that is gone.

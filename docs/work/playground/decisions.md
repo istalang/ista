@@ -412,3 +412,17 @@ A statement's parameter values are shown nowhere now, as the drawing shows none.
 **Alternatives.** `failed` kept for Logs only; the library-file defect filed in the tracker as older than the task (it is older than P8c, not than the task).
 
 **Where.** `debts.md` § P8c; P6.
+
+## The final QA's second verdict: who pays what
+
+**Question.** The final QA answered `changes` on the whole: two broken (Debugger rows unreadable at 272 px; the editor's pinned line over the drawer under 760 px), one wrong ("No errors" over a database tab), the cause of the library-file defect, five rough.
+
+**Decided.** Each goes to the phase that built it, reopened: B1 to P8a; B2 and W1 to P7a. K1 and R1, R2, R3, R5 are P6's; R4 goes with P8c's reopening. R2 is ruled: a failed attempt's errors are forgotten once the texts are the build in use's own again.
+
+Your four changes of the same hour ride the same reopenings: the active side icon in its border's blue, Step back before Play, and Next context landing mid-context (a defect) to P7a; Logs showing every context with a column naming it to P8c.
+
+**Why.** Your ruling: a fix is paid by the phase that made it. R2: an error of a text that is no longer anywhere is about nothing the person can see.
+
+**Alternatives.** All of it in P6 (one long phase by an agent that built none of it).
+
+**Where.** `debts.md`; the reopenings of P7a, P8a, P8c.
