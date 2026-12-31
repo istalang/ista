@@ -11,6 +11,7 @@
  *   inside the package imports through it: a test beside a kit imports the kit.
  */
 
+export { filedTextModules } from '../runner/filed-text-modules.test-kit.ts';
 export { pairedRunner } from '../runner/paired-runner.test-kit.ts';
 export { closedAfterEach } from '../session/record/statement-record.test-kit.ts';
 export { nameOf, type SessionTested, sessionTest } from '../session/session.test-kit.ts';
