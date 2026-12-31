@@ -20,6 +20,8 @@ export function typeWords(typed: Typed): string {
       return 'Float';
     case 'decimal':
       return 'Decimal';
+    case 'time':
+      return 'Time';
     case 'bool':
       return 'Bool';
     case 'string':

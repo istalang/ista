@@ -83,8 +83,10 @@ Both are types (`protocol/`), the same in both shells, with what the two sides m
   event telling how a thing already stands is not told again, and a clean start drops what a run
   told.
 - **`Transport`** (`page/transport.ts`) is the one seam a page is written against: in-process,
-  over HTTP to `ista dev`, over a worker's messages. One that can lose its session says so
-  (`lost`) and goes on trying by itself; the view holds it (`Viewed.lost`) and the frame says it.
+  over HTTP to `ista dev`, over a worker's messages. One that can lose its session says so and why
+  (`lost`: out of reach, or of another version, which only loading the page again cures) and goes on
+  trying by itself; the view holds it (`Viewed.lost`) and the frame says it. The others have no
+  `retry`.
   No command waits on a session that is gone, or was never reached: it is refused.
 - A place in the code is a `SourceLine`; what is awaited has one shape (`Awaited`), a wait's and
   a recorded future's alike: a union by kind, a timer with the id of the future it fills in its
@@ -188,7 +190,8 @@ states for the whole program.
   (`answersWithin`), since the program may set an earlier timer once answered; no longer, since
   the timer ahead may be that call's deadline. A module slower than that answers late.
 - **The timers that wait are read off what stands awaited** (`timersWaiting`,
-  `history/waits-stood.ts`), by the session's pace and by a page looking back alike: every timer
+  `history/waits-stood.ts`), by the session's pace and by a page alike, at the present as looking back (`timersOf`,
+  `page/held/timers-due.ts`), so no event tells them: every timer
   something awaits, by its own name, two of one instant being two rows that fire together. One
   that lost a `select` is still the runtime's, and nobody's to wait for; the runner tells none.
 - **A stand-in's own plumbing is no stop:** the answer of a call it described as quiet passes by
@@ -359,6 +362,11 @@ job, by which a job's context learns its parent.
   the variables as in the logs (`StreamSteps.stackAt`).
 - **The page reads a stream's record whole and once** for as long as it stands so
   (`playground/view/history/steps-read.ts`): each place of a drag asking its own took a third of its time.
+- **A question to the record is asked once a view** (`playground/view/history/asked-once.ts`), and what
+  is selected has one stack at a place, for the debugger and for the timeline's step out
+  (`playground/view/history/stack-there.ts`): one press of a step asks each thing once.
+- **The code's marks are the same object while nothing they are read off changed** (`code-looked.ts`):
+  the view shares every part an event left alone, so an editor draws them again only as they change.
 - **The code follows the line stood on, read once for every shell**
   (`playground/frame/code/code-looked.ts`): looking back, the place's line, the lines its stream ran
   before with what each wrote, every other line dimmed; at the present, where what is selected

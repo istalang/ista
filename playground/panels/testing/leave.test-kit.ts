@@ -113,7 +113,7 @@ const mail: EventOf<'standIn'> = {
 /** A build that works, a clock, a stand-in, and nothing run. */
 export const ready: readonly EventBody[] = [
   builds.ready,
-  { kind: 'run', run: 1, life: 'none', paused: false, build: 1 },
+  { kind: 'run', run: 1, life: 'none', paused: false, build: 1, leftToPerson: [keys.approve] },
   { kind: 'clock', now: dawn, started: dawn },
   mail,
 ];
@@ -222,7 +222,6 @@ export const waiting: readonly EventBody[] = [
   welcome(),
   mailed,
   ...history,
-  { kind: 'timer', timers: [{ ...timer, timer: 1, due: false }] },
   {
     kind: 'log',
     level: 'info',
@@ -281,7 +280,6 @@ export const dueHeld: readonly EventBody[] = [
   ...waiting,
   live(true),
   { kind: 'clock', now: timerDue + minute, started: dawn },
-  { kind: 'timer', timers: [{ ...timer, timer: 1, due: true }] },
   { kind: 'next', step: { kind: 'timer', timer }, held: [] },
 ];
 
@@ -308,7 +306,6 @@ export const contextError = { message: 'no such address', trace: traceAt('welcom
 export const contextFailed: readonly EventBody[] = [
   ...waiting,
   welcome({ state: 'failed', waits: [], error: contextError }),
-  { kind: 'timer', timers: [] },
   { kind: 'next', step: undefined, held: [] },
 ];
 
@@ -316,7 +313,6 @@ export const contextFailed: readonly EventBody[] = [
 export const contextReturned: readonly EventBody[] = [
   ...waiting,
   welcome({ state: 'returned', waits: [], returned: null }),
-  { kind: 'timer', timers: [] },
   { kind: 'next', step: undefined, held: [] },
 ];
 
@@ -357,7 +353,6 @@ export const ended = {
     approved,
     requested({ state: 'returned', waits: [], returned: 'declined' }),
     welcome({ state: 'returned', waits: [], returned: null }),
-    { kind: 'timer', timers: [] },
     { kind: 'next', step: undefined, held: [] },
     over({ how: 'finished' }),
   ],

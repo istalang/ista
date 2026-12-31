@@ -4,7 +4,7 @@
  * editor, so the page holds none.
  */
 
-import type { View } from '@istalang/ista/playground';
+import { refusalOf, resultOf, type View } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Frame } from '../frame/frame.tsx';
 import type { LoadPanel } from '../kit/panel.ts';
@@ -23,12 +23,11 @@ export function LocalPage({
       source={{
         read: async (file) => {
           const answer = await view.send({ kind: 'source', file });
-          if (answer.kind !== 'done') {
-            throw new Error(
-              answer.kind === 'refused' ? answer.why : 'The playground was restarted.',
-            );
+          const source = resultOf(answer);
+          if (source === undefined) {
+            throw new Error(refusalOf(answer) ?? 'The playground was restarted.');
           }
-          return answer.result;
+          return source;
         },
       }}
       view={view}

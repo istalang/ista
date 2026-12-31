@@ -8,12 +8,18 @@ import type { CodeLooked } from '../../frame/code/code-looked.ts';
 import { marksIn } from '../../frame/code/line-marks.ts';
 import type { OpenFiles } from '../../frame/code/open-files.ts';
 import { moduleShown } from '../../kit/words/sites.ts';
-import type { EditorMarks } from './ista-editor.ts';
 import type { ShownFile } from './shown-file.ts';
 
-/** A value of `marks` that is the same text while they are the same marks. */
-const written = ({ marked, values, rest, old }: EditorMarks): string =>
-  JSON.stringify([[...marked], [...values], rest, old]);
+/** What is drawn: whose marks, of which file, and whether of lines that may have moved. */
+interface Drawn {
+  readonly marks: CodeLooked['marks'];
+  readonly module: string;
+  readonly old: boolean;
+}
+
+/** Whether `one` and `other` are the same drawing: the marks are the same object while they are the same (code-looked.ts). */
+const isSameDrawing = (one: Drawn | undefined, other: Drawn | undefined): boolean =>
+  one?.marks === other?.marks && one?.module === other?.module && one?.old === other?.old;
 
 /** Draws in `editor` the marks of the file `open` shows; `look` gives the code as it is looked at. */
 export function editorMarks(
@@ -22,18 +28,16 @@ export function editorMarks(
   editor: ShownFile,
 ): { readonly look: (code: CodeLooked) => void; readonly stop: () => void } {
   let looked: CodeLooked | undefined;
-  let drawn: string | undefined;
+  let drawn: Drawn | undefined;
   const draw = () => {
-    const { shown } = open.get();
-    const module = moduleShown(shown, view.get());
-    const marks =
+    const module = moduleShown(open.get().shown, view.get());
+    const now =
       looked === undefined || module === undefined
         ? undefined
-        : { ...marksIn(looked.marks, module), old: looked.old };
-    const now = marks && written(marks);
-    if (now !== drawn) {
+        : { marks: looked.marks, module, old: looked.old };
+    if (!isSameDrawing(now, drawn)) {
       drawn = now;
-      editor.mark(marks);
+      editor.mark(now && { ...marksIn(now.marks, now.module), old: now.old });
     }
   };
   const stops = [

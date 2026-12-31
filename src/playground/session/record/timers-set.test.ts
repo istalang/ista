@@ -6,6 +6,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { timersOf } from '../../page/held/timers-due.ts';
 import { buildOf, program } from '../../testing/fixture.test-kit.ts';
 import { sessionTest, startedAt } from '../session.test-kit.ts';
 import { int } from './statement-record.test-kit.ts';
@@ -43,13 +44,16 @@ describe('a timer made on one line and awaited on another', () => {
     await done({ kind: 'clock', move: { by: tenMinutes } });
     await until('the clock to move', ({ clock }) => clock === startedAt + tenMinutes);
     await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '2' } });
-    const waiting = await until('the reminder to wait', ({ timers }) => timers.length === 1);
+    const waiting = await until(
+      'the reminder to wait',
+      (viewed) => timersOf(viewed, false).length === 1,
+    );
 
-    const [timer] = waiting.timers;
+    const [timer] = timersOf(waiting, false);
     expect(timer).toMatchObject({
       of: { start: 'main' },
       at: startedAt + tenMinutes + hour,
-      due: false,
+      stands: 'ahead',
     });
     // What waits for it is the `select`, lines later: the wait says where its timer was made.
     const wait = waiting.starts.get('main')?.waits.find(({ kind }) => kind === 'timer');
@@ -100,27 +104,29 @@ describe('two timers due at one instant', () => {
     const { done, startMain, until, ended } = tested;
     await done({ kind: 'pause' });
     await startMain();
-    await until('the first timer to wait', (viewed) => viewed.timers.length === 1);
+    await until('the first timer to wait', (viewed) => timersOf(viewed, false).length === 1);
     await done({ kind: 'step' });
-    const { timers, starts } = await until(
+    const both = await until(
       'both to wait at one instant',
-      (viewed) => viewed.timers.length === 2 && viewed.timers[0]?.at === viewed.timers[1]?.at,
+      (viewed) =>
+        timersOf(viewed, false).length === 2 &&
+        timersOf(viewed, false)[0]?.at === timersOf(viewed, false)[1]?.at,
     );
-    const waits = starts.get('main')?.waits ?? [];
+    const waits = both.starts.get('main')?.waits ?? [];
     const named = waits.map((wait) => (wait.kind === 'timer' ? wait.timer : undefined));
-    expect(timers).toEqual(
+    expect(timersOf(both, false)).toMatchObject(
       named.map((timer) => ({
         of: { start: 'main' },
         timer,
         at: startedAt + 2 * hour,
-        due: false,
+        stands: 'ahead',
       })),
     );
     expect(new Set(named).size).toBe(2);
     // One step is one instant: both pass, and the `select` takes the first it lists.
     await done({ kind: 'step' });
     const over = await ended();
-    expect(over.timers).toEqual([]);
+    expect(timersOf(over, false)).toEqual([]);
     expect(over.starts.get('main')).toMatchObject({ state: 'returned', returned: int(1) });
   });
 });

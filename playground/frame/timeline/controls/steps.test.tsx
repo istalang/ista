@@ -33,6 +33,34 @@ afterEach(cleanup);
 
 const playOn = /^Play: /u;
 const intoLibraries = 'Step into libraries';
+/** Longer than the page's asks take to follow one another over a script, in milliseconds. */
+const settled = 100;
+
+describe('a press of a step', () => {
+  it.each([
+    ['in the past', { moment: 2, step: 1 }],
+    ['where its context stands', { moment: 3 }],
+  ])('asks the session for each thing once, landing %s', async (_where, landed) => {
+    const script = looking(noPanel, ({ kind }) =>
+      kind === 'stepTo' ? { result: { place: landed } } : undefined,
+    );
+    act(() => script.view.select({ context: 'welcome' }));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, settled));
+    });
+    const before = script.sent.length;
+    press(stepOver);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, settled));
+    });
+    const asked = script.sent.slice(before).map((command) => JSON.stringify(command));
+    expect(asked.filter((each) => each.includes('stepTo'))).toHaveLength(1);
+    expect(asked).toEqual([...new Set(asked)]);
+    // At the present too, by its first drawing: one stack, however many show it.
+    const first = script.sent.slice(0, before).filter(({ kind }) => kind === 'variables');
+    expect(first).toHaveLength(1);
+  });
+});
 
 describe('the steps, as the session is asked', () => {
   it('ask the session from where the context selected stands, by button and by key', () => {

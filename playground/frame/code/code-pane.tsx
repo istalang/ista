@@ -72,7 +72,7 @@ export function CodePane({
   /** What opens and closes the explorer, before the tabs. */
   readonly explorer: ReactNode;
 }): ReactNode {
-  const { build } = session.now;
+  const { build } = session;
   const { tabs, shown } = useSyncExternalStore(open.subscribe, open.get);
   const errors = errorsOf(build);
   const noErrors = buildStanding(build).kind === 'compiling' ? CHECKING : NO_ERRORS;

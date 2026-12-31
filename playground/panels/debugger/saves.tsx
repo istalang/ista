@@ -74,7 +74,7 @@ export function Stops({
       const isLooked = stretch === stretchLooked;
       return (
         <Row
-          end={[onLine(stretch.stop ?? shown, now.build?.taken), dayAndTime(shown.at, year)]
+          end={[onLine(stretch.stop ?? shown, session.build?.taken), dayAndTime(shown.at, year)]
             .filter((words) => words !== '')
             .join(', ')}
           isCurrent={isLooked}

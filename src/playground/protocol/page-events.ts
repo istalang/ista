@@ -23,7 +23,7 @@ import type { Awaited, WaitShown } from './awaited.ts';
 import type { BuildShown, ProjectShown } from './build-shown.ts';
 import type { JsonText } from './json-text.ts';
 import type { Breakpoint, Place } from './page-commands.ts';
-import type { RanBy, StartedBy, TimerNamed, TimerWaiting, Where } from './ran-by.ts';
+import type { RanBy, StartedBy, TimerNamed, Where } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
 import type { CallWords, Failure, Outcome, PanelListed } from './runner/runner-told.ts';
 
@@ -126,6 +126,8 @@ export type EventBody =
   /**
    * The run. `life` is `none` before the first start, with what refuses every start if anything
    * does; `paused` is the pace, kept across runs. `busySince` is when the runner stopped answering.
+   * `leftToPerson` are the keys of the asynchronous externs no host module implements, so a call of
+   * one waits for the person; none before the runner loaded.
    */
   | {
       readonly kind: 'run';
@@ -138,6 +140,7 @@ export type EventBody =
         readonly unanswered: readonly string[];
         readonly refusals: readonly string[];
       };
+      readonly leftToPerson?: readonly string[];
       readonly busySince?: number;
     }
   /** The lines the run stops at, and whether it stops at any. They outlive a run. */
@@ -263,15 +266,6 @@ export type EventBody =
     }
   /** The clock: where it is, and where the run's clean start set it. */
   | { readonly kind: 'clock'; readonly now: number; readonly started: number }
-  /**
-   * Every timer something awaits, in firing order, each by its own name, two of one instant too;
-   * `due` ones are held. One nothing awaits is not told. Where a timer was made is said by the
-   * wait on it (`WaitShown.set`).
-   */
-  | {
-      readonly kind: 'timer';
-      readonly timers: readonly (TimerWaiting & { readonly due: boolean })[];
-    }
   | {
       readonly kind: 'log';
       readonly level: LogLevel;

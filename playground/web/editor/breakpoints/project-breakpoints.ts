@@ -13,8 +13,9 @@
  *   lines as they stand; deleted, it has none.
  */
 
-import { linesMoved, type View, type Viewed } from '@istalang/ista/playground';
+import { linesMoved, resultOf, type View, type Viewed } from '@istalang/ista/playground';
 import { isAtOrIn, movedPath } from '../../../frame/code/project-files.ts';
+import { latestAsked } from '../../../kit/session/latest-asked.ts';
 import type { KeptCode } from '../../examples/kept-code.ts';
 import type { ProjectDocuments } from '../project-documents.ts';
 
@@ -39,8 +40,8 @@ export async function builtTexts(
 ): Promise<ReadonlyMap<string, string>> {
   const texts = await Promise.all(
     [...modules].map(async (module) => {
-      const answer = await view.send({ kind: 'built', module });
-      return answer.kind === 'done' ? ([[module, answer.result.text]] as const) : [];
+      const built = resultOf(await view.send({ kind: 'built', module }));
+      return built === undefined ? [] : ([[module, built.text]] as const);
     }),
   );
   return new Map(texts.flat());
@@ -82,14 +83,13 @@ function reading(
   left: KeptCode | undefined,
   { shown, isRead }: { readonly shown: () => string | undefined; readonly isRead: () => void },
 ) {
-  let asks = 0;
+  const begun = latestAsked();
   let last = leftRead(left);
   const restored = restoredIn(view, left);
   return {
     read: () => last,
     reads: async () => {
-      asks += 1;
-      const mine = asks;
+      const isLatest = begun();
       await restored;
       const its = shown();
       const modules = view.get().breakpoints.at.map(({ module }) => module);
@@ -97,7 +97,7 @@ function reading(
         view,
         new Set(its === undefined ? modules : [its, ...modules]),
       );
-      if (mine === asks) {
+      if (isLatest()) {
         last = { breakpoints: view.get().breakpoints, built };
         isRead();
       }

@@ -16,12 +16,13 @@
  *   made): it waits until the server took as many (changes-synced.ts), then builds what the
  *   workspace holds, which may be newer.
  *   Texts and host modules alike the last build's, for the same example, make no new one.
- * - **Another example is a clean start:** what ran is stopped as it is chosen, and the build of
- *   its text is taken as soon as it is made, on a new runner, with its host modules.
+ * - **Another example is a clean start:** what ran is stopped as it is chosen, nothing of it left to
+ *   show, and the build of its text is taken as soon as it is made, on a new runner, with its host
+ *   modules. Where nothing ran nothing is stopped: the page would say it was.
  */
 
 import { serveLanguage } from '@istalang/ista/language-server';
-import { runnerAt, Session, type Shell, type Told } from '@istalang/ista/playground';
+import { type EventOf, runnerAt, Session, type Shell, type Told } from '@istalang/ista/playground';
 import {
   BrowserMessageReader,
   BrowserMessageWriter,
@@ -65,6 +66,7 @@ function openedSession({ language, examples, example }: SessionOpening, hosting:
   );
   /** The example whose host modules a build lists, and whether its first build is still to come. */
   let chosen = { example, isNew: false };
+  let life: EventOf<'run'>['life'] = 'none';
   const shell: Shell = {
     example: async ({ id }) => {
       const asked = heldAt(examples, id);
@@ -73,8 +75,10 @@ function openedSession({ language, examples, example }: SessionOpening, hosting:
       }
       chosen = { example: id, isNew: true };
       program.lay(outsideProject(asked.files));
-      // Refused where nothing runs, which is as well.
-      await session.send(session.id, { kind: 'stop' });
+      if (life === 'live') {
+        await session.send(session.id, { kind: 'stop' });
+        await session.send(session.id, { kind: 'tryAgain' });
+      }
     },
     build: async ({ version }) => {
       await changes.reached(version);
@@ -97,6 +101,11 @@ function openedSession({ language, examples, example }: SessionOpening, hosting:
     },
     realNow: () => Date.now(),
     shell,
+  });
+  session.listen(undefined, (event) => {
+    if (event.kind === 'run') {
+      ({ life } = event);
+    }
   });
   return session;
 }

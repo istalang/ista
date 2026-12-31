@@ -6,6 +6,7 @@
 import { encodeJson } from '@istalang/ista/json';
 import type { Typed } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
+import { readTime } from '../../../src/stdlib/time/iso-oracle.test-kit.ts';
 import fc from '../../../test/fast-check.ts';
 import { typedValues } from '../schema/typed.test-kit.ts';
 import { draftOf } from './draft.test-kit.ts';
@@ -50,6 +51,68 @@ describe('a draft', () => {
       typed({ type: 'integer' }),
     );
     expect(encodeJson(value)).toBe('123456789012345678901234567890');
+  });
+
+  it('takes a Time as the program reads one: ISO 8601, ending in Z or an offset', () => {
+    const time = typed({ type: 'string', format: 'time-point' });
+    const problemOf = (text: string) => filled({ kind: 'text', text }, time).problems.get('');
+    for (const text of [
+      '2026-12-29T10:00:00Z',
+      '2026-12-29T10:00:00.250+03:30',
+      '2026-12-29T10:53:28+00:53:28',
+    ]) {
+      expect(problemOf(text)).toBeUndefined();
+    }
+    for (const text of [
+      'December 5, 2026',
+      '2026-12-29',
+      '2026-12-29T10:00:00',
+      '2026-13-29T10:00:00Z',
+      '',
+    ]) {
+      expect(problemOf(text)).toBe('A Time, like 2026-12-29T10:00:00Z');
+    }
+  });
+
+  /** What `Time.parse` (time.ista) answers `Err` to, spelled as a time all the same. */
+  it.each([
+    ['a day its month has not', '2026-02-30T10:00:00Z'],
+    ['an hour past the last', '2026-12-29T24:00:00Z'],
+    ['an offset of a day or more', '2026-12-29T10:00:00+24:00'],
+  ])('says beside the field that %s is no Time, as the program would', (_what, text) => {
+    const time = typed({ type: 'string', format: 'time-point' });
+    expect(filled({ kind: 'text', text }, time).problems.get('')).toBe(
+      'A Time, like 2026-12-29T10:00:00Z',
+    );
+  });
+
+  it('takes and refuses any text for a Time as the std’s own reader does', () => {
+    const time = typed({ type: 'string', format: 'time-point' });
+    const upTo = (most: number, digits = 2) =>
+      fc.integer({ min: 0, max: most }).map((part) => String(part).padStart(digits, '0'));
+    const year = fc.oneof(
+      upTo(9999, 4),
+      fc.tuple(fc.constantFrom('+', '-'), upTo(275_761, 6)).map((parts) => parts.join('')),
+    );
+    const zone = fc.oneof(
+      fc.constant('Z'),
+      fc
+        .tuple(fc.constantFrom('+', '-'), upTo(25), upTo(61))
+        .map(([sign, h, m]) => `${sign}${h}:${m}`),
+    );
+    const texts = fc
+      .tuple(year, upTo(13), upTo(32), upTo(24), upTo(60), upTo(60), zone)
+      .map(([y, mo, d, h, mi, s, z]) => `${y}-${mo}-${d}T${h}:${mi}:${s}${z}`);
+    fc.assert(
+      fc.property(texts, (text) => {
+        const { problems } = filled({ kind: 'text', text }, time);
+        expect({ text, isTaken: problems.size === 0 }).toEqual({
+          text,
+          isTaken: readTime(text) !== undefined,
+        });
+      }),
+      { numRuns: 2000 },
+    );
   });
 
   it('says what an empty draft lacks, each beside its field', () => {

@@ -95,10 +95,11 @@ type LeftOutProps = Omit<FieldProps, 'draft' | 'onChange'> & {
   readonly of: Typed;
 };
 
+const typedKinds: ReadonlySet<string> = new Set(['string', 'int', 'float', 'decimal', 'time']);
+
 /** Whether a value of `typed` is typed as one line of text. */
 function isTyped(typed: Typed): boolean {
-  const { kind } = shapeOf(typed);
-  return kind === 'string' || kind === 'int' || kind === 'float' || kind === 'decimal';
+  return typedKinds.has(shapeOf(typed).kind);
 }
 
 const OPTIONAL = 'optional';

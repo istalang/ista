@@ -6,6 +6,9 @@
  * The steps leading to the place are asked of the record, held no longer than it stands so:
  * every one its stream's record still holds, so the lines marked as run, and the values written
  * beside them, are all of what that stream did up to there, across its waits.
+ * The marks are the same object while nothing they are read off changed: the view is another at every
+ * event, a clock's among them, and shares each part the event left alone (`useMarks`). So what draws
+ * them draws them again only once they are others, comparing nothing they hold.
  * Rejected: the steps of the place's own stretch alone, which asks less: a value is recorded on
  * the statement that wrote it, so `const id = await …` would lose `id` once its wait was answered.
  */
@@ -17,7 +20,9 @@ import {
   type Site,
   standingLine,
   streamOf,
+  type Viewed,
 } from '@istalang/ista/playground';
+import { useMemo } from 'react';
 import { useAsked } from '../../kit/session/use-asked.ts';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { futureWords } from '../../view/awaited/awaited.ts';
@@ -25,6 +30,8 @@ import type { BaseSession } from '../../view/base-session.ts';
 import { type Looked, lookedAt } from '../../view/history/position.ts';
 import { stepsLooked } from '../../view/history/steps-read.ts';
 import { type CodeMarks, lookedMarks, standingMarks, withLink } from './line-marks.ts';
+
+const noSteps: readonly RecordedStep[] = [];
 
 export interface CodeLooked {
   readonly marks: CodeMarks;
@@ -43,16 +50,30 @@ function useLookedSteps(
 ): readonly RecordedStep[] | undefined {
   const { step } = looked ?? {};
   const stream = looked && streamOf(looked.ran);
-  const key =
-    stream === undefined || step === undefined
-      ? undefined
-      : `${session.now.run?.run}:${stream}:${step}`;
   // From the first step there ever was: the record gives those it holds, which may have gaps.
-  return useAsked(key, async () =>
+  return useAsked(
     stream === undefined || step === undefined
       ? undefined
-      : await stepsLooked(session)(stream, 0, step),
+      : {
+          key: `${session.now.run?.run}:${stream}:${step}`,
+          ask: () => stepsLooked(session)(stream, 0, step),
+        },
   );
+}
+
+/** The marks of what the page looks at in `now`, on the line `at`: the same object while what they are read off is. */
+function useMarks(now: Viewed, ran: readonly RecordedStep[], at: Site | undefined): CodeMarks {
+  const { starts, contexts, moments, selection, build, source } = now;
+  const standing = useMemo(
+    () => standingMarks({ starts, contexts, moments, selection, build, source }, at),
+    [starts, contexts, moments, selection, build, source, at],
+  );
+  const { calls, contexts: stood, clock } = runThere(now);
+  const replayed = useMemo(
+    () => withLink(lookedMarks(ran, at, futureWords({ calls, contexts: stood, clock })), source),
+    [ran, at, calls, stood, clock, source],
+  );
+  return lookedAt(now) === undefined ? standing : replayed;
 }
 
 /** The code as `session`'s page looks at it now. */
@@ -61,16 +82,11 @@ export function useCodeLooked(session: Pick<BaseSession, 'command' | 'now'>): Co
   const { position } = now;
   const looked = lookedAt(now);
   const steps = useLookedSteps(session, looked);
-  const old = mayHaveMoved(now);
-  if (looked === undefined) {
-    const at = standingLine(now);
-    return { marks: standingMarks(now, at), at, isRead: true, old };
-  }
-  const ran = steps ?? [];
   // A step stands on its line, or where it ended a call on its caller's; a moment says its own, whatever its record still holds.
-  const said = position?.step === undefined ? looked.moment.site : undefined;
-  const at = said ?? lineStoodOn(ran)?.site;
-  const marks = lookedMarks(ran, at, futureWords(runThere(now)));
+  const said = position?.step === undefined ? looked?.moment.site : undefined;
+  const ran = steps ?? noSteps;
+  const at = looked === undefined ? standingLine(now) : (said ?? lineStoodOn(ran)?.site);
+  const marks = useMarks(now, ran, at);
   const isRead = position?.step === undefined || steps !== undefined;
-  return { marks: withLink(marks, now.source), at, isRead, old };
+  return { marks, at, isRead, old: mayHaveMoved(now) };
 }

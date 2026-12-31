@@ -14,7 +14,7 @@ import { mayHaveMoved, siteWords } from '../../../kit/words/sites.ts';
 import { type Written, wordsOf } from '../../../kit/words/written.ts';
 import { futureWords } from '../../../view/awaited/awaited.ts';
 import type { BaseSession } from '../../../view/base-session.ts';
-import type { StackShown } from '../../../view/history/stack-asked.ts';
+import type { StackShown } from '../../../view/history/stack-there.ts';
 import { shownFrame } from './frame-shown.ts';
 import { ValueRows } from './value-rows.tsx';
 
@@ -86,7 +86,7 @@ export function CallStack({
       />
     ) : (
       <Row
-        end={siteWords(site, session.now.build?.taken)}
+        end={siteWords(site, session.build?.taken)}
         endTone={old || site.whose === 'library' ? 'mute' : 'wait'}
         isCurrent={frame === shown?.frame}
         key={frame}

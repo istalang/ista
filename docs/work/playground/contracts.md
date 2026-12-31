@@ -99,7 +99,7 @@ never says which.
 ## 3. Page ↔ session (`src/playground/protocol/page-commands.ts`, `page-events.ts`, `awaited.ts`, `ran-by.ts`)
 
 - First message `hello { protocol, session, resumed }`. `resumed: false` drops what the page holds;
-  a `protocol` other than the page's `protocolVersion` (`protocol/agreed.ts`, 3) is not read: the
+  a `protocol` other than the page's `protocolVersion` (`protocol/agreed.ts`, 4) is not read: the
   page loads again, once. The version goes up at each change a page or a session of the version
   before would misread.
 - Events are numbered `<session>:<n>`; a stream is reopened with `after`. A command carries the
@@ -145,12 +145,12 @@ transport that could not reach one and a page alike.
 | Event | Carries |
 | --- | --- |
 | `build` | number, diagnostics, interface, offered or taken, stale, `making` (a shell is making one); its files; `project`: the entry, files and packages as last read, whatever came of the build |
-| `run` | none, playing, paused or ended (how: `RunEnd`), build, busy since |
+| `run` | none, playing, paused or ended (how: `RunEnd`), build, busy since, what refuses every start (`refused`), and once its runner loaded `leftToPerson`: the keys of the asynchronous externs no host module implements, so a call of one waits for the person |
 | `next` | what one step would let through, and the held queue |
 | `start`, `context` | two kinds, never one: name and how it stands (`Standing`, §7.2). A start says its `function` (its start key) and `isMain`, whether it is the start of the program's `main`: its `name` is the session's own spelling, which tells it from another and says nothing more, so no reader compares or parses one. A context says its `parent` (a ref), `startedBy` where a start of the session's made it, and the `function` it runs with its first `input` once its record told them: the function a block of one call calls, with what that call gave it; any other block by its own name, with no input. No `wait` event: a wait is told with what waits |
 | `moment` | what happened in a stream, in the run's one order (§7.1) |
 | `call` | state (open; held; done; withdrawn; unanswered), key, arguments, outcome, asked, answered, answerer (kind and words), `by` (a ref), its lines (`site`, `authorSite`, §7.3) and where it happened (§7.5) |
-| `clock`, `timer` | the time, and where the run's clean start set it; every timer something awaits `{ of, timer, at }` (a ref, the timer's own name as its wait's `Awaited.timer`, its instant), due or not, in firing order: two of one instant are two |
+| `clock` | the time, and where the run's clean start set it. The timers that wait are not told: a page reads them off the waits it holds and the clock (`timersOf`, §7.5) |
 | `log` | level, text, fields (JSON), `recorded?` (what the call of `/std/log` that logged them was given, a `RecordedValue`, a struct or a map, where the record holds it: `fields` is what was logged, and of these a page takes only that a text of it is a `Decimal` or a time, where its own JSON is that text), `by` (a ref, or `{ standIn }` for a stand-in's own words: a start it asked for refused), line, `where` (§7.5) |
 | `standIn` | id, package and version, panels, published state, needs the person, failed with its error, `where` |
 | `record` | a stream's span of step numbers, `first` the oldest kept and `last` the newest, those between with holes where steps were dropped, so never a count (§4); `authorsFrom`, the number from which every step of the person's own code is kept (0 with none dropped), which is what says "earlier steps are no longer kept" of a stretch beginning before it; `othersFrom`, the same of every other step, a library's and the std's, so a step not kept below either was dropped, where one above `last` is not recorded yet |
@@ -628,7 +628,7 @@ The `Where`s order; the times beside them (`at`, `asked`, `answered`) are the cl
 never ordered by: a delegated job's call was really made (`asked`) after the place it is asked at.
 
 **The derivation** (`runThere(viewed)`, `src/playground/page/held/run-there.ts`): `RunThere` is
-`clock`, `timers`, `starts`, `contexts`, `calls`, `logs`, `standIns`, typed as `Projected`'s, as
+`clock`, `starts`, `contexts`, `calls`, `logs`, `standIns`, typed as `Projected`'s, as
 they stood at `viewed.position`. At the present it is `viewed` itself. Memoized on `viewed`.
 
 - **Had happened by `{ moment: m, step: s }`:** what the place's own stream did (`ran.stream` is
@@ -642,8 +642,9 @@ they stood at `viewed.position`. At the present it is `viewed` itself. Memoized 
   where the person answered it or it was never answered; one answered whose answer passed later
   is `held`. A call `unanswered` as its run ended keeps `toAnswer`: it was the person's, which To
   answer still lists; only one the program let go of is nobody's.
-- **Timers:** what the streams there await, each by its own name, `due` by the clock there: the
-  one rule of them (`timersWaiting`, `src/playground/history/waits-stood.ts`), the session's too.
+- **Timers** are no field: what the streams await, each by its own name and with its wait, and how it
+  `stands`: `ahead` or `due` by the clock, `missed` where the run was over (`timersOf`, `src/playground/page/held/timers-due.ts`), read off the present as off a
+  place, by the one rule of them (`timersWaiting`, `src/playground/history/waits-stood.ts`), the pace's too.
 - **A stand-in:** the last event it told by the place, of those held. It tells first as it is
   loaded, so one with none by the place had its telling of then let go of: it is absent from
   `standIns`, and its panel's session says `isStateLost` (`state` none), never an empty state.

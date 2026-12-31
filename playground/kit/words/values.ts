@@ -8,6 +8,8 @@
  *   a start's result). With none, an object is written `{…}` and the rest as its JSON says.
  * - **A struct's fields are its type's, in its order:** one the JSON leaves out is an optional
  *   left empty, written `none` as a `null` is.
+ * - **A `Decimal` and a `Time` cross as their text,** which their schema says: the one is written as
+ *   its literal, the other to the minute, as the record's reader writes it (recorded.ts).
  * - **A whole number is exact at any size:** the text is decoded with every whole number a
  *   `BigInt` (`@istalang/ista/json`), never through a double.
  */
@@ -24,6 +26,7 @@ import {
   variantTagKey,
   within,
 } from '@istalang/ista/playground';
+import { stamp } from './times.ts';
 import {
   array,
   float,
@@ -95,6 +98,15 @@ function list(items: readonly unknown[], shape: Shape, typed: Typed): Written {
   return shape.kind === 'tuple' ? tuple(held) : array(held);
 }
 
+/** `value`, a text, as the type it crossed as its text for writes it. */
+function crossedText(value: string, { kind }: Shape): Written {
+  if (kind === 'decimal') {
+    return number(value);
+  }
+  const at = kind === 'time' ? Date.parse(value) : Number.NaN;
+  return Number.isNaN(at) ? text(value) : plain(stamp(at));
+}
+
 /**
  * `value`, decoded with exact whole numbers, as the written tree of a value of `typed`. The type
  * is always said, `untyped` where there is none: one left out by oversight would still print,
@@ -113,8 +125,7 @@ function writtenTree(value: unknown, typed: Typed): Written {
     return number(shape.kind === 'float' ? float(value) : String(value));
   }
   if (typeof value === 'string') {
-    // A `Decimal` crosses as its text, which is its literal.
-    return shape.kind === 'decimal' ? number(value) : text(value);
+    return crossedText(value, shape);
   }
   if (Array.isArray(value)) {
     return list(value, shape, typed);

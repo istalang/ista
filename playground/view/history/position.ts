@@ -25,6 +25,7 @@ import {
   type Viewed,
 } from '@istalang/ista/playground';
 import { type BaseSession, tell } from '../base-session.ts';
+import { isPlaying } from '../pace/pace.ts';
 
 /** Looking at what already ran, in the word every place names it by. */
 export const REPLAY = 'Replay';
@@ -61,8 +62,7 @@ export function lookBack(
   session: Pick<BaseSession, 'now' | 'command' | 'say' | 'look'>,
   position: Position,
 ): void {
-  const { run } = session.now;
-  if (run?.life === 'live' && !run.paused) {
+  if (isPlaying(session.now)) {
     tell(session, { kind: 'pause' });
   }
   session.look(position);

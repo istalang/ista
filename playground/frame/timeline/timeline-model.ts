@@ -28,6 +28,7 @@ import {
   stretchesOf,
   stretchOf,
   type TimerNamed,
+  timersOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import { clockTime, dayAndTime, dayOf, monthDayAndTime, yearOf } from '../../kit/words/times.ts';
@@ -36,7 +37,6 @@ import { stretchWords } from '../../view/history/moment-words.ts';
 import { lookedAt } from '../../view/history/position.ts';
 import { type RanNode, ranTree } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';
-import { timersOf } from '../../view/timers.ts';
 import { type Layout, laidOut, type PlaceRanked } from './columns.ts';
 import type { PlacesHeld } from './places-asked.ts';
 import { rankOf } from './seek.ts';
@@ -138,7 +138,6 @@ function past(viewed: Viewed, stretches: readonly Stretch[], year: number): Draw
 }
 
 function coming(viewed: Viewed, year: number): Drawn[] {
-  const ended = isEnded(viewed);
   const now = viewed.clock ?? 0;
   const held = (viewed.next?.held ?? []).flatMap((number): Drawn[] => {
     const call = viewed.calls.get(number);
@@ -156,8 +155,8 @@ function coming(viewed: Viewed, year: number): Drawn[] {
           },
         ];
   });
-  const timers = timersOf(viewed).map(({ of, at, due }): Drawn => {
-    if (due) {
+  const timers = timersOf(viewed, isEnded(viewed)).map(({ of, at, stands }): Drawn => {
+    if (stands === 'due') {
       return {
         ran: of,
         at,
@@ -172,13 +171,14 @@ function coming(viewed: Viewed, year: number): Drawn[] {
     return {
       ran: of,
       at,
-      mark: ended
-        ? { kind: 'due', words: `Timer due ${when}, never went off`, press: undefined }
-        : {
-            kind: 'due',
-            words: `Timer due ${when}. Move to it`,
-            press: { kind: 'moveTo', timer: { of, at } },
-          },
+      mark:
+        stands === 'missed'
+          ? { kind: 'due', words: `Timer due ${when}, never went off`, press: undefined }
+          : {
+              kind: 'due',
+              words: `Timer due ${when}. Move to it`,
+              press: { kind: 'moveTo', timer: { of, at } },
+            },
     };
   });
   return [...held, ...timers];

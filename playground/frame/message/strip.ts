@@ -6,8 +6,7 @@
  * person chose to stay on, a note of what a press did); the frame draws it and does its actions.
  */
 
-import type { Viewed } from '@istalang/ista/playground';
-import { countedInWords } from '@istalang/ista/playground';
+import { countedInWords, type SessionLost, type Viewed } from '@istalang/ista/playground';
 import type { ButtonTone } from '../../kit/blocks/button.tsx';
 import { type BuildStanding, buildStanding, compilingWords, NO_BUILD } from '../../view/build.ts';
 import { startRefusal } from '../../view/start-refusal.ts';
@@ -20,7 +19,8 @@ export type StripDo =
   | 'takeBuild'
   | 'stay'
   | 'dismiss'
-  | 'reach';
+  | 'reach'
+  | 'load';
 
 export interface StripShown {
   readonly tone: 'plain' | 'fail' | 'you' | 'wait';
@@ -49,15 +49,14 @@ function refusedStrip(viewed: Viewed): StripShown | undefined {
   if (refusal?.kind !== 'standIns') {
     return undefined;
   }
-  const error = refusal.refusals.join(' ');
   return {
     tone: 'fail',
-    words: `${error} Nothing was started.`,
+    words: refusal.why,
     actions: [
       { title: 'Try again', tone: 'plain', does: 'tryAgain' },
       { title: 'Copy the error', tone: 'ghost', does: 'copy' },
     ],
-    copied: error,
+    ...(refusal.error === undefined ? {} : { copied: refusal.error }),
   };
 }
 
@@ -87,11 +86,19 @@ function buildStrip({ build }: Viewed, stayedBehind: number | undefined): StripS
 /** What the frame notes once a lost session is reached again, the same session as before. */
 export const CONNECTED_AGAIN = 'Connected again.';
 
-const lostStrip: StripShown = {
-  tone: 'fail',
-  words:
-    'Lost the connection to ista on this computer. Trying again. Nothing can be answered, started or moved until it is back.',
-  actions: [{ title: 'Try now', tone: 'plain', does: 'reach' }],
+const lostStrips: Readonly<Record<SessionLost, StripShown>> = {
+  unreachable: {
+    tone: 'fail',
+    words:
+      'Lost the connection to ista on this computer. Trying again. Nothing can be answered, started or moved until it is back.',
+    actions: [{ title: 'Try now', tone: 'plain', does: 'reach' }],
+  },
+  otherVersion: {
+    tone: 'fail',
+    words:
+      'This page is of another version than ista on this computer. Load the page again to go on.',
+    actions: [{ title: 'Load the page again', tone: 'plain', does: 'load' }],
+  },
 };
 
 export function stripOf(
@@ -99,8 +106,8 @@ export function stripOf(
   { resetAsked, stayedBehind, note }: StripOwn,
 ): StripShown | undefined {
   // Nothing else can be done about anything while the session is out of reach.
-  if (viewed.lost) {
-    return lostStrip;
+  if (viewed.lost !== undefined) {
+    return lostStrips[viewed.lost];
   }
   if (resetAsked) {
     return {

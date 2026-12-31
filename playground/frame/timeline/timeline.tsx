@@ -22,7 +22,7 @@ import { builtInIds } from '../../panels/built-in-ids.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { intoLibrariesKey, lookBack, lookedAt, REPLAY } from '../../view/history/position.ts';
 import { AT_BREAKPOINT, isAtHit } from '../../view/pace/breakpoints.ts';
-import { PAUSED } from '../../view/pace/pace.ts';
+import { isPlaying, PAUSED } from '../../view/pace/pace.ts';
 import { hideReturnedKey, nothingShown } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
@@ -49,7 +49,7 @@ function modeOf(
     return { words: AT_BREAKPOINT, tone: 'you' };
   }
   // A step under way from a place looked at plays the program until it is there.
-  if (isLooking && !(run?.life === 'live' && !run.paused)) {
+  if (isLooking && !isPlaying(session.now)) {
     return { words: REPLAY, tone: 'replay' };
   }
   if (run?.life !== 'live' || run.busySince !== undefined) {
@@ -106,7 +106,7 @@ function Ticked({
 /** Whether a step into stops at a library's lines; offered where the program links one. */
 function IntoLibraries({ session }: { readonly session: BaseSession }): ReactNode {
   const [on, setOn] = usePageState(intoLibrariesKey, false);
-  const links = session.now.build?.taken?.files?.some(({ whose }) => whose === 'library');
+  const links = session.build?.taken?.files?.some(({ whose }) => whose === 'library');
   return links === true ? <Ticked on={on} onChange={setOn} title={INTO_LIBRARIES} /> : null;
 }
 
@@ -132,10 +132,10 @@ export function TimelineBar({
   const places = usePlaces(session, libraries);
   const timeline = timelineOf(now, places, hideReturned);
   const replayed = lookedAt(now);
-  const whose = replayed?.ran ?? now.selection;
+  const whose = replayed?.ran ?? session.selection;
   const said = whose === undefined ? 'The newest' : stoodWords(now, whose, code);
   const mode = modeOf(session, replayed !== undefined);
-  const isHeldBack = now.run?.life === 'live' && now.run.paused && replayed === undefined;
+  const isHeldBack = now.run?.life === 'live' && !isPlaying(now) && replayed === undefined;
   const { clock: time } = runThere(now);
   return (
     <section

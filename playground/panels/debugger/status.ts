@@ -22,6 +22,7 @@ import {
   stepsOwned,
   stretchesOf,
   stretchOf,
+  timersOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import type { PillTone } from '../../kit/blocks/badge.tsx';
@@ -31,13 +32,12 @@ import { fileOf } from '../../kit/words/sites.ts';
 import { elapsed } from '../../kit/words/times.ts';
 import { buildStanding, compilingWords, NO_BUILD } from '../../view/build.ts';
 import { type Looked, REPLAY } from '../../view/history/position.ts';
+import { recordOf, STEPS_GONE } from '../../view/history/record-of.ts';
 import { AT_BREAKPOINT, isAtHit } from '../../view/pace/breakpoints.ts';
 import { PAUSED } from '../../view/pace/pace.ts';
 import { hasRan, ranTree, type StandingState, standingState, stateWord } from '../../view/ran.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
-import { timersOf } from '../../view/timers.ts';
-import { recordOf, STEPS_GONE } from './record-of.ts';
 
 export interface Status {
   readonly pill?: { readonly words: string; readonly tone: PillTone };
@@ -62,13 +62,7 @@ function refused(viewed: Viewed): Status | undefined {
   if (refusal === undefined) {
     return undefined;
   }
-  return {
-    pill: { words: CANNOT_START, tone: 'fail' },
-    message:
-      refusal.kind === 'unanswered'
-        ? `Nothing answers ${refusal.extern}. It is an extern fn, so it must answer on the spot, and you cannot be asked. Add a host module that answers it.`
-        : `${refusal.refusals.join(' ')} Nothing was started: a program never runs with a stand-in missing.`,
-  };
+  return { pill: { words: CANNOT_START, tone: 'fail' }, message: refusal.why };
 }
 
 /** The run stopped at the line stood on: said as that, though what follows it there has run. */
@@ -177,7 +171,7 @@ function ended(viewed: Viewed): Status | undefined {
 
 function paused(viewed: Viewed): Status {
   const answers = viewed.next?.held.length ?? 0;
-  const timers = timersOf(viewed).filter(({ due }) => due).length;
+  const timers = timersOf(viewed, false).filter(({ stands }) => stands === 'due').length;
   const held = [
     { count: answers, thing: 'answer' },
     { count: timers, thing: 'timer' },
@@ -234,8 +228,9 @@ function standing(viewed: Viewed): Status {
   if (viewed.build?.taken?.main === undefined) {
     return { message: 'The build is ready. Start a function of the program in Start.' };
   }
-  // Only an asynchronous call can wait for a person: a program making none has nothing to answer.
-  const asks = viewed.build?.taken?.interface.externs.some((extern) => extern.async) === true;
+  // A call waits for the person where no host module implements it, or its stand-in leaves it to them.
+  const isLeft = (viewed.run?.leftToPerson ?? []).length > 0;
+  const asks = isLeft || [...viewed.standIns.values()].some(({ needsPerson }) => needsPerson);
   return {
     message: asks
       ? 'Press Run main, then answer the calls that wait for you.'

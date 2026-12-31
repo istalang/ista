@@ -85,6 +85,7 @@ const emptyOf: {
   int: () => ({ kind: 'text', text: '' }),
   float: () => ({ kind: 'text', text: '' }),
   decimal: () => ({ kind: 'text', text: '' }),
+  time: () => ({ kind: 'text', text: '' }),
   string: () => ({ kind: 'text', text: '' }),
   any: () => ({ kind: 'text', text: '' }),
   literals: () => ({ kind: 'text', text: '' }),
@@ -135,6 +136,21 @@ export const under = (path: string, part: string | number): string =>
 const whole = /^-?\d+$/u;
 /** A `Decimal` as `Decimal.parse` reads one (decimal.ista): digits, a `-` and a fraction at most. */
 const decimalDigits = /^-?\d+(?:\.\d+)?$/u;
+/**
+ * A `Time`'s text, as `Time.parse` reads one (time.ista, held to it by draft.test.ts): ISO 8601,
+ * ending in `Z` or an offset of less than a day. `wall` is the day and the hour, the year left out.
+ */
+const isoTime =
+  /^(?<local>(?:[+-]\d{6}|\d{4})-(?<wall>\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d{1,3})?)(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)$/u;
+const minusZero = /^-0{6}/u;
+/** Whether `typed` is the text of a `Time`. */
+function isTime(typed: string): boolean {
+  const { local, wall } = isoTime.exec(typed)?.groups ?? {};
+  // `Date` alone has no year 0 spelled with a minus.
+  const at = Date.parse(`${local?.replace(minusZero, '0000')}Z`);
+  // `Date` rolls a day or an hour there is not over to the next: read back, it is another.
+  return wall !== undefined && !Number.isNaN(at) && new Date(at).toISOString().includes(wall);
+}
 // Digits with a point or an exponent, as a Float is written. Never `Number` alone as the test:
 // it reads `0x10`, `0b1` and `Infinity` too.
 const decimal = /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu;
@@ -166,6 +182,8 @@ class Reading {
         return decimalDigits.test(typed) ? typed : this.#problem(path, 'A Decimal, like 84.80');
       case 'string':
         return text;
+      case 'time':
+        return isTime(typed) ? typed : this.#problem(path, 'A Time, like 2026-12-29T10:00:00Z');
       case 'literals':
         return (
           shape.values.find((value) => encodeJson(value) === text) ??

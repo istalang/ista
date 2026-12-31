@@ -7,6 +7,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
+import { timersOf } from '../page/held/timers-due.ts';
 import { callAwaited } from '../protocol/awaited.ts';
 import { buildOf, fixtureBuild, program, writtenHost } from '../testing/fixture.test-kit.ts';
 import { int } from './record/statement-record.test-kit.ts';
@@ -46,7 +47,7 @@ describe('a clean start', () => {
     const clean = await until('a new run', ({ run }) => run?.run === (moved.run?.run ?? 0) + 1);
     expect(clean.clock).toBe(startedAt);
     expect(clean.run?.paused).toBe(true);
-    expect(clean.timers).toEqual([]);
+    expect(timersOf(clean, false)).toEqual([]);
     expect(clean.calls.size).toBe(0);
   });
 });
@@ -56,10 +57,13 @@ describe('a step taken while playing', () => {
     const { done, startMain, leftToPerson, until, view } = testing(buildOf(twoQuestions));
     await startMain();
     await leftToPerson(2);
-    await until('the timer to wait', ({ timers }) => timers.length === 1);
+    await until('the timer to wait', (viewed) => timersOf(viewed, false).length === 1);
     expect(view.get().run?.paused).toBe(false);
     await done({ kind: 'step' });
-    const stepped = await until('the timer to fire', ({ timers }) => timers.length === 0);
+    const stepped = await until(
+      'the timer to fire',
+      (viewed) => timersOf(viewed, false).length === 0,
+    );
     expect(stepped.run?.paused).toBe(true);
     expect(stepped.clock).toBe(startedAt + 1000);
     // Paused: an answer given now is held, and passes only at the next step.
@@ -117,7 +121,7 @@ describe('a stand-in that says something of its own waits for the person', () =>
       ({ standIns }) => standIns.get('waiting')?.needsPerson === true,
     );
     await startMain();
-    const held = await until('the timer to wait', ({ timers }) => timers.length === 1);
+    const held = await until('the timer to wait', (viewed) => timersOf(viewed, false).length === 1);
     expect(held.clock).toBe(startedAt);
     expect(held.run).toMatchObject({ life: 'live', paused: false });
     await done({ kind: 'standIn', id: 'waiting', command: false });

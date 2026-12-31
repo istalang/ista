@@ -4,6 +4,9 @@
  * renders what the shell holds and decides nothing; the question asked before edited code is
  * replaced is the frame's strip (replace-question.ts).
  *
+ * Its button says what it chooses at every width, where there is no room for the word to a reader of
+ * the page alone.
+ *
  * A menu, never the browser's own select, which shows no second line per choice. The menu is
  * the page's one widget library's, drawn inside the frame (../../frame/frame-portal.ts).
  */
@@ -31,7 +34,7 @@ export function ExamplePicker({ shell }: { readonly shell: WebShell }): ReactNod
     <div className="flex-none" ref={placed}>
       <MenuTrigger>
         <Button>
-          <span className="text-mute mid:hidden">{words.example}</span>
+          <span className="text-mute mid:sr-only">{words.example}</span>
           {open.title}
           <span aria-hidden="true" className="text-mute">
             {words.opens}

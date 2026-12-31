@@ -7,9 +7,10 @@
 import {
   callAwaited,
   type EventOf,
-  type RanBy,
   sameRan,
   streamOf,
+  type TimerStands,
+  timerStands,
   type WaitShown,
 } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
@@ -30,9 +31,8 @@ import {
   standingWords,
 } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
-import { timerOf } from '../../view/timers.ts';
 import { builtInIds } from '../built-in-ids.ts';
-import { callStanding, DUE_HELD } from '../shared/standing-words.ts';
+import { callStanding, DUE_HELD, NEVER_WENT_OFF } from '../shared/standing-words.ts';
 
 const EVERYTHING = 'Everything';
 
@@ -43,11 +43,16 @@ interface WaitRow {
   readonly onPress: (() => void) | undefined;
 }
 
-function timerRow(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitRow, 'title'> {
-  const isHeld = timerOf(session.there, ran, wait)?.due === true;
+const timerEnds = {
+  ahead: { end: 'Clock', endTone: 'wait' },
+  due: { end: DUE_HELD, endTone: 'you' },
+  missed: { end: NEVER_WENT_OFF, endTone: 'mute' },
+} as const satisfies Record<TimerStands, Omit<WaitRow, 'title' | 'onPress'>>;
+
+/** The end of the row of a wait on a timer due at `until`, as that timer stands there. */
+function timerRow(session: BaseSession, until: number): Omit<WaitRow, 'title'> {
   return {
-    end: isHeld ? DUE_HELD : 'Clock',
-    endTone: isHeld ? 'you' : 'wait',
+    ...timerEnds[timerStands(until, session.there.clock, isOverThere(session))],
     onPress: () => session.open(builtInIds.clock),
   };
 }
@@ -73,11 +78,11 @@ function callRow(session: BaseSession, call: EventOf<'call'>): Omit<WaitRow, 'ti
 }
 
 /** Where a wait's row leads, and what stands at its end. */
-function waitEnd(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitRow, 'title'> {
+function waitEnd(session: BaseSession, wait: WaitShown): Omit<WaitRow, 'title'> {
   const open = callAwaited(wait);
   const call = open === undefined ? undefined : session.there.calls.get(open);
   if (wait.kind === 'timer') {
-    return timerRow(session, ran, wait);
+    return timerRow(session, wait.until);
   }
   if (call !== undefined) {
     return callRow(session, call);
@@ -93,8 +98,8 @@ function waitEnd(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitRo
   };
 }
 
-function waitRow(session: BaseSession, ran: RanBy, wait: WaitShown): WaitRow {
-  return { title: awaitedWords(session.there)(wait), ...waitEnd(session, ran, wait) };
+function waitRow(session: BaseSession, wait: WaitShown): WaitRow {
+  return { title: awaitedWords(session.there)(wait), ...waitEnd(session, wait) };
 }
 
 /** When a wait began and, for a timer, when it ends: the day left out where it is today's. */
@@ -114,7 +119,7 @@ function Waits({
   readonly node: RanNode;
 }): ReactNode {
   return node.standing.waits.map((wait) => {
-    const row = waitRow(session, node.ran, wait);
+    const row = waitRow(session, wait);
     return (
       <Row
         depth={node.depth + 1}
@@ -145,20 +150,20 @@ export function Contexts({
   const { there } = session;
   const end = isOverThere(session) ? runEnd(there) : undefined;
   const [hideReturned] = usePageState(hideReturnedKey, false);
-  const nodes = ranTree(there, hideReturned, there.selection);
+  const nodes = ranTree(there, hideReturned, session.selection);
   if (nodes.length === 0) {
     return <Row title={nothingShown(there, none)} tone="mute" />;
   }
   return (
     <>
       <Row
-        isCurrent={there.selection === undefined}
-        isOn={there.selection === undefined}
+        isCurrent={session.selection === undefined}
+        isOn={session.selection === undefined}
         onPress={() => session.select(undefined)}
         title={EVERYTHING}
       />
       {nodes.map((node) => {
-        const isOn = sameRan(node.ran, there.selection);
+        const isOn = sameRan(node.ran, session.selection);
         const failed = node.standing.state === 'failed';
         return (
           <div key={streamOf(node.ran)}>

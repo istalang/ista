@@ -7,6 +7,7 @@
  * draw every line of the file again.
  */
 
+import { resultOf } from '@istalang/ista/playground';
 import { useCallback, useMemo, useRef } from 'react';
 import { useAsked } from '../../../kit/session/use-asked.ts';
 import { type BaseSession, tell } from '../../../view/base-session.ts';
@@ -19,12 +20,15 @@ export function useMargin(
   shown: string | undefined,
 ) {
   const { command, now } = session;
-  const key = module === undefined ? undefined : `${now.build?.latest}:${module}`;
   // Answered with nothing where no build has the file, which is not the same as not yet.
-  const built = useAsked(key, async () => {
-    const answer = module === undefined ? undefined : await command({ kind: 'built', module });
-    return { text: answer?.kind === 'done' ? answer.result?.text : undefined };
-  });
+  const built = useAsked(
+    module === undefined
+      ? undefined
+      : {
+          key: `${session.build?.latest}:${module}`,
+          ask: async () => ({ text: resultOf(await command({ kind: 'built', module }))?.text }),
+        },
+  );
   const { breakpoints } = now;
   const dots = useMemo(
     () =>

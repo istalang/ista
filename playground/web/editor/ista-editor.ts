@@ -82,7 +82,7 @@ export interface IstaEditor {
 }
 
 /** The marks of one document's lines, as the run gives them. */
-export interface EditorMarks {
+interface EditorMarks {
   readonly marked: ReadonlyMap<number, LineMark>;
   /** What a line changed, written after it. */
   readonly values: ReadonlyMap<number, readonly string[]>;

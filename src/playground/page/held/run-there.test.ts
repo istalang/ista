@@ -12,6 +12,7 @@ import { buildOf, program } from '../../testing/fixture.test-kit.ts';
 import { nothingProjected } from './projection.ts';
 import { runThere } from './run-there.ts';
 import { asker, hour, lines, main, ran } from './run-walked.test-kit.ts';
+import { timersOf } from './timers-due.ts';
 
 let tested: ReturnType<typeof sessionTest> | undefined;
 
@@ -70,13 +71,17 @@ describe('a run walked back', () => {
       waits: [{ kind: 'timer', until: startedAt + hour }],
     });
     expect(waiting.clock).toBe(startedAt);
-    expect(waiting.timers).toEqual([
-      expect.objectContaining({ of: { context: reminderName }, at: startedAt + hour, due: false }),
+    expect(timersOf(waiting, false)).toEqual([
+      expect.objectContaining({
+        of: { context: reminderName },
+        at: startedAt + hour,
+        stands: 'ahead',
+      }),
     ]);
 
     const { there: returned } = lookAt({ moment: first(reminder, 'returned') });
     expect(returned.clock).toBe(startedAt + hour);
-    expect(returned.timers).toEqual([]);
+    expect(timersOf(returned, false)).toEqual([]);
     expect(returned.contexts.get('leave')).toMatchObject({
       state: 'waiting',
       waits: [{ call: 1 }],
@@ -109,7 +114,7 @@ describe('a run walked back', () => {
     const { there, texts } = lookAt(undefined);
     expect(there).toBe(view.get());
     expect(texts).toEqual(['starting', 'asking', 'reminding', 'approved']);
-    expect(there.timers).toEqual([]);
+    expect(timersOf(there, false)).toEqual([]);
     expect([...there.contexts.values()].map(({ state }) => state)).toEqual([
       'returned',
       'returned',

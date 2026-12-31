@@ -26,7 +26,6 @@ interface RunHeld {
   readonly clock: number | undefined;
   /** Where the run's clean start set the clock. */
   readonly clockStarted: number | undefined;
-  readonly timers: EventOf<'timer'>['timers'];
   /** The starts, by name, in the order first heard. */
   readonly starts: ReadonlyMap<string, EventOf<'start'>>;
   /** The contexts, by name, in the order first heard: a start may bear a context's name. */
@@ -70,7 +69,6 @@ const noRun: RunHeld = {
   next: undefined,
   clock: undefined,
   clockStarted: undefined,
-  timers: [],
   starts: new Map(),
   contexts: new Map(),
   moments: [],
@@ -137,8 +135,6 @@ function folded(held: Projected, event: SessionEvent): Projected {
       return { ...held, next: event };
     case 'clock':
       return { ...held, clock: event.now, clockStarted: event.started };
-    case 'timer':
-      return { ...held, timers: event.timers };
     case 'start':
       return { ...held, starts: withEntry(held.starts, event.name, event) };
     case 'context':

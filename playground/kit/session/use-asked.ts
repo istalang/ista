@@ -5,34 +5,37 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { latestAsked } from './latest-asked.ts';
+
+/** A question: what tells it from another, and how it is asked. */
+export interface Asked<Answer> {
+  readonly key: string;
+  readonly ask: () => Promise<Answer | undefined>;
+}
 
 interface Held<Answer> {
   readonly key: string;
   readonly answer: Answer | undefined;
 }
 
-/** The answer of `ask` for `key`; undefined while it is awaited, where it threw, or with no key. */
-export function useAsked<Answer>(
-  key: string | undefined,
-  ask: () => Promise<Answer | undefined>,
-): Answer | undefined {
+/** The answer of `asked`; undefined while it is awaited, where it threw, or with nothing to ask. */
+export function useAsked<Answer>(asked: Asked<Answer> | undefined): Answer | undefined {
   const [held, setHeld] = useState<Held<Answer> | undefined>(undefined);
-  const asking = useRef(ask);
-  asking.current = ask;
+  const [begun] = useState(latestAsked);
+  const latest = useRef(asked);
+  latest.current = asked;
+  const key = asked?.key;
   useEffect(() => {
-    if (key === undefined) {
-      return;
-    }
-    let isCurrent = true;
+    const isLatest = begun();
     const keep = (answer: Answer | undefined) => {
-      if (isCurrent) {
+      if (key !== undefined && isLatest()) {
         setHeld({ key, answer });
       }
     };
-    asking.current().then(keep, () => keep(undefined));
+    latest.current?.ask().then(keep, () => keep(undefined));
     return () => {
-      isCurrent = false;
+      begun();
     };
-  }, [key]);
+  }, [key, begun]);
   return held !== undefined && held.key === key ? held.answer : undefined;
 }

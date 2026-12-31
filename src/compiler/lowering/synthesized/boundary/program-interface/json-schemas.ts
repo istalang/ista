@@ -17,8 +17,8 @@
  *   so nothing else says it, and what writes a value for a person writes it as its author did.
  * - **Declared codecs** are the json module's and the std's (§17.4's table): primitives, an
  *   optional, an array, a map, a type crossing as its text, its reader the json module's
- *   `decodeText` (`crossesAsText`), a `Decimal` among them saying so by its `format`, since its
- *   text is its literal and a reader writes it bare, and `Json`, which is anything. Any other
+ *   `decodeText` (`crossesAsText`), a `Decimal` and a `Time` among them saying so by a `format`,
+ *   since a reader writes the one's text bare, its literal, and the other's as a time, and `Json`, which is anything. Any other
  *   declared codec may write anything, so its schema is `{}`.
  * - **A named type** (a struct, an enum, a recursive alias) is written once, under its key in
  *   `types`, and referred to by it: the key a host binds it by, its
@@ -69,7 +69,11 @@ function keyNameOf({ role, name }: WellKnownDeclaration): string {
 
 /** The key name of `Json`, whose codecs are the identity, so its schema is anything. */
 const jsonKey = keyNameOf(wellKnown.json);
-const decimalKey = keyNameOf(wellKnown.decimal);
+/** The types crossing as their text whose schema says which they are, by their key names. */
+const textSchemas: ReadonlyMap<string, JsonSchema> = new Map([
+  [keyNameOf(wellKnown.decimal), dialect.decimal.schema],
+  [keyNameOf(wellKnown.time), dialect.time.schema],
+]);
 
 const anything: JsonSchema = {};
 
@@ -133,9 +137,7 @@ export class JsonSchemas {
       return functionSchemas[this.#direction];
     }
     if (checker.json.crossesAsText(type)) {
-      return key.kind === 'named' && key.name === decimalKey
-        ? dialect.decimal.schema
-        : { type: 'string' };
+      return (key.kind === 'named' ? textSchemas.get(key.name) : undefined) ?? { type: 'string' };
     }
     const inner = optionalInner(type);
     if (inner !== undefined) {

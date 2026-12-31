@@ -71,9 +71,10 @@ export {
   stretchesOf,
   stretchOf,
 } from './history/stretches.ts';
-export { timersWaiting, waitStoodOn } from './history/waits-stood.ts';
+export { waitStoodOn } from './history/waits-stood.ts';
 export { nothingProjected, type Projected, projected } from './page/held/projection.ts';
 export { type RunThere, runThere, viewedThere } from './page/held/run-there.ts';
+export { type TimerDue, type TimerStands, timerStands, timersOf } from './page/held/timers-due.ts';
 export { type HttpSeams, httpTransport } from './page/http-transport.ts';
 export { localAddresses, panelKey } from './page/local-addresses.ts';
 export {
@@ -101,7 +102,7 @@ export {
 export { type ResultSides, resultSidesOf } from './page/result-sides.ts';
 export { sessionTransport } from './page/session-transport.ts';
 export { listeners, type Store, type Stored, stored } from './page/store.ts';
-export type { Transport } from './page/transport.ts';
+export type { SessionLost, Transport } from './page/transport.ts';
 export {
   type OpenedPanel,
   type SourceLine,

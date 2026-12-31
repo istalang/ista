@@ -69,7 +69,7 @@ export function useReachedNote(
     const before = known.current;
     if (before.session !== undefined && session !== undefined && before.session !== session) {
       say('Connected again, but the playground was restarted. This is a fresh session.');
-    } else if (before.lost && !lost) {
+    } else if (before.lost !== undefined && lost === undefined) {
       say(CONNECTED_AGAIN);
     }
     known.current = { session: session ?? before.session, lost };
@@ -91,7 +91,7 @@ export function useMessage(
   const note = noted?.at === whereOf(now) ? noted.words : undefined;
   const [resetAsked, setResetAsked] = usePageState('reset-asked', false);
   const [stayed, setStayed] = usePageState<number | undefined>('stayed-behind', undefined);
-  const offered = now.build?.offered?.number;
+  const offered = session.build?.offered?.number;
   const stayedBehind = offered !== undefined && offered === stayed ? offered : undefined;
   const strip = stripOf(now, { resetAsked, stayedBehind, note });
   const does = {
@@ -109,9 +109,10 @@ export function useMessage(
     stay: () => setStayed(offered),
     dismiss: () => setNote(undefined),
     reach: () => view.retry(),
+    load: () => globalThis.location.reload(),
   };
   return {
-    message: messageOf(strip, does, question, now.lost),
+    message: messageOf(strip, does, question, now.lost !== undefined),
     stayedBehind,
     askReset: () => setResetAsked(true),
   };

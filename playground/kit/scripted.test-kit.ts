@@ -13,7 +13,9 @@ import {
   type EventBody,
   type Hello,
   protocolVersion,
+  resultOf,
   type SessionEvent,
+  type SessionLost,
   type SourceSpan,
   type Transport,
   type View,
@@ -35,8 +37,8 @@ export interface Scripted {
   readonly tell: (...events: readonly EventBody[]) => void;
   /** Starts the stream over as another session's: `ista` was restarted. */
   readonly restart: () => void;
-  /** Loses the session: nothing is heard of it until `resume`. */
-  readonly lose: () => void;
+  /** Loses the session, out of reach unless said why: nothing is heard of it until `resume`. */
+  readonly lose: (why?: SessionLost) => void;
   /** Reaches the same session again, going on from where it was lost. */
   readonly resume: () => void;
   /** How often the page asked to reach the session now. */
@@ -65,7 +67,7 @@ const results: { readonly [Kind in CommandKind]?: (command: CommandOf<Kind>) => 
   places: ({ after }) => ({ stretches: after < 0 ? placesFixture : [] }),
 };
 
-const resultOf = <Kind extends CommandKind>(command: CommandOf<Kind>): unknown =>
+const givenFor = <Kind extends CommandKind>(command: CommandOf<Kind>): unknown =>
   (results[command.kind] as ((asked: CommandOf<Kind>) => unknown) | undefined)?.(command);
 
 /**
@@ -78,7 +80,7 @@ export function scripted(
   const sent: Command[] = [];
   let heard: ((event: Hello | SessionEvent) => void) | undefined;
   let told = 0;
-  let loseNow: (() => void) | undefined;
+  let loseNow: ((why: SessionLost) => void) | undefined;
   let retries = 0;
   let sessions = 0;
   const hello = () =>
@@ -91,7 +93,7 @@ export function scripted(
   const transport: Transport = {
     send: <Kind extends CommandKind>(command: CommandOf<Kind>) => {
       sent.push(command as Command);
-      const answer = answered(command as Command) ?? { result: resultOf(command) };
+      const answer = answered(command as Command) ?? { result: givenFor(command) };
       const whole =
         'refused' in answer
           ? { kind: 'refused', why: answer.refused }
@@ -117,8 +119,8 @@ export function scripted(
     transport,
     sent,
     read: async (file) => {
-      const answer = await view.send({ kind: 'source', file });
-      return answer.kind === 'done' ? answer.result : { text: '', spans: [] };
+      const source = resultOf(await view.send({ kind: 'source', file }));
+      return source ?? { text: '', spans: [] };
     },
     sentOf: <Kind extends CommandKind>(kind: Kind) =>
       sent.filter((command): command is Command & CommandOf<Kind> => command.kind === kind),
@@ -134,7 +136,7 @@ export function scripted(
         sessions += 1;
         hello();
       }),
-    lose: () => act(() => loseNow?.()),
+    lose: (why = 'unreachable') => act(() => loseNow?.(why)),
     resume: () =>
       act(() =>
         heard?.({
