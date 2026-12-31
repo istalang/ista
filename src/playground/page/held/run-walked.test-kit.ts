@@ -7,6 +7,7 @@
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { whenTestDone } from '../../../../test/teardowns.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
+import { streamOf } from '../../protocol/ran-by.ts';
 import { sessionTest } from '../../session/session.test-kit.ts';
 import type { MailState } from '../../testing/fixture/host/mail.ts';
 import { mailHost } from '../../testing/fixture.test-kit.ts';
@@ -51,6 +52,8 @@ const leave = program(
 
 export const lines = { reminding: 11, asking: 15, approved: 18, mailing: 19, starting: 24 };
 export const [main, asker] = ['start:main', 'context:leave'];
+/** The job `leave` delegates first, the approval: its live code makes the call. */
+export const approving = streamOf({ job: { context: 'leave', number: 0, attempt: 0 } });
 /** The calls, in the order asked: the approval, then the mail. */
 const mailed = 2;
 
@@ -82,7 +85,7 @@ export async function ran() {
  */
 export async function ranOn() {
   const walked = walkedTest();
-  const { startMain, leftToPerson, done, view } = walked;
+  const { startMain, leftToPerson, done, until, view } = walked;
   await startMain();
   await leftToPerson(1);
   // Told once the run goes: a start begins its stand-ins clean.
@@ -91,7 +94,12 @@ export async function ranOn() {
     next: true,
   });
   await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '2' } });
-  return placesOf(walked, await leftToPerson(mailed));
+  await leftToPerson(mailed);
+  // Its job told answered too: where it awaited is then a place of the past, never the present.
+  const answered = await until('the approval to be told answered', ({ moments }) =>
+    moments.some(({ stream, what }) => stream === approving && what.kind === 'answered'),
+  );
+  return placesOf(walked, answered);
 }
 
 /** The places of a run told so far, and how to look at one. */
@@ -100,7 +108,8 @@ function placesOf(
   { moments, run }: Pick<ReturnType<typeof view.get>, 'moments' | 'run'>,
 ) {
   const of = (stream: string) => moments.filter((moment) => moment.stream === stream);
-  const reminder = moments.find(({ stream }) => stream !== main && stream !== asker)?.stream ?? '';
+  const reminder =
+    moments.find(({ stream }) => stream.startsWith('context:') && stream !== asker)?.stream ?? '';
   /** Looks at `place`: the run as it stood there, and the mail's panel there. */
   const lookAt = (place: { readonly moment: number; readonly step?: number } | undefined) => {
     view.look(place && { run: run?.run ?? 0, ...place });

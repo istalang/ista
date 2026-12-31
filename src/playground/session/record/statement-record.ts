@@ -1,6 +1,6 @@
 /**
  * The statement record of one run, as its session keeps it (docs/arch/playground.md, The record):
- * a stream per start and per context (record/stream-steps.ts), told to the pages by the steps each
+ * a stream per start, per context and per attempt of a job (record/stream-steps.ts), told to the pages by the steps each
  * holds, and read by them a stretch or a stack at a time.
  *
  * - **Kept with the run** (run/run-kept.ts): it outlives the run's end and its runner, until the

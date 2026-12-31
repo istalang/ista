@@ -63,10 +63,10 @@ function useLookedSteps(
 
 /** The marks of what the page looks at in `now`, on the line `at`: the same object while what they are read off is. */
 function useMarks(now: Viewed, ran: readonly RecordedStep[], at: Site | undefined): CodeMarks {
-  const { starts, contexts, moments, selection, build, source } = now;
+  const { starts, contexts, jobs, moments, selection, build, source } = now;
   const standing = useMemo(
-    () => standingMarks({ starts, contexts, moments, selection, build, source }, at),
-    [starts, contexts, moments, selection, build, source, at],
+    () => standingMarks({ starts, contexts, jobs, moments, selection, build, source }, at),
+    [starts, contexts, jobs, moments, selection, build, source, at],
   );
   const { calls, contexts: stood, clock } = runThere(now);
   const replayed = useMemo(

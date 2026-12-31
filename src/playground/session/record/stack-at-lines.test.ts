@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { isOfLibrary } from '../../../foundation/language/names/code-owner.ts';
 import type { BuildMade } from '../../build/program-builds.ts';
+import { streamOf } from '../../protocol/ran-by.ts';
 import { fixtureBuild } from '../../testing/fixture.test-kit.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './statement-record.test-kit.ts';
@@ -86,8 +87,10 @@ describe('the call stack at a step', () => {
   });
 });
 
+const block = '/pkg/main.order.lambda';
+
 describe('the call stack at a line', () => {
-  it('reaches down to what was started, the library frames a block was called through kept', async () => {
+  it("reaches down to what was started, and a job's to the block its `delegate` runs", async () => {
     const session = testing(buildOf(ordering));
     await session.startMain();
     await session.leftToPerson(1);
@@ -104,9 +107,26 @@ describe('the call stack at a line', () => {
       expect(stack.at(-1)).toMatchObject({ function: main });
       expect(stack[0]?.site).toBeDefined();
     }
-    // The block `delegate` runs: the person's code, called through the runtime's own frames.
-    const inBlock = stacks.find(({ stack }) => stack[0]?.function === '/pkg/main.order.lambda');
-    expect(inBlock?.stack.slice(1, -1).every((frame) => isOfLibrary(frame.function))).toBe(true);
-    expect(inBlock?.stack.length).toBeGreaterThan(2);
+    // The block `delegate` runs is the job's own, no step of the start's: its stack ends at the
+    // block, the runtime's frames serving it no part of it.
+    expect(stacks.flatMap(({ stack }) => stack.map((frame) => frame.function))).not.toContain(
+      block,
+    );
+    const job = streamOf({ job: { context: 'order-1', number: 0, attempt: 0 } });
+    const ofJob = await session.done({ kind: 'steps', stream: job, from: 0, to: 99 });
+    const inBlock = await Promise.all(
+      ofJob.steps.map(({ step }) => session.done({ kind: 'variables', stream: job, at: step })),
+    );
+    expect(inBlock.length).toBeGreaterThan(0);
+    // The block, or what it handed on once it returned: the call it made.
+    const outermost = new Set(inBlock.map(({ stack }) => stack.at(-1)?.function));
+    expect(outermost).toEqual(new Set([block, '/pkg/main.charge']));
+    const functions = inBlock.flatMap(({ stack }) => stack.map((frame) => frame.function));
+    expect(functions.filter((name) => name.startsWith('/std/runtime.'))).toEqual([]);
+    // Under it is the line of the `delegate` that asked for it.
+    expect(session.view.get().jobs.get(job)?.delegatedAt).toMatchObject({
+      function: '/pkg/main.order',
+      line: 6,
+    });
   });
 });

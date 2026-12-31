@@ -7,8 +7,8 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
-import { ownerOf } from '../../history/stretches.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
+import { ranOf, streamOf } from '../../protocol/ran-by.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { int } from '../record/statement-record.test-kit.ts';
 import { sessionTest } from '../session.test-kit.ts';
@@ -21,6 +21,9 @@ function testing(...given: Parameters<typeof sessionTest>) {
 }
 
 afterEach(() => tested?.close());
+
+/** The stream of the first attempt of the first job the context "k" delegates. */
+const job = streamOf({ job: { context: 'k', number: 0, attempt: 0 } });
 
 /** What happened in `stream`, a word a moment, a call by its function and a return by its value. */
 const told = (moments: readonly EventOf<'moment'>[], stream: string) =>
@@ -194,9 +197,9 @@ describe("a crash answered into a context's delegated job", () => {
       waits: [],
     });
     expect(told(moments, 'context:k').slice(-2)).toEqual(['answered', 'failed']);
-    // In the order it happened: the context the crash came into, then the start that awaited it.
+    // In the order it happened: the job the crash came into, its context, then the start that awaited it.
     const failed = moments.filter(({ what }) => what.kind === 'failed').map(({ stream }) => stream);
-    expect(failed).toEqual(['context:k', 'start:main']);
+    expect(failed).toEqual([job, 'context:k', 'start:main']);
     expect(told(moments, 'start:main').slice(-2)).toEqual(['answered', 'failed']);
     expect(moments.findLast(({ stream }) => stream === 'start:main')?.moment).toBe(
       moments.length - 1,
@@ -246,32 +249,6 @@ describe("a crash answered into a context's delegated job", () => {
   });
 });
 
-describe("the lines a start runs for its context's job, while it awaits the context", () => {
-  it('are owned by a stop of their own, told as they ran and never at its return', async () => {
-    const { done, startMain, leftToPerson, until, ended } = testing(buildOf(delegating));
-    await startMain();
-    await leftToPerson(1);
-    const asked = await until('what main ran to be told', ({ moments }) =>
-      moments.some(({ stream, what }) => stream === 'start:main' && what.kind === 'ran'),
-    );
-    const ofMain = asked.moments.filter(({ stream }) => stream === 'start:main');
-    expect(ofMain.map(({ what }) => what.kind)).toEqual(['began', 'awaited', 'ran']);
-    const [, awaited, ran] = ofMain;
-    // It stands as it stood, on the context, and what it ran since is the ran moment's.
-    expect(ran?.stood).toEqual(awaited?.stood);
-    expect(ran?.step).toBeGreaterThan(awaited?.step ?? Number.POSITIVE_INFINITY);
-    const last = asked.records.get('start:main')?.last ?? -1;
-    expect(ran?.step, 'every step it ran by then').toBe(last);
-    expect(ownerOf(asked.moments, 'start:main', last)?.moment).toBe(ran?.moment);
-    // Told before the answer and all that came of it, not with the return.
-    await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '3' } });
-    const over = await ended();
-    const answered = over.moments.find(({ what }) => what.kind === 'answered');
-    expect(ran?.moment).toBeLessThan(answered?.moment ?? -1);
-    expect(told(over.moments, 'start:main').at(-1)).toEqual(['returned', int(3)]);
-  });
-});
-
 describe('a start whose run is stopped with work open', () => {
   it('is unsettled, which ends its last stretch', async () => {
     const { done, startMain, leftToPerson, ended } = testing(buildOf(delegating));
@@ -286,19 +263,25 @@ describe('a start whose run is stopped with work open', () => {
     expect(contexts.get('k')).toMatchObject({ state: 'waiting' });
   });
 
-  it('ended where it awaited, as its context stands where it does: never at a line its job ran', async () => {
-    const { done, startMain, leftToPerson, ended } = testing(buildOf(delegating));
+  it('ended where it awaited, as its context stands where it does, its job left unsettled before it', async () => {
+    const { done, startMain, leftToPerson, until, ended } = testing(buildOf(delegating));
     await startMain();
     await leftToPerson(1);
+    await until('the job to await its call', (viewed) => viewed.jobs.get(job)?.state === 'waiting');
     await done({ kind: 'stop' });
-    const { moments, starts } = await ended();
+    const { moments, starts, jobs } = await ended();
+    expect(jobs.get(job)).toMatchObject({ state: 'unsettled', waits: [{ kind: 'call', call: 1 }] });
+    const ends = moments
+      .filter(({ what }) => what.kind === 'unsettled')
+      .map(({ stream }) => stream);
+    expect(ends).toEqual([job, 'start:main']);
     const own = moments.filter(({ stream }) => stream === 'start:main');
     const awaited = own.findLast(({ what }) => what.kind === 'awaited');
     const end = own.at(-1);
     expect(awaited?.site?.function).toBe('/pkg/main.main');
-    // On its wait's line, at the step of its moment before: what its job ran since is that one's.
-    expect(end).toMatchObject({ site: awaited?.site, step: own.at(-2)?.step });
-    expect(own.at(-2)?.what.kind).toBe('ran');
+    // On its wait's line: no line of its own ran since.
+    expect(end).toMatchObject({ site: awaited?.site });
+    expect(own.at(-2)).toBe(awaited);
     expect(end?.stood).toEqual({ state: 'unsettled', waits: starts.get('main')?.waits });
     expect(end?.stood.waits).toEqual(awaited?.stood.waits);
   });
@@ -350,9 +333,14 @@ const reminding = program(
   '  await a + await b',
 );
 const lines = { select: 9 };
+const ofAsking = /^job:0:\d+:b$/u;
+/** The streams of the attempts of the job "b" asks by, in the order they began. */
+const attempts = (moments: readonly EventOf<'moment'>[]) => [
+  ...new Set(moments.flatMap(({ stream }) => (ofAsking.test(stream) ? [stream] : []))),
+];
 
 describe('a job run again, its first call let go', () => {
-  it('asks its call anew where it then stood, after the first was let go', async () => {
+  it('is another attempt of it, a stream of its own, asking its call anew after the first was let go', async () => {
     const { done, startMain, leftToPerson, until } = testing(buildOf(reminding));
     await startMain();
     await leftToPerson(2);
@@ -361,13 +349,24 @@ describe('a job run again, its first call let go', () => {
     await done({ kind: 'answer', call: 3, outcome: { kind: 'value', json: '0' } });
     await done({ kind: 'answer', call: 4, outcome: { kind: 'value', json: '0' } });
     await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '1' } });
-    const { calls } = await until(
-      'the second question asked anew',
-      (viewed) => viewed.calls.size === 5,
+    const { calls, jobs, moments } = await until(
+      'the second question asked anew, its job awaiting it',
+      (viewed) =>
+        viewed.calls.size === 5 &&
+        viewed.moments.some(
+          ({ stream, what }) => stream === attempts(viewed.moments)[1] && what.kind === 'awaited',
+        ),
     );
     const [first, anew] = [calls.get(2), calls.get(5)];
-    expect(first).toMatchObject({ state: 'withdrawn', by: { context: 'b' } });
-    expect(anew).toMatchObject({ state: 'open', by: { context: 'b' }, key: first?.key });
+    // Two stretches of one context's row, never one: each attempt is told apart, the first over.
+    const [once = '', again = ''] = attempts(moments);
+    expect(attempts(moments)).toHaveLength(2);
+    expect(first).toMatchObject({ state: 'withdrawn', by: ranOf(once) });
+    expect(anew).toMatchObject({ state: 'open', by: ranOf(again), key: first?.key });
+    expect(jobs.get(once)).toMatchObject({ state: 'unsettled' });
+    expect(jobs.get(again)).toMatchObject({ state: 'waiting', waits: [{ call: 5 }] });
+    const begun = moments.filter(({ what }) => what.kind === 'began').map(({ stream }) => stream);
+    expect(begun.filter((stream) => stream === once || stream === again)).toEqual([once, again]);
     expect(anew?.askedWhere.before).toBeGreaterThanOrEqual(
       first?.endedWhere?.before ?? Number.POSITIVE_INFINITY,
     );

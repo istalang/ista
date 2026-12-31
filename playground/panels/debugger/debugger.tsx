@@ -135,12 +135,17 @@ function Selected({
       </Section>
       <Section name="debugger:stack" title="Call stack">
         {nothing === undefined ? (
-          <CallStack none={none} session={session} stack={stack} />
+          <CallStack
+            delegatedAt={standing?.kind === 'job' ? standing.delegatedAt : undefined}
+            none={none}
+            session={session}
+            stack={stack}
+          />
         ) : (
           <Row title={nothing} tone="mute" />
         )}
       </Section>
-      <Section name="debugger:stops" title={'start' in ran ? AWAITS : SAVES}>
+      <Section name="debugger:stops" title={'context' in ran ? SAVES : AWAITS}>
         <Stops ran={ran} session={session} />
       </Section>
     </>

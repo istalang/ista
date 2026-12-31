@@ -17,7 +17,6 @@ const plain: Readonly<Record<Exclude<Kind, 'called' | 'awaited' | 'answered' | '
     saved: 'Saved',
     returned: 'Returned',
     unsettled: 'Ended',
-    ran: 'Ran',
   };
 
 /** What `moment` was, in a few words: what it awaited and why it failed are how it stood. */

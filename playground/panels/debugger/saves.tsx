@@ -1,7 +1,7 @@
 /**
  * The debugger's list of where what is selected stopped (the canvas, DebugReplay, DebugMain): a
- * context's saves, each said by what it had done as it saved, and a start's awaits, which save
- * nothing. A row looks at its moment, whatever the walk passes over: the page stands there, as it
+ * context's saves, each said by what it had done as it saved, and the awaits of live code, a
+ * start's or a job's, which saves nothing. A row looks at its moment, whatever the walk passes over: the page stands there, as it
  * was then. One made inside a library says so, its line being of the library's file.
  *
  * - **A row is its number, what it had done and when** (the drawing, NextDebug: "2 Awaiting
@@ -42,14 +42,9 @@ function inLibrary({ site }: Moment, build: BuildShown | undefined): string | un
 const whenWords = (at: number, now: number): string =>
   dayOf(at) === dayOf(now) ? clockTime(at) : monthDayAndTime(at);
 
-/** The moment a row of `stretch` looks at: a context's save, a start's stop. */
-const shownOf = ({ stop, saved }: Stretch, isStart: boolean): Moment | undefined => {
-  if (!isStart) {
-    return saved;
-  }
-  // What it ran as it waited (`ran`) stopped it nowhere new.
-  return stop?.what.kind === 'ran' ? undefined : stop;
-};
+/** The moment a row of `stretch` looks at: a context's save, live code's stop. */
+const shownOf = (stretch: Stretch, isLive: boolean): Moment | undefined =>
+  isLive ? stretch.stop : stretch.saved;
 
 export function Stops({
   session,
@@ -59,7 +54,7 @@ export function Stops({
   readonly ran: RanBy;
 }): ReactNode {
   const { now } = session;
-  const isStart = 'start' in ran;
+  const isLive = !('context' in ran);
   const run = now.run?.run;
   const year = yearOf(now.clock ?? 0);
   const awaited = awaitedWords(now);
@@ -68,7 +63,7 @@ export function Stops({
   const rows = stretches
     .filter((stretch) => stretch.stream === streamOf(ran))
     .flatMap((stretch) => {
-      const shown = shownOf(stretch, isStart);
+      const shown = shownOf(stretch, isLive);
       return shown === undefined ? [] : [{ stretch, shown }];
     });
   if (rows.length === 0) {

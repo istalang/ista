@@ -90,6 +90,12 @@ describe('a context', () => {
     expect(contextWords(context(more))).toBe(words);
   });
 
+  it('names its jobs too: a job is its context, whichever attempt of it', () => {
+    const job = { job: { context: 'leave-sara', number: 0, attempt: 1 } };
+    expect(ranWords(job, held)).toBe(ranWords({ context: 'leave-sara' }, held));
+    expect(ranWords(job, held)).toBe('requestLeave');
+  });
+
   it('is named as its program named it where no function is known of it', () => {
     expect(contextWords(unnamed)).toBe('leave-sara');
   });

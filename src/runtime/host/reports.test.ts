@@ -10,7 +10,7 @@ import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import { builtAs, recordingBuild } from '../../compiler/recording.test-kit.ts';
 import { hearing } from '../observer/observer.test-kit.ts';
 import type { Commit, RunObserver } from '../observer/observer.ts';
-import type { RunNamed } from '../observer/runs.ts';
+import type { Ran } from '../observer/runs.ts';
 import type { Wait } from '../observer/waits.ts';
 import { byClockAndHost } from './driving/world-driving.ts';
 import { pacedTest } from './entries/paced-run.test-kit.ts';
@@ -35,6 +35,7 @@ const source = lines(
 type Program = Parameters<typeof pacedTest>[0];
 const plain: Program = { definition: builtAs(source, {}) };
 const main = { kind: 'live', name: 'main' } as const;
+const job = { kind: 'job', instance: 'k', job: 0, attempt: 0 } as const;
 
 /** What a host hears of the start `start` of the program, run to its end. */
 async function heardOf(
@@ -42,7 +43,7 @@ async function heardOf(
   { program = plain, ...listened }: Partial<RunObserver> & { readonly program?: Program } = {},
 ) {
   const commits: Commit[] = [];
-  const waits: (readonly [RunNamed, readonly Wait[]])[] = [];
+  const waits: (readonly [Ran, readonly Wait[]])[] = [];
   const { run } = pacedTest(program, {
     externs: { '/pkg/main.ask(String)': (who: string) => Promise.resolve(`for ${who}`) },
     observer: hearing({
@@ -97,6 +98,8 @@ describe('what a host hears of a run', () => {
     expect(waits.map(([run, where]) => [run, where.map(placed)])).toEqual([
       [main, [['other', '/pkg/main:9:15', undefined]]],
       [main, [['instance', '/pkg/main:9:15', undefined]]],
+      // The context's job, whose block gave back the call's future and returned: it waits at no line.
+      [job, [['call', undefined, undefined]]],
       [main, [['timer', '/pkg/main:10:3', undefined]]],
       // It returned: nothing of it waits any more.
       [main, []],

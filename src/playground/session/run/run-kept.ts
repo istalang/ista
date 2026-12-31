@@ -19,8 +19,10 @@
 
 import { type InputChecks, inputChecksOf } from '../../build/input-check.ts';
 import { personAwaited } from '../../history/person-awaited.ts';
+import type { TimerNamed } from '../../protocol/awaited.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
-import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';
+import type { Where } from '../../protocol/place.ts';
+import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
 import type { StandInLoaded, Told } from '../../protocol/runner/runner-told.ts';
 import type { Turn } from '../../protocol/runner/runner-turns.ts';
 import type { StepsKept } from '../../record/stream-steps.ts';
@@ -48,6 +50,7 @@ export type ToldOfRun = Extract<
       | 'delegated'
       | 'committed'
       | 'waiting'
+      | 'served'
       | 'logged'
       | 'recorded'
       | 'recordStands'
@@ -77,11 +80,11 @@ interface StandIn {
 /**
  * How many steps of each stream of the statement record are kept, unless the session says. The
  * others' window is the larger: a library runs thousands of steps under a line of the person's.
- * The ORM example's shop, the largest example, tells 77,745 of a library's and the std's in `main`
- * beside 22 of the person's, so 100,000 holds it whole. What a window costs
- * grows with it: reading a stack walks every step held once (7 ms at 25,000, 20 at 77,000), then goes on
- * from there; and a step is about half a kilobyte (37 MB at 77,000), of each stream, on each side
- * of the runner's channel.
+ * The ORM example's shop, the largest example, tells 53,372 steps in `main`, nearly all a
+ * library's and the std's (its jobs are streams of their own, the largest 19,451), so 100,000
+ * holds it whole. What a window costs grows with it: reading a stack walks every step held once
+ * (7 ms at 25,000, 20 at 77,000), then goes on from there; and a step is about half a kilobyte
+ * (37 MB at 77,000), of each stream, on each side of the runner's channel.
  */
 const stepsKeptUnlessSaid: StepsKept = { authors: 10_000, others: 100_000 };
 
@@ -122,7 +125,6 @@ export class RunKept {
       emit,
       now,
       momentAt: (of, frame) => this.record.momentAt(of, frame),
-      stepNow: (of) => this.record.stepNow(of),
       awaited: (of, wait) => this.standing.awaited(of, wait),
       shown: (of, heard) => this.standing.shown(of, heard),
       passed: (call) => this.calls.passed(call),
@@ -148,6 +150,7 @@ export class RunKept {
       moments: () => this.moments.told,
       outline: (stream) => this.record.outline(stream),
       stackAt: (stream, step) => this.record.framesAt(stream, step),
+      delegatedAfter: ({ context, number }) => this.calls.delegatedAfter(context, number),
     });
   }
 
@@ -214,6 +217,19 @@ export class RunKept {
     return this.standing.allAtRest && this.calls.allEnded && !this.needsPerson;
   }
 
+  /**
+   * The session fired `timer`: the timers due by then passed of everyone they fire as one with
+   * (`StartsAndContexts.firedWith`), who are given, so none of them is told answered by a call
+   * its `select` let go of.
+   */
+  fired({ of, at }: TimerNamed): readonly RanBy[] {
+    const together = this.standing.firedWith(of);
+    for (const each of together) {
+      this.moments.fired({ of: each, at });
+    }
+    return together;
+  }
+
   /** The run ended: what happened is told, and what was open was never answered. */
   ended(): void {
     this.standing.runEnded(this.calls.crashed);
@@ -267,7 +283,10 @@ export class RunKept {
         this.standing.committed(told);
         return;
       case 'waiting':
-        this.standing.waiting(told.start, told.waits);
+        this.standing.waiting(told.of, told.waits);
+        return;
+      case 'served':
+        this.standing.served(told.job, told.life);
         return;
       case 'logged':
         this.#logged(told.records);
@@ -311,7 +330,7 @@ export class RunKept {
   }
 
   /**
-   * Where in the run what happens now does (protocol/ran-by.ts `Where`): before the next moment
+   * Where in the run what happens now does (protocol/place.ts `Where`): before the next moment
    * to happen, and at the step `step` of the stream of `by` where its code did it.
    */
   #where(step?: number, by?: RanBy): Where {

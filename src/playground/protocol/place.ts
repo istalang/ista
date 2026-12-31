@@ -30,3 +30,21 @@ export const isPlaceBefore = (one: Place, other: Place): boolean =>
   one.moment === other.moment
     ? one.step !== undefined && (other.step === undefined || one.step < other.step)
     : one.moment < other.moment;
+
+/**
+ * Where in a run something happened, as its session tells it: enough to order it against any
+ * place a page looks at (page/held/run-there.ts), a line as well as a moment.
+ *
+ * - `before`: it happened before the moment so numbered, after every one below: how many moments
+ *   had happened as the session heard of it. The order among every stream.
+ * - `ran`: the stream whose code did it, where one is known to have, and the last step of its
+ *   record then: the order within that stream, a line's. None for what no stream's code did (an
+ *   answer let through, a stand-in's own doing) or a stream with no record.
+ *
+ * Two orders, since neither says the other: a stream's moments are told as it stops, so `before`
+ * is the same for all a stretch did, and a step says nothing of another stream.
+ */
+export interface Where {
+  readonly before: number;
+  readonly ran?: { readonly stream: string; readonly step: number };
+}

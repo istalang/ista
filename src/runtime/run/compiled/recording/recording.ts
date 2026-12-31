@@ -7,12 +7,24 @@
  * Each run of the instance writes into its stream (../../../host/entries/recordings.ts) through a
  * `Recorder` of its own (recorder.ts). Only this module reads or writes a stream's state: a
  * recorder asks by verbs.
+ *
+ * A live run serving a delegated job tells what the job runs into the job's stream, another of
+ * these (recorder.ts `serves`), so a frame says which stream it is of (`FrameNote.stream`); the
+ * run's async calls are all found in its own stream (`frameOf`), whichever each is told into.
  */
 
 import type { RecordEvent } from '../../../observer/record.ts';
 
 /** A call running, as the stream knows it. */
 export interface FrameNote {
+  /** The stream it is told into, where its `id` counts. */
+  readonly stream: Recording;
+  /**
+   * The stream what it calls is told into, where that is another than its own: a job's, of the
+   * call that began the job; one nobody hears (`unheard`) where no one listens to that job, whose
+   * code is then in no record, never in the run's own.
+   */
+  serves: Recording | undefined;
   readonly id: number;
   readonly function: number;
   readonly parent: FrameNote | undefined;
@@ -21,12 +33,44 @@ export interface FrameNote {
    * told by its statements. The std's passes on what the language made for whoever called it.
    */
   readonly makes: boolean;
+  /**
+   * Whether it is of the loop serving the program's jobs (runtime.ista `_serve`): that call or
+   * one of the std's it led to, the runtime's work for a context, told in no stream.
+   */
+  readonly serving: boolean;
   /** Whether it is an async call's: it runs on after its caller, under whoever resumes it. */
   isAsync: boolean;
   /** Where its `call` stands in the stream; none while untold. */
   toldAt: number | undefined;
   /** Running or parked, or ended: returned, stopped or left by a panic. */
   ended: boolean;
+}
+
+/** Ends every frame from `from` up to `until`, itself left alone, as left with no return. */
+export function unwind(from: FrameNote | undefined, until: FrameNote | undefined): void {
+  for (let each = from; each !== undefined && each !== until; each = each.parent) {
+    unwound(each);
+  }
+}
+
+/** Ends `frame` as left with no return, told where it was told at all. */
+export function unwound(frame: FrameNote): void {
+  if (frame.ended) {
+    return;
+  }
+  frame.ended = true;
+  if (frame.toldAt !== undefined) {
+    frame.stream.tell({ kind: 'unwound', frame: frame.id });
+  }
+}
+
+/** Whether some caller of `frame` was told and runs. */
+export function isUnderTold({ parent }: FrameNote): boolean {
+  let caller = parent;
+  while (caller !== undefined && (caller.toldAt === undefined || caller.ended)) {
+    caller = caller.parent;
+  }
+  return caller !== undefined;
 }
 
 export class Recording {
@@ -72,13 +116,20 @@ export class Recording {
   }
 
   /** A frame of `function` called by `parent`, untold yet. */
-  frame(called: number, parent: FrameNote | undefined, makes: boolean): FrameNote {
+  frame(
+    called: number,
+    parent: FrameNote | undefined,
+    { makes, serving }: Pick<FrameNote, 'makes' | 'serving'>,
+  ): FrameNote {
     this.#frames += 1;
     return {
+      stream: this,
+      serves: undefined,
       id: this.#frames - 1,
       function: called,
       parent,
       makes,
+      serving,
       isAsync: false,
       toldAt: undefined,
       ended: false,
@@ -127,3 +178,6 @@ export class Recording {
     }
   }
 }
+
+/** A stream nobody listens to: what is told into it is in no record. */
+export const unheard = (): Recording => new Recording(() => undefined, false);

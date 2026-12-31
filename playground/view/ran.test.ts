@@ -3,7 +3,7 @@
  * returned leaves.
  */
 
-import type { EventOf } from '@istalang/ista/playground';
+import { contextOf, type EventOf } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import { nothingShown, ranTree, standingState, standingWords } from './ran.ts';
 
@@ -37,7 +37,9 @@ const tree = (contexts: readonly EventOf<'context'>[], state: Standing['state'] 
 });
 
 const names = (nodes: ReturnType<typeof ranTree>) =>
-  nodes.map(({ ran, depth }) => `${'  '.repeat(depth)}${'start' in ran ? ran.start : ran.context}`);
+  nodes.map(
+    ({ ran, depth }) => `${'  '.repeat(depth)}${'start' in ran ? ran.start : contextOf(ran)}`,
+  );
 
 describe('the tree of what ran', () => {
   const ran = tree([

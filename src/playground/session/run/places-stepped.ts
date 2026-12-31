@@ -7,13 +7,29 @@
  * - **A place is a moment and a step it owns** (../../history/stretches.ts `ownerOf`). Where the
  *   moment stands on the very line, with nothing run between, it is the place, its save with it.
  *   A step with no owner yet is of the present: its place is the newest of its stream.
- * - **Another context's next line** is the first of the next stretch that is another stream's and
+ * - **Another context's next line** is the first of the next stretch that is of another track and
  *   ran one: a wait resumed inside the line it was on, to wait again, shows nothing new. A
  *   library's lines count only where they are stepped into.
+ * - **A context's lines and its jobs' are walked as one** (the canvas, A job's work): a step lands
+ *   in its own stream by the rule of one stream, or on the nearest line another stream of its
+ *   track ran, whichever the run came to first; back, whichever it came to last. So a step from a
+ *   `delegate` goes into the job's lines, and from a job's last back to its context's. Never to
+ *   the line stood on: a job that runs what its `delegate`'s own line wrote is no step from it.
+ *   Nor, over, out or back, into a job the line gone over delegated, itself or by what it
+ *   calls: a line is run whole, its jobs with it, and only a step into enters them.
+ *   Nor to a line behind the place looked at (`StepAsked.after`): a context stepped from where
+ *   it waits goes on by its own wait, whatever its job ran since it stood there.
+ * - **The stream stepped in is the one the place stood on is of,** where that is of the track
+ *   asked for: a step that landed in a job goes on from there in the job, whoever is selected.
+ * - **A job that has begun no line** has no line of its own to fall back on, as a start has (a
+ *   library's function started by hand): its first is the track's next from where it began, a
+ *   library's only where asked. Most jobs of a library are its own code throughout.
  */
 
+import type { Site } from '../../../runtime/observer/sites.ts';
 import type { FrameOf } from '../../history/calls-told.ts';
 import {
+  isSameLine,
   type LineOf,
   lineStoodOn,
   lineStoppedOn,
@@ -25,16 +41,22 @@ import { among, lastMomentOf, placesOf, stoodAtEnd, stoodFrom } from '../../hist
 import { type StoodOn, stepLanded } from '../../history/stepping.ts';
 import {
   type Moment,
-  nextOfAnother,
   ownerOf,
   type Stretch,
   stepsOwned,
   stretchesOf,
   stretchOf,
 } from '../../history/stretches.ts';
-import type { StepAsked, StretchPlaces } from '../../protocol/page-commands.ts';
+import {
+  besideOnTrack,
+  nextStretch,
+  ofAnotherTrack,
+  onTrack,
+  stretchBefore,
+} from '../../history/track-stretches.ts';
+import type { StepAsked, StepWay, StretchPlaces } from '../../protocol/page-commands.ts';
 import type { Place } from '../../protocol/place.ts';
-import { streamOf } from '../../protocol/ran-by.ts';
+import { type JobNamed, type RanBy, ranOf, streamOf, trackOf } from '../../protocol/ran-by.ts';
 
 interface Seams {
   /** Every moment told of the run, by its number. */
@@ -43,9 +65,49 @@ interface Seams {
   readonly outline: (stream: string) => readonly StepOutline[];
   /** The stack of a stream at a step, innermost first. */
   readonly stackAt: (stream: string, step: number) => readonly FrameOf[];
+  /** The last step a job's context had run of its own as it delegated the job. */
+  readonly delegatedAfter: (job: JobNamed) => number | undefined;
+}
+
+/** The steps of a stream a step runs whole: from the first, up to and not `to`. */
+interface Steps {
+  readonly from: number;
+  readonly to: number;
+}
+
+/**
+ * What `way` runs whole of its own stream, from `standing` to the step `landed` on: the line
+ * stood on and all it calls, or back, the line come to. Into runs nothing whole.
+ */
+function ranWhole(way: StepWay, standing: StoodOn, landed: number | undefined): Steps | undefined {
+  const stood = standing.line?.step ?? 0;
+  if (way === 'into') {
+    return undefined;
+  }
+  return way === 'back'
+    ? { from: landed ?? stood, to: stood }
+    : { from: stood, to: landed ?? Number.POSITIVE_INFINITY };
+}
+
+/** A line another stream ran, as a step looks for one. */
+interface LineSought extends Pick<StepAsked, 'libraries'> {
+  readonly of: (stream: string) => boolean;
+  /** The moment it is sought past, or with `back` before. */
+  readonly moment: number;
+  readonly back?: boolean;
+  /** The line stood on, which is no line to go to. */
+  readonly not?: Site | undefined;
 }
 
 const nowhere: StoodOn = { line: undefined, after: -1, stack: [] };
+
+/** A step in one stream of a track: where it stood, and the step of that stream it landed on. */
+interface OwnStep {
+  readonly way: StepWay;
+  readonly stream: string;
+  readonly standing: StoodOn;
+  readonly landed: number | undefined;
+}
 
 export class PlacesStepped {
   readonly #seams: Seams;
@@ -58,14 +120,63 @@ export class PlacesStepped {
   of(asked: StepAsked): Place | undefined {
     const { way, of, from, libraries } = asked;
     if (way === 'context') {
-      return this.#another(asked);
+      return this.#lineOf({ of: ofAnotherTrack(of), moment: from?.moment ?? -1, libraries });
     }
-    const stream = streamOf(of);
+    const stream = streamOf(this.stoodBy(asked));
     const steps = this.#seams.outline(stream);
-    const step = stepLanded(steps, this.#standing(stream, steps, from), way, libraries);
-    return step === undefined
-      ? undefined
-      : this.#placeAt(stream, linesStood(steps, libraries), step);
+    const standing = this.#standing(stream, steps, from);
+    if (standing === nowhere && way !== 'back' && 'job' in ranOf(stream)) {
+      const began = from ?? this.#seams.moments().find((each) => each.stream === stream);
+      return began && this.#lineOf({ of: onTrack(of), moment: began.moment - 1, libraries });
+    }
+    const landed = stepLanded(steps, standing, way, libraries);
+    const lines = linesStood(steps, libraries);
+    const own = landed === undefined ? undefined : this.#placeAt(stream, lines, landed);
+    const beside = this.#beside(asked, { way, stream, standing, landed });
+    if (own === undefined || beside === undefined) {
+      return own ?? beside;
+    }
+    // Two streams share no moment, so their places are in the order of their moments.
+    return own.moment < beside.moment === (way === 'back') ? beside : own;
+  }
+
+  /** The nearest line another stream of the track ran, for the step `own` of one (the banner). */
+  #beside(
+    { from, after, libraries }: StepAsked,
+    { way, stream, standing, landed }: OwnStep,
+  ): Place | undefined {
+    if (from === undefined) {
+      return undefined;
+    }
+    const back = way === 'back';
+    const isBeside = besideOnTrack(ranOf(stream));
+    const whole = ranWhole(way, standing, landed);
+    return this.#lineOf({
+      of: (each) => isBeside(each) && !this.#isDelegatedIn(each, stream, whole),
+      moment: back ? from.moment : Math.max(from.moment, after?.moment ?? -1),
+      libraries,
+      back,
+      not: standing.line?.site,
+    });
+  }
+
+  /** Whether `job` is a stream of a job that `stream`, its context's own, delegated within `steps`. */
+  #isDelegatedIn(job: string, stream: string, steps: Steps | undefined): boolean {
+    const by = ranOf(job);
+    if (steps === undefined || !('job' in by) || stream !== streamOf(trackOf(by))) {
+      return false;
+    }
+    const after = this.#seams.delegatedAfter(by.job);
+    return after !== undefined && after >= steps.from && after < steps.to;
+  }
+
+  /**
+   * Whose stream `asked` steps in: that of the place stood on, where it is of the track asked
+   * for, a job's of the context selected or the context's of a job's.
+   */
+  stoodBy({ of, from }: Pick<StepAsked, 'of' | 'from'>): RanBy {
+    const stream = from && this.#seams.moments()[from.moment]?.stream;
+    return stream !== undefined && onTrack(of)(stream) ? ranOf(stream) : of;
   }
 
   /** Every place of the stretches that a moment after the one numbered `after` is of. */
@@ -114,25 +225,28 @@ export class PlacesStepped {
     return { moment: (stretch && stoodAtEnd(stretch))?.moment ?? owner.moment };
   }
 
-  /** The first line of the next stretch of another stream than `stream` that ran one after `from`. */
-  #another({ of, from, libraries }: StepAsked): Place | undefined {
+  /**
+   * The first line of the next stretch, of the streams `of` says, that ran one past the moment
+   * numbered `moment`; with `back`, the last line of the last such stretch before it.
+   */
+  #lineOf({ of, moment, libraries, back = false, not }: LineSought): Place | undefined {
     const stretches = stretchesOf(this.#seams.moments());
     const owned = stepsOwned(stretches);
     const streams = new Map<string, readonly LineOf<StepOutline>[]>();
-    const ran = (stretch: Stretch) => {
-      const lines =
+    const lines = (stretch: Stretch) => {
+      const stood =
         streams.get(stretch.stream) ?? linesStood(this.#seams.outline(stretch.stream), libraries);
-      streams.set(stretch.stream, lines);
-      return among(lines, owned.get(stretch));
+      streams.set(stretch.stream, stood);
+      const its = among(stood, owned.get(stretch));
+      return not === undefined ? its : its.filter(({ site }) => !isSameLine(site, not));
     };
-    const next = nextOfAnother(
-      stretches,
-      { stream: streamOf(of), after: from?.moment ?? -1 },
-      (stretch) => ran(stretch).length > 0,
-    );
-    const [first] = next === undefined ? [] : ran(next);
-    return next === undefined || first === undefined
+    const sought = { of, ran: (stretch: Stretch) => lines(stretch).length > 0 };
+    const found = back
+      ? stretchBefore(stretches, moment, sought)
+      : nextStretch(stretches, moment, sought);
+    const line = found === undefined ? undefined : lines(found).at(back ? -1 : 0);
+    return found === undefined || line === undefined
       ? undefined
-      : this.#placeAt(next.stream, streams.get(next.stream) ?? [], first.step);
+      : this.#placeAt(found.stream, streams.get(found.stream) ?? [], line.step);
   }
 }

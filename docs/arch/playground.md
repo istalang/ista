@@ -149,8 +149,15 @@ build always records and exports every start and every exportable public constan
   with no return told is `resting`, and one whose commit says a call is still open runs. What a
   start or a context returned has one shape, `returned`, a value as the record shows one.
 - **A failure that came into a stream as it waited** (a crash let through) is told where it
-  waited: its `failed` moment at the wait's line, its error naming the wait's frame. A start's
-  stream holds the jobs of its contexts too, so its last step is no place to read a failure.
+  waited: its `failed` moment at the wait's line, its error naming the wait's frame.
+- **A delegated job is a third who ran** (`RanBy`: a start, a context, or a context's job by its
+  number and attempt, `protocol/ran-by.ts`): its steps, moments, waits, logs and calls are its
+  own, from where the runtime says it began to where it ended (returned; `failed`
+  where a crash came into its call or its own code panicked, told before its start; or
+  `unsettled`, keeping its waits where its run's end left them open, none where it was let go of
+  as the run goes on), and its `delegate`'s line is told with it (`delegatedAt`),
+  the last row of its stack. It is on its context's track (`trackOf`): drawn on that row in the
+  look of live code, named as its context, and stepped as its context's.
 - **What a run's end leaves open** is told as it ends, standing on what it awaited: a start not
   over is `unsettled` at its wait, keeping its waits as a context left open keeps its own, and a
   crash let through to a call a context's job made failed that context, told before the start
@@ -158,16 +165,16 @@ build always records and exports every start and every exportable public constan
 - **The wait a stream stands on** is the first naming a frame, else the first
   (`history/waits-stood.ts`), for the session's moments and the page's stack alike.
 - **Moments** (`session/run/moments.ts`) are the run's one history, over every start and context:
-  began, called, awaited, answered, saved, returned, failed, unsettled, ran, each numbered in one
+  began, called, awaited, answered, saved, returned, failed, unsettled, each numbered in one
   order with its stream's step and the clock's time as it happened. Read off what each change of
   a stream tells (a commit's calls, a start's end, its waits gone and standing), told as the
   runner goes quiet, once, and kept whole for the run's life. A context's own commits are its
   saves, the runtime's bookkeeping commits left out, each told after the end of the stretch it
   saved; a stretch that failed is a failed moment, never a save. What a call returned is its
   `returned` moment's own, whether or not its stream came to rest by it.
-- **Every step has an owner as the runner goes quiet** (`ownerOf`, `history/stretches.ts`, the
-  one search): a stream that waits and ran lines since its last moment, a start serving its
-  context's job, is told `ran`, standing as it stood, so those lines are places when they ran.
+- **Every step has an owner** (`ownerOf`, `history/stretches.ts`, the one search): the stop of
+  the stretch it ran in. A start that awaits a context runs nothing of the context's jobs, so its
+  line breaks at that wait whatever the clock did.
 - **Start** begins a host's start of a function that runs live, and calls one that runs in a
   context into a context of its own (`<key>#<n>`), by what the interface says each is, in the
   build in use. A person is offered the program's own functions alone
@@ -241,10 +248,14 @@ stands, for what already ran and for what the step lets run alike.
   timer, or a context reminded for ever would run the clock on for ever. The page names that call,
   and Next context goes to whose it is, nothing run. It stops short too where nothing is left to
   let through, or as the person does something else to the pace, a pause among it.
+- **A track is stepped as one** (`session/run/places-stepped.ts`): a context's lines and its
+  jobs' are walked in the order they ran, from the stream of the place stood on. Over, out and
+  back run whole a job delegated beneath the line stood on; only into enters it. A start has none
+  of the lines of the jobs it serves.
 - **Every place a step can stand on is one place of the run** (`placesOf`,
   `src/playground/history/places.ts`), which the page asks for as the run goes on (`places`) and
   drags its line over: held to the steps by a test that explores each from each.
-- **Next context** goes to the next stretch of another's that ran a line: another than the context
+- **Next context** goes to the next stretch of another track's that ran a line: another than the track
   of the place looked at, whoever is selected, so each press goes on from where the last one came
   to. A wait resumed on the line
   it stood on, to wait again, shows nothing new and is passed; so is a library's own work, unless
@@ -302,9 +313,9 @@ build that does not record emits code that names no recorder; what every build c
 that watches is `written` on the entries somebody wrote, and two calls the std makes per delegated
 job, by which a job's context learns its parent.
 
-- **A stream per start and per context** (`streamOf`), in two windows: the last steps of the
+- **A stream per start, per context and per attempt of a job** (`streamOf`), in two windows: the last steps of the
   person's frames (10,000) and of every library's, the std's among them (100,000, which holds the ORM example's shop
-  whole, 77,745 steps of them; a test's seams say one size for both), so a library's loop never pushes out the lines the person
+  whole, 53,372 steps in `main`, nearly all of them theirs; a test's seams say one size for both), so a library's loop never pushes out the lines the person
   wrote. A step is numbered in the order told and keeps its number for the stream's life, so the
   numbers kept have holes where steps were dropped, between them as before them; a stream says
   from which number every step of the person's is kept (`authorsFrom`), and of the others'

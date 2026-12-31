@@ -66,7 +66,6 @@ export { lastMomentOf, placeGoing, stoodAtEnd } from './history/places.ts';
 export {
   type Moment,
   momentsOf,
-  nextOfAnother,
   ownerOf,
   type Steps,
   type Stretch,
@@ -75,6 +74,7 @@ export {
   stretchesOf,
   stretchOf,
 } from './history/stretches.ts';
+export { nextStretch, ofAnotherTrack, onTrack } from './history/track-stretches.ts';
 export { waitStoodOn } from './history/waits-stood.ts';
 export { nothingProjected, type Projected, projected } from './page/held/projection.ts';
 export { type RunThere, runThere, viewedThere } from './page/held/run-there.ts';
@@ -117,7 +117,13 @@ export {
   viewOf,
 } from './page/view.ts';
 export { protocolVersion } from './protocol/agreed.ts';
-export { type Awaited, callAwaited, type WaitShown } from './protocol/awaited.ts';
+export {
+  type Awaited,
+  callAwaited,
+  type TimerNamed,
+  type TimerWaiting,
+  type WaitShown,
+} from './protocol/awaited.ts';
 export type { BuildShown, ProjectShown } from './protocol/build-shown.ts';
 export type {
   Answered,
@@ -141,15 +147,24 @@ export type {
   SessionEvent,
   Standing,
 } from './protocol/page-events.ts';
-export { barePlace, isPlaceBefore, isSamePlace, type Place, placeAt } from './protocol/place.ts';
 export {
+  barePlace,
+  isPlaceBefore,
+  isSamePlace,
+  type Place,
+  placeAt,
+  type Where,
+} from './protocol/place.ts';
+export {
+  contextOf,
+  type JobNamed,
   type RanBy,
   ranOf,
   sameRan,
+  sameTrack,
   streamOf,
-  type TimerNamed,
-  type TimerWaiting,
-  type Where,
+  type Track,
+  trackOf,
 } from './protocol/ran-by.ts';
 export type {
   FrameShown,

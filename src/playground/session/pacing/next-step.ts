@@ -4,8 +4,8 @@
  * by then together (apart, a `select` could decide as no real run would).
  */
 
+import type { TimerWaiting } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
-import type { TimerWaiting } from '../../protocol/ran-by.ts';
 
 export type Next = EventOf<'next'>['step'];
 

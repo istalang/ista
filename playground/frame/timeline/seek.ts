@@ -42,10 +42,7 @@ export function rankOf({ going }: Stretch, { moment, step }: Place): number {
   return step ?? (isGoing ? -1 : Number.POSITIVE_INFINITY);
 }
 
-/**
- * The column of `moment` among those of `stretches`; one of a stretch not drawn (timeline-model.ts
- * `isDrawn`) is the one before it.
- */
+/** The column of `moment` among those of `stretches`. */
 export const columnOf = (stretches: readonly Stretch[], moment: number): number => {
   const own = stretchOf(stretches, moment);
   return own === undefined

@@ -15,7 +15,7 @@
  */
 
 import type { Value } from '../definition/values/values.ts';
-import type { RunNamed } from './observer/runs.ts';
+import type { JobRan, RunNamed } from './observer/runs.ts';
 import type { Site } from './observer/sites.ts';
 
 export type InstanceState =
@@ -38,6 +38,8 @@ export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 export interface LogRecord {
   /** The run that wrote it: the instance, or the live run. */
   readonly by: RunNamed;
+  /** The delegated job whose live code wrote it, in a live run serving one (§14, `JobRan`). */
+  readonly job?: JobRan;
   /** When its segment started, in milliseconds since the Unix epoch, as `now()` read then (§14). */
   readonly time: bigint;
   readonly level: LogLevel;
@@ -46,7 +48,10 @@ export interface LogRecord {
   readonly fields: unknown;
   /** Where it was logged, told an observer (observer/observer.ts). */
   readonly site?: Site | undefined;
-  /** How many events its run's record had been told as it was logged, where one is kept of it. */
+  /**
+   * How many events the record of what wrote it had been told as it was logged, its run's or its
+   * job's, where one is kept of it.
+   */
   readonly recorded?: number;
 }
 

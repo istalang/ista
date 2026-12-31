@@ -7,7 +7,7 @@
 import type { ProgramInterface } from '../../../definition/formats/interface.ts';
 import type { HostAddress } from '../../../runtime/host/boundary/host-modules.ts';
 import type { StepsKept } from '../../record/stream-steps.ts';
-import type { TimerNamed } from '../ran-by.ts';
+import type { TimerNamed } from '../awaited.ts';
 import type { JsonText } from '../values/json-text.ts';
 import type { Outcome } from './runner-told.ts';
 

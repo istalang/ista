@@ -22,7 +22,7 @@
 import type { LiveEnd } from '../../../definition/run/live-ends.ts';
 import type { Answer, LogRecord } from '../../instance-state.ts';
 import type { Shown } from '../../observer/record.ts';
-import type { WaitingTimer } from '../../observer/waits.ts';
+import type { TimersFired, WaitingTimer } from '../../observer/waits.ts';
 import type { Future } from '../../run/objects/future.ts';
 import type { Run } from '../../run/run.ts';
 import { type Admit, type Driven, runUntil } from '../driving/world-driving.ts';
@@ -116,7 +116,7 @@ export class PacedRun {
   }
 
   /** Fires the timers of the run `timer` names alone, those due by its instant: one admission. */
-  fire(timer: WaitingTimer): void {
+  fire(timer: TimersFired): void {
     this.#world.timers.fire(timer);
   }
 

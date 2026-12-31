@@ -17,8 +17,11 @@
 import { frameOf, ownedParametersOf, type RunTables } from '../../../definition/run/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { mayCall } from '../../../foundation/language/call-rule.ts';
+import type { RunFailure } from '../../../foundation/language/failures/run-failure.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { JobLink } from '../../observer/jobs.ts';
+import { panicOf } from '../../natives/panic.ts';
+import type { JobEnd } from '../../observer/observer.ts';
+import type { JobRan } from '../../observer/runs.ts';
 import type { Recorder } from '../compiled/recording/recorder.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Instance } from '../instances/instances.ts';
@@ -57,6 +60,14 @@ interface ExecutionSeams {
   readonly recorder: Recorder | undefined;
   /** What its segments did, for an observer; none without one. */
   readonly told: SegmentTold | undefined;
+  /**
+   * How a job's end is told (`World.jobEnded`), and the failure a panic that ended one is, its
+   * trace read (traces.ts `failureOf`).
+   */
+  readonly jobs: {
+    readonly ended: (job: JobRan, how: JobEnd) => void;
+    readonly failureOf: (panic: unknown) => RunFailure;
+  };
 }
 
 export class Executions {
@@ -70,6 +81,8 @@ export class Executions {
    * catches): what awaited it is read once the stack is gone (`awaitChain`).
    */
   readonly #escaped = new WeakMap<object, Execution>();
+  /** The job whose code each panic left first; none for one that left no job's. */
+  readonly #leftJob = new WeakMap<object, JobRan | undefined>();
   /** Whether an execution parked since the instance last committed: each await commits (§15.2). */
   parkedSinceCommit: boolean;
   /** The execution that parked last, whose await a commit that fails names. */
@@ -111,11 +124,15 @@ export class Executions {
     }
   }
 
-  /** Has the call running now begin `job`, which it and what it calls and awaits then run. */
-  beganJob(job: JobLink): void {
+  /**
+   * Has the call running now begin `job`, which it and what it calls and awaits then run: what it
+   * calls from here on is told the job's stream of the record, where one is kept.
+   */
+  beganJob(job: JobRan): void {
     const running = this.current();
     if (running !== undefined) {
       running.job = job;
+      this.#seams.recorder?.serves(running.object, job);
     }
   }
 
@@ -124,7 +141,7 @@ export class Executions {
    * those running, innermost first, then those awaiting the outermost. Read from the chain when
    * asked, as a trace is (`awaitersOf`), so no call pays for a link to its caller.
    */
-  jobRunning(): JobLink | undefined {
+  jobRunning(): JobRan | undefined {
     const [outermost] = this.#running;
     const awaiting = outermost === undefined ? [] : this.awaitersOf(outermost);
     return [...this.#running.toReversed(), ...awaiting.map(({ execution }) => execution)].find(
@@ -224,6 +241,7 @@ export class Executions {
     }
     const outer = recorder?.resumed(execution.object);
     let returned: { readonly returned: unknown } | undefined;
+    let ended: JobEnd = 'stopped';
     this.#running.push(execution);
     const { frame } = execution;
     told?.ran(frame.function);
@@ -246,15 +264,39 @@ export class Executions {
         // Kept for the record alone.
         returned = recorder && { returned: result };
         settle(execution.future, result as Value);
+        ended = 'returned';
       }
     } catch (error) {
-      if (this.#running.length === 1 && isObject(error)) {
-        this.#escaped.set(error, execution);
-      }
+      this.#left(error, execution);
       throw error;
     } finally {
       this.#running.pop();
       recorder?.settled(execution.object, outer, !execution.parked, returned);
+      if (execution.ended && execution.job !== undefined) {
+        this.#seams.jobs.ended(execution.job, ended);
+      }
+    }
+  }
+
+  /**
+   * `error` left `execution`. The job whose code it left first is the innermost call's to say,
+   * and is told ended by it as the outermost is left, when the trace is whole: before the end of
+   * the run serving it.
+   */
+  #left(error: unknown, execution: Execution): void {
+    if (!isObject(error)) {
+      return;
+    }
+    if (!this.#leftJob.has(error)) {
+      this.#leftJob.set(error, this.jobRunning());
+    }
+    if (this.#running.length === 1) {
+      this.#escaped.set(error, execution);
+      const job = this.#leftJob.get(error);
+      // Anything but a panic is a bug of the toolchain's, no end of the job's.
+      if (job !== undefined && panicOf(error) !== undefined) {
+        this.#seams.jobs.ended(job, { failed: this.#seams.jobs.failureOf(error) });
+      }
     }
   }
 

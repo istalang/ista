@@ -109,10 +109,6 @@ export function placesOf(
       stood: among(landing.stood, owned.get(stretch)),
       landable: among(landing.landable, owned.get(stretch)),
     };
-    // What ran as the stream waited stopped it nowhere: with no line to stand on, it is no place.
-    if (stop?.what.kind === 'ran' && its.stood.length === 0) {
-      return [{ moment: first.moment, ran: false, places: [] }];
-    }
     return [
       {
         moment: first.moment,

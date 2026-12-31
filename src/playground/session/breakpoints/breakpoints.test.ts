@@ -8,6 +8,7 @@ import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { sessionTransport } from '../../page/session-transport.ts';
 import { viewOf } from '../../page/view.ts';
 import type { Place } from '../../protocol/place.ts';
+import { streamOf } from '../../protocol/ran-by.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach } from '../record/statement-record.test-kit.ts';
 import { b, main, session as stepped } from '../stepping.test-kit.ts';
@@ -203,7 +204,7 @@ describe('a run with breakpoints', () => {
     const { moments } = tested.view.get();
     expect(moments[hit?.moment ?? -1]?.stream).toBe('context:a');
     // As a page asks from the breakpoint with `of` selected: from where `of` stood by then.
-    const stream = 'start' in of ? `start:${of.start}` : `context:${of.context}`;
+    const stream = streamOf(of);
     const stood = moments.findLast(
       (moment) => moment?.stream === stream && moment.moment < (hit?.moment ?? 0),
     );

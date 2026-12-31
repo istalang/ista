@@ -3,7 +3,7 @@
  * its parked calls (run/executions/waits.ts).
  */
 
-import type { RunNamed } from './runs.ts';
+import type { Ran, RunNamed } from './runs.ts';
 import type { Site } from './sites.ts';
 
 /**
@@ -47,5 +47,14 @@ export type WaitCause = Wait extends infer Each
 /** A run waiting on a timer, and when its earliest timer is due. */
 export interface WaitingTimer {
   readonly of: RunNamed;
+  readonly at: bigint;
+}
+
+/**
+ * The timers a host fires: those due by `at` of the run it names, or of the live run serving the
+ * job it names, whose live code awaits them.
+ */
+export interface TimersFired {
+  readonly of: Ran;
   readonly at: bigint;
 }

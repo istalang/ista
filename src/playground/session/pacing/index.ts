@@ -40,10 +40,11 @@
  */
 
 import { timersWaiting } from '../../history/waits-stood.ts';
+import type { TimerNamed, TimerWaiting } from '../../protocol/awaited.ts';
 import type { Commands, Stepped } from '../../protocol/page-commands.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
 import type { Place } from '../../protocol/place.ts';
-import { sameRan, type TimerNamed, type TimerWaiting } from '../../protocol/ran-by.ts';
+import { sameRan } from '../../protocol/ran-by.ts';
 import type { Hits } from '../breakpoints/hits.ts';
 import type { RunKept } from '../run/run-kept.ts';
 import type { RunnerLink } from '../runner-link.ts';
@@ -416,9 +417,9 @@ export class Pacing {
         this.#tellClock();
       }
       link.turn({ kind: 'fire', timer, now: this.#now });
-      this.kept.moments.fired(timer);
+      const fired = this.kept.fired(timer);
       this.#timers = this.#timers.filter(
-        (each) => !(sameRan(each.of, timer.of) && each.at === timer.at),
+        (each) => !(each.at === timer.at && fired.some((of) => sameRan(each.of, of))),
       );
     }
     this.tell();

@@ -5,7 +5,7 @@
 
 import type { Label } from '../../../definition/operands.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import type { JobLink } from '../../observer/jobs.ts';
+import type { JobRan } from '../../observer/runs.ts';
 import type { Instance } from '../instances/instances.ts';
 import { Future } from './future.ts';
 import { RunObject } from './run-object.ts';
@@ -31,7 +31,7 @@ export class Execution extends RunObject {
    * The delegated job it began running, a job loop's call (runtime.ista `_runJob`): what it calls
    * and awaits runs that job (executions.ts `jobRunning`). Never an instance's, so no snapshot's.
    */
-  job: JobLink | undefined;
+  job: JobRan | undefined;
   /**
    * The job it delegated and awaits the result of, by its number in the instance (runtime.ista
    * `_decoded`): what its wait is told as (executions/waits.ts). A snapshot keeps it, the wait outliving a segment.

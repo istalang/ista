@@ -24,13 +24,13 @@
 
 import type { LogLevel } from '../../../runtime/instance-state.ts';
 import type { CallRan } from '../../../runtime/observer/calls-ran.ts';
-import type { Delegation, JobLink } from '../../../runtime/observer/jobs.ts';
+import type { Delegation } from '../../../runtime/observer/jobs.ts';
 import type { RecordEvent, Shown } from '../../../runtime/observer/record.ts';
 import type { Site } from '../../../runtime/observer/sites.ts';
 import type { TraceLine } from '../../../runtime/observer/traces.ts';
 import type { Wait } from '../../../runtime/observer/waits.ts';
 import type { StreamState } from '../../record/stream-steps.ts';
-import type { RanBy } from '../ran-by.ts';
+import type { JobNamed, RanBy } from '../ran-by.ts';
 import type { JsonText } from '../values/json-text.ts';
 import type { TimeTold } from '../values/time-told.ts';
 import type { PanelPlace } from './panel-place.ts';
@@ -157,27 +157,26 @@ export type Told =
     }
   /** A stand-in asks for a start or a call into a context. */
   | { readonly kind: 'requested'; readonly standIn: string; readonly request: AppRequest }
-  /**
-   * An external call was made. `waits` says it gives a future, so it can be held; `job` is the
-   * delegated job whose live code made it (runtime `JobLink`), whose `delegate` `delegated` tells.
-   */
+  /** An external call was made. `waits` says it gives a future, so it can be held. */
   | {
       readonly kind: 'called';
       readonly call: number;
       readonly key: string;
       readonly arguments: JsonText;
-      /** The start whose live code made it, or the context whose own code or job did. */
+      /**
+       * Whose code made it: a start's live code, a context's own, or a job's, whose `delegate`
+       * `delegated` tells.
+       */
       readonly by: RanBy;
-      readonly job: JobLink | undefined;
       readonly site: Site | undefined;
       /** The author's own line that led to it in the run making it (runtime `HostCall.authorSite`). */
       readonly authorSite: Site | undefined;
       readonly waits: boolean;
       /**
-       * The future it fills, by its id in the run that made the call: what a wait on it and a
-       * recorded future of it name the call by. None for a call that gives no future.
+       * The future it fills, by its id in the run that made the call: what a wait of `by` on it and
+       * a recorded future of it name the call by. None for a call that gives no future.
        */
-      readonly fills: { readonly in: RanBy; readonly future: number } | undefined;
+      readonly fills: number | undefined;
     }
   | { readonly kind: 'described'; readonly call: number; readonly words: CallWords }
   /** A call left for the person: by its stand-in, or having no module. */
@@ -203,8 +202,23 @@ export type Told =
       readonly calls: readonly CallRan[];
       readonly open: number;
     }
-  /** Where a start's calls wait now. */
-  | { readonly kind: 'waiting'; readonly start: string; readonly waits: readonly WaitTold[] }
+  /** Where the calls of live code wait now: a start's own, or those of a job a start serves. */
+  | { readonly kind: 'waiting'; readonly of: RanBy; readonly waits: readonly WaitTold[] }
+  /**
+   * A job's live code began, in the start `by` serving it, or is over (runtime `JobLife`): it
+   * `returned` what it was delegated for, `failed` by a panic of its own code, which fails its start next, or was
+   * `stopped`, let go of unanswered or its start ended.
+   */
+  | {
+      readonly kind: 'served';
+      readonly job: JobNamed;
+      readonly life:
+        | { readonly kind: 'began'; readonly by: string }
+        | {
+            readonly kind: 'ended';
+            readonly how: 'returned' | 'stopped' | { readonly failed: Failure };
+          };
+    }
   | { readonly kind: 'logged'; readonly records: readonly LogTold[] }
   /**
    * What the runs of `of` told their statement record since it was last told, in order: always

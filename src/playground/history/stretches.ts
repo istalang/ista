@@ -168,20 +168,3 @@ export const stepsOwned = (stretches: readonly Stretch[]): ReadonlyMap<Stretch, 
         ),
       ),
   );
-
-/**
- * The next of `stretches` past the moment numbered `after` that another stream than `stream` ran a
- * line in, as `ran` says of each: a wait resumed on its line to wait again shows nothing new. None
- * where none did.
- */
-export const nextOfAnother = (
-  stretches: readonly Stretch[],
-  { stream, after }: { readonly stream: string; readonly after: number },
-  ran: (stretch: Stretch) => boolean,
-): Stretch | undefined =>
-  stretches.find(
-    (stretch) =>
-      stretch.stream !== stream &&
-      momentsOf(stretch).some(({ moment }) => moment > after) &&
-      ran(stretch),
-  );

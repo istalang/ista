@@ -8,15 +8,17 @@
 import type { Answered, StepAsked, Stepped } from '../../protocol/page-commands.ts';
 import { refused } from '../../protocol/page-commands.ts';
 import type { Place } from '../../protocol/place.ts';
-import { sameRan, streamOf } from '../../protocol/ran-by.ts';
+import { sameRan, streamOf, trackOf } from '../../protocol/ran-by.ts';
 import { done } from '../commands/command-answers.ts';
 import type { Pacing, StepEnd } from './index.ts';
 
 /** Where the step `asked` stands, in the run `pacing` paces. */
-export async function stepTo(asked: StepAsked, pacing: Pacing): Promise<Answered<'stepTo'>> {
+export async function stepTo(given: StepAsked, pacing: Pacing): Promise<Answered<'stepTo'>> {
   const { kept } = pacing;
-  const { way, of } = asked;
   const { places, standing } = kept;
+  // Stepped where it stands, a job's stream or its context's: whose present it then comes to.
+  const asked: StepAsked = { ...given, of: places.stoodBy(given) };
+  const { way, of } = asked;
   pacing.hold();
   /**
    * Where it stands in what ran: the breakpoint come to first on the way there, or there. On a
@@ -44,7 +46,8 @@ export async function stepTo(asked: StepAsked, pacing: Pacing): Promise<Answered
     return done({ place: places.newest(streamOf(awaited.by)) });
   }
   const newest = () => places.newest(streamOf(of));
-  const isOver = () => way !== 'context' && standing.isDone(of);
+  // A job over is its context's to go on from: nothing is left once both are.
+  const isOver = () => way !== 'context' && standing.isDone(of) && standing.isDone(trackOf(of));
   /** Where the step stands as it ends by `end`, said as it does: nothing passes before it. */
   const stood = (end: StepEnd): Stepped => {
     const place = landed();

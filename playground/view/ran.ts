@@ -25,6 +25,9 @@ export interface RanNode {
   readonly depth: number;
 }
 
+/** How a start, a context or a job stands, as told. */
+type StandingTold = EventOf<'start' | 'context' | 'job'>;
+
 /** How something that ran stands, as it is drawn (see `standingState`). */
 export type StandingState = 'running' | 'waiting' | 'returned' | 'failed' | 'ended';
 
@@ -43,7 +46,7 @@ const KEPT = 'at its last save';
  * How `standing` stands, as drawn: a context at rest with no return told waits, for a call, and
  * what never returned is `ended` once its run is over, as a start that ended unsettled is.
  */
-export function standingState({ state }: RanNode['standing'], ended: boolean): StandingState {
+export function standingState({ state }: StandingTold, ended: boolean): StandingState {
   if (state === 'returned' || state === 'failed') {
     return state;
   }
@@ -58,7 +61,7 @@ export function standingState({ state }: RanNode['standing'], ended: boolean): S
  * ended, if it has. What never returned is said with what it was doing, `awaiting, ended`, and a
  * context of a run that failed by where that leaves it.
  */
-export function standingWords(standing: RanNode['standing'], end: RunEnd | undefined): string {
+export function standingWords(standing: StandingTold, end: RunEnd | undefined): string {
   const drawn = standingState(standing, end !== undefined);
   if (drawn !== 'ended') {
     return stateWords[drawn];
@@ -70,10 +73,10 @@ export function standingWords(standing: RanNode['standing'], end: RunEnd | undef
 }
 
 /**
- * Whether what never returned was running as its run ended: told so, or a start left unsettled on
+ * Whether what never returned was running as its run ended: told so, or live code left unsettled on
  * no wait, a loop stopped before it awaited anything. A context at rest waits, for a call.
  */
-const wasRunning = ({ state, waits }: RanNode['standing']): boolean =>
+const wasRunning = ({ state, waits }: StandingTold): boolean =>
   state === 'running' || (state === 'unsettled' && waits.length === 0);
 
 /** Whether anything ran yet. */

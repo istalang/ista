@@ -14,6 +14,7 @@ import { positionIn } from '../../../../foundation/text/line-map.ts';
 import { hearing } from '../../../observer/observer.test-kit.ts';
 import type { RunObserver } from '../../../observer/observer.ts';
 import type { RecordEvent, Shown } from '../../../observer/record.ts';
+import type { Ran } from '../../../observer/runs.ts';
 import { type TestRuntime, testRuntime } from '../../../runtime.test-kit.ts';
 
 /** A recording build's program, deployed where every stream is listened to. */
@@ -29,15 +30,21 @@ export interface RecordedProgram {
 
 /**
  * A listener keeping every stream as whoever folds it holds it, each by its instance's name and
- * `durable` or `live`: what stands of it, a `restored` dropping what never happened.
+ * `durable` or `live`, a job's by its instance's and `job`, its number and its attempt: what stands
+ * of it, a `restored` dropping what never happened.
  */
+const streamName = (of: Ran): string =>
+  of.kind === 'job'
+    ? `${of.instance} job ${String(of.job)} ${String(of.attempt)}`
+    : `${of.name} ${of.kind === 'instance' ? 'durable' : 'live'}`;
+
 export function keptStreams(): {
   readonly streams: ReadonlyMap<string, readonly RecordEvent[]>;
   readonly observer: RunObserver;
 } {
   const streams = new Map<string, RecordEvent[]>();
-  const recording: RunObserver['recording'] = ({ name, kind }) => {
-    const events = memo(streams, `${name} ${kind === 'instance' ? 'durable' : 'live'}`, () => []);
+  const recording: RunObserver['recording'] = (of) => {
+    const events = memo(streams, streamName(of), () => []);
     return (event) => {
       if (event.kind === 'restored') {
         events.length = event.kept;

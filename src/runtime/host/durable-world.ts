@@ -47,6 +47,7 @@ import { firstArrived, type Resident } from './instances/resident.ts';
 import { Residents } from './instances/residents.ts';
 import { restore } from './instances/snapshot/restore.ts';
 import { LiveRuns } from './live-runs/index.ts';
+import { JobsServed } from './live-runs/jobs-served.ts';
 import { LiveSeeds } from './live-runs/live-seeds.ts';
 import { OpenRuntimes } from './live-runs/open-runtimes.ts';
 import type { KnownPrograms, ReadSnapshot } from './programs/known-programs.ts';
@@ -69,6 +70,8 @@ export interface WorldOptions {
   readonly liveSeeds?: LiveSeeds;
   /** The streams its recording builds' runs tell, where the host watches: its runtime's. */
   readonly recordings?: Recordings | undefined;
+  /** The jobs its live runs serve, each attempt counted across its runtime's worlds. */
+  readonly jobs?: JobsServed;
   /** The host's externs, written against JSON, which it binds its programs' to (§17.2). */
   readonly externs?: HostExterns | undefined;
 }
@@ -103,6 +106,7 @@ export class DurableWorld implements World {
       running,
       liveSeeds = new LiveSeeds(),
       recordings,
+      jobs = new JobsServed(binding.observer),
       externs = {},
     }: WorldOptions = {},
   ) {
@@ -110,7 +114,7 @@ export class DurableWorld implements World {
     this.#shared = { binding, natives: withHost(binding.natives, externs), recordings };
     this.#programs = programs;
     this.#liveSeeds = liveSeeds;
-    this.#live = new LiveRuns(binding.observer);
+    this.#live = new LiveRuns(binding.observer, jobs);
     const began = ({ name, program }: Resident) => this.#runtimes.began(name, program.hash);
     this.residents = new Residents(
       {
@@ -211,6 +215,9 @@ export class DurableWorld implements World {
   };
 
   readonly runOf = (name: string): Run | undefined => this.residents.get(name)?.run;
+
+  readonly jobBegan: World['jobBegan'] = (server, job) => this.#live.jobs.began(server, job);
+  readonly jobEnded: World['jobEnded'] = (job, how) => this.#live.jobEnded(job, how);
 
   readonly whenCommitted = (run: Run, effect: () => void): void => {
     const resident = this.#residentOfRun(run);

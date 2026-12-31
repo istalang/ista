@@ -2,10 +2,18 @@
  * The debugger's reading of the statement record (docs/arch/playground.md, The record): the
  * values of the frame the program, or a replay, stands in, and the call stack above it. A frame
  * standing on a line leads to it, a library's too, the std's among them, which is muted
- * and says whose it is, as one with no line does, a host's.
+ * and says whose it is, as one with no line does, a host's. A job's stack ends at the block it
+ * was delegated: under it is the line of the `delegate` that asked for it, the person's own
+ * (the canvas, A job's work).
  */
 
-import { type FrameShown, functionName, isOfLibrary, modulePath } from '@istalang/ista/playground';
+import {
+  type FrameShown,
+  functionName,
+  isOfLibrary,
+  modulePath,
+  type Site,
+} from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Row } from '../../../kit/blocks/row.tsx';
 import { libraryWords } from '../../../kit/words/library-words.ts';
@@ -19,6 +27,8 @@ import { shownFrame } from './frame-shown.ts';
 import { ValueRows } from './value-rows.tsx';
 
 const NONE = 'None';
+/** What the row of a job's `delegate` says beside its function. */
+const DELEGATED = 'delegated here';
 
 interface Named {
   readonly name: string;
@@ -63,11 +73,14 @@ export function CallStack({
   session,
   stack,
   none,
+  delegatedAt,
 }: {
   readonly session: BaseSession;
   readonly stack: StackShown | undefined;
   /** What to say with no stack: that nothing is recorded yet, or that its steps are gone. */
   readonly none: string;
+  /** Of a job's stack, the line of the `delegate` that asked for it: what its stack ends at. */
+  readonly delegatedAt?: Site | undefined;
 }): ReactNode {
   const frames = stack?.stack ?? [];
   if (frames.length === 0) {
@@ -75,7 +88,19 @@ export function CallStack({
   }
   const shown = shownFrame(stack);
   const old = mayHaveMoved(session.now);
-  return frames.map(({ frame, function: name, site }) =>
+  const delegate =
+    delegatedAt === undefined ? null : (
+      <Row
+        end={siteWords(delegatedAt, session.build?.taken)}
+        endTone={old ? 'mute' : 'wait'}
+        key="delegate"
+        mono={true}
+        onPress={() => session.openSource(delegatedAt)}
+        title={functionName(delegatedAt.function)}
+        value={DELEGATED}
+      />
+    );
+  const rows = frames.map(({ frame, function: name, site }) =>
     site === undefined ? (
       <Row
         end={isOfLibrary(name) ? libraryWords(modulePath(name), session.manifest) : ''}
@@ -98,4 +123,5 @@ export function CallStack({
       />
     ),
   );
+  return [...rows, delegate];
 }

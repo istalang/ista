@@ -266,6 +266,11 @@
       // The one walk of a shown value's kinds, beside the type (`Shown`): a kind added there fails
       // to compile here, whoever rewrites values, a playground's session today.
       "src/runtime/observer/record.ts",
+      // Who ran what a host hears, with the text telling two apart, and a timer it is told waits:
+      // the observer's contract, kept whole in its folder though the host's own halves alone read
+      // these by name today.
+      "src/runtime/observer/runs.ts",
+      "src/runtime/observer/waits.ts",
       // The maker of a root package's host address stands beside `HostAddress` and its other
       // makers, whoever names a host: a built program's own runner today, and every test kit.
       "src/runtime/host/boundary/host-modules.ts",

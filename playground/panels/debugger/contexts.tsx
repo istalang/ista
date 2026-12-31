@@ -13,6 +13,7 @@ import {
   streamOf,
   type TimerStands,
   timerStands,
+  trackOf,
   type WaitShown,
 } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
@@ -175,7 +176,9 @@ export function Contexts({
   const { there } = session;
   const end = isOverThere(session) ? runEnd(there) : undefined;
   const [hideReturned] = usePageState(hideReturnedKey, false);
-  const nodes = ranTree(there, hideReturned, session.selection);
+  // A job selected is its context's row: its work is on that context's track.
+  const selected = session.selection && trackOf(session.selection);
+  const nodes = ranTree(there, hideReturned, selected);
   if (nodes.length === 0) {
     return <Row title={nothingShown(there, none)} tone="mute" />;
   }
@@ -188,7 +191,7 @@ export function Contexts({
         title={EVERYTHING}
       />
       {nodes.map((node) => {
-        const isOn = sameRan(node.ran, session.selection);
+        const isOn = selected !== undefined && sameRan(node.ran, selected);
         const failed = node.standing.state === 'failed';
         return (
           <div key={streamOf(node.ran)}>

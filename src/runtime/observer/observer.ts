@@ -11,11 +11,12 @@
  *   where they stand, which reads a stack each time.
  */
 
+import type { RunFailure } from '../../foundation/language/failures/run-failure.ts';
 import type { InstanceState } from '../instance-state.ts';
 import type { CallRan } from './calls-ran.ts';
 import type { Delegation } from './jobs.ts';
 import type { RecordEvent } from './record.ts';
-import type { RunNamed } from './runs.ts';
+import type { JobRan, Ran, RunNamed } from './runs.ts';
 import type { Wait } from './waits.ts';
 
 export interface RunObserver {
@@ -25,10 +26,17 @@ export interface RunObserver {
    */
   readonly committed: (commit: Commit) => void;
   /**
-   * Where a live run's calls wait now, told each time that changed as the world ran it: a live
-   * run commits nothing, so this is all a host hears of where its code stands.
+   * Where a live run's own calls wait now, or those of a job it serves, told each time that changed
+   * as the world ran it: live code commits nothing, so this is all a host hears of where it stands.
    */
-  readonly waiting: (run: RunNamed, waits: readonly Wait[]) => void;
+  readonly waiting: (ran: Ran, waits: readonly Wait[]) => void;
+  /**
+   * A delegated job's live code began in the run `by`, or is over there: it `returned` what it was
+   * delegated for, `failed`, its own code's panic ending the run serving it, told before that
+   * run's end, or was `stopped`, let go of unanswered or its run ended. One over is told no more;
+   * run again, it is another attempt.
+   */
+  readonly served: (job: JobRan, life: JobLife) => void;
   /**
    * An instance delegated a job (§14), told as the segment that did commits. With `HostCall.job`
    * it is the job link: what a job does as live code, tied to the `delegate` that asked for it.
@@ -36,10 +44,19 @@ export interface RunObserver {
   readonly delegated: (delegation: Delegation) => void;
   /**
    * Who listens to the stream of the record (record.ts) a run of a recording build tells, an
-   * instance's durable runs' or a live run's: asked once a stream; no listener, no record of it.
+   * instance's durable runs', a live run's own or a job's: asked once a stream; no listener, no
+   * record of it.
    */
-  readonly recording: (of: RunNamed) => ((event: RecordEvent) => void) | undefined;
+  readonly recording: (of: Ran) => ((event: RecordEvent) => void) | undefined;
 }
+
+/** How a job's live code stands in the run serving it (`RunObserver.served`). */
+export type JobLife =
+  | { readonly kind: 'began'; readonly by: RunNamed }
+  | { readonly kind: 'ended'; readonly how: JobEnd };
+
+/** How a job's live code ended (`RunObserver.served`). */
+export type JobEnd = 'returned' | 'stopped' | { readonly failed: RunFailure };
 
 /** A commit of an instance (§14), as an observer hears of it. */
 export interface Commit {

@@ -10,18 +10,11 @@ import { timersOf } from '../../page/held/timers-due.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { fixtureBuild } from '../../testing/fixture.test-kit.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
-import { int } from '../record/statement-record.test-kit.ts';
-import { sessionTest, startedAt } from '../session.test-kit.ts';
+import { closedAfterEach, int } from '../record/statement-record.test-kit.ts';
+import { startedAt } from '../session.test-kit.ts';
 import { brief, flaws, of } from './moments.test-kit.ts';
 
-let tested: ReturnType<typeof sessionTest> | undefined;
-
-function testing(...given: Parameters<typeof sessionTest>) {
-  tested = sessionTest(...given);
-  return tested;
-}
-
-afterEach(() => tested?.close());
+const testing = closedAfterEach(afterEach);
 
 const hour = 3_600_000;
 
@@ -49,8 +42,6 @@ describe('the moments of a run', () => {
       'context:a began',
       'context:a awaited timer',
       'context:a saved',
-      // The std's code serving the context runs in `main`'s stream, as it waits.
-      'start:main ran',
       'context:a answered timer',
       'context:a returned',
       'context:a saved',
@@ -59,7 +50,6 @@ describe('the moments of a run', () => {
       'context:b began',
       'context:b awaited timer',
       'context:b saved',
-      'start:main ran',
       'context:b answered timer',
       'context:b returned',
       'context:b saved',
@@ -69,8 +59,8 @@ describe('the moments of a run', () => {
     expect(moments.map(({ moment }) => moment)).toEqual(moments.map((_, index) => index));
     // The clock stood until each timer was jumped to: a moment's time is of when it happened.
     expect(moments.map(({ at }) => (at - startedAt) / hour)).toEqual([
-      ...Array.from({ length: 6 }, () => 0),
-      ...Array.from({ length: 9 }, () => 1),
+      ...Array.from({ length: 5 }, () => 0),
+      ...Array.from({ length: 8 }, () => 1),
       ...Array.from({ length: 5 }, () => 2),
     ]);
     for (const stream of ['start:main', 'context:a', 'context:b']) {
@@ -124,17 +114,18 @@ describe('the moments of a run', () => {
     const { startMain, ended } = testing(fixtureBuild());
     await startMain();
     const { moments } = await ended();
+    const spawned = ['context:welcome/1', 'job:0:1:welcome/1'];
     expect(new Set(moments.map(({ stream }) => stream))).toEqual(
-      new Set(['start:main', 'context:welcome', 'context:welcome/1']),
+      new Set(['start:main', 'context:welcome', 'job:0:0:welcome', ...spawned]),
     );
     expect(flaws(moments)).toEqual([]);
-    // The spawned one goes on after `main` returned, an hour later, in the same one order.
+    // The spawned one and its job go on after `main` returned, an hour later, in the same one order.
     const mainOver = moments.findIndex(
       ({ stream, what }) => stream === 'start:main' && what.kind === 'returned',
     );
-    expect(
-      moments.slice(mainOver + 1).map(({ stream, at }) => [stream, (at - startedAt) / hour]),
-    ).toEqual(Array.from({ length: 6 }, () => ['context:welcome/1', 1]));
+    const after = moments.slice(mainOver + 1);
+    expect(new Set(after.map(({ stream }) => stream))).toEqual(new Set(spawned));
+    expect(after.map(({ at }) => (at - startedAt) / hour)).toEqual(after.map(() => 1));
   });
 
   it('begin again from the first on a clean start', async () => {
@@ -180,7 +171,6 @@ describe('a stretch that failed', () => {
     expect(of(moments, 'start:main').map(brief)).toEqual([
       'start:main began',
       'start:main awaited bad',
-      'start:main ran',
       'start:main answered bad',
       'start:main failed',
     ]);

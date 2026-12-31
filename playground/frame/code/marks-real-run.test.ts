@@ -104,9 +104,10 @@ it('writes beside a line only a value its frame held at the place looked at', as
   const { stretches } = await session.done({ kind: 'places', after: -1, libraries: false });
   const run = viewed.run?.run ?? 0;
   const places = stretches.flatMap((stretch) => stretch.places).map((place) => ({ ...place, run }));
-  // The walk crosses both streams, and stands on the await of each before it was answered.
+  // The walk crosses every stream, the context's job among them, and stands on the await of each
+  // before it was answered.
   expect(new Set(places.map(({ moment }) => viewed.moments[moment]?.stream))).toEqual(
-    new Set(['start:main', 'context:leave-sara']),
+    new Set(['start:main', 'context:leave-sara', 'job:0:0:leave-sara']),
   );
   const early = await Promise.all(places.map((place) => writtenEarly(ran, place)));
   expect([...new Set(early.flat())]).toEqual([]);

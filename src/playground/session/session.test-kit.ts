@@ -10,6 +10,7 @@ import { type Viewed, viewOf } from '../page/view.ts';
 import type { Answered, CommandKind, CommandOf, Commands } from '../protocol/page-commands.ts';
 import type { Standing } from '../protocol/page-events.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
+import { contextOf } from '../protocol/ran-by.ts';
 import type { RunnerHandle } from '../protocol/runner/runner-channel.ts';
 import { pairedRunner } from '../runner/paired-runner.test-kit.ts';
 import { stood } from '../testing/stood.ts';
@@ -25,7 +26,7 @@ export const savedBy = ({ moments }: Pick<Viewed, 'moments'>): readonly string[]
   moments.filter(({ what }) => what.kind === 'saved').map(({ stream }) => stream);
 
 /** The name of what a start began, a start's or a context's. */
-export const nameOf = (ran: RanBy): string => ('start' in ran ? ran.start : ran.context);
+export const nameOf = (ran: RanBy): string => ('start' in ran ? ran.start : (contextOf(ran) ?? ''));
 
 /** What a test's session is made with, beside its seams. */
 export interface SessionTested {

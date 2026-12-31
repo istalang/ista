@@ -62,8 +62,10 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
     effects: { key: () => effectKeyOf(run), job: () => run.executions.jobRunning() },
     logs: {
       write: (record) => {
+        const job = run.executions.jobRunning();
         seams.log({
           by: run.instance.named,
+          ...(job === undefined ? {} : { job }),
           time: seams.clock.now(),
           ...record,
           ...(seams.observer === undefined ? {} : { site: run.traces.site() }),
@@ -141,7 +143,7 @@ function weakSideOf(run: Run): WithWeakSide['weak'] {
 
 function contextsOf(run: Run, { observer }: CapabilitySeams): NativeContexts {
   return {
-    jobBegan: (job) => run.executions.beganJob(job),
+    jobBegan: (job) => run.executions.beganJob(run.world.jobBegan(run, job)),
     delegated: (job) => {
       run.executions.awaitsJob(job);
       if (observer !== undefined) {

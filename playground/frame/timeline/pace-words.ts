@@ -9,10 +9,9 @@ import {
   isSamePlace,
   type RanBy,
   runThere,
-  sameRan,
   type Viewed,
 } from '@istalang/ista/playground';
-import { ranWords } from '../../kit/words/names.ts';
+import { ranWords, standingOf } from '../../kit/words/names.ts';
 import { stoodLineWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { futureWords } from '../../view/awaited/awaited.ts';
@@ -20,7 +19,7 @@ import { openCalls } from '../../view/calls.ts';
 import { momentWords } from '../../view/history/moment-words.ts';
 import type { Looked } from '../../view/history/position.ts';
 import { canChoosePause } from '../../view/pace/pace.ts';
-import { ranTree, standingWords } from '../../view/ran.ts';
+import { standingWords } from '../../view/ran.ts';
 import { BEGINS_CLEAN, callWords, runEnd } from '../../view/run.ts';
 import { startRefusal } from '../../view/start-refusal.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
@@ -93,9 +92,9 @@ function liveWords(viewed: Viewed): string {
 
 /** How `ran` stands at the present, where it stands on no line: `main, returned`. */
 function standsWords(viewed: Viewed, ran: RanBy): string {
-  const node = ranTree(viewed).find((each) => sameRan(each.ran, ran));
+  const standing = standingOf(ran, viewed);
   const who = ranWords(ran, viewed);
-  return node === undefined ? who : `${who}, ${standingWords(node.standing, runEnd(viewed))}`;
+  return standing === undefined ? who : `${who}, ${standingWords(standing, runEnd(viewed))}`;
 }
 
 /**

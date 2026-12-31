@@ -1,7 +1,8 @@
 /**
  * The call stack at every step of the shop's record (src/playground/record/stream-steps.ts): a
  * run most of whose steps are the library's, thousands under one line of the shop's, and at each
- * of them the stack reaches down to the shop's own code that led there.
+ * of them the stack reaches down to the shop's own code that led there, or in a job's stream to
+ * the block it was delegated.
  *
  * Read from what the runner tells, into streams as a session keeps them: a session answers one
  * stack a command, each with the whole stream's outline read for it, and the shop has tens of
@@ -70,10 +71,13 @@ it("has a stack down to the shop's own code at every step of its record", {
     frames: stream.read(0, stream.span.last).map(({ step }) => stream.stackAt(step)?.at(-1)),
   }));
   expect(outermost.find(({ name }) => name === 'start:main')?.frames.length).toBeGreaterThan(1000);
-  // No step stands on a library's frame alone.
-  const alone = outermost.flatMap(({ frames }) =>
-    frames.filter((frame) => frame === undefined || isLibrary(frame.function)),
-  );
+  // No step stands on a library's frame alone. A job's stream apart: its stack ends at the block
+  // it was delegated, a library's here, with the shop's own line under it (shop-jobs.slow.test.ts).
+  const alone = outermost
+    .filter(({ name }) => !name.startsWith('job:'))
+    .flatMap(({ frames }) =>
+      frames.filter((frame) => frame === undefined || isLibrary(frame.function)),
+    );
   expect(alone).toEqual([]);
   // What was started is one call, under every step of its stream.
   const roots = outermost

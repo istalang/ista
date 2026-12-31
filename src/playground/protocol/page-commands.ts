@@ -11,8 +11,9 @@
  *   (`refused`): no caller spells either out, on whichever side of a transport it is.
  */
 
+import type { TimerNamed } from './awaited.ts';
 import type { Place } from './place.ts';
-import type { RanBy, TimerNamed } from './ran-by.ts';
+import type { RanBy } from './ran-by.ts';
 import type { StepsAnswer, VariablesAnswer } from './record/record-protocol.ts';
 import type { Outcome } from './runner/runner-told.ts';
 import type { JsonText } from './values/json-text.ts';

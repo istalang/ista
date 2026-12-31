@@ -1,12 +1,11 @@
 /**
  * The timers that wait as a page shows them, for the clock's menu, the timeline and the debugger alike:
- * read off what the starts and the contexts await (history/waits-stood.ts), at the present as at a
+ * read off what the starts, the contexts and their jobs await (history/waits-stood.ts), at the present as at a
  * place gone by, and never told, since a page holds the waits and the clock already.
  */
 
 import { timersWaiting } from '../../history/waits-stood.ts';
-import type { WaitShown } from '../../protocol/awaited.ts';
-import type { TimerWaiting } from '../../protocol/ran-by.ts';
+import type { TimerWaiting, WaitShown } from '../../protocol/awaited.ts';
 import type { RunThere } from './run-there.ts';
 
 /**
@@ -35,11 +34,12 @@ export function timerStands(at: number, clock: number | undefined, over: boolean
 
 /** Every timer that waits in a run as it stands or stood, in firing order; `over` as `timerStands` has it. */
 export function timersOf(
-  { starts, contexts, clock }: Pick<RunThere, 'starts' | 'contexts' | 'clock'>,
+  { starts, contexts, jobs, clock }: Pick<RunThere, 'starts' | 'contexts' | 'jobs' | 'clock'>,
   over: boolean,
 ): readonly TimerDue[] {
   return timersWaiting([
     ...[...starts].map(([name, { waits }]) => ({ of: { start: name }, waits })),
     ...[...contexts].map(([name, { waits }]) => ({ of: { context: name }, waits })),
+    ...[...jobs.values()].map((job) => ({ of: { job }, waits: job.waits })),
   ]).map((timer) => ({ ...timer, stands: timerStands(timer.at, clock, over) }));
 }

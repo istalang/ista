@@ -6,6 +6,7 @@
  */
 
 import type { Site } from '../../runtime/observer/sites.ts';
+import type { RanBy } from './ran-by.ts';
 
 /** A union by kind: no field is optional that its kind always has. */
 export type Awaited =
@@ -41,3 +42,17 @@ export type WaitShown = Awaited & {
    */
   readonly frame?: number;
 };
+
+/** An instant some timer of a run is due at: what fires, every timer of that run due by then together. */
+export interface TimerNamed {
+  readonly of: RanBy;
+  readonly at: number;
+}
+
+/**
+ * A timer something awaits, by the future it fills in its run (awaited.ts `Awaited.timer`): what
+ * is shown, two of one instant being two.
+ */
+export interface TimerWaiting extends TimerNamed {
+  readonly timer: number;
+}

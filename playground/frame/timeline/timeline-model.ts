@@ -12,8 +12,11 @@
  * - **The line is where the page looks:** the present, or the position (view/history/position.ts), at its
  *   moment's column and, inside a stretch, as far along it as its step is.
  * - **A live function's line is one** over the awaits that took no time, as nearly all of its do, and
- *   breaks where it really waited: the run's clock moved, or a person answered meanwhile, for whom
- *   the clock stays. A context has a piece a stretch: between two it is saved, and rests.
+ *   breaks where it really waited: the run's clock moved, a person answered meanwhile, for whom
+ *   the clock stays, or it awaited a context, whose work is on that context's track whatever the
+ *   clock did. A context has a piece a stretch: between two it is saved, and rests.
+ * - **A job's work is on its context's track** (the canvas, A job's work), drawn as live code, which
+ *   it is: each attempt of a job a line of its own, between the context's saves.
  * - A pure reading of the view: the component only draws it.
  */
 
@@ -28,13 +31,15 @@ import {
   type RanBy,
   ranOf,
   type Stretch,
-  sameRan,
+  sameTrack,
   scopeOf,
   stoodAtEnd,
+  streamOf,
   stretchesOf,
   stretchOf,
   type TimerNamed,
   timersOf,
+  trackOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import { clockTime, dayAndTime, dayOf, monthDayAndTime, yearOf } from '../../kit/words/times.ts';
@@ -90,7 +95,7 @@ interface LineAt {
   readonly column: number;
   /** From the left of the tracks, in pixels. */
   readonly left: number;
-  /** Whose track the place looked at is on; none for the present. */
+  /** The stream of the start or context whose track the place looked at is on; none for the present. */
   readonly stream: string | undefined;
   /** The place looked at; none for the present. */
   readonly place: Place | undefined;
@@ -143,6 +148,7 @@ function livePieces(
       stopped !== undefined &&
       began !== undefined &&
       stopped.at === began.at &&
+      !stopped.stood.waits.some(({ kind }) => kind === 'instance') &&
       !answers.some((answer) => answer > stopped.moment && answer <= began.moment);
     if (last !== undefined && goesOn) {
       pieces[pieces.length - 1] = { from: last.from, to: column };
@@ -151,6 +157,28 @@ function livePieces(
     }
   }
   return pieces;
+}
+
+/**
+ * The pieces of the line of the track of `node` over the columns `ran`, each with the stream that
+ * ran it: a start's own as live code, a context's a piece a stretch, and each of its jobs' as live
+ * code (the banner).
+ */
+function piecesOf(
+  node: RanNode,
+  ran: readonly { readonly column: number; readonly stream: string }[],
+  stretches: readonly Stretch[],
+  answers: readonly number[],
+): readonly Piece[] {
+  const own = streamOf(node.ran);
+  const columnsOf = (stream: string) =>
+    ran.filter((each) => each.stream === stream).map(({ column }) => column);
+  const jobs = [...new Set(ran.map(({ stream }) => stream))].filter((stream) => stream !== own);
+  const live = (stream: string) => livePieces(columnsOf(stream), stretches, answers);
+  const pieces = node.isStart
+    ? live(own)
+    : columnsOf(own).map((column) => ({ from: column, to: column }));
+  return [...pieces, ...jobs.flatMap(live)].toSorted((first, second) => first.from - second.from);
 }
 
 /** How a stretch's stop is marked; a context's await that saved is drawn as its save. */
@@ -273,7 +301,8 @@ function lineOf(viewed: Viewed, stretches: readonly Stretch[], layout: Layout): 
   const there = its.find((each) => each.rank === rank)?.left;
   const before = its.findLast((each) => each.rank < rank)?.left ?? left;
   const after = its.find((each) => each.rank > rank)?.left ?? mark;
-  return { column, left: there ?? (before + after) / 2, stream, place };
+  const track = streamOf(trackOf(ranOf(stream)));
+  return { column, left: there ?? (before + after) / 2, stream: track, place };
 }
 
 /** The places of `stretch`: those asked of the session, or until it answers where it was set going and stopped. */
@@ -288,22 +317,13 @@ function placesOf(stretch: Stretch, places: PlacesHeld): readonly PlaceRanked[] 
 }
 
 /**
- * Whether `stretch` is drawn: one of what a stream ran while it waited (`ran`), which stopped nowhere
- * of its own, only where the places held have a line of it to stand on, so what a library ran there
- * is drawn where libraries are stepped into alone.
- */
-const isDrawn = (stretch: Stretch, places: PlacesHeld): boolean =>
-  stretch.stop?.what.kind !== 'ran' ||
-  places.get(momentsOf(stretch)[0]?.moment ?? -1)?.ran === true;
-
-/**
  * The timeline of `viewed`, as it is looked at, over the `places` held of its run; `hideReturned`
  * leaves out the tracks of what returned.
  */
 export function timelineOf(viewed: Viewed, places: PlacesHeld, hideReturned: boolean): Timeline {
   const nodes = ranTree(viewed, hideReturned, viewed.selection);
   const year = yearOf(viewed.clock ?? 0);
-  const stretches = stretchesOf(viewed.moments).filter((stretch) => isDrawn(stretch, places));
+  const stretches = stretchesOf(viewed.moments);
   const before = past(viewed, stretches, year);
   const drawn = [...before, ...coming(viewed, year)];
   const now = before.length;
@@ -318,20 +338,19 @@ export function timelineOf(viewed: Viewed, places: PlacesHeld, hideReturned: boo
   const tracks = nodes.map((node): Track => {
     const mine = drawn
       .map((each, column) => ({ ...each, column }))
-      .filter((each) => sameRan(each.ran, node.ran));
+      .filter((each) => each.ran !== undefined && sameTrack(each.ran, node.ran));
     const ran = mine.flatMap(({ column }) => (column < now ? [column] : []));
+    const streams = ran.map((column) => ({ column, stream: stretches[column]?.stream ?? '' }));
     const { state } = node.standing;
     const isLive = state === 'running' || state === 'waiting' || state === 'resting';
     return {
       node,
       inScope: scope(node.ran),
-      isSelected: sameRan(node.ran, viewed.selection),
+      isSelected: viewed.selection !== undefined && sameTrack(node.ran, viewed.selection),
       from: ran[0] ?? now,
       to: isLive ? now : (ran.at(-1) ?? now),
       comingTo: Math.max(now, ...mine.map(({ column }) => column)),
-      ran: node.isStart
-        ? livePieces(ran, stretches, answers)
-        : ran.map((column) => ({ from: column, to: column })),
+      ran: piecesOf(node, streams, stretches, answers),
       marks: mine.flatMap(({ mark, column }) =>
         mark === undefined ? [] : [{ ...mark, column, words: `${node.words}: ${mark.words}` }],
       ),

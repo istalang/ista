@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { isOfLibrary } from '../../../foundation/language/names/code-owner.ts';
 import { callAwaited } from '../../protocol/awaited.ts';
+import { streamOf } from '../../protocol/ran-by.ts';
 import type { RecordedStep } from '../../protocol/record/record-protocol.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { savedBy, type sessionTest } from '../session.test-kit.ts';
@@ -179,17 +180,17 @@ describe('a waiting context', () => {
       ['/pkg/main.work', 6],
       ['/pkg/main.main.lambda', 14],
     ]);
-    // The job's live code runs in the start's run, under the library frames serving it.
-    const serving = (await all('start:main')).steps.find(
+    // The job's live code is a stream of its own: the block alone, none of the frames serving it.
+    const job = streamOf({ job: { context: 'job', number: 0, attempt: 0 } });
+    const serving = (await all(job)).steps.find(
       (step) => step.kind === 'call' && step.function === '/pkg/main.work.lambda',
     );
-    const served = await stackAt('start:main', serving?.step ?? -1);
-    expect(served.at(0)).toMatchObject({ function: '/pkg/main.work.lambda' });
-    expect(served.at(-1)).toMatchObject({ function: '/pkg/main.main' });
-    expect(
-      served.slice(1, -1).every((frame) => isOfLibrary(frame.function) && frame.site !== undefined),
-    ).toBe(true);
-    expect(served.length).toBeGreaterThan(3);
+    const served = await stackAt(job, serving?.step ?? -1);
+    expect(served.map((frame) => frame.function)).toEqual(['/pkg/main.work.lambda']);
+    const ofMain = (await all('start:main')).steps.map((step) =>
+      step.kind === 'call' ? step.function : undefined,
+    );
+    expect(ofMain).not.toContain('/pkg/main.work.lambda');
   });
 });
 

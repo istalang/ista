@@ -17,6 +17,7 @@ import type { LogRecord } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
 import type { Budget, HostBinding, HostEntry } from '../binding.ts';
 import { DurableWorld } from '../durable-world.ts';
+import { JobsServed } from '../live-runs/jobs-served.ts';
 import { LiveSeeds } from '../live-runs/live-seeds.ts';
 import type { KnownPrograms } from '../programs/known-programs.ts';
 import type { WorldProgram } from '../programs/program.ts';
@@ -46,12 +47,15 @@ export class EntryWorlds {
   readonly #liveSeeds = new LiveSeeds();
   /** The record of its runs, one across its worlds; none for a host that watches nothing. */
   readonly #recordings: Recordings | undefined;
+  /** The jobs its live runs serve, one count of their attempts across its worlds. */
+  readonly #jobs: JobsServed;
 
   constructor(binding: HostBinding, programs: KnownPrograms) {
     this.binding = { ...binding, budget: mergedBudget(binding.budget) };
     this.programs = programs;
     const { observer } = binding;
     this.#recordings = observer && new Recordings((of) => observer.recording(of));
+    this.#jobs = new JobsServed(observer);
   }
 
   /** The world of one host entry, bound as `entry` and `scope` say. */
@@ -68,6 +72,7 @@ export class EntryWorlds {
       running,
       liveSeeds: this.#liveSeeds,
       recordings: this.#recordings,
+      jobs: this.#jobs,
       externs,
       ...(scope === undefined ? {} : { scope }),
     });

@@ -9,8 +9,7 @@
  * - **The present has a line stood on too** (`standingLine`), for every shell's code alike: where
  *   what is selected waits or failed, or with nothing selected whoever stopped last; paused, where
  *   it ran to, over by then or not. While the program plays, what is over and did not fail stands
- *   nowhere, what ran lines as it waited (`ran`) stopped nowhere new, and with nothing selected a
- *   library's line is no place to be taken to. Once the run is over only a failure has a line.
+ *   nowhere, and with nothing selected a library's line is no place to be taken to. Once the run is over only a failure has a line.
  */
 
 import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
@@ -78,9 +77,8 @@ export function standingLine({
   const selected = selection && streamOf(selection);
   const paused = isPaused({ run });
   const playing = isPlaying({ run });
-  const told = playing ? moments.filter(({ what }) => what.kind !== 'ran') : moments;
   const passed = new Set<string>();
-  for (const { stream, what, site, stood } of told.toReversed()) {
+  for (const { stream, what, site, stood } of moments.toReversed()) {
     const isLast = !passed.has(stream) && (selected === undefined || stream === selected);
     passed.add(stream);
     const waits = stood.state === 'waiting' || stood.state === 'resting';

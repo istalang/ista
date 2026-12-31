@@ -19,11 +19,11 @@
 import type { LogLevel } from '../../runtime/instance-state.ts';
 import type { Site } from '../../runtime/observer/sites.ts';
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
-import type { Awaited, WaitShown } from './awaited.ts';
+import type { Awaited, TimerNamed, WaitShown } from './awaited.ts';
 import type { BuildShown, ProjectShown } from './build-shown.ts';
 import type { Breakpoint } from './page-commands.ts';
-import type { Place } from './place.ts';
-import type { RanBy, StartedBy, TimerNamed, Where } from './ran-by.ts';
+import type { Place, Where } from './place.ts';
+import type { JobNamed, RanBy, StartedBy } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
 import type { CallWords, Failure, Outcome, PanelListed } from './runner/runner-told.ts';
 import type { JsonText } from './values/json-text.ts';
@@ -75,7 +75,7 @@ export interface Standing {
 /**
  * What happened at a moment of a run (the `moment` event). A stretch is derived, never told: a
  * stream runs from a `began`, `called` or `answered` to its next `awaited`, `returned`, `failed`
- * `unsettled` or `ran`, and a `saved` follows the end of the stretch it saved.
+ * or `unsettled`, and a `saved` follows the end of the stretch it saved.
  *
  * It says nothing the moment's `stood` says: what an `awaited` awaits is `stood.waits`, and why a
  * `failed` did `stood.error`. What a call returned is what happened, so the moment's own.
@@ -85,12 +85,9 @@ export type MomentWhat =
    * - `began`: the stream began running, a start begun or a context made.
    * - `awaited`: it stopped, awaiting all it stands on: one moment per stop, a `select` awaiting several.
    * - `failed`: the stretch failed, by a panic or a crash answered into it. Never also a `saved`.
-   * - `unsettled`: a start ended unsettled (`Standing`).
-   * - `ran`: its stream ran steps for another's sake (a start serving its context's job while it
-   *   awaits the context), which are no stretch of its own: told as the runner next goes quiet,
-   *   so they are owned then, and it stands as it stood.
+   * - `unsettled`: a start or a job ended unsettled (`Standing`).
    */
-  | { readonly kind: 'began' | 'awaited' | 'failed' | 'unsettled' | 'ran' }
+  | { readonly kind: 'began' | 'awaited' | 'failed' | 'unsettled' }
   /**
    * A call of it returned `value`, as its record shows one. What happened, which is how its stream
    * stood from it (`stood.returned`) only where it came to rest by it: a call into a context that
@@ -212,6 +209,19 @@ export type EventBody =
       readonly function?: string;
       readonly input?: RecordedValue;
     } & Standing)
+  /**
+   * An attempt of a job a context delegated, as its live code stands in the start `by` serving it:
+   * told as a start is, by where its calls wait and by its end. What it ran is on its context's
+   * track (ran-by.ts `trackOf`). Its stack ends at the block it was delegated; `delegatedAt` is
+   * the line under that: the `delegate` that asked for it, its author's own line that led there
+   * where a library's did.
+   */
+  | ({
+      readonly kind: 'job';
+      readonly by: string;
+      readonly delegatedAt: Site | undefined;
+    } & JobNamed &
+      Standing)
   /**
    * A moment of the run: something that happened at one instant in one stream. Told once, in
    * the one order over every stream (`moment`), as the runner next goes quiet, and never changed:
