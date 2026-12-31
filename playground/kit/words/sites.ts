@@ -5,10 +5,16 @@
 
 import type { BuildShown, Site, Viewed } from '@istalang/ista/playground';
 
+/**
+ * Whether the code is the build's in use: its lines are that build's, and its errors all there
+ * are. The one reading of it, beside how the build stands (view/build.ts).
+ */
+export const isBuilt = (build: Viewed['build']): boolean =>
+  build?.taken !== undefined && build.texts === 'built';
+
 /** Whether the lines shown are of a build older than the code, so they may have moved. */
-export function mayHaveMoved({ build }: Pick<Viewed, 'build'>): boolean {
-  return build?.taken !== undefined && build.texts !== 'built';
-}
+export const mayHaveMoved = ({ build }: Pick<Viewed, 'build'>): boolean =>
+  build?.taken !== undefined && !isBuilt(build);
 
 type Build = NonNullable<Viewed['build']>;
 type Files = NonNullable<BuildShown['files']>;

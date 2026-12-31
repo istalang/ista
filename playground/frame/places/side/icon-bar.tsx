@@ -9,7 +9,7 @@ import { PanelIcon } from '../../../kit/place/panel-icon.tsx';
 import { TippedButton } from '../../../view/page/tipped-button.tsx';
 import { Count } from '../panel/panel-drawn.tsx';
 import type { SidePanel } from '../panels-placed.ts';
-import { type PlacesOpen, panelKeys } from '../places-open.ts';
+import { type PlacesOpen, panelKeysOf } from '../places-open.ts';
 
 const LABEL = 'Side panels';
 /** As an editor's activity bar has them: 24 px in a cell 48 px square. */
@@ -24,7 +24,7 @@ function IconButton({
   readonly isOpen: boolean;
   readonly onPress: () => void;
 }): ReactNode {
-  const keys = panelKeys[panel.key];
+  const keys = panelKeysOf(panel.key);
   return (
     <TippedButton
       className={`relative grid h-12 w-full flex-none cursor-pointer place-items-center border-0 bg-transparent ${isOpen ? 'text-ice shadow-[inset_2px_0_0_var(--color-ice)]' : 'text-mute hover:text-ink'}`}

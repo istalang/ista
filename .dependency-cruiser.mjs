@@ -257,6 +257,36 @@ export default {
       to: { path: '^src/playground/(history|session|page)/' },
     },
     {
+      // The playground workspace's layers (playground/README.md, What it holds): the kit beneath
+      // the view, beneath the panels, beneath the frame, beneath the shells. A plug-in's panel is
+      // built from the kit alone, so nothing of it may need what is above.
+      name: 'playground-kit-reaches-up',
+      severity: 'error',
+      from: { path: '^playground/kit/' },
+      to: { path: '^playground/(view|panels|frame|web|local)/' },
+    },
+    {
+      name: 'playground-view-reaches-up',
+      severity: 'error',
+      from: { path: '^playground/view/' },
+      to: { path: '^playground/(panels|frame|web|local)/' },
+    },
+    {
+      // A panel is drawn by whoever places it, and knows nothing of where: never the frame.
+      name: 'playground-panels-reach-up',
+      severity: 'error',
+      from: { path: '^playground/panels/' },
+      to: { path: '^playground/(frame|web|local)/' },
+    },
+    {
+      // A panel's folder is its own: what panels share is in panels/shared/, and the one list of
+      // them all is built-in.ts, above every folder.
+      name: 'playground-panel-reaches-another',
+      severity: 'error',
+      from: { path: '^playground/panels/([^/]+)/' },
+      to: { path: '^playground/panels/[^/]+/', pathNot: '^playground/panels/(shared|$1)/' },
+    },
+    {
       // A Definition is compiled in process only by the runtime: its host deploys and test runner,
       // and the build's side programs (runtime/host/side-program.ts), so there is no second way to
       // run code at build time.

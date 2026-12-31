@@ -60,7 +60,3 @@ const standings: Readonly<
   ahead: (using) => ({ kind: 'ahead', using }),
   failed: (using, errors) => ({ kind: 'failed', using, errors }),
 };
-
-/** Whether the code is the build's in use: its lines are that build's, and its errors all there are. */
-export const isBuilt = (build: Build | undefined): boolean =>
-  build?.taken !== undefined && build.texts === 'built';

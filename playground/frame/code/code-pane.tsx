@@ -12,9 +12,9 @@
 import { counted } from '@istalang/ista/playground';
 import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
 import { libraryOfFile } from '../../kit/words/library-words.ts';
-import { fileName, lineWords, moduleShown } from '../../kit/words/sites.ts';
+import { fileName, isBuilt, lineWords, moduleShown } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { buildStanding, errorsByFile, errorsOf, isBuilt } from '../../view/build.ts';
+import { buildStanding, errorsByFile, errorsOf } from '../../view/build.ts';
 import { type MainOpen, type OpenPanel, tabInFront } from '../places/main/main-open.ts';
 import type { CodeLooked } from './code-looked.ts';
 import { MainTabs } from './tabs.tsx';

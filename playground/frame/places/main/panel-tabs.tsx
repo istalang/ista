@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { PanelIcon } from '../../../kit/place/panel-icon.tsx';
 import { Tab } from '../../code/tabs.tsx';
 import { Count, PanelDrawn } from '../panel/panel-drawn.tsx';
-import { type PanelAt, useStanding } from '../panel/panel-standing.tsx';
+import { type PanelAt, usePanelRead } from '../panel/panel-read.tsx';
 import { type MainOpen, type OpenPanel, tabId } from './main-open.ts';
 
 const GONE = 'This panel is not here any more.';
@@ -25,7 +25,7 @@ function PanelTabDrawn({
   readonly onShow: () => void;
   readonly onClose: () => void;
 }): ReactNode {
-  const { title } = useStanding(at);
+  const { title } = usePanelRead(at);
   const { place } = at.panel;
   return (
     <Tab hint={at.panel.title} isShown={isShown} name={title} onClose={onClose} onShow={onShow}>

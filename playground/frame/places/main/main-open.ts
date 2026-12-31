@@ -18,7 +18,8 @@
  *   or, one no build lists (a std module), by its document's address.
  */
 
-import { itemName, type OpenedPanel, stored } from '@istalang/ista/playground';
+import { type OpenedPanel, stored } from '@istalang/ista/playground';
+import { panelAtId } from '../panels-listed.ts';
 
 /** A file's tab, and whether the file is only looked at. */
 export interface OpenFile {
@@ -36,7 +37,7 @@ export type OpenTab = OpenFile | OpenPanel;
 
 /** What tells a tab from every other. */
 export const tabId = (tab: OpenTab): string =>
-  tab.kind === 'file' ? `file:${tab.file}` : `panel:${tab.panel}:${itemName(tab.item)}`;
+  tab.kind === 'file' ? `file:${tab.file}` : panelAtId(tab.panel, tab.item);
 
 const fileTab = (file: string, isPreview: boolean): OpenFile => ({ kind: 'file', file, isPreview });
 const isFile = (tab: OpenTab): tab is OpenFile => tab.kind === 'file';

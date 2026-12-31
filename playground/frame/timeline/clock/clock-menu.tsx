@@ -16,7 +16,7 @@ import { Button, Dialog } from 'react-aria-components';
 import { TextInput } from '../../../kit/blocks/fields/field.tsx';
 import { usePageState } from '../../../kit/page-state.ts';
 import { ranWords } from '../../../kit/words/names.ts';
-import { dayAndTime, TIME_TYPED_FORM, yearOf } from '../../../kit/words/times.ts';
+import { dayAndTime, TIME_TYPED, yearOf } from '../../../kit/words/times.ts';
 import type { BaseSession } from '../../../view/base-session.ts';
 import { useClockMenu } from '../../../view/pace/clock-menu-open.ts';
 import { Control, ControlIcon } from '../../../view/pace/controls/control.tsx';
@@ -66,7 +66,7 @@ function GoTo({
         stands="beside"
         label={GO_TO}
         onChange={(to) => setTyped({ to, problem: undefined })}
-        placeholder={TIME_TYPED_FORM}
+        placeholder={TIME_TYPED.form}
         problem={typed.problem}
         value={typed.to}
       />

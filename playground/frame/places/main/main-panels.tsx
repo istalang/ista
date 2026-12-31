@@ -4,7 +4,7 @@
  */
 
 import type { ReactNode } from 'react';
-import type { PanelAt } from '../panel/panel-standing.tsx';
+import type { PanelAt } from '../panel/panel-read.tsx';
 import type { PanelShown } from '../panels-listed.ts';
 import { type MainOpen, type OpenPanel, tabId } from './main-open.ts';
 import { PanelInMain, PanelTab } from './panel-tabs.tsx';
