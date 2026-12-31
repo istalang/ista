@@ -9,7 +9,7 @@
  *   wrote none of them.
  * - **The database is opened when the part is connected,** with the folder the base gives, which is where a
  *   database on disk is kept. Run with no playground, it is opened with no folder as the program first asks for
- *   it: one in memory answers as it does in a page, and one on disk says what it lacks.
+ *   it: a host file gives one that needs none, in memory.
  * - **Tables are read from the database's catalog,** by the SQL the library itself asks it with
  *   (sql/catalogs.ista, a constant of the build's interface), and rows by plain `select`s every dialect reads; the
  *   schema is the program's own `Schema` constant. So the part holds no SQL of one database.

@@ -84,15 +84,15 @@ export interface Base {
 }
 
 /**
- * Why `standIn` can't hold a call; undefined where it can. `isOpen`: the call is one its module
- * was handed and is still running; `waits`: it gives a future.
+ * Why `standIn` can't hold a call; undefined where it can. `isOwn`: the call is one its module
+ * was handed, answered since or not; `waits`: it gives a future.
  */
 export function holdRefusal(
   standIn: string,
-  { isOpen, waits }: { readonly isOpen: boolean; readonly waits: boolean },
+  { isOwn, waits }: { readonly isOwn: boolean; readonly waits: boolean },
 ): string | undefined {
-  if (!isOpen) {
-    return `${standIn} held what is no call of its own still running.`;
+  if (!isOwn) {
+    return `${standIn} held what is no call of its own.`;
   }
   // Its value is its answer, given as its module returns: nothing would ever wait on a hold.
   return waits

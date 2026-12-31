@@ -104,7 +104,7 @@ function handedCalls(manifest: ProgramInterface) {
       );
     },
     refusal: (call: HostCall): string | undefined =>
-      holdRefusal(standIn, { isOpen: waits.has(call), waits: waits.get(call) ?? false }),
+      holdRefusal(standIn, { isOwn: waits.has(call), waits: waits.get(call) ?? false }),
   };
 }
 
@@ -194,11 +194,11 @@ export interface RecordingCall {
 export function recordingCall(name = 'main'): RecordingCall {
   const resolved: unknown[] = [];
   const cancels: (() => void)[] = [];
-  let isOpen = true;
+  let isOwn = true;
   const take = (value: unknown) => {
-    const took = isOpen;
+    const took = isOwn;
     if (took) {
-      isOpen = false;
+      isOwn = false;
       resolved.push(value);
     }
     return took;
@@ -225,7 +225,7 @@ export function recordingCall(name = 'main'): RecordingCall {
     },
     resolved,
     cancel: () => {
-      isOpen = false;
+      isOwn = false;
       for (const cancel of cancels.splice(0)) {
         cancel();
       }

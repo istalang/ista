@@ -1,6 +1,7 @@
 /**
  * The host module `ista dev` runs a program with (playground.ts), loaded as a runner loads it: the library's externs
- * on a file in the folder its base gives, its tables published, and nothing of its own on the machine. That the
+ * on a file in the folder its base gives, its tables published, and nothing of its own on the machine; in memory
+ * where nothing gives one. That the
  * folder is empty at every clean start and removed after is the playground's (the package's thread runner).
  */
 
@@ -48,13 +49,6 @@ it('keeps the database in the folder its base gives, and publishes its tables', 
     expect(tables?.map(({ name, total }) => `${name} ${total}`)).toEqual(['notes 1']);
   });
   expect(existsSync(join(scratch, 'main.db'))).toBe(true);
-});
-
-it('refuses to connect to a base that gives no folder, as a page gives none', async () => {
-  const { default: externs, playground } = await loaded();
-  expect(() => connectedTo({ externs, playground }, { manifest: manifestOf() })).toThrow(
-    'a file in the folder a playground gives',
-  );
 });
 
 // The stand-in headless (docs/arch/playground-plugins.md, "Three surfaces of one stand-in"): `ista run playground`.

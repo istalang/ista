@@ -126,7 +126,7 @@ function baseOf(
     hold: (call) => {
       const number = externs.numberOf(call);
       const refusal = holdRefusal(standIn, {
-        isOpen: number !== undefined,
+        isOwn: number !== undefined,
         waits: externs.waits(call),
       });
       if (number === undefined || refusal !== undefined) {
