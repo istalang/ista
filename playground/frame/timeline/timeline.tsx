@@ -13,7 +13,7 @@
  *   which went: the order is the session's, never the person's pick.
  */
 
-import { runThere } from '@istalang/ista/playground';
+import { isPaused, isPlaying, runThere } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { Pill, type PillTone, Tick } from '../../kit/blocks/badge.tsx';
@@ -25,7 +25,6 @@ import { intoLibrariesKey, lookBack, lookedAt, newestPlace } from '../../view/hi
 import { Control } from '../../view/pace/controls/control.tsx';
 import { useRunActionsGiven } from '../../view/pace/controls/run-actions.ts';
 import { RunButtons } from '../../view/pace/controls/run-buttons.tsx';
-import { isPlaying } from '../../view/pace/pace.ts';
 import { hideReturnedKey, nothingShown } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
@@ -146,7 +145,7 @@ function Controls({
   const actions = useRunActionsGiven();
   const replayed = lookedAt(now);
   const mode = modeOf(session, replayed !== undefined);
-  const isHeldBack = now.run?.life === 'live' && !isPlaying(now) && replayed === undefined;
+  const isHeldBack = isPaused(now) && replayed === undefined;
   const newest = newestPlace(now);
   const { clock: time } = runThere(now);
   return (

@@ -40,8 +40,9 @@
  */
 
 import { timersWaiting } from '../../history/waits-stood.ts';
-import type { Commands, Place, Stepped } from '../../protocol/page-commands.ts';
+import type { Commands, Stepped } from '../../protocol/page-commands.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
+import type { Place } from '../../protocol/place.ts';
 import { sameRan, type TimerNamed, type TimerWaiting } from '../../protocol/ran-by.ts';
 import type { Hits } from '../breakpoints/hits.ts';
 import type { RunKept } from '../run/run-kept.ts';

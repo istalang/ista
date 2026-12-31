@@ -59,9 +59,11 @@ export {
   linesOf,
 } from './history/lines.ts';
 export { type Position, standingLine } from './history/looking.ts';
+export { isPaused, isPlaying } from './history/pace.ts';
 export { personAwaited } from './history/person-awaited.ts';
 export { placeGoing, stoodAtEnd } from './history/places.ts';
 export {
+  lastMomentOf,
   type Moment,
   momentsOf,
   nextOfAnother,
@@ -124,7 +126,6 @@ export type {
   CommandKind,
   CommandOf,
   Commands,
-  Place,
   SourceSpan,
   StepAsked,
   Stepped,
@@ -141,6 +142,7 @@ export type {
   SessionEvent,
   Standing,
 } from './protocol/page-events.ts';
+export { isPlaceBefore, isSamePlace, type Place, placeAt } from './protocol/place.ts';
 export {
   type RanBy,
   ranOf,

@@ -23,6 +23,7 @@ import {
 import { among, linesStood, placesOf, stoodAtEnd, stoodFrom } from '../../history/places.ts';
 import { type StoodOn, stepLanded } from '../../history/stepping.ts';
 import {
+  lastMomentOf,
   type Moment,
   nextOfAnother,
   ownerOf,
@@ -31,7 +32,8 @@ import {
   stretchesOf,
   stretchOf,
 } from '../../history/stretches.ts';
-import type { Place, StepAsked, StretchPlaces } from '../../protocol/page-commands.ts';
+import type { StepAsked, StretchPlaces } from '../../protocol/page-commands.ts';
+import type { Place } from '../../protocol/place.ts';
 import { streamOf } from '../../protocol/ran-by.ts';
 
 interface Seams {
@@ -71,7 +73,7 @@ export class PlacesStepped {
 
   /** The newest place of `stream`; none with nothing told of it. */
   newest(stream: string): Place | undefined {
-    const last = this.#seams.moments().findLast((moment) => moment.stream === stream);
+    const last = lastMomentOf(this.#seams.moments(), stream);
     return last && { moment: last.moment };
   }
 

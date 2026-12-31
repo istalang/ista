@@ -4,7 +4,13 @@
  * next, never guessed.
  */
 
-import { type EventOf, type RanBy, sameRan, type Viewed } from '@istalang/ista/playground';
+import {
+  type EventOf,
+  isSamePlace,
+  type RanBy,
+  sameRan,
+  type Viewed,
+} from '@istalang/ista/playground';
 import { ranWords } from '../../kit/words/names.ts';
 import { siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
@@ -28,7 +34,7 @@ const CANNOT_START = 'The program cannot start';
 
 /** Whether `looked` is where a breakpoint stopped the run. */
 export const isAtHit = ({ hit }: Pick<Viewed, 'hit'>, looked: Looked | undefined): boolean =>
-  hit !== undefined && looked?.place.moment === hit.moment && looked.place.step === hit.step;
+  hit !== undefined && looked !== undefined && isSamePlace(looked.place, hit);
 
 /** The line the page stands on, once read. */
 type Stood = Pick<CodeLooked, 'at' | 'isRead'>;

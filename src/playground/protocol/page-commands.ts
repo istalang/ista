@@ -12,15 +12,10 @@
  */
 
 import type { JsonText } from './json-text.ts';
+import type { Place } from './place.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
 import type { StepsAnswer, VariablesAnswer } from './record/record-protocol.ts';
 import type { Outcome } from './runner/runner-told.ts';
-
-/** A place in what a run did: a moment, or a step its moment owns, before it. */
-export interface Place {
-  readonly moment: number;
-  readonly step?: number;
-}
 
 /** The places of the stretch whose first moment is `moment`, in order. */
 export interface StretchPlaces {

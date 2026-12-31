@@ -8,7 +8,7 @@
  * (`dotsOver`, `pressedAt`), by the lines the two texts share.
  */
 
-import { type CommandOf, linesMoved, type Viewed } from '@istalang/ista/playground';
+import { type CommandOf, linesMoved, placeAt, type Viewed } from '@istalang/ista/playground';
 import type { BreakpointDot } from '../../kit/source/breakpoint-dot.ts';
 import { type BaseSession, tell } from '../base-session.ts';
 import { lookedAt } from '../history/position.ts';
@@ -60,8 +60,8 @@ export function pressedAt(
 export function playOn(session: BaseSession): void {
   const place = lookedAt(session.now)?.place;
   session.look(undefined);
-  const { moment, step } = place ?? {};
-  const from =
-    moment === undefined ? {} : { from: step === undefined ? { moment } : { moment, step } };
-  tell(session, { kind: 'play', ...from });
+  tell(session, {
+    kind: 'play',
+    ...(place !== undefined && { from: placeAt(place.moment, place.step) }),
+  });
 }

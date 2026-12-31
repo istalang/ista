@@ -6,10 +6,12 @@
  */
 
 import {
+  lastMomentOf,
   momentsOf,
   nextOfAnother,
   type Place,
   personAwaited,
+  placeAt,
   type RanBy,
   ranOf,
   refusalOf,
@@ -44,12 +46,11 @@ export interface SteppedFrom {
 }
 
 /** `place` as a command names it, the run it is of left out. */
-const placeOf = ({ moment, step }: Place): Place =>
-  step === undefined ? { moment } : { moment, step };
+const placeOf = ({ moment, step }: Place): Place => placeAt(moment, step);
 
-/** The last moment of `of`, by its number; none with nothing told of it. */
+/** The last moment of `of`; none with nothing told of it. */
 const lastOf = ({ moments }: Pick<Viewed, 'moments'>, of: RanBy) =>
-  moments.findLast((moment) => moment.stream === streamOf(of));
+  lastMomentOf(moments, streamOf(of));
 
 /** Where a step of `viewed`'s page goes from: the context selected, where it stood by then. */
 function steppedFrom(viewed: Viewed): SteppedFrom | undefined {

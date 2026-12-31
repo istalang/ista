@@ -11,6 +11,7 @@
  */
 
 import {
+  isSamePlace,
   type Place,
   type Stretch,
   stretchesOf,
@@ -33,9 +34,6 @@ export interface Seek {
   readonly to: (left: number) => void;
   readonly by: (key: SeekKey) => void;
 }
-
-const isSamePlace = (one: Place, other: Place): boolean =>
-  one.moment === other.moment && one.step === other.step;
 
 /** Where `place` comes in `stretch`: before every step where it set it going, after each where it stopped it. */
 export function rankOf({ going }: Stretch, { moment, step }: Place): number {

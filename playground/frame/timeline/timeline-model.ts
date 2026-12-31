@@ -19,9 +19,11 @@
 
 import {
   callAwaited,
+  isPaused,
   type Moment,
   momentsOf,
   type Place,
+  placeAt,
   placeGoing,
   type RanBy,
   ranOf,
@@ -39,7 +41,6 @@ import { clockTime, dayAndTime, dayOf, monthDayAndTime, yearOf } from '../../kit
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import { stretchWords } from '../../view/history/moment-words.ts';
 import { lookedAt } from '../../view/history/position.ts';
-import { holdsDue } from '../../view/pace/pace.ts';
 import type { PlacesHeld } from '../../view/pace/places-asked.ts';
 import { type RanNode, ranTree } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';
@@ -206,7 +207,7 @@ function coming(viewed: Viewed, year: number): Drawn[] {
         ];
   });
   const timers = timersOf(viewed, isEnded(viewed)).map(({ of, at, stands }): Drawn => {
-    if (stands === 'due' && holdsDue(viewed)) {
+    if (stands === 'due' && isPaused(viewed)) {
       return {
         ran: of,
         at,
@@ -263,7 +264,7 @@ function lineOf(viewed: Viewed, stretches: readonly Stretch[], layout: Layout): 
   }
   const { stream, moment } = looked.moment;
   const { step } = viewed.position ?? {};
-  const place = step === undefined ? { moment } : { moment, step };
+  const place = placeAt(moment, step);
   const rank = rankOf(stretch, place);
   const its = layout.places.filter((each) => each.column === column);
   const there = its.find((each) => each.rank === rank)?.left;
