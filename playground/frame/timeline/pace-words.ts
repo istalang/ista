@@ -19,9 +19,9 @@ import type { Looked } from '../../view/history/position.ts';
 import { canChoosePause } from '../../view/pace/pace.ts';
 import { ranTree, standingWords } from '../../view/ran.ts';
 import { BEGINS_CLEAN, callWords, runEnd } from '../../view/run.ts';
-import { endedWhy, sinceWords } from '../../view/run-ended.ts';
 import { startRefusal } from '../../view/start-refusal.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
+import { endedWhy, sinceWords } from './run-ended.ts';
 
 /**
  * Whether the pace can be set: a build is taken, nothing refuses its start and no run is over.

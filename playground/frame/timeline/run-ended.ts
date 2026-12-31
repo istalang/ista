@@ -11,9 +11,9 @@
  */
 
 import { functionName, type RunEnd, type Viewed } from '@istalang/ista/playground';
-import { ranWords } from '../kit/words/names.ts';
-import { fileOf } from '../kit/words/sites.ts';
-import { callWords, runEnd } from './run.ts';
+import { ranWords } from '../../kit/words/names.ts';
+import { fileOf } from '../../kit/words/sites.ts';
+import { callWords, runEnd } from '../../view/run.ts';
 
 const closed = /[.!?]$/u;
 
