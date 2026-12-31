@@ -103,7 +103,7 @@ export function playgroundDatabase({ opened, panel }: PlaygroundDatabase): {
         base.commands((command) => rowsPage(connected, catalog, command as RowsAsked));
         read();
       },
-      panels: [{ id: panelId, title: 'Database', page: panel }],
+      panels: [{ id: panelId, title: 'Database', place: { at: 'main' }, page: panel }],
     },
   };
 }

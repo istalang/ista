@@ -47,9 +47,13 @@
       "ignoreDependencies": ["buffer", "util"]
     },
     "playground": {
-      // The web shell's two test pages are each found by its address (web/testing/index.html,
-      // web/testing/framed.html), by a browser test alone.
-      "entry": ["web/testing/stub-page.test-kit.tsx", "web/testing/framed-page.test-kit.tsx"],
+      // The test pages are each found by its address (web/testing/index.html, web/testing/framed.html,
+      // frame/places/placed.html), by a browser test alone.
+      "entry": [
+        "web/testing/stub-page.test-kit.tsx",
+        "web/testing/framed-page.test-kit.tsx",
+        "frame/places/placed-page.test-kit.tsx"
+      ],
       // `buffer` and `util` are the browser ports the package's browser bundle needs
       // (`@istalang/ista/browser-shims`), which vite.config.ts aliases by name: no module imports them.
       "ignoreDependencies": ["buffer", "util"]

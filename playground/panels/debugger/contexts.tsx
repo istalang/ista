@@ -5,6 +5,7 @@
  */
 
 import {
+  builtInIds,
   callAwaited,
   type EventOf,
   sameRan,
@@ -31,7 +32,6 @@ import {
   standingWords,
 } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
-import { builtInIds } from '../built-in-ids.ts';
 import { callStanding, DUE_HELD, NEVER_WENT_OFF } from '../shared/standing-words.ts';
 
 const EVERYTHING = 'Everything';

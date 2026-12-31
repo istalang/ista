@@ -12,10 +12,10 @@
  *   opens Start instead: the header has no form.
  */
 
+import { builtInIds } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge } from '../kit/blocks/badge.tsx';
 import { Button } from '../kit/blocks/button.tsx';
-import { builtInIds } from '../panels/built-in-ids.ts';
 import { type BaseSession, saying, tell } from '../view/base-session.ts';
 import { hasRan } from '../view/ran.ts';
 import type { Theme } from './layout/layout.ts';
@@ -89,7 +89,7 @@ export function Header({
   const build = buildWords(now);
   const hasRun = hasRan(now);
   return (
-    <header className="flex min-h-14 items-center gap-3.5 border-line border-b bg-pane px-4 py-2 small:flex-wrap small:gap-x-2.5 small:gap-y-2 small:px-3">
+    <header className="flex min-h-[50px] items-center gap-3.5 border-line border-b bg-pane px-4 py-2 small:flex-wrap small:gap-x-2.5 small:gap-y-2 small:px-3">
       <a
         aria-label={ISTA}
         className="flex items-center gap-2.5 font-semibold text-[15px] text-ink tracking-[-0.02em] no-underline"

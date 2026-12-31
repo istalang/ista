@@ -85,6 +85,7 @@ export {
   readPageOutputs,
   writtenPageOutputs,
 } from './page/page-outputs.ts';
+export { panelNamed } from './page/panels/panel-named.ts';
 export {
   isLive,
   type PageSession,
@@ -156,6 +157,8 @@ export type {
   StepsAnswer,
   VariablesAnswer,
 } from './protocol/record/record-protocol.ts';
+export { type BuiltInId, builtInIds, framePanelIds } from './protocol/runner/built-in-panels.ts';
+export type { PanelIcon, PanelPlace } from './protocol/runner/panel-place.ts';
 export type { Channel, RunnerHandle } from './protocol/runner/runner-channel.ts';
 export type {
   CallWords,

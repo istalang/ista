@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
-import { useFramePortal } from '../../frame-portal.ts';
+import { useFramePortal } from '../../../view/page/frame-portal.ts';
 import type { TreeEditing } from './editing.ts';
 import { placeOf, type TreeNode } from './file-tree.ts';
 

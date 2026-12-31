@@ -12,21 +12,14 @@ import { type BaseSession, endedThere } from '../../view/base-session.ts';
 export function PlacePanel({
   session,
   title,
-  about,
   children,
 }: {
   readonly session: BaseSession;
   readonly title: string;
-  readonly about: string;
   readonly children: ReactNode;
 }): ReactNode {
   return (
-    <Panel
-      about={about}
-      ended={endedThere(session)}
-      moved={mayHaveMoved(session.there)}
-      title={title}
-    >
+    <Panel ended={endedThere(session)} moved={mayHaveMoved(session.there)} title={title}>
       {children}
     </Panel>
   );

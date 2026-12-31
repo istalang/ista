@@ -16,8 +16,8 @@ import { fileName, lineWords, moduleShown } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { buildStanding, errorsByFile, errorsOf, isBuilt } from '../../view/build.ts';
 import type { CodeLooked } from './code-looked.ts';
-import type { OpenFiles } from './open-files.ts';
-import { FileTabs } from './tabs.tsx';
+import { type OpenFiles, type OpenPanel, tabInFront } from './open-files.ts';
+import { MainTabs } from './tabs.tsx';
 
 const NO_ERRORS = 'No errors';
 /** While the first build is being made: what the code holds is not known yet. */
@@ -75,16 +75,26 @@ export function CodePane({
   session,
   page: { drawn, open, isEdited, look },
   code,
-  explorer,
+  panels,
 }: {
   readonly session: BaseSession;
   readonly page: PageCode;
   readonly code: CodeLooked;
-  /** What opens and closes the explorer, before the tabs. */
-  readonly explorer: ReactNode;
+  /**
+   * How a panel open in the main area is drawn: its tab among the files', and the panel itself
+   * where its tab is in front.
+   * The code under a panel stays mounted: an editor is not made anew at each look.
+   */
+  readonly panels: {
+    readonly tab: (tab: OpenPanel, isShown: boolean) => ReactNode;
+    readonly drawn: (tab: OpenPanel) => ReactNode;
+  };
 }): ReactNode {
   const { build } = session;
-  const { tabs, shown } = useSyncExternalStore(open.subscribe, open.get);
+  const tabs = useSyncExternalStore(open.subscribe, open.get);
+  const { shown } = tabs;
+  const front = tabInFront(tabs);
+  const isUnderPanel = front?.kind === 'panel';
   const errors = errorsOf(build);
   const errorWords = errors.length > 0 ? counted(errors.length, 'error') : noErrorWords(build);
   const module = moduleShown(shown, session.now);
@@ -92,13 +102,11 @@ export function CodePane({
   return (
     <>
       <div className="flex min-h-9 flex-none items-center border-line border-b bg-pane text-[13px]">
-        {explorer}
-        <FileTabs
+        <MainTabs
           changed={build?.changed ?? []}
           errors={errorsByFile(build)}
           open={open}
-          shown={shown}
-          tabs={tabs}
+          panelTab={panels.tab}
         />
         {code.old ? (
           <span className="whitespace-nowrap px-2 text-mute small:hidden">{MOVED}</span>
@@ -109,44 +117,47 @@ export function CodePane({
           {errorWords}
         </output>
       </div>
-      {shown === undefined ? null : (
-        <Whereabouts
-          file={shown}
-          isReadOnly={!isEdited(shown)}
-          library={libraryOfFile(module, build)}
-        />
-      )}
-      <div className={`min-h-0 flex-1 ${shown === undefined ? 'hidden' : ''}`}>
-        {drawn(code, session)}
-      </div>
-      {shown === undefined ? (
-        <div className="grid min-h-0 flex-1 place-content-center gap-1 text-center text-mute">
-          <span className="text-text">{NO_FILE}</span>
-          <span className="text-[13px]">{CHOOSE}</span>
+      {front?.kind === 'panel' ? panels.drawn(front) : null}
+      <div className={`flex min-h-0 flex-1 flex-col ${isUnderPanel ? 'hidden' : ''}`}>
+        {shown === undefined ? null : (
+          <Whereabouts
+            file={shown}
+            isReadOnly={!isEdited(shown)}
+            library={libraryOfFile(module, build)}
+          />
+        )}
+        <div className={`min-h-0 flex-1 ${shown === undefined ? 'hidden' : ''}`}>
+          {drawn(code, session)}
         </div>
-      ) : null}
-      {errors.length === 0 ? null : (
-        <ul
-          aria-label="Errors in your code"
-          className="m-0 max-h-[32%] flex-none list-none overflow-auto border-line2 border-t p-0 py-1"
-        >
-          {errors.map(({ message, at }) => (
-            <li key={`${at?.path}:${at?.line}:${at?.column}:${message}`}>
-              <button
-                className="flex w-full cursor-pointer items-baseline gap-4 border-0 bg-transparent px-4 py-1.5 text-left text-[13.5px] text-ink hover:bg-hover disabled:cursor-default"
-                disabled={at === undefined}
-                onClick={() => at && session.openSource(at)}
-                type="button"
-              >
-                <span className="flex-none whitespace-nowrap font-mono text-[12.5px] text-err">
-                  {at === undefined ? 'Program' : lineWords(at.path, at.line)}
-                </span>
-                <span className="min-w-0">{message}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+        {shown === undefined ? (
+          <div className="grid min-h-0 flex-1 place-content-center gap-1 text-center text-mute">
+            <span className="text-text">{NO_FILE}</span>
+            <span className="text-[13px]">{CHOOSE}</span>
+          </div>
+        ) : null}
+        {errors.length === 0 ? null : (
+          <ul
+            aria-label="Errors in your code"
+            className="m-0 max-h-[32%] flex-none list-none overflow-auto border-line2 border-t p-0 py-1"
+          >
+            {errors.map(({ message, at }) => (
+              <li key={`${at?.path}:${at?.line}:${at?.column}:${message}`}>
+                <button
+                  className="flex w-full cursor-pointer items-baseline gap-4 border-0 bg-transparent px-4 py-1.5 text-left text-[13.5px] text-ink hover:bg-hover disabled:cursor-default"
+                  disabled={at === undefined}
+                  onClick={() => at && session.openSource(at)}
+                  type="button"
+                >
+                  <span className="flex-none whitespace-nowrap font-mono text-[12.5px] text-err">
+                    {at === undefined ? 'Program' : lineWords(at.path, at.line)}
+                  </span>
+                  <span className="min-w-0">{message}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </>
   );
 }

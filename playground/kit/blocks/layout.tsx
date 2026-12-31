@@ -4,7 +4,8 @@
  * an empty one and a failed one.
  */
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useContext } from 'react';
+import { PanelStands } from '../place/place-given.ts';
 import { Badge } from './badge.tsx';
 
 const MOVED = 'Lines may have moved';
@@ -27,28 +28,40 @@ export function Panel({
   );
 }
 
-/** A panel's name, what it is and whose, and how it stands when that is not as usual. */
+/**
+ * A panel's head: its name, how it stands when that is not as usual, and its own buttons. Where
+ * the page already says the name over it (a section's head, a tab), the name is left out, and
+ * with nothing else to say the head is.
+ */
 export function PanelHead({
   title,
-  about,
   moved = false,
   ended,
+  children,
 }: {
   readonly title: string;
-  readonly about: string;
   /** Its lines are of a build older than the code: they may have moved. */
   readonly moved?: boolean;
   /** How the run it shows ended, once it has. */
   readonly ended?: string | undefined;
+  /** Its buttons, at the head's end. */
+  readonly children?: ReactNode;
 }): ReactNode {
+  const stands = useContext(PanelStands);
+  const isNamed = stands !== undefined && stands !== 'side';
+  if (isNamed && !moved && ended === undefined && children === undefined) {
+    return null;
+  }
   return (
-    <div className="flex items-start gap-2.5 border-line border-b px-3.5 pt-3 pb-2.5">
-      <div className="min-w-0 flex-1">
-        <h3 className="m-0 font-semibold text-[15px] text-ink">{title}</h3>
-        <p className="mt-0.5 mb-0 text-pretty text-[13px] text-mute">{about}</p>
-      </div>
+    <div className="flex min-h-9 flex-none items-center justify-end gap-2.5 border-line border-b pr-1.5 pl-3.5">
+      {isNamed ? null : (
+        <h2 className="m-0 min-w-0 flex-1 truncate font-medium text-[12px] text-mute uppercase tracking-[0.04em]">
+          {title}
+        </h2>
+      )}
       {moved ? <span className="text-[13px] text-mute">{MOVED}</span> : null}
       {ended === undefined ? null : <Badge tone="off">{ended}</Badge>}
+      {children === undefined ? null : <div className="flex items-center gap-0.5">{children}</div>}
     </div>
   );
 }

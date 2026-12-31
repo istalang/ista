@@ -8,6 +8,7 @@
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { Icon } from '../../../kit/blocks/icon.tsx';
+import { PanelHead } from '../../../kit/blocks/layout.tsx';
 import { usePageState } from '../../../kit/page-state.ts';
 import type { BaseSession } from '../../../view/base-session.ts';
 import { errorsByFile } from '../../../view/build.ts';
@@ -59,10 +60,7 @@ function Head({
   readonly onFoldAll: () => void;
 }): ReactNode {
   return (
-    <div className="flex min-h-9 flex-none items-center gap-0.5 border-line border-b pr-1.5 pl-3.5">
-      <h2 className="m-0 flex-1 font-medium text-[12px] text-mute uppercase tracking-[0.04em]">
-        {FILES}
-      </h2>
+    <PanelHead title={FILES}>
       {editing === undefined ? null : (
         <>
           <HeadButton
@@ -78,7 +76,7 @@ function Head({
         </>
       )}
       <HeadButton icon="fold" onPress={onFoldAll} title="Fold all folders" />
-    </div>
+    </PanelHead>
   );
 }
 

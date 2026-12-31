@@ -20,6 +20,7 @@
 import type { ProgramInterface } from '../../../definition/formats/interface.ts';
 import type { HostCall } from '../../../runtime/host/boundary/host-natives.ts';
 import type { CallWords, PanelListed, StandInLoaded } from '../../protocol/runner/runner-told.ts';
+import { isText, panelsProblem } from './panel-problem.ts';
 
 /** A call of one of a stand-in's own externs, as its hearing is told of it. */
 export interface CallHeard {
@@ -109,17 +110,6 @@ export interface PlaygroundPart {
   readonly panels?: readonly PanelListed[];
 }
 
-const isText = (value: unknown): value is string => typeof value === 'string';
-
-/** Whether `value` lists a panel: an id, a title and a page, each a text. */
-function isPanel(value: unknown): value is PanelListed {
-  if (value === null || typeof value !== 'object') {
-    return false;
-  }
-  const { id, title, page } = value as Record<string, unknown>;
-  return isText(id) && isText(title) && isText(page);
-}
-
 /**
  * The playground part `exported` is, of the host module `host` names, loaded from `url`: the part
  * and how it is listed, its panels' pages resolved; or what is wrong with it.
@@ -144,8 +134,9 @@ export function standInOf(
   if (connect !== undefined && typeof connect !== 'function') {
     return wrong('has a connect that is no function');
   }
-  if (!(Array.isArray(panels) && panels.every(isPanel))) {
-    return wrong('lists a panel without an id, a title and a page');
+  const problem = panelsProblem(panels);
+  if (problem !== undefined) {
+    return wrong(`lists ${problem}`);
   }
   return {
     part: exported as PlaygroundPart,
@@ -153,7 +144,10 @@ export function standInOf(
       id,
       host,
       summary,
-      panels: panels.map((panel) => ({ ...panel, page: new URL(panel.page, url).href })),
+      panels: (panels as readonly PanelListed[]).map((panel) => ({
+        ...panel,
+        page: new URL(panel.page, url).href,
+      })),
     },
   };
 }

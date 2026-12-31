@@ -38,9 +38,9 @@ import {
   saysPaused,
   selected,
   selectedTrack,
+  standCounts,
   stepped,
   steppedByKey,
-  tabCounts,
   walkedBack,
   walkedOn,
 } from './frame-driven.test-kit.ts';
@@ -76,10 +76,10 @@ async function mailHeld(page: Page): Promise<void> {
   await mailLeftToPerson(page);
   await runMain(page).click();
   // The tab counts the call with its panel unmounted.
-  await tabCounts(page, 'To answer', 1);
+  await standCounts(page, 'To answer', 1);
 }
 
-const play = /^Play: /u;
+const play = /^Play/u;
 const toTheEnd = /^To the end: /u;
 const stepOver = /^Step over: /u;
 const phone = { width: 390, height: 700 };
@@ -302,8 +302,6 @@ export function bothShellsTests(shell: ShellOpened): void {
     // The line stood on stays in sight as the page gets as small as a phone.
     const size = page.viewportSize();
     await page.setViewportSize(phone);
-    // There the code or the panels are shown, one at a time.
-    await page.getByRole('radio', { name: 'Code' }).click();
     await page.waitForTimeout(settled);
     expect(await shell.codeMarked(page)).toContain('23:replay');
     await page.setViewportSize(size ?? phone);

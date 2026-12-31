@@ -244,7 +244,7 @@ stands, for what already ran and for what the step lets run alike.
 - **Next context** goes to the next stretch of another's that ran a line. A wait resumed on the line
   it stood on, to wait again, shows nothing new and is passed; so is a library's own work, unless
   its lines are stepped into.
-- **The page stands where the answer says** (`playground/frame/timeline/controls/stepping.ts`),
+- **The page stands where the answer says** (`playground/view/pace/controls/stepping.ts`),
   that context selected. A step stopped short leaves it at the present, saying why in a note over the
   page, which moves nothing under it and is gone once the page is of another place, run or build.
 - `step`, exactly one thing let through, is a press on a held mark.

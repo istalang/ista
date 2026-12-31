@@ -33,6 +33,7 @@ import type { StreamState } from '../../record/stream-steps.ts';
 import type { JsonText } from '../json-text.ts';
 import type { RanBy } from '../ran-by.ts';
 import type { TimeTold } from '../time-told.ts';
+import type { PanelPlace } from './panel-place.ts';
 import type { Turn } from './runner-turns.ts';
 
 /**
@@ -53,10 +54,14 @@ export interface Failure {
   readonly trace: readonly TraceLine[];
 }
 
-/** A panel a stand-in lists, its page's address resolved against its host module's. */
+/**
+ * A panel a stand-in lists: where it stands on the page, and its page's address, resolved against
+ * its host module's.
+ */
 export interface PanelListed {
   readonly id: string;
   readonly title: string;
+  readonly place: PanelPlace;
   readonly page: string;
 }
 

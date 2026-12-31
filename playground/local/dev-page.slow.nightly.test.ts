@@ -44,8 +44,9 @@ import {
   ready,
   runMain,
   selected,
+  sideTitles,
   strip,
-  tabTitles,
+  timelineShown,
 } from '../frame/frame-driven.test-kit.ts';
 import { buildPressed, topButton } from '../frame/top-button.test-kit.ts';
 
@@ -105,17 +106,8 @@ it('builds an edited file when asked and never by itself, what ran kept until th
   timeout,
 }, async () => {
   const { page, rewrite } = await running();
-  // The fixture plug-in's panels are listed under the frame's own.
-  expect(await tabTitles(page)).toEqual([
-    'Start',
-    'Debugger',
-    'Logs',
-    'Calls',
-    'To answer',
-    'Clock',
-    'Outbox',
-    'Held mail',
-  ]);
+  // The fixture plug-in's side panel is listed after the page's own.
+  expect(await sideTitles(page)).toEqual(['Files', 'Start', 'Debugger', 'Calls', 'Outbox']);
   rewrite(logged('edited once'));
   // A file changed on disk builds nothing: the page says the build is behind, and offers Build.
   await build(page).getByText('Build 1, behind your code').waitFor();
@@ -137,6 +129,7 @@ it('builds an edited file when asked and never by itself, what ran kept until th
   await buildPressed(page);
   await build(page).getByText('Build 3, up to date').waitFor();
   await codeRegion(page).getByText('log.info("edited twice")').waitFor();
+  await timelineShown(page);
   expect(await contextsListed(page)).toEqual([]);
   await ranToTheEnd(page);
   await (await panel(page, 'Logs')).getByText('edited twice').waitFor();
@@ -163,11 +156,12 @@ it('says its session is lost, reaches a restarted ista dev at the same address a
   expect(page.url()).toBe(dev.address);
   await strip(page).getByText(RESTARTED).waitFor({ timeout: 60_000 });
   // It starts over: nothing of the lost session's run is left, and `main` runs again.
-  expect(await contextsListed(page)).toEqual([]);
   await logs.getByText('Nothing logged').waitFor();
+  await timelineShown(page);
+  expect(await contextsListed(page)).toEqual([]);
   await ready(page);
   await ranToTheEnd(page);
-  await logs.getByText('welcoming').waitFor();
+  await (await panel(page, 'Logs')).getByText('welcoming').waitFor();
 });
 
 it('goes to a line of the project’s code from where main stands', {
@@ -177,6 +171,7 @@ it('goes to a line of the project’s code from where main stands', {
   await ranToTheEnd(page);
   await selected(page, 'main');
   expect((await debuggerShows(page, 'Ended')).stack).toEqual([['main', 'main.ista:25']]);
+  await panel(page, 'Files');
   await fileRow(page, 'package.ista').click();
   await (await panel(page, 'Debugger')).getByRole('button', { name: lastLine }).click();
   await expect.poll(() => tabsOpen(page)).toEqual(['[main.ista]', '~package.ista~']);

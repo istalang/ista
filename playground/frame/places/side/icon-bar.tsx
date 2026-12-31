@@ -1,0 +1,65 @@
+/**
+ * The bar of icons at the page's left edge: one per side panel, in the order they are listed, the
+ * open one marked, each with its panel's count on it. It stays at every width; what it opens is
+ * beside it, or a drawer over the main area.
+ */
+
+import type { ReactNode } from 'react';
+import { TippedButton } from '../../../view/page/tipped-button.tsx';
+import { Count } from '../panel/panel-drawn.tsx';
+import type { SidePanel } from '../panels-placed.ts';
+import { type PlacesOpen, panelKeys } from '../places-open.ts';
+import { PanelIcon } from './panel-icon.tsx';
+
+const LABEL = 'Side panels';
+const iconSize = 20;
+
+function IconButton({
+  side: { panel, icon },
+  isOpen,
+  onPress,
+}: {
+  readonly side: SidePanel;
+  readonly isOpen: boolean;
+  readonly onPress: () => void;
+}): ReactNode {
+  const keys = panelKeys[panel.key];
+  return (
+    <TippedButton
+      className={`relative grid h-[46px] w-full flex-none cursor-pointer place-items-center border-0 bg-transparent hover:text-ink ${isOpen ? 'text-ink shadow-[inset_2px_0_0_var(--color-ice)]' : 'text-mute'}`}
+      isPressed={isOpen}
+      onPress={onPress}
+      placement="right"
+      said={panel.title}
+      {...(panel.kind === 'plugged' ? { from: panel.from } : {})}
+      {...(keys === undefined ? {} : { keys })}
+    >
+      <PanelIcon name={icon} size={iconSize} />
+      <Count at={{ panel }} on="icon" />
+    </TippedButton>
+  );
+}
+
+export function IconBar({
+  sides,
+  open,
+}: {
+  readonly sides: readonly SidePanel[];
+  readonly open: Pick<PlacesOpen, 'side' | 'toggleSide'>;
+}): ReactNode {
+  return (
+    <nav
+      aria-label={LABEL}
+      className="flex w-12 flex-none flex-col overflow-y-auto border-line border-r bg-pane [scrollbar-width:none]"
+    >
+      {sides.map((side) => (
+        <IconButton
+          isOpen={open.side === side}
+          key={side.panel.key}
+          onPress={() => open.toggleSide(side.panel.key)}
+          side={side}
+        />
+      ))}
+    </nav>
+  );
+}

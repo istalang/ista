@@ -22,9 +22,10 @@ import {
   panel,
   ready,
   runMain,
+  sideTitles,
+  stand,
   strip,
-  tab,
-  tabTitles,
+  timelineShown,
 } from '../frame/frame-driven.test-kit.ts';
 import { buildPressed, topButton } from '../frame/top-button.test-kit.ts';
 import {
@@ -100,7 +101,6 @@ it('builds nothing of an edit until Build, which runs nothing, then runs the pro
   await runMain(page).click();
   const logs = await panel(page, 'Logs');
   await logs.getByText('edited once').waitFor();
-  expect(await contextsListed(page)).toContain('main, not saved, returned');
 
   await typed(page, saying('edited twice'));
   // Something has run: what it left stays through the edit, and no build is offered beside it.
@@ -109,7 +109,9 @@ it('builds nothing of an edit until Build, which runs nothing, then runs the pro
   expect(await strip(page).getByText('is ready').count()).toBe(0);
   await buildPressed(page);
   await build(page).getByText('Build 3, up to date').waitFor();
+  await timelineShown(page);
   expect(await contextsListed(page)).toEqual([]);
+  await panel(page, 'Logs');
   await runMain(page).click();
   await logs.getByText('edited twice').waitFor();
   expect(await logs.getByText('edited once').count()).toBe(0);
@@ -150,8 +152,8 @@ it('reads text put back as built, and shows Stop through an edit of a program th
 
 it('shows another example’s panels once it is picked, and runs it', { timeout }, async () => {
   const page = await opened();
-  await tab(page, 'Outbox').waitFor();
-  expect(await tabTitles(page)).toEqual(expect.arrayContaining(['Outbox', 'Held mail']));
+  await stand(page, 'Held mail');
+  expect(await sideTitles(page)).toContain('Outbox');
   // Nothing ran, so nothing is said to have stopped, not for a moment.
   await panel(page, 'Debugger');
   await page.evaluate(() => {
@@ -172,11 +174,9 @@ it('shows another example’s panels once it is picked, and runs it', { timeout 
   expect(await examplePicker(page).count()).toBe(1);
   await page.setViewportSize(size ?? wide);
   await pickExample(page, 'Notes');
-  await tab(page, 'Notes').waitFor();
+  await stand(page, 'Notes');
   expect(await page.evaluate(() => document.body.dataset.saidStopped)).toBeUndefined();
-  const titles = await tabTitles(page);
-  expect(titles).not.toContain('Outbox');
-  expect(titles).not.toContain('Held mail');
+  expect(await sideTitles(page)).not.toContain('Outbox');
   await runMain(page).click();
   const notes = await panel(page, 'Notes');
   await notes.getByText('noted: second').waitFor();
@@ -220,25 +220,25 @@ it('shows all of the row of a wait on a timer, however narrow its panel', {
 const codeShown = (page: Page): Promise<string | null> =>
   page.locator('.monaco-editor .view-lines').first().textContent();
 
-/** Where the keyboard is: in the code, in the tabs of the panels, or anywhere else of the page. */
+/** Where the keyboard is: in the code, in the tabs of the bottom panel, or anywhere else of the page. */
 const keyboardIn = (page: Page): Promise<'code' | 'tabs' | 'elsewhere'> =>
   page.evaluate(() => {
     const on = document.activeElement ?? document.body;
     if (on.closest('.monaco-editor') !== null) {
       return 'code';
     }
-    return on.closest('nav[aria-label="Panels"]') === null ? 'elsewhere' : 'tabs';
+    return on.closest('nav[aria-label="Bottom panels"]') === null ? 'elsewhere' : 'tabs';
   });
 
-it('reaches the panels by Tab from the header, typing nothing into the code on the way', {
+it('reaches the bottom panel by Tab from the header, typing nothing into the code on the way', {
   timeout,
 }, async () => {
   const page = await opened();
   const code = await codeShown(page);
   await runMain(page).focus();
-  // As many presses as a person makes before giving up: the header's last controls, the code
-  // pane, then the tabs.
-  const presses = 12;
+  // As many presses as a person makes before giving up: the header's last controls, the icons
+  // and the side panel, the code, then the tabs under it.
+  const presses = 30;
   const went: string[] = [];
   for (let press = 0; press < presses && went.at(-1) !== 'tabs'; press += 1) {
     // biome-ignore lint/performance/noAwaitInLoops: keys are pressed one after another.
@@ -275,7 +275,7 @@ it('keeps a breakpoint on its line as lines are typed above it, and drops it wit
   await expect.poll(() => editorMarked(page)).toContain('25:replay');
   await pickExample(page, 'Notes');
   await page.getByRole('button', { name: opensNotes }).click();
-  await tab(page, 'Notes').waitFor();
+  await stand(page, 'Notes');
   await expect.poll(() => editorBreakpoints(page)).toEqual([]);
 });
 

@@ -8,7 +8,7 @@
 
 import type { EventBody } from '@istalang/ista/playground';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { scripted } from '../../../kit/scripted.test-kit.ts';
 import { builds, ready, waiting } from '../../../panels/testing/leave.test-kit.ts';
 import {
@@ -19,6 +19,8 @@ import {
 } from '../../../panels/testing/leave-library.test-kit.ts';
 import { Frame } from '../../frame.tsx';
 
+// Which side panel is open is kept by the browser: each test begins as a first visit does.
+beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 const noPanels = () => Promise.reject(new Error('no panel is listed'));
@@ -31,7 +33,7 @@ function reading(events: readonly EventBody[]) {
   return script;
 }
 
-const code = () => screen.getByRole('region', { name: 'Code' });
+const code = () => screen.getByRole('region', { name: 'Main area' });
 const text = () => code().textContent ?? '';
 const marked = () =>
   [...document.querySelectorAll('[data-mark]')].map(
@@ -42,7 +44,7 @@ const errorAt = /^main\.ista:12/u;
 const tabs = () =>
   [
     ...screen
-      .getByRole('navigation', { name: 'Open files' })
+      .getByRole('navigation', { name: 'Open tabs' })
       .querySelectorAll<HTMLElement>('[data-preview]'),
   ].map((tab) => {
     const name = tab.dataset.preview === 'true' ? `~${tab.textContent}~` : tab.textContent;

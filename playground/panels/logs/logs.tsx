@@ -138,7 +138,7 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
   const drawn = matching.slice(-filter.drawn);
   const count = (level: Level) => inside.filter((line) => line.level === level).length;
   return (
-    <PlacePanel about="What the code wrote, oldest first." session={session} title="Logs">
+    <PlacePanel session={session} title="Logs">
       <Segmented<Shown>
         choices={[
           { id: 'all', title: `All ${inside.length}` },

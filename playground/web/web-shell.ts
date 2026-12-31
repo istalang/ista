@@ -243,7 +243,7 @@ type CodeIn = ReturnType<typeof codeIn>;
 function followed(view: View, { open, editor }: Pick<CodeIn, 'open' | 'editor'>) {
   const marks = editorMarks(view, open, editor);
   const follow = codeFollowed(view, open, {
-    goTo: (file, { line, column }, focus) => editor.goTo(file, { lineNumber: line, column }, focus),
+    goTo: (_file, { line, column }, focus) => editor.goTo({ lineNumber: line, column }, focus),
     isTypedIn: editor.isTypedIn,
   });
   return {

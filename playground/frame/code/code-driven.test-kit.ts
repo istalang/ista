@@ -17,7 +17,7 @@ export const filesListed = (page: Page): Promise<readonly string[]> =>
     .getByRole('row')
     .evaluateAll((rows) => rows.map((row) => row.ariaLabel ?? ''));
 
-const openTabs = (page: Page): Locator => page.getByRole('navigation', { name: 'Open files' });
+const openTabs = (page: Page): Locator => page.getByRole('navigation', { name: 'Open tabs' });
 
 /** The tabs over the code: a preview between `~`, the one shown between brackets. */
 export const tabsOpen = (page: Page): Promise<readonly string[]> =>
@@ -32,13 +32,12 @@ export const tabsOpen = (page: Page): Promise<readonly string[]> =>
     );
 
 /** The code region, which holds the file shown and what is said of it. */
-export const codeRegion = (page: Page): Locator => page.getByRole('region', { name: 'Code' });
+export const codeRegion = (page: Page): Locator => page.getByRole('region', { name: 'Main area' });
 
 /** The edges of the page's parts, by what each resizes. */
 export const edges = {
-  explorer: 'Width of the files',
-  panels: 'Width of the panels',
-  timeline: 'Height of the timeline',
+  side: 'Width of the side panel',
+  bottom: 'Height of the bottom panel',
 } as const;
 
 const edge = (page: Page, name: string): Locator => page.getByRole('separator', { name });
@@ -60,15 +59,15 @@ export async function edgeDragged(page: Page, name: string, x: number, y: number
 export const edgePressedTwice = (page: Page, name: string): Promise<void> =>
   edge(page, name).dblclick();
 
-/** How large each part is, in whole pixels: the widths of the files and the panels, the tracks' height. */
+/** How large each part is, in whole pixels: the side panel's width, the bottom panel's height. */
 export async function partSizes(page: Page): Promise<Readonly<Record<keyof typeof edges, number>>> {
-  const [explorer, panels, timeline] = await page.evaluate(() =>
-    ['explorer', 'panels', 'timeline'].map((part) => {
+  const [side, bottom] = await page.evaluate(() =>
+    ['side', 'bottom'].map((part) => {
       const box = document.querySelector(`[data-part=${part}]`)?.getBoundingClientRect();
-      return Math.round((part === 'timeline' ? box?.height : box?.width) ?? 0);
+      return Math.round((part === 'bottom' ? box?.height : box?.width) ?? 0);
     }),
   );
-  return { explorer: explorer ?? 0, panels: panels ?? 0, timeline: timeline ?? 0 };
+  return { side: side ?? 0, bottom: bottom ?? 0 };
 }
 
 /** The first line of the file shown that is in sight, by its number beside it; undefined while none is drawn. */

@@ -14,6 +14,11 @@ import type { ReactNode } from 'react';
 export interface PanelModule<Session> {
   readonly default: (props: { readonly session: Session }) => ReactNode;
   readonly report?: (session: Session) => PanelReport;
+  /**
+   * What a tab of the main area opened at `item` is titled; the panel's own title with none, or
+   * where it gives none.
+   */
+  readonly titleOf?: (item: unknown) => string | undefined;
 }
 
 /**

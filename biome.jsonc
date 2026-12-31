@@ -249,7 +249,7 @@
       "includes": [
         "playground/kit/blocks/row.tsx",
         "playground/frame/code/explorer/tree-row.tsx",
-        "playground/frame/layout/sized.tsx",
+        "playground/frame/places/sized/sized.tsx",
         "playground/frame/timeline/{ruler,tracks}.tsx"
       ],
       "linter": { "rules": { "style": { "noInlineStyles": "off" } } }

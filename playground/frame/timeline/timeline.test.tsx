@@ -13,8 +13,8 @@ import { scripted } from '../../kit/scripted.test-kit.ts';
 import { dueHeld, ended, ready, waiting } from '../../panels/testing/leave.test-kit.ts';
 import { welcomeStop } from '../../panels/testing/leave-history.test-kit.ts';
 import { waitingInLibrary } from '../../panels/testing/leave-library.test-kit.ts';
-import { Selecting } from '../dock/outbox.test-kit.tsx';
 import { Frame } from '../frame.tsx';
+import { Selecting } from '../places/outbox.test-kit.tsx';
 import {
   contextLit,
   FIRST,

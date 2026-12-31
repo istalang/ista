@@ -12,6 +12,7 @@ import { Button } from 'react-aria-components';
 export function Fold({
   title,
   detail,
+  count,
   isOpen,
   onToggle,
   strong = false,
@@ -20,6 +21,8 @@ export function Fold({
   readonly title: string;
   /** Beside the title, as code: a function's parameters. */
   readonly detail?: string;
+  /** What it holds, counted, at the head's end. */
+  readonly count?: ReactNode;
   readonly isOpen: boolean;
   readonly onToggle: () => void;
   /** A section's head, on a fill of its own; else a row of a card. */
@@ -43,6 +46,7 @@ export function Fold({
         {detail === undefined ? null : (
           <span className="truncate font-mono text-[12.5px] text-mute">{detail}</span>
         )}
+        {count === undefined ? null : <span className="ml-auto flex-none">{count}</span>}
       </Button>
       {isOpen ? children : null}
     </section>

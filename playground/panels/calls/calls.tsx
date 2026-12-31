@@ -7,7 +7,7 @@
  */
 
 import type { EventOf, Viewed } from '@istalang/ista/playground';
-import { counted, panelKey, things } from '@istalang/ista/playground';
+import { builtInIds, counted, panelKey, things } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
@@ -17,7 +17,6 @@ import { ScopedList } from '../../kit/blocks/lists/scoped-list.tsx';
 import type { BaseSession } from '../../view/base-session.ts';
 import { waitsNow } from '../../view/calls.ts';
 import { hasRan } from '../../view/ran.ts';
-import { builtInIds } from '../built-in-ids.ts';
 import { CallRow } from '../shared/call-row.tsx';
 import { PlacePanel } from '../shared/place-panel.tsx';
 import { callsMade, grouped } from './calls-made.ts';
@@ -56,11 +55,7 @@ export function Calls({ session }: { readonly session: BaseSession }): ReactNode
     ? 'This context has not called the outside.'
     : 'Nothing has run. Each call appears here with what was asked, what came back and who answered.';
   return (
-    <PlacePanel
-      about="Every call to the outside, newest first, under the module that answers it."
-      session={session}
-      title="Calls"
-    >
+    <PlacePanel session={session} title="Calls">
       <ScopedList
         empty={{ title: 'No calls yet', why }}
         left={(count) => things(count, 'call')}

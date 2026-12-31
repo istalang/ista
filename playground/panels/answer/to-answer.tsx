@@ -113,11 +113,7 @@ export function ToAnswer({ session }: { readonly session: BaseSession }): ReactN
   const answered = answeredCalls(there);
   const answering = usePageState<number | undefined>('answer:open', undefined);
   return (
-    <PlacePanel
-      about="Calls that can wait, and that nothing answers."
-      session={session}
-      title="To answer"
-    >
+    <PlacePanel session={session} title="To answer">
       <ScopedList
         below={
           answered.length === 0 ? null : (

@@ -1,7 +1,7 @@
 /**
- * The timeline at the foot of the page (docs/arch/playground.md, Pacing, Stepping): the run's
- * controls (controls/), its clock, the pace in a word and a line, and the tracks
- * (tracks.tsx).
+ * The timeline, the frame's own panel of the bottom (docs/arch/playground.md, Pacing, Stepping):
+ * the run's controls (../../view/pace/controls/), its clock and the pace in a word and a line,
+ * which it says in the bar of its place, and the tracks (tracks.tsx).
  *
  * - **Playing or paused, nothing between.** Play lets answers and due timers through as they
  *   come; paused, a step lets through what it takes to get where it goes.
@@ -12,24 +12,31 @@
  *   which went: the order is the session's, never the person's pick.
  */
 
-import { runThere } from '@istalang/ista/playground';
+import { builtInIds, runThere } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { Pill, type PillTone, Tick } from '../../kit/blocks/badge.tsx';
 import { usePageState } from '../../kit/page-state.ts';
+import { InBar } from '../../kit/place/in-bar.tsx';
 import { dayAndTime } from '../../kit/words/times.ts';
-import { builtInIds } from '../../panels/built-in-ids.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
-import { intoLibrariesKey, lookBack, lookedAt, REPLAY } from '../../view/history/position.ts';
+import {
+  intoLibrariesKey,
+  lookBack,
+  lookedAt,
+  newestPlace,
+  REPLAY,
+} from '../../view/history/position.ts';
 import { AT_BREAKPOINT, isAtHit } from '../../view/pace/breakpoints.ts';
+import { Control } from '../../view/pace/controls/control.tsx';
+import { useRunActionsGiven } from '../../view/pace/controls/run-actions.ts';
+import { RunButtons } from '../../view/pace/controls/run-buttons.tsx';
 import { isPlaying, PAUSED } from '../../view/pace/pace.ts';
 import { hideReturnedKey, nothingShown } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
-import { Edge } from '../layout/edge.tsx';
-import { RunControls } from './controls/run-controls.tsx';
+import { useFrameOwn } from '../places/frame-own.ts';
 import { nextWords, paceWords, stoodWords } from './pace-words.ts';
-import { usePlaces } from './places-asked.ts';
 import { seekOver } from './seek.ts';
 import { type MarkPress, timelineOf } from './timeline-model.ts';
 import { Tracks } from './tracks.tsx';
@@ -119,7 +126,16 @@ function HideReturned({ session }: { readonly session: BaseSession }): ReactNode
   return hasReturned ? <Ticked on={hideReturned} onChange={setHideReturned} title={HIDE} /> : null;
 }
 
-export function TimelineBar({
+const Apart = (): ReactNode => (
+  <span aria-hidden="true" className="mx-2 h-5 w-px flex-none bg-line3 opacity-70 small:hidden" />
+);
+
+/**
+ * What the run is driven by, in the bar of the timeline's place: the run's buttons, the next
+ * context by its name, the newest place; then the clock, the pace in a word and in a line. Stopping
+ * the program is the top bar's (../header.tsx): one button for the run as a whole.
+ */
+function Controls({
   session,
   code,
 }: {
@@ -127,44 +143,73 @@ export function TimelineBar({
   readonly code: CodeLooked;
 }): ReactNode {
   const { now } = session;
+  const actions = useRunActionsGiven();
+  const replayed = lookedAt(now);
+  const mode = modeOf(session, replayed !== undefined);
+  const isHeldBack = now.run?.life === 'live' && !isPlaying(now) && replayed === undefined;
+  const newest = newestPlace(now);
+  const { clock: time } = runThere(now);
+  return (
+    <>
+      <Apart />
+      {/* biome-ignore lint/a11y/useSemanticElements: a group of buttons is no fieldset: nothing here is a form. */}
+      <div
+        aria-label="Run control"
+        className="flex min-w-0 flex-wrap items-center gap-[3px]"
+        role="group"
+      >
+        <RunButtons size="bar" />
+        <Apart />
+        <Control {...actions.context} />
+        <Apart />
+        <Control
+          about="the newest place, nothing run"
+          icon="end"
+          isDisabled={newest === undefined || now.position === undefined}
+          onPress={() => session.look(newest)}
+          title="To the end"
+        />
+      </div>
+      <Button
+        aria-label="Open Clock"
+        className="ml-2 flex-none cursor-pointer whitespace-nowrap border-0 bg-transparent p-0 font-medium font-mono text-[14px] text-ink tracking-[-0.03em]"
+        onPress={() => session.open(builtInIds.clock)}
+      >
+        {time === undefined ? NO_TIME : dayAndTime(time)}
+      </Button>
+      {mode === undefined ? null : (
+        <Pill small={true} tone={mode.tone}>
+          {mode.words}
+        </Pill>
+      )}
+      <span
+        className={`min-w-0 flex-1 truncate pl-1 text-[13px] mid:order-last mid:basis-full ${isHeldBack ? 'text-amber' : 'text-text'}`}
+      >
+        {paceWords(now, replayed, code)}
+      </span>
+      <IntoLibraries session={session} />
+      <HideReturned session={session} />
+    </>
+  );
+}
+
+/** Timeline, the frame's own panel of the bottom: its controls in the bar there, over its tracks. */
+export function Timeline({ session }: { readonly session: BaseSession }): ReactNode {
+  const { now } = session;
+  const { code, places } = useFrameOwn();
   const [hideReturned] = usePageState(hideReturnedKey, false);
   const [libraries] = usePageState(intoLibrariesKey, false);
-  const places = usePlaces(session, libraries);
   const timeline = timelineOf(now, places, hideReturned);
   const replayed = lookedAt(now);
   const whose = replayed?.ran ?? session.selection;
   const said = whose === undefined ? 'The newest' : stoodWords(now, whose, code);
-  const mode = modeOf(session, replayed !== undefined);
-  const isHeldBack = now.run?.life === 'live' && !isPlaying(now) && replayed === undefined;
-  const { clock: time } = runThere(now);
   return (
-    <section
-      aria-label="Timeline"
-      className={`relative min-w-0 border-line2 border-t bg-bg ${replayed === undefined ? '' : 'shadow-[inset_0_2px_0_var(--color-ink)]'}`}
+    <div
+      className={`flex min-h-0 flex-1 flex-col ${replayed === undefined ? '' : 'shadow-[inset_0_2px_0_var(--color-ink)]'}`}
     >
-      <Edge part="timeline" />
-      <div className="flex min-h-12 min-w-0 items-center gap-3.5 border-line border-b px-3.5 py-1.5 mid:flex-wrap small:gap-x-2.5 small:gap-y-1 small:px-2.5">
-        <RunControls places={places} session={session} />
-        <Button
-          aria-label="Open Clock"
-          className="flex-none cursor-pointer whitespace-nowrap border-0 bg-transparent p-0 font-medium font-mono text-[16px] text-ink tracking-[-0.03em]"
-          onPress={() => session.open(builtInIds.clock)}
-        >
-          {time === undefined ? NO_TIME : dayAndTime(time)}
-        </Button>
-        {mode === undefined ? null : (
-          <Pill small={true} tone={mode.tone}>
-            {mode.words}
-          </Pill>
-        )}
-        <span
-          className={`min-w-0 flex-1 truncate text-[13px] mid:order-last mid:basis-full ${isHeldBack ? 'text-amber' : 'text-text'}`}
-        >
-          {paceWords(now, replayed, code)}
-        </span>
-        <IntoLibraries session={session} />
-        <HideReturned session={session} />
-      </div>
+      <InBar>
+        <Controls code={code} session={session} />
+      </InBar>
       <Tracks
         end={runEnd(now)}
         none={nothingShown(now, NOTHING)}
@@ -174,6 +219,6 @@ export function TimelineBar({
         seek={seekOver(session, timeline.layout, libraries)}
         timeline={timeline}
       />
-    </section>
+    </div>
   );
 }

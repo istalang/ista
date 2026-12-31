@@ -1,6 +1,7 @@
 /**
- * The frame over a run that waits, for the tests of where its timeline looks and steps: the line
- * moved, what the page shows of a place, and the controls by the names they say.
+ * The frame over a run that waits, the debugger open beside the code, for the tests of where its
+ * timeline looks and steps: the line moved, what the page shows of a place, and the controls by
+ * the names they say.
  */
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -9,6 +10,7 @@ import type { LoadPanel } from '../../kit/panel.ts';
 import { scripted } from '../../kit/scripted.test-kit.ts';
 import { waiting } from '../../panels/testing/leave.test-kit.ts';
 import { Frame } from '../frame.tsx';
+import { showSide } from '../framed.test-kit.tsx';
 
 export const noPanel: LoadPanel = () => Promise.reject(new Error('none'));
 
@@ -25,8 +27,11 @@ export function looking(
     }
     return answered(command);
   });
+  // As a first visit, then with the debugger beside the code: what a place shows is read off it.
+  localStorage.clear();
   render(<Frame loadPanel={loadPanel} source={{ read: script.read }} view={script.view} />);
   script.tell(...waiting);
+  showSide('Debugger');
   return script;
 }
 

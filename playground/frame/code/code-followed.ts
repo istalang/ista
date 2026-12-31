@@ -20,13 +20,13 @@ import type { View, Viewed } from '@istalang/ista/playground';
 import { fileShown, moduleShown } from '../../kit/words/sites.ts';
 import { isPlaying } from '../../view/pace/pace.ts';
 import type { CodeLooked } from './code-looked.ts';
-import type { OpenFile, OpenFiles } from './open-files.ts';
+import { filesOf, fileTabIn, type OpenFile, type OpenFiles } from './open-files.ts';
 
 type Line = NonNullable<ReturnType<View['get']>['source']>;
 
 /** Where a shell shows its code. */
 export interface CodePlace {
-  /** Goes to `line` of `file`, its tab looked at; `focus` puts the caret there, where there is one. */
+  /** Goes to `line` of `file`, whose tab is shown; `focus` puts the caret there, where there is one. */
   readonly goTo: (file: string, line: Pick<Line, 'line' | 'column'>, focus: boolean) => void;
   /** Whether the person types in it. */
   readonly isTypedIn: () => boolean;
@@ -43,6 +43,10 @@ const isWanted = (
   viewed: Pick<Viewed, 'build'>,
 ): boolean =>
   isPreview ? moduleShown(file, viewed) !== undefined : tabs.some((tab) => tab.file === file);
+
+/** Shows `file`: a link (`byLink`) is a person's look, the position only leads, under whatever stands in front. */
+const showFile = (open: OpenFiles, file: string, byLink: boolean): void =>
+  byLink ? open.look(file) : open.lead(file);
 
 /** Whether the page looks at the present of a program that plays. */
 const isSeenPlaying = (viewed: Pick<Viewed, 'run' | 'position'>): boolean =>
@@ -73,18 +77,19 @@ export function codeFollowed(
     const { tabs, shown } = open.get();
     const isLedHere = led !== undefined && led.to === shown;
     if (!focus && file !== shown) {
-      led = { to: file, from: isLedHere ? led?.from : tabs.find((tab) => tab.file === shown) };
+      led = { to: file, from: isLedHere ? led?.from : fileTabIn(tabs, shown) };
     } else if (focus || !isLedHere) {
       led = undefined;
     }
+    showFile(open, file, focus);
     place.goTo(file, line, focus);
   };
   /** The position leads nowhere now: the file it led to gives way to the one before. */
   const back = () => {
     const { tabs, shown } = open.get();
     const from = led?.to === shown ? led?.from : undefined;
-    if (from !== undefined && isWanted(from, tabs, view.get())) {
-      open.look(from.file);
+    if (from !== undefined && isWanted(from, filesOf(tabs), view.get())) {
+      open.lead(from.file);
     }
     led = undefined;
   };

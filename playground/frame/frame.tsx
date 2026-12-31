@@ -1,57 +1,57 @@
 /**
  * The playground's frame (docs/arch/playground-plugins.md): the page around a session, in
- * its two modes and at its three widths. Header, one message, the body, the timeline.
+ * its two modes and at its three widths. A top bar, one message, then the bar of icons, the side
+ * panel and the main area side by side, over the bottom panel.
  *
  * - **The mode is what `source` is:** the project's files edited in the page's own editor (the web
- *   shell's), or only read (`ista dev`'s). Either way the body is the files, the code, the panels
- *   (code/, dock/), as wide each as the person made it (layout/sizes.ts).
+ *   shell's), or only read (`ista dev`'s). The page is laid out the same in both.
+ * - **It has places, never a list of panels it knows** (places/): every panel says where it
+ *   stands, the frame's own two and a plug-in's alike, and nothing here draws one by its id.
  * - **It holds no run state:** everything of the run is the view's. Its own is what a person set
- *   on the page (page-state.ts): the open panels, the theme, what is typed, the position looked
- *   at.
- * - **Widths are the frame's own box:** above 1100px everything; to 760px the files are closed at
- *   first; below, the code or the panels, one at a time; below 360px it says it is too narrow.
+ *   on the page (page-state.ts): what is open at each place, the theme, what is typed, the
+ *   position looked at.
+ * - **Widths are the frame's own box:** above 1100px everything; to 760px the side panel is shut
+ *   at first; below, it is a drawer over the main area; below 360px it says it is too narrow.
  * - What a panel asks to open (`session.open`, a `file:line` link) is done here, once per ask.
+ * - **The run's buttons are made once here** (view/pace/controls/run-actions.ts), their keys
+ *   bound once, for however many places draw them.
  */
 
 import { programName, type SessionLost, type View } from '@istalang/ista/playground';
-import {
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
-import { Segmented } from '../kit/blocks/segmented.tsx';
+import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { emptyPageState, PageStateContext, usePageState } from '../kit/page-state.ts';
 import type { LoadPanel } from '../kit/panel.ts';
 import { usePlayground } from '../kit/session/use-playground.ts';
-import { type BaseSession, baseSessionOf } from '../view/base-session.ts';
+import { builtIns } from '../panels/built-in.ts';
+import { baseSessionOf } from '../view/base-session.ts';
+import { intoLibrariesKey } from '../view/history/position.ts';
+import { RunActionsGiven, useRunActions, useRunKeys } from '../view/pace/controls/run-actions.ts';
+import { usePlaces } from '../view/pace/places-asked.ts';
 import { addFonts } from './browser/fonts.ts';
 import { type CodeLooked, useCodeLooked } from './code/code-looked.ts';
 import { CodePane, type PageCode } from './code/code-pane.tsx';
 import type { ExplorerEdits } from './code/explorer/editing.ts';
-import { Explorer } from './code/explorer/explorer.tsx';
-import { useExplorerOpen } from './code/explorer/explorer-open.ts';
-import { ExplorerPlace, ExplorerToggle } from './code/explorer/explorer-place.tsx';
 import { type DeleteAsked, deleteQuestion, fileChanges } from './code/file-changes.ts';
 import type { OpenFiles } from './code/open-files.ts';
 import type { ProjectFiles } from './code/project-files.ts';
 import { ReadFile } from './code/reading/read-file.tsx';
 import { useReader } from './code/reading/reader.ts';
 import type { ReadSource } from './code/reading/use-source.ts';
-import { Slots, Tabs } from './dock/dock.tsx';
-import { type PanelModules, usePanelModules } from './dock/panel-modules.ts';
-import { type PanelShown, panelsListed } from './dock/panels-listed.ts';
 import { Header } from './header.tsx';
-import { Edge } from './layout/edge.tsx';
-import { type Mode, type Side, useOpenPanels, useTheme } from './layout/layout.ts';
-import { Sized } from './layout/sized.tsx';
-import { useWidth } from './layout/use-width.ts';
+import { type Mode, useTheme } from './layout/layout.ts';
 import { type SourceQuestion, Strip } from './message/message.tsx';
 import { useMessage, useReachedNote, useSay } from './message/use-message.ts';
-import { TimelineBar } from './timeline/timeline.tsx';
+import { framePanels } from './own-panels.ts';
+import { BottomPlace } from './places/bottom-place.tsx';
+import { FrameOwnGiven } from './places/frame-own.ts';
+import { mainPanels } from './places/main-panels.tsx';
+import { DockedGiven } from './places/panel/docked.ts';
+import { type PanelModules, usePanelModules } from './places/panel/panel-modules.ts';
+import { type PanelShown, panelsListed } from './places/panels-listed.ts';
+import { panelsPlaced } from './places/panels-placed.ts';
+import { type PlacesOpen, usePlacesOpen } from './places/places-open.ts';
+import { IconBar } from './places/side/icon-bar.tsx';
+import { SidePlace } from './places/side/side-place.tsx';
 
 /** The code as a page edits it: its project's files, the editor, and what the page asks of it. */
 export interface EditedSource {
@@ -74,32 +74,41 @@ export interface FrameProps {
   readonly source: FrameSource;
 }
 
-const trust: Readonly<Record<Mode, string>> = {
-  web: 'Runs in this tab. Nothing is sent. A reload keeps your code, not what ran.',
-  local:
-    'Runs on this computer. A call is answered by a stand-in, by your project’s real connection, or by nobody, and then it waits for you. Reloading the page keeps this session. Restarting ista does not.',
-};
-
 const TOO_NARROW = 'The playground needs a page at least 360 pixels wide.';
 
-/** Does once what the view was last asked to open: a panel, or a source line. */
-function useAsks(
-  view: View,
-  openPanel: (key: string) => void,
-  setSide: (side: Side) => void,
-): void {
+/**
+ * Does once what the view was last asked to open: a panel, wherever it stands, or a source line.
+ * A name that is no panel's is said, as a section under no panel is: nothing asked is dropped.
+ */
+function useAsks(view: View, { show, leaveDrawer }: PlacesOpen, say: (note: string) => void): void {
   const { opened, source } = usePlayground(view);
   const done = useRef({ opened, source });
   useEffect(() => {
-    if (opened !== undefined && opened !== done.current.opened) {
-      openPanel(opened.panel);
-      setSide('panels');
+    if (
+      opened !== undefined &&
+      opened !== done.current.opened &&
+      !show(opened.panel, opened.item)
+    ) {
+      say(`No panel is named “${opened.panel}”.`);
     }
+    // The line is in the main area, which a drawer covers.
     if (source !== undefined && source !== done.current.source) {
-      setSide('code');
+      leaveDrawer();
     }
     done.current = { opened, source };
   });
+}
+
+/** Says once each thing the page has to say of where its panels stand. */
+function useStraysSaid(strays: readonly string[], say: (note: string) => void): void {
+  const said = strays.join('\n');
+  const latest = useRef(say);
+  latest.current = say;
+  useEffect(() => {
+    if (said !== '') {
+      latest.current(said);
+    }
+  }, [said]);
 }
 
 /** The modules of the plug-ins' panels listed, asked for once while the list is the same. */
@@ -182,85 +191,8 @@ function ReadPage({
   );
 }
 
-/** The files, the code and the panels, side by side; the code or the panels where the page is narrow. */
-function Body({
-  session,
-  page,
-  code,
-  edits,
-  mode,
-  side,
-  lost,
-  isWide,
-  panelsBox,
-  children,
-}: {
-  readonly session: BaseSession;
-  readonly page: PageCode;
-  readonly code: CodeLooked;
-  readonly edits: ExplorerEdits | undefined;
-  readonly mode: Mode;
-  readonly side: Side;
-  readonly lost: SessionLost | undefined;
-  /** Whether the panels stand side by side, their list beside them. */
-  readonly isWide: boolean;
-  readonly panelsBox: RefObject<HTMLDivElement | null>;
-  /** The tabs and the open panels. */
-  readonly children: ReactNode;
-}): ReactNode {
-  const place = useRef<HTMLElement>(null);
-  const { isOpen, isDrawer, toggle, give } = useExplorerOpen(place);
-  const { shown } = useSyncExternalStore(page.open.subscribe, page.open.get);
-  const hidden = (which: Side) => (side === which ? '' : 'small:hidden');
-  return (
-    <main {...inReach(lost, 'relative flex min-h-0 min-w-0')} ref={place}>
-      {isOpen ? (
-        <ExplorerPlace isDrawer={isDrawer} onLeave={give}>
-          <Explorer
-            edits={edits}
-            onOpened={give}
-            open={page.open}
-            session={session}
-            shown={shown}
-          />
-        </ExplorerPlace>
-      ) : null}
-      <section
-        aria-label="Code"
-        className={`flex min-h-0 min-w-[240px] flex-[1_1_0%] flex-col bg-code small:min-w-0 ${hidden('code')}`}
-      >
-        <CodePane
-          code={code}
-          explorer={<ExplorerToggle isOpen={isOpen} onPress={toggle} />}
-          page={page}
-          session={session}
-        />
-      </section>
-      <Sized
-        className={`relative flex min-h-0 flex-[0_1_auto] flex-col border-line border-l bg-pane small:w-full! small:min-w-0! small:max-w-none! small:border-l-0 ${hidden('panels')}`}
-        label="Panels"
-        part="panels"
-        ref={panelsBox}
-        unset="w-[43.5%] mid:w-[46%]"
-      >
-        <Edge part="panels" />
-        <div
-          className={`grid min-h-0 min-w-0 flex-1 ${isWide ? 'grid-cols-[186px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]'}`}
-        >
-          {children}
-        </div>
-        <div className="border-line border-t px-3.5 py-2 text-[12.5px] text-mute small:hidden">
-          {trust[mode]}
-        </div>
-      </Sized>
-    </main>
-  );
-}
-
-const sides = [
-  { id: 'code', title: 'Code' },
-  { id: 'panels', title: 'Panels' },
-] as const;
+/** The page's own panels, the frame's first: Files the first icon, Timeline the first tab below. */
+const ownPanels = [...framePanels, ...builtIns];
 
 /** What a page is drawn over, whichever its mode: its code, and what is its own of it. */
 interface PageOver extends Pick<FrameProps, 'view' | 'loadPanel'> {
@@ -276,26 +208,29 @@ interface PageOver extends Pick<FrameProps, 'view' | 'loadPanel'> {
 function FrameBody({ view, loadPanel, mode, code, edits, question, title }: PageOver): ReactNode {
   const now = usePlayground(view);
   const [theme, setTheme] = useTheme();
-  const [side, setSide] = usePageState<Side>('side', mode === 'local' ? 'panels' : 'code');
   const say = useSay(view);
-  const panelsBox = useRef<HTMLDivElement>(null);
-  const open = useOpenPanels(mode, useWidth(panelsBox));
+  const middle = useRef<HTMLElement>(null);
   const session = baseSessionOf(view, undefined, { say });
   const looked = useCodeLooked(session);
-  const panels = panelsListed(now);
-  const docked = {
-    view,
-    session,
-    modules: usePlugged(panels, loadPanel, now.panels),
-  };
+  const panels = panelsListed(ownPanels, now);
+  const placed = panelsPlaced(panels, now.standIns);
+  const open = usePlacesOpen(placed, middle, code.open);
+  const docked = { view, session, modules: usePlugged(panels, loadPanel, now.panels) };
+  const [libraries] = usePageState(intoLibrariesKey, false);
+  // Asked once for the page: the timeline's tracks and every mount of the run's buttons read it.
+  const places = usePlaces(session, libraries);
+  const actions = useRunActions(session, places);
   const { message, askReset } = useMessage(view, session, question);
-  useAsks(view, open.open, setSide);
+  useRunKeys(actions);
+  useAsks(view, open, say);
+  useStraysSaid(placed.strays, say);
   useReachedNote(now, say);
   const project = (
     <span className="min-w-0 truncate font-medium text-ink">
       {session.manifest === undefined ? null : programName(session.manifest)}
     </span>
   );
+  const own = { page: code, code: looked, edits, places, onFileOpened: open.leaveDrawer };
   return (
     <div
       className="@container-size/frame h-full bg-bg font-sans text-[14px] text-text leading-[1.45] antialiased"
@@ -306,49 +241,45 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
       <div className="hidden h-full place-items-center p-4 text-center text-ink tiny:grid">
         {TOO_NARROW}
       </div>
-      <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-hidden tiny:hidden">
-        <div {...inReach(now.lost)}>
-          <Header
-            onReset={askReset}
-            onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            session={session}
-            theme={theme}
-            title={title ?? project}
-          />
-        </div>
-        <div>
-          {message === undefined || message.isNote ? null : <Strip {...message} />}
-          <div className="hidden border-line border-b px-3 py-2 small:block">
-            <Segmented<Side>
-              choices={sides}
-              chosen={side}
-              label="Show"
-              onChoose={setSide}
-              wide={true}
-            />
-          </div>
-        </div>
-        <Body
-          code={looked}
-          edits={edits}
-          lost={now.lost}
-          isWide={open.isWide}
-          mode={mode}
-          page={code}
-          panelsBox={panelsBox}
-          session={session}
-          side={side}
-        >
-          <Tabs docked={docked} open={open} panels={panels} />
-          <Slots docked={docked} drawn={open.drawn} panels={panels} />
-        </Body>
-        <div className="relative">
-          {message?.isNote ? <Strip {...message} /> : null}
-          <div {...inReach(now.lost)}>
-            <TimelineBar code={looked} session={session} />
-          </div>
-        </div>
-      </div>
+      <DockedGiven value={docked}>
+        <FrameOwnGiven value={own}>
+          <RunActionsGiven value={actions}>
+            <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-hidden tiny:hidden">
+              <div {...inReach(now.lost)}>
+                <Header
+                  onReset={askReset}
+                  onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                  session={session}
+                  theme={theme}
+                  title={title ?? project}
+                />
+              </div>
+              <div>{message === undefined || message.isNote ? null : <Strip {...message} />}</div>
+              <main {...inReach(now.lost, 'relative flex min-h-0 min-w-0')} ref={middle}>
+                <IconBar open={open} sides={placed.sides} />
+                {open.side === undefined ? null : <SidePlace open={open} side={open.side} />}
+                <section
+                  aria-label="Main area"
+                  className="flex min-h-0 min-w-0 flex-[1_1_0%] flex-col bg-code"
+                >
+                  <CodePane
+                    code={looked}
+                    page={code}
+                    panels={mainPanels(placed.main, code.open)}
+                    session={session}
+                  />
+                </section>
+              </main>
+              <div className="relative">
+                {message?.isNote ? <Strip {...message} /> : null}
+                <div {...inReach(now.lost)}>
+                  <BottomPlace open={open} panels={placed.bottom} />
+                </div>
+              </div>
+            </div>
+          </RunActionsGiven>
+        </FrameOwnGiven>
+      </DockedGiven>
     </div>
   );
 }

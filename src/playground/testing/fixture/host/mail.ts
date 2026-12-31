@@ -77,7 +77,17 @@ export const playground: PlaygroundPart = {
     publish();
   },
   panels: [
-    { id: 'outbox', title: 'Outbox', page: './outbox-panel.ts' },
-    { id: 'held', title: 'Held mail', page: './held-panel.ts' },
+    {
+      id: 'outbox',
+      title: 'Outbox',
+      place: { at: 'side', icon: 'mail' },
+      page: './outbox-panel.ts',
+    },
+    {
+      id: 'held',
+      title: 'Held mail',
+      place: { at: 'side', under: 'outbox' },
+      page: './held-panel.ts',
+    },
   ],
 };
