@@ -148,11 +148,11 @@ export class ProgramBuilds {
   readonly #sideRunner: SideProgramRunner;
   /**
    * The source files of the last build that can run, by the path it names each, as it read them:
-   * the build a session has in use, whatever was tried or the workspace holds since. Before any
-   * can run, those of the last attempt, which is all there is to show.
+   * the build a session has in use, whatever was tried or the workspace holds since.
    */
-  #shown: ReadonlyMap<string, SourceTree> = new Map();
-  #isShownBuilt = false;
+  #built: ReadonlyMap<string, SourceTree> = new Map();
+  /** Those of the last build made, whatever came of it: a file only a failed one read is listed too. */
+  #tried: ReadonlyMap<string, SourceTree> = new Map();
   /** What the last build made was told by; undefined before the first. */
   #last: string | undefined;
 
@@ -173,9 +173,9 @@ export class ProgramBuilds {
     return () => {
       const made = 'none' in asked ? failed(asked.none) : this.#made(asked, files, sources);
       this.#last = told;
-      if (made.kind === 'built' || !this.#isShownBuilt) {
-        this.#isShownBuilt = made.kind === 'built';
-        this.#shown = new Map(sources.map((source) => [source.tree.source.path, source]));
+      this.#tried = new Map(sources.map((source) => [source.tree.source.path, source]));
+      if (made.kind === 'built') {
+        this.#built = this.#tried;
       }
       return { ...made, told };
     };
@@ -197,9 +197,13 @@ export class ProgramBuilds {
     return { ...made, hosts: made.kind === 'built' ? hosts : [], project };
   }
 
-  /** The text of the source the build in use names `file`, as that build read it, and its highlighted spans. */
+  /**
+   * The text of the source `file` and its highlighted spans, as the build in use read it: the
+   * text a run's lines and a breakpoint's are of. A file that build has none of is the last
+   * attempt's, which lists it and places its errors in it.
+   */
   readonly source = ({ file }: Commands['source']['command']): Commands['source']['result'] => {
-    const read = this.#shown.get(file);
+    const read = this.#built.get(file) ?? this.#tried.get(file);
     if (read === undefined) {
       throw new Error(`The program holds no source file '${file}'.`);
     }

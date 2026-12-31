@@ -116,7 +116,7 @@ own, else the last attempt's: an editor's own squiggles are live, a page's lists
 Its maker gives a build as one to make, known at once where something moved, and a shell makes it
 inside `Session.building`, so a page tells a build under way from none, only when one is. Every shell makes them by one unit (`build/program-builds.ts`): a
 build is told by its sources' digests and its hosts, one alike the last is not made, every module
-of the program is a file of it, and a source is shown by the path the build in use names, as that build read it, whatever was tried since. The project as the last build read it (its
+of the program is a file of it, and a source is shown by the path the build in use names, as that build read it, whatever was tried since; a file only a failed attempt read is that attempt's. The project as the last build read it (its
 files, its packages, the module it is rooted at) is told apart from the builds, a failed one's
 too: what a person's files are does not wait for a build to run. A playground's
 build always records and exports every start and every exportable public constant.

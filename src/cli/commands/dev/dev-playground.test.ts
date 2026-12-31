@@ -18,6 +18,7 @@ import { whenTestDone } from '../../../../test/teardowns.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { localAddresses, panelKey } from '../../../playground/page/local-addresses.ts';
 import { shopLinkingKit } from '../../../project/packages/packages.test-kit.ts';
+import { fixtureProject } from './dev.test-kit.ts';
 import { startedFixture, startedProject } from './dev-playground.test-kit.ts';
 
 const outbox = panelKey('mail', 'outbox');
@@ -101,6 +102,25 @@ describe("a project's playground", () => {
     await page.until('the text put back', ({ build }) => build?.texts === 'built');
     // The page says the code is the build's: the code it shows is that text, not the failed one.
     expect(await shown()).toEqual(first);
+    expect(failures).toEqual([]);
+  });
+
+  it('shows every file it lists and places an error in, one only a failed build read too', async () => {
+    const cwd = fixtureProject();
+    const { page, rewrite, failures } = await startedProject(cwd);
+    await page.until('the first build', ({ build }) => build?.taken !== undefined);
+    writeFileSync(join(cwd, 'more.ista'), 'const more: Int = "x"\n');
+    rewrite('main.ista', (text) => `from './more' import more\n${text}`);
+    await page.until('the edit to be heard', ({ build }) => build?.texts === 'ahead');
+    await page.view.send({ kind: 'build' });
+    const failed = await page.until('the build to fail', ({ build }) => build?.texts === 'failed');
+    const listed = failed.build?.project?.files.map(({ path }) => path) ?? [];
+    expect(listed).toContain('more.ista');
+    expect(failed.build?.diagnostics.map(({ at }) => at?.path)).toContain('more.ista');
+    expect(await page.view.send({ kind: 'source', file: 'more.ista' })).toMatchObject({
+      kind: 'done',
+      result: { text: 'const more: Int = "x"\n' },
+    });
     expect(failures).toEqual([]);
   });
 
