@@ -8,6 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildOf, program } from '../../testing/fixture.test-kit.ts';
 import { sessionTest, startedAt } from '../session.test-kit.ts';
+import { int } from './statement-record.test-kit.ts';
 
 const madeLine = 5;
 const awaitedLine = 7;
@@ -92,5 +93,34 @@ describe('two timers due at one instant', () => {
     ]);
     const ids = both.map((wait) => (wait.kind === 'timer' ? wait.timer : undefined));
     expect(new Set(ids).size, 'a name of its own each').toBe(2);
+  });
+
+  it('wait as two, each by its own name, and fire together at one step', async () => {
+    tested = sessionTest(buildOf(together));
+    const { done, startMain, until, ended } = tested;
+    await done({ kind: 'pause' });
+    await startMain();
+    await until('the first timer to wait', (viewed) => viewed.timers.length === 1);
+    await done({ kind: 'step' });
+    const { timers, starts } = await until(
+      'both to wait at one instant',
+      (viewed) => viewed.timers.length === 2 && viewed.timers[0]?.at === viewed.timers[1]?.at,
+    );
+    const waits = starts.get('main')?.waits ?? [];
+    const named = waits.map((wait) => (wait.kind === 'timer' ? wait.timer : undefined));
+    expect(timers).toEqual(
+      named.map((timer) => ({
+        of: { start: 'main' },
+        timer,
+        at: startedAt + 2 * hour,
+        due: false,
+      })),
+    );
+    expect(new Set(named).size).toBe(2);
+    // One step is one instant: both pass, and the `select` takes the first it lists.
+    await done({ kind: 'step' });
+    const over = await ended();
+    expect(over.timers).toEqual([]);
+    expect(over.starts.get('main')).toMatchObject({ state: 'returned', returned: int(1) });
   });
 });

@@ -1,0 +1,64 @@
+/**
+ * A stand-in's own plumbing (docs/arch/playground.md, Pacing): a call it described as quiet is no
+ * line of the program's, so a paused run passes it by itself and no step is told or spent at it.
+ */
+
+import { afterEach, describe, expect, it } from 'vitest';
+import { buildOf, program, writtenHost } from '../../testing/fixture.test-kit.ts';
+import { int } from '../record/statement-record.test-kit.ts';
+import { sessionTest } from '../session.test-kit.ts';
+
+let tested: ReturnType<typeof sessionTest> | undefined;
+
+function testing(...given: Parameters<typeof sessionTest>) {
+  tested = sessionTest(...given);
+  return tested;
+}
+
+afterEach(() => tested?.close());
+
+describe("a stand-in's own plumbing, a call it described as quiet", () => {
+  /** A connection opened before a question is asked. */
+  const connecting = program(
+    'extern live async fn connect() -> Int',
+    'extern live async fn ask(question: String) -> Int',
+    'live async fn main() -> Int:',
+    '  const connection = await connect()',
+    '  connection + await ask("How many?")',
+  );
+
+  /** Opens a connection at once, as plumbing of its own. */
+  const database = () =>
+    writtenHost(
+      '/pkg/host/database.ts',
+      [
+        'let base;',
+        "export default { '/pkg/main.connect()': (call) => {",
+        '  base.describe(call, { quiet: true });',
+        '  return Promise.resolve(40n);',
+        '} };',
+        "export const playground = { id: 'database', connect: (given) => { base = given; } };",
+      ].join('\n'),
+    );
+
+  it('is no stop of a paused run: its answer passes by itself, and no step is told at it', async () => {
+    const { done, startMain, leftToPerson, ended, view } = testing(
+      buildOf(connecting, [database()]),
+    );
+    const nexts: unknown[] = [];
+    const stop = view.subscribe(() => nexts.push(view.get().next?.step));
+    await done({ kind: 'pause' });
+    await startMain();
+    // Paused, with no step taken: the program ran on past the connection, to its question.
+    const asked = await leftToPerson(2);
+    expect(asked.run).toMatchObject({ life: 'live', paused: true });
+    expect(asked.calls.get(1)).toMatchObject({ state: 'done', words: { quiet: true } });
+    expect(asked.next).toMatchObject({ step: undefined, held: [] });
+    await done({ kind: 'answer', call: 2, outcome: { kind: 'value', json: '2' } });
+    await done({ kind: 'step' });
+    const over = await ended();
+    stop();
+    expect(over.starts.get('main')).toMatchObject({ state: 'returned', returned: int(42) });
+    expect(nexts, 'a step told at the plumbing').not.toContainEqual({ kind: 'answer', call: 1 });
+  });
+});

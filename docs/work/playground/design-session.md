@@ -58,8 +58,9 @@ beside `Answered`, `standInStatesKept` moves beside the log that keeps them.
 - **What fires is an instant, not a timer:** the runtime fires all of a run's timers of one instant
   together, or a `select` would decide as no clock could. What the session asks the runner to fire
   stays `TimerNamed`, `{ of, at }`.
-- **One rule of the timers that wait:** those some start or context awaits, read off the standing
-  waits by one function of `history/`, for the pace, the Clock at the present and the Clock in the past.
+- **One rule of the timers that wait:** those some start or context awaits, each by its identity,
+  read off the standing waits by one function of `history/`, for the pace, the Clock at the present
+  and the Clock in the past. The runner tells none of its own.
 - **A failure** is `Failure { message; trace: TraceLine[] }`, once. The runner reads a trace's text;
   a run that panicked names its start and message, its trace being that start's.
 
@@ -82,13 +83,15 @@ beside `Answered`, `standInStatesKept` moves beside the log that keeps them.
   by one function whatever ended them.
 - **The wait a stream stands on** is chosen by one function of `history/`: the first naming a
   frame, else the first. Session and page both call it.
-- **A moment says a thing once.** `stood` holds the waits, the value returned and the error; `what`
-  keeps its kind and only what `stood` cannot say (the function called, what was answered or saved,
-  and its outcome).
+- **A moment says a thing once.** `stood` holds the waits and the error; `what` keeps its kind and
+  only what `stood` cannot say (the function called, what was answered or saved and its outcome,
+  and what a call returned: a call into a context that still waits returns its value and leaves
+  the wait standing, so the value is what happened, not how the stream stands).
 
   ```ts
   type MomentWhat =
-    | { kind: 'began' | 'awaited' | 'returned' | 'failed' | 'unsettled' | 'ran' }
+    | { kind: 'began' | 'awaited' | 'failed' | 'unsettled' | 'ran' }
+    | { kind: 'returned'; value?: RecordedValue }
     | { kind: 'called'; function: string }
     | { kind: 'answered'; on: Awaited; outcome?: Outcome }
     | { kind: 'saved'; awaited?: Awaited; outcome?: Outcome };
@@ -101,7 +104,8 @@ beside `Answered`, `standInStatesKept` moves beside the log that keeps them.
   }
   ```
 
-- **Inside the session, how a stream ended is one fact:** `end?: { what, at? }`, no `endedAt` beside it.
+- **Inside the session, how a stream ended is one fact:** `end?: { what, at? }`, no `endedAt` beside it,
+  made by the one function that ends a stream.
 - **Moments are dense.** The page's projection holds them in order and gives out no hole.
 - **A crash across streams** is told in the order it happened: the context's `answered` and
   `failed`, then the start that awaited it.
@@ -130,7 +134,7 @@ beside `Answered`, `standInStatesKept` moves beside the log that keeps them.
 ## Pacing
 
 - **A quiet call** (`CallWords.quiet`, a stand-in's own plumbing) is no stop: paused, its answer
-  passes by itself, and no step ends at it.
+  passes by itself, and no step ends at it. `next` neither names nor holds it.
 
 ## The logs' values
 

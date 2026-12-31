@@ -140,6 +140,7 @@ export {
   sameRan,
   streamOf,
   type TimerNamed,
+  type TimerWaiting,
   type Where,
 } from './protocol/ran-by.ts';
 export type {

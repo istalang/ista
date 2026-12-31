@@ -93,9 +93,21 @@ export class Calls {
       : { call: this.#crashedBy, by, message: outcome.message };
   }
 
-  /** The calls answered and held, in the order they will pass. */
+  /** The calls answered and held that a step lets through, in the order they will pass. */
   get held(): readonly number[] {
-    return this.#held;
+    return this.#held.filter((call) => !this.#isPlumbing(call));
+  }
+
+  /**
+   * The first call held that its stand-in described as plumbing of its own (`CallWords.quiet`):
+   * no line of the program's, so no stop, and its answer passes by itself.
+   */
+  get plumbingHeld(): number | undefined {
+    return this.#held.find((call) => this.#isPlumbing(call));
+  }
+
+  #isPlumbing(call: number): boolean {
+    return this.#calls.get(call)?.words?.quiet === true;
   }
 
   /** Whether a call is open: one its module, or the person, may still answer. */
@@ -259,13 +271,13 @@ export class Calls {
     return wrong;
   }
 
-  /** The first answer held, taken to be let through: its call is done. */
-  take(): { readonly call: number; readonly outcome: Outcome } | undefined {
-    const call = this.#held.shift();
-    const { outcome } = (call === undefined ? undefined : this.#calls.get(call)) ?? {};
-    if (call === undefined || outcome === undefined) {
+  /** The answer held of the call `call`, taken to be let through: its call is done. */
+  take(call: number): { readonly call: number; readonly outcome: Outcome } | undefined {
+    const { outcome } = (this.#held.includes(call) ? this.#calls.get(call) : undefined) ?? {};
+    if (outcome === undefined) {
       return undefined;
     }
+    this.#unhold(call);
     this.#change(call, () => ({ state: 'done', endedWhere: this.#seams.where(undefined) }));
     if (outcome.kind === 'crash') {
       this.#crashedBy = call;

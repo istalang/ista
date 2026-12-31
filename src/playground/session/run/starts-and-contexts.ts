@@ -17,8 +17,11 @@
  *   own (a block's of its one call), which is no wait of the person's.
  * - **What a run's end leaves open is told as it ends** (`runEnded`), standing on what it
  *   awaited: a start not over is `unsettled` at its wait, its waits kept as a context left open
- *   keeps its own, never at its record's last step, which may be a job's. A crash let through to a call a context's job made failed that context's
- *   stretch, which the runtime, whose live code panicked, tells of the start alone.
+ *   keeps its own, never at its record's last step, which may be a job's.
+ * - **A crash is told in the order it happened across streams:** let through to a call a
+ *   context's job made, it failed that context's stretch, which the runtime, whose live code
+ *   panicked, tells of the start alone. So the context is told failed before the start that
+ *   awaited it, which is then answered by a context that is over, and failed.
  * - **A crash fails what it came into where that waited** (`#failedAt`): the context at its wait
  *   on the job, the start whose live code served the job at its wait on that context, else the
  *   wait it stood on (../../history/waits-stood.ts). Each is told failed at that wait's line, its
@@ -51,7 +54,15 @@ import type { StartEnd, Told, WaitTold } from '../../protocol/runner/runner-told
 import type { TimeTold } from '../../protocol/time-told.ts';
 import type { Calls, Crashed } from './calls.ts';
 import type { Moments, Ran, StoodAs, WaitHeard } from './moments.ts';
-import { begun, contextStanding, ending, failedIn, moved, startEnded } from './standing-told.ts';
+import {
+  begun,
+  contextStanding,
+  ending,
+  failedIn,
+  moved,
+  returnedWith,
+  startEnded,
+} from './standing-told.ts';
 
 type Committed = Extract<Told, { kind: 'committed' }>;
 
@@ -184,6 +195,8 @@ export class StartsAndContexts {
     }
     const returned = end.kind === 'finished' ? this.#seams.shown(by, end.value) : undefined;
     const crashed = end.kind === 'failed' ? this.#seams.calls.crashed : undefined;
+    // In the order it happened: the context the crash came into failed before the start awaiting it.
+    this.#crashedInto(crashed);
     // What ended with its work open stands on what it awaited (the banner).
     const heard = end.kind === 'unsettled' ? known.heard : [];
     this.#end(by, known, startEnded(end, returned), {
@@ -192,7 +205,7 @@ export class StartsAndContexts {
           ? waitStoodOn(heard.map(({ wait }) => wait))
           : this.#failedAt(by, known.heard, crashed),
       heard,
-      ran: end.kind === 'finished' ? [{ kind: 'returned', value: returned }] : [],
+      ran: end.kind === 'finished' ? [returnedWith(returned)] : [],
     });
   }
 
@@ -230,7 +243,7 @@ export class StartsAndContexts {
     const ran: Ran[] = calls.map((call) =>
       call.kind === 'began'
         ? { kind: 'called', function: functionCalled(call.function) }
-        : { kind: 'returned', value: shown(by, call.value) },
+        : returnedWith(shown(by, call.value)),
     );
     if (known === undefined) {
       // What makes a context began it: its first call, where one did.
@@ -259,6 +272,16 @@ export class StartsAndContexts {
    * it left open is told (the banner).
    */
   runEnded(crashed: Crashed | undefined): void {
+    this.#crashedInto(crashed);
+    for (const kept of [...this.#streams.values()]) {
+      if (kept.kind === 'start' && !isOver(kept)) {
+        this.ended(kept.name, { kind: 'unsettled' });
+      }
+    }
+  }
+
+  /** The context whose job made the call `crashed` was let through to failed by it, where it is not over. */
+  #crashedInto(crashed: Crashed | undefined): void {
     const known = crashed && this.#of(crashed.by);
     if (known?.kind === 'context' && crashed !== undefined && !isOver(known)) {
       this.#end(
@@ -267,11 +290,6 @@ export class StartsAndContexts {
         { state: 'failed', error: { message: crashed.message, trace: [] } },
         { at: this.#failedAt(crashed.by, known.heard, crashed) },
       );
-    }
-    for (const kept of [...this.#streams.values()]) {
-      if (kept.kind === 'start' && !isOver(kept)) {
-        this.ended(kept.name, { kind: 'unsettled' });
-      }
     }
   }
 

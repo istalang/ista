@@ -50,6 +50,12 @@ export const begun = {
   saved: false,
 } as const;
 
+/** A call that returned `value`, as what ran. */
+export const returnedWith = (value: RecordedValue | undefined): Ran => ({
+  kind: 'returned',
+  ...(value === undefined ? {} : { value }),
+});
+
 export function startEnded(end: StartEnd, returned: RecordedValue | undefined): StoodAs {
   switch (end.kind) {
     case 'failed':

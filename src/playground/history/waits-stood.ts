@@ -4,14 +4,14 @@
  *
  * - **The wait a stream stands on** is the first naming a frame, else the first: where its line
  *   and its stack are read, of the several a `select` awaits.
- * - **The timers that wait** are those some start or context awaits, each run's earliest: one its
- *   code holds and awaits no more (a `select`'s that lost) is none, and letting it through would
- *   be a step spent on nothing. Read off the standing waits, so the pace, the Clock at the present
- *   and the Clock looking back count the same ones.
+ * - **The timers that wait** are those some start or context awaits, each by its own name, two of
+ *   one instant being two: one its code holds and awaits no more (a `select`'s that lost) is
+ *   none, and letting it through would be a step spent on nothing. Read off the standing waits,
+ *   so the pace, the Clock at the present and the Clock looking back count the same ones.
  */
 
 import type { Awaited } from '../protocol/awaited.ts';
-import type { RanBy, TimerNamed } from '../protocol/ran-by.ts';
+import type { RanBy, TimerWaiting } from '../protocol/ran-by.ts';
 
 /** The wait a stream that stands on `waits` stands on (the banner); none where it waits on nothing. */
 export const waitStoodOn = <Wait extends { readonly frame?: number }>(
@@ -25,11 +25,12 @@ export interface Awaiting {
 }
 
 /** The timers that wait among `streams` (the banner), in firing order. */
-export function timersWaiting(streams: Iterable<Awaiting>): readonly TimerNamed[] {
+export function timersWaiting(streams: Iterable<Awaiting>): readonly TimerWaiting[] {
   return [...streams]
-    .flatMap(({ of, waits }) => {
-      const due = waits.flatMap((wait) => (wait.kind === 'timer' ? [wait.until] : []));
-      return due.length === 0 ? [] : [{ of, at: Math.min(...due) }];
-    })
+    .flatMap(({ of, waits }) =>
+      waits.flatMap((wait) =>
+        wait.kind === 'timer' ? [{ of, timer: wait.timer, at: wait.until }] : [],
+      ),
+    )
     .sort((first, second) => first.at - second.at);
 }

@@ -23,7 +23,7 @@ import type { Awaited, WaitShown } from './awaited.ts';
 import type { BuildShown, ProjectShown } from './build-shown.ts';
 import type { JsonText } from './json-text.ts';
 import type { Breakpoint, Place } from './page-commands.ts';
-import type { RanBy, StartedBy, TimerNamed, Where } from './ran-by.ts';
+import type { RanBy, StartedBy, TimerNamed, TimerWaiting, Where } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
 import type { CallWords, Failure, Outcome, PanelListed } from './runner/runner-told.ts';
 
@@ -74,23 +74,28 @@ export interface Standing {
 /**
  * What happened at a moment of a run (the `moment` event). A stretch is derived, never told: a
  * stream runs from a `began`, `called` or `answered` to its next `awaited`, `returned`, `failed`
- * or `unsettled`, and a `saved` follows the end of the stretch it saved.
+ * `unsettled` or `ran`, and a `saved` follows the end of the stretch it saved.
  *
- * It says nothing the moment's `stood` says: what an `awaited` awaits is `stood.waits`, why a
- * `failed` did `stood.error`, and what a `returned` gave `stood.returned` where the return left
- * its stream standing returned: one into a context that still waits leaves it `waiting`, and
- * its value is its caller's to show.
+ * It says nothing the moment's `stood` says: what an `awaited` awaits is `stood.waits`, and why a
+ * `failed` did `stood.error`. What a call returned is what happened, so the moment's own.
  */
 export type MomentWhat =
   /**
    * - `began`: the stream began running, a start begun or a context made.
    * - `awaited`: it stopped, awaiting all it stands on: one moment per stop, a `select` awaiting several.
-   * - `returned`: a call of it returned.
    * - `failed`: the stretch failed, by a panic or a crash answered into it. Never also a `saved`.
    * - `unsettled`: a start ended unsettled (`Standing`).
-   * - `ran`: its stream ran steps for another's sake, which are no stretch of its own.
+   * - `ran`: its stream ran steps for another's sake (a start serving its context's job while it
+   *   awaits the context), which are no stretch of its own: told as the runner next goes quiet,
+   *   so they are owned then, and it stands as it stood.
    */
-  | { readonly kind: 'began' | 'awaited' | 'returned' | 'failed' | 'unsettled' | 'ran' }
+  | { readonly kind: 'began' | 'awaited' | 'failed' | 'unsettled' | 'ran' }
+  /**
+   * A call of it returned `value`, as its record shows one. What happened, which is how its stream
+   * stood from it (`stood.returned`) only where it came to rest by it: a call into a context that
+   * still waits returns its value and leaves the wait standing.
+   */
+  | { readonly kind: 'returned'; readonly value?: RecordedValue }
   /** A call into a context that already stood began running in it: the function called, as its record names it. */
   | { readonly kind: 'called'; readonly function: string }
   /** What it awaited was answered, and it runs on. */
@@ -259,12 +264,13 @@ export type EventBody =
   /** The clock: where it is, and where the run's clean start set it. */
   | { readonly kind: 'clock'; readonly now: number; readonly started: number }
   /**
-   * Every run awaiting a timer, in firing order; `due` ones are held. One nothing awaits is not
-   * told. Where a timer was made is said by the wait on it (`WaitShown.set`).
+   * Every timer something awaits, in firing order, each by its own name, two of one instant too;
+   * `due` ones are held. One nothing awaits is not told. Where a timer was made is said by the
+   * wait on it (`WaitShown.set`).
    */
   | {
       readonly kind: 'timer';
-      readonly timers: readonly (TimerNamed & { readonly due: boolean })[];
+      readonly timers: readonly (TimerWaiting & { readonly due: boolean })[];
     }
   | {
       readonly kind: 'log';

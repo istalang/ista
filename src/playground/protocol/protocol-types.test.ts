@@ -24,13 +24,16 @@ describe('what is awaited', () => {
 });
 
 describe('what happened at a moment', () => {
-  it('says nothing that how its stream stood says: what it awaits, what it returned, why it failed', () => {
+  it('says nothing that how its stream stood says: what it awaits, why it failed', () => {
     // @ts-expect-error What it awaits is the waits it stood on.
     const awaited: MomentWhat = { kind: 'awaited', on: [] };
-    // @ts-expect-error What it returned is what it stood returned with.
-    const returned: MomentWhat = { kind: 'returned', value: undefined };
     // @ts-expect-error Why it failed is the error it stood with.
     const failed: MomentWhat = { kind: 'failed', message: 'no' };
-    expect([awaited.kind, returned.kind, failed.kind]).toEqual(['awaited', 'returned', 'failed']);
+    expect([awaited.kind, failed.kind]).toEqual(['awaited', 'failed']);
+  });
+
+  it('says what a call returned, which its stream need not stand by', () => {
+    const returned: MomentWhat = { kind: 'returned', value: { kind: 'int', text: '10' } };
+    expect(returned.kind).toBe('returned');
   });
 });

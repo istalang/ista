@@ -139,14 +139,21 @@ build always records and exports every start and every exportable public constan
   stream holds the jobs of its contexts too, so its last step is no place to read a failure.
 - **What a run's end leaves open** is told as it ends, standing on what it awaited: a start not
   over is `unsettled` at its wait, keeping its waits as a context left open keeps its own, and a
-  crash let through to a call a context's job made failed that context.
+  crash let through to a call a context's job made failed that context, told before the start
+  that awaited it. Starts and contexts are one map of streams, ended by one function.
+- **The wait a stream stands on** is the first naming a frame, else the first
+  (`history/waits-stood.ts`), for the session's moments and the page's stack alike.
 - **Moments** (`session/run/moments.ts`) are the run's one history, over every start and context:
   began, called, awaited, answered, saved, returned, failed, unsettled, ran, each numbered in one
   order with its stream's step and the clock's time as it happened. Read off what each change of
   a stream tells (a commit's calls, a start's end, its waits gone and standing), told as the
   runner goes quiet, once, and kept whole for the run's life. A context's own commits are its
   saves, the runtime's bookkeeping commits left out, each told after the end of the stretch it
-  saved; a stretch that failed is a failed moment, never a save.
+  saved; a stretch that failed is a failed moment, never a save. What a call returned is its
+  `returned` moment's own, whether or not its stream came to rest by it.
+- **Every step has an owner as the runner goes quiet** (`ownerOf`, `history/stretches.ts`, the
+  one search): a stream that waits and ran lines since its last moment, a start serving its
+  context's job, is told `ran`, standing as it stood, so those lines are places when they ran.
 - **Start** begins a host's start of a function that runs live, and calls one that runs in a
   context into a context of its own (`<key>#<n>`), by what the interface says each is. With no
   run alive it takes the newest build. A person is offered the program's own functions alone
@@ -180,9 +187,12 @@ states for the whole program.
   playing, the clock on its way stays up to a second for each call a module may be answering
   (`answersWithin`), since the program may set an earlier timer once answered; no longer, since
   the timer ahead may be that call's deadline. A module slower than that answers late.
-- Each run's next timer is all that is known: a later one shows once the earlier fired.
-- **Only a timer something awaits** is told, held or stepped to: one that lost a `select` is
-  still the runtime's, and nobody's to wait for.
+- **The timers that wait are read off what stands awaited** (`timersWaiting`,
+  `history/waits-stood.ts`), by the session's pace and by a page looking back alike: every timer
+  something awaits, by its own name, two of one instant being two rows that fire together. One
+  that lost a `select` is still the runtime's, and nobody's to wait for; the runner tells none.
+- **A stand-in's own plumbing is no stop:** the answer of a call it described as quiet passes by
+  itself, paused too, and no step is told or spent at it.
 
 ## Stepping
 

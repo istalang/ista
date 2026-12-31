@@ -222,7 +222,7 @@ export const waiting: readonly EventBody[] = [
   welcome(),
   mailed,
   ...history,
-  { kind: 'timer', timers: [{ ...timer, due: false }] },
+  { kind: 'timer', timers: [{ ...timer, timer: 1, due: false }] },
   {
     kind: 'log',
     level: 'info',
@@ -281,7 +281,7 @@ export const dueHeld: readonly EventBody[] = [
   ...waiting,
   live(true),
   { kind: 'clock', now: timerDue + minute, started: dawn },
-  { kind: 'timer', timers: [{ ...timer, due: true }] },
+  { kind: 'timer', timers: [{ ...timer, timer: 1, due: true }] },
   { kind: 'next', step: { kind: 'timer', timer }, held: [] },
 ];
 

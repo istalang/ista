@@ -115,6 +115,7 @@ export class RunKept {
       emit,
       now,
       momentAt: (of) => this.record.momentAt(of),
+      stepNow: (of) => this.record.stepNow(of),
       awaited: (of, wait) => this.standing.awaited(of, wait),
       shown: (of, heard) => this.standing.shown(of, heard),
       passed: (call) => this.calls.passed(call),

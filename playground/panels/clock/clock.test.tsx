@@ -109,6 +109,32 @@ describe('Clock, by its timers', () => {
   });
 });
 
+describe('Clock, by two timers of one instant', () => {
+  const madeLine = 16;
+  const otherLine = 12;
+  const otherTimer = 2;
+
+  it('lists two timers of one instant as two, each leading to the line that made it', () => {
+    const made = (line: number) => ({ at: dawn, site: { ...lineOfWait, line } });
+    const [timer] = timersOf(waiting);
+    const both = waiting.map((event) => {
+      if (event.kind === 'context' && event.name === 'welcome') {
+        const [wait] = event.waits;
+        const other = { ...wait, timer: otherTimer, set: made(otherLine) };
+        return { ...event, waits: [{ ...wait, set: made(madeLine) }, other] } as typeof event;
+      }
+      return event.kind === 'timer' && timer !== undefined
+        ? { ...event, timers: [timer, { ...timer, timer: otherTimer }] }
+        : event;
+    });
+    const { report } = paneled(panel, both);
+    expect(screen.getByRole('button', { name: 'main.ista:16' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'main.ista:12' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Move to it' })).toHaveLength(2);
+    expect(report()?.count).toBe(2);
+  });
+});
+
 describe('Clock, by whether a timer is due', () => {
   it('says how far a timer seconds ahead is, as it offers to move to it', () => {
     // Paused two seconds short of the timer: not due, by its words and by its button alike.
