@@ -489,3 +489,11 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 **Alternatives.** A note saying the code is kept as typed, building nothing (the key would do nothing useful). `ista dev` writing files (reverses the plan; a phase of its own, for the human to ask for).
 
 **Where it shows.** P5h's reopening: the frame's page key, the button's words, design.md and the README.
+
+## The human corrected my reading of the Leave request segment
+
+**Question.** I read his "the main thread is supposed to be one continuous line" as withdrawing the rule that a start's line breaks where it awaits a context.
+
+**His word.** The rule is fine. The defect is that after main awaits, its row shows segments in which main ran nothing and still waits on what it awaited first.
+
+**Decided.** P9's reopening keeps the break at an await and fixes the phantom segments at their cause: a start's row draws a ran segment only where that start itself ran code, and shows the wait until what it awaited answers. Job lanes, lane reuse and the slider stand.
