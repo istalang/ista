@@ -108,7 +108,7 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
 - **Any other function starts from the arrow joined to it** (`frame/top-bar/start/`): its list
   names each with its inputs, `main` left out, and a function's dialog asks for them in the
   page's one form. It is dimmed wherever nothing can start; beside Stop the function joins the
-  run, else it begins one. There is no Start panel.
+  run, else it begins one.
 - **A time is written and typed in the person's own zone** (`kit/words/times.ts`), never UTC:
   the clock starts at the real time and is read against a person's own watch.
 - **The pace can be set before a first start,** in the debugger's Pause box; playing, the clock

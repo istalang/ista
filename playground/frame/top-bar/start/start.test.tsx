@@ -142,6 +142,39 @@ describe('the dialog of a function to start', () => {
   });
 });
 
+describe('the dialog, as the page moves on under it', () => {
+  it('starts nothing from code no longer built: Start is dimmed as the arrow is', () => {
+    const script = framed(ready);
+    ask('requestLeave');
+    script.tell(builds.ahead);
+    expect(arrow()).toHaveProperty('disabled', true);
+    expect(within(dialog() as HTMLElement).getByRole('button', { name: 'Start' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+  });
+
+  it('forgets a function the build no longer has: a later build with it opens nothing', async () => {
+    const script = framed(withPing);
+    ask('ping');
+    script.tell(ready[0] as EventBody);
+    await waitFor(() => expect(dialog()).toBeNull());
+    script.tell(withPing[0] as EventBody);
+    await waitFor(() => expect(arrow()).toHaveProperty('disabled', false));
+    expect(dialog()).toBeNull();
+  });
+
+  it('draws Cancel before Start, as Tab goes', () => {
+    framed(ready);
+    ask('requestLeave');
+    const names = within(dialog() as HTMLElement)
+      .getAllByRole('button')
+      .map(({ textContent }) => textContent);
+    expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Start'));
+    expect(names.indexOf('Cancel')).toBeGreaterThan(-1);
+  });
+});
+
 describe('the dialog, shut without starting', () => {
   it.each([
     ['Cancel', () => press('Cancel')],

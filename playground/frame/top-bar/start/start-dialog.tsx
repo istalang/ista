@@ -4,7 +4,10 @@
  * them, so what is typed is checked, marked and kept as an answer's is.
  *
  * - **It is open while a function is asked for** (starts.ts): the list asks, and the top button
- *   for a `main` with inputs. A function the build in use no longer has is asked for no more.
+ *   for a `main` with inputs. A function the build in use no longer has is forgotten, not hidden:
+ *   a later build that has it again opens nothing unasked.
+ * - **Start can be pressed while the arrow would open** (top-action.ts, `startsAnother`): the
+ *   page moves on under an open dialog, and one rule says what may start, for both.
  * - **The session decides whether it starts:** a refusal is said in the form and the dialog
  *   stays; a start shuts it, and what began is what the page looks at next.
  * - **What was typed is there the next time,** by the function's key: shutting drops nothing.
@@ -15,9 +18,9 @@
  * is the top button's, and a panel of its own said so twice.
  */
 
-import type { InterfaceStart, JsonValue } from '@istalang/ista/interface';
+import type { InterfaceStart, JsonValue, ProgramInterface } from '@istalang/ista/interface';
 import { refusalOf, resultOf } from '@istalang/ista/playground';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { Button as AriaButton, Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import { Button } from '../../../kit/blocks/button.tsx';
 import { ActionIcon } from '../../../kit/blocks/icon.tsx';
@@ -25,7 +28,7 @@ import { Form } from '../../../kit/form/form.tsx';
 import { usePageState } from '../../../kit/page-state.ts';
 import type { BaseSession } from '../../../view/base-session.ts';
 import { useFramePortal } from '../../../view/page/frame-portal.ts';
-import { startRefusal } from '../../start-refusal.ts';
+import { startsAnother, topAction } from '../top-action.ts';
 import { signature, startAsked, startAskedKey } from './starts.ts';
 
 const START = 'Start';
@@ -40,14 +43,15 @@ const card =
 function Asked({
   session,
   start,
+  types,
   onShut,
 }: {
   readonly session: BaseSession;
   readonly start: InterfaceStart;
+  /** The program reads its inputs: its types as read. */
+  readonly types: ProgramInterface['types']['read'];
   readonly onShut: () => void;
 }): ReactNode {
-  // The program reads its inputs: its types as read.
-  const types = session.manifest?.types.read ?? {};
   const begin = async (values: readonly JsonValue[]) => {
     const answer = await session.start(start.key, values);
     const refused = refusalOf(answer);
@@ -79,7 +83,7 @@ function Asked({
           actions="end"
           empty={NO_PARAMETERS}
           fields={start.parameters.map(({ name, schema }) => ({ name, typed: { schema, types } }))}
-          isDisabled={startRefusal(session.now) !== undefined}
+          isDisabled={!startsAnother(topAction(session.now))}
           name={`start:${start.key}`}
           onSubmit={begin}
           submit={START}
@@ -99,6 +103,12 @@ export function StartDialog({ session }: { readonly session: BaseSession }): Rea
   const build = session.build?.taken;
   const start = build === undefined ? undefined : startAsked(build, asked);
   const shut = () => setAsked(undefined);
+  const isGone = asked !== undefined && build !== undefined && start === undefined;
+  useEffect(() => {
+    if (isGone) {
+      setAsked(undefined);
+    }
+  });
   return (
     <span ref={placed}>
       {start === undefined || portal === undefined ? null : (
@@ -110,7 +120,12 @@ export function StartDialog({ session }: { readonly session: BaseSession }): Rea
           {...portal}
         >
           <Modal className={card}>
-            <Asked onShut={shut} session={session} start={start} />
+            <Asked
+              onShut={shut}
+              session={session}
+              start={start}
+              types={(build as NonNullable<typeof build>).interface.types.read}
+            />
           </Modal>
         </ModalOverlay>
       )}

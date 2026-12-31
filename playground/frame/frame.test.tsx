@@ -39,7 +39,6 @@ import {
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
-/** Start's section of `main`, by its head's name: the function, then its signature. */
 const play = /^Play/u;
 const pause = /^Pause: /u;
 const over = /^Step over/u;
