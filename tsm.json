@@ -62,7 +62,6 @@
       // The run's buttons, their actions and keys, and the places they step through: made once by
       // the frame and drawn by whoever wants them, the timeline today and the Debugger panel beside
       // it (docs/arch/playground-plugins.md, Where a panel stands).
-      "playground/view/pace/controls/run-actions.ts",
       "playground/view/pace/controls/run-buttons.tsx",
       "playground/view/pace/places-asked.ts",
       // The kit, `@istalang/ista/playground/kit`: what a plug-in's panel is built from, whoever
