@@ -163,3 +163,15 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 - **Why:** two behaviours for one place a person sees as the same is a double standard.
 - **Alternatives:** leave it, as rare.
 - **Shows in:** P5a's report.
+
+## Test kits across packages: the playground's by entries, the old ones to the tracker
+
+- **Question:** "no test imports a kit of another package by path" meets 60 such imports: about 40
+  made by this task, 19 on `main` already (examples and the website reaching `src` kits).
+- **Decided:** the playground's own kits leave by entries made for tests; a non-playground kit this
+  task reached gets no new published entry (the test moves beside its kit, or it stays by path);
+  `main`'s 19 and what stays go to `docs/work/tracker.md` as one line.
+- **Why:** the task pays what it made; publishing entries for the toolchain's internal test kits
+  would grow the package's surface for a rule about tidiness.
+- **Alternatives:** entries for every kit; paying `main`'s 19 here.
+- **Shows in:** P2c's report, the tracker.
