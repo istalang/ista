@@ -132,21 +132,6 @@ describe('a call open at the place looked at and answered since', () => {
   });
 });
 
-describe('Clock, at the place looked at', () => {
-  it('has the timer waiting then at the time of then, to be read and not moved', async () => {
-    const { shown, first, reminder } = await walked();
-    const waiting = shown('clock', { moment: first(reminder, 'awaited') });
-    expect(waiting.count).toBe(1);
-    expect(waiting.text).toContain('Due next');
-    expect(waiting.text).not.toContain('Never went off');
-    // What a panel does is done now: nothing moves the clock of a place gone by.
-    expect(waiting.buttons).not.toContain('Move to it');
-    expect(waiting.buttons).not.toContain('Move');
-    expect(waiting.text).toContain('Looking back');
-    expect(shown('clock', undefined).count).toBe(0);
-  });
-});
-
 describe('To answer, at the place looked at', () => {
   it('lists the call open then with no form, and its answer only after it was given', async () => {
     const { shown, lineOf, first, reminder } = await walked();

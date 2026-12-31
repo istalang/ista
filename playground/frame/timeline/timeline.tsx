@@ -1,7 +1,8 @@
 /**
  * The timeline, the frame's own panel of the bottom (docs/arch/playground.md, Pacing, Stepping):
- * the run's controls (../../view/pace/controls/), its clock and the pace in a word and a line,
- * which it says in the bar of its place, and the tracks (tracks.tsx).
+ * the run's controls (../../view/pace/controls/), its clock with the menu that moves it
+ * (clock/clock-menu.tsx) and the pace in a word and a line, which it says in the bar of its place,
+ * and the tracks (tracks.tsx).
  *
  * - **Playing or paused, nothing between.** Play lets answers and due timers through as they
  *   come; paused, a step lets through what it takes to get where it goes.
@@ -12,7 +13,7 @@
  *   which went: the order is the session's, never the person's pick.
  */
 
-import { builtInIds, runThere } from '@istalang/ista/playground';
+import { runThere } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { Pill, type PillTone, Tick } from '../../kit/blocks/badge.tsx';
@@ -36,6 +37,7 @@ import { hideReturnedKey, nothingShown } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
 import { useFrameOwn } from '../places/frame-own.ts';
+import { ClockMenu } from './clock/clock-menu.tsx';
 import { nextWords, paceWords, stoodWords } from './pace-words.ts';
 import { seekOver } from './seek.ts';
 import { type MarkPress, timelineOf } from './timeline-model.ts';
@@ -101,7 +103,7 @@ function Ticked({
   return (
     <Button
       aria-pressed={on}
-      className="flex cursor-pointer items-center gap-2 whitespace-nowrap border-0 bg-transparent p-1 text-[13px] text-mute hover:text-ink small:hidden"
+      className="flex flex-none cursor-pointer items-center gap-2 whitespace-nowrap border-0 bg-transparent p-1 text-[13px] text-mute hover:text-ink small:hidden"
       onPress={() => onChange(!on)}
     >
       <Tick on={on} />
@@ -153,11 +155,7 @@ function Controls({
     <>
       <Apart />
       {/* biome-ignore lint/a11y/useSemanticElements: a group of buttons is no fieldset: nothing here is a form. */}
-      <div
-        aria-label="Run control"
-        className="flex min-w-0 flex-wrap items-center gap-[3px]"
-        role="group"
-      >
+      <div aria-label="Run control" className="flex flex-none items-center gap-[3px]" role="group">
         <RunButtons size="bar" />
         <Apart />
         <Control {...actions.context} />
@@ -170,20 +168,20 @@ function Controls({
           title="To the end"
         />
       </div>
-      <Button
-        aria-label="Open Clock"
-        className="ml-2 flex-none cursor-pointer whitespace-nowrap border-0 bg-transparent p-0 font-medium font-mono text-[14px] text-ink tracking-[-0.03em]"
-        onPress={() => session.open(builtInIds.clock)}
+      <ClockMenu session={session} />
+      <time
+        className="mr-1 ml-2 flex-none whitespace-nowrap font-medium font-mono text-[14px] text-ink tracking-[-0.03em]"
+        {...(time === undefined ? {} : { dateTime: new Date(time).toISOString() })}
       >
         {time === undefined ? NO_TIME : dayAndTime(time)}
-      </Button>
+      </time>
       {mode === undefined ? null : (
         <Pill small={true} tone={mode.tone}>
           {mode.words}
         </Pill>
       )}
       <span
-        className={`min-w-0 flex-1 truncate pl-1 text-[13px] mid:order-last mid:basis-full ${isHeldBack ? 'text-amber' : 'text-text'}`}
+        className={`min-w-[220px] flex-1 truncate pl-1 text-[13px] ${isHeldBack ? 'text-amber' : 'text-text'}`}
       >
         {paceWords(now, replayed, code)}
       </span>

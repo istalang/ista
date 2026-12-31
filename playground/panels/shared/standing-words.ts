@@ -1,6 +1,6 @@
 /**
- * How a call and a timer stand, decided and worded once for the panels that list them: Calls, To
- * answer, the Clock and the debugger's waits (the canvas, Words). A panel gives the words its
+ * How a call stands, decided and worded once for the panels that list them: Calls, To answer and
+ * the debugger's waits (the canvas, Words). A panel gives the words its
  * own tone and place, never words of its own.
  */
 
@@ -38,9 +38,3 @@ export function callStanding(call: Call, ended: boolean): CallStanding {
   }
   return { how: 'answered', by: call.answerer };
 }
-
-/** How a timer due while nothing passes is said, wherever one is listed. */
-export const DUE_HELD = 'Due, held';
-
-/** How a timer still waited for as its run ended is said, wherever one is listed. */
-export const NEVER_WENT_OFF = 'Never went off';
