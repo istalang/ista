@@ -7,6 +7,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { ownerOf } from '../../history/stretches.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { buildOf, program } from '../../testing/fixture.test-kit.ts';
 import { int } from '../record/statement-record.test-kit.ts';
@@ -25,11 +26,11 @@ afterEach(() => tested?.close());
 const told = (moments: readonly EventOf<'moment'>[], stream: string) =>
   moments
     .filter((moment) => moment.stream === stream)
-    .map(({ what, stood }) => {
+    .map(({ what }) => {
       if (what.kind === 'called') {
         return `called ${what.function}`;
       }
-      return what.kind === 'returned' ? ['returned', stood.returned] : what.kind;
+      return what.kind === 'returned' ? ['returned', what.value] : what.kind;
     });
 
 /** `main` calling `twice` in the context "a", then again once it rests. */
@@ -85,10 +86,10 @@ describe('several calls into a context told by one commit', () => {
     ).toEqual(['called /pkg/main.thrice', 'called /pkg/main.twice']);
     const returns = ofContext.filter((what) => Array.isArray(what));
     expect(returns).toHaveLength(3);
-    // A return says its value by how it left the context: none where that still waited.
+    // A return says its own value, however it left the context: one of them left it waiting.
     expect(returns).toEqual([
       ['returned', int(15)],
-      ['returned', undefined],
+      ['returned', int(14)],
       ['returned', int(2)],
     ]);
     expect(ofContext.at(-1)).toBe('saved');
@@ -164,6 +165,7 @@ const delegating = program(
   'live async fn other() -> Int:',
   '  await ask("And you?")',
   'live async fn quick() -> Int: 7',
+  'live async fn beside() -> Int: await runtime.once("k") order()',
 );
 
 /** Starts `other`, which waits on a person, and `quick`, which returns at once: their names. */
@@ -192,7 +194,15 @@ describe("a crash answered into a context's delegated job", () => {
       waits: [],
     });
     expect(told(moments, 'context:k').slice(-2)).toEqual(['answered', 'failed']);
-    expect(moments.findLast(({ what }) => what.kind === 'answered')?.what).toMatchObject({
+    // In the order it happened: the context the crash came into, then the start that awaited it.
+    const failed = moments.filter(({ what }) => what.kind === 'failed').map(({ stream }) => stream);
+    expect(failed).toEqual(['context:k', 'start:main']);
+    expect(told(moments, 'start:main').slice(-2)).toEqual(['answered', 'failed']);
+    expect(moments.findLast(({ stream }) => stream === 'start:main')?.moment).toBe(
+      moments.length - 1,
+    );
+    const ofContext = moments.filter(({ stream }) => stream === 'context:k');
+    expect(ofContext.findLast(({ what }) => what.kind === 'answered')?.what).toMatchObject({
       on: { kind: 'job', call: 1 },
       outcome: { kind: 'crash', message: 'Gone.' },
     });
@@ -215,6 +225,50 @@ describe("a crash answered into a context's delegated job", () => {
     expect(calls.get(2)).toMatchObject({ state: 'unanswered' });
     expect(starts.get(quick)).toMatchObject({ state: 'returned', returned: int(7) });
     expect(told(moments, `start:${quick}`)).toEqual(['began', ['returned', int(7)]]);
+  });
+
+  it('fails the context once, nothing told of it after, where another start awaits it too', async () => {
+    const { done, startMain, leftToPerson, until, ended } = testing(buildOf(delegating));
+    await startMain();
+    await leftToPerson(1);
+    await done({ kind: 'start', function: '/pkg/main.beside()', arguments: '[]' });
+    await until('both starts to await the context', (viewed) =>
+      viewed.moments.some(
+        ({ stream, what }) =>
+          stream !== 'start:main' && stream.startsWith('start:') && what.kind === 'awaited',
+      ),
+    );
+    await done({ kind: 'answer', call: 1, outcome: { kind: 'crash', message: 'Gone.' } });
+    const { moments, contexts } = await ended();
+    expect(contexts.get('k')).toMatchObject({ state: 'failed', error: { message: 'Gone.' } });
+    const ofContext = told(moments, 'context:k');
+    expect(ofContext.slice(ofContext.indexOf('failed') - 1)).toEqual(['answered', 'failed']);
+  });
+});
+
+describe("the lines a start runs for its context's job, while it awaits the context", () => {
+  it('are owned by a stop of their own, told as they ran and never at its return', async () => {
+    const { done, startMain, leftToPerson, until, ended } = testing(buildOf(delegating));
+    await startMain();
+    await leftToPerson(1);
+    const asked = await until('what main ran to be told', ({ moments }) =>
+      moments.some(({ stream, what }) => stream === 'start:main' && what.kind === 'ran'),
+    );
+    const ofMain = asked.moments.filter(({ stream }) => stream === 'start:main');
+    expect(ofMain.map(({ what }) => what.kind)).toEqual(['began', 'awaited', 'ran']);
+    const [, awaited, ran] = ofMain;
+    // It stands as it stood, on the context, and what it ran since is the ran moment's.
+    expect(ran?.stood).toEqual(awaited?.stood);
+    expect(ran?.step).toBeGreaterThan(awaited?.step ?? Number.POSITIVE_INFINITY);
+    const last = asked.records.get('start:main')?.last ?? -1;
+    expect(ran?.step, 'every step it ran by then').toBe(last);
+    expect(ownerOf(asked.moments, 'start:main', last)?.moment).toBe(ran?.moment);
+    // Told before the answer and all that came of it, not with the return.
+    await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '3' } });
+    const over = await ended();
+    const answered = over.moments.find(({ what }) => what.kind === 'answered');
+    expect(ran?.moment).toBeLessThan(answered?.moment ?? -1);
+    expect(told(over.moments, 'start:main').at(-1)).toEqual(['returned', int(3)]);
   });
 });
 
@@ -242,7 +296,9 @@ describe('a start whose run is stopped with work open', () => {
     const awaited = own.findLast(({ what }) => what.kind === 'awaited');
     const end = own.at(-1);
     expect(awaited?.site?.function).toBe('/pkg/main.main');
-    expect(end).toMatchObject({ site: awaited?.site, step: awaited?.step });
+    // On its wait's line, at the step of its moment before: what its job ran since is that one's.
+    expect(end).toMatchObject({ site: awaited?.site, step: own.at(-2)?.step });
+    expect(own.at(-2)?.what.kind).toBe('ran');
     expect(end?.stood).toEqual({ state: 'unsettled', waits: starts.get('main')?.waits });
     expect(end?.stood.waits).toEqual(awaited?.stood.waits);
   });

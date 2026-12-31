@@ -1,14 +1,14 @@
 /**
- * The timers waiting (docs/arch/playground.md, Pacing): each run's earliest, in firing order,
- * with the wait it is of, which says when it was set and where. The one reading of them, for the
- * Clock panel, its tab's count and the timeline's marks.
+ * The timers waiting (docs/arch/playground.md, Pacing): every one something awaits, in firing
+ * order, with the wait it is of, by its own name, which says when it was set and where. The one
+ * reading of them, for the Clock panel, its tab's count and the timeline's marks.
  */
 
 import {
   type EventOf,
   type RanBy,
   sameRan,
-  type TimerNamed,
+  type TimerWaiting,
   type Viewed,
   type WaitShown,
 } from '@istalang/ista/playground';
@@ -19,8 +19,8 @@ export type TimerDue = EventOf<'timer'>['timers'][number] & {
   readonly wait: WaitShown | undefined;
 };
 
-const waitsFor = (wait: WaitShown, timer: TimerNamed): boolean =>
-  wait.kind === 'timer' && wait.until === timer.at;
+const waitsFor = (wait: WaitShown, timer: TimerWaiting): boolean =>
+  wait.kind === 'timer' && wait.timer === timer.timer;
 
 /** Every timer waiting, in firing order. */
 export function timersOf(viewed: Viewed): readonly TimerDue[] {
@@ -30,7 +30,7 @@ export function timersOf(viewed: Viewed): readonly TimerDue[] {
   }));
 }
 
-/** The timer the wait `wait` of `ran` is for; undefined where it is not its run's earliest. */
+/** The timer the wait `wait` of `ran` is for; undefined where it waits for no timer. */
 export function timerOf(viewed: Viewed, ran: RanBy, wait: WaitShown): TimerDue | undefined {
   return timersOf(viewed).find((timer) => sameRan(timer.of, ran) && waitsFor(wait, timer));
 }

@@ -31,7 +31,7 @@ import type { TraceLine } from '../../../runtime/observer/traces.ts';
 import type { Wait } from '../../../runtime/observer/waits.ts';
 import type { StreamState } from '../../record/stream-steps.ts';
 import type { JsonText } from '../json-text.ts';
-import type { RanBy, TimerNamed } from '../ran-by.ts';
+import type { RanBy } from '../ran-by.ts';
 import type { TimeTold } from '../time-told.ts';
 import type { Turn } from './runner-turns.ts';
 
@@ -218,11 +218,11 @@ export type Told =
     }
   /**
    * Nothing is ready: every turn up to `after` was applied, and only an ask or a module moves the
-   * program on. `timers` are in the order the clock would fire them.
+   * program on. The timers that wait are no telling of its own: they are read off what stands
+   * awaited (history/waits-stood.ts).
    */
   | {
       readonly kind: 'quiet';
       readonly after: number;
-      readonly timers: readonly TimerNamed[];
       readonly running: readonly string[];
     };

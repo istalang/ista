@@ -63,6 +63,7 @@ export {
   type Moment,
   momentsOf,
   nextOfAnother,
+  ownerOf,
   type Steps,
   type Stretch,
   stepsLeadingTo,
@@ -70,6 +71,7 @@ export {
   stretchesOf,
   stretchOf,
 } from './history/stretches.ts';
+export { timersWaiting, waitStoodOn } from './history/waits-stood.ts';
 export { nothingProjected, type Projected, projected } from './page/held/projection.ts';
 export { type RunThere, runThere, viewedThere } from './page/held/run-there.ts';
 export { type HttpSeams, httpTransport } from './page/http-transport.ts';
@@ -140,6 +142,7 @@ export {
   sameRan,
   streamOf,
   type TimerNamed,
+  type TimerWaiting,
   type Where,
 } from './protocol/ran-by.ts';
 export type {

@@ -26,26 +26,29 @@
  *   ahead be its deadline. A call that waits for the person gets none, as they moved the clock
  *   with it open. No event tells where the clock is on its way to, since a stay is a second at
  *   most for each call.
- * - **Only a timer something awaits counts:** a run keeps a timer its code holds, a `select`'s
- *   that lost among them, and letting that one through would be a step spent on nothing.
- * - **Each run's next timer is all that is known:** the runtime tells the earliest instant each
- *   run waits for, so a later timer of the same run shows once the earlier one fired.
+ * - **The timers that wait are read off what stands awaited** (../../history/waits-stood.ts), the
+ *   one rule of them: every timer something awaits, by its own name, and one nothing awaits is
+ *   none. What fires is an instant, the earliest: every timer of that run due by then together.
+ * - **A stand-in's own plumbing is no stop** (a call it described as quiet, a connection opened):
+ *   it is no line of the program's, so its answer passes by itself, paused or not, and no step
+ *   is told or spent at it. Not where the run stands at a breakpoint, where nothing passes until
+ *   the person has it go on: it passes then, with whatever they went on by.
  * - **Only when the runner is quiet:** one thing at a time, each once nothing is ready, so the
  *   order a person saw is the order the program takes.
  * - The clock is the session's alone: it moves by a jump, a step or by hand, and a clean start
  *   sets it to the real time.
  */
 
+import { timersWaiting } from '../../history/waits-stood.ts';
 import type { Commands, Place, Stepped } from '../../protocol/page-commands.ts';
 import type { EventBody, EventOf } from '../../protocol/page-events.ts';
-import { sameRan, type TimerNamed } from '../../protocol/ran-by.ts';
+import { sameRan, type TimerNamed, type TimerWaiting } from '../../protocol/ran-by.ts';
 import type { Hits } from '../breakpoints/hits.ts';
 import type { RunKept } from '../run/run-kept.ts';
 import type { RunnerLink } from '../runner-link.ts';
+import { type Next, nextStep, passesAt } from './next-step.ts';
 import { answersWithinUnlessSaid, lingersUnlessSaid, type PaceWatching } from './pace-watching.ts';
 import { Stays } from './stays.ts';
-
-type Next = EventOf<'next'>['step'];
 
 interface PacingSeams {
   readonly emit: (event: EventBody) => void;
@@ -66,6 +69,11 @@ interface Step {
   readonly isThere: () => boolean;
   /** Whether it can come there by nothing but the person's doing. */
   readonly hangs: () => boolean;
+  /**
+   * Its end, said as it ends: where it stands is the step's to say, a breakpoint among it, and
+   * nothing passes between its end and that (awaited, the pace would go on first).
+   */
+  readonly ends: (end: StepEnd) => void;
 }
 
 /** How a step came to its end: there, or short of it. */
@@ -87,14 +95,14 @@ export class Pacing {
   #setTo: number | undefined;
   /** Where the clock is being moved to by hand, while playing. */
   #target: number | undefined;
-  /** The timers waiting, in firing order, as the runner last told them. */
-  #timers: readonly TimerNamed[] = [];
+  /** The timers waiting, in firing order, as they stood when the runner last went quiet. */
+  #timers: readonly TimerWaiting[] = [];
   /** The stay before the jump playing is about to make. */
   readonly #jump: Stays<'jump'>;
   /** The stays of the clock on its way, each for a call a module may be answering. */
   readonly #answers: Stays<number>;
   /** The step being run, and who waits for its end. */
-  #stepping: (Step & { readonly ended: (end: StepEnd) => void }) | undefined;
+  #stepping: Step | undefined;
 
   constructor(seams: PacingSeams) {
     this.#seams = seams;
@@ -150,22 +158,16 @@ export class Pacing {
     }
   }
 
-  /** Takes the timers the runner tells of while it is quiet: they stand until it is quiet again. */
+  /** Takes the timers that wait while the runner is quiet: they stand until it is quiet again. */
   #heardTimers(): void {
-    const quiet = this.#seams.link()?.quiet;
-    if (quiet !== undefined) {
-      this.#timers = quiet.timers.filter((timer) => this.kept.standing.awaitsTimer(timer));
+    if (this.#seams.link()?.quiet !== undefined) {
+      this.#timers = timersWaiting(this.kept.standing.awaiting);
     }
   }
 
   /** What one step would let through. */
   #next(): Next {
-    const [call] = this.kept.calls.held;
-    if (call !== undefined) {
-      return { kind: 'answer', call };
-    }
-    const [timer] = this.#timers;
-    return timer === undefined ? undefined : { kind: 'timer', timer };
+    return nextStep(this.kept.calls.held, this.#timers);
   }
 
   /** Tells what stands: the next step, the answers held, and the timers with which are due. */
@@ -198,9 +200,8 @@ export class Pacing {
   /** What ran was told: where it came to a breakpoint, the run or the step under way stops. */
   cameTo(): void {
     const place = this.hits.next();
-    const { missed } = this.hits;
-    if (missed && !this.#hit.missed) {
-      this.#stands({ missed });
+    if (this.hits.missed && !this.#hit.missed) {
+      this.#stands({ missed: true });
     }
     if (place === undefined) {
       return;
@@ -254,8 +255,9 @@ export class Pacing {
   }
 
   /**
-   * Lets exactly one through, pausing first; why not, where nothing can be. While the program
-   * still runs, what is next isn't known: the step is owed, and taken once the runner is quiet.
+   * Lets exactly one through, pausing first; why not, where nothing can be. The step is owed, and
+   * taken once the runner is quiet, while what is next isn't known: the program still runs, or
+   * only plumbing is held, behind a breakpoint, which passes first.
    */
   step(): string | undefined {
     this.pause();
@@ -264,29 +266,30 @@ export class Pacing {
     if (link === undefined) {
       return 'No run lives.';
     }
-    if (link.quiet === undefined) {
-      this.#pace = 'stepping';
-      return undefined;
-    }
     const next = this.#next();
-    if (next === undefined) {
+    if (link.quiet === undefined || (next === undefined && this.kept.calls.plumbingHeld)) {
+      this.#pace = 'stepping';
+      this.#goOn();
+      this.pace();
+    } else if (next === undefined) {
       return 'Nothing is held or waiting on a timer.';
+    } else {
+      this.#let(next);
     }
-    this.#let(next);
     return undefined;
   }
 
-  /** A paused program plays until `step` is there, and is paused there; how it ended. */
-  stepUntil(step: Step): Promise<StepEnd> {
+  /** A paused program plays until `step` is there, and is paused there, told as `step.ends`. */
+  stepUntil(step: Step): void {
     if (this.#seams.link() === undefined) {
-      return Promise.resolve('nothing');
+      step.ends('nothing');
+      return;
     }
-    return new Promise((resolve) => {
-      this.#stepping = { ...step, ended: resolve };
-      this.#pace = 'playing';
-      this.#seams.paceChanged();
-      this.pace();
-    });
+    this.#stepping = step;
+    this.#goOn();
+    this.#pace = 'playing';
+    this.#seams.paceChanged();
+    this.pace();
   }
 
   /** The step being run ends as `end` says, the program paused; nothing where none is. */
@@ -296,7 +299,7 @@ export class Pacing {
       this.#stepping = undefined;
       this.#pace = 'paused';
       this.#seams.paceChanged();
-      stepping.ended(end);
+      stepping.ends(end);
     }
   }
 
@@ -306,7 +309,7 @@ export class Pacing {
     const { answering, calls, needsPerson } = this.kept;
     if (isThere()) {
       this.#stepEnded('there');
-    } else if (next?.kind === 'answer' || (next !== undefined && next.timer.at <= this.#now)) {
+    } else if (next !== undefined && passesAt(next, this.#now)) {
       this.#let(next);
     } else if (hangs()) {
       this.#stepEnded('person');
@@ -371,6 +374,11 @@ export class Pacing {
 
   /** Lets through what the pace lets of a quiet runner; whether a jump of the clock is what is next. */
   #paced(): boolean {
+    const plumbing = this.kept.calls.plumbingHeld;
+    if (plumbing !== undefined && this.#hit.place === undefined) {
+      this.#let({ kind: 'answer', call: plumbing });
+      return false;
+    }
     const next = this.#next();
     if (this.#stepping !== undefined) {
       this.#stepped(this.#stepping, next);
@@ -380,10 +388,11 @@ export class Pacing {
       this.#owed(next);
       return false;
     }
-    if (next?.kind === 'answer' || (next !== undefined && next.timer.at <= this.#now)) {
+    if (next !== undefined && passesAt(next, this.#now)) {
       this.#let(next);
     } else if (this.#target !== undefined) {
-      this.#moving(next?.timer, this.#target);
+      // A held answer passed above: what is next is a timer ahead, or nothing.
+      this.#moving(next?.kind === 'timer' ? next.timer : undefined, this.#target);
     } else if (next !== undefined && !(this.kept.calls.anyOpen || this.kept.needsPerson)) {
       const { lingers = lingersUnlessSaid } = this.#seams.watching;
       if (this.#jump.areOver(['jump'], lingers, () => this.pace())) {
@@ -402,7 +411,7 @@ export class Pacing {
     }
     this.#goOn();
     if (next.kind === 'answer') {
-      const answer = this.kept.calls.take();
+      const answer = this.kept.calls.take(next.call);
       if (answer !== undefined) {
         link.turn({ kind: 'settle', ...answer });
       }

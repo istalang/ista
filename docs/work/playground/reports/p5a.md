@@ -219,3 +219,124 @@ DEBT FILED:   P5a review, recheck 10 (debts.md): the wait a stream stands on is 
 QA:           p5a recheck (7907946fb4, 3efbcf6623; contracts §7.7): APPROVE (recorded). src/playground + playground view/words/panels/frame 569/569, typecheck clean. Each §7.7 item has a session test asserting what the contract says (calls-ran.test.ts): a stopped or crashed-beside start stands unsettled on its waits, its moment at the wait site and step (B2); a job call asked anew after the first was let go (B3); a hand-started context awaits its job by the call it made (W2); TimerSet on the wait and in the moment stood (W3); R4 in to-answer.test. This also closes my old "unsettled has no producer" note. No test added. Not run: slow tier, full verify, browser.
 REVIEW:       Recheck 11 (3efbcf6623): approve with debt. The nit is paid (the minimum is read only where a timer is awaited), the debt is committed, both answers accepted. Open, not blocking: the debt line of recheck 10. Read only, no tests run; validate yourself.
 RISK:         All five are test-proven only: the human should confirm B2, B3, W2, W3 in the page (Leave: Stop then select main; answer Sara after reminders and look at 1 Jan; a context started by hand; Clock looked back). The Debugger panel (P5b's) must read an unsettled start's wait for its line and frame: not checked here. Not run: slow tier, nightly, full verify, browser.
+
+---
+
+PHASE p5a (reopened, Wave 3: plan.md § P5a) — done
+
+SHIPPED:
+- Structure, no test changed (59133f3f2a): starts and contexts on one map of streams with one
+  `#end`, `Stood.end` one fact (`endedAt` gone); one `ownerOf` (`history/stretches.ts`), used by
+  places, hits and the page; one `waitStoodOn` and one `timersWaiting` (`history/waits-stood.ts`),
+  every former copy gone, the runner's `quiet` telling no timers; a job's calls kept by the job
+  (`#madeBy`), open calls counted by state, not scanned; `stretchesOf` memoized on its moments.
+- Behaviour: a stream that waits and ran lines since its last moment is told `ran` as the runner
+  goes quiet, so the lines `main` runs for its contexts are places at their own time; a crash
+  fails its context first, then the start awaiting it, once; a stand-in's quiet call is no stop
+  (its answer passes paused too, no step told or spent), but waits behind a breakpoint the run
+  stands at; every awaited timer is a row by its own name (`TimerWaiting`), two of one instant
+  fire together; a `returned` moment carries its value again (decisions.md).
+- Tests, one each as the plan asks: `calls-ran.test.ts` (steps run for a context; crash order
+  over two streams; QA's "fails the context once"), `pacing/plumbing.test.ts` (paused past
+  `connect`; behind a breakpoint, by step and by play), `timers-set.test.ts` and
+  `clock.test.tsx` (two timers of one instant).
+- P4b taken in (02d3caa8ad), one conflict in contracts.md §events, resolved.
+
+DEVIATED:
+- Three files not mine, each a line or two the timer's new shape forces:
+  `playground/view/timers.ts` (matches a wait by the timer's name), and `timer: 1` in
+  `panels/testing/leave.test-kit.ts`, `panels/debugger/debugger.test.tsx`.
+- Every awaited timer is shown, not each run's earliest: the plan's "two timers of one instant
+  each with its own line" needs it.
+- `run-there.test.ts`: a call awaited at a place is `open` or `held` (QA agrees, §7.5).
+- `pacing.test.ts` split into `plumbing.test.ts` and `clock-moved.test.ts` for the line limit;
+  `standing-told.ts` and `pacing/next-step.ts` extracted for the same.
+
+PLAN IMPACT:
+- P5b: `ran` moments are in the timeline (a stop opening a stretch of its own);
+  `EventOf<'timer'>` rows are `TimerWaiting & { due }`; `MomentWhat.returned.value`;
+  `ownerOf`, `waitStoodOn`, `timersWaiting` are exported from the package's entry.
+- P3: nothing reshaped in `runner/thread-runner.ts`, `runner-entry.ts`, `watched-externs.ts`;
+  `runner.ts` lost only the timers of its `quiet`.
+- For the lead to rule (the reviewer's question): a `stepTo` landing exactly on a line with a
+  breakpoint sets no hit, so plumbing after it passes there, where play stopping at that line
+  holds it.
+- Accepted by me, for the lead to overrule: a job with two open calls shows its last, a wait
+  on a job being one wait (arch doc says so).
+
+DEFERRED: none
+
+DEBT FILED (debts.md § P5a, both the reviewer's):
+- The `timer` event is all derivable by the page from waits and clock, yet told, stored and
+  joined back; paying it reaches P5b's files.
+- Narrow, not reproduced: plumbing held as a step ends at a breakpoint may pass before
+  `stepTo` stands at it.
+All seven earlier lines of § P5a are paid and deleted.
+
+QA (muge, r52), verbatim:
+- "p5a recheck (59133f3f2a, 3c663299bb, 2b3b1ab038, 3c0650774a): VERDICT fail, recorded
+  `changes`. One violation, a regression, with a red test on the branch. […] where two starts
+  await the context the crash came into, the context is told failed, then waiting again, then
+  failed a second time. […] VERIFIED - Done-when: `ownerOf`, `waitStoodOn` and `timersWaiting`
+  each have one definition, and their callers use it. A test exists for each of the four
+  behaviours […] UNCOVERED - The narrow gap filed as "recheck 13" in debts.md […] not
+  reproduced by me either. - Slow tier, nightly, full verify, browser: not run."
+- "p5a recheck (70b84bc7a0): APPROVE (recorded). The context a crash failed is told failed
+  once, nothing after; my red test is green. The flag cannot outlive its run: StartsAndContexts
+  is made anew with each RunKept. src/playground + playground 823/823, typecheck and lint
+  clean. The contract line added in §7.2 matches the behaviour. Not run: slow and nightly
+  tiers, full verify, browser."
+- "p5a recheck (53ee12f5ad, a60cec9b3b): APPROVE (recorded). Same behaviour, with the failed
+  context read off its kept standing and the crash instead of a flag; the "fails the context
+  once" test stays green. src/playground + playground 823/823, typecheck and lint clean. Not
+  run: slow and nightly tiers, full verify, browser."
+
+REVIEW (miza, r51), verbatim:
+- Recheck 12: "VERDICT: changes required (one bug; the structure is good) […] 1. A stand-in's
+  plumbing passes through a breakpoint and erases it. […] 2. Derive, never mirror:
+  `Calls.#jobs` […] and the new `#madeBy` […] keep one relation twice. […] 3. Banner of
+  `playground/view/timers.ts` […] not rewrapped. […] ROOT CAUSE: "paused" covers two states,
+  held by the person's pace and standing at a breakpoint."
+- Recheck 13: "VERDICT: approve with debt. […] PAID: plumbing waits while the run stands at a
+  breakpoint, and step, play and stepUntil let it pass […] QUESTION for the lead: a stepTo
+  landing exactly on a line that has a breakpoint sets no hit, so the plumbing after that line
+  passes there, where play stopping at the same line holds it. […] is it meant?"
+- Recheck 14: "VERDICT: approve with debt. […] No must-fix. […] NIT, not blocking (derive,
+  never mirror): #failedByCrash can be read off what is kept already". (Applied.)
+- Recheck 15: "VERDICT: approve with debt. […] NIT […] sameRan for comparing two RanBy."
+  (Applied.)
+- Recheck 16 (a60cec9b3b): "VERDICT: approve with debt. The nit is paid: sameRan, same
+  behaviour. Nothing new. Open as before: the two P5a debts, and the question to the lead on a
+  stepTo landing exactly on a breakpoint line. Read only, no tests run; a second witness,
+  validate it yourself."
+
+RISK:
+- `ran` relies on a stream's record steps being heard before the runner's quiet: a late flush
+  would tell a spurious `ran`.
+- A quiet answer passes ahead of an earlier held answer.
+- After the merge of P4b no examiner owed a recheck; I ran src/playground, playground,
+  examples/orm, src/cli/commands/dev (1188 passed), typecheck (root, playground), lint,
+  cohesion, citations, depcruise. Not run: slow and nightly tiers, full verify, browser.
+
+ADDENDUM (the lead's rulings, #236758):
+- SHIPPED (9e8518a751): a `stepTo` that lands on a breakpoint's line stands at it, as play
+  stopping there does (`hits.after` counts the place landed on). A step's end and its standing
+  are one act (`Step.ends`, called as the step ends; `stepUntil` returns nothing), so nothing
+  passes in between: the reviewer's narrow debt (recheck 13) is paid by it and its line deleted.
+  Test: `pacing/plumbing.test.ts`, "stays behind a breakpoint a step lands on".
+- P4b and P3 taken in (02d3caa8ad, 75bff12dd0); conflicts in contracts.md and the imports of
+  `runner/runner.ts`. One P5a debt stays: the derivable timer event (P5b's, by the ruling).
+- REVIEW (miza), verbatim: "recheck 17 (9e8518a751; the merges 02d3caa8ad and 75bff12dd0 by
+  their conflict resolutions only […]). VERDICT: approve with debt. […] PAID: my recheck 13
+  debt and my question. […] The merges kept the right side of each conflict. Nothing new. One
+  P5a debt stays open: the timer event, derivable by the page. Read only, no tests run."
+- QA (muge), verbatim: "p5a recheck at 75bff12dd0: APPROVE (recorded). 9e8518a751 does what
+  the decision says: a stepTo landing on a breakpoint line is a hit, and plumbing stays held
+  there (its test). I also probed a loop: a step lands on the breakpoint, then each play stops
+  at the next pass once, and the last one runs clear. On the merged tree src/playground +
+  playground are 858/858, typecheck and lint of those folders clean. The p3 and p4b commits I
+  judged only by that run, not by review: they have their own examiners. Not run: slow tier
+  (the ORM and shop tests among it), nightly, full verify, browser."
+- Mine on the merged tree: 1199 tests (src/playground, playground, examples/orm,
+  src/cli/commands/dev), typecheck (root, playground, examples), lint, cohesion, citations,
+  depcruise.

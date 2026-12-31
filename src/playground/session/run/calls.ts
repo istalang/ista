@@ -62,8 +62,12 @@ export class Calls {
   readonly #held: number[] = [];
   /** Where each delegated job's `delegate` stood, its lines and its place in the run. */
   readonly #delegations = new Map<string, Delegation & { readonly where: Where }>();
-  /** The job each call's live code ran, for who asks which call a job made. */
-  readonly #jobs = new Map<number, string>();
+  /** The calls each job's live code made, in order: a wait on the job is tied to the last not let go of. */
+  readonly #madeBy = new Map<string, number[]>();
+  /** The calls a job's live code made: no stream's code stands where one happens. */
+  readonly #byJobs = new Set<number>();
+  /** How many calls stand in each state, counted as they change: asked at every pace. */
+  readonly #counts = new Map<CallShown['state'], number>();
   /** The call filling each future, by the runs it is of and its id there. */
   readonly #fillings = new Map<string, number>();
   /** The call a crash was let through to, once one was. */
@@ -89,14 +93,26 @@ export class Calls {
       : { call: this.#crashedBy, by, message: outcome.message };
   }
 
-  /** The calls answered and held, in the order they will pass. */
+  /** The calls answered and held that a step lets through, in the order they will pass. */
   get held(): readonly number[] {
-    return this.#held;
+    return this.#held.filter((call) => !this.#isPlumbing(call));
+  }
+
+  /**
+   * The first call held that its stand-in described as plumbing of its own (`CallWords.quiet`):
+   * no line of the program's, so no stop, and its answer passes by itself.
+   */
+  get plumbingHeld(): number | undefined {
+    return this.#held.find((call) => this.#isPlumbing(call));
+  }
+
+  #isPlumbing(call: number): boolean {
+    return this.#calls.get(call)?.words?.quiet === true;
   }
 
   /** Whether a call is open: one its module, or the person, may still answer. */
   get anyOpen(): boolean {
-    return [...this.#calls.values()].some(({ state }) => state === 'open');
+    return this.#count('open') > 0;
   }
 
   /** The calls open and not left for the person: their module may still answer each. */
@@ -116,7 +132,11 @@ export class Calls {
 
   /** Whether every call has ended: done, let go of, or never answered. */
   get allEnded(): boolean {
-    return [...this.#calls.values()].every(({ state }) => state !== 'open' && state !== 'held');
+    return this.#count('open') + this.#count('held') === 0;
+  }
+
+  #count(state: CallShown['state']): number {
+    return this.#counts.get(state) ?? 0;
   }
 
   /** How the call `call` was answered, once its answer passed to the program. */
@@ -144,9 +164,9 @@ export class Calls {
     if (delegated === undefined) {
       return undefined;
     }
-    return [...this.#calls.values()].findLast(
-      (call) => call.state !== 'withdrawn' && this.#jobs.get(call.call) === delegated,
-    );
+    return (this.#madeBy.get(delegated) ?? [])
+      .map((call) => this.#calls.get(call))
+      .findLast((call) => call !== undefined && call.state !== 'withdrawn');
   }
 
   delegated(delegation: Delegation): void {
@@ -158,9 +178,11 @@ export class Calls {
     const delegated = job === undefined ? undefined : jobKey(job);
     const delegation = delegated === undefined ? undefined : this.#delegations.get(delegated);
     // A job run again asks anew, where the run then stands: only its first call is its `delegate`'s.
-    const isFirst = delegated === undefined || ![...this.#jobs.values()].includes(delegated);
-    if (delegated !== undefined) {
-      this.#jobs.set(call, delegated);
+    const made = delegated === undefined ? undefined : (this.#madeBy.get(delegated) ?? []);
+    const isFirst = made === undefined || made.length === 0;
+    if (delegated !== undefined && made !== undefined) {
+      this.#madeBy.set(delegated, [...made, call]);
+      this.#byJobs.add(call);
     }
     if (fills !== undefined) {
       this.#fillings.set(fillingKey(fills.in, fills.future), call);
@@ -249,13 +271,13 @@ export class Calls {
     return wrong;
   }
 
-  /** The first answer held, taken to be let through: its call is done. */
-  take(): { readonly call: number; readonly outcome: Outcome } | undefined {
-    const call = this.#held.shift();
-    const { outcome } = (call === undefined ? undefined : this.#calls.get(call)) ?? {};
-    if (call === undefined || outcome === undefined) {
+  /** The answer held of the call `call`, taken to be let through: its call is done. */
+  take(call: number): { readonly call: number; readonly outcome: Outcome } | undefined {
+    const { outcome } = (this.#held.includes(call) ? this.#calls.get(call) : undefined) ?? {};
+    if (outcome === undefined) {
       return undefined;
     }
+    this.#unhold(call);
     this.#change(call, () => ({ state: 'done', endedWhere: this.#seams.where(undefined) }));
     if (outcome.kind === 'crash') {
       this.#crashedBy = call;
@@ -289,7 +311,7 @@ export class Calls {
 
   /** Where in the run the code that made `call` stands now. */
   #whereNow({ call, by }: CallShown): Where {
-    return this.#seams.where(this.#jobs.has(call) ? undefined : by);
+    return this.#seams.where(this.#byJobs.has(call) ? undefined : by);
   }
 
   #unhold(call: number): void {
@@ -307,6 +329,11 @@ export class Calls {
   }
 
   #set(call: CallShown): void {
+    const before = this.#calls.get(call.call)?.state;
+    if (before !== undefined) {
+      this.#counts.set(before, this.#count(before) - 1);
+    }
+    this.#counts.set(call.state, this.#count(call.state) + 1);
     this.#calls.set(call.call, call);
     this.#seams.emit(call);
   }

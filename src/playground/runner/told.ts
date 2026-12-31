@@ -44,12 +44,7 @@ export function ranBy({ kind, name }: RunNamed): RanBy {
 export const callerOf = (call: Pick<HostCall, 'by'>, job?: JobLink): RanBy =>
   job === undefined ? ranBy(call.by) : { context: job.instance };
 
-/** A timer waiting, as told, and as the runtime fires it. */
-export const timerTold = ({ of, at }: WaitingTimer): TimerNamed => ({
-  of: ranBy(of),
-  at: Number(at),
-});
-
+/** The timers the session names, as the runtime fires them. */
 export const timerFired = ({ of, at }: TimerNamed): WaitingTimer => ({
   of: 'start' in of ? { kind: 'live', name: of.start } : { kind: 'instance', name: of.context },
   at: BigInt(at),

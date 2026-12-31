@@ -305,13 +305,15 @@ describe('every moment of a run, in order', () => {
     expect(set.map(({ stood }) => stood)).toEqual(set.map(() => ({ state: 'running', waits: [] })));
   });
 
-  it('has each call a context stands awaiting there, open: a question is seen before its answer', async () => {
+  it('has each call a context stands awaiting there, not passed yet: a question is seen before its answer', async () => {
     const { places } = await walked();
+    // Open, or answered and held where its module answered before the runner went quiet.
+    const awaitable = new Set(['open', 'held']);
     const absent = places.flatMap(({ contexts, calls }, moment) =>
       [...contexts.values()].flatMap(({ name, waits }) =>
         waits
           .map(callAwaited)
-          .filter((call) => call !== undefined && calls.get(call)?.state !== 'open')
+          .filter((call) => call !== undefined && !awaitable.has(calls.get(call)?.state ?? ''))
           .map(
             (call) =>
               `moment ${moment}: ${name} awaits call ${call}, ${calls.get(call ?? 0)?.state ?? 'not there'}`,

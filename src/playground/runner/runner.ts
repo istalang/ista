@@ -45,7 +45,7 @@ import { heldClock } from './held-clock.ts';
 import { type ConnectedStandIns, connectedStandIns } from './stand-ins/connected-stand-ins.ts';
 import { heardExterns } from './stand-ins/heard-externs.ts';
 import type { Hearing } from './stand-ins/stand-in.ts';
-import { callEnd, contextState, logTold, ranBy, startEnd, timerFired, timerTold } from './told.ts';
+import { callEnd, contextState, logTold, ranBy, startEnd, timerFired } from './told.ts';
 import { type ToldRecord, toldRecord } from './told-record.ts';
 import { type WatchedExterns, watchedExterns } from './watched-externs.ts';
 
@@ -237,8 +237,7 @@ class RunnerLoop {
   async #admit(): Promise<undefined> {
     const run = this.#run;
     if (this.#turns.length === 0) {
-      const timers = (run?.timers() ?? []).map(timerTold);
-      this.#send({ kind: 'quiet', after: this.#applied, timers, running: run?.running ?? [] });
+      this.#send({ kind: 'quiet', after: this.#applied, running: run?.running ?? [] });
       await new Promise<void>((resolve) => {
         this.#wake = resolve;
       });
