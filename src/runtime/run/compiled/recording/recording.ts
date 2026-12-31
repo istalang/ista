@@ -21,7 +21,8 @@ export interface FrameNote {
   readonly stream: Recording;
   /**
    * The stream what it calls is told into, where that is another than its own: a job's, of the
-   * call that began the job.
+   * call that began the job; one nobody hears (`unheard`) where no one listens to that job, whose
+   * code is then in no record, never in the run's own.
    */
   serves: Recording | undefined;
   readonly id: number;
@@ -177,3 +178,6 @@ export class Recording {
     }
   }
 }
+
+/** A stream nobody listens to: what is told into it is in no record. */
+export const unheard = (): Recording => new Recording(() => undefined, false);

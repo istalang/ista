@@ -114,7 +114,7 @@ describe('the moments of a run', () => {
     const { startMain, ended } = testing(fixtureBuild());
     await startMain();
     const { moments } = await ended();
-    const spawned = ['context:welcome/1', 'job:0:0:welcome/1'];
+    const spawned = ['context:welcome/1', 'job:0:1:welcome/1'];
     expect(new Set(moments.map(({ stream }) => stream))).toEqual(
       new Set(['start:main', 'context:welcome', 'job:0:0:welcome', ...spawned]),
     );

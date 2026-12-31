@@ -311,9 +311,9 @@ build that does not record emits code that names no recorder; what every build c
 that watches is `written` on the entries somebody wrote, and two calls the std makes per delegated
 job, by which a job's context learns its parent.
 
-- **A stream per start and per context** (`streamOf`), in two windows: the last steps of the
+- **A stream per start, per context and per attempt of a job** (`streamOf`), in two windows: the last steps of the
   person's frames (10,000) and of every library's, the std's among them (100,000, which holds the ORM example's shop
-  whole, 77,745 steps of them; a test's seams say one size for both), so a library's loop never pushes out the lines the person
+  whole, 53,372 steps in `main`, nearly all of them theirs; a test's seams say one size for both), so a library's loop never pushes out the lines the person
   wrote. A step is numbered in the order told and keeps its number for the stream's life, so the
   numbers kept have holes where steps were dropped, between them as before them; a stream says
   from which number every step of the person's is kept (`authorsFrom`), and of the others'

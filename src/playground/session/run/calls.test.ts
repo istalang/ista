@@ -93,7 +93,7 @@ describe('an external call', () => {
       },
       {
         key: send,
-        by: { job: { context: 'welcome/1', number: 0, attempt: 0 } },
+        by: { job: { context: 'welcome/1', number: 0, attempt: 1 } },
         line: 12,
         answerer: { kind: 'standIn', host: '/pkg/host/mail.ts', standIn: 'mail' },
         words: { title: 'Mail to ada@example.com' },

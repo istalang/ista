@@ -31,7 +31,7 @@ import {
   type RanBy,
   ranOf,
   type Stretch,
-  sameRan,
+  sameTrack,
   scopeOf,
   stoodAtEnd,
   streamOf,
@@ -338,7 +338,7 @@ export function timelineOf(viewed: Viewed, places: PlacesHeld, hideReturned: boo
   const tracks = nodes.map((node): Track => {
     const mine = drawn
       .map((each, column) => ({ ...each, column }))
-      .filter((each) => each.ran !== undefined && sameRan(trackOf(each.ran), node.ran));
+      .filter((each) => each.ran !== undefined && sameTrack(each.ran, node.ran));
     const ran = mine.flatMap(({ column }) => (column < now ? [column] : []));
     const streams = ran.map((column) => ({ column, stream: stretches[column]?.stream ?? '' }));
     const { state } = node.standing;
@@ -346,7 +346,7 @@ export function timelineOf(viewed: Viewed, places: PlacesHeld, hideReturned: boo
     return {
       node,
       inScope: scope(node.ran),
-      isSelected: viewed.selection !== undefined && sameRan(node.ran, trackOf(viewed.selection)),
+      isSelected: viewed.selection !== undefined && sameTrack(node.ran, viewed.selection),
       from: ran[0] ?? now,
       to: isLive ? now : (ran.at(-1) ?? now),
       comingTo: Math.max(now, ...mine.map(({ column }) => column)),

@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
-import { streamOf } from '../../protocol/ran-by.ts';
+import { ranOf, streamOf } from '../../protocol/ran-by.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { int } from '../record/statement-record.test-kit.ts';
 import { sessionTest } from '../session.test-kit.ts';
@@ -333,8 +333,11 @@ const reminding = program(
   '  await a + await b',
 );
 const lines = { select: 9 };
-/** The second attempt of the job "b" asks by. */
-const again = streamOf({ job: { context: 'b', number: 0, attempt: 1 } });
+const ofAsking = /^job:0:\d+:b$/u;
+/** The streams of the attempts of the job "b" asks by, in the order they began. */
+const attempts = (moments: readonly EventOf<'moment'>[]) => [
+  ...new Set(moments.flatMap(({ stream }) => (ofAsking.test(stream) ? [stream] : []))),
+];
 
 describe('a job run again, its first call let go', () => {
   it('is another attempt of it, a stream of its own, asking its call anew after the first was let go', async () => {
@@ -350,18 +353,16 @@ describe('a job run again, its first call let go', () => {
       'the second question asked anew, its job awaiting it',
       (viewed) =>
         viewed.calls.size === 5 &&
-        viewed.moments.some(({ stream, what }) => stream === again && what.kind === 'awaited'),
+        viewed.moments.some(
+          ({ stream, what }) => stream === attempts(viewed.moments)[1] && what.kind === 'awaited',
+        ),
     );
     const [first, anew] = [calls.get(2), calls.get(5)];
-    const asking = { context: 'b', number: 0 };
-    expect(first).toMatchObject({ state: 'withdrawn', by: { job: { ...asking, attempt: 0 } } });
-    expect(anew).toMatchObject({
-      state: 'open',
-      by: { job: { ...asking, attempt: 1 } },
-      key: first?.key,
-    });
     // Two stretches of one context's row, never one: each attempt is told apart, the first over.
-    const once = streamOf({ job: { ...asking, attempt: 0 } });
+    const [once = '', again = ''] = attempts(moments);
+    expect(attempts(moments)).toHaveLength(2);
+    expect(first).toMatchObject({ state: 'withdrawn', by: ranOf(once) });
+    expect(anew).toMatchObject({ state: 'open', by: ranOf(again), key: first?.key });
     expect(jobs.get(once)).toMatchObject({ state: 'unsettled' });
     expect(jobs.get(again)).toMatchObject({ state: 'waiting', waits: [{ call: 5 }] });
     const begun = moments.filter(({ what }) => what.kind === 'began').map(({ stream }) => stream);

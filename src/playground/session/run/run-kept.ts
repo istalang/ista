@@ -19,6 +19,7 @@
 
 import { type InputChecks, inputChecksOf } from '../../build/input-check.ts';
 import { personAwaited } from '../../history/person-awaited.ts';
+import type { TimerNamed } from '../../protocol/awaited.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
 import type { Where } from '../../protocol/place.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
@@ -79,11 +80,11 @@ interface StandIn {
 /**
  * How many steps of each stream of the statement record are kept, unless the session says. The
  * others' window is the larger: a library runs thousands of steps under a line of the person's.
- * The ORM example's shop, the largest example, tells 77,745 of a library's and the std's in `main`
- * beside 22 of the person's, so 100,000 holds it whole. What a window costs
- * grows with it: reading a stack walks every step held once (7 ms at 25,000, 20 at 77,000), then goes on
- * from there; and a step is about half a kilobyte (37 MB at 77,000), of each stream, on each side
- * of the runner's channel.
+ * The ORM example's shop, the largest example, tells 53,372 steps in `main`, nearly all a
+ * library's and the std's (its jobs are streams of their own, the largest 19,451), so 100,000
+ * holds it whole. What a window costs grows with it: reading a stack walks every step held once
+ * (7 ms at 25,000, 20 at 77,000), then goes on from there; and a step is about half a kilobyte
+ * (37 MB at 77,000), of each stream, on each side of the runner's channel.
  */
 const stepsKeptUnlessSaid: StepsKept = { authors: 10_000, others: 100_000 };
 
@@ -214,6 +215,19 @@ export class RunKept {
   /** Whether nothing of the run goes on, or waits for the person. */
   get isOver(): boolean {
     return this.standing.allAtRest && this.calls.allEnded && !this.needsPerson;
+  }
+
+  /**
+   * The session fired `timer`: the timers due by then passed of everyone they fire as one with
+   * (`StartsAndContexts.firedWith`), who are given, so none of them is told answered by a call
+   * its `select` let go of.
+   */
+  fired({ of, at }: TimerNamed): readonly RanBy[] {
+    const together = this.standing.firedWith(of);
+    for (const each of together) {
+      this.moments.fired({ of: each, at });
+    }
+    return together;
   }
 
   /** The run ended: what happened is told, and what was open was never answered. */

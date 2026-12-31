@@ -55,10 +55,12 @@ protocols: the runner alone converts from and to the runtime's, a failure's trac
 lines too. The statement record is the one exception (§4). The session asks, numbered; the runner
 tells.
 
-**Who ran something is a tagged ref,** `RanBy = { start: name } | { context: name }`, in both
-protocols, wherever a call, a log, a timer, a context's parent or the page's selection names one:
-a start and a context may bear one name (`main` calling into a context `main`), so a bare name
-never says which.
+**Who ran something is a tagged ref,** `RanBy = { start: name } | { context: name } | { job: { context, number, attempt } }`,
+in both protocols, wherever a call, a log, a timer, a wait, a stream of the record, a context's
+parent or the page's selection names one: a start and a context may bear one name (`main` calling
+into a context `main`), so a bare name never says which. A job is an attempt of what a context
+delegated (`design-next.md`, A job's work): its own in everything told, on its context's track
+(`trackOf`) for whoever draws, names or steps it.
 
 | Ask (`Turn`, `Ask`) | Meaning |
 | --- | --- |
@@ -77,11 +79,12 @@ never says which.
 | `loaded { standIns, implementers, unanswered, refusals }` | panels and summaries; sync externs nobody implements; `connect`s that threw |
 | `published`, `needsPerson`, `commanded` | a stand-in's state, its wait for the person, a command's answer |
 | `requested { standIn, request }` | a stand-in's host half asks a start or a call of the program: a `Turn` of that kind but for what the session alone gives one (`AppRequest`, derived from `Turn`) |
-| `called { call, key, arguments, by, job, site, waits, fills }` | an external call; `by` is who made it (the context whose job it is, where a job made it), and the line of a job's is its `delegate`'s (§5); `fills { in, future }` is the future it fills, by the run it was made in (a ref) and the future's id there, which a wait on it and the record name it by |
+| `called { call, key, arguments, by, site, authorSite, waits, fills }` | an external call; `by` is who made it, a job where a job's live code did, and `authorSite` the author's own line that led to it; `fills` is the id of the future it fills in the run of `by`, which a wait on it and the record name it by |
 | `described { call, words }`, `held { call }`, `withdrawn { call }` | a stand-in's words; a call left for the person; a call nobody waits for any more |
 | `answered { call, outcome }` | a module's result, **not yet let through**: the session settles it |
 | `committed { instance, parent, own, state, waits, calls, open }` | a context's commit, `parent` a ref; `own: false` is bookkeeping; `calls` each call into it that began (by its function) or returned (with its value) in the segment, `open` how many still run; `state` `panicked` or `terminated` is a `Failure` |
-| `waiting { start, waits }` | where a start's calls wait (a context's are in its commits): a `WaitTold`, the runtime's `Wait` with a timer's time a number. A wait on a timer or a call carries its `future`, and any wait the `frame` of the call it stands in, in its run's record (§4) |
+| `waiting { of, waits }` | where the calls of live code wait, a start's own or a job's (a context's are in its commits): a `WaitTold`, the runtime's `Wait` with a timer's time a number. A wait on a timer or a call carries its `future`, and any wait the `frame` of the call it stands in, in its run's record (§4) |
+| `served { job, life }` | a job's attempt began, `{ began, by }` the start serving it, or is over, `{ ended, how }`: `returned` what it was delegated for, or `stopped`, let go of unanswered or its start ended |
 | `logged`, `ended { start, end }` | logs, each `by` a ref; how a start ended: `finished` with its value, `failed` (a `Failure`), `unsettled` (a context's panic is its commit) |
 | `returned { id, end }` | how a call into a context the session made ended |
 | `recorded { of, events }` | the statement record (§4): what the runs of `of` (a ref) told since it was last told, the runtime's events as they are, always before anything else told after them |
@@ -136,7 +139,7 @@ never says which.
 | `source { file }` | local only: answered with the text and its highlighted spans, as the build the diagnostics are of read it (the one in use where `texts` is `built`, else the last attempt) |
 | `stop`, `tryAgain` | kill the runner; a new runner after a refused start |
 | `standIn { id, command }` | to a host half; answered |
-| `steps { stream, from, to }`, `variables { stream, at }` | the record (§4), a stream named by `streamOf(ran)` (`start:<name>`, `context:<name>`); `steps` answers the steps numbered `from` to `to`, both among them, that are kept, each with its number and each statement with what it changed: the numbers have holes where steps were dropped (§4), so a step is found by its `step`, never by its place in the answer, and what dropped steps changed under a statement kept is told once per variable, as it last stood; `variables` takes `at`, a step, or `frame`, a running frame: the stack at that step, innermost first, library frames included, as the step begins: what its own line writes is there from the next one on, or the stack of that frame as it stands now, which is kept whatever steps were dropped; a frame some line waits for says `isWaitedFor`, which a step out goes to; refused for a step not kept or a frame that runs no more. Names are resolved and a value is a `RecordedValue` (`protocol/record/record-protocol.ts`): a whole number as its digits, a struct's fields by name, a future as `{ id, of }` |
+| `steps { stream, from, to }`, `variables { stream, at }` | the record (§4), a stream named by `streamOf(ran)` (`start:<name>`, `context:<name>`, `job:<number>:<attempt>:<context>`); `steps` answers the steps numbered `from` to `to`, both among them, that are kept, each with its number and each statement with what it changed: the numbers have holes where steps were dropped (§4), so a step is found by its `step`, never by its place in the answer, and what dropped steps changed under a statement kept is told once per variable, as it last stood; `variables` takes `at`, a step, or `frame`, a running frame: the stack at that step, innermost first, library frames included, as the step begins: what its own line writes is there from the next one on, or the stack of that frame as it stands now, which is kept whatever steps were dropped; a frame some line waits for says `isWaitedFor`, which a step out goes to; refused for a step not kept or a frame that runs no more. Names are resolved and a value is a `RecordedValue` (`protocol/record/record-protocol.ts`): a whole number as its digits, a struct's fields by name, a future as `{ id, of }` |
 
 **Which build is in use, and how the texts stand against it.** Nothing builds by itself after a
 shell's first build: not an edit, not a file changed on disk, not a breakpoint pressed. A build is
@@ -304,7 +307,7 @@ type Awaited =
 | `RunObserver.committed(Commit { instance, parent, own, state, waits })` (`runtime/observer/observer.ts`, bound as `HostBinding.observer`); `parent` is `Maker = { instance } \| { live }`, what made it (the instance that spawned it or whose job called into it first, else the live run), since an instance and a live run may bear one name; a context's panic is a commit whose `state.kind` is `panicked`; `own` is false for the job loop's bookkeeping and counts library code as well as authored; a waiting commit's timers and watched instances are in `waits` only | P1b | P1c |
 | `Site { function, module, line, column }` (§7.1a), one-based, undefined in a release build: `HostCall.site()`, `LogRecord.site`, `Delegation.site`, `Wait.site`; the author's own line beside it, `HostCall.authorSite()`, `Delegation.authorSite` | P1b | P1c |
 | `Wait = { site, waypoint }` with a kind: `timer { until }`, `instance { instance }`, `call { extern }` (the extern's key, as `called.key` and `HostExterns` carry), `job { job }`, other. It carries no time: the session stamps `since` when it hears the wait | P1b | P1c |
-| The job link `JobLink { instance, job }`: `HostCall.job()`, `RunObserver.delegated(Delegation)`, and a wait of kind `job` carrying the same number | P1b | P1c, P4b |
+| The job link `JobLink { instance, job }`: `RunObserver.delegated(Delegation)` and a wait of kind `job` carrying the same number; the attempt of it live code runs, `JobRan`, is what `HostCall.job()`, a job's waits, logs, stream and `RunObserver.served` say (P9) | P1b | P1c, P4b |
 | An interface build of every exportable public constant: `--public-consts`, `describe.constants { named, everyPublic }` | P1b | P1c, P3 |
 | Highlighted spans of a source text (`highlight()`, existing) | — | P2b |
 
@@ -411,7 +414,7 @@ where, and derives a place looked at from it.
   }
 
 type MomentWhat =
-  | { kind: 'began' | 'awaited' | 'failed' | 'unsettled' | 'ran' }
+  | { kind: 'began' | 'awaited' | 'failed' | 'unsettled' }
   | { kind: 'returned'; value?: RecordedValue }
   | { kind: 'called'; function: string }
   | { kind: 'answered'; on: Awaited; outcome?: Outcome }
@@ -429,14 +432,9 @@ type MomentWhat =
   several where it chooses (`select`); `answered`, what it awaited was answered and it runs on;
   `saved`, a context's commit, with what the stretch saved had awaited where an answer began it;
   `returned`, a call of it returned; `failed`, by a panic or a crash answered into it, never also
-  a `saved`; `unsettled`, a start ended with what it began still open; `ran`, its stream ran
-  steps for another's sake, which are no stretch of its own.
-- **Every step has an owner as the runner goes quiet:** a start's stream runs lines while the
-  start awaits (it serves its contexts' jobs). A stream that waits and ran lines since its last
-  moment is told `ran` there, on the line it stopped on, its `step` the last it ran, standing as
-  it stood: those lines are places at the time they ran, never its next stop's. One whose
-  stretch runs on, or that is over, is told none. One that ends at its wait (a crash let
-  through, its run's end) is told what it ran since first, so its end stands at that step.
+  a `saved`; `unsettled`, a start or a job ended with what it began still open.
+- **Every step has an owner:** the stop of the stretch it ran in (`ownerOf`). A start that awaits
+  a context runs no line of the context's jobs, each a stream of its own.
 - **`stood`:** the last moment of a change and its `saved` carry the standing the session keeps by
   that change (state, `returned`, `error`, and the waits as a `start` or `context` event tells
   them); a moment before them in the same change is `running`, or `returned` with its value until

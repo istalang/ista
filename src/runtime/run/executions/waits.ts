@@ -22,7 +22,7 @@
  *   chain too, at no line: what it delegated gave back a future and returned, and the job waits
  *   on it all the same. The reply that follows is the loop's own call, no job's (runtime.ista
  *   `_worked`), and left out as the job loop's are.
- * - Asked through `Run.waits` and `Run.waitsByJob`, the run's own answers, never read off its
+ * - Asked through `Run.waits` and `Run.waitsWithJobs`, the run's own answers, never read off its
  *   parts by a host.
  */
 

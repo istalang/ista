@@ -38,7 +38,6 @@ import { type Awaiting, waitStoodOn } from '../../history/waits-stood.ts';
 import type { Awaited, WaitShown } from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing } from '../../protocol/page-events.ts';
 import {
-  contextOf,
   type JobNamed,
   type RanBy,
   type StartedBy,
@@ -93,6 +92,9 @@ function ranBy(kept: Kept): RanBy {
   }
   return kept.kind === 'start' ? { start: kept.name } : { context: kept.name };
 }
+
+/** `by`, and where it is a job the context awaiting it: whom a job's call changes or fails. */
+const withItsContext = (by: RanBy): readonly RanBy[] => ('job' in by ? [by, trackOf(by)] : [by]);
 
 const isOver = ({ state }: Pick<Standing, 'state'>) =>
   state === 'returned' || state === 'failed' || state === 'unsettled';
@@ -296,9 +298,7 @@ export class StartsAndContexts {
     if (crashed === undefined) {
       return;
     }
-    const context = contextOf(crashed.by);
-    const into: readonly RanBy[] = [crashed.by, ...(context === undefined ? [] : [{ context }])];
-    for (const by of 'job' in crashed.by ? into : into.slice(0, 1)) {
+    for (const by of withItsContext(crashed.by)) {
       const known = this.#of(by);
       if (known !== undefined && known.kind !== 'start' && !isOver(known)) {
         this.#end(
@@ -341,6 +341,22 @@ export class StartsAndContexts {
     this.#end(by, known, { state: 'unsettled' }, { at, heard });
   }
 
+  /**
+   * Whose timers fire as one with those of `of` (runtime `WorldTimers.fire`): a context's alone,
+   * a start's with those of every job it serves, since their live code is one run's.
+   */
+  firedWith(of: RanBy): readonly RanBy[] {
+    const known = this.#of(of);
+    if (known === undefined || known.kind === 'context') {
+      return [of];
+    }
+    const start = known.kind === 'job' ? known.by : known.name;
+    const jobs = [...this.#streams.values()].filter(
+      (kept) => kept.kind === 'job' && kept.by === start && !isOver(kept),
+    );
+    return [{ start }, ...jobs.map(ranBy)];
+  }
+
   /** Where the calls of the live code of `of` wait now: a start's own, or a job's. */
   waiting(of: RanBy, waits: readonly WaitTold[]): void {
     const known = this.#of(of);
@@ -373,7 +389,7 @@ export class StartsAndContexts {
    * stand now; a job's call is its context's to await too.
    */
   callChanged(by: RanBy): void {
-    for (const each of 'job' in by ? [by, trackOf(by)] : [by]) {
+    for (const each of withItsContext(by)) {
       const known = this.#of(each);
       if (known !== undefined && known.heard.length > 0) {
         this.#set(known);

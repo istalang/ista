@@ -25,8 +25,8 @@ export interface RunNamed {
 }
 
 /**
- * A delegated job as live code runs it: the job (`JobLink`) and which of its attempts, counted
- * from 0 in its runtime.
+ * A delegated job as live code runs it: the job (`JobLink`) and which attempt this is, numbered
+ * among every attempt its runtime began, of any job, so no two bear one number.
  */
 export interface JobRan extends JobLink {
   readonly kind: 'job';

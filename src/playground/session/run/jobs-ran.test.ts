@@ -90,3 +90,40 @@ describe("what a context's job logs", () => {
     ]);
   });
 });
+
+describe('the timers of two jobs one start serves, due at one instant', () => {
+  /** A job that sleeps an hour, beside one racing a person's answer against an hour. */
+  const racing = program(
+    runtimeImport,
+    "from '/std/time' import * as time",
+    'extern live async fn ask(question: String) -> Int',
+    'live async fn slept() -> Int:',
+    '  await time.delay(1h)',
+    '  1',
+    'live async fn raced() -> Int:',
+    '  const reply = ask("b")',
+    '  await select:',
+    '    case reply as n: n',
+    '    case time.delay(1h): 0',
+    'ista async fn sleeping() -> Int:',
+    '  await runtime.delegate slept()',
+    'ista async fn waiting() -> Int:',
+    '  await runtime.delegate raced()',
+    'live async fn main() -> Int:',
+    '  const a = runtime.once("a") sleeping()',
+    '  const b = runtime.once("b") waiting()',
+    '  await a + await b',
+  );
+
+  it('fire as one: the job not named is answered by its timer alone, never by its open call', async () => {
+    const { done, startMain, leftToPerson, ended } = testing(buildOf(racing));
+    await startMain();
+    await leftToPerson(1);
+    await done({ kind: 'clock', move: { by: 3_600_000 } });
+    const over = await ended();
+    const answers = over.moments.flatMap(({ stream, what }) =>
+      stream.startsWith('job:') && what.kind === 'answered' ? [what.on.kind] : [],
+    );
+    expect(answers).toEqual(['timer', 'timer']);
+  });
+});

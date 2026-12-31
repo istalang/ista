@@ -50,7 +50,14 @@ import { Future } from '../../objects/future.ts';
 import type { Reference } from '../../objects/reference.ts';
 import type { Run } from '../../run.ts';
 import { isWritten } from '../traces/code-owners.ts';
-import { type FrameNote, isUnderTold, type Recording, unwind, unwound } from './recording.ts';
+import {
+  type FrameNote,
+  isUnderTold,
+  type Recording,
+  unheard,
+  unwind,
+  unwound,
+} from './recording.ts';
 import { resultLimits, type Showing, shownOf } from './shown.ts';
 
 type Told = FrameNote | undefined;
@@ -126,7 +133,7 @@ export class Recorder {
   serves(execution: number, job: JobRan): void {
     const frame = this.#to.frameOf(execution);
     if (frame !== undefined) {
-      frame.serves = this.#streamOf(job);
+      frame.serves = this.#streamOf(job) ?? unheard();
     }
   }
 
@@ -415,7 +422,8 @@ export class Recorder {
       nearest !== undefined && nearest.stream === frame.stream && isNone(nearest);
       nearest = nearest.parent
     ) {
-      if (!nearest.ended) {
+      // One of the loop serving jobs is told in no stream, late as little as at its call.
+      if (!(nearest.ended || nearest.serving)) {
         between.push(nearest);
       }
     }

@@ -8,10 +8,10 @@
 import {
   isPlaceBefore,
   lastMomentOf,
-  type Moment,
   momentsOf,
   nextStretch,
   ofAnotherTrack,
+  onTrack,
   type Place,
   personAwaited,
   placeAt,
@@ -56,9 +56,6 @@ const placeOf = ({ moment, step }: Place): Place => placeAt(moment, step);
 /** The last moment of `of`; none with nothing told of it. */
 const lastOf = ({ moments }: Pick<Viewed, 'moments'>, of: RanBy) =>
   lastMomentOf(moments, streamOf(of));
-
-/** Whether `moment` is on the track of `of`: its own, or a job's of its context. */
-const isOnTrack = (of: RanBy) => (moment: Moment) => sameTrack(ranOf(moment.stream), of);
 
 /** Where a step of `viewed`'s page goes from: the context selected, where it stood by then. */
 function steppedFrom(viewed: Viewed): SteppedFrom | undefined {
@@ -138,10 +135,11 @@ function leads(
     const state = standing && standingState(standing, viewed.run?.life !== 'live');
     return state === 'running' || state === 'waiting';
   };
-  const onTrack = viewed.moments.filter(isOnTrack(of));
-  const isAtNewest = from?.step === undefined && from?.moment === onTrack.at(-1)?.moment;
+  const itsOwn = onTrack(of);
+  const moments = viewed.moments.filter(({ stream }) => itsOwn(stream));
+  const isAtNewest = from?.step === undefined && from?.moment === moments.at(-1)?.moment;
   const goesOn = !isAtNewest || isLive(of) || isLive(trackOf(of));
-  const [first] = onTrack;
+  const [first] = moments;
   return {
     back: from !== undefined && (from.step !== undefined || from.moment !== first?.moment),
     over: goesOn,

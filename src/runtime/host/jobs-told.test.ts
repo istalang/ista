@@ -37,13 +37,23 @@ const source = lines(
 );
 
 const main = { kind: 'live', name: 'main' } as const;
+/** A function of the job's code, or of the std's loop serving it. */
+const ofJobOrLoop = /asking|order\.lambda|\._(?:serve|runJob|worked)/u;
 const job = (instance: string, attempt = 0): JobRan => ({ kind: 'job', instance, job: 0, attempt });
 
 /** What a host hears of the start `start`, run to its end, its `ask` answered as it is asked. */
-async function heardOf(start: string, definition = builtAs(source, {})) {
+async function heardOf(
+  start: string,
+  definition = builtAs(source, {}),
+  listensTo: (ran: Ran) => boolean = () => true,
+) {
   const served: (readonly [JobRan, JobLife])[] = [];
   const waits: (readonly [Ran, readonly Wait[]])[] = [];
-  const { streams, observer } = keptStreams();
+  const { streams, observer: kept } = keptStreams();
+  const observer = {
+    ...kept,
+    recording: (ran: Ran) => (listensTo(ran) ? kept.recording(ran) : undefined),
+  };
   const { run, logged: logs } = pacedTest(
     { definition },
     {
@@ -106,6 +116,17 @@ describe('what a host hears of a delegated job', () => {
     const statements = (ofJob ?? []).length;
     expect(logs[0]?.recorded).toBeGreaterThan(0);
     expect(logs[0]?.recorded).toBeLessThanOrEqual(statements);
+  });
+
+  it('tells the code of a job nobody listens to in no stream, the run serving it least of all', async () => {
+    const definition = recordingBuild(source);
+    const heard = await heardOf('/pkg/main.main()', definition, ({ kind }) => kind !== 'job');
+    expect([...heard.streams.keys()].filter((name) => name.includes('job'))).toEqual([]);
+    const ofMain = calls(heard.streams.get('main live')).map(
+      ({ function: called }) => definition.functions[called]?.name ?? '',
+    );
+    expect(ofMain).toContain('/pkg/main.main');
+    expect(ofMain.filter((name) => ofJobOrLoop.test(name))).toEqual([]);
   });
 
   it('keeps the jobs of two contexts one run serves apart', async () => {

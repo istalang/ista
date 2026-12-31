@@ -46,6 +46,9 @@ const twoAsking = program(
   '  await a + await b',
 );
 
+/** A stream of an attempt of the job the context "b" asks by. */
+const ofAsking = /^job:0:\d+:b$/u;
+
 const covers = (track: Track | undefined, column: number) =>
   track?.ran.some(({ from, to }) => column >= from && column <= to) === true;
 
@@ -121,10 +124,13 @@ describe('the line of a live function', () => {
     }
     expect(new Set([...viewed.jobs.values()].map(({ by }) => by))).toEqual(new Set(['main']));
     // The job run again is two stretches of its row, a piece each, never one.
-    const again = ['job:0:0:b', 'job:0:1:b'].map((stream) =>
+    const attempts = new Set(
+      stretches.flatMap(({ stream }) => (ofAsking.test(stream) ? [stream] : [])),
+    );
+    expect(attempts.size).toBe(2);
+    const again = [...attempts].map((stream) =>
       stretches.findIndex((stretch) => stretch.stream === stream),
     );
-    expect(again.every((column) => column >= 0)).toBe(true);
     const b = tracks.find(({ node }) => contextOf(node.ran) === 'b');
     const pieces = again.map((column) =>
       b?.ran.findIndex(({ from, to }) => column >= from && column <= to),
