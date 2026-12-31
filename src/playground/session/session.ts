@@ -127,13 +127,13 @@ export class Session {
 
   /** Ends the session: its runner is killed, and nothing more is told. */
   close(): void {
-    this.#letGo();
+    this.#letGo(this.#run);
     this.#run = { life: 'none', runner: undefined };
   }
 
-  /** Lets go of the run's runner, and settles all that waits on it. */
-  #letGo(): void {
-    runnerOf(this.#run)?.kill();
+  /** Lets go of `run`: its runner is killed, and all that waits on it settled, a step as left. */
+  #letGo(run: Run): void {
+    runnerOf(run)?.kill();
     this.#contextCalls.lose();
     this.#pacing.close();
   }
@@ -299,7 +299,7 @@ export class Session {
 
   /** A clean state: a new run number, a new runner loading the build in use, the clock at the real time. */
   #clean(): void {
-    this.#letGo();
+    this.#letGo(this.#run);
     this.#log.dropRun();
     this.#number += 1;
     this.#kept = this.#newKept();
@@ -408,20 +408,21 @@ export class Session {
 
   /** The run ended as `end` says: its runner is killed, and what was told of it stays. */
   #ended(end: RunEnd): void {
-    this.#letGo();
+    const run = this.#run;
     this.#run = { life: 'ended', end };
     this.#kept.ended();
     if (end.how !== 'stopped') {
       this.#pacing.cameTo();
     }
+    // Last: a step under way comes to where the run ended before it is left.
+    this.#letGo(run);
     this.#tellRun();
   }
 
   #tellRun(): void {
-    const { loaded } = this.#kept;
+    const around = { run: this.#number, build: this.#builds.taken?.number };
     const { paused } = this.#pacing;
-    const build = this.#builds.taken?.number;
-    this.#tell(runShown(this.#run, { run: this.#number, paused, build, loaded }));
+    this.#tell(runShown(this.#run, { ...around, paused, loaded: this.#kept.loaded }));
   }
 
   readonly #tell = (event: EventBody): void => this.#log.emit(event);

@@ -165,6 +165,30 @@ describe('a run with breakpoints', () => {
     expect(await tested.lineAt(place)).toContain('13');
   });
 
+  it('is not come to by a step that stands before it, though the run ended past it', async () => {
+    const tested = stepped(
+      testing,
+      program(
+        "from '/std/time' import * as time",
+        'live async fn main() -> Int:',
+        '  await time.delay(1h)',
+        '  const one = 1',
+        '  const two = 2',
+        '  one + two',
+      ),
+    );
+    await stopAt(tested, [5]);
+    await tested.done({ kind: 'pause' });
+    await tested.startMain();
+    await tested.until('main to wait', ({ next }) => next?.step?.kind === 'timer');
+    const { moments } = tested.view.get();
+    const { place } = await tested.step('over', main, { moment: moments.length - 1 });
+    const { hit, run: over } = await tested.ended();
+    expect(over?.end).toEqual({ how: 'finished' });
+    expect(await tested.lineAt(place)).toBe('4');
+    expect(hit).toBeUndefined();
+  });
+
   it('says one may have been passed where a stretch ran longer than is kept, until the next run', async () => {
     const tested = stepped(testing, looping, { stepsKept: 4 });
     await stopAt(tested, [2]);
