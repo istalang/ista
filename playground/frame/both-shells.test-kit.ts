@@ -71,12 +71,12 @@ export interface ShellOpened {
   readonly looping: () => Promise<Page>;
 }
 
-/** The fixture's `main` started with its mail left for the person, the call counted on its tab. */
+/** The fixture's `main` started with its mail left for the person, the call counted on Calls' icon. */
 async function mailHeld(page: Page): Promise<void> {
   await mailLeftToPerson(page);
   await runMain(page).click();
-  // The tab counts the call with its panel unmounted.
-  await standCounts(page, 'To answer', 1);
+  // The icon counts the call with its panel unmounted.
+  await standCounts(page, 'Calls', 1);
 }
 
 const play = /^Play/u;
@@ -105,20 +105,20 @@ const standsIn = ({ stack }: DebuggerShown): readonly string[] => stack.map(([na
 
 /** Registers the tests of what the frame must do in either shell, on pages opened by `shell`. */
 export function bothShellsTests(shell: ShellOpened): void {
-  it('answers a held call in "to answer", and the program goes on with the answer', {
+  it('answers a held call in Calls, and the program goes on with the answer', {
     timeout,
   }, async () => {
     const page = await shell.fixture();
     await mailHeld(page);
     expect(await paceLine(page)).toContain('Waiting for you: Mail to ada@example.com');
-    const toAnswer = await panel(page, 'To answer');
-    await toAnswer.getByText('("ada@example.com", "Welcome")').waitFor();
+    const calls = await panel(page, 'Calls');
+    await calls.getByText('("ada@example.com", "Welcome")').waitFor();
     expect(await contextsListed(page)).toContain(MAIN_WAITING);
 
     await answeredWithReceipt(page, '7');
     await contextStands(page, MAIN_RETURNED);
     // Every result says who gave it.
-    const calls = await panel(page, 'Calls');
+    await panel(page, 'Calls');
     await calls.getByText('Ok(Receipt{id: 7})').waitFor();
     expect(await calls.getByText('You', { exact: true }).count()).toBe(1);
     // `main` got the receipt's id: the stand-in sent nothing, so `sent()` added none.
@@ -162,17 +162,15 @@ export function bothShellsTests(shell: ShellOpened): void {
   }, async () => {
     const page = await shell.fixture();
     await ranWithReceipt(page);
-    // At the present: the call the person answered is kept under what waits, and Calls has it.
-    const answered = await panel(page, 'To answer');
-    await answered.getByRole('heading', { name: 'Answered' }).waitFor();
-    await answered.getByText('Ok(Receipt{id: 7})').waitFor();
+    // At the present: Calls has the call the person answered, and nothing left to answer.
+    const calls = await panel(page, 'Calls');
+    await calls.getByText('Ok(Receipt{id: 7})').waitFor();
+    await calls.getByText('Nothing to answer').waitFor();
 
     // The first thing that happened: nothing was asked yet, so nothing waits and nothing was answered.
     await walkedBack(page);
-    const toAnswer = await panel(page, 'To answer');
-    await toAnswer.getByText('Nothing to answer').waitFor();
-    expect(await toAnswer.getByRole('heading', { name: 'Answered' }).count()).toBe(0);
-    const calls = await panel(page, 'Calls');
+    await panel(page, 'Calls');
+    await calls.getByText('Nothing to answer').waitFor();
     await calls.getByText('No calls yet').waitFor();
     const clock = await panel(page, 'Clock');
     await clock.getByText('Looking back: this is how it stood then.').waitFor();
@@ -308,7 +306,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     await steppedByKey(page, 'F10');
     await expect.poll(() => shell.codeMarked(page)).toContain('24:replay');
 
-    // The place stood on is before the mail was asked, and To answer is of the place: the call is
+    // The place stood on is before the mail was asked, and Calls is of the place: the call is
     // answered at the present. Answered, the same step lets it through, and `welcome` runs meanwhile.
     await control(page, toTheEnd).click();
     await expect.poll(async () => (await lineStands(page)).isPresent).toBe(true);

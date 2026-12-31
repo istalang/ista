@@ -5,7 +5,7 @@
  */
 
 import { type ReactNode, useEffect, useRef } from 'react';
-import { Fold } from '../../../kit/blocks/fold.tsx';
+import { Fold } from '../../../kit/blocks/fold/fold.tsx';
 import { Count, PanelDrawn } from '../panel/panel-drawn.tsx';
 import type { PanelShown } from '../panels-listed.ts';
 import type { SidePanel } from '../panels-placed.ts';

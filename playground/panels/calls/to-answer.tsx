@@ -12,68 +12,18 @@
 
 import type { EventOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Badge } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
-import { CallItem } from '../../kit/blocks/lists/call-item.tsx';
 import { List } from '../../kit/blocks/lists/list.tsx';
 import { useChosenUntil } from '../../kit/page-state.ts';
-import { dayAndTime, durations, span, yearOf } from '../../kit/words/times.ts';
-import { type BaseSession, isOverThere } from '../../view/base-session.ts';
+import type { BaseSession } from '../../view/base-session.ts';
 import { waitsNow } from '../../view/calls.ts';
-import { callWords } from '../../view/run.ts';
-import { callStanding } from '../shared/standing-words.ts';
 import { AnswerForm } from './answer-form.tsx';
-import { askedWords, externOf } from './call-values.ts';
+import { CallRow } from './call-row.tsx';
+import { externOf } from './call-values.ts';
 
 type Call = EventOf<'call'>;
 
 const ANSWER = 'Answer';
-
-/** A call left for the person, with the form to answer it while it is the one being answered. */
-function Waiting({
-  session,
-  call,
-  isAnswered,
-  onAnswer,
-}: {
-  readonly session: BaseSession;
-  readonly call: Call;
-  /** Whether it is the one being answered. */
-  readonly isAnswered: boolean;
-  readonly onAnswer: () => void;
-}): ReactNode {
-  const { there } = session;
-  const over = isOverThere(session);
-  const now = there.clock ?? 0;
-  const waited = now - call.asked;
-  const standing = callStanding(call, over);
-  return (
-    <CallItem
-      actions={
-        waitsNow(session.now, call) && !isAnswered ? (
-          <Button onPress={onAnswer} tone="you">
-            {ANSWER}
-          </Button>
-        ) : undefined
-      }
-      badge={
-        // Listed here only while nobody answered: open, or never answered once the run is over.
-        standing.how === 'answered' ? undefined : (
-          <Badge tone={over ? 'off' : 'held'}>{standing.words}</Badge>
-        )
-      }
-      call={call}
-      code={askedWords(call, session.manifest)}
-      session={session}
-      sub={`Since ${dayAndTime(call.asked, yearOf(now))}${waited >= durations.minutes ? `, ${span(waited)} ago` : ''}`}
-      title={callWords(call)}
-    >
-      {isAnswered ? (
-        <AnswerForm call={call} extern={externOf(call, session.manifest)} session={session} />
-      ) : null}
-    </CallItem>
-  );
-}
 
 /** The calls left for the person, `open`, oldest first. */
 export function ToAnswer({
@@ -91,13 +41,22 @@ export function ToAnswer({
   return (
     <List inset={true}>
       {open.map((call) => (
-        <Waiting
+        <CallRow
+          actions={
+            waitsNow(now, call) && answering !== call.call ? (
+              <Button onPress={() => choose(call.call)} tone="you">
+                {ANSWER}
+              </Button>
+            ) : undefined
+          }
           call={call}
-          isAnswered={answering === call.call}
           key={call.call}
-          onAnswer={() => choose(call.call)}
           session={session}
-        />
+        >
+          {answering === call.call ? (
+            <AnswerForm call={call} extern={externOf(call, session.manifest)} session={session} />
+          ) : null}
+        </CallRow>
       ))}
     </List>
   );

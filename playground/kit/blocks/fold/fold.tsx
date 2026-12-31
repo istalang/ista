@@ -7,11 +7,15 @@
  *   it (the frame unfolds a section a panel asked for).
  * - **`Section` is a fold the page keeps** (kit/page-state.ts), by a name: what a person folded
  *   stays folded while the panel is unmounted, which state inside the component could not do.
+ * - **A section the page is led into is unfolded,** whatever was chosen before (`led`): a link to
+ *   one of its rows never leads to a folded head. The frame does the same for its own sections.
+ * - **Where a section's body begins is said once** (inset.ts): `Inset` here, a `List`'s rows.
  */
 
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
-import { usePageState } from '../page-state.ts';
+import { useChosenUntil } from '../../page-state.ts';
+import { INSET } from './inset.ts';
 
 interface Head {
   readonly title: string;
@@ -64,18 +68,30 @@ export function Fold({
 export function Section({
   name,
   startsFolded = false,
+  led,
   children,
   ...head
 }: Head & {
   readonly name: string;
-  /** Folded until a person opens it: one of several, where the first alone is wanted at once. */
+  /** Folded until a person opens it: one of several, where one alone is wanted at once. */
   readonly startsFolded?: boolean;
+  /**
+   * What last led the page into this section, by its identity (a panel opened at one of its
+   * rows); undefined while nothing has. It is unfolded then, until a person folds it again.
+   */
+  readonly led?: unknown;
   readonly children: ReactNode;
 }): ReactNode {
-  const [isFolded, setFolded] = usePageState(`folded:${name}`, startsFolded);
+  const [chosen, choose] = useChosenUntil<boolean>(`folded:${name}`, led);
+  const isFolded = chosen ?? (led === undefined && startsFolded);
   return (
-    <Fold {...head} isOpen={!isFolded} onToggle={() => setFolded(!isFolded)}>
+    <Fold {...head} isOpen={!isFolded} onToggle={() => choose(!isFolded)}>
       {children}
     </Fold>
   );
+}
+
+/** A section's body that is no list of rows: a form, set in under the head's title. */
+export function Inset({ children }: { readonly children: ReactNode }): ReactNode {
+  return <div className={`pt-2.5 pb-3 ${INSET}`}>{children}</div>;
 }

@@ -15,7 +15,7 @@ const BLOCKS = 'flex flex-col gap-3.5 p-3.5 *:min-w-0';
 
 /**
  * A panel as every one is laid out: its head, and under it, in a box that scrolls by itself so
- * the head stays in sight, its blocks, or its sections (fold.tsx) at the box's whole width.
+ * the head stays in sight, its blocks, or its sections (fold/fold.tsx) at the box's whole width.
  */
 export function Panel({
   children,

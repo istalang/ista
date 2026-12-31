@@ -40,6 +40,8 @@ import {
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
+/** Start's section of `main`, by its head's name: the function, then its signature. */
+const mainSection = (name: string) => name.startsWith('main');
 const play = /^Play/u;
 const pause = /^Pause: /u;
 const over = /^Step over/u;
@@ -184,6 +186,7 @@ describe('the frame, by what holds the run up', () => {
     framed(mainRunning);
     expect(screen.queryByRole('button', { name: 'Run main' })).toBeNull();
     const start = showSide('Start');
+    fireEvent.click(within(start).getByRole('button', { name: mainSection }));
     expect(start.textContent).toContain('It is already running. Running it again begins clean.');
     expect(within(start).getByRole('button', { name: 'Start main' })).toHaveProperty(
       'disabled',

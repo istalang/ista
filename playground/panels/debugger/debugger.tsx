@@ -18,7 +18,7 @@ import type { RanBy } from '@istalang/ista/playground';
 import { functionName } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Pill, Tick } from '../../kit/blocks/badge.tsx';
-import { Section } from '../../kit/blocks/fold.tsx';
+import { Section } from '../../kit/blocks/fold/fold.tsx';
 import { Panel, Text } from '../../kit/blocks/layout.tsx';
 import { Row } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';

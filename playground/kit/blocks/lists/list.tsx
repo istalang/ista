@@ -4,9 +4,7 @@
  */
 
 import type { ReactNode } from 'react';
-
-// Under a section's head a row begins where the head's title does, past its mark.
-const INSET = '[&>li]:pr-3.5 [&>li]:pl-[26px]';
+import { INSET_ROWS } from '../fold/inset.ts';
 
 /** The rows of a card or of a section (`inset`), a rule between each. */
 export function List({
@@ -17,7 +15,7 @@ export function List({
   /** The rows stand under a section's head (blocks/fold.tsx), in a box of none. */
   readonly inset?: boolean;
 }): ReactNode {
-  return <ul className={`m-0 list-none p-0 ${inset ? INSET : ''}`}>{children}</ul>;
+  return <ul className={`m-0 list-none p-0 ${inset ? INSET_ROWS : ''}`}>{children}</ul>;
 }
 
 export function Item({

@@ -1,8 +1,10 @@
 /**
  * Start (playground/README.md, Page rules): the functions of the program a person may
  * call, its own alone (`ownStarts`), each a section with a form for its inputs. `main` is one of
- * them wherever the program has one, the first, and the one open at first.
+ * them wherever the program has one, and the first.
  *
+ * - **One section is open at first: the first function that is not `main`,** which the header
+ *   already runs (the drawing, NextLeft); `main` where the program has no other.
  * - **The session decides whether it starts:** a refusal is said under the form, and says what
  *   refused it; nothing is started then.
  * - **Starting `main` while a run lives begins clean,** which the row says before it is pressed.
@@ -11,7 +13,7 @@
 import type { InterfaceStart, JsonValue, ProgramInterface } from '@istalang/ista/interface';
 import { ownStarts, refusalOf, resultOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Section } from '../../kit/blocks/fold.tsx';
+import { Inset, Section } from '../../kit/blocks/fold/fold.tsx';
 import { Aside, Panel, Text } from '../../kit/blocks/layout.tsx';
 import { Row } from '../../kit/blocks/row.tsx';
 import { Form } from '../../kit/form/form.tsx';
@@ -54,8 +56,7 @@ function StartForm({
     return refusalOf(answer);
   };
   return (
-    // Set in as a section's rows are: under its head's title.
-    <div className="pt-2.5 pr-3.5 pb-3 pl-[26px]">
+    <Inset>
       <Form
         {...(isMain && mainRuns(now) ? { empty: RUNS } : {})}
         fields={start.parameters.map(({ name, schema }) => ({ name, typed: { schema, types } }))}
@@ -64,7 +65,7 @@ function StartForm({
         onSubmit={begin}
         submit={`Start ${start.name}`}
       />
-    </div>
+    </Inset>
   );
 }
 
@@ -83,6 +84,8 @@ export function Start({ session }: { readonly session: BaseSession }): ReactNode
   const { now } = session;
   const build = session.build?.taken;
   const top = startRefusal(now)?.until ?? (isEnded(now) ? BEGINS_CLEAN : undefined);
+  const starts = build === undefined ? [] : mainFirst(ownStarts(build.interface), build.main);
+  const open = starts.find(({ key }) => key !== build?.main) ?? starts[0];
   return (
     <Panel of="sections" title="Start">
       {top === undefined ? null : (
@@ -93,12 +96,12 @@ export function Start({ session }: { readonly session: BaseSession }): ReactNode
       {build === undefined ? (
         <Row title={NO_BUILD} tone="mute" />
       ) : (
-        mainFirst(ownStarts(build.interface), build.main).map((start) => (
+        starts.map((start) => (
           <Section
             detail={signature(start, build.interface.types.read)}
             key={start.key}
             name={`start:${start.key}`}
-            startsFolded={start.key !== build.main}
+            startsFolded={start !== open}
             title={start.name}
           >
             <StartForm isMain={start.key === build.main} session={session} start={start} />

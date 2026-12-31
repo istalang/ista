@@ -332,7 +332,7 @@ type Awaited =
   which no plug-in's panel may take. `open(panel, item)` and `under` name a panel by one rule
   (`panelNamed`); `design-next.md` § Where a panel stands is the whole contract.
 - `PanelHead({ title, moved, ended, children })` has no `about`: the place names the panel.
-- A panel of sections is `Panel` with `of="sections"` and a `Section` each (`kit/blocks/fold.tsx`):
+- A panel of sections is `Panel` with `of="sections"` and a `Section` each (`kit/blocks/fold/fold.tsx`):
   one look, no box, its folding the page's state at `folded:<name>`. Start, Debugger and Calls are
   built so. Calls holds To answer, then Answered; there is no `answer` panel or id, and
   `open(builtInIds.calls, call)` is how a call left for the person is led to. The Calls icon counts

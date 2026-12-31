@@ -40,13 +40,6 @@ describe('Calls', () => {
     expect(report()).toEqual({ count: 1, elsewhere: 0, attention: true });
   });
 
-  it('folds a section, which keeps its count', () => {
-    paneled(panel, waiting);
-    fireEvent.click(head('Answered'));
-    expect(head('Answered').textContent).toBe('▸Answered1');
-    expect(text()).not.toContain('Stand-in: mail');
-  });
-
   it('says an answer is held while paused', () => {
     paneled(panel, held);
     expect(text()).toContain('Answered, held');
@@ -69,6 +62,28 @@ describe('Calls', () => {
     expect(view.get().source).toMatchObject({ module: '/pkg/main', line: 17 });
     fireEvent.click(screen.getByRole('button', { name: 'welcome, ada@example.com' }));
     expect(view.get().selection).toEqual({ context: 'welcome' });
+  });
+});
+
+describe('Calls, by what is folded', () => {
+  it('folds a section, which keeps its count', () => {
+    paneled(panel, waiting);
+    fireEvent.click(head('Answered'));
+    expect(head('Answered').textContent).toBe('▸Answered1');
+    expect(text()).not.toContain('Stand-in: mail');
+  });
+
+  it('unfolds the section holding the call it is opened at, until it is folded again', () => {
+    const { view } = paneled(panel, waiting);
+    fireEvent.click(head('To answer'));
+    fireEvent.click(head('Answered'));
+    expect(screen.queryAllByRole('listitem')).toEqual([]);
+    act(() => view.open('calls', 1));
+    expect(head('To answer').textContent).toBe('▾To answer1');
+    expect(head('Answered').textContent).toBe('▸Answered1');
+    expect(screen.getByRole('listitem').getAttribute('aria-current')).toBe('true');
+    fireEvent.click(head('To answer'));
+    expect(head('To answer').textContent).toBe('▸To answer1');
   });
 });
 

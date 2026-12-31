@@ -25,7 +25,7 @@ const listed = [
   own('files', { at: 'side', icon: 'files' }),
   own('timeline', { at: 'bottom' }),
   own('calls', { at: 'side', icon: 'calls' }),
-  own('answer', { at: 'side', under: 'calls' }),
+  own('asked', { at: 'side', under: 'calls' }),
   plugged('list', { at: 'side', under: 'files' }),
   plugged('rows', { at: 'side', under: 'list' }),
   plugged('side', { at: 'side', icon: 'database' }),
@@ -52,7 +52,7 @@ describe('the panels placed', () => {
       placed.sides.map(({ panel, icon, sections }) => [panel.key, icon, keys(sections)]),
     ).toEqual([
       ['files', 'files', ['db/list']],
-      ['calls', 'calls', ['answer']],
+      ['calls', 'calls', ['asked']],
       ['db/side', 'database', ['db/inner']],
       ['db/rows', 'box', []],
     ]);

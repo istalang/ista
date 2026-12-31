@@ -6,13 +6,14 @@
  * - **The icon counts what is left for the person** (calls-made.ts), not every call made: it
  *   asks for attention while one can be answered.
  * - **A call answered leads to the panel its stand-in shows it in,** where the stand-in named one.
+ * - **Opened at a call, the section holding it is unfolded** (the kit's `Section`, `led`).
  */
 
 import type { EventOf, Viewed } from '@istalang/ista/playground';
 import { panelKey, things } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button } from '../../kit/blocks/button.tsx';
-import { Section } from '../../kit/blocks/fold.tsx';
+import { Section } from '../../kit/blocks/fold/fold.tsx';
 import { Aside } from '../../kit/blocks/layout.tsx';
 import { Elsewhere } from '../../kit/blocks/links.tsx';
 import { List } from '../../kit/blocks/lists/list.tsx';
@@ -51,16 +52,18 @@ export function Calls({ session }: { readonly session: BaseSession }): ReactNode
   const made = callsMade(there);
   const open = openCalls(there).inside;
   const answered = callsAnswered(made.inside);
+  const ledIn = (calls: readonly Call[]) =>
+    calls.some(({ call }) => call === session.item) ? session.item : undefined;
   return (
     <PlacePanel of="sections" session={session} title="Calls">
-      <Section count={open.length} name="calls:toAnswer" title="To answer">
+      <Section count={open.length} led={ledIn(open)} name="calls:toAnswer" title="To answer">
         {open.length === 0 ? (
           <Row title="Nothing to answer" tone="mute" />
         ) : (
           <ToAnswer open={open} session={session} />
         )}
       </Section>
-      <Section count={answered.length} name="calls:answered" title="Answered">
+      <Section count={answered.length} led={ledIn(answered)} name="calls:answered" title="Answered">
         {answered.length === 0 ? (
           <Row title="No calls yet" tone="mute" />
         ) : (

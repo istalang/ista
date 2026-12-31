@@ -146,13 +146,12 @@ export async function mailLeftToPerson(page: Page): Promise<void> {
   await outbox.getByRole('button', { name: 'Send by itself' }).waitFor();
 }
 
-/** Answers the one call "To answer" holds with a receipt of `id`, in its form. */
+/** Answers the one call Calls holds to answer with a receipt of `id`, in the form it has at once. */
 export async function answeredWithReceipt(page: Page, id: string): Promise<void> {
-  const toAnswer = await panel(page, 'To answer');
-  await toAnswer.getByRole('button', { name: 'Answer', exact: true }).click();
-  await toAnswer.getByRole('textbox').fill(id);
-  await toAnswer.getByRole('button', { name: 'Send answer' }).click();
-  await toAnswer.getByText('Nothing to answer').waitFor();
+  const calls = await panel(page, 'Calls');
+  await calls.getByRole('textbox').fill(id);
+  await calls.getByRole('button', { name: 'Send answer' }).click();
+  await calls.getByText('Nothing to answer').waitFor();
 }
 
 /** The timeline's tracks: each a button named by what ran and how it stands, `main, not saved, returned`. */
