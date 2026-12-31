@@ -9,7 +9,7 @@
  * outside the project's own folder, so nothing else moves to have the program asked again.
  */
 
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { tempProject } from '../../../../test/project.test-kit.ts';
@@ -118,6 +118,37 @@ const running = (call: string, ...imports: readonly string[]) =>
   [...imports, `live async fn main() -> Int: ${call}`, ''].join('\n');
 
 const doubled = "from '/lib/kit/api' import doubled";
+
+describe("a linked library whose manifest doesn't read", () => {
+  it('is built again once the manifest is mended, nothing else touched', {
+    timeout: longTestTimeout,
+  }, async () => {
+    const root = tempProject(shopLinkingKit(running('doubled(1)', doubled)));
+    const kitManifest = join(root, 'kit/package.ista');
+    const written = readFileSync(kitManifest, 'utf8');
+    const { page, failures } = await startedProject(join(root, 'shop'), { entry: 'main.ista' });
+    await page.until('the first build', ({ build }) => build?.taken !== undefined);
+
+    writeFileSync(kitManifest, 'const package = 1\n');
+    const broken = await page.until(
+      'the build of a library that does not read',
+      ({ build }) => build?.latest === 2 && build.making === false,
+    );
+    expect(broken.build?.diagnostics.filter(({ severity }) => severity === 'error')).not.toEqual(
+      [],
+    );
+
+    // The watch is brought up to date once the build is told.
+    await new Promise((passed) => setTimeout(passed, 300));
+    writeFileSync(kitManifest, written);
+    const mended = await page.until(
+      'the build of the library mended',
+      ({ build }) => build?.latest === 3 && build.making === false,
+    );
+    expect(mended.build?.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
+    expect(failures).toEqual([]);
+  });
+});
 
 describe('a module added to a linked library, its import written first', () => {
   it.each([

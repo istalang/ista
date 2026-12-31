@@ -14,16 +14,15 @@
  *   last entry it gave: the build then fails on the manifest's own diagnostics, placed in it.
  */
 
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { diagnose } from '../../../compiler/compile.ts';
 import type { SideProgramRunner } from '../../../definition/run/side-programs.ts';
-import { fileOfUri, type ServedProject } from '../../../editor/lsp/locations.ts';
-import { editorView, standingView } from '../../../editor/lsp/project-loader.ts';
+import type { ServedProject } from '../../../editor/lsp/locations.ts';
+import { standingView } from '../../../editor/lsp/project-loader.ts';
 import { type ServedProjects, servedProjects } from '../../../editor/lsp/served-projects.ts';
 import { type BuildToMake, ProgramBuilds } from '../../../playground/build/program-builds.ts';
 import { unbuilt } from '../../../playground/build/workspace-build.ts';
-import { manifestFileName } from '../../../project/package-root.ts';
 import type { ProjectFiles } from '../../../project/project-files.ts';
 import { type EntryFile, entryLocation } from '../../compile-entry.ts';
 import { hostAddress, listedHosts } from '../../hosts/program-hosts.ts';
@@ -65,21 +64,13 @@ export class ProjectBuilds {
   }
 
   /**
-   * Every file whose change may change the next build, where each is on disk: those the last
-   * build read, and every file of the packages it links, read or not, with each one's manifest.
-   * A build that fails on an import reads nothing of the library the import names, and the
-   * module that mends it is made beside the library's others.
+   * Every path a change at which may change the next build: all the program and its packages'
+   * layout were read from, a file or a folder, found or not (project/project-files.ts
+   * `Readings.paths`). So a library whose manifest doesn't read, or whose module an import
+   * names and nothing holds yet, is still among them.
    */
-  get files(): readonly string[] {
-    const { documents } = this.#project();
-    const read = this.#builds.modules.flatMap((module) => fileOfUri(documents.uriOf(module)) ?? []);
-    // As the last build's load laid them out.
-    const reading = { files: this.#files, sideRunner: this.#sideRunner };
-    const { packages } = editorView(this.root, this.#project().workspace.openTexts, reading);
-    const linked = [...packages.copies.values()].flatMap(({ folder, files }) =>
-      [manifestFileName, ...files].map((file) => join(folder, file)),
-    );
-    return [...read, ...linked];
+  get paths(): readonly string[] {
+    return this.#project().workspace.pathsRead;
   }
 
   /** The text of the source the last build names by a path, and its highlighted spans. */

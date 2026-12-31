@@ -38,7 +38,7 @@ import { packageLayoutOf } from '../../project/packages/layout-reading.ts';
 import type { PackageReading } from '../../project/packages/manifests.ts';
 import { noPackages, type PackageLayout } from '../../project/packages/package-layout.ts';
 import { loadProject, type ProjectOptions } from '../../project/project.ts';
-import { overlaidFiles, type ProjectFiles } from '../../project/project-files.ts';
+import { overlaidFiles, type ProjectFiles, type Readings } from '../../project/project-files.ts';
 import { findProjectSources } from '../../project/sources.ts';
 import type { OpenTexts, ProgramLoader } from '../language-service/workspace.ts';
 
@@ -94,7 +94,7 @@ export function editorView(
  */
 export function standingView(root: string, open: OpenTexts, reading: PackageReading): EditorView {
   const layouts = layoutsOf(reading);
-  if (layouts.get(root)?.isCurrent() === false) {
+  if (layouts.get(root)?.read.isCurrent() === false) {
     layouts.delete(root);
   }
   return editorView(root, open, reading);
@@ -104,7 +104,7 @@ export function standingView(root: string, open: OpenTexts, reading: PackageRead
 interface LayoutRead {
   readonly texts: string;
   readonly packages: PackageLayout;
-  readonly isCurrent: () => boolean;
+  readonly read: Pick<Readings, 'isCurrent' | 'paths'>;
 }
 
 /** Each root's layout, by the runner and the files it was read on: two projects at one root share none. */
@@ -142,7 +142,7 @@ function layoutOf(
   }
   const read = files.readings();
   const packages = packageLayoutOf(root, { sideRunner, files: overlaidFiles(open, read.files) });
-  layouts.set(root, { texts, packages, isCurrent: read.isCurrent });
+  layouts.set(root, { texts, packages, read });
   return packages;
 }
 
@@ -183,7 +183,8 @@ export function projectProgramLoader(root: string, reading: PackageReading): Pro
     });
     return {
       program,
-      isCurrent: () => read.isCurrent() && layout?.isCurrent() !== false,
+      isCurrent: () => read.isCurrent() && layout?.read.isCurrent() !== false,
+      paths: () => [...read.paths(), ...(layout?.read.paths() ?? [])],
     };
   };
 }

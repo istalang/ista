@@ -5,7 +5,7 @@
  * and over a memory, where two projects at one root share nothing.
  */
 
-import { rmSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -83,6 +83,31 @@ describe("a file added to a linked library and opened before the project's next 
       setTimeout(passing, 2000, 'the edit was dropped: nothing was published');
     });
     expect(await Promise.race([said, silence])).toEqual(['Expected Int, found String.']);
+  });
+});
+
+describe("an open library file, while its linking package's manifest doesn't read", () => {
+  it('keeps its edits, which show once the manifest is mended', async () => {
+    const files = shopLinkingKit(calling('api', 'doubled'));
+    const root = settledProject(files);
+    const shopManifest = readFileSync(join(root, 'shop/package.ista'), 'utf8');
+    const doubledText = readFileSync(join(root, 'kit/api.ista'), 'utf8');
+    const { client } = await openedOnDisk(join(root, 'shop'), calling('api', 'doubled'));
+    const manifestUri = pathToFileURL(join(root, 'shop/package.ista')).href;
+    const api = pathToFileURL(join(root, 'kit/api.ista')).href;
+    const opened = client.nextDiagnostics(api);
+    await client.open(manifestUri, shopManifest);
+    await client.open(api, doubledText);
+    expect(await opened).toEqual([]);
+    const broken = client.nextDiagnostics(manifestUri);
+    await client.change(manifestUri, 'const package = \n');
+    expect(await broken).not.toEqual([]);
+    const edited = client.nextDiagnostics(api);
+    await client.change(api, 'fn doubled(count: Int) -> Int: "two"\n');
+    await edited;
+    const mended = client.nextDiagnostics(api);
+    await client.change(manifestUri, shopManifest);
+    expect((await mended).map(({ message }) => message)).toEqual(['Expected Int, found String.']);
   });
 });
 

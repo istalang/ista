@@ -1,10 +1,11 @@
 /**
  * The folders `ista dev` watches for changes: a project's own, with everything below it, and
- * each folder outside it that holds a file a build or a panel read (a linked package's sources,
- * its host module's panels).
+ * outside it each folder a build or a panel read, or read a file of (a linked package's
+ * sources, its host module's panels).
  *
  * - **Folders, never files:** an editor saving a file replaces it, and a watch on the file itself
- *   goes on watching what was replaced.
+ *   goes on watching what was replaced. A path with nothing at it, looked for and not found, is
+ *   watched by the nearest folder above it that is there, where making it shows.
  * - **Told of any change, not of which:** what a change means is its reader's to say, by what it
  *   read (project-builds.ts, panels.ts), so nothing here knows a source from a panel.
  * - What an installer or Git writes below the project is no change of it.
@@ -14,9 +15,17 @@
 
 import { type FSWatcher, watch } from 'node:fs';
 import { dirname, relative, sep } from 'node:path';
+import { diskFiles } from '../../../project/files/disk-files.ts';
 
 /** Folders below a project whose changes are none of its sources'. */
 const unwatched: ReadonlySet<string> = new Set(['node_modules', '.git']);
+
+/** The folder a change at `path` shows in: itself where it is one, else the nearest above it that is there. */
+function folderShowing(path: string): string {
+  return diskFiles.isDirectory(path) || dirname(path) === path
+    ? path
+    : folderShowing(dirname(path));
+}
 
 /** Whether `folder` is `root` or below it. */
 const isWithin = (root: string, folder: string): boolean =>
@@ -41,11 +50,13 @@ export class WatchedFolders {
     this.#root.on('error', () => undefined);
   }
 
-  /** Watches, beside the project's own, the folders of exactly `files`, those outside it. */
-  watching(files: readonly string[]): void {
-    const folders = new Set(
-      files.map((file) => dirname(file)).filter((folder) => !isWithin(this.#rootFolder, folder)),
-    );
+  /**
+   * Watches, beside the project's own, exactly the folders a change at one of `paths` shows in,
+   * those outside it.
+   */
+  watching(paths: readonly string[]): void {
+    const outside = paths.filter((path) => !isWithin(this.#rootFolder, path));
+    const folders = new Set(outside.map(folderShowing));
     for (const [folder, watcher] of [...this.#outside]) {
       if (!folders.has(folder)) {
         watcher.close();

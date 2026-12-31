@@ -166,7 +166,7 @@ function readingsOf(files: ProjectFiles, within: readonly DiskStamps[]): Reading
     stdModuleAt: files.stdModuleAt,
     readings: () => readingsOf(files, noting),
   };
-  return { files: read, note, isCurrent: () => stamps.isCurrent() };
+  return { files: read, note, isCurrent: () => stamps.isCurrent(), paths: () => stamps.paths };
 }
 
 /** The files on disk, each read afresh. */

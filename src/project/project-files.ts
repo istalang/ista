@@ -56,6 +56,11 @@ export interface Readings {
   readonly note: (path: string) => void;
   /** Whether everything noted so far would be answered now as it was. */
   readonly isCurrent: () => boolean;
+  /**
+   * Every path noted so far, a file's or a folder's, found or not: where a change may end
+   * `isCurrent`, for whoever watches instead of asking.
+   */
+  readonly paths: () => readonly string[];
 }
 
 /**
@@ -73,8 +78,8 @@ export function overlaidFiles(
     sourcesIn: files.sourcesIn,
     stdModuleAt: files.stdModuleAt,
     readings: () => {
-      const { files: noted, note, isCurrent } = files.readings();
-      return { files: overlaidFiles(open, noted), note, isCurrent };
+      const read = files.readings();
+      return { ...read, files: overlaidFiles(open, read.files) };
     },
   };
 }

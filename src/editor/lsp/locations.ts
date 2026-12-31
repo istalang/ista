@@ -47,18 +47,28 @@ export interface Documents {
   readonly uriOf: (module: ModuleId) => string;
 }
 
+/** The documents of one project that are open: each one's module as its opening placed it. */
+export interface OpenDocuments {
+  readonly moduleOf: (uri: string) => ModuleId | undefined;
+  readonly uriOf: (module: ModuleId) => string | undefined;
+}
+
+const noneOpen: OpenDocuments = { moduleOf: () => undefined, uriOf: () => undefined };
+
 const stdExtension = '.ista';
 
 /**
  * The documents of the project at `root`, its dependencies' vendored files among them, placed by
  * the packages the editor's view lays out (project-loader.ts `editorView`), over the texts `open`
  * gives, the workspace's now: a file two copies share is the document of the one the lock lists
- * first.
+ * first. One of `held` is the module its opening placed it as, whatever the packages lay out
+ * since: its text is kept under that module until it closes.
  */
 export function projectDocuments(
   root: string,
   open: () => OpenTexts,
   reading: PackageReading,
+  held: OpenDocuments = noneOpen,
 ): Documents {
   const place = () => ({
     root,
@@ -67,6 +77,10 @@ export function projectDocuments(
   });
   return {
     moduleOf: (uri) => {
+      const opened = held.moduleOf(uri);
+      if (opened !== undefined) {
+        return opened;
+      }
       // A file outside the root, or one no module's path can name, stands for itself, as a buffer.
       const path = fileOfUri(uri);
       const file = path === undefined ? undefined : moduleIdOfFile(path, place());
@@ -83,6 +97,10 @@ export function projectDocuments(
       return unnamedModuleId(uri);
     },
     uriOf: (module) => {
+      const opened = held.uriOf(module);
+      if (opened !== undefined) {
+        return opened;
+      }
       const std = stdNameOf(module);
       if (std !== undefined) {
         return `${stdProtocol}${std}${stdExtension}`;

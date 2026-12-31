@@ -31,7 +31,7 @@ function workspaceOver(files: Files, isCurrent = () => true) {
   const workspace = new Workspace(
     (open, previous) => {
       loads.push({ open, previous });
-      return { program: stdProgramOf(files, open, previous), isCurrent };
+      return { program: stdProgramOf(files, open, previous), isCurrent, paths: () => [] };
     },
     (program, previous) => {
       const bodies = memo(checked, program, () => [] as FunctionDeclaration[]);

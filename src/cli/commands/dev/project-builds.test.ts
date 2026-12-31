@@ -52,7 +52,7 @@ describe("a project's builds", () => {
         files: [{ path: 'main.ista', module: '/pkg/main' }, { module: '/pkg/package' }],
       },
     });
-    expect(builds.files).toContain(join(cwd, 'main.ista'));
+    expect(builds.paths).toContain(join(cwd, 'main.ista'));
     expect(builds.root).toBe(cwd);
   });
 
@@ -67,7 +67,7 @@ describe("a project's builds", () => {
       'author',
     );
     expect(builds.source({ file: libraries[0]?.path ?? '' }).text).toContain('fn doubled');
-    expect(builds.files).toContain(join(root, 'kit/api.ista'));
+    expect(builds.paths).toContain(join(root, 'kit/api.ista'));
   });
 
   it('find a module added to a linked library while they run, with nothing told of it', () => {

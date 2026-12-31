@@ -48,42 +48,47 @@ export function memoryFiles(texts: ReadonlyMap<string, string>): ProjectFiles {
 function readingsOf(files: ProjectFiles, texts: ReadonlyMap<string, string>): Readings {
   /** Whether each thing asked would be answered as it first was, by what was asked. */
   const stands = new Map<string, () => boolean>();
+  const paths = new Set<string>();
   const noted = <Answer>(
-    key: string,
+    kind: string,
+    path: string,
     ask: () => Answer,
     isSame: (one: Answer, other: Answer) => boolean = Object.is,
   ): Answer => {
     const answer = ask();
+    const key = `${kind}\0${path}`;
+    paths.add(path);
     if (!stands.has(key)) {
       stands.set(key, () => isSame(ask(), answer));
     }
     return answer;
   };
   const note = (path: string) => {
-    noted(`text\0${path}`, () => texts.get(path));
+    noted('text', path, () => texts.get(path));
   };
   const noting: ProjectFiles = {
     isFile: (path) => {
       note(path);
       return files.isFile(path);
     },
-    isDirectory: (path) => noted(`directory\0${path}`, () => files.isDirectory(path)),
+    isDirectory: (path) => noted('directory', path, () => files.isDirectory(path)),
     // Noted before it is read, which throws where no file is.
     read: (path) => {
       note(path);
       return files.read(path);
     },
     sourcesIn: (directory, suffix) =>
-      noted(
-        `sources\0${suffix}\0${directory}`,
-        () => files.sourcesIn(directory, suffix),
-        isSameList,
-      ),
+      noted(`sources\0${suffix}`, directory, () => files.sourcesIn(directory, suffix), isSameList),
     stdModuleAt: files.stdModuleAt,
     // What a reading within this one asks is asked of this one too.
     readings: () => readingsOf(noting, texts),
   };
-  return { files: noting, note, isCurrent: () => [...stands.values()].every((stand) => stand()) };
+  return {
+    files: noting,
+    note,
+    isCurrent: () => [...stands.values()].every((stand) => stand()),
+    paths: () => [...paths],
+  };
 }
 
 const isSameList = (one: readonly string[], other: readonly string[]): boolean =>

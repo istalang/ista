@@ -118,6 +118,7 @@ function syncDocuments(
     publisherOf(project).schedule();
   };
   connection.onDidOpenTextDocument(({ textDocument }) => {
+    projects.opened(textDocument.uri);
     write(textDocument, textDocument.text);
     heard?.synced();
   });
@@ -136,6 +137,7 @@ function syncDocuments(
     const module = project.documents.moduleOf(textDocument.uri);
     project.workspace.close(module);
     publisherOf(project).clear(module);
+    projects.closed(textDocument.uri);
     publisherOf(project).schedule();
     heard?.synced();
   });

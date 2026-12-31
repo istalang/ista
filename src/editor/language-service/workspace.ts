@@ -46,6 +46,8 @@ export interface LoadedProgram {
   readonly program: Program;
   /** Whether what it was loaded from, under the open texts, still stands as it was read. */
   readonly isCurrent: () => boolean;
+  /** Every path it was loaded from, found or not: where a change may end `isCurrent`. */
+  readonly paths: () => readonly string[];
 }
 
 /** The program of a project with `open` laid over it, reusing what it can of `previous`. */
@@ -98,6 +100,12 @@ export class Workspace {
    */
   refresh(): void {
     this.#isStale ||= this.#snapshot?.isCurrent() === false;
+  }
+
+  /** Every path the program of the open texts as they stand now was loaded from (`LoadedProgram`). */
+  get pathsRead(): readonly string[] {
+    this.#loaded();
+    return this.#snapshot?.paths() ?? [];
   }
 
   /** The open texts as they stand now: a map replaced, never changed, on every edit. */

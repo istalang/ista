@@ -70,6 +70,7 @@ function measureOneScale(tests: string, scale: number): Record<string, number> {
   const ws = new Workspace((open, prev) => ({
     program: programOf('scaled.test', open.get(scaledMod) ?? '', true, prev),
     isCurrent: () => true,
+    paths: () => [],
   }));
   ws.write(scaledMod, baseText);
   ws.diagnosticsOf(scaledMod);

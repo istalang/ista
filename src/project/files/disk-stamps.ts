@@ -65,6 +65,11 @@ export class DiskStamps {
     }
   }
 
+  /** Every path noted. */
+  get paths(): readonly string[] {
+    return [...this.#stamps.keys()];
+  }
+
   get isSettled(): boolean {
     return this.#unsettled.size === 0;
   }
