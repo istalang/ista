@@ -17,8 +17,8 @@ import {
 type What = Moment['what'];
 
 const began: What = { kind: 'began' };
-const awaited: What = { kind: 'awaited', on: [{ kind: 'timer', until: 1 }] };
-const answered: What = { kind: 'answered', on: { kind: 'timer' } };
+const awaited: What = { kind: 'awaited', on: [{ kind: 'timer', timer: 1, until: 1 }] };
+const answered: What = { kind: 'answered', on: { kind: 'timer', timer: 1, until: 1 } };
 const saved: What = { kind: 'saved', awaited: undefined };
 const returned: What = { kind: 'returned', value: undefined };
 const failed: What = { kind: 'failed', message: 'no' };

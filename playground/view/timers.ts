@@ -19,8 +19,8 @@ export type TimerDue = EventOf<'timer'>['timers'][number] & {
   readonly wait: WaitShown | undefined;
 };
 
-const waitsFor = ({ kind, until }: WaitShown, timer: TimerNamed): boolean =>
-  kind === 'timer' && until === timer.at;
+const waitsFor = (wait: WaitShown, timer: TimerNamed): boolean =>
+  wait.kind === 'timer' && wait.until === timer.at;
 
 /** Every timer waiting, in firing order. */
 export function timersOf(viewed: Viewed): readonly TimerDue[] {

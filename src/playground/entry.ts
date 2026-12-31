@@ -51,7 +51,7 @@ export {
   linesOf,
 } from './history/lines.ts';
 export { type Position, standingLine } from './history/looking.ts';
-export { personAwaited } from './history/person-awaited.ts';
+export { callAwaited, personAwaited } from './history/person-awaited.ts';
 export { placeGoing, stoodAtEnd } from './history/places.ts';
 export {
   type Moment,

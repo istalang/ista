@@ -34,6 +34,7 @@
 import type { Shown } from '../../../runtime/observer/record.ts';
 import { traceLines } from '../../../runtime/observer/traces.ts';
 import type { WaitCause } from '../../../runtime/observer/waits.ts';
+import { callAwaited } from '../../history/person-awaited.ts';
 import type { Awaited, TimerSet, WaitShown } from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing } from '../../protocol/page-events.ts';
 import type { RanBy, StartedBy, TimerNamed } from '../../protocol/ran-by.ts';
@@ -300,7 +301,7 @@ export class StartsAndContexts {
   ): WaitHeard | undefined {
     const context = 'context' in made ? made.context : undefined;
     return (
-      heard.find(({ wait }) => this.awaited(by, wait).call === call) ??
+      heard.find(({ wait }) => callAwaited(this.awaited(by, wait)) === call) ??
       heard.find(({ wait }) => wait.kind === 'instance' && wait.instance === context) ??
       heard.find(({ wait }) => wait.frame !== undefined)
     );
@@ -329,7 +330,7 @@ export class StartsAndContexts {
     const { calls, standInOf } = this.#seams;
     switch (cause.kind) {
       case 'timer':
-        return { kind: 'timer', until: cause.until };
+        return { kind: 'timer', timer: cause.future, until: cause.until };
       case 'instance':
         return { kind: 'instance', instance: cause.instance };
       case 'call':

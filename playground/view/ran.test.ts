@@ -91,7 +91,14 @@ describe('how something that ran stands, as drawn', () => {
 
 describe('what never returned, its run ended', () => {
   const stopped = { how: 'stopped' } as const;
-  const wait = { kind: 'timer', until: 1, since: 0, site: undefined, waypoint: undefined } as const;
+  const wait = {
+    kind: 'timer',
+    timer: 1,
+    until: 1,
+    since: 0,
+    site: undefined,
+    waypoint: undefined,
+  } as const;
 
   it('is said with what it was doing: a loop stopped before any await was running', () => {
     expect(standingWords(start('unsettled'), stopped)).toBe('running, ended');

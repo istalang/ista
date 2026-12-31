@@ -30,6 +30,7 @@
  *   running, or returned until the call after it, since the change went on at once.
  */
 
+import { callAwaited } from '../../history/person-awaited.ts';
 import type { Awaited, WaitShown } from '../../protocol/awaited.ts';
 import type { EventOf, MomentWhat, Standing } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf, type TimerNamed } from '../../protocol/ran-by.ts';
@@ -259,7 +260,8 @@ export class Moments {
     const { firedThrough } = this.#stream(of);
     const each = gone.map(({ wait }) => {
       const on = awaited(of, wait);
-      const outcome = on.call === undefined ? undefined : passed(on.call);
+      const call = callAwaited(on);
+      const outcome = call === undefined ? undefined : passed(call);
       const isKnown =
         outcome !== undefined ||
         (wait.kind === 'timer' && firedThrough !== undefined && wait.until <= firedThrough) ||

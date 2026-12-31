@@ -57,7 +57,7 @@ const moment = (
 const START = 'start:requestLeave#1';
 const CONTEXT = 'context:welcome';
 const stopped = { step: welcomeStop, site: site(welcomeLine) };
-const onTimer = { kind: 'awaited', on: [{ kind: 'timer', until: timerDue }] } as const;
+const onTimer = { kind: 'awaited', on: [{ kind: 'timer', timer: 1, until: timerDue }] } as const;
 
 /**
  * What happened so far, in order: the start began, its context began, ran to its timer and

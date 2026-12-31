@@ -13,8 +13,13 @@
  *   of none but those is written by its name alone, a `Runtime` so.
  */
 
-import type { Awaited, RecordedField, RecordedValue } from '@istalang/ista/playground';
-import { functionName } from '@istalang/ista/playground';
+import {
+  type Awaited,
+  callAwaited,
+  functionName,
+  type RecordedField,
+  type RecordedValue,
+} from '@istalang/ista/playground';
 import { dayAndTime, stamp } from './times.ts';
 import {
   array,
@@ -37,14 +42,21 @@ import {
 export type AwaitedWords = (of: Awaited) => string;
 
 /** What is awaited, as its event alone says it: a call by its number, a context by its name. */
-export const awaitedPlainly: AwaitedWords = ({ kind, call, instance }) => {
-  if (kind === 'timer') {
-    return 'timer';
-  }
+export const awaitedPlainly: AwaitedWords = (of) => {
+  const call = callAwaited(of);
   if (call !== undefined) {
     return `call ${call}`;
   }
-  return instance ?? (kind === 'job' ? 'a job' : 'something outside');
+  switch (of.kind) {
+    case 'timer':
+      return 'timer';
+    case 'instance':
+      return of.instance;
+    case 'job':
+      return 'a job';
+    default:
+      return 'something outside';
+  }
 };
 
 /** A future held in a variable, in words: what it is of, and how that stands. */
@@ -64,7 +76,7 @@ export const futurePlainly: FutureWords = (of) => {
   if (of.kind === 'timer') {
     return timerWords(of.until);
   }
-  return of.instance === undefined ? NO_ANSWER : `context ${of.instance}, ${NO_ANSWER}`;
+  return of.kind === 'instance' ? `context ${of.instance}, ${NO_ANSWER}` : NO_ANSWER;
 };
 
 type Kinded = Extract<RecordedValue, { readonly kind: string }>;

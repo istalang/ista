@@ -7,17 +7,22 @@
 
 import type { Site } from '../../runtime/observer/sites.ts';
 
-export interface Awaited {
-  readonly kind: 'timer' | 'instance' | 'call' | 'job' | 'other';
-  /** A timer's due time. */
-  readonly until?: number;
-  /** The context awaited: its end, or a call into it. */
-  readonly instance?: string;
-  /** The external call awaited, where one is open: its own, or a delegated job's. */
-  readonly call?: number;
-  /** The stand-in whose module implements that call: the panel it belongs to. */
-  readonly standIn?: string;
-}
+/** A union by kind: no field is optional that its kind always has. */
+export type Awaited =
+  /**
+   * A timer, due at `until`: `timer` is the id of the future it fills in the run that made it, as
+   * an external call's is, which tells two timers of one instant apart.
+   */
+  | { readonly kind: 'timer'; readonly timer: number; readonly until: number }
+  /** A context: its end, or a call into it. */
+  | { readonly kind: 'instance'; readonly instance: string }
+  /**
+   * An external call, its own (`call`) or a delegated job's (`job`): `call` where one is open, and
+   * the stand-in whose module implements it, the panel it belongs to. A job's result is awaited
+   * before any call of it is open.
+   */
+  | { readonly kind: 'call' | 'job'; readonly call?: number; readonly standIn?: string }
+  | { readonly kind: 'other' };
 
 /** When and at which statement a timer was made. */
 export interface TimerSet {
@@ -26,7 +31,7 @@ export interface TimerSet {
 }
 
 /** Where a context or a start waits. */
-export interface WaitShown extends Awaited {
+export type WaitShown = Awaited & {
   /** When the session first heard of it. */
   readonly since: number;
   readonly site: Site | undefined;
@@ -42,4 +47,4 @@ export interface WaitShown extends Awaited {
    * line that waits for it. On the wait, so it is known of a timer long gone off too.
    */
   readonly set?: TimerSet;
-}
+};

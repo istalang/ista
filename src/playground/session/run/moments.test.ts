@@ -6,6 +6,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { callAwaited } from '../../history/person-awaited.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { buildOf, fixtureBuild, program } from '../../testing/fixture.test-kit.ts';
@@ -28,7 +29,7 @@ const hour = 3_600_000;
 /** A moment in brief: whose it is, what happened, and what it awaited or was answered by. */
 function brief({ stream, what }: Moment): string {
   const awaited = on(what)
-    .map(({ kind, instance, call }) => instance ?? call ?? kind)
+    .map((each) => (each.kind === 'instance' ? each.instance : (callAwaited(each) ?? each.kind)))
     .join('+');
   return [stream, what.kind, ...(awaited === '' ? [] : [awaited])].join(' ');
 }

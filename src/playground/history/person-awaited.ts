@@ -22,12 +22,17 @@ interface Waiting {
   readonly asking: readonly string[];
 }
 
+/** The external call `awaited` is on, where it is on one that is open: its own, or its job's. */
+export const callAwaited = (awaited: Awaited): number | undefined =>
+  awaited.kind === 'call' || awaited.kind === 'job' ? awaited.call : undefined;
+
 /** The first of the person's calls that `awaited`, what a context reached by `within` waits for, leads to. */
 function callIn(awaited: Awaited, waiting: Waiting, within: readonly string[]): Call | undefined {
-  if (awaited.instance !== undefined) {
+  if (awaited.kind === 'instance') {
     return callBeneath({ context: awaited.instance }, waiting, within);
   }
-  const call = awaited.call === undefined ? undefined : waiting.calls.get(awaited.call);
+  const open = callAwaited(awaited);
+  const call = open === undefined ? undefined : waiting.calls.get(open);
   const isPersons =
     call?.toAnswer === true || (call?.host !== undefined && waiting.asking.includes(call.host));
   return call?.state === 'open' && isPersons ? call : undefined;

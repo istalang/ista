@@ -179,6 +179,7 @@ const welcome = (more: Partial<EventOf<'context'>> = {}): EventOf<'context'> => 
   waits: [
     {
       kind: 'timer',
+      timer: 1,
       since: dawn,
       until: timerDue,
       site: site(18),

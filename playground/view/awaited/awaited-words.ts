@@ -3,7 +3,7 @@
  * `askManager`, `timer`, `leave-sara`.
  */
 
-import type { Viewed } from '@istalang/ista/playground';
+import { callAwaited, type Viewed } from '@istalang/ista/playground';
 import { type AwaitedWords, awaitedPlainly } from '../../kit/words/recorded.ts';
 import { callWords } from '../run.ts';
 
@@ -14,6 +14,7 @@ import { callWords } from '../run.ts';
 export const awaitedWords =
   ({ calls }: Pick<Viewed, 'calls'>): AwaitedWords =>
   (of) => {
-    const call = of.call === undefined ? undefined : calls.get(of.call);
+    const open = callAwaited(of);
+    const call = open === undefined ? undefined : calls.get(open);
     return call === undefined ? awaitedPlainly(of) : callWords(call);
   };

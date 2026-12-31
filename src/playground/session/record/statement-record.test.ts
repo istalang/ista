@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { callAwaited } from '../../history/person-awaited.ts';
 import type { RecordedStep } from '../../protocol/record/record-protocol.ts';
 import { buildOf, program } from '../../testing/fixture.test-kit.ts';
 import { savedBy, type sessionTest } from '../session.test-kit.ts';
@@ -294,7 +295,7 @@ describe('a future', () => {
     await done({ kind: 'answer', call: 2, outcome: { kind: 'value', json: '5' } });
     const moved = await until(
       'main to wait on its first call',
-      (viewed) => viewed.starts.get('main')?.waits[0]?.call === 1,
+      (viewed) => viewed.starts.get('main')?.waits.map(callAwaited)[0] === 1,
     );
     const [later] = moved.starts.get('main')?.waits ?? [];
     expect(later).toMatchObject({ kind: 'call', call: 1, site: { line: 6 } });

@@ -40,7 +40,7 @@ const moment = (number: number, more: Pick<Moment, 'what' | 'site' | 'step'>): M
   ...more,
 });
 
-const timer = { kind: 'timer', until: timerDue } as const;
+const timer = { kind: 'timer', timer: 1, until: timerDue } as const;
 const awaitedTimer = { kind: 'awaited', on: [timer] } as const;
 const welcomeLine = 18;
 
