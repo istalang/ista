@@ -115,6 +115,57 @@ describe('the builds', () => {
     expect(asked).toBe(2);
   });
 
+  it('leave a run that began while a shell waited for the texts to build living', async () => {
+    const waiting = program(
+      'extern live async fn ask(question: String) -> Int',
+      'live async fn main() -> Int: await ask("main")',
+    );
+    // As a page's worker does: the edits come on another channel, and the build waits for them.
+    const edits = Promise.withResolvers<void>();
+    const { session, startMain, send, view, leftToPerson } = testing(buildOf(waiting), {
+      shell: {
+        build: async () => {
+          await edits.promise;
+          await session.building(() => buildOf(counting(2)));
+        },
+      },
+    });
+    const building = send({ kind: 'build' });
+    const begun = await startMain().then(
+      () => true,
+      () => false,
+    );
+    if (begun) {
+      await leftToPerson(1);
+    }
+    edits.resolve();
+    const { kind } = await building;
+    // Either the start is refused and the build made, or the run lives on and no build is.
+    expect({ begun, life: view.get().run?.life, build: kind }).toEqual(
+      begun ? { begun, life: 'live', build: 'refused' } : { begun, life: 'none', build: 'done' },
+    );
+  });
+
+  it('begin no run while one is being made, of a start whose runner was still loading', async () => {
+    const { session, startMain, view, until } = testing(buildOf(counting(1)));
+    const next = Promise.withResolvers<ReturnType<typeof buildOf>>();
+    const lives: (string | undefined)[] = [];
+    const stop = view.subscribe(() => {
+      const { build, run } = view.get();
+      if (build?.making === true) {
+        lives.push(run?.life);
+      }
+    });
+    const started = startMain().catch(() => undefined);
+    const making = session.building(() => next.promise);
+    await until('the runner to load', ({ run }) => run?.leftToPerson !== undefined);
+    await started;
+    next.resolve(buildOf(counting(2)));
+    await making;
+    stop();
+    expect(new Set(lives)).toEqual(new Set(['none']));
+  });
+
   it('keep the last good one when a build fails, the texts said failed, with the diagnostics', async () => {
     const { session, startMain, ended, view } = testing(buildOf(counting(1)));
     session.made(buildOf(program('live async fn main() -> Int: "one"')));

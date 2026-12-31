@@ -29,13 +29,25 @@ async function doneByShell<Kind extends ShellKind>(
   return done(await handler(command));
 }
 
+/** What a build claims of a session: one build or one run at a time (builds.ts). */
+interface BuildClaim {
+  /** `work` done with the session claimed for a build, from now until it ends. */
+  readonly asked: <Result>(work: () => Promise<Result>) => Promise<Result>;
+}
+
 /**
  * How a session answers what its `shell` alone can do. A build is refused while `isLive`, a run
- * living: nothing is built beside one, so one build is in use (builds.ts).
+ * living: nothing is built beside one, so one build is in use. Taken, it claims `builds` to its end.
  */
-export const shellCommands = (shell: () => Shell | undefined, isLive: () => boolean) => ({
+export const shellCommands = (
+  shell: () => Shell | undefined,
+  isLive: () => boolean,
+  builds: BuildClaim,
+) => ({
   build: (command: CommandOf<'build'>) =>
-    isLive() ? refused('A run lives: stop it before building.') : doneByShell(shell(), command),
+    isLive()
+      ? refused('A run lives: stop it before building.')
+      : builds.asked(() => doneByShell(shell(), command)),
   example: (command: CommandOf<'example'>) => doneByShell(shell(), command),
   source: (command: CommandOf<'source'>) => doneByShell(shell(), command),
 });

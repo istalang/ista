@@ -210,7 +210,7 @@ They use the `git` on your machine. [Packages](/reference/packages/) explains th
 
 ## dev
 
-`ista dev [entry]` builds the program that `entry` names, as `run` does, and prints the address of its playground: a page in your browser that starts the program, shows what it does and lets you answer for the outside world. It builds again whenever you save a file.
+`ista dev [entry]` builds the program that `entry` names, as `run` does, and prints the address of its playground: a page in your browser that starts the program, shows what it does and lets you answer for the outside world. It builds nothing by itself: after you save a file, the page says its build is behind your code, and its Build button builds again.
 
 ```sh
 ista dev

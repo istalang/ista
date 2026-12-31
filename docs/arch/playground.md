@@ -101,7 +101,7 @@ Both are types (`protocol/`), the same in both shells, with what the two sides m
 Numbered as made (`session/builds.ts`). **One build is in use, and nothing builds by itself**
 after a shell's first build: not an edit, not a file changed on disk, not a breakpoint pressed.
 A build is the person's `build` command, one for both shells, refused while a run lives, as a
-start is while a build is being made; a good
+start is from a build's asking to its end; a good
 one is taken as it is made, a clean state on it, and one that fails leaves the last good one in
 use. One alike the one in use changes nothing. So no build is ever offered beside another.
 
@@ -116,7 +116,7 @@ own, else the last attempt's: an editor's own squiggles are live, a page's lists
 Its maker gives a build as one to make, known at once where something moved, and a shell makes it
 inside `Session.building`, so a page tells a build under way from none, only when one is. Every shell makes them by one unit (`build/program-builds.ts`): a
 build is told by its sources' digests and its hosts, one alike the last is not made, every module
-of the program is a file of it, and a source is shown by the path the build names, as that build read it. The project as the last build read it (its
+of the program is a file of it, and a source is shown by the path the build in use names, as that build read it, whatever was tried since. The project as the last build read it (its
 files, its packages, the module it is rooted at) is told apart from the builds, a failed one's
 too: what a person's files are does not wait for a build to run. A playground's
 build always records and exports every start and every exportable public constant.

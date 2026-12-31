@@ -146,19 +146,19 @@ type SourceTree = ReturnType<typeof readOf>['sources'][number];
 
 export class ProgramBuilds {
   readonly #sideRunner: SideProgramRunner;
-  /** The source files the last build made read, by the path it names each: its texts, whatever the workspace holds since. */
+  /**
+   * The source files of the last build that can run, by the path it names each, as it read them:
+   * the build a session has in use, whatever was tried or the workspace holds since. Before any
+   * can run, those of the last attempt, which is all there is to show.
+   */
   #shown: ReadonlyMap<string, SourceTree> = new Map();
+  #isShownBuilt = false;
   /** What the last build made was told by; undefined before the first. */
   #last: string | undefined;
 
   /** The builds of a program whose constants are written by runs on `sideRunner`. */
   constructor(sideRunner: SideProgramRunner) {
     this.#sideRunner = sideRunner;
-  }
-
-  /** The modules the last build read, the std's left out. */
-  get modules(): readonly ModuleId[] {
-    return [...this.#shown.values()].map(({ id }) => id);
   }
 
   /**
@@ -173,7 +173,10 @@ export class ProgramBuilds {
     return () => {
       const made = 'none' in asked ? failed(asked.none) : this.#made(asked, files, sources);
       this.#last = told;
-      this.#shown = new Map(sources.map((source) => [source.tree.source.path, source]));
+      if (made.kind === 'built' || !this.#isShownBuilt) {
+        this.#isShownBuilt = made.kind === 'built';
+        this.#shown = new Map(sources.map((source) => [source.tree.source.path, source]));
+      }
       return { ...made, told };
     };
   }
@@ -194,7 +197,7 @@ export class ProgramBuilds {
     return { ...made, hosts: made.kind === 'built' ? hosts : [], project };
   }
 
-  /** The text of the source the last build names `file`, as that build read it, and its highlighted spans. */
+  /** The text of the source the build in use names `file`, as that build read it, and its highlighted spans. */
   readonly source = ({ file }: Commands['source']['command']): Commands['source']['result'] => {
     const read = this.#shown.get(file);
     if (read === undefined) {

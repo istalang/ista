@@ -227,6 +227,7 @@ export class Session {
     ...shellCommands(
       () => this.#seams.shell,
       () => this.#run.life === 'live',
+      this.#builds,
     ),
   };
 
@@ -242,11 +243,7 @@ export class Session {
     if (!isLive) {
       this.#pacing.begins(this.#seams.realNow());
     }
-    const { taken } = this.#builds;
-    if (taken === undefined) {
-      return refused('No build of the program runs yet.');
-    }
-    const { isMaking } = this.#builds;
+    const { taken, isMaking } = this.#builds;
     const check = this.#kept.checks?.arguments;
     const kind = startKind(taken, asked, { by, isLive, isMaking, check });
     if (kind.refused !== undefined) {
@@ -261,9 +258,10 @@ export class Session {
     if (runner === undefined || inUse === undefined) {
       return refused('The run it was to start in ended first.');
     }
-    if (runner !== inUse || (kind.isMain && this.#run.life === 'live')) {
-      // What it was decided on stands no more: another build took the place of the one loading,
-      // or another start of `main` began the run first. It is decided again.
+    const isMainBegun = kind.isMain && this.#run.life === 'live';
+    if (runner !== inUse || this.#builds.isMaking || isMainBegun) {
+      // What it was decided on stands no more: another build took the place of the one loading
+      // or is being made, or another start of `main` began the run first. It is decided again.
       return this.#start(asked, by);
     }
     if (this.#kept.refusal !== undefined) {

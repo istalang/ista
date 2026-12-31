@@ -1,7 +1,6 @@
 /**
  * The run of a session (docs/arch/playground.md, Builds, The run): how it ends, what a start
- * does after it, contexts served once `main` returned, a `connect` that threw, the builds taken
- * and offered, and a stand-in's state and commands.
+ * does after it, contexts served once `main` returned, a `connect` that threw, and a stand-in's state and commands.
  */
 
 import { afterEach, describe, expect, it } from 'vitest';

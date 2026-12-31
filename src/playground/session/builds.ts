@@ -60,13 +60,16 @@ interface StartBeside {
  *   starts `main` as it connects would begin the next for ever.
  */
 export function startKind(
-  build: BuildHeld,
+  build: BuildHeld | undefined,
   asked: CommandOf<'start'>,
   { by, isLive, isMaking, check }: StartBeside,
 ): StartKind {
   // As a build is refused beside a run: what would start is about to be another build's.
   if (isMaking) {
     return { refused: 'A build is being made: start once it is.' };
+  }
+  if (build === undefined) {
+    return { refused: 'No build of the program runs yet.' };
   }
   const { function: function_ } = asked;
   const start = build.interface.starts.find(({ key }) => key === function_);
@@ -115,11 +118,27 @@ export class Builds {
     return this.#taken;
   }
 
-  #making = false;
+  /** The makings under way. */
+  #making = 0;
+  /** The `build` commands taken and not yet answered: each claims the session from then on. */
+  #asked = 0;
 
-  /** Whether a shell is making a build now: what is in use is about to be another. */
+  /**
+   * Whether a build is asked for or being made: what is in use is about to be another, so nothing
+   * starts. The claim is held from the command's taking, since a shell may wait before it makes.
+   */
   get isMaking(): boolean {
-    return this.#making;
+    return this.#making + this.#asked > 0;
+  }
+
+  /** What `work` gives, a `build` command's doing, the session claimed for a build until it ends. */
+  async asked<Result>(work: () => Promise<Result>): Promise<Result> {
+    this.#asked += 1;
+    try {
+      return await work();
+    } finally {
+      this.#asked -= 1;
+    }
   }
 
   /**
@@ -127,13 +146,13 @@ export class Builds {
    * tells the pages as it begins, and as it ends where it failed, which gave nothing to tell with.
    */
   async making(make: () => BuildMade | Promise<BuildMade>, told: () => void): Promise<BuildMade> {
-    this.#making = true;
+    this.#making += 1;
     told();
     let build: BuildMade | undefined;
     try {
       build = await make();
     } finally {
-      this.#making = false;
+      this.#making -= 1;
       if (build === undefined) {
         told();
       }
@@ -196,7 +215,7 @@ export class Builds {
         texts === 'built' || inUse === undefined || this.#texts === undefined
           ? []
           : changedBetween(inUse, this.#texts.digests),
-      making: this.#making,
+      making: this.#making > 0,
       diagnostics: (texts === 'built' ? taken : this.#last)?.diagnostics ?? [],
     };
   }

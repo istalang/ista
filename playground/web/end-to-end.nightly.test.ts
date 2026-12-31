@@ -260,6 +260,13 @@ it('keeps a breakpoint on its line as lines are typed above it, and drops it wit
   await page.keyboard.insertText('# A line above.\n');
   // As the editor next draws, and once it is built.
   await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
+  // A press in the margin of the edited text takes and sets it there, and builds nothing.
+  await build(page).getByText('Build 1, behind your code').waitFor();
+  await editorMarginPressed(page, 25);
+  await expect.poll(() => editorBreakpoints(page)).toEqual([]);
+  await editorMarginPressed(page, 25);
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
+  expect(await build(page).textContent()).toBe('Build 1, behind your code');
   await buildPressed(page);
   await build(page).getByText('Build 2, up to date').waitFor();
   await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);

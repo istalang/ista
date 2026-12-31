@@ -86,6 +86,24 @@ describe("a project's playground", () => {
     expect(failures).toEqual([]);
   });
 
+  it('shows a file as the build in use read it once a failed text is put back', async () => {
+    const { page, rewrite, failures } = await startedFixture();
+    await page.until('the first build', ({ build }) => build?.taken !== undefined);
+    const shown = () => page.view.send({ kind: 'source', file: 'main.ista' });
+    const first = await shown();
+    expect(first).toMatchObject({ kind: 'done' });
+
+    rewrite('main.ista', (text) => text.replace('id + sent()', 'id + "x"'));
+    await page.until('the edit to be heard', ({ build }) => build?.texts === 'ahead');
+    await page.view.send({ kind: 'build' });
+    await page.until('the build to fail', ({ build }) => build?.texts === 'failed');
+    rewrite('main.ista', (text) => text.replace('id + "x"', 'id + sent()'));
+    await page.until('the text put back', ({ build }) => build?.texts === 'built');
+    // The page says the code is the build's: the code it shows is that text, not the failed one.
+    expect(await shown()).toEqual(first);
+    expect(failures).toEqual([]);
+  });
+
   it('refuses a build while a run lives, an edit on disk heard meanwhile', async () => {
     const { page, rewrite, failures } = await startedFixture();
     const first = await page.until('the first build', ({ build }) => build?.taken !== undefined);
