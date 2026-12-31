@@ -25,7 +25,7 @@ const frame = fc
   .map(({ owned: module, ...place }) => ({ ...place, ...module }));
 
 describe('a trace', () => {
-  it('reads back each frame it wrote, innermost first, whatever its names hold, a library saying so', () => {
+  it("reads back each frame it wrote, innermost first, whatever its names hold, a library's too", () => {
     fc.assert(
       fc.property(fc.array(frame), (frames) => {
         const trace = frames

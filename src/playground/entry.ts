@@ -141,7 +141,7 @@ export type {
   SessionEvent,
   Standing,
 } from './protocol/page-events.ts';
-export { isPlaceBefore, isSamePlace, type Place, placeAt } from './protocol/place.ts';
+export { barePlace, isPlaceBefore, isSamePlace, type Place, placeAt } from './protocol/place.ts';
 export {
   type RanBy,
   ranOf,

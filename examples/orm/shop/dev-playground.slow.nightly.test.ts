@@ -13,6 +13,7 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { devProcess, freePort, pageAt } from '../../../src/cli/commands/dev/dev.test-kit.ts';
+import { isOfLibrary } from '../../../src/foundation/language/names/code-owner.ts';
 import { localAddresses, panelKey } from '../../../src/playground/page/local-addresses.ts';
 import {
   type PanelSession,
@@ -147,7 +148,10 @@ describe("ista dev on the shop's playground program", { timeout: 2 * longTestTim
     expect(insert?.by, 'the context that ran it').toEqual({ context: 'purchase' });
     for (const call of statements) {
       // Run at one line of the library's, and led to by a line of the shop's own, which is what its row shows.
-      expect(call.site, `the line \`${sqlOf(call)}\` was run at`).toMatchObject({});
+      expect(
+        call.site !== undefined && isOfLibrary(call.site.module),
+        `the line \`${sqlOf(call)}\` was run at`,
+      ).toBe(true);
       expect(call.authorSite?.module, `the line that led to \`${sqlOf(call)}\``).toMatch(shopsOwn);
     }
     // Each statement of the purchase leads to the line of the purchase that wrote it, not all to one.

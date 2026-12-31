@@ -38,7 +38,7 @@ import type { Execution, Frame } from '../../objects/execution.ts';
 import { Future } from '../../objects/future.ts';
 import type { Reference } from '../../objects/reference.ts';
 import type { Run } from '../../run.ts';
-import { isWritten } from '../traces/code-owners.ts';
+import { isWritten } from '../traces/written-code.ts';
 import type { FrameNote, Recording } from './recording.ts';
 import { resultLimits, type Showing, shownOf } from './shown.ts';
 
@@ -65,7 +65,7 @@ export class Recorder {
   readonly #derived = new WeakMap<Future, WaitCause>();
   readonly #awaitersOf: (execution: Execution) => readonly Frame[];
   /** What says which functions make futures of their own (`FrameNote.makes`). */
-  readonly #tables: Pick<RunTables, 'functions' | 'modules'>;
+  readonly #tables: Pick<RunTables, 'functions'>;
   #top: Told;
   /** The frame whose code said its next call is one its author wrote; none once that call began. */
   #announced: Told;

@@ -21,7 +21,8 @@
  *   `WaitCause`, a timer, an instance, a host extern's call); a library async call given such a future, itself among
  *   its inputs, gives one carrying the same matter, its source's, whatever else the call waits on
  *   (the library wrapping a native's future; one given several in a collection carries none); and
- *   a frame whose statements are untold says what each such future made inside it is of (`of`,
+ *   a frame that is not code of the program's own packages (the std's, an extern's, one lowering
+ *   built) says what each such future made inside it is of (`of`,
  *   the event), so a future carrying `frame` leads to a context with no library function known.
  * - Shared by the run that tells and whoever listens.
  */
@@ -116,7 +117,7 @@ export type RecordEvent =
     }
   | { readonly kind: 'return'; readonly frame: number; readonly value: Shown }
   | { readonly kind: 'unwound'; readonly frame: number }
-  /** Code running in `frame`, one whose statements are untold, made a future `of` this. */
+  /** Code running in `frame`, none of the program's own packages, made a future `of` this. */
   | { readonly kind: 'of'; readonly frame: number; readonly of: WaitCause }
   | { readonly kind: 'restored'; readonly kept: number };
 

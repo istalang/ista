@@ -52,7 +52,7 @@ import { siteAt } from '../../../observer/sites.ts';
 import { frameLine } from '../../../observer/traces.ts';
 import { OutOfFuel } from '../../executions/out-of-fuel.ts';
 import { CallRefused } from '../../executions/refused-calls.ts';
-import { isWritten } from './code-owners.ts';
+import { isWritten } from './written-code.ts';
 
 /**
  * A stack frame's location: where it is, then its line and column. It starts where a word does:
@@ -293,7 +293,7 @@ function locations(stack: string | undefined): { readonly where: string; readonl
 /** What a trace reads of a frame: its function, where it stands, and whether in its prologue. */
 export interface TracedFrame {
   readonly name: string;
-  /** Whether somebody wrote its entry in the program's own packages, and in its author's (code-owners.ts). */
+  /** Whether somebody wrote its entry in the program's own packages, and in its author's (written-code.ts). */
   readonly isWritten: boolean;
   readonly isAuthors: boolean;
   readonly module: number;

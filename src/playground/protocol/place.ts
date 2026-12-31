@@ -18,6 +18,9 @@ export interface Place {
 export const placeAt = (moment: number, step?: number): Place =>
   step === undefined ? { moment } : { moment, step };
 
+/** `place` alone, as a command names one: whatever else holds it (a position's run) left out. */
+export const barePlace = ({ moment, step }: Place): Place => placeAt(moment, step);
+
 /** Whether `one` and `other` are one place. */
 export const isSamePlace = (one: Place, other: Place): boolean =>
   one.moment === other.moment && one.step === other.step;

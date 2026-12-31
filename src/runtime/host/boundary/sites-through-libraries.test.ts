@@ -1,6 +1,6 @@
 /**
  * The line that really ran where what happened was made inside a library (instance-state.ts
- * `Site`): the library's own, saying so, for an extern a library calls and a wait parked inside
+ * `Site`): the library's own, for an extern a library calls and a wait parked inside
  * a library, in live code and in a context; and a release build, which keeps no lines, so every site is none while its host still
  * hears the same calls, waits and commits, told apart by the Definition's mark alone.
  */
@@ -44,7 +44,7 @@ const program = encodedFiles({
   '/lib/kit/api': library,
 });
 
-/** A site as its function and place, a library's saying so, or none. */
+/** A site as its function and place, or none. */
 const at = (site: Site | undefined) =>
   site && `${site.function} ${site.module}:${String(site.line)}:${String(site.column)}`;
 

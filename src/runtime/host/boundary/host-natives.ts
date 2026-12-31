@@ -73,8 +73,8 @@ export interface HostCall {
    */
   readonly resolver: () => HostResolver;
   /**
-   * Where the program's own code stands that led to the call, a library's line saying so
-   * (observer/sites.ts `Site`), read off the stack, so only while the extern runs.
+   * Where the code of the program's own packages stands that led to the call, a library's line
+   * as the author's (observer/sites.ts `Site`), read off the stack, so only while the extern runs.
    */
   readonly site: () => Site | undefined;
   /**

@@ -175,10 +175,10 @@ export class Breakpoints {
     if (this.#stops === undefined) {
       /** The column stopped at of each line, by its module. */
       const columns = new Map(
-        set.map(({ module, line }) => [`${module}:${line}`, linesIn(build, module)?.get(line)]),
+        set.map((each) => [breakpointKey(each), linesIn(build, each.module)?.get(each.line)]),
       );
       this.#stops = {
-        line: ({ module, line, column }) => columns.get(`${module}:${line}`) === column,
+        line: (stood) => columns.get(breakpointKey(stood)) === stood.column,
         authors: set.some(({ module }) => !isOfLibrary(module)),
         libraries: set.some(({ module }) => isOfLibrary(module)),
       };

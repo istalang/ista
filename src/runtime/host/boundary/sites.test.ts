@@ -1,7 +1,7 @@
 /**
  * Where a host is told something happened (observer/sites.ts `Site`): the nearest line of the
  * program's own code, the line that really ran: its author's for an extern call it makes, a
- * library's, saying so, for a log record made inside the library and a call the library delegates, which the job link ties to its `delegate` (`HostCall.job`,
+ * library's, for a log record made inside the library and a call the library delegates, which the job link ties to its `delegate` (`HostCall.job`,
  * `RunObserver.delegated`).
  */
 
