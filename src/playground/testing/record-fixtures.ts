@@ -28,6 +28,7 @@ export const stepsFixture: StepsAnswer = {
       kind: 'statement',
       site: { function: '/pkg/main.welcome', module: main, line: 17, column: 3, whose: 'author' },
       changed: [],
+      over: 4,
     },
     {
       step: 2,

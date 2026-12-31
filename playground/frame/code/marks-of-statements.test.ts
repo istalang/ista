@@ -87,10 +87,13 @@ describe("a function's last statement", () => {
 
 describe('a `case` that binds', () => {
   it('is a line a step stands on, with what it binds beside it and not beside its `select`', async () => {
-    const steps = await stepsOf(choosing, '7');
+    const { session, steps } = await ran(choosing, '7');
     expect(linesOf(steps).map(({ site }) => site.line)).toEqual([3, 4, 5, 6]);
-    const inArm = stepOn(steps, 5);
-    expect(writtenAt(steps, stepOn(steps, 4), 4)).toEqual([]);
+    const [onCase, inArm] = [stepOn(steps, 4), stepOn(steps, 5)];
+    // The arm taken is a place of the walk, its own.
+    const { stretches } = await session.done({ kind: 'places', after: -1, libraries: false });
+    expect(stretches.flatMap(({ places }) => places.map(({ step }) => step))).toContain(onCase);
+    expect(writtenAt(steps, onCase, 4)).toEqual([]);
     expect(writtenAt(steps, inArm, 4)).toEqual(['answer = 7']);
     expect(writtenAt(steps, inArm, 3)).toEqual([]);
   });

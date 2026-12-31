@@ -5,7 +5,10 @@
  * - **It owns how many it holds and from where** (`from`): the number after the last step that
  *   left it, so whoever holds two of them asks each, and keeps no field per window.
  * - **An array read from a head that moves,** cut once more of it is behind the head than ahead:
- *   shifting it at every step moved the whole window, a run telling millions.
+ *   shifting it at every step moved the whole window, a run telling millions. Rejected:
+ *   `LastKept` (foundation/structures/collections), a map by key, which finds a number it holds
+ *   and no other: the newest step at or below a number, or told by some event, and the steps on
+ *   from one, are found by position.
  * - **Found by number, or by when it was told, bisected** (`lastIndexAtMost`): a step keeps its
  *   number for the stream's life (stream-steps.ts), so a window's numbers rise with holes between
  *   them, and no index says where a number is.
