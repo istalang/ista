@@ -118,7 +118,7 @@ const mail: EventOf<'standIn'> = {
 export const ready: readonly EventBody[] = [
   builds.ready,
   { kind: 'run', run: 1, life: 'none', paused: false, build: 1, leftToPerson: [keys.approve] },
-  { kind: 'clock', now: dawn, started: dawn },
+  { kind: 'clock', now: dawn },
   mail,
 ];
 
@@ -283,7 +283,7 @@ export const busy: readonly EventBody[] = [...waiting, { ...live(false), busySin
 export const dueHeld: readonly EventBody[] = [
   ...waiting,
   live(true),
-  { kind: 'clock', now: timerDue + minute, started: dawn },
+  { kind: 'clock', now: timerDue + minute },
   { kind: 'next', step: { kind: 'timer', timer }, held: [] },
 ];
 

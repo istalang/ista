@@ -279,7 +279,7 @@ export type EventBody =
       readonly authorSite: Site | undefined;
     }
   /** The clock: where it is, and where the run's clean start set it. */
-  | { readonly kind: 'clock'; readonly now: number; readonly started: number }
+  | { readonly kind: 'clock'; readonly now: number }
   | {
       readonly kind: 'log';
       readonly level: LogLevel;

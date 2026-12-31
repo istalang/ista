@@ -128,12 +128,10 @@ export class RunKept {
       moments: this.moments,
       standInOf: (key) => this.#implementer(key)?.standIn,
       shown: (of, value) => this.record.shown(of, value),
-      timerSet: (of, timer) => this.record.timersSet.of(of, timer),
       functionCalled: (started) => this.record.functionCalled(started),
     });
     this.record = new StatementRecord({
       emit,
-      now,
       names: build?.record,
       size: this.#stepsKept,
       awaited: (of, cause) => this.standing.awaited(of, cause),

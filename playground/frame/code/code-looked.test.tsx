@@ -29,7 +29,7 @@ it.each([
     );
     const before = result.current.marks;
     const { clock = 0 } = view.get();
-    tell({ kind: 'clock', now: clock + 1, started: clock });
+    tell({ kind: 'clock', now: clock + 1 });
     expect(view.get().clock).toBe(clock + 1);
     expect(result.current.marks).toBe(before);
     act(() => view.look(position === undefined ? { run: 1, moment: 0 } : undefined));

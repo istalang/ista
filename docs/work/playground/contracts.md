@@ -173,7 +173,7 @@ transport that could not reach one and a page alike.
 | `start`, `context` | two kinds, never one: name and how it stands (`Standing`, §7.2). A start says its `function` (its start key) and `isMain`, whether it is the start of the program's `main`: its `name` is the session's own spelling, which tells it from another and says nothing more, so no reader compares or parses one. A context says its `parent` (a ref), `startedBy` where a start of the session's made it, and the `function` it runs with its first `input` once its record told them: the function a block of one call calls, with what that call gave it; any other block by its own name, with no input. No `wait` event: a wait is told with what waits |
 | `moment` | what happened in a stream, in the run's one order (§7.1) |
 | `call` | state (open; held; done; withdrawn; unanswered), key, arguments, outcome, asked, answered, answerer (kind and words), `by` (a ref), its lines (`site`, `authorSite`, §7.3) and where it happened (§7.5) |
-| `clock` | the time, and where the run's clean start set it. The timers that wait are not told: a page reads them off the waits it holds and the clock (`timersOf`, §7.5) |
+| `clock` | the time. The timers that wait are not told: a page reads them off the waits it holds and the clock (`timersOf`, §7.5) |
 | `log` | level, text, fields (JSON), `recorded?` (what the call of `/std/log` that logged them was given, a `RecordedValue`, a struct or a map, where the record holds it: `fields` is what was logged, and of these a page takes only that a text of it is a `Decimal` or a time, where its own JSON is that text), `by` (a ref, or `{ standIn }` for a stand-in's own words: a start it asked for refused), line, `where` (§7.5) |
 | `standIn` | id, package and version, panels, published state, needs the person, failed with its error, `where` |
 | `record` | a stream's span of step numbers, `first` the oldest kept and `last` the newest, those between with holes where steps were dropped, so never a count (§4); `authorsFrom`, the number from which every step of the person's own code is kept (0 with none dropped), which is what says "earlier steps are no longer kept" of a stretch beginning before it; `othersFrom`, the same of every other step, a library's and the std's, so a step not kept below either was dropped, where one above `last` is not recorded yet |
@@ -192,12 +192,11 @@ type Awaited =
 ```
 
 - **A timer has an identity,** `timer`: the id of the future it fills in the run that made it, as
-  an external call's is. Two timers of one instant are two; where one was made
-  (`WaitShown.set`) is kept by it. What fires stays an instant, `TimerNamed { of, at }`.
+  an external call's is. Two timers of one instant are two. What fires stays an instant,
+  `TimerNamed { of, at }`.
 - `call` and `job` are two kinds of one shape: a job's result is awaited before any call of it
   is open, and a page says which. The call one is on is read by `callAwaited`.
-- A wait (`WaitShown`) is one with `since`, its line, waypoint, the `frame` it stands in and, of
-  a timer, where it was made (`set`); what a recorded future is `of` is one too, so a page shows
+- A wait (`WaitShown`) is one with `since`, its line, waypoint and the `frame` it stands in; what a recorded future is `of` is one too, so a page shows
   both by one renderer.
 - **How an event is held** is agreed beside the shapes (`protocol/agreed.ts`): the last
   `passingKept` (10,000) log lines, each told from another by its event's `id`, and the last
@@ -501,7 +500,7 @@ type RunEnd =
   has no `answered`.
 - **A start** runs in the build in use (§3), and is refused while a build is being made. The clock
   of a run is set to the real time as the first start of a clean state comes; one a person moved
-  before that stays (`clock.started`).
+  before that stays.
 - **`start` of a function that runs in a context** (`mark: 'ista'` in the interface) is the
   session calling it into a context of its own, with no parent: it stands among the contexts,
   never the starts, saying who asked for it (`startedBy: 'person' | { standIn }`; none for one the
@@ -525,7 +524,7 @@ type RunEnd =
 ### 7.3 Whose line a site is
 
 One rule for every `Site` the page is given: a moment's, a wait's, a log's, a call's, a
-`TimerSet`'s, a statement step's and a frame's.
+a statement step's and a frame's.
 
 ```ts
 export interface Site {
@@ -571,10 +570,6 @@ export interface Site {
   `whose` says whether a frame can be stood on, `site` where it stands.
 - **A wait's `frame`** (`WaitShown.frame`) is the frame it really stands in, a library's where
   the wait was made there.
-- **Where a timer was made is on the wait** (`WaitShown.set?: TimerSet`): when the record heard
-  it made and the line that made it, seldom the line that waits for it, so a moment's `stood`
-  holds it for a timer long gone off. One derivation, in the session's record
-  (`session/record/timers-set.ts`), by the timer's id; absent where the record told nothing.
 - **A build's files** (`BuildShown.files`) list a library's among the person's, each
   `whose: 'library'`, in both modes; `source` reads one as any other, and nothing edits it.
 - **A log record says `by: RunNamed`** (`LogRecord.by`), and `recorded`, a count alone: the stream is `by`'s.

@@ -28,12 +28,6 @@ export type Awaited =
 export const callAwaited = (awaited: Awaited): number | undefined =>
   awaited.kind === 'call' || awaited.kind === 'job' ? awaited.call : undefined;
 
-/** When and at which statement a timer was made. */
-export interface TimerSet {
-  readonly at: number;
-  readonly site: Site | undefined;
-}
-
 /** Where a context or a start waits. */
 export type WaitShown = Awaited & {
   /** When the session first heard of it. */
@@ -46,9 +40,4 @@ export type WaitShown = Awaited & {
    * step: a step is the window's, and leaves it while the wait stands.
    */
   readonly frame?: number;
-  /**
-   * Of a wait on a timer, where the timer was made, where the statement record told: seldom the
-   * line that waits for it. On the wait, so it is known of a timer long gone off too.
-   */
-  readonly set?: TimerSet;
 };

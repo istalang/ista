@@ -41,11 +41,12 @@
 
 import { timersWaiting } from '../../history/waits-stood.ts';
 import type { Commands, Place, Stepped } from '../../protocol/page-commands.ts';
-import type { EventBody, EventOf } from '../../protocol/page-events.ts';
+import type { EventBody } from '../../protocol/page-events.ts';
 import { sameRan, type TimerNamed, type TimerWaiting } from '../../protocol/ran-by.ts';
 import type { Hits } from '../breakpoints/hits.ts';
 import type { RunKept } from '../run/run-kept.ts';
 import type { RunnerLink } from '../runner-link.ts';
+import { BreakpointStood } from './breakpoint-stood.ts';
 import { type Next, nextStep, passesAt } from './next-step.ts';
 import { answersWithinUnlessSaid, lingersUnlessSaid, type PaceWatching } from './pace-watching.ts';
 import { Stays } from './stays.ts';
@@ -76,14 +77,6 @@ interface Step {
   readonly ends: (end: StepEnd) => void;
 }
 
-type Hit = Omit<EventOf<'hit'>, 'kind'>;
-
-/** Where a run stands at a breakpoint, or that it stands at none, with what the stop cut. */
-type Stood = Pick<Hit, 'place' | 'cutMove'> & Partial<Pick<Hit, 'hits'>>;
-
-const nowhere: Stood = { place: undefined, cutMove: undefined };
-const noHit: Hit = { ...nowhere, hits: 0, missed: false };
-
 /** How a step came to its end: there, or short of it. */
 export type StepEnd = 'there' | NonNullable<Stepped['short']>;
 
@@ -95,10 +88,9 @@ export class Pacing {
    */
   #pace: 'playing' | 'paused' | 'stepping' | 'stopped' = 'playing';
   /** The breakpoint the run stands at, until anything passes; and how many it stood at. */
-  #hit: Hit = noHit;
+  readonly #stood: BreakpointStood;
   #now = 0;
   /** Where the last clean start set the clock. */
-  #started = 0;
   /** Where a person last moved the clock to since the last clean start; none unmoved. */
   #setTo: number | undefined;
   /** Where the clock is being moved to by hand, while playing. */
@@ -114,6 +106,7 @@ export class Pacing {
 
   constructor(seams: PacingSeams) {
     this.#seams = seams;
+    this.#stood = new BreakpointStood(seams.emit);
     this.#jump = new Stays(seams.watching.every);
     this.#answers = new Stays(seams.watching.every);
   }
@@ -140,14 +133,13 @@ export class Pacing {
   restart(now: number): void {
     this.#setTo = undefined;
     this.#now = now;
-    this.#started = now;
     this.#target = undefined;
     this.#timers = [];
     this.close();
     // What a breakpoint stopped, nobody paused: the next run plays.
     const wasStopped = this.#pace === 'stopped';
     this.#pace = this.paused && !wasStopped ? 'paused' : 'playing';
-    this.#hit = { ...noHit, hits: this.#hit.hits };
+    this.#stood.restarts();
     if (wasStopped) {
       this.#seams.paceChanged();
     }
@@ -161,7 +153,6 @@ export class Pacing {
    */
   begins(now: number): void {
     if (this.#setTo === undefined && now > this.#now) {
-      this.#started = now;
       this.#arrive(now);
     }
   }
@@ -197,15 +188,15 @@ export class Pacing {
     }
     this.#stepEnded('left');
     this.#pace = 'playing';
-    this.#goOn();
+    this.#stood.goesOn();
     this.pace();
   }
 
   /** What ran was told: where it came to a breakpoint, the run or the step under way stops. */
   cameTo(): void {
     const place = this.hits.next();
-    if (this.hits.missed && !this.#hit.missed) {
-      this.#stands({ missed: true });
+    if (this.hits.missed) {
+      this.#stood.missedOne();
     }
     if (place === undefined) {
       return;
@@ -225,21 +216,8 @@ export class Pacing {
     this.pause();
     this.#pace = pace;
     // Before the run is told paused, or over: whoever hears it stopped knows where.
-    this.#stands({ place, cutMove, hits: this.#hit.hits + 1 });
+    this.#stood.at({ place, cutMove });
     this.#seams.paceChanged();
-  }
-
-  /** Something passes: the run stands at no breakpoint any more. */
-  #goOn(): void {
-    if (this.#hit.place !== undefined) {
-      this.#stands(nowhere);
-    }
-  }
-
-  /** Where the run stands is told whole, a move it cut with it: neither outlives the other. */
-  #stands(change: Stood | { readonly missed: true }): void {
-    this.#hit = { ...this.#hit, ...change };
-    this.#seams.emit({ kind: 'hit', ...this.#hit });
   }
 
   pause(): undefined {
@@ -276,7 +254,7 @@ export class Pacing {
     const next = this.#next();
     if (link.quiet === undefined || (next === undefined && this.kept.calls.plumbingHeld)) {
       this.#pace = 'stepping';
-      this.#goOn();
+      this.#stood.goesOn();
       this.pace();
     } else if (next === undefined) {
       return 'Nothing is held or waiting on a timer.';
@@ -293,7 +271,7 @@ export class Pacing {
       return;
     }
     this.#stepping = step;
-    this.#goOn();
+    this.#stood.goesOn();
     this.#pace = 'playing';
     this.#seams.paceChanged();
     this.pace();
@@ -382,7 +360,7 @@ export class Pacing {
   /** Lets through what the pace lets of a quiet runner; whether a jump of the clock is what is next. */
   #paced(): boolean {
     const plumbing = this.kept.calls.plumbingHeld;
-    if (plumbing !== undefined && this.#hit.place === undefined) {
+    if (plumbing !== undefined && !this.#stood.isAtOne) {
       this.#let({ kind: 'answer', call: plumbing });
       return false;
     }
@@ -416,7 +394,7 @@ export class Pacing {
     if (link === undefined) {
       return;
     }
-    this.#goOn();
+    this.#stood.goesOn();
     if (next.kind === 'answer') {
       const answer = this.kept.calls.take(next.call);
       if (answer !== undefined) {
@@ -462,6 +440,6 @@ export class Pacing {
   }
 
   #tellClock(): void {
-    this.#seams.emit({ kind: 'clock', now: this.#now, started: this.#started });
+    this.#seams.emit({ kind: 'clock', now: this.#now });
   }
 }

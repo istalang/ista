@@ -109,7 +109,7 @@ describe("the clock's menu, by the run it was opened in", () => {
     expect(menu()).toBeNull();
     script.tell(
       { kind: 'run', run: 2, life: 'live', paused: false, build: 1 },
-      { kind: 'clock', now: timerDue, started: timerDue },
+      { kind: 'clock', now: timerDue },
     );
     expect(button(MENU)).toHaveProperty('disabled', false);
     expect(menu()).toBeNull();

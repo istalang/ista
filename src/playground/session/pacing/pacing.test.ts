@@ -48,12 +48,6 @@ const awaitedTimer = (start: string, after: number, stands: 'ahead' | 'due') => 
   stands,
 });
 
-/** A timer made as the clock started, by the statement at `line` of the fixture's `function_`. */
-const madeAt = (function_: string, line: number) => ({
-  at: startedAt,
-  site: expect.objectContaining({ function: `/pkg/main.${function_}`, line }),
-});
-
 describe('a paused run', () => {
   it('lets one answer or one timer through at each step, the next one told before it', async () => {
     const { done, startMain, until, callIs, startIs, contextIs } = testing(fixtureBuild());
@@ -97,13 +91,10 @@ describe('a paused run', () => {
     await done({ kind: 'clock', move: { by: 10_000 } });
     const moved = await until('the clock to move', ({ clock }) => clock === startedAt + 10_000);
     // Every timer awaited is told, by its own name, in firing order: both held, due.
-    // Made by the `await time.delay(after)` of `noting`, as the clock started.
     expect(timersOf(moved, false)).toMatchObject([
       awaitedTimer('main', 1000, 'due'),
       awaitedTimer('main', 5000, 'due'),
     ]);
-    // Where it was made is the wait's to say.
-    expect(moved.starts.get('main')?.waits[0]?.set).toEqual(madeAt('noting', 5));
     expect(moved.logs).toEqual([]);
     expect(moved.run?.paused).toBe(true);
     await done({ kind: 'step' });
@@ -145,7 +136,6 @@ describe('a playing run', () => {
         stands: 'ahead',
       },
     ]);
-    expect(held.contexts.get('welcome/1')?.waits[0]?.set).toEqual(madeAt('reminder', 11));
   });
 
   it('fires the timers the clock is moved past in order, the clock at each in turn', async () => {
