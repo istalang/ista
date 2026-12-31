@@ -42,6 +42,8 @@ const slow = program(
   '  await time.delay(1h)',
   '  await time.delay(1h)',
   '  count',
+  'ista async fn relay(work: sendable ista async fn() -> Int) -> Int:',
+  '  await work()',
   'live async fn noted(count: Int) -> Int:',
   '  await time.delay(1h)',
   '  count + 1',
@@ -49,7 +51,7 @@ const slow = program(
 
 const imports = [
   "from '/std/runtime' import * as runtime",
-  "from '/lib/kit/slow' import noted, patient, thrice, twice",
+  "from '/lib/kit/slow' import noted, patient, relay, thrice, twice",
 ];
 
 /** Awaits a context of the library's, then one of its own. */
@@ -93,6 +95,17 @@ const delegates = program(
   'live async fn main() -> Int:',
   '  const made = await runtime.once("k") order()',
   '  made',
+);
+
+/** Has a context of the library's run a block of its own, which delegates a job of its own. */
+const relays = program(
+  ...imports,
+  'live async fn mine() -> Int:',
+  '  7',
+  'ista async fn block() -> Int:',
+  '  await runtime.delegate mine()',
+  'live async fn main() -> Int:',
+  '  await runtime.once("hid") relay(block)',
 );
 
 const libraryShown: PathsShown = { shown: ['/lib', '/pkg'], hidden: [] };
@@ -187,6 +200,11 @@ describe('the timeline, by the paths shown', () => {
     expect(own.rows).toEqual(['start:main', 'context:k']);
     expect(own.piecesOf('context:k')).toEqual([{ from: 1, to: 2 }]);
     expect(own.idle).toBe(0);
+  });
+
+  it('draws a job of a path shown under a context of a hidden one, which is kept for it', async () => {
+    const own = await (await ran(relays))(ownCodeShown);
+    expect(own.rows).toEqual(['start:main', 'context:hid', 'lane:hid:0']);
   });
 
   it('draws what is selected whatever its path, all of it', async () => {
