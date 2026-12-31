@@ -108,6 +108,7 @@ export class StreamSteps {
   #next = 0;
   /** How many events were told, `restored` ones among them. */
   #told = 0;
+  #revision = 0;
   /** How the calls stood before the oldest step held. */
   #before: Frames = new Map();
   /** The step last asked the calls at, and the calls as it began: where the next read goes on from. */
@@ -147,6 +148,15 @@ export class StreamSteps {
     return newest < 0 ? undefined : newest;
   }
 
+  /**
+   * Grows at every change of what is held: what was read of the stream at one revision is true
+   * while it is that one, so a reading is kept by it (a stream stood back holds other steps under
+   * the same numbers).
+   */
+  get revision(): number {
+    return this.#revision;
+  }
+
   /** The stream as it stands, whole. */
   get state(): StreamState {
     return {
@@ -170,6 +180,7 @@ export class StreamSteps {
     this.#told = told;
     this.#before = copied(before);
     this.#causes.stands(causes);
+    this.#revision += 1;
     this.#rewritten();
   }
 
@@ -222,6 +233,7 @@ export class StreamSteps {
   heard(told: RecordEvent): void {
     const at = this.#told;
     this.#told += 1;
+    this.#revision += 1;
     if (told.kind === 'restored') {
       this.#restored(told.kept);
       this.#told = told.kept + 1;

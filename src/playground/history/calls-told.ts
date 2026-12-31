@@ -4,6 +4,7 @@
  */
 
 import type { CodeOwner } from '../../foundation/language/names/code-owner.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import { callersOf } from '../record/callers.ts';
 import type { StepOutline } from './lines.ts';
 
@@ -27,8 +28,37 @@ export interface CallsTold {
 /** Where a caller neither running nor held ended: before every step held. */
 const BEFORE_ALL = Number.NEGATIVE_INFINITY;
 
+/** What steps alone tell of their calls: who made each, whose it is, and the step each ended at. */
+interface Told {
+  readonly told: ReadonlyMap<number, number | undefined>;
+  readonly whose: ReadonlyMap<number, CodeOwner>;
+  readonly ends: ReadonlyMap<number, number>;
+}
+
+const tolds = new WeakMap<readonly StepOutline[], Told>();
+
 /**
- * The calls `steps` tell, with those `stack` holds of frames whose calls were dropped.
+ * The calls `steps` tell, read once for the array: a stream that waits is asked a stack at every
+ * place looked at, of tens of thousands of steps that are the same ones (statement-record.ts,
+ * `outline`).
+ */
+const toldIn = (steps: readonly StepOutline[]): Told =>
+  memo(tolds, steps, () => {
+    const calls = steps.flatMap((step) => (step.kind === 'call' ? [step] : []));
+    return {
+      told: new Map(calls.map(({ frame, parent }) => [frame, parent] as const)),
+      whose: new Map(calls.map(({ frame, whose }) => [frame, whose])),
+      ends: new Map(
+        steps.flatMap(({ kind, frame, step }) =>
+          kind === 'return' || kind === 'unwound' ? [[frame, step]] : [],
+        ),
+      ),
+    };
+  });
+
+/**
+ * The calls `steps` tell, with those `stack` holds of frames whose calls were dropped, laid over
+ * them: nothing told is copied where the stack adds nothing.
  *
  * - **A call held says who made it,** also one that ended since: a step back still lands on the
  *   line of a caller that returned first (stepping.ts).
@@ -38,14 +68,11 @@ const BEFORE_ALL = Number.NEGATIVE_INFINITY;
  *   which forgets a caller that ended while its lines are still held.
  */
 export function callsIn(steps: readonly StepOutline[], stack: readonly FrameOf[] = []): CallsTold {
-  const calls = steps.flatMap((step) => (step.kind === 'call' ? [step] : []));
-  const ends = new Map(
-    steps.flatMap(({ kind, frame, step }) =>
-      kind === 'return' || kind === 'unwound' ? [[frame, step]] : [],
-    ),
-  );
-  const told = new Map(calls.map(({ frame, parent }) => [frame, parent] as const));
-  const parents = new Map(told);
+  const held = toldIn(steps);
+  const { told } = held;
+  /** What the stack adds to the calls told: none where every chain is whole, which most are. */
+  const hung = new Map<number, number | undefined>();
+  const endedBefore = new Set<number>();
   const running = new Set(stack.map(({ frame }) => frame));
   for (const [at, { frame }] of stack.entries()) {
     // The last of its callers told, up to one still running: most often the first.
@@ -59,16 +86,22 @@ export function callsIn(steps: readonly StepOutline[], stack: readonly FrameOf[]
     // Told up to a caller still running, or to what was started: the chain is whole.
     const isWhole = (last !== frame && running.has(last)) || told.has(last);
     if (!isWhole) {
-      parents.set(last, stack[at + 1]?.frame);
-      if (last !== frame && !ends.has(last)) {
-        ends.set(last, BEFORE_ALL);
+      hung.set(last, stack[at + 1]?.frame);
+      if (last !== frame && !held.ends.has(last)) {
+        endedBefore.add(last);
       }
     }
   }
+  const parents = hung.size === 0 ? told : new Map([...told, ...hung]);
+  const stood = stack.filter(({ frame }) => !held.whose.has(frame));
   return {
     parents,
-    whose: new Map([...stack, ...calls].map(({ frame, whose }) => [frame, whose])),
+    whose:
+      stood.length === 0
+        ? held.whose
+        : new Map([...stood.map(({ frame, whose }) => [frame, whose] as const), ...held.whose]),
     callersOf: (frame) => callersOf(frame, (at) => parents.get(at)),
-    endOf: (frame) => ends.get(frame) ?? Number.POSITIVE_INFINITY,
+    endOf: (frame) =>
+      held.ends.get(frame) ?? (endedBefore.has(frame) ? BEFORE_ALL : Number.POSITIVE_INFINITY),
   };
 }

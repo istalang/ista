@@ -41,4 +41,16 @@ describe('the calls told of a stream', () => {
   it('keep a caller that ended among the callers, while its call is held', () => {
     expect([...callsIn(whole, stack).callersOf(2)]).toEqual([1, 0]);
   });
+
+  it('lay a stack over what the steps tell and leave it as told: read again with none, nothing hangs', () => {
+    // The calls of frames 0 and 1 dropped: the stack hangs the running frame under `main`.
+    const held = whole.slice(2);
+    const laid = callsIn(held, stack);
+    expect([...laid.callersOf(2)]).toEqual([1, 0]);
+    expect(laid.endOf(1)).toBe(3);
+    const bare = callsIn(held);
+    expect([...bare.callersOf(2)]).toEqual([1]);
+    expect(bare.whose.get(0)).toBeUndefined();
+    expect([...callsIn(held, stack).callersOf(2)]).toEqual([1, 0]);
+  });
 });

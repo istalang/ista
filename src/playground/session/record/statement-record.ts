@@ -88,6 +88,11 @@ export interface StoodAt {
 export class StatementRecord {
   readonly #seams: RecordSeams;
   readonly #streams = new Map<string, Kept>();
+  /** Each stream's whole outline, as of the revision it was read at. */
+  readonly #outlines = new WeakMap<
+    StreamSteps,
+    { readonly revision: number; readonly steps: readonly StepOutline[] }
+  >();
 
   constructor(seams: RecordSeams) {
     this.#seams = seams;
@@ -256,7 +261,23 @@ export class StatementRecord {
   outline(stream: string, from = 0): readonly StepOutline[] {
     const { names } = this.#seams;
     const { stream: kept } = this.#streams.get(stream) ?? {};
-    return (kept?.read(from, kept.span.last) ?? []).map((read) => outlined(read, names));
+    if (kept === undefined) {
+      return [];
+    }
+    const read = () => kept.read(from, kept.span.last).map((step) => outlined(step, names));
+    if (from !== 0) {
+      return read();
+    }
+    // Whole, it is the same array while the stream stands as it did (its revision): what is read
+    // off it (the calls it tells, calls-told.ts) is read once, not at each stack asked of a
+    // stream that waits.
+    const held = this.#outlines.get(kept);
+    if (held?.revision === kept.revision) {
+      return held.steps;
+    }
+    const steps = read();
+    this.#outlines.set(kept, { revision: kept.revision, steps });
+    return steps;
   }
 
   /** By stream, the steps it holds: its last, and from which every one is kept. */
