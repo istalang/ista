@@ -426,3 +426,11 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 **Alternatives.** All of it in P6 (one long phase by an agent that built none of it).
 
 **Where.** `debts.md`; the reopenings of P7a, P8a, P8c.
+
+## Side bar icons "bigger, like VS Code": which size
+
+- **Question:** the human asked for bigger side bar icons, as in VS Code, with no size given.
+- **Decided:** VS Code's own activity bar sizes: 24 px icons in 48 px cells; our icons kept, size only. Given to P7a's reopening (`tare`), with the active icon's colour.
+- **Why:** "like VS Code" names the size; the bar may widen to fit as long as 390 px and the drawer under 760 px hold.
+- **Alternatives:** keep the bar's width and grow only the glyph (20 px); rejected as not VS Code's proportions.
+- **Where it shows:** the side bar of every playground page.
