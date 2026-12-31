@@ -15,8 +15,7 @@
  */
 
 import { LastKept } from '../../../foundation/structures/collections/last-kept.ts';
-import type { Shown } from '../../../runtime/observer/record.ts';
-import { withParts } from '../../../runtime/observer/record.ts';
+import { type Shown, withParts } from '../../../runtime/observer/record.ts';
 import type { WaitCause } from '../../../runtime/observer/waits.ts';
 import type { Following, StepEvent } from './calls-held.ts';
 
