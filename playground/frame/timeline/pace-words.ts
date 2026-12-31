@@ -6,7 +6,6 @@
 
 import {
   type EventOf,
-  isOfLibrary,
   isSamePlace,
   type RanBy,
   runThere,
