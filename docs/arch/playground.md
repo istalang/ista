@@ -337,6 +337,11 @@ job, by which a job's context learns its parent.
 
 - `build/`: a workspace's program built into a bare module, which imports nothing, with its
   interface. What stops a build is told as diagnostics.
+- `protocol/`: what the three say to each other, beneath all of them: it imports neither
+  `history/`, `session/` nor `page/` (lint: `playground-protocol-reaches-up`). Types, but for how
+  a command's answer is read and a refusal written, and what both sides agree on.
+- `record/`: the ring a stream's record is kept in, on both sides of the runner's channel
+  (`StreamSteps`); its state crosses that channel by structured clone, never as JSON.
 - `history/`: what a run's moments and lines tell of it, with no session: its stretches, the line a
   place stands on, where a step lands, where a page looks. The session steps by it, the page draws
   by it.

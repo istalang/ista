@@ -6,7 +6,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { RecordEvent } from '../../../runtime/observer/record.ts';
+import type { RecordEvent } from '../../runtime/observer/record.ts';
 import { StreamSteps } from './stream-steps.ts';
 
 const call = (frame: number, parent?: number, library = false): RecordEvent => ({

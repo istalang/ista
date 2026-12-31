@@ -20,14 +20,7 @@ import {
   linesOf,
   type StepOutline,
 } from '../../history/lines.ts';
-import {
-  among,
-  linesStood,
-  placesOf,
-  type StretchPlaces,
-  stoodAtEnd,
-  stoodFrom,
-} from '../../history/places.ts';
+import { among, linesStood, placesOf, stoodAtEnd, stoodFrom } from '../../history/places.ts';
 import { type StoodOn, stepLanded } from '../../history/stepping.ts';
 import {
   type Moment,
@@ -37,7 +30,7 @@ import {
   stretchesOf,
   stretchOf,
 } from '../../history/stretches.ts';
-import type { Place, StepAsked } from '../../protocol/page-commands.ts';
+import type { Place, StepAsked, StretchPlaces } from '../../protocol/page-commands.ts';
 import { streamOf } from '../../protocol/ran-by.ts';
 
 interface Seams {

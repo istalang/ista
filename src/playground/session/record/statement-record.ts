@@ -1,6 +1,6 @@
 /**
  * The statement record of one run, as its session keeps it (docs/arch/playground.md, The record):
- * a stream per start and per context (protocol/record/stream-steps.ts), told to the pages by the steps each
+ * a stream per start and per context (record/stream-steps.ts), told to the pages by the steps each
  * holds, and read by them a stretch or a stack at a time.
  *
  * - **Kept with the run** (run/run-kept.ts): it outlives the run's end and its runner, until the
@@ -45,20 +45,20 @@ import { framesWaitedFor } from '../../history/stepping.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
-import type { FrameHeld } from '../../protocol/record/calls-held.ts';
 import type {
   RecordedStep,
   RecordedValue,
   StepsAnswer,
   VariablesAnswer,
 } from '../../protocol/record/record-protocol.ts';
+import type { TimeTold } from '../../protocol/time-told.ts';
+import type { FrameHeld } from '../../record/calls-held.ts';
 import {
   type StepRead,
   type StepsKept,
   type StreamState,
   StreamSteps,
-} from '../../protocol/record/stream-steps.ts';
-import type { TimeTold } from '../../protocol/time-told.ts';
+} from '../../record/stream-steps.ts';
 import { functionName, statementSite, variableName } from './named.ts';
 import { type Reading, readValue } from './shown-values.ts';
 import { TimersSet } from './timers-set.ts';

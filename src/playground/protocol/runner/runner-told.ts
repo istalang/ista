@@ -28,9 +28,9 @@ import type { Delegation, JobLink } from '../../../runtime/observer/jobs.ts';
 import type { RecordEvent, Shown } from '../../../runtime/observer/record.ts';
 import type { Site } from '../../../runtime/observer/sites.ts';
 import type { Wait } from '../../../runtime/observer/waits.ts';
+import type { StreamState } from '../../record/stream-steps.ts';
 import type { JsonText } from '../json-text.ts';
 import type { RanBy, TimerNamed } from '../ran-by.ts';
-import type { StreamState } from '../record/stream-steps.ts';
 import type { TimeTold } from '../time-told.ts';
 
 /**

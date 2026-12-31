@@ -52,7 +52,7 @@ export {
 } from './history/lines.ts';
 export { type Position, standingLine } from './history/looking.ts';
 export { personAwaited } from './history/person-awaited.ts';
-export { placeGoing, type StretchPlaces, stoodAtEnd } from './history/places.ts';
+export { placeGoing, stoodAtEnd } from './history/places.ts';
 export {
   type Moment,
   momentsOf,
@@ -119,6 +119,7 @@ export type {
   SourceSpan,
   StepAsked,
   Stepped,
+  StretchPlaces,
 } from './protocol/page-commands.ts';
 export { refusalOf, resultOf } from './protocol/page-commands.ts';
 export type {

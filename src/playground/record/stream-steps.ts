@@ -6,7 +6,7 @@
  * - **Kept on both sides of the runner's channel:** by a session, which its pages read, and by
  *   the runner beside what it has yet to tell (runner/told-record.ts), so that a run telling
  *   faster than it is heard is told as it stands (`state`, `stands`) and never event by event.
- *   Hence its home here, in what the two say to each other.
+ *   Hence its home here, beside both and in neither.
  * - **A step is a call beginning, a statement, or a frame ending,** numbered from 0 in the order
  *   told, a number naming one step for the stream's life: a step dropped, or one a `restored`
  *   says never happened, leaves a hole. What follows a step until the next (a variable written,
@@ -36,8 +36,8 @@
  *   session/record/shown-values.ts's.
  */
 
-import type { RecordEvent } from '../../../runtime/observer/record.ts';
-import type { WaitCause } from '../../../runtime/observer/waits.ts';
+import type { RecordEvent } from '../../runtime/observer/record.ts';
+import type { WaitCause } from '../../runtime/observer/waits.ts';
 import {
   applied,
   chainFrom,
@@ -79,6 +79,10 @@ const copiedStep = (step: Step): Step => ({
 /**
  * A stream as it stands, whole: what another stream of its size takes to stand the same
  * (`StreamSteps.stands`). Its holder's own, sharing nothing with the stream it is of.
+ *
+ * This is the shape that crosses the runner's channel (`recordStands.state`,
+ * protocol/runner/runner-told.ts), by structured clone alone: it holds maps and sets, so it is
+ * never written as JSON, and never reaches a page.
  */
 export interface StreamState {
   /** The steps held of the author's frames, the oldest first, and of every other's. */

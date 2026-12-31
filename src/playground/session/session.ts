@@ -29,12 +29,13 @@
 import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import type { BuildMade } from '../build/program-builds.ts';
 import type { Answered, CommandKind, CommandOf } from '../protocol/page-commands.ts';
+import { refused } from '../protocol/page-commands.ts';
 import type { EventBody, Hello, RunEnd, SessionEvent } from '../protocol/page-events.ts';
 import type { StartedBy } from '../protocol/ran-by.ts';
 import type { RunnerHandle } from '../protocol/runner/runner-channel.ts';
 import { Breakpoints, breakpointCommands } from './breakpoints/breakpoints.ts';
 import { type BuildHeld, Builds, startKind } from './builds.ts';
-import { done, refused } from './commands/command-answers.ts';
+import { done } from './commands/command-answers.ts';
 import { recordCommands } from './commands/record-commands.ts';
 import { type Shell, shellCommands } from './commands/shell-commands.ts';
 import { EventLog } from './event-log.ts';
@@ -420,9 +421,8 @@ export class Session {
   }
 
   #tellRun(): void {
-    const around = { run: this.#number, build: this.#builds.taken?.number };
-    const { paused } = this.#pacing;
-    this.#tell(runShown(this.#run, { ...around, paused, loaded: this.#kept.loaded }));
+    const of = { run: this.#number, build: this.#builds.taken?.number, loaded: this.#kept.loaded };
+    this.#tell(runShown(this.#run, { ...of, paused: this.#pacing.paused }));
   }
 
   readonly #tell = (event: EventBody): void => this.#log.emit(event);

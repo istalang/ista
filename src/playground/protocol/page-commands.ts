@@ -7,11 +7,10 @@
  * - **A command names the session it is for;** another's is answered `wrongSession`, so a page
  *   that outlived its session never drives the next one by mistake.
  * - **A refusal is an answer,** never an error: it says why in words a page shows.
- * - Types alone, but for an answer's two readers: no caller spells out how one is read.
+ * - Types alone, but for how an answer is read (`resultOf`, `refusalOf`) and a refusal written
+ *   (`refused`): no caller spells either out, on whichever side of a transport it is.
  */
 
-import type { StretchPlaces } from '../history/places.ts';
-import type { StepWay } from '../history/stepping.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
 import type { StepsAnswer, VariablesAnswer } from './record/record-protocol.ts';
@@ -21,6 +20,14 @@ import type { Outcome } from './runner/runner-told.ts';
 export interface Place {
   readonly moment: number;
   readonly step?: number;
+}
+
+/** The places of the stretch whose first moment is `moment`, in order. */
+export interface StretchPlaces {
+  readonly moment: number;
+  readonly places: readonly Place[];
+  /** Whether it began a line, a library's only where its places are asked for too. */
+  readonly ran: boolean;
 }
 
 /** A line the run is to stop at (docs/arch/playground.md, Breakpoints), of the newest build's text. */
@@ -218,3 +225,9 @@ export const resultOf = <Kind extends CommandKind>(
 /** Why a command was refused, in the words a page shows; undefined where it was not refused. */
 export const refusalOf = (answered: Answered): string | undefined =>
   answered.kind === 'refused' ? answered.why : undefined;
+
+/** A command refused as `why` says: by its session, or by a transport that could not reach one. */
+export const refused = (why: string) => ({ kind: 'refused', why }) as const;
+
+/** The ways of stepping that stay in a stream. */
+export type StepWay = 'back' | 'over' | 'into' | 'out';

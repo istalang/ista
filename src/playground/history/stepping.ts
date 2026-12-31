@@ -21,11 +21,9 @@
  * - None where the record holds no such line, yet or any more.
  */
 
+import type { StepWay } from '../protocol/page-commands.ts';
 import { type CallsTold, callsIn, type FrameOf, leadingTo } from './calls-told.ts';
 import { isSameLine, type LineOf, linesOf, type StepOutline } from './lines.ts';
-
-/** The ways of stepping that stay in a stream. */
-export type StepWay = 'back' | 'over' | 'into' | 'out';
 
 /** Where a stream is stood in, among its steps. */
 export interface StoodOn {
