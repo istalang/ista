@@ -14,6 +14,7 @@ const moment = 1_798_538_400_000;
 
 const charging = program(
   "from '/std/decimal' import Decimal",
+  "from '/std/json' import * as json",
   "from '/std/log' import * as log",
   "from '/std/time' import Time",
   runtimeImport,
@@ -26,6 +27,7 @@ const charging = program(
   '  const total: Decimal = 84.80',
   `  log.info("charged", struct{total, at: Time{value: ${moment}}, note: "paid"})`,
   '  log.debug("no fields")',
+  '  log.write(log.Level.Warn, "written", json.encode(struct{total}))',
   '  audited(total)',
   '  await runtime.once("charge-1") charge(total)',
 );
@@ -74,5 +76,11 @@ describe('the fields of a line logged', () => {
     const plain = (await logged()).get('no fields');
     expect(plain).toMatchObject({ fields: '{}' });
     expect(plain?.recorded).toBeUndefined();
+  });
+
+  it('are none for a line the program wrote itself, its fields JSON already', async () => {
+    const written = (await logged()).get('written');
+    expect(written).toMatchObject({ fields: '{"total":"84.8"}' });
+    expect(written?.recorded).toBeUndefined();
   });
 });
