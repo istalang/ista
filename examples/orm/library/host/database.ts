@@ -10,19 +10,17 @@
  * - A handle is a text the program holds as it is; what it stands for stays here.
  */
 
+import { failureOf, isSuccess, type ResultValue, successOf } from '@istalang/ista/host';
 import type { Cell, Connection, Driver, StatementResult } from './driver.ts';
 import { DriverError, type Failure } from './failures.ts';
 
-/** `sql/errors.ista`'s `DbError`, as JSON. */
-type DbError = { readonly _type: string } & Readonly<Record<string, string>>;
+/** `sql/errors.ista`'s `DbError`, as JSON: its variant, and the texts that variant holds. */
+export type DbError = { readonly _type: string } & {
+  readonly [field: string]: string | undefined;
+};
 
-/** Ista's `Result`, as JSON. */
-type Outcome =
-  | { readonly _type: 'Ok'; readonly value: unknown }
-  | { readonly _type: 'Err'; readonly error: DbError };
-
-const ok = (value: unknown = null): Outcome => ({ _type: 'Ok', value });
-const err = (error: DbError): Outcome => ({ _type: 'Err', error });
+/** What an extern over a session gives: its value, or what the database refused. */
+type Outcome = ResultValue<unknown, DbError>;
 
 /** Externs by key, as a runtime binds them. */
 type Externs = Readonly<Record<string, (...arguments_: never[]) => unknown>>;
@@ -54,7 +52,7 @@ export function databaseExterns(databases: Databases): Externs {
       }
       const { tryResolve, onCancel } = call.resolver();
       const outcome = await outcomeOf(async () => sessions.opened(await driver.connect()));
-      if (outcome._type === 'Ok') {
+      if (isSuccess(outcome)) {
         // Told at once where its caller is gone already, or later where it goes before it got the session.
         onCancel(() => sessions.release(outcome.value as string));
       }
@@ -126,13 +124,15 @@ function sessionTable() {
   ): Promise<Outcome> => {
     const session = of(handle);
     if (session.failure !== undefined) {
-      return err(session.failure);
+      return failureOf(session.failure);
     }
     if (session.isOver) {
-      return err(invalid('The transaction is over: what comes after its commit needs another.'));
+      return failureOf(
+        invalid('The transaction is over: what comes after its commit needs another.'),
+      );
     }
     const outcome = await outcomeOf(() => work(session));
-    if (outcome._type === 'Err') {
+    if (!isSuccess(outcome)) {
       session.failure ??= outcome.error;
     }
     return outcome;
@@ -163,10 +163,10 @@ const invalid = (message: string): DbError => ({ _type: 'Invalid', message });
 /** What `work` gives as a `Result`; a failure of the database's is an `Err`, any other a bug. */
 async function outcomeOf(work: () => Promise<unknown>): Promise<Outcome> {
   try {
-    return ok((await work()) ?? null);
+    return successOf((await work()) ?? null);
   } catch (error) {
     if (error instanceof DriverError) {
-      return err(dbErrorOf(error.failure));
+      return failureOf(dbErrorOf(error.failure));
     }
     throw error;
   }

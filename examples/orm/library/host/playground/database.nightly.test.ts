@@ -4,13 +4,13 @@
  * plain `select`s. Its other tests run on SQLite alone (database.test.ts); a night's, since it needs a server.
  */
 
-import { recordingBase, recordingCall } from '@istalang/ista/playground/testing';
+import { recordingCall } from '@istalang/ista/playground/testing';
 import { expect, it, vi } from 'vitest';
 import { exampleBuild } from '../../../../../playground/web/session/page-program.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { shop } from '../../../page/shop-example.ts';
 import { postgresServer } from '../postgres/server.test-kit.ts';
-import { playgroundDatabase } from './database.ts';
+import { connectedTo, partOver } from './database.test-kit.ts';
 import type { DatabaseState, RowsPage } from './shown.ts';
 
 const server = await postgresServer();
@@ -29,13 +29,11 @@ function shopInterface() {
 it("publishes a Postgres database's tables by the catalog the build exports, and answers a page of rows", {
   timeout: longTestTimeout,
 }, async () => {
-  const { externs, playground } = playgroundDatabase(await server.newDriver());
-  const recording = recordingBase({ manifest: shopInterface() });
-  playground.connect?.(recording.base);
-  const extern = (name: string) =>
-    Object.entries(externs).find(([key]) => key.includes(`.${name}(`))?.[1] as unknown as (
-      ...given: unknown[]
-    ) => unknown;
+  // Keyed as the shop holds the library, so the part hears each call by the key a run tells it.
+  const { recording, extern } = connectedTo(partOver(await server.newDriver()), {
+    manifest: shopInterface(),
+    mount: '/lib/orm',
+  });
   const asked = recordingCall();
   await extern('connect')('main', asked.call);
   const [session] = asked.resolved as readonly { readonly value: string }[];

@@ -413,6 +413,7 @@
       "includes": [
         "src/compiler/entry.ts",
         "src/editor/lsp/language-server.ts",
+        "src/hosting/host.ts",
         "src/playground/entry.ts",
         "src/playground/testing/entry.ts",
         "playground/kit/kit.ts"

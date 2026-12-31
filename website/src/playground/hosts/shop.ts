@@ -4,6 +4,7 @@
  * run starts it clean.
  */
 
+import { successOf } from '@istalang/ista/host';
 import type { Base, PlaygroundPart } from '@istalang/ista/playground';
 
 interface Charge {
@@ -16,7 +17,7 @@ const told: string[] = [];
 let base: Base | undefined;
 
 const publish = () => base?.publish({ charges: [...charges], told: [...told] });
-const receipt = (id: number) => ({ _type: 'Ok', value: { id: BigInt(id) } });
+const receipt = (id: number) => successOf({ id: BigInt(id) });
 
 export default {
   '/pkg/main.charge(String, Int)': (customer: string, amount: bigint) => {

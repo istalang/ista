@@ -4,22 +4,15 @@
  * the driver that refuses a read while another writes, so the reading's wait for a transaction's end is seen.
  */
 
-import { recordingBase, recordingCall } from '@istalang/ista/playground/testing';
+import { recordingCall } from '@istalang/ista/playground/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { memoryDriver } from '../sqlite-wasm/driver.ts';
-import { manifestOf } from './database.test-kit.ts';
-import { playgroundDatabase } from './database.ts';
+import { connectedTo, externNamed, manifestOf, partOver } from './database.test-kit.ts';
 import type { DatabaseState, RowsPage } from './shown.ts';
 
 /** The part over a new database in memory, connected to a recording base. */
 async function connected(manifest = manifestOf()) {
-  const { externs, playground } = playgroundDatabase(await memoryDriver());
-  const recording = recordingBase({ manifest });
-  playground.connect?.(recording.base);
-  const extern = (name: string) => {
-    const found = Object.entries(externs).find(([key]) => key.includes(`.${name}(`))?.[1];
-    return found as unknown as (...given: unknown[]) => unknown;
-  };
+  const { recording, extern } = connectedTo(partOver(await memoryDriver()), { manifest });
   /** A session's handle, as the program gets one. */
   const session = async () => {
     const asked = recordingCall();
@@ -51,7 +44,7 @@ const notes = 'create table notes (id integer primary key, author integer, text 
 
 describe("the database's playground part", () => {
   it('is a stand-in with one panel, beside its host files', async () => {
-    const { playground } = playgroundDatabase(await memoryDriver());
+    const { playground } = partOver(await memoryDriver());
     expect(playground).toMatchObject({
       id: 'database',
       panels: [{ id: 'database', title: 'Database', page: '../playground/database-panel.tsx' }],
@@ -60,11 +53,7 @@ describe("the database's playground part", () => {
 
   // The other two surfaces (docs/arch/playground-plugins.md): the stand-in with no playground, and the real service.
   it('runs a program with no playground: never connected, its externs answer and it tells nobody', async () => {
-    const { externs } = playgroundDatabase(await memoryDriver());
-    const extern = (name: string) =>
-      Object.entries(externs).find(([key]) => key.includes(`.${name}(`))?.[1] as unknown as (
-        ...given: unknown[]
-      ) => unknown;
+    const extern = externNamed(partOver(await memoryDriver()).externs);
     const asked = recordingCall();
     await extern('connect')('main', asked.call);
     const [session] = asked.resolved as readonly { readonly value: string }[];
@@ -84,7 +73,7 @@ describe("the database's playground part", () => {
 
   it('answers the externs the real host answers, which has no playground part', async () => {
     const real = await import('../environment.ts');
-    const { externs } = playgroundDatabase(await memoryDriver());
+    const { externs } = partOver(await memoryDriver());
     expect(new Set(Object.keys(externs))).toEqual(new Set(Object.keys(real.default)));
     expect('playground' in real).toBe(false);
   });
@@ -117,7 +106,7 @@ describe("the database's playground part", () => {
     expect(words(made)?.result?.replace(took, '')).toBe('nothing written');
     expect(words(inserted)?.result?.replace(took, '')).toBe('2 rows written');
     expect(words(read)?.result?.replace(took, '')).toBe('2 rows read');
-    // What refused it is its call's outcome, which the panel says (statements.ts `failureOf`).
+    // What refused it is its call's outcome, which the panel says (statements.ts `failureWords`).
     expect(words(refused)?.result?.replace(took, '')).toBe('nothing written');
     expect(words(read)?.result).toMatch(took);
   });
