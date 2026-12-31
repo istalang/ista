@@ -61,7 +61,7 @@ interface Seams {
   /** `value`, which the runs of `of` showed, as a page reads it (the record's `shown`). */
   readonly shown: (of: RanBy, value: Shown | undefined) => RecordedValue | undefined;
   /** Where and when the timer of `of` due at `at` was made, where its record told. */
-  readonly timerSet: (of: RanBy, at: number) => TimerSet | undefined;
+  readonly timerSet: (of: RanBy, timer: number) => TimerSet | undefined;
   /** The function a call of the function numbered `started` calls, by name. */
   readonly functionCalled: (started: number) => string;
 }
@@ -352,7 +352,7 @@ export class StartsAndContexts {
 
   /** The wait `heard` of `by`, as a page is told it. */
   shown(by: RanBy, { wait, since }: WaitHeard): WaitShown {
-    const set = wait.kind === 'timer' ? this.#seams.timerSet(by, wait.until) : undefined;
+    const set = wait.kind === 'timer' ? this.#seams.timerSet(by, wait.future) : undefined;
     return {
       ...this.awaited(by, wait),
       since,

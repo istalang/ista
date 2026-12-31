@@ -127,7 +127,7 @@ export class RunKept {
       moments: this.moments,
       standInOf: (key) => this.#implementer(key)?.standIn,
       shown: (of, value) => this.record.shown(of, value),
-      timerSet: (of, at) => this.record.timersSet.of(of, at),
+      timerSet: (of, timer) => this.record.timersSet.of(of, timer),
       functionCalled: (started) => this.record.functionCalled(started),
     });
     this.record = new StatementRecord({
