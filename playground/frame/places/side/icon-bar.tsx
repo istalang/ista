@@ -50,7 +50,7 @@ export function IconBar({
   return (
     <nav
       aria-label={LABEL}
-      className="z-7 flex w-12 flex-none flex-col overflow-y-auto border-line border-r bg-pane [scrollbar-width:none]"
+      className="flex w-12 flex-none flex-col overflow-y-auto border-line border-r bg-pane [scrollbar-width:none]"
     >
       {sides.map((side) => (
         <IconButton

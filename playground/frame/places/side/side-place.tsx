@@ -25,21 +25,25 @@ function Shown({
   return (
     <>
       <PanelDrawn at={{ panel }} className="flex-1" stands="side" />
-      {sections.map((section) => {
-        const isOpen = !open.isFolded(section.key);
-        return (
-          <Fold
-            count={<Count at={{ panel: section }} />}
-            isOpen={isOpen}
-            key={section.key}
-            onToggle={() => open.fold(section.key, isOpen)}
-            strong={true}
-            title={section.title}
-          >
-            <PanelDrawn at={{ panel: section }} className="max-h-[40cqh]" stands="section" />
-          </Fold>
-        );
-      })}
+      {/* The sections share what the panel over them leaves, and scroll as one: however long each
+          is, the panel keeps its part of the column and every section is reached to its end. */}
+      <div className="flex max-h-[60%] min-h-0 flex-none flex-col overflow-y-auto *:flex-none">
+        {sections.map((section) => {
+          const isOpen = !open.isFolded(section.key);
+          return (
+            <Fold
+              count={<Count at={{ panel: section }} />}
+              isOpen={isOpen}
+              key={section.key}
+              onToggle={() => open.fold(section.key, isOpen)}
+              strong={true}
+              title={section.title}
+            >
+              <PanelDrawn at={{ panel: section }} className="flex-none" stands="section" />
+            </Fold>
+          );
+        })}
+      </div>
     </>
   );
 }
@@ -53,17 +57,18 @@ export function SidePlace({
 }): ReactNode {
   const shown = <Shown open={open} side={side} />;
   if (open.isDrawer) {
+    // Over the main area and under the page's note (message/message.tsx), which nothing covers.
     return (
       <>
         <button
           aria-label={LEAVE}
-          className="absolute inset-y-0 right-0 left-12 z-5 border-0 bg-[oklch(0.1_0.01_250/0.5)]"
+          className="absolute inset-y-0 right-0 left-12 z-2 border-0 bg-[oklch(0.1_0.01_250/0.5)]"
           onClick={open.leaveDrawer}
           type="button"
         />
         <section
           aria-label={side.panel.title}
-          className="absolute inset-y-0 left-12 z-6 flex w-[min(300px,calc(100%-48px))] flex-col border-line2 border-r bg-pane"
+          className="absolute inset-y-0 left-12 z-3 flex w-[min(300px,calc(100%-48px))] flex-col border-line2 border-r bg-pane"
           onKeyDown={({ key }) => {
             if (key === 'Escape') {
               open.leaveDrawer();

@@ -21,7 +21,7 @@ import type { ControlProps } from './control.tsx';
 import { useStepping } from './stepping.ts';
 
 /** A button of the run: what `Control` draws, but for how. */
-export type RunAction = Omit<ControlProps, 'look' | 'size'>;
+type RunAction = Omit<ControlProps, 'look' | 'size'>;
 
 /** The steps that stay in the context selected, in their order. */
 export const stepWays = ['back', 'over', 'into', 'out'] as const;
