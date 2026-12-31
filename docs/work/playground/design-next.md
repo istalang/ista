@@ -181,8 +181,9 @@ section of § Sections: where they differ, that page is right.
 The designer's page "Timeline filter" (`design-filter/`) overrules the checkboxes Step into
 libraries and Hide returned on the timeline's bar: where they differ, that page is right.
 
-- **One rule: a path is shown or hidden.** The person ticks paths in one tree, `/pkg`, `/lib`
-  and `/std` alike, down to the paths the program uses. Stepping and drawing both ask that one
+- **One rule: a path is shown or hidden.** The person ticks paths in one tree whose roots are those
+  `package.ista` and its mappings give (the compiler's reading, never a list of the page's own),
+  all alike, down to the paths the program uses. Stepping and drawing both ask that one
   rule; "library" is no longer a kind of its own, only a path not ticked.
 - **Hidden means absent, not blank.** A hidden path's steps take no column, its functions no
   lane, and a caller's lane runs through where it waited on them.
