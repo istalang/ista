@@ -4,9 +4,9 @@
  */
 
 import type { Page } from 'playwright';
-import { control, debuggerPill } from './frame-driven.test-kit.ts';
+import { debuggerPill } from './frame-driven.test-kit.ts';
+import { topButton } from './top-button.test-kit.ts';
 
-const stops = /^Stop: /u;
 const busyPill = /^Running for (?<count>\d+) (?<unit>second|minute)/u;
 
 /** How a page stood through a program that loops without end, from its start to its stop. */
@@ -53,7 +53,7 @@ export async function loopStopped(page: Page, noticed = 15): Promise<LoopStopped
     saidBusy = (await busyFor().catch(() => 0)) >= noticed;
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
-  const stop = control(page, stops);
+  const stop = topButton(page, 'Stop');
   const stopped = await stop
     .click({ timeout: 10_000 })
     .then(() => pill.getByText('Stopped', { exact: true }).waitFor({ timeout: 20_000 }))

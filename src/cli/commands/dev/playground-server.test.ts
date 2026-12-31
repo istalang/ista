@@ -55,9 +55,9 @@ describe("ista dev's server", () => {
       kind: 'done',
       result: { ran: { start: 'main' } },
     });
-    expect(await page.view.send({ kind: 'takeBuild' })).toEqual({
+    expect(await page.view.send({ kind: 'start', function: 'none', arguments: '[]' })).toEqual({
       kind: 'refused',
-      why: 'No newer build is offered.',
+      why: "The program has no start keyed 'none'.",
     });
     expect(await page.view.send({ kind: 'source', file: 'main.ista' })).toEqual({
       kind: 'done',

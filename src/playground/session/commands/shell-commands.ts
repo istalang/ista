@@ -29,9 +29,13 @@ async function doneByShell<Kind extends ShellKind>(
   return done(await handler(command));
 }
 
-/** How a session answers what its `shell` alone can do. */
-export const shellCommands = (shell: () => Shell | undefined) => ({
-  build: (command: CommandOf<'build'>) => doneByShell(shell(), command),
+/**
+ * How a session answers what its `shell` alone can do. A build is refused while `isLive`, a run
+ * living: nothing is built beside one, so one build is in use (builds.ts).
+ */
+export const shellCommands = (shell: () => Shell | undefined, isLive: () => boolean) => ({
+  build: (command: CommandOf<'build'>) =>
+    isLive() ? refused('A run lives: stop it before building.') : doneByShell(shell(), command),
   example: (command: CommandOf<'example'>) => doneByShell(shell(), command),
   source: (command: CommandOf<'source'>) => doneByShell(shell(), command),
 });

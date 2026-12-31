@@ -8,9 +8,11 @@
  *   program is loaded again where what it read no longer stands, with nothing told of what
  *   changed.
  * - **A build is made only of what moved:** each is told by its source files' digests, its host
- *   modules and what its shell names it by (`told`, which a session tells it from the one in use
- *   by too), and one alike the last is not made again. A shell may therefore ask at any change it
- *   hears of, a change of no module's among them.
+ *   modules and what its shell names it by (`told`), and one alike the last is not made again.
+ * - **How the texts stand is asked without building** (`textsOfProgram`): the same reading a build is told
+ *   by, of the workspace as it is now, with nothing made and nothing kept. A session sets it beside
+ *   the build in use to say whether they are its own (session/builds.ts), so a shell asks at any
+ *   change it hears of, a change of no module's among them.
  * - **A build is given as one to make** (`BuildToMake`): whether one will be made is known at
  *   once, the making takes seconds. So a shell says a build is under way only when one is, before
  *   the seconds are spent (session.ts `building`).
@@ -49,9 +51,19 @@ export interface ProjectRead {
     readonly path: string;
     readonly module: string;
     readonly text: string;
+    /** Its text's digest, which tells it from another text of the file. */
+    readonly digest: string;
     /** Whose code it is: a library's is of a package the program links. */
     readonly whose: CodeOwner;
   }[];
+}
+
+/** A program's texts as they stand, as a build of them would be told. */
+export interface TextsRead {
+  /** What a build of them is told by (`BuildMade.told`). */
+  readonly told: string;
+  /** Each source file's digest, by the path a build names it. */
+  readonly digests: ReadonlyMap<string, string>;
 }
 
 /** A build as it is given to a session. */
@@ -95,6 +107,28 @@ const digests = new WeakMap<SourceText, string>();
 const digestOf = (source: SourceText): string =>
   memo(digests, source, () => bytesToHex(sha256(utf8ToBytes(source.text))));
 
+/** What `asked` is told by as its workspace stands, a pass over its files first: its source files, the std's left out. */
+function readOf({ workspace, hosts, named, unfit }: ProgramAsked) {
+  workspace.refresh();
+  const sources = [...workspace.program.modules.values()].filter(({ isStd }) => !isStd);
+  const files = sources.map(({ id, tree }) => ({
+    path: tree.source.path,
+    module: id,
+    digest: digestOf(tree.source),
+    whose: ownerOf(id),
+  }));
+  return { sources, files, told: JSON.stringify([named, files, hosts, unfit]) };
+}
+
+/** The texts of `asked` as its workspace stands: nothing is built, and nothing of it kept. */
+export function textsOfProgram(asked: ProgramAsked): TextsRead {
+  const { told, files } = readOf(asked);
+  return { told, digests: new Map(files.map(({ path, digest }) => [path, digest])) };
+}
+
+/** The texts where no program is found to build, for `why`: none, told by why. */
+export const textsOfNone = (why: string): TextsRead => ({ told: why, digests: new Map() });
+
 export class ProgramBuilds {
   readonly #sideRunner: SideProgramRunner;
   /** The last build's workspace and its source files, each module by the path the build names it. */
@@ -115,41 +149,28 @@ export class ProgramBuilds {
   }
 
   /** The build of `asked` as its workspace stands; undefined where nothing a build is told by moved. */
-  pending({
-    workspace,
-    entry,
-    hosts,
-    named,
-    unfit,
-    instead,
-  }: ProgramAsked): BuildToMake | undefined {
-    workspace.refresh();
-    const sources = [...workspace.program.modules.values()].filter(({ isStd }) => !isStd);
+  pending(asked: ProgramAsked): BuildToMake | undefined {
+    const { workspace, entry, hosts, unfit, instead } = asked;
+    const { told, files, sources } = readOf(asked);
     this.#shown = {
       workspace,
       modules: new Map(sources.map(({ id, tree }) => [tree.source.path, id])),
     };
-    const told = sources.map(({ id, tree }) => ({
-      path: tree.source.path,
-      module: id,
-      digest: digestOf(tree.source),
-      whose: ownerOf(id),
-    }));
-    return this.#unlessAlike(JSON.stringify([named, told, hosts, unfit]), () => {
+    return this.#unlessAlike(told, () => {
       const built = instead?.() ?? builtFromWorkspace(workspace, entry, this.#sideRunner);
       const made = unfit !== undefined && built.kind === 'built' ? failed(unfit) : built;
-      const files = told.map(({ digest: _, ...file }, at) => ({
-        ...file,
-        text: sources[at]?.tree.source.text ?? '',
-      }));
-      const project = { entry, packages: heldPackages(workspace.program), files };
+      const project = {
+        entry,
+        packages: heldPackages(workspace.program),
+        files: files.map((file, at) => ({ ...file, text: sources[at]?.tree.source.text ?? '' })),
+      };
       return { ...made, hosts: made.kind === 'built' ? hosts : [], project };
     });
   }
 
   /** No build, where no program is found to make one of, for `why`; undefined once said. */
   none(why: string): BuildToMake | undefined {
-    return this.#unlessAlike(why, () => failed(why));
+    return this.#unlessAlike(textsOfNone(why).told, () => failed(why));
   }
 
   /** The text of the source the last build names `file`, and its highlighted spans. */

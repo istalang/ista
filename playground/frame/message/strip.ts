@@ -2,8 +2,8 @@
  * The one message under the header (the canvas, Messages): what the person must know or decide
  * before anything else, with what can be done about it. One at a time, the most pressing first.
  *
- * A pure reading of the view and of what the page itself holds (a reset asked for, a build the
- * person chose to stay on, a note of what a press did); the frame draws it and does its actions.
+ * A pure reading of the view and of what the page itself holds (a reset asked for, a note of
+ * what a press did); the frame draws it and does its actions.
  */
 
 import { countedInWords, type SessionLost, type Viewed } from '@istalang/ista/playground';
@@ -11,16 +11,7 @@ import type { ButtonTone } from '../../kit/blocks/button.tsx';
 import { type BuildStanding, buildStanding, compilingWords, NO_BUILD } from '../../view/build.ts';
 import { startRefusal } from '../../view/start-refusal.ts';
 
-export type StripDo =
-  | 'reset'
-  | 'keep'
-  | 'tryAgain'
-  | 'copy'
-  | 'takeBuild'
-  | 'stay'
-  | 'dismiss'
-  | 'reach'
-  | 'load';
+export type StripDo = 'reset' | 'keep' | 'tryAgain' | 'copy' | 'dismiss' | 'reach' | 'load';
 
 export interface StripShown {
   readonly tone: 'plain' | 'fail' | 'you' | 'wait';
@@ -39,8 +30,6 @@ export interface StripShown {
 /** What the page itself holds that the strip says. */
 export interface StripOwn {
   readonly resetAsked: boolean;
-  /** The offered build the person chose to stay behind. */
-  readonly stayedBehind: number | undefined;
   readonly note: string | undefined;
 }
 
@@ -60,27 +49,15 @@ function refusedStrip(viewed: Viewed): StripShown | undefined {
   };
 }
 
-function buildStrip({ build }: Viewed, stayedBehind: number | undefined): StripShown | undefined {
+function buildStrip({ build }: Viewed): StripShown | undefined {
   const standing = buildStanding(build);
-  if (standing.kind === 'behind') {
-    return {
-      tone: 'fail',
-      words: `The code has ${countedInWords(standing.errors, 'error')}. You are still using build ${standing.using}, which does not include your last edits.`,
-      actions: [],
-    };
-  }
-  if (standing.kind !== 'offered' || standing.offered === stayedBehind) {
-    return undefined;
-  }
-  const { using, offered } = standing;
-  return {
-    tone: 'wait',
-    words: `Build ${offered} is ready. Switching starts clean: what is running ends, and the clock and every panel start over.`,
-    actions: [
-      { title: `Switch to build ${offered}`, tone: 'primary', does: 'takeBuild' },
-      { title: `Stay on build ${using}`, tone: 'plain', does: 'stay' },
-    ],
-  };
+  return standing.kind === 'failed'
+    ? {
+        tone: 'fail',
+        words: `The code has ${countedInWords(standing.errors, 'error')}. You are still using build ${standing.using}, which does not include your last edits.`,
+        actions: [],
+      }
+    : undefined;
 }
 
 /** What the frame notes once a lost session is reached again, the same session as before. */
@@ -101,10 +78,7 @@ const lostStrips: Readonly<Record<SessionLost, StripShown>> = {
   },
 };
 
-export function stripOf(
-  viewed: Viewed,
-  { resetAsked, stayedBehind, note }: StripOwn,
-): StripShown | undefined {
+export function stripOf(viewed: Viewed, { resetAsked, note }: StripOwn): StripShown | undefined {
   // Nothing else can be done about anything while the session is out of reach.
   if (viewed.lost !== undefined) {
     return lostStrips[viewed.lost];
@@ -122,7 +96,7 @@ export function stripOf(
   }
   return (
     refusedStrip(viewed) ??
-    buildStrip(viewed, stayedBehind) ??
+    buildStrip(viewed) ??
     (note === undefined
       ? undefined
       : {
@@ -133,6 +107,12 @@ export function stripOf(
         })
   );
 }
+
+/** The code went on from the build in use, whether or not a build of it was tried. */
+const behind = ({ using }: { readonly using: number }): BuildBadge => ({
+  words: `Build ${using}, behind your code`,
+  tone: 'held',
+});
 
 const badges: {
   readonly [Kind in BuildStanding['kind']]: (
@@ -145,11 +125,8 @@ const badges: {
     words: `Build ${using}, ${compilingWords(number).toLowerCase()}`,
     tone: 'wait',
   }),
-  behind: ({ using }) => ({ words: `Build ${using}, behind your code`, tone: 'held' }),
-  offered: ({ using, offered }) => ({
-    words: `Build ${using}, build ${offered} is ready`,
-    tone: 'held',
-  }),
+  ahead: behind,
+  failed: behind,
   current: ({ using }) => ({ words: `Build ${using}, up to date`, tone: 'done' }),
 };
 

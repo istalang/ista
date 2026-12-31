@@ -143,7 +143,7 @@ shell's first build: not an edit, not a file changed on disk, not a breakpoint p
 made only while no run lives, so there is one build at a time, `taken`, and none offered beside it.
 
 - A shell tells its session the texts as they stand whenever they change (`Session.textsRead`, what
-  `ProgramBuilds.texts` reads of a workspace, a query that builds and keeps nothing): the key a build
+  `textsOfProgram` reads of a workspace beside `ProgramBuilds`, a query that builds and keeps nothing): the key a build
   of them would be told by, and each file's digest.
 - `texts` (`TextsStanding`) is derived from that reading at each telling, never set:
 

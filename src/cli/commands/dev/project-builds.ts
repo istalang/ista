@@ -1,14 +1,16 @@
 /**
- * The builds `ista dev` makes of a project's program as its files change
- * (docs/arch/playground.md, Builds), and the project's sources as its page shows them.
+ * The builds `ista dev` makes of a project's program when its page asks for one
+ * (docs/arch/playground.md, Builds), how its texts stand on the disk meanwhile, and the project's
+ * sources as its page shows them.
  *
  * - **The language service's workspace is the one owner of the texts** (editor/lsp/
  *   served-projects.ts), here with none open: the disk's. A build is of the program it checked,
  *   so a file left alike is read, parsed and checked once for all the builds it lasts through.
  * - **What a build is, when one is made and how a source is shown are every shell's**
  *   (playground/build/program-builds.ts); here are what the disk and the manifest say of it.
- *   Whoever watches the disk only asks, at any change in the project's folders, and tells
- *   nothing of what changed: the workspace's program is kept while what it read still stands.
+ *   Whoever watches the disk only asks how the texts stand, at any change in the project's
+ *   folders, and tells nothing of what changed: the workspace's program is kept while what it
+ *   read still stands.
  * - **The entry is asked again at every build,** as its manifest, which names the program's root
  *   and lists its host modules, changes like any file. A manifest that doesn't read keeps the
  *   last entry it gave: the build then fails on the manifest's own diagnostics, placed in it.
@@ -21,7 +23,14 @@ import type { SideProgramRunner } from '../../../definition/run/side-programs.ts
 import type { ServedProject } from '../../../editor/lsp/locations.ts';
 import { standingView } from '../../../editor/lsp/project-loader.ts';
 import { type ServedProjects, servedProjects } from '../../../editor/lsp/served-projects.ts';
-import { type BuildToMake, ProgramBuilds } from '../../../playground/build/program-builds.ts';
+import {
+  type BuildToMake,
+  type ProgramAsked,
+  ProgramBuilds,
+  type TextsRead,
+  textsOfNone,
+  textsOfProgram,
+} from '../../../playground/build/program-builds.ts';
 import { unbuilt } from '../../../playground/build/workspace-build.ts';
 import type { ProjectFiles } from '../../../project/project-files.ts';
 import { type EntryFile, entryLocation } from '../../compile-entry.ts';
@@ -80,6 +89,18 @@ export class ProjectBuilds {
 
   /** The build of the program as the disk stands; undefined where nothing a build is told by moved. */
   pending(): BuildToMake | undefined {
+    const asked = this.#asked();
+    return 'none' in asked ? this.#builds.none(asked.none) : this.#builds.pending(asked);
+  }
+
+  /** The program's texts as the disk stands, as a build of them would be told; nothing is built. */
+  texts(): TextsRead {
+    const asked = this.#asked();
+    return 'none' in asked ? textsOfNone(asked.none) : textsOfProgram(asked);
+  }
+
+  /** The program as the disk names it now, or why none is found to build. */
+  #asked(): ProgramAsked | { readonly none: string } {
     const reading = { files: this.#files, sideRunner: this.#sideRunner };
     const location = entryLocation(
       { cwd: this.#cwd, files: this.#files },
@@ -87,7 +108,7 @@ export class ProjectBuilds {
       this.#sideRunner,
     );
     if (location.kind === 'unnamed') {
-      return this.#builds.none(`The package's ${location.message}`);
+      return { none: `The package's ${location.message}` };
     }
     this.#located = location.kind === 'located' ? location : this.#located;
     const { root, listed } = this.#located;
@@ -97,7 +118,7 @@ export class ProjectBuilds {
     const { packages } = standingView(root, project.workspace.openTexts, reading);
     const hosts = listedHosts(listed?.hosts ?? [], { root, cwd: root, packages }, this.#files);
     const unfit = hosts.flatMap((host) => ('unfit' in host ? [host.host] : []));
-    return this.#builds.pending({
+    return {
       workspace: project.workspace,
       entry: project.documents.moduleOf(this.#entryUri()),
       hosts: hosts.flatMap((host) => ('unfit' in host ? [] : [hostAddress(host)])),
@@ -111,7 +132,7 @@ export class ProjectBuilds {
       ...(location.kind === 'invalidManifest' && {
         instead: () => unbuilt(diagnose(location.program)),
       }),
-    });
+    };
   }
 
   /** The address of the entry's document, which names its project and its module. */

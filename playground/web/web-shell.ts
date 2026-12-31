@@ -3,12 +3,14 @@
  * worker, the transport and view over its messages, the project's files as the editor's documents
  * on its language server, the tabs open over them, and which example is open. `createPlayground` renders a frame over one; a test drives one directly.
  *
- * - **A build follows the edits:** after each pause in them, a file made, renamed or deleted among
- *   them, the session is asked to build the texts as they stand (`LanguageClient.changes`). What
- *   was typed is kept for a reload as it is typed, on no timer (examples/kept-code.ts).
+ * - **An edit builds nothing:** a build is made as the page opens, as another example is opened,
+ *   and when the person asks for one (the frame's Build). Each is of the texts as the page has
+ *   them then: the `build` command leaves here with how many changes the editor sent
+ *   (`LanguageClient.changes`), whoever sent it. What was typed is kept for a reload as it is
+ *   typed, on no timer (examples/kept-code.ts).
  * - **Another example asks first** when the code was edited: `choose` then only notes what is
  *   asked, and `answer` replaces the project or leaves it. Replacing is the editor's own edit, so
- *   the server and the build get the example's files as they get any other.
+ *   the server gets the example's files as it gets any other, and the build after it is of them.
  * - **The code follows what the page looks at** (../frame/code/code-followed.ts), a library's file
  *   opened read only, the run's marks on the lines shown (editor/editor-marks.ts).
  * - **Breakpoints are the session's,** drawn and pressed in the editor
@@ -30,7 +32,6 @@ import { breakpointsInEditor } from './editor/breakpoints/breakpoints-in-editor.
 import { editorMarks } from './editor/editor-marks.ts';
 import { languageClient } from './editor/language/language-client.ts';
 import {
-  type ProjectDocuments,
   type ProjectHeld,
   projectDocuments,
 } from './editor/project-documents.ts';
@@ -84,9 +85,6 @@ export interface WebShell {
   readonly dispose: () => void;
 }
 
-/** How long after the last edit a build is asked for, in milliseconds. */
-const buildAfter = 300;
-
 /** The session's worker opened for `examples`, with the editor's end of its language server. */
 function openedSession(worker: Worker, examples: readonly Example[], first: Example): MessagePort {
   const language = new MessageChannel();
@@ -131,22 +129,15 @@ const panelLoader =
   };
 
 /**
- * Calls `paused` once the project has stood unchanged for a moment after a change; `forget` drops
- * a pause on its way, and `stop` ends the listening too.
+ * `view`, each build asked through it being of the texts as the page has them: the command
+ * leaves with how many `changes` the editor sent, which the session waits for, as nothing else
+ * orders the editor's channel against the session's.
  */
-function pauseAfterEdits(project: ProjectDocuments, paused: () => void) {
-  let pending: ReturnType<typeof setTimeout> | undefined;
-  const forget = () => clearTimeout(pending);
-  const stopListening = project.onChange(() => {
-    forget();
-    pending = setTimeout(paused, buildAfter);
-  });
+function buildingAsEdited(view: View, changes: () => Promise<number>): View {
   return {
-    forget,
-    stop: () => {
-      forget();
-      stopListening();
-    },
+    ...view,
+    send: async (command) =>
+      view.send(command.kind === 'build' ? { ...command, version: await changes() } : command),
   };
 }
 
@@ -269,7 +260,7 @@ function followed(view: View, { open, editor }: Pick<CodeIn, 'open' | 'editor'>)
 
 /**
  * Keeps the code of a page in `storage`, the breakpoints with it: every change as it is made, since a
- * reload may come before any pause. `left` is how it was left before a reload.
+ * reload may come at any moment. `left` is how it was left before a reload.
  */
 function codeKept(
   storage: KeepingStorage,
@@ -280,11 +271,9 @@ function codeKept(
     open,
     editor,
     example,
-    build,
   }: Pick<CodeIn, 'project' | 'open' | 'editor'> & {
     /** The example open, by its id. */
     readonly example: () => string;
-    readonly build: () => Promise<unknown>;
   },
 ) {
   const keep = () =>
@@ -294,7 +283,6 @@ function codeKept(
     left,
     open,
     editor,
-    build,
     moved: keep,
   });
   const stopListening = project.onChange(keep);
@@ -335,7 +323,7 @@ export function webShell({
   const { first, left } = leftIn(storage, examples);
   const worker = session();
   const language = openedSession(worker, examples, first);
-  const view = viewOf(workerTransport(worker));
+  const view = buildingAsEdited(viewOf(workerTransport(worker)), () => code.client.changes());
   const code = codeIn(
     left ?? heldOf(first),
     language,
@@ -343,29 +331,21 @@ export function webShell({
     (file) => heldAt(outsideProject(choice.chosen.get().open.files), file),
   );
   const { project, open, editor } = code;
-  const build = async () => view.send({ kind: 'build', version: await code.client.changes() });
-  const pause = pauseAfterEdits(project, build);
+  const build = () => view.send({ kind: 'build' });
   const choice = exampleChoice(examples, first, (each) => isEditedOf(project.held(), each), {
-    told: async ({ id }) => {
-      // Before the session is told: a pause on its way would build the code being replaced
-      // with the new example's host modules.
-      pause.forget();
-      return (await view.send({ kind: 'example', id })).kind === 'done';
-    },
+    told: async ({ id }) => (await view.send({ kind: 'example', id })).kind === 'done',
     replaced: (example) => {
       // Another program: no line of the last one's is stopped at.
       view.send({ kind: 'breakpoints', at: [], on: true });
       project.replace(heldOf(example));
       editor.forgetOthers();
       open.only(project.main);
-      pause.forget();
       return build();
     },
   });
   const { files, stop: stopKeeping } = codeKept(storage, left, view, {
     ...code,
     example: () => choice.chosen.get().open.id,
-    build,
   });
   const { look, stop } = followed(view, code);
   build();
@@ -380,7 +360,7 @@ export function webShell({
     examples,
     ...choice,
     dispose: () => {
-      for (const done of [pause.stop, stopKeeping, stop, choice.chosen.clear, view.close]) {
+      for (const done of [stopKeeping, stop, choice.chosen.clear, view.close]) {
         done();
       }
       editor.dispose();

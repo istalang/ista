@@ -1,0 +1,135 @@
+/**
+ * How a session says its texts stand against the build in use (builds.ts, `TextsStanding`), as a
+ * shell tells them: read of a workspace with nothing built (`textsOfProgram`), beside the builds
+ * the same workspace is asked for.
+ */
+
+import { afterEach, describe, expect, it } from 'vitest';
+import { projectModuleId } from '../../compiler/program/module-ids.ts';
+import { memoryWorkspace } from '../../editor/lsp/memory-workspace.test-kit.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
+import { type ProgramAsked, ProgramBuilds, textsOfProgram } from '../build/program-builds.ts';
+import { program } from '../testing/program-build.test-kit.ts';
+import { sessionTest } from './session.test-kit.ts';
+
+let tested: ReturnType<typeof sessionTest> | undefined;
+
+afterEach(() => tested?.close());
+
+const main = projectModuleId('main');
+const returning = (what: string) => program(`live async fn main() -> Int: ${what}`);
+const errorsOf = (diagnostics: readonly { readonly severity: string }[]) =>
+  diagnostics.filter(({ severity }) => severity === 'error').length;
+
+/** A session and a shell's builds over one workspace, whose `main` is written as an editor writes it. */
+function shell(text: string, others: Readonly<Record<string, string>> = {}) {
+  const workspace = memoryWorkspace({ ...others, main: text });
+  const builds = new ProgramBuilds(testSideRunner);
+  const asked: ProgramAsked = { workspace, entry: main, hosts: [] };
+  tested = sessionTest();
+  const { session, view } = tested;
+  const standing = () => view.get().build;
+  return {
+    session,
+    standing,
+    /** Writes `main` and tells the session how the texts stand, as a shell does at a change. */
+    edited: (now: string) => {
+      workspace.write(main, now);
+      session.textsRead(textsOfProgram(asked));
+      return standing();
+    },
+    /** Builds the texts as they stand, as the `build` command does; whether anything was made. */
+    built: () => {
+      const make = builds.pending(asked);
+      if (make !== undefined) {
+        session.made(make());
+      }
+      return make !== undefined;
+    },
+  };
+}
+
+describe('the texts beside the build in use', () => {
+  it('are its own once built, and ahead of it once edited, with nothing built of the edit', () => {
+    const { edited, built, standing } = shell(returning('1'));
+    built();
+    expect(standing()).toMatchObject({ taken: { number: 1 }, texts: 'built', changed: [] });
+    expect(edited(returning('2'))).toMatchObject({
+      taken: { number: 1 },
+      latest: 1,
+      texts: 'ahead',
+      changed: ['main.ista'],
+    });
+  });
+
+  it('are built again once put back, with no build made', () => {
+    const { edited, built } = shell(returning('1'));
+    built();
+    edited(returning('2'));
+    expect(edited(returning('1'))).toMatchObject({ latest: 1, texts: 'built', changed: [] });
+  });
+
+  it('are said failed only while they are the texts the failed attempt was of', () => {
+    const { edited, built, standing } = shell(returning('1'));
+    built();
+    edited(returning('"no"'));
+    built();
+    expect(standing()).toMatchObject({ taken: { number: 1 }, latest: 2, texts: 'failed' });
+    expect(errorsOf(standing()?.diagnostics ?? [])).toBe(1);
+    // Another text: no build of it was tried, though the last attempt's errors are all there are.
+    expect(edited(returning('3'))).toMatchObject({ texts: 'ahead' });
+    expect(edited(returning('"no"'))).toMatchObject({ texts: 'failed' });
+  });
+
+  it('show the errors of the build in use, none, once a failed text is put back', () => {
+    const { edited, built } = shell(returning('1'));
+    built();
+    edited(returning('"no"'));
+    built();
+    const back = edited(returning('1'));
+    expect(back).toMatchObject({ taken: { number: 1 }, latest: 2, texts: 'built', changed: [] });
+    expect(errorsOf(back?.diagnostics ?? [])).toBe(0);
+  });
+
+  it('take the build of an edit when it is asked for, and are its own then', () => {
+    const { edited, built, standing } = shell(returning('1'));
+    built();
+    edited(returning('2'));
+    expect(built()).toBe(true);
+    expect(standing()).toMatchObject({ taken: { number: 2 }, texts: 'built', changed: [] });
+    // Back to the first build's text: it is no more the one in use.
+    expect(edited(returning('1'))).toMatchObject({ texts: 'ahead', changed: ['main.ista'] });
+  });
+
+  it('fail with no build in use, and are ahead of none before any attempt', () => {
+    const { edited, built, standing } = shell(returning('"no"'));
+    built();
+    expect(standing()).toMatchObject({ taken: undefined, texts: 'failed' });
+    expect(edited(returning('1'))).toMatchObject({ taken: undefined, texts: 'ahead' });
+  });
+
+  it('name each file whose text is another than the build read, one it imports since among them', () => {
+    const { edited, built, standing } = shell(returning('1'), { prices: 'const price = 4\n' });
+    built();
+    expect(standing()?.changed).toEqual([]);
+    const importing = program("from './prices' import price", 'live async fn main() -> Int: price');
+    expect(edited(importing)?.changed).toEqual(['main.ista']);
+  });
+});
+
+describe('reading how the texts stand', () => {
+  it('builds nothing and keeps nothing: the build of them is still to make', () => {
+    const workspace = memoryWorkspace({ main: returning('1') });
+    const builds = new ProgramBuilds(testSideRunner);
+    const asked: ProgramAsked = { workspace, entry: main, hosts: [] };
+    const read = textsOfProgram(asked);
+    expect(textsOfProgram(asked)).toEqual(read);
+    const build = builds.pending(asked)?.();
+    // Told as the reading was: a session sets the two side by side.
+    expect(build?.told).toBe(read.told);
+    expect(builds.pending(asked)).toBeUndefined();
+    workspace.write(main, returning('2'));
+    expect(textsOfProgram(asked).told).not.toBe(read.told);
+    expect(textsOfProgram(asked).digests.get('main.ista')).not.toBe(read.digests.get('main.ista'));
+  });
+});

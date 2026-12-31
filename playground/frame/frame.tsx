@@ -288,7 +288,7 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
     session,
     modules: usePlugged(panels, loadPanel, now.panels),
   };
-  const { message, stayedBehind, askReset } = useMessage(view, session, question);
+  const { message, askReset } = useMessage(view, session, question);
   useAsks(view, open.open, setSide);
   useReachedNote(now, say);
   const project = (
@@ -312,7 +312,6 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
             onReset={askReset}
             onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             session={session}
-            stayedBehind={stayedBehind}
             theme={theme}
             title={title ?? project}
           />

@@ -1,12 +1,16 @@
 /**
  * A project's playground as `ista dev` holds it (docs/arch/playground.md): the session
- * in this process, its builds made from the project's files as they change, its panels bundled
- * as they are asked for, all behind the local server.
+ * in this process, its builds made from the project's files when a page asks for one, its panels
+ * bundled as they are asked for, all behind the local server.
  *
  * - **One loop for whatever moved:** a change in a watched folder says only that something did
- *   (watched-folders.ts). After a pause that lets a save of several files finish, the program is
- *   built again if a source moved, and each bundled panel a file of which moved is told changed,
- *   which loads that panel again in the pages, whole: a panel keeps no state the session doesn't.
+ *   (watched-folders.ts). After a pause that lets a save of several files finish, the session is
+ *   told how the program's texts now stand, and each bundled panel a file of which moved is told
+ *   changed, which loads that panel again in the pages, whole: a panel keeps no state the session
+ *   doesn't.
+ * - **A change builds nothing.** The first build is made as the playground starts; every later
+ *   one is a page's `build` command, of the disk as it then stands. A panel is no part of a
+ *   build, so its reload stays automatic.
  * - **The session hears its own stand-ins** to learn each panel's file: the runner resolved its
  *   address against the host module that lists it.
  * - A host module's own file is loaded anew by the next runner, so an edit of one shows at the
@@ -68,19 +72,24 @@ function settled(run: () => void) {
 
 /** A session in this process on `given`'s runners, its sources read through `builds`. */
 function sessionOf(given: DevPlayground, builds: ProjectBuilds): Session {
-  return new Session({
+  const session: Session = new Session({
     id: randomUUID(),
     runners: given.runners,
     ...realTime,
-    shell: { source: builds.source },
+    shell: {
+      source: builds.source,
+      build: () => built(session, builds).then(() => undefined),
+    },
   });
+  return session;
 }
 
 /**
- * Makes `session` the build of what moved, where anything did. A build holds this thread for
- * seconds: the pages are told one is under way before it does.
+ * Makes `session` the build of the texts as the disk stands, where they are another than the
+ * last build's. A build holds this thread for seconds: the pages are told one is under way
+ * before it does.
  */
-async function builtAgain(session: Session, builds: ProjectBuilds): Promise<void> {
+async function built(session: Session, builds: ProjectBuilds): Promise<void> {
   const make = builds.pending();
   if (make !== undefined) {
     await session.building(async () => {
@@ -123,9 +132,12 @@ export async function startedPlayground(given: DevPlayground): Promise<Listening
   const watched = new WatchedFolders(builds.root, settling.touch);
   const watchRead = async () => watched.watching([...builds.paths, ...(await panels.read())]);
 
-  /** Reads what moved: the program built again, each changed panel told, the watch brought up to date. */
+  /**
+   * Reads what moved: how the program's texts now stand told, with nothing built (a build is the
+   * page's to ask for), each changed panel told, the watch brought up to date.
+   */
   async function moved(): Promise<void> {
-    await builtAgain(session, builds);
+    session.textsRead(builds.texts());
     for (const panel of await panels.changed()) {
       session.panelChanged(panel);
     }
@@ -149,6 +161,7 @@ export async function startedPlayground(given: DevPlayground): Promise<Listening
     stylesheet: () => panels.stylesheet(),
   };
 
+  await built(session, builds);
   await moved();
   const token = projectToken(builds.root, given.tokens);
   const page = { folder: given.page, outputs };

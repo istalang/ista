@@ -1,6 +1,7 @@
 /**
  * The timeline's controls (the drawing the human approved, docs/work/playground/plan.md,
- * Stepping): play, a debugger's steps, the next context by its name, the newest place, stop.
+ * Stepping): play, a debugger's steps, the next context by its name, the newest place. Stopping the
+ * program is the top bar's (../../header.tsx): one button for the run as a whole.
  */
 
 import type { ReactNode } from 'react';
@@ -143,13 +144,6 @@ export function RunControls({
         isDisabled={newest === undefined || position === undefined}
         onPress={() => session.look(newest)}
         title="To the end"
-      />
-      <Control
-        about="ends the program"
-        icon="stop"
-        isDisabled={!isLive}
-        onPress={() => tell(session, { kind: 'stop' })}
-        title="Stop"
       />
     </div>
   );

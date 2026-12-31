@@ -47,6 +47,7 @@ import {
 import { draggedTo } from './line-dragged.test-kit.ts';
 import { loopStopped } from './loop-stopped.test-kit.ts';
 import { placesBack } from './places-walked.test-kit.ts';
+import { topButton } from './top-button.test-kit.ts';
 
 const timeout = longTestTimeout;
 
@@ -79,7 +80,6 @@ async function mailHeld(page: Page): Promise<void> {
 }
 
 const play = /^Play: /u;
-const stop = /^Stop: /u;
 const toTheEnd = /^To the end: /u;
 const stepOver = /^Step over: /u;
 const phone = { width: 390, height: 700 };
@@ -354,7 +354,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     await switchOf25.click();
     await expect.poll(() => switchOf25.getAttribute('aria-pressed')).toBe('false');
     // The local shell's run goes on past a reload: `main` runs again once it is stopped.
-    await control(page, stop).click();
+    await topButton(page, 'Stop').click();
     await page.reload();
     await ready(page);
     await expect.poll(() => shell.breakpoints(page)).toEqual(['25']);

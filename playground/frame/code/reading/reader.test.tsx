@@ -132,7 +132,7 @@ describe('the code read, by a library the program links', () => {
 });
 
 describe('the code read, by a build behind the code', () => {
-  it.each(['behind', 'offered'] as const)(
+  it.each(['failed', 'ahead'] as const)(
     'says the lines may have moved once the code is ahead of the build that runs: %s',
     async (standing) => {
       reading([...waiting, builds[standing]]);

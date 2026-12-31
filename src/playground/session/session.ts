@@ -6,17 +6,17 @@
  *
  * - **One run at a time, on one runner.** A runner is made as a build is taken and loads it at
  *   once, so the stand-ins show their panels, and what refuses every start is known, before
- *   anything starts. The first start begins the run on it, waiting while it loads, and goes on
- *   in the newest build where one takes its place meanwhile. A run that ended is ended: the next
- *   start is clean, a new runner, as is starting `main` while a run lives.
+ *   anything starts. The first start begins the run on it, waiting while it loads. A run that
+ *   ended is ended: the next start is clean, a new runner, as is starting `main` while a run lives.
  * - **A run ends** when it is stopped, when a call is answered with a crash, when `main` panics,
  *   when its runner fails, or by itself once everything started is over and nothing of a
  *   stand-in's holds it open: a command still unanswered, or something waiting for the person. Ending it kills its
  *   runner, the one stop there is; what was told of it stays until the next clean start.
  * - **Contexts go on after the starts return:** once no start runs and a context still does, the
  *   runner is asked to serve them, until the next start.
- * - **A new good build is taken by itself while nothing has run,** and offered otherwise; a
- *   start with no run alive takes the one offered, as nothing of the old one is left to keep.
+ * - **A build is made only while no run lives,** and a good one is taken as it is made, a clean
+ *   state on it: what an ended run told goes with the build it ran in. So one build is in use, and
+ *   the `build` command is refused beside a live run (builds.ts).
  * - **A start is made where its function runs** (§17.3): live code as a run of its own, ista code
  *   as a call into a context the call makes, named as a start is. The call's arguments are
  *   checked first, since the call's own end is nobody's answer here: it comes when the function
@@ -27,7 +27,7 @@
  */
 
 import { thrownMessage } from '../../foundation/structures/thrown.ts';
-import type { BuildMade } from '../build/program-builds.ts';
+import type { BuildMade, TextsRead } from '../build/program-builds.ts';
 import type { Answered, CommandKind, CommandOf } from '../protocol/page-commands.ts';
 import { refused } from '../protocol/page-commands.ts';
 import type { EventBody, Hello, RunEnd, SessionEvent } from '../protocol/page-events.ts';
@@ -80,7 +80,7 @@ export class Session {
     this.#pacing = new Pacing({
       emit: this.#tell,
       kept: () => this.#kept,
-      hits: () => this.#breakpoints.cameToIn(this.#kept, () => this.#builds.taken),
+      hits: () => this.#breakpoints.cameToIn(this.#kept),
       link: () => runnerOf(this.#run),
       paceChanged: () => this.#tellRun(),
       watching: seams,
@@ -103,12 +103,23 @@ export class Session {
     return build;
   }
 
-  /** A build was made: taken at once while nothing has run, else offered, or only told. */
+  /**
+   * A build was made: taken at once where it can run, a clean state on it, else only told. A run
+   * that began while it was being made ends for it: nothing runs in a build that is not in use.
+   */
   made(build: BuildMade): void {
-    this.#builds.made(build);
-    this.#breakpoints.follow(this.#builds.newest);
+    const isTaken = this.#builds.made(build);
+    this.#breakpoints.follow(this.#builds.taken);
     this.#tell(this.#breakpoints.shown);
-    if (build.kind !== 'built' || this.#run.life !== 'none' || !this.#takeNewest()) {
+    if (isTaken) {
+      this.#clean();
+    }
+    this.#tell(this.#builds.shown());
+  }
+
+  /** The texts stand as `texts` reads, a shell's telling at each change of them. */
+  textsRead(texts: TextsRead): void {
+    if (this.#builds.read(texts)) {
       this.#tell(this.#builds.shown());
     }
   }
@@ -193,7 +204,6 @@ export class Session {
       this.#ended({ how: 'stopped' });
       return done(undefined);
     },
-    takeBuild: () => (this.#takeNewest() ? done(undefined) : refused('No newer build is offered.')),
     tryAgain: () => {
       if (this.#run.life === 'live') {
         return refused('A run lives: stop it first.');
@@ -216,7 +226,10 @@ export class Session {
     },
     ...recordCommands(() => this.#kept),
     ...breakpointCommands(this.#breakpoints, (event) => this.#tell(event)),
-    ...shellCommands(() => this.#seams.shell),
+    ...shellCommands(
+      () => this.#seams.shell,
+      () => this.#run.life === 'live',
+    ),
   };
 
   /** Does `change` to the pace and tells the run; refused with what `change` gives, if anything. */
@@ -228,9 +241,7 @@ export class Session {
 
   async #start(asked: CommandOf<'start'>, by: StartedBy): Promise<Answered<'start'>> {
     const isLive = this.#run.life === 'live';
-    // Nothing of an ended run is kept by starting in its build: the newest one runs, from now.
     if (!isLive) {
-      this.#takeNewest();
       this.#pacing.begins(this.#seams.realNow());
     }
     const { taken } = this.#builds;
@@ -285,16 +296,6 @@ export class Session {
     }
     this.#tellRun();
     return done({ ran: inContext ? { context: name } : { start: name } });
-  }
-
-  /** Takes the build offered, a clean state on it, and tells it; whether one was. */
-  #takeNewest(): boolean {
-    if (!this.#builds.take()) {
-      return false;
-    }
-    this.#clean();
-    this.#tell(this.#builds.shown());
-    return true;
   }
 
   /** A clean state: a new run number, a new runner loading the build in use, the clock at the real time. */

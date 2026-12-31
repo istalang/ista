@@ -219,7 +219,7 @@ const withFiles = (text: string) => ({
   project: {
     entry: module,
     packages: {},
-    files: [{ path: 'main.ista', module, text, whose: 'author' as const }],
+    files: [{ path: 'main.ista', module, text, digest: text, whose: 'author' as const }],
   },
 });
 
@@ -259,27 +259,6 @@ describe('the lines stopped at', () => {
     // Mended since, with two lines typed above.
     tested.session.made(withFiles(program('# One.', '# Two.', ...text)));
     expect(lines(tested)).toEqual([7]);
-  });
-
-  it('are stopped at where they are in the older build that still runs', async () => {
-    const waitingFirst = program(
-      "from '/std/time' import * as time",
-      'live async fn main() -> Int:',
-      '  await time.delay(1h)',
-      '  const one = 1',
-      '  one + 1',
-    );
-    const tested = stepped(testing, waitingFirst);
-    tested.session.made(withFiles(waitingFirst));
-    await tested.done({ kind: 'pause' });
-    await tested.startMain();
-    await tested.startIs('main', 'waiting');
-    tested.session.made(withFiles(`# A line above.\n${waitingFirst}`));
-    expect(tested.view.get().build?.offered).toBeDefined();
-    // Line 6 of the new text is line 5 of the one that runs.
-    await stopAt(tested, [6]);
-    await tested.done({ kind: 'play' });
-    expect(await stops(tested)).toEqual(['start:main 5']);
   });
 });
 

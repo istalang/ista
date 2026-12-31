@@ -20,6 +20,7 @@ import {
   selected,
   until,
 } from '../frame/frame-driven.test-kit.ts';
+import { buildPressed } from '../frame/top-button.test-kit.ts';
 import {
   editorBreakpoints,
   editorMarginPressed,
@@ -59,30 +60,23 @@ const buildSaid = async (page: Page, of: RegExp): Promise<number> => {
   return Number(of.exec(said)?.groups?.number ?? 0);
 };
 
-/** Longer than the page waits after an edit before it asks for a build, in milliseconds. */
-const pastPause = 700;
-
-/** The page once a later build than `before` is in use and no other follows it: every edit is in it. */
+/** The page once a later build than `before` is in use, of the code as it stands. */
 const builtSince = (page: Page, before: number): Promise<void> =>
   until(`a later build than ${before}, of the code as it stands`, async () => {
     const now = await buildSaid(page, upToDate);
-    await page.waitForTimeout(pastPause);
-    return now > before && (await buildSaid(page, upToDate)) === now
-      ? { stands: undefined }
-      : { stood: String(now) };
+    return now > before ? { stands: undefined } : { stood: String(now) };
   });
 
 /**
  * Replaces the text of the file shown with `text`, a line giving only the spaces it adds to the one
- * before, whose indentation the editor keeps, and waits for the build of it to be taken.
+ * before, whose indentation the editor keeps, then has it built and waits for the build to be in use.
  */
 async function typed(page: Page, text: string): Promise<void> {
-  // An edit before this one may still be waiting to be built.
-  await page.waitForTimeout(pastPause);
   const before = await buildSaid(page, anyBuild);
   await page.locator('.monaco-editor').first().click();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.insertText(text);
+  await buildPressed(page);
   await builtSince(page, before);
 }
 
@@ -158,7 +152,8 @@ it('renames a file and deletes one, the build and the tabs following', { timeout
   await page.keyboard.type('costs');
   await page.keyboard.press('Enter');
   await expect.poll(() => tabsOpen(page)).toEqual(['main.ista', '[~costs.ista~]']);
-  // What imported it does no more: its file is marked, and the error leads to the line.
+  // What imported it does no more: once built, its file is marked, and the error leads to the line.
+  await buildPressed(page);
   await fileRow(page, 'main.ista, 1 error').waitFor();
   const errors = page.getByRole('list', { name: 'Errors in your code' });
   await errors.getByRole('button').click();
@@ -170,6 +165,7 @@ it('renames a file and deletes one, the build and the tabs following', { timeout
   await page.getByRole('menuitem', { name: 'Delete…' }).click();
   await page.getByText('Delete costs.ista? This can’t be undone.').waitFor();
   await page.getByRole('button', { name: 'Delete costs.ista' }).click();
+  await buildPressed(page);
   await expect.poll(() => filesListed(page)).toEqual(['main.ista, 1 error']);
   expect(await tabsOpen(page)).toEqual(['[main.ista]']);
 });
@@ -183,6 +179,7 @@ it('lists the libraries of a project that is opened again with an error in it', 
   await page.locator('.monaco-editor').first().click();
   await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.insertText('\nfn broken() -> Int: "no"\n');
+  await buildPressed(page);
   await fileRow(page, 'main.ista, 1 error').waitFor();
   await page.reload();
   await fileRow(page, 'main.ista, 1 error').waitFor();

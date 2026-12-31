@@ -2,11 +2,12 @@
  * A project's playground as `ista dev` composes it (dev-playground.ts), in this process: the
  * watch, the builds, the panels and the server together, on a runner in the test's own thread.
  * What the night's test of the built executable shows whole (dev.slow.nightly.test.ts), a day's
- * run holds here: a file changed on disk reaches the page, as a build or as a panel to load again.
+ * run holds here: a file changed on disk reaches the page, as code ahead of the build, which the
+ * page then asks a build of, or as a panel to load again.
  *
  * A module added to a linked library is found by the watch alone, whatever the last build read:
  * a build that fails on the import of it reads nothing of the library, and the library lies
- * outside the project's own folder, so nothing else moves to have the program asked again.
+ * outside the project's own folder, so nothing else moves to have the texts read again.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -23,58 +24,86 @@ const outbox = panelKey('mail', 'outbox');
 const held = panelKey('mail', 'held');
 
 describe("a project's playground", () => {
-  it('offers the build of a source file edited on disk, its files with it', async () => {
+  it('builds nothing of a source file edited on disk: the code is said ahead until Build', async () => {
     const { page, rewrite, failures } = await startedFixture();
     const first = await page.until('the first build', ({ build }) => build?.taken !== undefined);
+    expect(first.build).toMatchObject({ texts: 'built', changed: [] });
     const main = first.build?.taken?.main ?? '';
     const begun = await page.view.send({ kind: 'start', function: main, arguments: '[]' });
     expect(begun).toMatchObject({ kind: 'done' });
-    await page.until('the run to end', ({ run }) => run?.life === 'ended');
+    const ended = await page.until('the run to end', ({ run }) => run?.life === 'ended');
 
     rewrite('main.ista', (text) => text.replace('id + sent()', 'id + sent() + 40'));
-    const offered = await page.until(
-      'the edited build',
-      ({ build }) => build?.offered !== undefined,
-    );
-    expect(offered.build?.offered).toMatchObject({
-      number: 2,
-      files: [{ path: 'main.ista', module: '/pkg/main' }, { path: 'package.ista' }],
+    const ahead = await page.until('the edit to be heard', ({ build }) => build?.texts === 'ahead');
+    // Nothing was built, and what the ended run left is still there.
+    expect(ahead.build).toMatchObject({ taken: { number: 1 }, latest: 1, changed: ['main.ista'] });
+    expect(ahead.run).toMatchObject({ life: 'ended', run: ended.run?.run });
+
+    expect(await page.view.send({ kind: 'build' })).toMatchObject({ kind: 'done' });
+    const built = await page.until('the build asked for', ({ build }) => build?.latest === 2);
+    expect(built.build).toMatchObject({
+      taken: {
+        number: 2,
+        files: [{ path: 'main.ista', module: '/pkg/main' }, { path: 'package.ista' }],
+      },
+      texts: 'built',
+      changed: [],
     });
-    expect(offered.build?.taken?.number).toBe(1);
+    // Build runs nothing: a clean state on the new build, nothing started.
+    expect(built.run).toMatchObject({ life: 'none', build: 2 });
+    expect(built.starts.size).toBe(0);
     expect(failures).toEqual([]);
   });
 
-  it('says a build is being made from an edit until it is made, and offers none of a text put back', async () => {
+  it('says a build is being made until it is made, and a text put back reads as built', async () => {
     const { page, rewrite, failures } = await startedFixture();
-    const first = await page.until('the first build', ({ build }) => build?.taken !== undefined);
-    const main = first.build?.taken?.main ?? '';
-    await page.view.send({ kind: 'start', function: main, arguments: '[]' });
-    await page.until('the run to end', ({ run }) => run?.life === 'ended');
-    /** Every state of the builds the page heard, in order: `making` and the build offered. */
+    await page.until('the first build', ({ build }) => build?.taken !== undefined);
+    /** Every state of the builds the page heard, in order. */
     const heard: string[] = [];
     const said = () => {
-      const { making, offered, taken } = page.view.get().build ?? {};
-      const state = `${taken?.number} ${making === true ? 'making' : 'made'} ${offered?.number}`;
+      const { making, texts, taken } = page.view.get().build ?? {};
+      const state = `${taken?.number} ${making === true ? 'making' : 'made'} ${texts}`;
       if (heard.at(-1) !== state) {
         heard.push(state);
       }
     };
+    said();
     whenTestDone(page.view.subscribe(said));
 
-    rewrite('main.ista', (text) => text.replace('id + sent()', 'id + sent() + 40'));
-    await page.until('the edited build', ({ build }) => build?.offered !== undefined);
-    // Said under way while build 1 is still the one in use, before the new one is offered.
-    expect(heard).toEqual(['1 making undefined', '1 made 2']);
+    rewrite('main.ista', (text) => text.replace('id + sent()', 'id + "x"'));
+    await page.until('the edit to be heard', ({ build }) => build?.texts === 'ahead');
+    await page.view.send({ kind: 'build' });
+    const failed = await page.until('the build asked for', ({ build }) => build?.latest === 2);
+    expect(failed.build).toMatchObject({ taken: { number: 1 }, texts: 'failed' });
+    expect(failed.build?.diagnostics.some(({ severity }) => severity === 'error')).toBe(true);
+    expect(heard).toEqual(['1 made built', '1 made ahead', '1 making ahead', '1 made failed']);
 
-    rewrite('main.ista', (text) => text.replace('id + sent() + 40', 'id + sent()'));
-    const back = await page.until(
-      'the build of the text put back',
-      ({ build }) => build?.latest === 3 && build.making === false,
-    );
-    // The text of the build in use: made, counted, and none to switch to, the one offered gone.
-    expect(back.build).toMatchObject({ taken: { number: 1 }, stale: false });
-    expect(back.build?.offered).toBeUndefined();
-    expect(heard.slice(2)).toEqual(['1 making 2', '1 made undefined']);
+    rewrite('main.ista', (text) => text.replace('id + "x"', 'id + sent()'));
+    const back = await page.until('the text put back', ({ build }) => build?.texts === 'built');
+    // The text of the build in use: nothing made, and the failed attempt's errors gone.
+    expect(back.build).toMatchObject({ taken: { number: 1 }, latest: 2, changed: [] });
+    expect(back.build?.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
+    expect(failures).toEqual([]);
+  });
+
+  it('refuses a build while a run lives, an edit on disk heard meanwhile', async () => {
+    const { page, rewrite, failures } = await startedFixture();
+    const first = await page.until('the first build', ({ build }) => build?.taken !== undefined);
+    await page.view.send({ kind: 'pause' });
+    await page.view.send({
+      kind: 'start',
+      function: first.build?.taken?.main ?? '',
+      arguments: '[]',
+    });
+    await page.until('the run to live', ({ run }) => run?.life === 'live');
+    rewrite('main.ista', (text) => text.replace('id + sent()', 'id + sent() + 40'));
+    const ahead = await page.until('the edit to be heard', ({ build }) => build?.texts === 'ahead');
+    expect(ahead.run?.life).toBe('live');
+    expect(await page.view.send({ kind: 'build' })).toMatchObject({ kind: 'refused' });
+    expect(page.view.get().build?.latest).toBe(1);
+    await page.view.send({ kind: 'stop' });
+    expect(await page.view.send({ kind: 'build' })).toMatchObject({ kind: 'done' });
+    await page.until('the build asked for', ({ build }) => build?.taken?.number === 2);
     expect(failures).toEqual([]);
   });
 
@@ -92,8 +121,8 @@ describe("a project's playground", () => {
     expect([...changed.panels]).toEqual([[outbox, 1]]);
     expect((await fetched(localAddresses.panel(outbox, 1))).text).toContain('Hold the next');
     expect((await fetched(localAddresses.panel(held, 1))).text).toBe(other.text);
-    // A panel's file is no source of the program: no build was made of its edit.
-    expect(page.view.get().build?.offered).toBeUndefined();
+    // A panel's file is no source of the program: its edit leaves the code the build's.
+    expect(page.view.get().build).toMatchObject({ latest: 1, texts: 'built' });
     expect(failures).toEqual([]);
   });
 
@@ -119,8 +148,20 @@ const running = (call: string, ...imports: readonly string[]) =>
 
 const doubled = "from '/lib/kit/api' import doubled";
 
+type Page = Awaited<ReturnType<typeof startedProject>>['page'];
+
+/** The build numbered `latest`, asked for once the watch heard the code is none the last build read. */
+async function builtOnceHeard(page: Page, latest: number) {
+  await page.until(
+    'the change to be heard',
+    ({ build }) => build?.texts === 'ahead' && build.latest === latest - 1,
+  );
+  await page.view.send({ kind: 'build' });
+  return page.until('the build asked for', ({ build }) => build?.latest === latest);
+}
+
 describe("a linked library whose manifest doesn't read", () => {
-  it('is built again once the manifest is mended, nothing else touched', {
+  it('is heard mended once the manifest is, nothing else touched', {
     timeout: longTestTimeout,
   }, async () => {
     const root = tempProject(shopLinkingKit(running('doubled(1)', doubled)));
@@ -130,21 +171,18 @@ describe("a linked library whose manifest doesn't read", () => {
     await page.until('the first build', ({ build }) => build?.taken !== undefined);
 
     writeFileSync(kitManifest, 'const package = 1\n');
-    const broken = await page.until(
-      'the build of a library that does not read',
-      ({ build }) => build?.latest === 2 && build.making === false,
-    );
+    const broken = await builtOnceHeard(page, 2);
     expect(broken.build?.diagnostics.filter(({ severity }) => severity === 'error')).not.toEqual(
       [],
     );
 
-    // The watch is brought up to date once the build is told.
-    await new Promise((passed) => setTimeout(passed, 300));
     writeFileSync(kitManifest, written);
+    // As the build in use read it: built again, with no build made.
     const mended = await page.until(
-      'the build of the library mended',
-      ({ build }) => build?.latest === 3 && build.making === false,
+      'the library mended to be heard',
+      ({ build }) => build?.texts === 'built',
     );
+    expect(mended.build?.latest).toBe(2);
     expect(mended.build?.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
     expect(failures).toEqual([]);
   });
@@ -168,21 +206,13 @@ describe('a module added to a linked library, its import written first', () => {
 
       const imports = [...others, `from '/lib/kit/${module}' import tripled`];
       writeFileSync(join(root, 'shop/main.ista'), running('tripled(1)', ...imports));
-      const missing = await page.until(
-        'the build that lacks the module',
-        ({ build }) => build?.latest === 2 && build.making === false,
-      );
+      const missing = await builtOnceHeard(page, 2);
       expect(missing.build?.diagnostics.map(({ message }) => message)).toEqual([
         `No module is named '/lib/kit/${module}'.`,
       ]);
 
-      // The watch is brought up to date once the build is told.
-      await new Promise((passed) => setTimeout(passed, 300));
       writeFileSync(join(root, `kit/${module}.ista`), 'fn tripled(count: Int) -> Int: count * 3\n');
-      const found = await page.until(
-        'the build with the module added',
-        ({ build }) => build?.latest === 3 && build.making === false,
-      );
+      const found = await builtOnceHeard(page, 3);
       expect(found.build?.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
       expect(failures).toEqual([]);
     },

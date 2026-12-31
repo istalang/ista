@@ -161,21 +161,20 @@ describe('starting one beside a run that lives', () => {
 const counting = (count: number) =>
   program('ista async fn same(n: Int) -> Int: n', `live async fn main() -> Int: ${count}`);
 
-describe('starting with no run alive', () => {
-  it('takes the newest build, where a run alive keeps its own', async () => {
-    const { session, startMain, ended, view } = testing(buildOf(counting(1)));
+describe('starting after a build made since the last run ended', () => {
+  it('runs in that build', async () => {
+    const { session, startMain, ended } = testing(buildOf(counting(1)));
     await startMain();
     expect((await ended()).starts.get('main')?.returned).toEqual(int(1));
     session.made(buildOf(counting(2)));
-    expect(view.get().build).toMatchObject({ taken: { number: 1 }, offered: { number: 2 } });
     await startMain();
     const second = await ended();
     expect(second.starts.get('main')?.returned).toEqual(int(2));
-    expect(second.build).toMatchObject({ taken: { number: 2 }, offered: undefined });
+    expect(second.build).toMatchObject({ taken: { number: 2 } });
     expect(second.run).toMatchObject({ build: 2 });
   });
 
-  it('takes it for a function that runs in a context too, beginning clean', async () => {
+  it('runs in it for a function that runs in a context too, beginning clean', async () => {
     const { session, startMain, done, ended, until } = testing(buildOf(counting(1)));
     await startMain();
     const first = await ended();
@@ -194,7 +193,7 @@ describe('starting with no run alive', () => {
       ({ run }) => run?.life === 'ended' && run.run !== first.run?.run,
     );
     expect(second.run).toMatchObject({ build: 2, end: { how: 'finished' } });
-    expect(second.build).toMatchObject({ taken: { number: 2 }, offered: undefined });
+    expect(second.build).toMatchObject({ taken: { number: 2 } });
     expect(second.starts.size).toBe(0);
     expect(second.contexts.get(name)).toMatchObject({ state: 'returned', returned: { text: '4' } });
     expect(second.moments.map(({ moment, stream }) => [moment, stream])).toEqual(

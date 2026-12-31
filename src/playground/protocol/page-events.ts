@@ -104,22 +104,29 @@ export type MomentWhat =
   | { readonly kind: 'saved'; readonly awaited?: Awaited; readonly outcome?: Outcome };
 
 /** The event of kind `Kind`. */
+/**
+ * How a program's texts stand against the build in use: its own (`built`), differing with no
+ * build of them tried (`ahead`), or differing with the last attempt, of these very texts, failed.
+ */
+export type TextsStanding = 'built' | 'ahead' | 'failed';
+
 export type EventOf<Kind extends EventBody['kind']> = Extract<EventBody, { readonly kind: Kind }>;
 
 export type EventBody =
   /**
-   * The builds: the one in use, the one offered beside it, and the last one made, whose
-   * diagnostics these are. `stale` says the last one failed, so `taken` is of older texts;
-   * `making` that a build of newer texts is under way.
+   * The builds: the one in use, how the texts stand against it, and whether one is being made.
+   * `changed` are the files whose text differs from the build's in use, by the path a build names
+   * them, none where `texts` is `built`. The diagnostics are the build's in use where the texts
+   * are its own, else the last attempt's.
    */
   | {
       readonly kind: 'build';
       readonly taken: BuildShown | undefined;
-      readonly offered: BuildShown | undefined;
       /** None before a build read one. */
       readonly project: ProjectShown | undefined;
       readonly latest: number;
-      readonly stale: boolean;
+      readonly texts: TextsStanding;
+      readonly changed: readonly string[];
       readonly making: boolean;
       readonly diagnostics: readonly BuildDiagnostic[];
     }

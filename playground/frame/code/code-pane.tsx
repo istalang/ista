@@ -14,7 +14,7 @@ import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
 import { libraryOfFile } from '../../kit/words/library-words.ts';
 import { fileName, lineWords, moduleShown } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { buildStanding, errorsByFile, errorsOf } from '../../view/build.ts';
+import { buildStanding, errorsByFile, errorsOf, isBuilt } from '../../view/build.ts';
 import type { CodeLooked } from './code-looked.ts';
 import type { OpenFiles } from './open-files.ts';
 import { FileTabs } from './tabs.tsx';
@@ -26,6 +26,17 @@ const MOVED = 'Lines may have moved';
 const READ_ONLY = 'read only';
 const NO_FILE = 'No file is open';
 const CHOOSE = 'Choose one among the files.';
+
+/**
+ * What is said where no error is listed. The errors are a build's, so of code that went on from
+ * the build in use, none listed says nothing.
+ */
+function noErrorWords(build: BaseSession['build']): string | undefined {
+  if (buildStanding(build).kind === 'compiling') {
+    return CHECKING;
+  }
+  return isBuilt(build) ? NO_ERRORS : undefined;
+}
 
 /** A page's code, however its files are held. */
 export interface PageCode {
@@ -75,21 +86,27 @@ export function CodePane({
   const { build } = session;
   const { tabs, shown } = useSyncExternalStore(open.subscribe, open.get);
   const errors = errorsOf(build);
-  const noErrors = buildStanding(build).kind === 'compiling' ? CHECKING : NO_ERRORS;
+  const errorWords = errors.length > 0 ? counted(errors.length, 'error') : noErrorWords(build);
   const module = moduleShown(shown, session.now);
   useEffect(() => look(code));
   return (
     <>
       <div className="flex min-h-9 flex-none items-center border-line border-b bg-pane text-[13px]">
         {explorer}
-        <FileTabs errors={errorsByFile(build)} open={open} shown={shown} tabs={tabs} />
+        <FileTabs
+          changed={build?.changed ?? []}
+          errors={errorsByFile(build)}
+          open={open}
+          shown={shown}
+          tabs={tabs}
+        />
         {code.old ? (
           <span className="whitespace-nowrap px-2 text-mute small:hidden">{MOVED}</span>
         ) : null}
         <output
           className={`whitespace-nowrap px-3 ${errors.length === 0 ? 'text-mute' : 'text-err'}`}
         >
-          {errors.length === 0 ? noErrors : counted(errors.length, 'error')}
+          {errorWords}
         </output>
       </div>
       {shown === undefined ? null : (

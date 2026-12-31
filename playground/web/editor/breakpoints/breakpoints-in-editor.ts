@@ -6,8 +6,8 @@
  *   so each is drawn where its line is now, by the lines the two texts share, and a press is told
  *   as the line it is in the build (../../../view/pace/breakpoints.ts). Nothing is kept beside the
  *   two texts, so a dot can't drift from what the session holds.
- * - **A press builds first** what was typed since, so a line just written can be stopped at. While
- *   the code holds an error there is no such build: the line then is the nearest the last one had.
+ * - **A press builds nothing,** as nothing but the person's Build does: on text that went on from
+ *   the build, the line is the nearest the build has.
  */
 
 import type { View } from '@istalang/ista/playground';
@@ -25,17 +25,12 @@ interface Seams {
   readonly left: KeptCode | undefined;
   readonly open: OpenFiles;
   readonly editor: ShownFile;
-  /** Has the texts as they stand built, once they are; nothing where they already were. */
-  readonly build: () => Promise<unknown>;
   /** What `kept` gives may be another now. */
   readonly moved: () => void;
 }
 
 /** Draws in the editor the breakpoints `view`'s session holds, and sets and takes them away there. */
-export function breakpointsInEditor(
-  view: View,
-  { project, left, open, editor, build, moved }: Seams,
-) {
+export function breakpointsInEditor(view: View, { project, left, open, editor, moved }: Seams) {
   /** The module of the file shown: the project's own is known whatever is built. */
   const shown = (): string | undefined => {
     const file = open.get().shown;
@@ -63,7 +58,6 @@ export function breakpointsInEditor(
       return;
     }
     const pressed = editor.shown.text();
-    await build();
     const built = (await builtTexts(view, new Set([its]))).get(its);
     view.send(pressedAt(its, at, { shown: pressed, built }));
   };
