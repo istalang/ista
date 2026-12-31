@@ -318,7 +318,7 @@ describe('the timeline, by what happened', () => {
         step: welcomeStop + 1,
         at: (last?.at ?? 0) + 1,
         site: undefined,
-        what: { kind: 'returned', value: null },
+        what: { kind: 'returned' },
         stood: { state: 'returned', waits: [] },
       },
     );

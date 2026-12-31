@@ -25,11 +25,11 @@ afterEach(() => tested?.close());
 const told = (moments: readonly EventOf<'moment'>[], stream: string) =>
   moments
     .filter((moment) => moment.stream === stream)
-    .map(({ what }) => {
+    .map(({ what, stood }) => {
       if (what.kind === 'called') {
         return `called ${what.function}`;
       }
-      return what.kind === 'returned' ? ['returned', what.value] : what.kind;
+      return what.kind === 'returned' ? ['returned', stood.returned] : what.kind;
     });
 
 /** `main` calling `twice` in the context "a", then again once it rests. */
@@ -85,13 +85,12 @@ describe('several calls into a context told by one commit', () => {
     ).toEqual(['called /pkg/main.thrice', 'called /pkg/main.twice']);
     const returns = ofContext.filter((what) => Array.isArray(what));
     expect(returns).toHaveLength(3);
-    expect(returns).toEqual(
-      expect.arrayContaining([
-        ['returned', int(2)],
-        ['returned', int(15)],
-        ['returned', int(14)],
-      ]),
-    );
+    // A return says its value by how it left the context: none where that still waited.
+    expect(returns).toEqual([
+      ['returned', int(15)],
+      ['returned', undefined],
+      ['returned', int(2)],
+    ]);
     expect(ofContext.at(-1)).toBe('saved');
     // It stands by the last return told.
     expect(contexts.get('a')).toMatchObject({ state: 'returned', returned: returns.at(-1)?.[1] });
@@ -256,7 +255,6 @@ describe('a start whose run is stopped with work open', () => {
       viewed.moments.some(({ what }) => what.kind === 'awaited'),
     );
     const awaited = moments.find(({ what }) => what.kind === 'awaited');
-    expect(awaited?.what).toMatchObject({ on: [{ kind: 'job', call: 1 }] });
     expect(awaited?.stood.waits).toMatchObject([{ kind: 'job', call: 1 }]);
   });
 

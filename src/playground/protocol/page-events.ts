@@ -75,24 +75,26 @@ export interface Standing {
  * What happened at a moment of a run (the `moment` event). A stretch is derived, never told: a
  * stream runs from a `began`, `called` or `answered` to its next `awaited`, `returned`, `failed`
  * or `unsettled`, and a `saved` follows the end of the stretch it saved.
+ *
+ * It says nothing the moment's `stood` says: what an `awaited` awaits is `stood.waits`, what a
+ * `returned` gave `stood.returned`, why a `failed` did `stood.error`.
  */
 export type MomentWhat =
-  /** The stream began running: a start begun, a context made. */
-  | { readonly kind: 'began' }
+  /**
+   * - `began`: the stream began running, a start begun or a context made.
+   * - `awaited`: it stopped, awaiting all it stands on: one moment per stop, a `select` awaiting several.
+   * - `returned`: a call of it returned.
+   * - `failed`: the stretch failed, by a panic or a crash answered into it. Never also a `saved`.
+   * - `unsettled`: a start ended unsettled (`Standing`).
+   * - `ran`: its stream ran steps for another's sake, which are no stretch of its own.
+   */
+  | { readonly kind: 'began' | 'awaited' | 'returned' | 'failed' | 'unsettled' | 'ran' }
   /** A call into a context that already stood began running in it: the function called, as its record names it. */
   | { readonly kind: 'called'; readonly function: string }
-  /** It stopped, awaiting all of `on`: one moment per stop, a `select` awaiting several. */
-  | { readonly kind: 'awaited'; readonly on: readonly Awaited[] }
   /** What it awaited was answered, and it runs on. */
   | { readonly kind: 'answered'; readonly on: Awaited; readonly outcome?: Outcome }
   /** A context's commit: what the stretch saved had awaited, where an answer began it. */
-  | { readonly kind: 'saved'; readonly awaited: Awaited | undefined; readonly outcome?: Outcome }
-  /** A call of it returned `value`, as its record shows one; none where its run tells no record. */
-  | { readonly kind: 'returned'; readonly value: RecordedValue | undefined }
-  /** The stretch failed: a panic, or a crash answered into it. Never also a `saved`. */
-  | { readonly kind: 'failed'; readonly message: string }
-  /** A start ended unsettled (`Standing`). */
-  | { readonly kind: 'unsettled' };
+  | { readonly kind: 'saved'; readonly awaited?: Awaited; readonly outcome?: Outcome };
 
 /** The event of kind `Kind`. */
 export type EventOf<Kind extends EventBody['kind']> = Extract<EventBody, { readonly kind: Kind }>;

@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { Awaited } from './awaited.ts';
+import type { MomentWhat } from './page-events.ts';
 
 describe('what is awaited', () => {
   it('is no timer without the instant it is due and the id that tells it from another', () => {
@@ -19,5 +20,17 @@ describe('what is awaited', () => {
     // @ts-expect-error A call awaited is of no context.
     const onBoth: Awaited = { kind: 'call', call: 1, instance: 'leave-sara' };
     expect(onBoth.kind).toBe('call');
+  });
+});
+
+describe('what happened at a moment', () => {
+  it('says nothing that how its stream stood says: what it awaits, what it returned, why it failed', () => {
+    // @ts-expect-error What it awaits is the waits it stood on.
+    const awaited: MomentWhat = { kind: 'awaited', on: [] };
+    // @ts-expect-error What it returned is what it stood returned with.
+    const returned: MomentWhat = { kind: 'returned', value: undefined };
+    // @ts-expect-error Why it failed is the error it stood with.
+    const failed: MomentWhat = { kind: 'failed', message: 'no' };
+    expect([awaited.kind, returned.kind, failed.kind]).toEqual(['awaited', 'returned', 'failed']);
   });
 });

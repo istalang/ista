@@ -17,11 +17,11 @@ import {
 type What = Moment['what'];
 
 const began: What = { kind: 'began' };
-const awaited: What = { kind: 'awaited', on: [{ kind: 'timer', timer: 1, until: 1 }] };
+const awaited: What = { kind: 'awaited' };
 const answered: What = { kind: 'answered', on: { kind: 'timer', timer: 1, until: 1 } };
-const saved: What = { kind: 'saved', awaited: undefined };
-const returned: What = { kind: 'returned', value: undefined };
-const failed: What = { kind: 'failed', message: 'no' };
+const saved: What = { kind: 'saved' };
+const returned: What = { kind: 'returned' };
+const failed: What = { kind: 'failed' };
 
 /** `told` as moments numbered in order: each a stream, what happened and the stream's step then. */
 const history = (

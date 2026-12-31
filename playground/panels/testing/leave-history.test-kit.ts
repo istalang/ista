@@ -3,7 +3,7 @@
  * its moments in order, which the timeline, the position and the debugger's lists are read off.
  */
 
-import type { EventOf } from '@istalang/ista/playground';
+import type { Awaited, EventOf } from '@istalang/ista/playground';
 
 export const module = '/pkg/main';
 export const site = (line: number, function_ = '/pkg/main.welcome') => ({
@@ -28,14 +28,14 @@ const requestLine = 12;
 
 type Moment = EventOf<'moment'>;
 
-/** How a stream stood from a moment of these fixtures: waiting on what it awaited, else running. */
-export const stoodAfter = (what: Moment['what'], at?: Moment['site']): Moment['stood'] =>
-  what.kind === 'awaited'
-    ? {
+/** How a stream stood by a moment of these fixtures: waiting on all of `on`, running on nothing. */
+export const stoodOn = (on: readonly Awaited[], at?: Moment['site']): Moment['stood'] =>
+  on.length === 0
+    ? { state: 'running', waits: [] }
+    : {
         state: 'waiting',
-        waits: what.on.map((on) => ({ ...on, since: dawn, site: at, waypoint: undefined })),
-      }
-    : { state: 'running', waits: [] };
+        waits: on.map((each) => ({ ...each, since: dawn, site: at, waypoint: undefined })),
+      };
 
 const moment = (
   number: number,
@@ -50,14 +50,15 @@ const moment = (
   at: dawn,
   site: undefined,
   what,
-  stood: stoodAfter(what, more.site),
+  stood: stoodOn([]),
   ...more,
 });
 
 const START = 'start:requestLeave#1';
 const CONTEXT = 'context:welcome';
 const stopped = { step: welcomeStop, site: site(welcomeLine) };
-const onTimer = { kind: 'awaited', on: [{ kind: 'timer', timer: 1, until: timerDue }] } as const;
+const onTimer = stoodOn([{ kind: 'timer', timer: 1, until: timerDue }], stopped.site);
+const atRequest = site(requestLine, '/pkg/main.requestLeave');
 
 /**
  * What happened so far, in order: the start began, its context began, ran to its timer and
@@ -66,18 +67,13 @@ const onTimer = { kind: 'awaited', on: [{ kind: 'timer', timer: 1, until: timerD
 export const history: readonly Moment[] = [
   moment(0, START, { kind: 'began' }),
   moment(1, CONTEXT, { kind: 'began' }),
-  moment(2, CONTEXT, onTimer, stopped),
+  moment(2, CONTEXT, { kind: 'awaited' }, { ...stopped, stood: onTimer }),
   // A save leaves its stream as its stop did.
-  moment(
-    3,
-    CONTEXT,
-    { kind: 'saved', awaited: undefined },
-    { ...stopped, stood: stoodAfter(onTimer, stopped.site) },
-  ),
+  moment(3, CONTEXT, { kind: 'saved' }, { ...stopped, stood: onTimer }),
   moment(
     4,
     START,
-    { kind: 'awaited', on: [{ kind: 'call', call: 1 }] },
-    { site: site(requestLine, '/pkg/main.requestLeave') },
+    { kind: 'awaited' },
+    { site: atRequest, stood: stoodOn([{ kind: 'call', call: 1 }], atRequest) },
   ),
 ];

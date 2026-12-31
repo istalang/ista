@@ -163,7 +163,7 @@ export class StartsAndContexts {
     this.#set({ ...standing, ...as, heard });
     this.#seams.moments.stood(by, {
       ...moved(known.heard, heard),
-      ...startEndStood(end, returned),
+      ran: end.kind === 'finished' ? [{ kind: 'returned', value: returned }] : [],
       ...(endedAt === undefined ? {} : { endedAt }),
       runs: false,
       saved: false,
@@ -178,8 +178,7 @@ export class StartsAndContexts {
     }
     const as = { state: 'failed', error: { message, trace: [] } } as const;
     this.#set({ kind: 'context', name, parent: undefined, ...as, heard: [] });
-    const end = { kind: 'failed', message } as const;
-    this.#seams.moments.stood({ context: name }, { ...begun, end, as });
+    this.#seams.moments.stood({ context: name }, { ...begun, as });
   }
 
   /** A context committed: where it stands and waits, and the moments that took it there. */
@@ -208,9 +207,6 @@ export class StartsAndContexts {
       ran,
       runs: standing.state === 'running',
       ...moved(known?.heard ?? [], heard),
-      ...(standing.state === 'failed'
-        ? { end: { kind: 'failed', message: standing.error?.message ?? '' } }
-        : {}),
       saved: own,
       as: standing,
     });
@@ -230,12 +226,10 @@ export class StartsAndContexts {
       const { returned: _, ...standing } = known;
       const as = failedIn({ state: 'failed', error: { message, trace: [] } }, failedAt);
       this.#set({ ...standing, ...as, heard: [] });
-      const end = { kind: 'failed', message } as const;
       this.#seams.moments.stood(crashed.by, {
         ran: [],
         runs: false,
         ...moved(known.heard, []),
-        end,
         ...(failedAt === undefined ? {} : { endedAt: failedAt }),
         saved: false,
         as,
@@ -392,21 +386,6 @@ const moved = (before: readonly WaitHeard[], now: readonly WaitHeard[]): Moved =
 
 /** A stream that began, standing on no wait before or now. */
 const begun = { ran: [{ kind: 'began' }], runs: false, ...moved([], []), saved: false } as const;
-
-/** How a start's end reads as what ended its last stretch: a return of `returned`, or its end. */
-function startEndStood(
-  end: StartEnd,
-  returned: RecordedValue | undefined,
-): Pick<Stood, 'ran' | 'end'> {
-  switch (end.kind) {
-    case 'failed':
-      return { ran: [], end: { kind: 'failed', message: end.message } };
-    case 'unsettled':
-      return { ran: [], end: { kind: 'unsettled' } };
-    default:
-      return { ran: [{ kind: 'returned', value: returned }] };
-  }
-}
 
 function startEnded(end: StartEnd, returned: RecordedValue | undefined): StoodAs {
   switch (end.kind) {

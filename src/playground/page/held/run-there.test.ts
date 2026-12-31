@@ -179,7 +179,7 @@ describe('a run looked back at, from what a page holds', () => {
       { ...moment(0), stood: waited },
       { ...moment(1), stream: 'context:job', stood: rested },
       // A save says how its stream stands as any moment does.
-      { ...moment(2), what: { kind: 'saved', awaited: undefined }, stood: waited } as const,
+      { ...moment(2), what: { kind: 'saved' }, stood: waited } as const,
       moment(3),
     ];
     const named = {
