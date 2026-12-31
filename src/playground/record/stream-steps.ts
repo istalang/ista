@@ -53,7 +53,7 @@ import {
 } from './calls-held.ts';
 import { lose, lostEvents } from './calls-lost.ts';
 import { type CausesKept, FutureCauses } from './future-causes.ts';
-import { advanced, copiedStep, type Step, type Told } from './step-held.ts';
+import { advanced, copiedStep, type Step, type ToldAt } from './step-held.ts';
 import { inOrder, StepWindow } from './step-window.ts';
 import { type StepRead, stepsRead } from './steps-read.ts';
 
@@ -253,7 +253,7 @@ export class StreamSteps {
   }
 
   /** `told` follows the newest step held, or what steps dropped after it did; with none, the state before. */
-  #follows(told: Told<Following>): void {
+  #follows(told: ToldAt<Following>): void {
     const last = this.#newest();
     if (last === undefined) {
       applied(this.#before, this.#causes.withKnown(told.event));

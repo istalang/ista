@@ -7,7 +7,7 @@ import { applied, type Following, type Frames, type StepEvent } from './calls-he
 import { type CallsLost, copiedLost, lostEvents } from './calls-lost.ts';
 
 /** Where an event stands among all its stream was told, `restored` ones counted. */
-export interface Told<Event> {
+export interface ToldAt<Event> {
   readonly event: Event;
   readonly at: number;
 }
@@ -18,9 +18,9 @@ interface Lost {
   through: number;
 }
 
-export interface Step extends Told<StepEvent> {
+export interface Step extends ToldAt<StepEvent> {
   readonly step: number;
-  readonly following: Told<Following>[];
+  readonly following: ToldAt<Following>[];
   lost: Lost | undefined;
 }
 
