@@ -272,9 +272,9 @@ export type EventBody =
       readonly text: string;
       readonly fields: JsonText;
       /**
-       * The fields as the record holds them, where it holds the call that logged them
-       * (session/record/log-fields.ts): a `Decimal` or a time as a variable shows one, which
-       * JSON says as a text like any other.
+       * What the call that logged them was given as fields, where the record holds that call
+       * (session/record/log-fields.ts). `fields` is what was logged, a type writing its JSON its
+       * own way; these only say which of its texts is a `Decimal` or a time.
        */
       readonly recorded?: readonly RecordedField[];
       /** Whose code logged it; a stand-in's own words (a start it asked for refused) are its own. */

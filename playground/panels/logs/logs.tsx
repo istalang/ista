@@ -9,7 +9,7 @@
  * - The filter is the page's own, kept while the panel is away.
  */
 
-import { things, untyped } from '@istalang/ista/playground';
+import { things } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { Button } from '../../kit/blocks/button.tsx';
@@ -20,14 +20,12 @@ import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { capital } from '../../kit/words/capital.ts';
 import { ranWords } from '../../kit/words/names.ts';
-import { type FutureWords, recordedWords } from '../../kit/words/recorded.ts';
 import { mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
-import { decoded, writtenValue } from '../../kit/words/values.ts';
-import { futureWords } from '../../view/awaited/awaited.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
 import { PlacePanel } from '../shared/place-panel.tsx';
+import { fieldsWords } from './fields-logged.ts';
 import { type Line, linesLogged } from './lines-logged.ts';
 
 type Level = Line['level'];
@@ -44,27 +42,6 @@ interface Filter {
 }
 
 const fresh: Filter = { level: 'all', text: '', drawn: shownAtOnce };
-
-/** The fields of a line's JSON, each written by what JSON alone says of it. */
-function jsonFields(fields: Line['fields']): readonly (readonly [string, string])[] {
-  const given = decoded(fields);
-  if (typeof given !== 'object' || given === null || Array.isArray(given)) {
-    return [];
-  }
-  return Object.entries(given).map(([name, value]) => [name, writtenValue(value, untyped)]);
-}
-
-/**
- * A line's fields as it was logged with them: `to="omid"   days=3`. Written as the record holds
- * them where it does, a `Decimal` and a time as Variables shows one; else from the line's JSON,
- * where both are texts.
- */
-function fieldsWords({ fields, recorded }: Line, futures: FutureWords): string {
-  const named =
-    recorded?.map(({ name, value }) => [name, recordedWords(value, futures)] as const) ??
-    jsonFields(fields);
-  return named.map(([name, words]) => `${name}=${words}`).join('   ');
-}
 
 const tones: Readonly<Record<Level, { readonly row: string; readonly level: string }>> = {
   debug: { row: 'text-mute', level: 'text-mute' },
@@ -84,7 +61,7 @@ function LogRow({
 }): ReactNode {
   const { there } = session;
   const { site } = line;
-  const fields = fieldsWords(line, futureWords(there));
+  const fields = fieldsWords(line.fields, line.recorded);
   const who = 'standIn' in line.by ? `stand-in ${line.by.standIn}` : ranWords(line.by, there);
   const tone = tones[line.level];
   const row = `grid w-full grid-cols-[146px_38px_minmax(0,1fr)] gap-x-2.5 border-0 border-line border-t px-3.5 py-1.5 text-left font-mono text-[12.5px] text-ink leading-normal ${tone.row}`;
@@ -151,13 +128,12 @@ function Lines({
 const EARLIER = 'Show earlier lines';
 export function Logs({ session }: { readonly session: BaseSession }): ReactNode {
   const { inside, elsewhere } = linesLogged(session);
-  const futures = futureWords(session.there);
   const [filter, setFilter] = usePageState<Filter>('logs:filter', fresh);
   const sought = filter.text.toLowerCase();
   const matching = inside.filter(
     (line) =>
       (filter.level === 'all' || line.level === filter.level) &&
-      `${line.text} ${fieldsWords(line, futures)}`.toLowerCase().includes(sought),
+      `${line.text} ${fieldsWords(line.fields, line.recorded)}`.toLowerCase().includes(sought),
   );
   const drawn = matching.slice(-filter.drawn);
   const count = (level: Level) => inside.filter((line) => line.level === level).length;

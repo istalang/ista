@@ -286,8 +286,10 @@ job, by which a job's context learns its parent.
   arm taken.
 - **A log's fields are read off the record** where it holds them (`session/record/log-fields.ts`):
   the inputs of the outermost call of `/std/log` still running as the line was written, the one
-  the program wrote. `log.write` takes JSON, where a `Decimal` and a time are texts; the record
-  holds the values, so Logs writes them as Variables does (`log.recorded`).
+  the program wrote. `log.write` takes JSON, where a `Decimal` and a time are texts. The JSON is
+  what was logged, a type writing its own as it likes (`toJson`), so Logs writes the JSON, and
+  takes of the record (`log.recorded`) only what a text of it is: a `Decimal` or a time whose own
+  JSON is that text, written as Variables writes one.
 - **Numbers become names only as a page reads** (`steps`, `variables`), by what the build kept
   beside its module (`build/record-names.ts`): a type by the name its author wrote, a struct's
   fields in the order declared (`compiler/program/declared-fields.ts`, the interface's too), a

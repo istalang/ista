@@ -144,7 +144,9 @@ A log's fields are read off the record where it holds them: the inputs of the ca
 the program wrote, the outermost of that module's still running (the `write` inside it has JSON
 already), that had begun as the line was written (`LogTold.recorded` says where that was). So a
 `Decimal` or a time reads in Logs as in Variables, with no change to `std:log`. The `log` event
-carries them beside its JSON (`recorded?: RecordedField[]`). A log the record holds no such call
+carries them beside its JSON (`recorded?: RecordedField[]`), and the JSON stays what was logged:
+a type may write its own another way (`toJson`, a card masked), so a page writes the JSON and takes
+of the record only what a text of it is, where the value's own JSON is that text. A log the record holds no such call
 of (`write` called with JSON made elsewhere, a line with no fields) is shown from its JSON as
 today.
 

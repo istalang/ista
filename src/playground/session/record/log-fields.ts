@@ -4,6 +4,9 @@
  * - **A log's fields reach a host as JSON** (`log.write` takes JSON, so a test may mock it), where
  *   a `Decimal` and a time are texts like any other. The record holds the values themselves: the
  *   person's `log.info(…)` is a call it tells with what it was given.
+ * - **What it was given is not what it logged:** a type may write its JSON its own way. These say
+ *   only what a text of the line's JSON is, and whoever writes the line reads them so
+ *   (playground/panels/logs/fields-logged.ts).
  * - **That call is the outermost of the log module's still running** as the line was written: the
  *   one the program wrote, whatever the module calls of its own under it. The module's functions
  *   take the message, then the fields (log.ista).
