@@ -423,9 +423,10 @@ COST, instructions per unit against main (0960a86ece); before is 975c8b9180. The
   | await on a timer | +1.5% | +0.36%, +0.39% (two sessions) |
   | plain async await | +1.3% | +0.33%, +0.64% (two sessions) |
   | commit | no reading | no reading: the control itself differs by 1.1% |
-  Two rows are over the plan's 0.3%, with no line found that costs it: the resume and end hooks, and the
+  The two awaits are over the plan's first limit of 0.3%, with no line found that costs it: the resume and end hooks, and the
   new fields, removed alone, change either row by 0.04 points at most.
-  RULING: <pending>
+  RULING (lead, #234107): accepted, with no bisect; the limits are now 0.3% for a native call, 0.7% for
+  an await, and the measurement's spread for a commit.
 CHECKED on the merged code: quick suite, 15,603 passed and one failed; sweeps, `src/live`, `src/runtime`
   and two more slow files, 6,863 passed; typecheck of the root and playground, biome on the files
   touched, cohesion, citations, layers. Lint fixes in three files came after the suites.
