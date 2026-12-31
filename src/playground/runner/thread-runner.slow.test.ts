@@ -56,37 +56,43 @@ describe('a runner in a thread', () => {
     expect(second.standIns.get('mail')?.state).toMatchObject({ sent: [{}, {}] });
   });
 
-  it('gives its stand-ins a folder inside the one it was given, empty at each clean start and removed with the runner', async () => {
+  it('gives each stand-in a folder of its own inside the one it was given, empty at each clean start and removed with the runner', async () => {
     const scratches = mkdtempSync(join(tmpdir(), 'ista-runners-'));
     // It publishes the folder it was given with what it found there, and leaves a file in it.
-    const kept = writtenHost(
-      '/pkg/host/kept.ts',
-      [
-        "import { readdirSync, writeFileSync } from 'node:fs';",
-        "import { join } from 'node:path';",
-        'export default {};',
-        'export const playground = {',
-        "  id: 'kept',",
-        '  connect: (base) => {',
-        '    const folder = base.scratch();',
-        '    const found = readdirSync(folder);',
-        "    writeFileSync(join(folder, 'kept'), '');",
-        '    base.publish({ folder, found });',
-        '  },',
-        '};',
-      ].join('\n'),
-    );
+    const keeping = (id: string) =>
+      writtenHost(
+        `/pkg/host/${id}.ts`,
+        [
+          "import { readdirSync, writeFileSync } from 'node:fs';",
+          "import { join } from 'node:path';",
+          'export default {};',
+          'export const playground = {',
+          `  id: '${id}',`,
+          '  connect: (base) => {',
+          '    const folder = base.scratch();',
+          '    const found = readdirSync(folder);',
+          "    writeFileSync(join(folder, 'kept'), '');",
+          '    base.publish({ folder, found });',
+          '  },',
+          '};',
+        ].join('\n'),
+      );
     const { startMain, ended, until } = testing(
-      buildOf(program('live async fn main() -> Int: 1'), [kept]),
+      buildOf(program('live async fn main() -> Int: 1'), [keeping('kept'), keeping('other')]),
       { runners: () => threadRunner(scratches) },
     );
-    const stateOf = ({ standIns }: Awaited<ReturnType<typeof ended>>) =>
-      standIns.get('kept')?.state as { readonly folder: string; readonly found: string[] };
+    const stateOf = ({ standIns }: Awaited<ReturnType<typeof ended>>, id = 'kept') =>
+      standIns.get(id)?.state as { readonly folder: string; readonly found: string[] };
     await startMain();
     const first = await ended();
     expect(stateOf(first).found).toEqual([]);
-    expect(dirname(stateOf(first).folder)).toBe(scratches);
+    // Its own folder, in its runner's, in the one given.
+    expect(dirname(dirname(stateOf(first).folder))).toBe(scratches);
     expect(readdirSync(stateOf(first).folder)).toEqual(['kept']);
+    // Another stand-in's is another folder of the same runner's: neither finds the other's file.
+    expect(stateOf(first, 'other').found).toEqual([]);
+    expect(dirname(stateOf(first, 'other').folder)).toBe(dirname(stateOf(first).folder));
+    expect(stateOf(first, 'other').folder).not.toBe(stateOf(first).folder);
     await startMain();
     const second = await until(
       'the next run to end',

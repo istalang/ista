@@ -9,6 +9,10 @@
  * - **What a module gave is what it returned,** a promise's value once it has one: an answer given
  *   through the call's resolver is heard when its promise settles, with that promise's value. One
  *   that threw is the runtime's to tell, and is not heard.
+ * - **A hearing only adds words,** so what one throws is dropped, asked or settled, around a call
+ *   that gives a future or not: the module is called and its answer given as if nothing heard.
+ *   Rejected: telling it as the stand-in's failure, which the runner's protocol has no word for;
+ *   a state is where a stand-in says what went wrong with it, as with a reading.
  * - Rejected: hearing in the runner's watch of calls, where an answer through a resolver is told.
  *   A test's base has no such watch, and the two would hear by two rules.
  */
@@ -32,10 +36,11 @@ export function heardExterns(
           return run();
         }
         const heard = { key, arguments: given.slice(0, -1), call: given.at(-1) as HostCall };
-        hearing.asked?.(heard);
+        quietly(() => hearing.asked?.(heard));
         const began = now();
         const gave = run();
-        const settled = (value: unknown) => hearing.settled?.(heard, value, now() - began);
+        const settled = (value: unknown) =>
+          quietly(() => hearing.settled?.(heard, value, now() - began));
         if (gave instanceof Promise) {
           gave.then(settled, () => undefined);
         } else {
@@ -45,6 +50,15 @@ export function heardExterns(
       },
     ]),
   );
+}
+
+/** Runs `told`, a hearing's, dropping what it throws. */
+function quietly(told: () => void): void {
+  try {
+    told();
+  } catch {
+    // A hearing only adds words: see the banner.
+  }
 }
 
 /**

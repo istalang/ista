@@ -38,8 +38,11 @@ export interface StandInsGiven {
   readonly tell: (told: Told) => void;
   /** What each host's stand-in hears, by host: read by whatever binds the hosts' externs. */
   readonly hearings: Map<string, Hearing>;
-  /** The folder a stand-in keeps files in, made when asked for; none where there is no disk. */
-  readonly scratch: (() => string) | undefined;
+  /**
+   * The folder the stand-in connected `place`th keeps files in, made when asked for; none where
+   * there is no disk. By its place, an id being any text and no name of a folder.
+   */
+  readonly scratch: ((place: number) => string) | undefined;
 }
 
 export interface ConnectedStandIns {
@@ -70,7 +73,8 @@ export function connectedStandIns(given: StandInsGiven): ConnectedStandIns {
     } else {
       listed.push(read.listed);
       try {
-        read.part.connect?.(baseOf({ ...read.part, host }, given, handlers, calls));
+        const place = listed.length;
+        read.part.connect?.(baseOf({ ...read.part, host, place }, given, handlers, calls));
       } catch (error) {
         refusals.push(`${host}: its connect threw: ${thrownMessage(error)}`);
       }
@@ -96,7 +100,7 @@ export function connectedStandIns(given: StandInsGiven): ConnectedStandIns {
 
 /** What `connect` gives the stand-in `part`. */
 function baseOf(
-  { id: standIn, host }: PlaygroundPart & { readonly host: string },
+  { id: standIn, host, place }: PlaygroundPart & { readonly host: string; readonly place: number },
   { externs, manifest, tell, hearings, scratch }: StandInsGiven,
   handlers: Map<string, (command: unknown) => unknown>,
   calls: Pending<string, Answer>,
@@ -158,6 +162,6 @@ function baseOf(
       },
     },
     manifest,
-    scratch,
+    scratch: scratch && (() => scratch(place)),
   };
 }

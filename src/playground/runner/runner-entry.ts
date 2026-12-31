@@ -5,6 +5,7 @@
  */
 
 import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { parentPort, workerData } from 'node:worker_threads';
 import { platformImport } from '../../runtime/host/boundary/module-import.ts';
 import type { Told } from '../protocol/runner/runner-told.ts';
@@ -26,8 +27,9 @@ runner(
     receive: (heard) => port.on('message', (ask: Ask) => heard(ask)),
   },
   platformImport,
-  () => {
-    mkdirSync(scratch, { recursive: true });
-    return scratch;
+  (place) => {
+    const folder = join(scratch, String(place));
+    mkdirSync(folder, { recursive: true });
+    return folder;
   },
 );

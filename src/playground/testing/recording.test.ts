@@ -127,6 +127,22 @@ describe('a recording base', () => {
       ['settled', 'later', 3],
     ]);
     expect(base.scratch?.()).toBe('/tmp/kept');
+  });
+
+  it('drops what a hearing throws: the module is called and answers as if unheard', async () => {
+    const { base, externs } = recordingBase();
+    const failing = () => {
+      throw new Error('a hearing gone wrong');
+    };
+    base.hears({ asked: failing, settled: failing });
+    const { double, later } = externs({
+      double: (value: number) => value * 2,
+      later: (value: number) => Promise.resolve(value + 1),
+    }) as { readonly [Key in 'double' | 'later']: (value: number, call: HostCall) => unknown };
+    expect(double(2, recordingCall().call)).toBe(4);
+    expect(await later(2, recordingCall().call)).toBe(3);
+    // The promise's hearing has run by now, and rejected nothing (vitest fails on one unhandled).
+    await new Promise((passed) => setTimeout(passed, 0));
     expect(recordingBase().base.scratch).toBeUndefined();
   });
 

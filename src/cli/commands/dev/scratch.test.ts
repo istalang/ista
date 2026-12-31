@@ -37,6 +37,7 @@ describe("ista dev's scratch folder", () => {
   it.each([
     ['SIGINT', 130],
     ['SIGTERM', 143],
+    ['SIGHUP', 129],
   ] as const)(
     'is removed when %s ends the process, which exits as Node ends it',
     (signal, code) => {

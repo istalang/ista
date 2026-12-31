@@ -34,7 +34,10 @@ export interface CallHeard {
 export interface Hearing {
   /** An extern is asked, before its module runs it. */
   readonly asked?: (heard: CallHeard) => void;
-  /** What its module gave, once it did, and the milliseconds it took. */
+  /**
+   * What its module gave, once it did, and the milliseconds it took. What either throws is
+   * dropped: a hearing changes nothing of the call.
+   */
   readonly settled?: (heard: CallHeard, gave: unknown, took: number) => void;
 }
 
@@ -74,8 +77,8 @@ export interface Base {
   /** The build's interface. */
   readonly manifest: ProgramInterface;
   /**
-   * A folder of its own, empty at each clean start, made when first asked for and removed by
-   * whoever runs the playground; undefined where there is no disk, as in a page.
+   * A folder of this stand-in's alone, empty at each clean start, made when first asked for and
+   * removed by whoever runs the playground; undefined where there is no disk, as in a page.
    */
   readonly scratch: (() => string) | undefined;
 }

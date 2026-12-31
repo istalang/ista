@@ -82,12 +82,12 @@ export const playground = {
 
 - **What every stand-in needs is the base's.** A host half wraps none of its externs to hear them
   (`hears`), keeps no order of its own readings (`publishes`), and names no path of the machine's
-  (`scratch`). The folder is empty at each clean start and removed by whoever runs the
-  playground: a thread's runner removes its own as it ends, and `ista dev` the folder they are
-  all in as it exits.
+  (`scratch`). The folder is that stand-in's alone, another's files in another; it is empty at
+  each clean start and removed by whoever runs the playground: a thread's runner removes its
+  stand-ins' as it ends, and `ista dev` the folder they are all in as it exits.
 - A call is heard by the key the program holds its extern by, around the module's own function: what
-  it returned, a promise's value once it has one. One that threw is the runtime's to tell.
-
+  it returned, a promise's value once it has one. One that threw is the runtime's to tell. A
+  hearing only adds words: what one throws is dropped, and the call goes on as if unheard.
 - Every external call and its result is recorded by the base whatever module implements it;
   `describe` only adds words.
 - What a stand-in publishes or answers a command with reaches a panel as plain JSON: a whole
@@ -115,15 +115,6 @@ the page reads and does, the frame's own included:
 | Member | Meaning |
 | --- | --- |
 | `manifest` | the build's interface |
-| `scratch` | gives a folder of its own to keep files in; undefined where there is no disk, as in a page |
-
-- **What every stand-in needs is the base's.** A host half wraps none of its externs to hear them
-  (`hears`), keeps no order of its own readings (`publishes`), and names no path of the machine's
-  (`scratch`). The folder is empty at each clean start and removed by whoever runs the
-  playground: a thread's runner removes its own as it ends, and `ista dev` the folder they are
-  all in as it exits.
-- A call is heard by the key the program holds its extern by, around the module's own function: what
-  it returned, a promise's value once it has one. One that threw is the runtime's to tell.
 | `run` | none, playing, paused or ended, and its build |
 | `selection`, `select` | the start or context selected |
 | `starts`, `contexts`, `build` | as the page's view holds them: each start and context with its state and waits; the build that runs with its files, a newer one offered |

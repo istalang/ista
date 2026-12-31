@@ -23,7 +23,7 @@ import { runnerAt } from './runner-handle.ts';
 
 /** What a runner's thread is started with. */
 export interface RunnerThreadData {
-  /** The folder its stand-ins keep files in, not made yet. */
+  /** The folder its stand-ins' folders are made in, not made yet. */
   readonly scratch: string;
 }
 

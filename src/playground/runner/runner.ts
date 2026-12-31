@@ -65,8 +65,8 @@ interface Loaded {
 /** Where a runner runs, as far as it differs by shell. */
 interface Place {
   readonly imported: ModuleImport;
-  /** The folder its stand-ins keep files in, made when asked for; none where there is no disk. */
-  readonly scratch: (() => string) | undefined;
+  /** The folder its `place`th stand-in keeps files in, made when asked for; none with no disk. */
+  readonly scratch: ((place: number) => string) | undefined;
 }
 
 /**
@@ -335,12 +335,13 @@ function argumentsOf(json: string): readonly unknown[] {
 /**
  * Runs a runner on `channel`, importing the program's module and each host module through
  * `imported`: the platform's own, unless its shell brings the host modules itself, as a page's
- * bundle does. `scratch`: the folder its stand-ins keep files in, where its shell has a disk.
+ * bundle does. `scratch`: the folder each of its stand-ins keeps files in, by the stand-in's
+ * place among them, where its shell has a disk.
  */
 export function runner(
   { send, receive }: Channel<Told, Ask>,
   imported: ModuleImport = platformImport,
-  scratch?: () => string,
+  scratch?: (place: number) => string,
 ): void {
   const loop = new RunnerLoop(send, { imported, scratch });
   receive((ask) => loop.asked(ask));
