@@ -308,3 +308,25 @@ Left as built, for you to overrule:
 **Alternatives.** Clearing at the next start (the panels would show a run of a build no longer in use); forgetting a failed attempt once its text is put back (a second rule of which errors are shown).
 
 **Where.** `contracts.md` §3 and §7; `reports/p7b.md`.
+
+## P7a's readings, and the three sizes its QA left to rule
+
+**Question.** P7a's dev decided five points the design does not state, and its QA left three sizes open.
+
+**Decided.** The five readings stand:
+- A main panel's tab stays in front while the code follows the run; it yields only to a person's look or a link.
+- The bottom bar belongs to the tab shown: under Logs the run's controls are not drawn, their keys still work.
+- No "From …" head over a plug-in's panel: its package is in its icon's tooltip.
+- The side panel shown first is Files.
+- The page's own panel ids live in the package too, so the runner can refuse a plug-in's panel by one of them.
+
+The three sizes:
+- The top bar is the drawing's 50 px (P7a, at its update onto P7b).
+- Logs' filter goes into the bottom bar through `InBar` (P8c).
+- The bottom bar stays one row at every width: what does not fit scrolls sideways inside it (P8b, which changes the bar's buttons).
+
+**Why.** The drawing is the measure where it speaks (50 px, the filter in the bar). It has no narrow widths, and a bar of 184 px on a phone leaves no room for the panel under it.
+
+**Alternatives.** Leaving the bar to wrap (the panel under it shrinks to nothing at 390); hiding buttons at narrow widths (keys only, with nothing to press on a phone).
+
+**Where.** `reports/p7a.md`; the briefs of P8b and P8c.
