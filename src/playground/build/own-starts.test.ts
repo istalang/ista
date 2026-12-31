@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { InterfaceStart } from '../../definition/formats/interface.ts';
-import { buildOf, program } from '../testing/fixture.test-kit.ts';
+import { buildOf, program } from '../testing/program-build.test-kit.ts';
 import { ownStarts } from './own-starts.ts';
 
 const own = program(

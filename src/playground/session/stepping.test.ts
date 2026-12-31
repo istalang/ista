@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { ranOf } from '../protocol/ran-by.ts';
-import { program } from '../testing/fixture.test-kit.ts';
+import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { a, main, session, times } from './stepping.test-kit.ts';
 

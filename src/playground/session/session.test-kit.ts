@@ -12,6 +12,7 @@ import type { Standing } from '../protocol/page-events.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
 import type { RunnerHandle } from '../protocol/runner/runner-channel.ts';
 import { pairedRunner } from '../runner/paired-runner.test-kit.ts';
+import { stood } from '../testing/stood.ts';
 import { Session, type SessionSeams } from './session.ts';
 
 /** The real time a test's session starts at, in milliseconds: any, and never the machine's. */
@@ -26,13 +27,26 @@ export const savedBy = ({ moments }: Pick<Viewed, 'moments'>): readonly string[]
 /** The name of what a start began, a start's or a context's. */
 export const nameOf = (ran: RanBy): string => ('start' in ran ? ran.start : ran.context);
 
-/** How long a test waits for what it expects before it fails, in milliseconds. */
-const patience = 10_000;
+/** What a test's session is made with, beside its seams. */
+export interface SessionTested {
+  /** How long each wait of the test lasts before it fails, in milliseconds (testing/stood.ts). */
+  readonly patience?: number;
+}
+
+/** What a wait that failed says the view held. */
+const heldOf = ({ run, calls, starts, contexts }: Viewed): string =>
+  JSON.stringify({
+    run,
+    calls: [...calls.values()],
+    starts: [...starts.values()],
+    contexts: [...contexts.values()],
+  });
 
 /** A session holding `build`, if one is given, with what drives and reads it. */
 export function sessionTest(
   build?: BuildMade,
   seams: Partial<SessionSeams> & { readonly runners?: () => RunnerHandle } = {},
+  { patience }: SessionTested = {},
 ) {
   sessions += 1;
   const session = new Session({
@@ -50,30 +64,7 @@ export function sessionTest(
   }
   /** Resolves with the view once `stands` holds of it; fails saying what it waited for. */
   const until = (what: string, stands: (viewed: Viewed) => boolean): Promise<Viewed> =>
-    new Promise((resolve, reject) => {
-      const check = () => {
-        if (!stands(view.get())) {
-          return false;
-        }
-        clearTimeout(timer);
-        stop();
-        resolve(view.get());
-        return true;
-      };
-      const timer = setTimeout(() => {
-        stop();
-        const { run, calls, starts, contexts } = view.get();
-        const held = JSON.stringify({
-          run,
-          calls: [...calls.values()],
-          starts: [...starts.values()],
-          contexts: [...contexts.values()],
-        });
-        reject(new Error(`Waited for ${what}, which never stood. Held: ${held}`));
-      }, patience);
-      const stop = view.subscribe(check);
-      check();
-    });
+    stood(view, what, stands, { held: heldOf, ...(patience !== undefined && { patience }) });
   /** Sends `command`; its result, or a failure saying how it was refused. */
   const done = async <Kind extends CommandKind>(
     command: CommandOf<Kind>,

@@ -9,7 +9,7 @@ import { rootHost } from '../../runtime/host/boundary/host-modules.ts';
 import { platformImport } from '../../runtime/host/boundary/module-import.ts';
 import { int } from '../session/record/statement-record.test-kit.ts';
 import { sessionTest } from '../session/session.test-kit.ts';
-import { buildOf, program } from '../testing/fixture.test-kit.ts';
+import { buildOf, program } from '../testing/program-build.test-kit.ts';
 import { pairedRunner } from './paired-runner.test-kit.ts';
 
 let tested: ReturnType<typeof sessionTest> | undefined;

@@ -5,10 +5,8 @@
  * the record as the call's first input.
  */
 
+import { buildOf, closedAfterEach, nameOf, program } from '@istalang/ista/playground/testing/run';
 import { describe, expect, it } from 'vitest';
-import { closedAfterEach } from '../../../src/playground/session/record/statement-record.test-kit.ts';
-import { nameOf } from '../../../src/playground/session/session.test-kit.ts';
-import { buildOf, program } from '../../../src/playground/testing/fixture.test-kit.ts';
 import { recordedWords } from './recorded.ts';
 import { stamp } from './times.ts';
 import { written } from './values.ts';

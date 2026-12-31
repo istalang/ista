@@ -7,14 +7,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { callAwaited } from '../../protocol/awaited.ts';
-import {
-  buildOf,
-  fixtureBuild,
-  fixtureProgram,
-  linkedKit,
-  program,
-  writtenHost,
-} from '../../testing/fixture.test-kit.ts';
+import { fixtureBuild, fixtureProgram, writtenHost } from '../../testing/fixture.test-kit.ts';
+import { buildOf, linkedKit, program } from '../../testing/program-build.test-kit.ts';
 import { int } from '../record/statement-record.test-kit.ts';
 import { sessionTest } from '../session.test-kit.ts';
 

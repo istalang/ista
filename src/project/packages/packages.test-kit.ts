@@ -11,39 +11,15 @@ import { diagnose } from '../../compiler/compile.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { codesIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
-import type { CopyPath } from '../../foundation/language/names/package-paths.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import { packageFolderOf } from '../../packages/hash.ts';
-import type { Lock, Locked } from '../../packages/lock.ts';
+import type { Locked } from '../../packages/lock.ts';
 import { packageNameOf, versionOf } from '../../packages/manifest.ts';
-import { lockText } from '../../packages/schema/codec/lock.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { keptDiskFiles } from '../files/disk-files.ts';
 import { loadProject } from '../project.ts';
-
-/** A package's manifest: its `name` and `version`, then `fields` as lines written whole. */
-export function manifestWith(name: string, version: string, ...fields: string[]): string {
-  return [
-    "from '/std/package' import Package, Program, Source",
-    'const package = Package:',
-    `  name: "${name}"`,
-    `  version: "${version}"`,
-    '  ista: "*"',
-    '  license: "MIT"',
-    ...fields,
-    '',
-  ].join('\n');
-}
-
-/** A package's manifest: its `name` and `version`, and its links as written lines. */
-export function manifest(name: string, version: string, ...links: string[]): string {
-  const field = links.length === 0 ? [] : ['  links:', ...links.map((link) => `    ${link}`)];
-  return manifestWith(name, version, ...field);
-}
-
-export const gitLink = (mount: string, url: string, ref = 'v1') =>
-  `"${mount}": Source.Git(url: "${url}", ref: "${ref}")`;
+import { gitLink, lockTextOf, manifest, pathLockedOf } from './package-texts.test-kit.ts';
 
 /** A dependency the fixture vendors: its lock entry, and its files beside its manifest. */
 export interface Vendored {
@@ -78,15 +54,6 @@ export function lockedOf({
   } as Locked & { readonly source: { readonly kind: 'git' } };
 }
 
-/** The lock entry of a root's own `Path` package `name` at `version`, in its folder `dir`. */
-export function pathLockedOf(name: string, version: string, dir: string): Locked {
-  return {
-    name: packageNameOf(name) ?? unreachable(`${name} is no package name`),
-    version: versionOf(version) ?? unreachable(`${version} is no version`),
-    source: { kind: 'path', dir },
-  };
-}
-
 /**
  * A shop and the `kit` it links by path at `/lib/kit`, each a package of its own beside the
  * other: their files by path from the folder holding both, the shop's `main.ista` holding `main`.
@@ -104,12 +71,6 @@ export function shopLinkingKit(main: string): Readonly<Record<string, string>> {
     'kit/package.ista': manifest(...kit),
     'kit/api.ista': 'fn doubled(count: Int) -> Int: count + count\n',
   };
-}
-
-/** The lockfile's text pinning `entries`, each by the copy path written as its key. */
-export function lockTextOf(entries: readonly (readonly [string, Locked])[]): string {
-  const lock: Lock = new Map(entries.map(([copy, locked]) => [copy as CopyPath, locked]));
-  return lockText(lock);
 }
 
 /**

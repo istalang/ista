@@ -21,7 +21,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { tempProject } from '../../../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
-import { manifest } from '../../../project/packages/packages.test-kit.ts';
+import { manifest } from '../../../project/packages/package-texts.test-kit.ts';
 import { ista } from '../../cli.test-kit.ts';
 import { testRepository } from './vendoring/git.test-kit.ts';
 import { licenseFile, lockOf, vendored, vendoredVersions } from './vendoring/vendored.test-kit.ts';

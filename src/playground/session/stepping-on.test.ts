@@ -8,7 +8,8 @@ import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import type { Viewed } from '../page/view.ts';
 import type { Place } from '../protocol/page-commands.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
-import { program, writtenHost } from '../testing/fixture.test-kit.ts';
+import { writtenHost } from '../testing/fixture.test-kit.ts';
+import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { b, main, session } from './stepping.test-kit.ts';
 

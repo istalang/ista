@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { callAwaited } from '../../protocol/awaited.ts';
 import type { RecordedStep } from '../../protocol/record/record-protocol.ts';
-import { buildOf, program } from '../../testing/fixture.test-kit.ts';
+import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { savedBy, type sessionTest } from '../session.test-kit.ts';
 import { closedAfterEach, int, named } from './statement-record.test-kit.ts';
 

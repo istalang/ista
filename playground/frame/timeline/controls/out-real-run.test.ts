@@ -10,9 +10,8 @@
  */
 
 import type { Place } from '@istalang/ista/playground';
+import { buildOf, closedAfterEach, program } from '@istalang/ista/playground/testing/run';
 import { expect, it } from 'vitest';
-import { closedAfterEach } from '../../../../src/playground/session/record/statement-record.test-kit.ts';
-import { buildOf, program } from '../../../../src/playground/testing/fixture.test-kit.ts';
 import { lineStepOf } from '../../../view/history/line-stood.ts';
 import type { StepsRead } from '../../../view/history/steps-read.ts';
 

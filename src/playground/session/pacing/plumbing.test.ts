@@ -4,7 +4,8 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildOf, program, writtenHost } from '../../testing/fixture.test-kit.ts';
+import { writtenHost } from '../../testing/fixture.test-kit.ts';
+import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { int } from '../record/statement-record.test-kit.ts';
 import { sessionTest } from '../session.test-kit.ts';
 import { session as stepped } from '../stepping.test-kit.ts';

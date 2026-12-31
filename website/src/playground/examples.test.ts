@@ -6,12 +6,10 @@
  * example opens on an error, refuses its start, or stops on an answer its program can't read.
  */
 
+import type { sessionTest } from '@istalang/ista/playground/testing/run';
 import { exampleBuild } from 'ista-playground/web/page-program';
-import { bundleImport } from 'ista-playground/web/runner-host';
+import { exampleStarted } from 'ista-playground/web/testing/example-started.test-kit';
 import { expect, it } from 'vitest';
-import { pairedRunner } from '../../../src/playground/runner/paired-runner.test-kit.ts';
-import { sessionTest } from '../../../src/playground/session/session.test-kit.ts';
-import { whenTestDone } from '../../../test/teardowns.ts';
 import { examples } from './examples.ts';
 import { hosts } from './hosts.ts';
 
@@ -84,10 +82,6 @@ it.each(examples)('builds “$title” clean and plays it to its end', async (ex
   expect(left.filter((extern) => !extern.async)).toEqual([]);
 
   // The run: the clock is the session's, so an example's hours pass as play jumps them.
-  const session = sessionTest(build, { runners: () => pairedRunner(bundleImport(hosts)) });
-  whenTestDone(session.close);
-  await session.until('the build to be taken', ({ build: shown }) => shown?.taken !== undefined);
-  await session.startMain();
-  const { starts } = await playedOut(session, answers);
+  const { starts } = await playedOut(await exampleStarted(build, hosts), answers);
   expect(starts.get('main')).toMatchObject({ state: 'returned', returned });
 });

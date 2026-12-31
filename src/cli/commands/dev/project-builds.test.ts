@@ -9,11 +9,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { settledProject, settledUnder, tempProject } from '../../../../test/project.test-kit.ts';
 import { diskFiles, keptDiskFiles } from '../../../project/files/disk-files.ts';
-import {
-  manifest,
-  manifestWith,
-  shopLinkingKit,
-} from '../../../project/packages/packages.test-kit.ts';
+import { manifest, manifestWith } from '../../../project/packages/package-texts.test-kit.ts';
+import { shopLinkingKit } from '../../../project/packages/packages.test-kit.ts';
 import { testSideRunner } from '../../../runtime/host/side-program.test-kit.ts';
 import { entryLocation } from '../../compile-entry.ts';
 import { fixtureProject } from './dev.test-kit.ts';

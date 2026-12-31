@@ -5,9 +5,8 @@
  */
 
 import type { Viewed } from '@istalang/ista/playground';
+import { buildOf, closedAfterEach, program } from '@istalang/ista/playground/testing/run';
 import { describe, expect, it } from 'vitest';
-import { closedAfterEach } from '../../../src/playground/session/record/statement-record.test-kit.ts';
-import { buildOf, program } from '../../../src/playground/testing/fixture.test-kit.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
 import { futureWords } from '../../view/awaited/awaited.ts';
 

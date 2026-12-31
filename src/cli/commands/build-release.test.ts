@@ -9,12 +9,8 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { tempProject as project } from '../../../test/project.test-kit.ts';
-import {
-  gitLink,
-  manifest,
-  project as projectWith,
-  type Vendored,
-} from '../../project/packages/packages.test-kit.ts';
+import { gitLink, manifest } from '../../project/packages/package-texts.test-kit.ts';
+import { project as projectWith, type Vendored } from '../../project/packages/packages.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 
 /** The dependency's `todo()`, reported as an error. */

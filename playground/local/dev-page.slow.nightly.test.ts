@@ -20,7 +20,7 @@ import {
   lockTextOf,
   manifest,
   pathLockedOf,
-} from '../../src/project/packages/packages.test-kit.ts';
+} from '../../src/project/packages/package-texts.test-kit.ts';
 import { tempProject } from '../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import { browserPage } from '../browser.test-kit.ts';

@@ -13,13 +13,13 @@ import { diagnose } from '../../compiler/compile.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { packageFolderOf } from '../../packages/hash.ts';
 import { keptDiskFiles } from '../../project/files/disk-files.ts';
+import { gitLink } from '../../project/packages/package-texts.test-kit.ts';
 import {
   app,
   d,
   dependencies,
   e,
   forms,
-  gitLink,
   lockedOf,
   project,
 } from '../../project/packages/packages.test-kit.ts';

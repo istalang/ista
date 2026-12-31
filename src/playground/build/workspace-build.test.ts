@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { projectModuleId } from '../../compiler/program/module-ids.ts';
 import { memoryWorkspace } from '../../editor/lsp/memory-workspace.test-kit.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
-import { fixtureProgram, program } from '../testing/fixture.test-kit.ts';
+import { fixtureProgram } from '../testing/fixture.test-kit.ts';
+import { program } from '../testing/program-build.test-kit.ts';
 import { builtFromWorkspace } from './workspace-build.ts';
 
 const main = projectModuleId('main');

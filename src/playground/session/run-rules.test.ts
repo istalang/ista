@@ -9,7 +9,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { timersOf } from '../page/held/timers-due.ts';
 import { callAwaited } from '../protocol/awaited.ts';
-import { buildOf, fixtureBuild, program, writtenHost } from '../testing/fixture.test-kit.ts';
+import { fixtureBuild, writtenHost } from '../testing/fixture.test-kit.ts';
+import { buildOf, program } from '../testing/program-build.test-kit.ts';
 import { int } from './record/statement-record.test-kit.ts';
 import { savedBy, sessionTest, startedAt } from './session.test-kit.ts';
 
