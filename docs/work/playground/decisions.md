@@ -535,3 +535,9 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 **His word.** `test(2.4)` instead of "test, 2.4"; a long input is written `...`.
 
 **My reading.** A job and a context are named by one rule, so a context reads `rollout(2.4)` too; all inputs in order, each too long to fit written `...`, the full call in the title.
+
+## A long input in a name
+
+**Question.** With names as calls and long inputs written `...`, the Leave example's two contexts both read `requestLeave(...)`: rows, the selection menu and Next context identical.
+
+**Decided.** An input too long whole is written by the short words the page already has for a value in a name (its first field: `requestLeave(sara)`); `...` only where it has none. **Why:** a name that tells two contexts apart is its whole use. **Alternatives:** `...` for every long input as he said (identical names); the own name beside the row (a second name to read).
