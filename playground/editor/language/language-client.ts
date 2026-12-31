@@ -6,7 +6,7 @@
  *
  * - **A document no model holds** makes the client throw on a location in it: before a reply
  *   naming one reaches it, its text is asked (a std module's of the server, `ista/source`; a
- *   library's file's of the page, `textAt`) and a model made of it, which the page then opens
+ *   library's file's of the page, held or read, `textAt`) and a model made of it, which the page then opens
  *   read only.
  * - **The client lower-cases a document's address** as it syncs one, and in no request, so a file
  *   with a capital in its name would be two documents to the server: it is told the address the
@@ -25,8 +25,8 @@ import { languageId } from './language-id.ts';
 export type ClientTransport = ConstructorParameters<typeof lsp.MonacoLspClient>[0];
 type Message = Parameters<ClientTransport['send']>[0];
 
-/** The text of the document at an address, where the page has one of no std module's. */
-type TextAt = (address: string) => string | undefined;
+/** The text of the document at an address of no std module's, where the page has or reads one. */
+type TextAt = (address: string) => Promise<string | undefined>;
 
 /** The addresses of the documents a reply's locations name that no model holds. */
 function unheldIn(result: unknown): readonly string[] {
@@ -54,7 +54,7 @@ function withDocuments(inner: ClientTransport, textAt: TextAt): ClientTransport 
   };
   const modelled = async (uri: string) => {
     const address = Uri.parse(uri);
-    const text = isStdDocument(uri) ? await sourceOf(uri) : textAt(uri);
+    const text = await (isStdDocument(uri) ? sourceOf(uri) : textAt(uri));
     if (typeof text === 'string' && editor.getModel(address) === null) {
       editor.createModel(text, languageId, address);
     }

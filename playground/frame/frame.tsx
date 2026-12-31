@@ -31,7 +31,7 @@ import { usePlaces } from '../view/pace/places-asked.ts';
 import { usePageKey } from '../view/page/page-key.ts';
 import { addFonts } from './browser/fonts.ts';
 import { type CodeLooked, useCodeLooked } from './code/code-looked.ts';
-import { CodePane, type PageCode, type UnsavedFiles } from './code/code-pane.tsx';
+import { CodePane, type EditedCode, type UnsavedFiles } from './code/code-pane.tsx';
 import type { ExplorerEdits } from './code/explorer/editing.ts';
 import { type DeleteAsked, deleteQuestion, fileChanges } from './code/file-changes.ts';
 import type { FilesChanged, FilesHeld } from './code/project-files.ts';
@@ -71,7 +71,7 @@ export interface EditedSource {
    * Saves `file`, each shell's own doing: written to the disk, or kept as the page keeps every
    * edit. Why it was not saved, where it was not.
    */
-  readonly save: PageCode['save'];
+  readonly save: EditedCode['save'];
   /** The files edited and not saved; none ever where every edit is kept as it is made. */
   readonly unsaved?: UnsavedFiles;
   readonly examples?: ReactNode;
@@ -191,7 +191,7 @@ function EditedPage({
 }
 
 /** Saves the file in front as Mod+S is pressed, which a browser then never takes for its own save. */
-function useSaveKey({ open, isEdited, save }: PageCode, say: (note: string) => void): void {
+function useSaveKey({ open, isEdited, save }: EditedCode, say: (note: string) => void): void {
   usePageKey('Mod+S', () => {
     const front = tabInFront(open.get());
     if (front?.kind === 'file' && isEdited(front.file)) {
@@ -205,7 +205,7 @@ const ownPanels = [...framePanels, ...builtIns];
 
 /** What a page is drawn over: its code, and what is its own of it. */
 interface PageOver extends Pick<FrameProps, 'view' | 'loadPanel'> {
-  readonly code: PageCode;
+  readonly code: EditedCode;
   /** What a person changes of which files the project has; none where that is not the page's. */
   readonly edits?: ExplorerEdits | undefined;
   readonly question?: SourceQuestion | undefined;

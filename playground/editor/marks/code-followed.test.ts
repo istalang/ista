@@ -6,8 +6,8 @@
 
 import type { View, Viewed } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
-import { codeFollowed } from '../../editor/marks/code-followed.ts';
-import { mainOpen } from '../places/main/main-open.ts';
+import { mainOpen } from '../../frame/places/main/main-open.ts';
+import { codeFollowed } from './code-followed.ts';
 
 const file = (path: string, module: string) => ({ path, module });
 

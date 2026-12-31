@@ -16,6 +16,7 @@ import { refusalOf, resultOf } from '../../../../playground/protocol/page-comman
 import { shopLinkingKit } from '../../../../project/packages/packages.test-kit.ts';
 import { startedProject } from '../dev-playground.test-kit.ts';
 import { main, own, prices, startedShop } from '../shop.test-kit.ts';
+import { ProjectEdits } from './project-edits.ts';
 
 describe("the project's own files, for its page", () => {
   it('lists each with the text the disk holds, a library’s and the std’s left out', {
@@ -38,10 +39,6 @@ describe("the project's own files, for its page", () => {
   }, async () => {
     const { shop, page, listed, save } = await startedShop();
     const edited = 'const price: Int = 21\n';
-    // Before the page was listed anything, nothing is its to write.
-    expect(refusalOf(await save('prices.ista', edited, digestOfText(prices)))).toContain(
-      'is no file of the project',
-    );
     await listed();
     const saved = await save('prices.ista', edited, digestOfText(prices));
     expect(resultOf(saved)).toEqual({ digest: digestOfText(edited) });
@@ -64,6 +61,13 @@ describe("the project's own files, for its page", () => {
     await page.until('the save to be heard', ({ build }) => build?.texts === 'ahead');
     expect(Object.keys((await listed()).files)).toEqual(own);
 
+    // No module of the program any more, and still a file the page edits: its change is told.
+    const { disk: moves } = page.view.get();
+    writeFileSync(join(shop, 'prices.ista'), `${prices}// noted\n`);
+    await page.until('the change of a file no module imports', ({ disk }) => disk > moves);
+    expect((await listed()).files['prices.ista']?.text).toBe(`${prices}// noted\n`);
+    writeFileSync(join(shop, 'prices.ista'), prices);
+
     rmSync(join(shop, 'prices.ista'));
     expect(Object.keys((await listed()).files)).toEqual(
       own.filter((file) => file !== 'prices.ista'),
@@ -85,6 +89,27 @@ describe("the project's own files, for its page", () => {
     const refused = await save('prices.ista', 'const price: Int = 4\n', digestOfText(prices));
     expect(refusalOf(refused)).toContain('changed on the disk');
     expect(readFileSync(join(shop, 'prices.ista'), 'utf8')).toBe(theirs);
+  });
+});
+
+describe('whether a file a page may edit moved on the disk', () => {
+  it('is said once per change of which there are or of one’s text, and not while all stand', () => {
+    const root = tempProject({ 'main.ista': 'one\n', 'prices.ista': 'two\n' });
+    const files = ['main.ista', 'prices.ista'].map((path) => ({
+      path,
+      module: path,
+      text: '',
+      digest: '',
+    }));
+    const edits = new ProjectEdits({ root, files: () => ({ files, entry: 'main.ista' }) });
+    expect(edits.moved()).toBe(true);
+    expect(edits.moved()).toBe(false);
+    writeFileSync(join(root, 'prices.ista'), 'two and more\n');
+    expect(edits.moved()).toBe(true);
+    expect(edits.moved()).toBe(false);
+    rmSync(join(root, 'prices.ista'));
+    expect(edits.moved()).toBe(true);
+    expect(edits.moved()).toBe(false);
   });
 });
 

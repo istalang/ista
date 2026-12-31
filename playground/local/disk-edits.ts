@@ -13,6 +13,9 @@
  *   the page read (`of`), and whatever was typed while it was written is unsaved after it. The
  *   disk read meanwhile holding the very text being written is the save's own doing, no change
  *   of another's to ask about.
+ * - **One text is compared, the page's:** a document reads a text its own way (a line's end, a
+ *   byte order mark), so what a file is an edit of is the disk's text as the page holds it once
+ *   put, beside the disk's own digest, never the disk's raw text.
  * - No editor is named: the texts are given (`EditedTexts`), the editor's documents on the page,
  *   a map in a test.
  */
@@ -33,8 +36,11 @@ import type { SourceQuestion } from '../frame/message/message.tsx';
 export interface EditedTexts {
   /** Each file's text as the page has it. */
   readonly held: () => Readonly<Record<string, string>>;
-  /** The file at `path` holds `text`: made where the page has none, never a person's edit. */
-  readonly put: (path: string, text: string) => void;
+  /**
+   * The file at `path` holds `text`: made where the page has none, never a person's edit. The
+   * text as the page then holds it.
+   */
+  readonly put: (path: string, text: string) => string;
   /** The page has the file at `path` no more. */
   readonly drop: (path: string) => void;
   /** Calls `changed` after each change to a text or to which files there are; what stops it. */
@@ -44,7 +50,7 @@ export interface EditedTexts {
 /** What the page says of the file at `path`, edited here and changed there. */
 const conflictWords = (path: string, theirs: DiskText | undefined): string =>
   theirs === undefined
-    ? `${path} was deleted on the disk while you edited it here.`
+    ? `${path} is no longer a file of the project on the disk, and you edited it here.`
     : `${path} changed on the disk while you edited it here.`;
 
 const sameText = (one: DiskText | undefined, other: DiskText | undefined): boolean =>
@@ -89,8 +95,7 @@ export class DiskEdits {
       this.#base.delete(path);
       this.#texts.drop(path);
     } else {
-      this.#base.set(path, text);
-      this.#texts.put(path, text.text);
+      this.#base.set(path, { text: this.#texts.put(path, text.text), digest: text.digest });
     }
   }
 
@@ -142,8 +147,11 @@ export class DiskEdits {
       const isPages = [held[path], this.#saving.get(path)].includes(there?.text);
       if (!this.#base.has(path) || (isUnedited && !sameText(there, read))) {
         this.#take(path, there);
-      } else if (sameText(there, read) || (there !== undefined && isPages)) {
-        // Nothing moved there, or the disk holds what the page has or is writing: an edit of it.
+      } else if (sameText(there, read)) {
+        // Nothing moved there: the page's text is an edit of what it was one of.
+        this.#theirs.delete(path);
+      } else if (there !== undefined && isPages) {
+        // The disk holds what the page has or is writing: an edit of it.
         this.#rebase(path, there);
       } else {
         this.#theirs.set(path, there);

@@ -16,7 +16,7 @@
  *   watches it by its inode keep it.
  */
 
-import { lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { lstatSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isOfLibrary } from '../../../../foundation/language/names/code-owner.ts';
@@ -59,28 +59,54 @@ export class ProjectEdits {
   readonly #builds: Pick<ProjectBuilds, 'files' | 'root'>;
   /** Every file listed so far, by the name it was listed under: where it lies. */
   readonly #listed = new Map<string, string>();
+  /** How the files listed stood on the disk as `moved` last looked. */
+  #stood = '';
 
   /** The edits of the project `builds` reads. */
   constructor(builds: Pick<ProjectBuilds, 'files' | 'root'>) {
     this.#builds = builds;
   }
 
-  /** The project's own files as the disk holds them now. */
-  readonly files = (): ProjectOnDisk => {
-    const { root } = this.#builds;
+  /** Lists each file of the project's own the program now reads; the module the program is rooted at, by its path. */
+  #list(): string | undefined {
     const { files, entry } = this.#builds.files();
     for (const { path, module } of files) {
       if (!isOfLibrary(module)) {
-        this.#listed.set(path, resolve(root, path));
+        this.#listed.set(path, resolve(this.#builds.root, path));
       }
     }
+    return files.find(({ module }) => module === entry)?.path;
+  }
+
+  /**
+   * Whether the files listed stand on the disk otherwise than when this was last asked: which
+   * there are, or one's time or size, a look at each and no reading. The one telling of "a file
+   * a page may edit moved", a file no module imports any more among them.
+   */
+  moved(): boolean {
+    this.#list();
+    const stands = [...this.#listed]
+      .map(([path, file]) => {
+        const there = orNothing(() => statSync(file));
+        return `${path}\0${there?.mtimeMs}\0${there?.size}`;
+      })
+      .join('\n');
+    const isMoved = stands !== this.#stood;
+    this.#stood = stands;
+    return isMoved;
+  }
+
+  /** The project's own files as the disk holds them now. */
+  readonly files = (): ProjectOnDisk => {
+    const { root } = this.#builds;
+    const main = this.#list();
     const held = [...this.#listed].flatMap(([path, file]) => {
       const text = liesIn(file, root) ? diskText(file) : undefined;
       return text === undefined ? [] : [[path, text] as const];
     });
     return {
       root: pathToFileURL(root).href,
-      main: files.find(({ module }) => module === entry)?.path,
+      main,
       files: Object.fromEntries(held),
     };
   };

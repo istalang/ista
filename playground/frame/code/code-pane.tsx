@@ -42,7 +42,7 @@ function noErrorWords(build: BaseSession['build']): string | undefined {
 export type UnsavedFiles = Stored<ReadonlySet<string>>;
 
 /** A page's code, however its files are held. */
-export interface PageCode {
+export interface EditedCode {
   /** The editor, showing the file `open` shows. */
   readonly editor: ReactNode;
   readonly open: MainOpen;
@@ -84,7 +84,7 @@ export function CodePane({
   panels,
 }: {
   readonly session: BaseSession;
-  readonly page: PageCode;
+  readonly page: EditedCode;
   readonly code: CodeLooked;
   /**
    * How a panel open in the main area is drawn: its tab among the files', and the panel itself

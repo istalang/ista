@@ -3,18 +3,19 @@
  * shell has (../editor/page-code.ts) over the project's own files as the disk holds them, on the
  * language server the dev server runs, with what is typed kept beside the disk's (disk-edits.ts).
  *
- * - **The disk is asked again whenever the session says the texts moved** (a `build` event, told
- *   at each change under the project): which files there are, and each one's text.
+ * - **The disk is asked again whenever the session says it moved** (the `disk` event, of the
+ *   program's files and of every file the page may edit): which files there are, and each text.
  * - **A library's file is the build's reading** (`source`), so it is read again once another
  *   build was made, and never edited.
  * - **Which files there are is the disk's:** the page makes, renames and deletes none.
+ * - **Leaving the page asks first while a file is unsaved** (leaving-asked.ts).
  */
 
 import {
   type LanguageLink,
-  listeners,
   type ProjectOnDisk,
   resultOf,
+  thrownMessage,
   type View,
 } from '@istalang/ista/playground';
 import { editor as monacoEditor, Uri } from 'monaco-editor';
@@ -22,10 +23,10 @@ import { breakpointsInEditor } from '../editor/breakpoints/breakpoints-in-editor
 import { documentAddresses } from '../editor/document-addresses.ts';
 import type { EditorHeld } from '../editor/editor-place.tsx';
 import { type ClientTransport, portTransport } from '../editor/language/language-client.ts';
-import { followed, type PageCode, pageCode } from '../editor/page-code.ts';
+import { type PageCode, pageCode } from '../editor/page-code.ts';
 import type { EditedSource } from '../frame/frame.tsx';
-import { sourceRead } from '../view/build/source-read.ts';
 import { DiskEdits, type EditedTexts } from './disk-edits.ts';
+import { leavingAsked } from './leaving-asked.ts';
 
 /** `ista dev`'s page, as a frame and its entry hold it. */
 export interface LocalShell
@@ -61,9 +62,17 @@ function linkTransport(link: LanguageLink): ClientTransport {
   };
 }
 
-/** Calls `ask` at once and whenever `view`'s builds are told anew, one asking at a time; what stops it. */
-function askedAtEachBuild(view: View, ask: () => Promise<void>): () => void {
-  let told = view.get().build;
+/**
+ * Calls `ask` whenever `view` says the disk moved or another build was made, one asking at a
+ * time, `failed` told why one threw; what stops it.
+ */
+function askedAsDiskMoves(
+  view: View,
+  ask: () => Promise<void>,
+  failed: (why: string) => void,
+): () => void {
+  const stands = () => `${view.get().disk} ${view.get().build?.latest}`;
+  let told = stands();
   let asking: Promise<void> | undefined;
   let isAskedAgain = false;
   const asked = (): void => {
@@ -72,7 +81,7 @@ function askedAtEachBuild(view: View, ask: () => Promise<void>): () => void {
       return;
     }
     asking = ask()
-      .catch(() => undefined)
+      .catch((error: unknown) => failed(thrownMessage(error)))
       .then(() => {
         asking = undefined;
         if (isAskedAgain) {
@@ -81,11 +90,11 @@ function askedAtEachBuild(view: View, ask: () => Promise<void>): () => void {
         }
       });
   };
+  // At once too: the disk may have moved since the project was first listed.
   asked();
   return view.subscribe(() => {
-    const { build } = view.get();
-    if (build !== told) {
-      told = build;
+    if (stands() !== told) {
+      told = stands();
       asked();
     }
   });
@@ -112,68 +121,68 @@ const textsOf = ({ project, open }: Pick<PageCode, 'project' | 'open'>): EditedT
   held: () => project.held().files,
   put: project.put,
   drop: (path) => {
-    project.remove(path);
     open.close(path);
+    project.remove(path);
   },
   onChange: project.onChange,
 });
 
 /** The page of the project `disk` lists, over `view`, its editor on the server behind `link`. */
 export function localShell(view: View, disk: ProjectOnDisk, link: LanguageLink): LocalShell {
-  const unread = listeners<[why: string]>();
   /** The project's own files, as the disk last listed them. */
   let own: ReadonlySet<string> = new Set(Object.keys(disk.files));
   const code = pageCode({
+    view,
     held: { files: {}, folders: [] },
     main: disk.main,
     addresses: documentAddresses(disk.root),
     isOwn: (file) => own.has(file),
     language: linkTransport(link),
-    // The page holds the text of no file but the project's own.
-    textOf: () => undefined,
-    read: async (file) => (await sourceRead(view, file)).text,
-    unread: unread.tell,
   });
-  const { project, open, editor } = code;
+  const { project, open, shown } = code;
   const edits = new DiskEdits(textsOf(code), view.send);
   edits.read(disk.files);
   const stops = breakpointsInEditor(view, {
     project,
     left: undefined,
     open,
-    editor,
+    editor: shown,
     moved: () => undefined,
   });
-  const { look, stop } = followed(view, code);
   let attempt = view.get().build?.latest;
-  const stopAsking = askedAtEachBuild(view, async () => {
-    const now = resultOf(await view.send({ kind: 'files' }));
-    if (now !== undefined) {
-      own = new Set(Object.keys(now.files));
-      edits.read(now.files);
-    }
-    const { latest } = view.get().build ?? {};
-    if (latest !== attempt) {
-      attempt = latest;
-      editor.forgetOthers();
-    }
-  });
+  const stopAsking = askedAsDiskMoves(
+    view,
+    async () => {
+      const now = resultOf(await view.send({ kind: 'files' }));
+      if (now !== undefined) {
+        own = new Set(Object.keys(now.files));
+        edits.read(now.files);
+      }
+      const { latest } = view.get().build ?? {};
+      if (latest !== attempt) {
+        attempt = latest;
+        shown.forgetOthers();
+      }
+    },
+    code.unread,
+  );
+  const stopAskingToLeave = leavingAsked(edits.unsaved);
   return {
     view,
-    editor: code.place,
-    onUnread: unread.listen,
+    editor: code.editor,
+    onUnread: code.onUnread,
     files: project,
     open,
-    look,
+    look: code.look,
     save: (file) => edits.save(file),
     unsaved: edits.unsaved,
     asked: edits.asked,
     dispose: () => {
-      for (const done of [stopAsking, stop, stops.stop, () => edits.stop(), link.close]) {
+      for (const done of [stopAsking, stopAskingToLeave, stops.stop, () => edits.stop()]) {
         done();
       }
-      editor.dispose();
-      project.dispose();
+      link.close();
+      code.dispose();
     },
   };
 }

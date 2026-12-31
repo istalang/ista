@@ -39,8 +39,11 @@ export interface ProjectDocuments extends ProjectFiles {
   readonly held: () => ProjectHeld;
   /** Puts `held` in place of every file there is. */
   readonly replace: (held: ProjectHeld) => void;
-  /** The file at `path` holds `text`, made where there is none: the page's doing, no person's edit. */
-  readonly put: (path: string, text: string) => void;
+  /**
+   * The file at `path` holds `text`, made where there is none: the page's doing, no person's
+   * edit. The text as its document holds it, which reads a line's end and a byte order mark its own way.
+   */
+  readonly put: (path: string, text: string) => string;
   /** Calls `changed` after each change to a text or to which files there are. */
   readonly onChange: (changed: () => void) => () => void;
   /** Calls `edited` with the path of a file the person edited; a text set whole is the page's. */
@@ -54,7 +57,11 @@ function documentsByPath({ documentOf }: DocumentAddresses) {
   const changed = listeners();
   const edited = listeners<[path: string]>();
   const open = (path: string, text: string) => {
-    const document = monacoEditor.createModel(text, languageId, Uri.parse(documentOf(path)));
+    const at = Uri.parse(documentOf(path));
+    // The project's addresses are its own: a document another made there while it had no such
+    // file (a file gone from the disk, shown as the build read it) gives way to the file's.
+    monacoEditor.getModel(at)?.dispose();
+    const document = monacoEditor.createModel(text, languageId, at);
     document.onDidChangeContent(({ isFlush }) => {
       if (!isFlush) {
         edited.tell(path);
@@ -128,6 +135,7 @@ export function projectDocuments(
     put: (path, text) => {
       hold(path, text);
       list(listed.get().folders);
+      return documents.get(path)?.getValue() ?? text;
     },
     create: (path) => {
       open(path, '');

@@ -18,7 +18,11 @@ const refused = (why: string) => ({ kind: 'refused', why }) as Answered<never>;
 /** A digest as good as any: a text's own. */
 const diskText = (text: string) => ({ text, digest: `#${text}` });
 
-/** A page's texts, a disk, and the edits between them. */
+/** A text as a document holds it: no byte order mark, one end of line. */
+const asHeld = (text: string) =>
+  (text.startsWith('\uFEFF') ? text.slice(1) : text).replaceAll('\r\n', '\n');
+
+/** A page's texts, held as a document holds them, a disk, and the edits between them. */
 function edited(files: Readonly<Record<string, string>>) {
   const page = new Map<string, string>();
   const disk = new Map(Object.entries(files));
@@ -26,8 +30,9 @@ function edited(files: Readonly<Record<string, string>>) {
   const texts: EditedTexts = {
     held: () => Object.fromEntries(page),
     put: (path, text) => {
-      page.set(path, text);
+      page.set(path, asHeld(text));
       changed.tell();
+      return asHeld(text);
     },
     drop: (path) => {
       page.delete(path);
@@ -183,12 +188,29 @@ describe('a file the disk changes', () => {
     expect(unsaved()).toEqual([]);
   });
 
+  it('is not unsaved for what a document reads its own way: a byte order mark, a line’s end', async () => {
+    const marked = '\uFEFFone\r\ntwo\n';
+    const { edits, page, disk, sent, written, unsaved } = edited({ 'main.ista': marked });
+    expect(page.get('main.ista')).toBe('one\ntwo\n');
+    expect(unsaved()).toEqual([]);
+    // Nothing to write, so the disk keeps its own form.
+    await edits.save('main.ista');
+    expect(sent).toEqual([]);
+    expect(disk.get('main.ista')).toBe(marked);
+    // Read again as it is, and changed there: taken in, nothing asked.
+    written('main.ista', marked);
+    written('main.ista', '\uFEFFthree\r\n');
+    expect(page.get('main.ista')).toBe('three\n');
+    expect(edits.asked.get()).toBeUndefined();
+    expect(unsaved()).toEqual([]);
+  });
+
   it('asks of an edited file it deleted, which kept is made again by a save', async () => {
     const { edits, page, disk, type, written, answer } = edited({ 'main.ista': 'one' });
     type('main.ista', 'mine');
     written('main.ista', undefined);
     expect(edits.asked.get()?.words).toBe(
-      'main.ista was deleted on the disk while you edited it here.',
+      'main.ista is no longer a file of the project on the disk, and you edited it here.',
     );
     answer('Keep mine');
     expect(page.get('main.ista')).toBe('mine');

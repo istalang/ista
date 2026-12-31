@@ -214,6 +214,19 @@ describe("ista dev's server", () => {
       body: '{}',
     });
     expect(posted.status).toBe(415);
+    // Every post is read the one way, a language server's messages too.
+    const said = await fetch(`http://${own}/${token}/${localAddresses.language('one')}`, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: '[]',
+    });
+    expect(said.status).toBe(415);
+    const unread = await fetch(`http://${own}/${token}/${localAddresses.language('one')}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '[',
+    });
+    expect(unread.status).toBe(400);
     const unnamed = await fetch(`http://${own}/${token}/${localAddresses.commands}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

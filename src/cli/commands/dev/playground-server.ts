@@ -60,6 +60,7 @@ const status = {
   unauthorized: 401,
   notFound: 404,
   notAllowed: 405,
+  tooLarge: 413,
   notJson: 415,
   failed: 500,
 } as const;
@@ -84,8 +85,11 @@ const fileTypes: ReadonlyMap<string, string> = new Map([
   ['.woff2', 'font/woff2'],
 ]);
 
-/** The most a command's body may hold, in bytes: a panel's command carries a value, never a file. */
-const commandLimit = 8_388_608;
+/**
+ * The most a posted body may hold, in bytes: a command's value, a saved file's text, an editor's
+ * documents as they are opened.
+ */
+const postedLimit = 8_388_608;
 
 const firstScript = /<script/u;
 
@@ -108,13 +112,13 @@ function answer(response: ServerResponse, code: number, { type, body }: Body): v
 
 const said = (body: string): Body => ({ type: types.text, body });
 
-/** The body of `request` as text; undefined for one longer than a command may be. */
+/** The body of `request` as text; undefined for one longer than a posted body may be. */
 async function bodyOf(request: IncomingMessage): Promise<string | undefined> {
   const chunks: Buffer[] = [];
   let length = 0;
   for await (const chunk of request) {
     length += (chunk as Buffer).length;
-    if (length > commandLimit) {
+    if (length > postedLimit) {
       return undefined;
     }
     chunks.push(chunk as Buffer);
@@ -122,14 +126,30 @@ async function bodyOf(request: IncomingMessage): Promise<string | undefined> {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-/** What was posted as a command: a session and a command of some kind; undefined for anything else. */
-function sentOf(body: string): Sent | undefined {
-  let sent: unknown;
-  try {
-    sent = JSON.parse(body);
-  } catch {
-    return undefined;
+/** What a post holds, or the refusal it is answered with. */
+type Posted = { readonly value: unknown } | { readonly refused: number; readonly why: string };
+
+/** The JSON value `request` posts, the one way every post is read: said to be JSON, no longer than `postedLimit`, and read as it. */
+async function postedJson(request: IncomingMessage): Promise<Posted> {
+  if (request.headers['content-type']?.startsWith(types.json) !== true) {
+    return { refused: status.notJson, why: 'What is posted is JSON, and says so.' };
   }
+  const body = await bodyOf(request);
+  if (body === undefined) {
+    return {
+      refused: status.tooLarge,
+      why: `No more than ${postedLimit} bytes are posted at once.`,
+    };
+  }
+  try {
+    return { value: JSON.parse(body) };
+  } catch {
+    return { refused: status.badRequest, why: 'What was posted does not read as JSON.' };
+  }
+}
+
+/** What was posted as a command: a session and a command of some kind; undefined for anything else. */
+function sentOf(sent: unknown): Sent | undefined {
   const { session, command } = (sent ?? {}) as { session?: unknown; command?: unknown };
   const kind = (command as { kind?: unknown } | null | undefined)?.kind;
   return typeof session === 'string' && typeof kind === 'string' ? (sent as Sent) : undefined;
@@ -144,12 +164,12 @@ function streamEvents(session: Session, after: string | undefined, response: Ser
 }
 
 async function takeCommand(session: Session, request: IncomingMessage, response: ServerResponse) {
-  if (request.headers['content-type']?.startsWith(types.json) !== true) {
-    answer(response, status.notJson, said('A command is posted as JSON.'));
+  const posted = await postedJson(request);
+  if ('refused' in posted) {
+    answer(response, posted.refused, said(posted.why));
     return;
   }
-  const body = await bodyOf(request);
-  const sent = body === undefined ? undefined : sentOf(body);
+  const sent = sentOf(posted.value);
   if (sent === undefined) {
     answer(response, status.badRequest, said('A command names its session and its kind.'));
     return;
@@ -178,16 +198,12 @@ async function takeLanguage(
   request: IncomingMessage,
   response: ServerResponse,
 ) {
-  const body = await bodyOf(request);
-  let messages: unknown;
-  try {
-    messages = JSON.parse(body ?? '');
-  } catch {
-    messages = undefined;
-  }
-  if (!Array.isArray(messages)) {
+  const posted = await postedJson(request);
+  if ('refused' in posted) {
+    answer(response, posted.refused, said(posted.why));
+  } else if (!Array.isArray(posted.value)) {
     answer(response, status.badRequest, said('A language server is posted an array of messages.'));
-  } else if (language.take(id, messages)) {
+  } else if (language.take(id, posted.value)) {
     answer(response, status.ok, said(''));
   } else {
     answer(response, status.notFound, said('No such connection is open.'));
@@ -240,7 +256,11 @@ async function route(
   const language = languageOfPath(path);
   const isPosted = request.method === 'POST';
   if (!(isPosted ? isCommand || language !== undefined : request.method === 'GET' && !isCommand)) {
-    answer(response, status.notAllowed, said('A command is posted, and nothing else is.'));
+    answer(
+      response,
+      status.notAllowed,
+      said('Only a command and a language server\u2019s messages are posted; all else is read.'),
+    );
   } else if (isCommand) {
     await takeCommand(served.session, request, response);
   } else if (language !== undefined) {

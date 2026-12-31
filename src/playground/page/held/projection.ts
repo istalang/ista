@@ -64,6 +64,8 @@ export interface Projected extends RunHeld {
   readonly breakpoints: Pick<EventOf<'breakpoints'>, 'at' | 'on'>;
   /** Each changed panel's attempt, by the panel. */
   readonly panels: ReadonlyMap<string, number>;
+  /** How many times the project's files moved on the disk, as the session counts them. */
+  readonly disk: number;
 }
 
 const noRun: RunHeld = {
@@ -92,6 +94,7 @@ export const nothingProjected: Projected = {
   run: undefined,
   breakpoints: { at: [], on: true },
   panels: new Map(),
+  disk: 0,
 };
 
 const withEntry = <Key, Value>(map: ReadonlyMap<Key, Value>, key: Key, value: Value) =>
@@ -159,7 +162,9 @@ function folded(held: Projected, event: SessionEvent): Projected {
       };
     case 'record':
       return { ...held, records: withEntry(held.records, event.stream, event) };
-    default:
+    case 'panel':
       return { ...held, panels: withEntry(held.panels, event.panel, event.attempt) };
+    default:
+      return { ...held, disk: event.moves };
   }
 }

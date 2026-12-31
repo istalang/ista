@@ -21,17 +21,17 @@
  * - The state is a store, as the view is: `get` gives the same object until it changes.
  */
 
-import { listeners, panelKey, stored, type View, viewOf } from '@istalang/ista/playground';
+import { panelKey, stored, type View, viewOf } from '@istalang/ista/playground';
 import { breakpointsInEditor } from '../editor/breakpoints/breakpoints-in-editor.ts';
+import type { EditorHeld } from '../editor/editor-place.tsx';
 import { portTransport } from '../editor/language/language-client.ts';
-import { followed, type PageCode, pageCode } from '../editor/page-code.ts';
+import { type PageCode, pageCode } from '../editor/page-code.ts';
 import type { ProjectHeld } from '../editor/project-documents.ts';
 import type { CodeLooked } from '../frame/code/code-looked.ts';
 import type { ProjectFiles } from '../frame/code/project-files.ts';
 import { browserStorage, type KeepingStorage } from '../frame/layout/browser-storage.ts';
 import type { MainOpen } from '../frame/places/main/main-open.ts';
 import type { LoadPanel, PanelModule } from '../kit/panel.ts';
-import { sourceRead } from '../view/build/source-read.ts';
 import { type Example, hostsOf } from './examples/examples.ts';
 import { type KeptCode, keepCode, readKeptCode } from './examples/kept-code.ts';
 import { type BundledModules, heldAt } from './held-modules.ts';
@@ -64,12 +64,7 @@ interface ExampleChosen {
 }
 
 /** A page's playground, as a frame and a test hold it. */
-export interface WebShell {
-  readonly view: View;
-  /** The editor's element, placed by whoever renders the shell (editor/editor-place.tsx). */
-  readonly editor: HTMLElement;
-  /** Tells `heard` why a file shown could not be read, each time one is not; what stops it. */
-  readonly onUnread: (heard: (why: string) => void) => () => void;
+export interface WebShell extends EditorHeld {
   /** The project's files, which the page lists and changes. */
   readonly files: ProjectFiles;
   /** The tabs open over the code; the editor shows the one shown. */
@@ -238,9 +233,9 @@ function codeKept(
   {
     project,
     open,
-    editor,
+    shown,
     example,
-  }: Pick<PageCode, 'project' | 'open' | 'editor'> & {
+  }: Pick<PageCode, 'project' | 'open' | 'shown'> & {
     /** The example open, by its id. */
     readonly example: () => string;
   },
@@ -251,7 +246,7 @@ function codeKept(
     project,
     left,
     open,
-    editor,
+    editor: shown,
     moved: keep,
   });
   const stopListening = project.onChange(keep);
@@ -296,10 +291,10 @@ export function webShell({
 }: WebShellOptions): WebShell {
   const { first, left } = leftIn(storage, examples);
   const worker = session();
-  const unread = listeners<[why: string]>();
   const language = openedSession(worker, examples, first);
   const view = buildingAsEdited(viewOf(workerTransport(worker)), () => code.client.changes());
   const code = pageCode({
+    view,
     held: left ?? heldOf(first),
     main: programPath,
     addresses: projectAddresses,
@@ -307,10 +302,8 @@ export function webShell({
     language: portTransport(language),
     // Of the packages the project links alone: a file of its own that is no more has no text left.
     textOf: (file) => heldAt(outsideProject(choice.chosen.get().open.files), file),
-    read: async (file) => (await sourceRead(view, file)).text,
-    unread: unread.tell,
   });
-  const { project, open, editor } = code;
+  const { project, open, shown } = code;
   const build = () => view.send({ kind: 'build' });
   const choice = exampleChoice(examples, first, (each) => isEditedOf(project.held(), each), {
     told: async ({ id }) => (await view.send({ kind: 'example', id })).kind === 'done',
@@ -318,33 +311,31 @@ export function webShell({
       // Another program: no line of the last one's is stopped at.
       view.send({ kind: 'breakpoints', at: [], on: true });
       project.replace(heldOf(example));
-      editor.forgetOthers();
+      shown.forgetOthers();
       open.only(programPath);
       return build();
     },
   });
   const openId = () => choice.chosen.get().open.id;
   const kept = codeKept(storage, left, view, { ...code, example: openId });
-  const { look, stop } = followed(view, code);
   build();
 
   return {
     view,
-    editor: code.place,
-    onUnread: unread.listen,
+    editor: code.editor,
+    onUnread: code.onUnread,
     files: kept.files,
     open,
-    look,
+    look: code.look,
     save: kept.save,
     loadPanel: panelLoader(view, panels),
     examples,
     ...choice,
     dispose: () => {
-      for (const done of [kept.stop, stop, choice.chosen.clear, view.close]) {
+      for (const done of [kept.stop, choice.chosen.clear, view.close]) {
         done();
       }
-      editor.dispose();
-      project.dispose();
+      code.dispose();
       worker.terminate();
     },
   };
