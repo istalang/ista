@@ -113,6 +113,7 @@ export {
 export { protocolVersion } from './protocol/agreed.ts';
 export { type Awaited, callAwaited, type WaitShown } from './protocol/awaited.ts';
 export type { BuildShown, ProjectShown } from './protocol/build-shown.ts';
+export { type BuiltInId, builtInIds, framePanelIds } from './protocol/built-in-panels.ts';
 export type { JsonText } from './protocol/json-text.ts';
 export type {
   Answered,

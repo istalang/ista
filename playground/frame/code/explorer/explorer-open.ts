@@ -10,7 +10,7 @@
 
 import type { RefObject } from 'react';
 import { usePageState } from '../../../kit/page-state.ts';
-import { usePageKey } from '../../browser/page-key.ts';
+import { usePageKey } from '../../../view/page-key.ts';
 import { useDivision } from '../../layout/sizes.ts';
 import { useWidth } from '../../layout/use-width.ts';
 

@@ -7,7 +7,7 @@
  */
 
 import type { EventOf, Viewed } from '@istalang/ista/playground';
-import { counted, panelKey, things } from '@istalang/ista/playground';
+import { builtInIds, counted, panelKey, things } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
@@ -17,7 +17,6 @@ import { ScopedList } from '../../kit/blocks/lists/scoped-list.tsx';
 import type { BaseSession } from '../../view/base-session.ts';
 import { waitsNow } from '../../view/calls.ts';
 import { hasRan } from '../../view/ran.ts';
-import { builtInIds } from '../built-in-ids.ts';
 import { CallRow } from '../shared/call-row.tsx';
 import { PlacePanel } from '../shared/place-panel.tsx';
 import { callsMade, grouped } from './calls-made.ts';

@@ -6,11 +6,11 @@
  * (frame/layout/layout.ts).
  */
 
+import { type BuiltInId, builtInIds } from '@istalang/ista/playground';
 import type { PanelModule } from '../kit/panel.ts';
 import type { BaseSession } from '../view/base-session.ts';
 import { answerReport } from './answer/answer-report.ts';
 import { ToAnswer } from './answer/to-answer.tsx';
-import { type BuiltInId, builtInIds } from './built-in-ids.ts';
 import { Calls } from './calls/calls.tsx';
 import { callsReport } from './calls/calls-made.ts';
 import { Clock } from './clock/clock.tsx';

@@ -7,8 +7,6 @@
 
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { waiting } from '../../../panels/testing/leave.test-kit.ts';
-import { waitingInLibrary } from '../../../panels/testing/leave-library.test-kit.ts';
 import {
   contextLit,
   line,
@@ -27,7 +25,9 @@ import {
   stepOver,
   toStop,
   toTheEnd,
-} from '../looking.test-kit.tsx';
+} from '../../../frame/timeline/looking.test-kit.tsx';
+import { waiting } from '../../../panels/testing/leave.test-kit.ts';
+import { waitingInLibrary } from '../../../panels/testing/leave-library.test-kit.ts';
 
 afterEach(cleanup);
 

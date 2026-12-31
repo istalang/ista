@@ -9,8 +9,8 @@
 
 import { resultOf, type StretchPlaces, type Viewed } from '@istalang/ista/playground';
 import { useEffect, useRef, useState } from 'react';
-import type { BaseSession } from '../../view/base-session.ts';
-import { isPlaying } from '../../view/pace/pace.ts';
+import type { BaseSession } from '../base-session.ts';
+import { isPlaying } from './pace.ts';
 
 export type PlacesHeld = ReadonlyMap<number, StretchPlaces>;
 

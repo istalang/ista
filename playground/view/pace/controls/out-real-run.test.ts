@@ -12,8 +12,8 @@
 import type { Place } from '@istalang/ista/playground';
 import { buildOf, closedAfterEach, program } from '@istalang/ista/playground/testing/run';
 import { afterEach, expect, it } from 'vitest';
-import { lineStepOf } from '../../../view/history/line-stood.ts';
-import type { StepsRead } from '../../../view/history/steps-read.ts';
+import { lineStepOf } from '../../history/line-stood.ts';
+import type { StepsRead } from '../../history/steps-read.ts';
 
 const testing = closedAfterEach(afterEach);
 

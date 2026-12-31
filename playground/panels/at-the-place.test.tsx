@@ -8,6 +8,7 @@
  * press: what it offers is read off the buttons it draws.
  */
 
+import { type BuiltInId, builtInIds } from '@istalang/ista/playground';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -20,7 +21,6 @@ import {
 } from '../../src/playground/page/held/run-walked.test-kit.ts';
 import { baseSessionOf } from '../view/base-session.ts';
 import { builtIns } from './built-in.ts';
-import { type BuiltInId, builtInIds } from './built-in-ids.ts';
 import { Alone } from './testing/alone.test-kit.tsx';
 
 type Walked = Awaited<ReturnType<typeof ran>>;

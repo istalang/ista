@@ -14,8 +14,8 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 import { lineStepOf } from '../../view/history/line-stood.ts';
 import type { StepsRead } from '../../view/history/steps-read.ts';
+import type { PlacesHeld } from '../../view/pace/places-asked.ts';
 import { laidOut, placeNear } from './columns.ts';
-import type { PlacesHeld } from './places-asked.ts';
 import { placeBy } from './seek.ts';
 import { timelineOf } from './timeline-model.ts';
 

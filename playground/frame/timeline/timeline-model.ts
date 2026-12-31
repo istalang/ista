@@ -35,10 +35,10 @@ import { clockTime, dayAndTime, dayOf, monthDayAndTime, yearOf } from '../../kit
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import { stretchWords } from '../../view/history/moment-words.ts';
 import { lookedAt } from '../../view/history/position.ts';
+import type { PlacesHeld } from '../../view/pace/places-asked.ts';
 import { type RanNode, ranTree } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';
 import { type Layout, laidOut, type PlaceRanked } from './columns.ts';
-import type { PlacesHeld } from './places-asked.ts';
 import { rankOf } from './seek.ts';
 
 /** What a press on a mark does. */

@@ -70,3 +70,13 @@ export function lookBack(
 
 /** The page's own switch for a step into a library's lines, the timeline's and the debugger's. */
 export const intoLibrariesKey = 'into-libraries';
+
+/** The newest place of the run; none with nothing run. */
+export function newestPlace({
+  run,
+  moments,
+}: Pick<Viewed, 'run' | 'moments'>): Position | undefined {
+  return run === undefined || moments.length === 0
+    ? undefined
+    : { run: run.run, moment: moments.length - 1 };
+}

@@ -8,8 +8,8 @@
 
 import type { ReactNode } from 'react';
 import { Button, Tooltip, TooltipTrigger } from 'react-aria-components';
-import { keyWords, usePageKey } from '../../browser/page-key.ts';
 import { useFramePortal } from '../../frame-portal.ts';
+import { keyWords, usePageKey } from '../../page-key.ts';
 
 const icons = {
   play: { outline: '', fill: 'M6 3.5v13l10-6.5z' },

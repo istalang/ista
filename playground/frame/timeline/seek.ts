@@ -12,14 +12,13 @@
 
 import {
   type Place,
-  type Position,
   type Stretch,
   stretchesOf,
   stretchOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import type { BaseSession } from '../../view/base-session.ts';
-import { lookBack } from '../../view/history/position.ts';
+import { lookBack, newestPlace } from '../../view/history/position.ts';
 import { type Layout, type PlaceDrawn, placeNear } from './columns.ts';
 
 /** Where a key of a slider moves the line. */
@@ -33,16 +32,6 @@ export interface Seek {
   /** To the place drawn nearest to `left`, pixels from the left of the tracks. */
   readonly to: (left: number) => void;
   readonly by: (key: SeekKey) => void;
-}
-
-/** The newest place of the run; none with nothing run. */
-export function newestPlace({
-  run,
-  moments,
-}: Pick<Viewed, 'run' | 'moments'>): Position | undefined {
-  return run === undefined || moments.length === 0
-    ? undefined
-    : { run: run.run, moment: moments.length - 1 };
 }
 
 const isSamePlace = (one: Place, other: Place): boolean =>

@@ -6,12 +6,11 @@
 import type { ReactNode } from 'react';
 import { usePageState } from '../../../kit/page-state.ts';
 import { ranWords } from '../../../kit/words/names.ts';
-import { type BaseSession, tell } from '../../../view/base-session.ts';
-import { intoLibrariesKey, lookedAt } from '../../../view/history/position.ts';
-import { playOn } from '../../../view/pace/breakpoints.ts';
-import { isPlaying } from '../../../view/pace/pace.ts';
+import { type BaseSession, tell } from '../../base-session.ts';
+import { intoLibrariesKey, lookedAt, newestPlace } from '../../history/position.ts';
+import { playOn } from '../breakpoints.ts';
+import { isPlaying } from '../pace.ts';
 import type { PlacesHeld } from '../places-asked.ts';
-import { newestPlace } from '../seek.ts';
 import { Control, type ControlProps } from './control.tsx';
 import { useStepping } from './stepping.ts';
 

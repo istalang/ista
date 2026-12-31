@@ -9,10 +9,10 @@
  *   opens Start instead: the header has no form.
  */
 
+import { builtInIds } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge } from '../kit/blocks/badge.tsx';
 import { Button } from '../kit/blocks/button.tsx';
-import { builtInIds } from '../panels/built-in-ids.ts';
 import { type BaseSession, saying, tell } from '../view/base-session.ts';
 import { hasRan } from '../view/ran.ts';
 import { mainRuns } from '../view/run.ts';

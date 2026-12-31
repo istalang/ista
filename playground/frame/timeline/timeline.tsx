@@ -1,6 +1,6 @@
 /**
  * The timeline at the foot of the page (docs/arch/playground.md, Pacing, Stepping): the run's
- * controls (controls/), its clock, the pace in a word and a line, and the tracks
+ * controls (../../view/pace/controls/), its clock, the pace in a word and a line, and the tracks
  * (tracks.tsx).
  *
  * - **Playing or paused, nothing between.** Play lets answers and due timers through as they
@@ -12,24 +12,23 @@
  *   which went: the order is the session's, never the person's pick.
  */
 
-import { runThere } from '@istalang/ista/playground';
+import { builtInIds, runThere } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { Pill, type PillTone, Tick } from '../../kit/blocks/badge.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { dayAndTime } from '../../kit/words/times.ts';
-import { builtInIds } from '../../panels/built-in-ids.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { intoLibrariesKey, lookBack, lookedAt, REPLAY } from '../../view/history/position.ts';
 import { AT_BREAKPOINT, isAtHit } from '../../view/pace/breakpoints.ts';
+import { RunControls } from '../../view/pace/controls/run-controls.tsx';
 import { isPlaying, PAUSED } from '../../view/pace/pace.ts';
+import { usePlaces } from '../../view/pace/places-asked.ts';
 import { hideReturnedKey, nothingShown } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
 import { Edge } from '../layout/edge.tsx';
-import { RunControls } from './controls/run-controls.tsx';
 import { nextWords, paceWords, stoodWords } from './pace-words.ts';
-import { usePlaces } from './places-asked.ts';
 import { seekOver } from './seek.ts';
 import { type MarkPress, timelineOf } from './timeline-model.ts';
 import { Tracks } from './tracks.tsx';

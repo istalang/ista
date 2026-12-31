@@ -6,7 +6,7 @@
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { Icon } from '../../../kit/blocks/icon.tsx';
-import { keyWords } from '../../browser/page-key.ts';
+import { keyWords } from '../../../view/page-key.ts';
 import { Edge } from '../../layout/edge.tsx';
 import { Sized } from '../../layout/sized.tsx';
 import { explorerKeys } from './explorer-open.ts';

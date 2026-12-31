@@ -26,15 +26,14 @@ import {
 import { useRef, useState } from 'react';
 import { latestAsked } from '../../../kit/session/latest-asked.ts';
 import { ranWords, standingOf } from '../../../kit/words/names.ts';
-import type { BaseSession } from '../../../view/base-session.ts';
-import { openCalls } from '../../../view/calls.ts';
-import { lookedAt } from '../../../view/history/position.ts';
-import { useStackThere } from '../../../view/history/stack-there.ts';
-import { stoodThen } from '../../../view/history/stood-then.ts';
-import { standingState } from '../../../view/ran.ts';
-import { callWords, isEnded } from '../../../view/run.ts';
+import type { BaseSession } from '../../base-session.ts';
+import { openCalls } from '../../calls.ts';
+import { lookedAt, newestPlace } from '../../history/position.ts';
+import { useStackThere } from '../../history/stack-there.ts';
+import { stoodThen } from '../../history/stood-then.ts';
+import { standingState } from '../../ran.ts';
+import { callWords, isEnded } from '../../run.ts';
 import type { PlacesHeld } from '../places-asked.ts';
-import { newestPlace } from '../seek.ts';
 
 type Way = StepAsked['way'];
 

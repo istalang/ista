@@ -6,8 +6,8 @@
  * Which panels are open, which side a narrow page shows and the theme are the page's own state.
  */
 
+import { builtInIds } from '@istalang/ista/playground';
 import { usePageState } from '../../kit/page-state.ts';
-import { builtInIds } from '../../panels/built-in-ids.ts';
 
 /** `web` edits the project; `local` reads its files. */
 export type Mode = 'web' | 'local';
