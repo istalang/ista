@@ -239,6 +239,10 @@ function standing(viewed: Viewed): Status {
   if (hasRan(viewed)) {
     return { pill: { words: `${waiting} awaiting`, tone: 'wait' } };
   }
+  const built = buildStanding(viewed.build);
+  if (built.kind === 'ahead' || built.kind === 'failed') {
+    return { message: `Press Build: build ${built.using} does not include your last edits.` };
+  }
   if (viewed.build?.taken?.main === undefined) {
     return { message: 'The build is ready. Start a function of the program in Start.' };
   }

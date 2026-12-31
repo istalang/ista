@@ -3,7 +3,7 @@
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { CodeOwner } from '../../foundation/language/names/code-owner.ts';
 
-/** The project as it was last read, whether what was made of it runs, is offered or failed. */
+/** The project as it was last read, whether what was made of it is in use or failed. */
 export interface ProjectShown {
   /** The module the program is rooted at. */
   readonly entry: string;
