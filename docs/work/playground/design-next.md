@@ -91,3 +91,21 @@ Step back, play, step over, into and out, in that order wherever they are mounte
 ## Sections, and words removed
 
 Start, Debugger and Calls are full-width sections that collapse, no boxes: the kit's `Fold` restyled, with the debugger's `Section` wrapper (its page-state key) moved into the kit; no second component. Start: a section per function, its inputs and Start button inside. Calls: To answer, then Answered, each with its count. `PanelHead` loses `about`; the four explanations the spec lists are deleted, with no other word put in their place. The Debugger has no block of how the whole stands (the pill "Paused", "Replay, step N", "Stopped"… and the message under it): its head holds the run's buttons and Contexts is its first section. How the run stands is the timeline's to say, its pill and its line.
+
+## A job's work
+
+Added after wave 8, by the human's word; `research/delegate-tracks.md` has the mechanism.
+
+- **Who ran it.** What a context delegates (`runtime.delegate`, and every library function built on it,
+  a transaction's block included) runs as live code of the start serving it. The record says it is the
+  job's: the runtime's observer hears a job as a run of its own, `{ kind: 'job', instance, job }` with
+  its attempt, from the job's beginning to its end. No reader finds a job by a function's name.
+- **One identity.** `RanBy` is a start, a context, or a context's job; steps, moments, waits, logs and
+  calls all say the same one. A context made inside a job has the delegating context as parent, as today.
+- **Drawn.** A job's stretches stand on its context's row, in the look of live code, between the
+  context's saves. A start that awaits a context is awaiting: its line breaks there, whatever the
+  clock did (this amends "it breaks only where the clock moved or a person answered").
+- **Stacks.** A job's stack ends at its `delegate`, whose site is told; the start's frames serving it
+  (`_serve`, `_runJob`) are no part of it.
+- **Stepping.** Next context and Step treat a job as its context's: stepping within `purchase` walks
+  its jobs' lines; `main` has none of them.

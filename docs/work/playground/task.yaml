@@ -98,3 +98,7 @@ phases:
   - id: p6
     title: Debts
     needs: [p7b, p8a, p8b, p8c]
+  - id: p9
+    title: A job's work on its context's track
+    needs: [p8a, p8b, p8c]
+    worktree: own
