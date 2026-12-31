@@ -72,6 +72,9 @@ const nodeLayers = ['cli', 'editor/lsp', 'project', 'editor/vscode-client'];
 /** What a playground's runner in a thread imports of Node: the thread, and its stand-ins' folder. */
 const threadBuiltins = ['worker_threads', 'fs', 'os', 'path', 'crypto'];
 
+/** The modules of the playground workspace's parts `names`. */
+const playgroundParts = (...names) => `^playground/(${names.join('|')})/`;
+
 /** Node's built-ins a module might reach, which no browser has. */
 const nodeBuiltins = [
   'fs',
@@ -263,20 +266,20 @@ export default {
       name: 'playground-kit-reaches-up',
       severity: 'error',
       from: { path: '^playground/kit/' },
-      to: { path: '^playground/(view|panels|frame|web|local)/' },
+      to: { path: playgroundParts('view', 'panels', 'frame', 'web', 'local') },
     },
     {
       name: 'playground-view-reaches-up',
       severity: 'error',
       from: { path: '^playground/view/' },
-      to: { path: '^playground/(panels|frame|web|local)/' },
+      to: { path: playgroundParts('panels', 'frame', 'web', 'local') },
     },
     {
       // A panel is drawn by whoever places it, and knows nothing of where: never the frame.
       name: 'playground-panels-reach-up',
       severity: 'error',
       from: { path: '^playground/panels/' },
-      to: { path: '^playground/(frame|web|local)/' },
+      to: { path: playgroundParts('frame', 'web', 'local') },
     },
     {
       // A panel's folder is its own: what panels share is in panels/shared/, and the one list of
