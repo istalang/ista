@@ -380,3 +380,19 @@ A statement's parameter values are shown nowhere now, as the drawing shows none.
 **Alternatives.** Debt lines for P6 (the contract would change after its last examiner); the database reading the frame's tabs itself (a plug-in reaching into the page).
 
 **Where.** `design-next.md` § Where a panel stands; `docs/arch/playground-plugins.md`; P8c.
+
+## P8a's readings of the drawing
+
+**Question.** P8a's dev read the drawing where it and the spec are silent; its examiners left two for a ruling.
+
+**Decided.**
+- Calls is flat, with no grouping by host module: stands.
+- A call its stand-in has not answered yet is listed and counted under Answered, badged "Nobody yet": stands.
+- The texts deleted with the spec's four (idle hints, empty-state explanations, the answer form's heading, "Leave it waiting"): stand.
+- Pause hidden once the run is over with no breakpoint: overruled. The drawing's stopped scene keeps Pause with "At every await", so it stays; P8a fixes it before its merge.
+
+**Why.** The drawing is the measure where it speaks. A call in flight is there for an instant; a third section for it would flicker.
+
+**Alternatives.** A section "In flight" in Calls; Pause shown only while a run lives (the choice for the next run would have no place).
+
+**Where.** `reports/p8a.md`; `panels/debugger`.
