@@ -205,7 +205,7 @@ async function renamingProblems(
     newName,
   });
   const { texts, moved } = applied(edit ?? {}, newName);
-  const renamed = projectProgramLoader(corpus.directory, {
+  const { program: renamed } = projectProgramLoader(corpus.directory, {
     files: keptDiskFiles,
     sideRunner: testSideRunner,
   })(texts, corpusProgram);

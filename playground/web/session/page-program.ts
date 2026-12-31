@@ -41,7 +41,8 @@ export interface PageProgram {
  */
 export function pageProgram(text = '', files: Readonly<Record<string, string>> = {}): PageProgram {
   const sideRunner = sideProgramRunner(stdNatives);
-  // Read as it stands at each asking (`memoryFiles`), so another example's files are laid in it.
+  // Read as it stands at each asking (`memoryFiles`), so another example's files are laid in it,
+  // and a workspace's program is loaded again by the texts it read alone.
   const texts = new Map<string, string>();
   const projects = servedProjects(workspaceRoot, { files: memoryFiles(texts), sideRunner });
   const builds = new ProgramBuilds(sideRunner);
@@ -53,9 +54,6 @@ export function pageProgram(text = '', files: Readonly<Record<string, string>> =
     }
     // After the others: the program's file is the editor's, whatever an example lays at its path.
     texts.set(projectFile(programPath), program);
-    for (const { workspace } of projects.all()) {
-      workspace.filesChanged();
-    }
   };
   lay(files);
   return {

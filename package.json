@@ -52,6 +52,10 @@
       "types": "./dist/editor/lsp/language-server.d.ts",
       "default": "./dist/editor/lsp/language-server.js"
     },
+    "./language-configuration": {
+      "types": "./dist/editor/language-configuration.d.ts",
+      "default": "./dist/editor/language-configuration.js"
+    },
     "./language-client": {
       "types": "./dist/editor/lsp/std-documents.d.ts",
       "default": "./dist/editor/lsp/std-documents.js"

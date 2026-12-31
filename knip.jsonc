@@ -24,6 +24,8 @@
         "src/playground/runner/thread-runner.ts",
         // `@istalang/ista/language-client`, likewise.
         "src/editor/lsp/std-documents.ts",
+        // `@istalang/ista/language-configuration`, likewise.
+        "src/editor/language-configuration.ts",
         "src/playground/testing/fixture/host/*.ts"
       ],
       // A panel imports the page's React, shared with it and never its own

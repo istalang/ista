@@ -7,7 +7,8 @@
  *   so a file left alike is read, parsed and checked once for all the builds it lasts through.
  * - **What a build is, when one is made and how a source is shown are every shell's**
  *   (playground/build/program-builds.ts); here are what the disk and the manifest say of it.
- *   Whoever watches the disk may ask at any change in the project's folders.
+ *   Whoever watches the disk only asks, at any change in the project's folders, and tells
+ *   nothing of what changed: the workspace's program is kept while what it read still stands.
  * - **The entry is asked again at every build,** as its manifest, which names the program's root
  *   and lists its host modules, changes like any file. A manifest that doesn't read keeps the
  *   last entry it gave: the build then fails on the manifest's own diagnostics, placed in it.
@@ -87,7 +88,6 @@ export class ProjectBuilds {
     this.#located = location.kind === 'located' ? location : this.#located;
     const { root, listed } = this.#located;
     const project = this.#project();
-    project.workspace.filesChanged();
     // The project's place as its served workspace lays it out (editor/lsp/project-loader.ts).
     const { packages } = editorView(root, project.workspace.openTexts, reading);
     const hosts = listedHosts(listed?.hosts ?? [], { root, cwd: root, packages }, this.#files);

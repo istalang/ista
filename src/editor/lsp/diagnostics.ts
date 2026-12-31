@@ -5,6 +5,9 @@
  * each pass publishes every open document's, not only the edited one's. A pass checks every open
  * document against a new program, so changes arriving together (a burst of keystrokes, documents
  * opened together) are published once, when they pause.
+ * A pass begins by asking whether the files under the documents still stand as the program read
+ * them (`Workspace.refresh`), so one a client's file watch asks for publishes what changed outside
+ * the editor.
  * A closed document's diagnostics are cleared, since the client shows only what it was last sent.
  *
  * A diagnostic's related locations go out as its `relatedInformation`, each at its own module's URI
@@ -48,6 +51,7 @@ export function diagnosticsPublisher(
 ): DiagnosticsPublisher {
   let pending: NodeJS.Timeout | undefined;
   const publish = () => {
+    workspace.refresh();
     for (const module of workspace.openModules) {
       try {
         const diagnosed = workspace.diagnosticsOf(module);

@@ -1,0 +1,96 @@
+/**
+ * Files changed under a running server, outside the editor (language-service/workspace.ts
+ * `refresh`): the server is told nothing of which, at most that some did, as a client's file
+ * watch says it; what a program read and no longer stands is the program's own to find. On disk,
+ * and over a memory, where two projects at one root share nothing.
+ */
+
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { settledProject, settledUnder } from '../../../test/project.test-kit.ts';
+import { diagnose } from '../../compiler/compile.ts';
+import { memoryFiles } from '../../project/files/memory-files.ts';
+import { shopLinkingKit } from '../../project/packages/packages.test-kit.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
+import { servedProjects } from './served-projects.ts';
+import { connectedClient } from './server.test-kit.ts';
+
+/** A program of the shop calling a function of its kit's module `module`. */
+const calling = (module: string, name: string) =>
+  `from '/lib/kit/${module}' import ${name}\nfn main() -> Int: ${name}(1)\n`;
+
+const tripled = 'fn tripled(count: Int) -> Int: count * 3\n';
+
+/** A client of the project at `root`, long settled on disk, its `main.ista` open as it is there. */
+async function openedOnDisk(root: string, main: string) {
+  const uri = pathToFileURL(join(root, 'main.ista')).href;
+  const client = await connectedClient(root);
+  const publishing = client.nextDiagnostics(uri);
+  await client.open(uri, main);
+  return { client, uri, diagnostics: await publishing };
+}
+
+describe('a file changed outside the editor', () => {
+  it("shows in an open document's diagnostics once the client says files changed, not which", async () => {
+    const main = "from '/pkg/lib' import one\nfn main() -> Int: one()\n";
+    const root = settledProject({ 'main.ista': main, 'lib.ista': 'fn one() -> Int: 1\n' });
+    const { client, uri, diagnostics } = await openedOnDisk(root, main);
+    expect(diagnostics).toEqual([]);
+    settledUnder(root, 'lib.ista', 'fn one() -> String: "1"\n');
+    const publishing = client.nextDiagnostics(uri);
+    await client.filesChanged();
+    expect((await publishing).map(({ message }) => message)).toEqual([
+      'Expected Int, found String.',
+    ]);
+  });
+
+  it('is found by the next edit where it is a module added to a linked library', async () => {
+    const root = settledProject(shopLinkingKit(calling('api', 'doubled')));
+    const { client, uri, diagnostics } = await openedOnDisk(
+      join(root, 'shop'),
+      calling('api', 'doubled'),
+    );
+    expect(diagnostics).toEqual([]);
+    settledUnder(root, 'kit/jobs.ista', tripled);
+    const publishing = client.nextDiagnostics(uri);
+    await client.change(uri, calling('jobs', 'tripled'));
+    expect(await publishing).toEqual([]);
+  });
+});
+
+describe('a project held in memory', () => {
+  /** The shop and its kit as texts by absolute path, and the shop's program as its server has it. */
+  function shopInMemory(main: string) {
+    const texts = new Map(
+      Object.entries(shopLinkingKit(main)).map(([path, text]) => [`/held/${path}`, text]),
+    );
+    const reading = { files: memoryFiles(texts), sideRunner: testSideRunner };
+    const { workspace } = servedProjects('/held/shop', reading).of('file:///held/shop/main.ista');
+    const messages = () => {
+      workspace.refresh();
+      return [...diagnose(workspace.program).values()].flatMap(({ diagnostics }) =>
+        diagnostics.map(({ message }) => message),
+      );
+    };
+    return { texts, messages };
+  }
+
+  it('finds a module added to a library it links, and a text set anew, at the next pass', () => {
+    const { texts, messages } = shopInMemory(calling('jobs', 'tripled'));
+    expect(messages()).toEqual(["No module is named '/lib/kit/jobs'."]);
+    texts.set('/held/kit/jobs.ista', tripled);
+    expect(messages()).toEqual([]);
+    texts.set('/held/kit/jobs.ista', 'fn tripled(count: Int) -> String: "3"\n');
+    expect(messages()).toEqual(['Expected Int, found String.']);
+  });
+
+  it("shares no library's list of files with another project at its root", () => {
+    const first = shopInMemory(calling('api', 'doubled'));
+    expect(first.messages()).toEqual([]);
+    const second = shopInMemory(calling('jobs', 'tripled'));
+    second.texts.set('/held/kit/jobs.ista', tripled);
+    expect(second.messages()).toEqual([]);
+    expect(first.messages()).toEqual([]);
+  });
+});

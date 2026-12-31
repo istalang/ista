@@ -4,6 +4,9 @@
  * and a page's own session: what differs between them is who holds the workspace and where the
  * host modules are, which each gives.
  *
+ * - **Asking for a build is a pass** over the workspace's files (`Workspace.refresh`): the
+ *   program is loaded again where what it read no longer stands, with nothing told of what
+ *   changed.
  * - **A build is made only of what moved:** each is told by its source files' digests, its host
  *   modules and what its shell names it by (`told`, which a session tells it from the one in use
  *   by too), and one alike the last is not made again. A shell may therefore ask at any change it
@@ -120,6 +123,7 @@ export class ProgramBuilds {
     unfit,
     instead,
   }: ProgramAsked): BuildToMake | undefined {
+    workspace.refresh();
     const sources = [...workspace.program.modules.values()].filter(({ isStd }) => !isStd);
     this.#shown = {
       workspace,

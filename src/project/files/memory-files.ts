@@ -7,7 +7,7 @@
 
 import { dirname } from 'pathe';
 import { manifestFileName } from '../package-root.ts';
-import type { ProjectFiles } from '../project-files.ts';
+import type { ProjectFiles, Readings } from '../project-files.ts';
 import { holdsNoSources, sourcesAmong } from './source-rule.ts';
 
 /**
@@ -16,8 +16,9 @@ import { holdsNoSources, sourcesAmong } from './source-rule.ts';
  */
 export function memoryFiles(texts: ReadonlyMap<string, string>): ProjectFiles {
   const holdsManifest = (folder: string) => texts.has(`${folder}/${manifestFileName}`);
-  return {
+  const files: ProjectFiles = {
     isFile: (path) => texts.has(path),
+    isDirectory: (path) => [...texts.keys()].some((file) => file.startsWith(`${path}/`)),
     read: (path) => {
       const text = texts.get(path);
       if (text === undefined) {
@@ -33,8 +34,60 @@ export function memoryFiles(texts: ReadonlyMap<string, string>): ProjectFiles {
         holdsManifest,
       ),
     stdModuleAt: () => undefined,
+    readings: () => readingsOf(files, texts),
   };
+  return files;
 }
+
+/**
+ * A reading of `files`, which hold `texts`: current while each file asked of holds the text it
+ * held, one not there still none, and each folder asked of is there and holds the sources it did.
+ * A memory has no stamp to tell a change by and needs none: the texts are at hand, so what was
+ * asked is asked again.
+ */
+function readingsOf(files: ProjectFiles, texts: ReadonlyMap<string, string>): Readings {
+  /** Whether each thing asked would be answered as it first was, by what was asked. */
+  const stands = new Map<string, () => boolean>();
+  const noted = <Answer>(
+    key: string,
+    ask: () => Answer,
+    isSame: (one: Answer, other: Answer) => boolean = Object.is,
+  ): Answer => {
+    const answer = ask();
+    if (!stands.has(key)) {
+      stands.set(key, () => isSame(ask(), answer));
+    }
+    return answer;
+  };
+  const note = (path: string) => {
+    noted(`text\0${path}`, () => texts.get(path));
+  };
+  const noting: ProjectFiles = {
+    isFile: (path) => {
+      note(path);
+      return files.isFile(path);
+    },
+    isDirectory: (path) => noted(`directory\0${path}`, () => files.isDirectory(path)),
+    // Noted before it is read, which throws where no file is.
+    read: (path) => {
+      note(path);
+      return files.read(path);
+    },
+    sourcesIn: (directory, suffix) =>
+      noted(
+        `sources\0${suffix}\0${directory}`,
+        () => files.sourcesIn(directory, suffix),
+        isSameList,
+      ),
+    stdModuleAt: files.stdModuleAt,
+    // What a reading within this one asks is asked of this one too.
+    readings: () => readingsOf(noting, texts),
+  };
+  return { files: noting, note, isCurrent: () => [...stands.values()].every((stand) => stand()) };
+}
+
+const isSameList = (one: readonly string[], other: readonly string[]): boolean =>
+  one.length === other.length && one.every((each, at) => each === other[at]);
 
 /** Whether `path` is found under `root` through no folder a scan of `root` skips. */
 function liesUnder(path: string, root: string): boolean {

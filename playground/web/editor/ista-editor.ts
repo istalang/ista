@@ -16,9 +16,14 @@
  *   only is drawn by (../../kit/source/source-view.tsx), and what a line changed after its end.
  *   Of the document shown alone, and gone with it.
  * - **Its margin takes breakpoints** (breakpoints/breakpoint-margin.ts).
+ * - **What a line's comment is, which brackets pair and where a line indents** are the
+ *   toolchain's (`@istalang/ista/language-configuration`), the one file VS Code reads in the
+ *   extension: Monaco takes the same, a pattern as a `RegExp` and a pair as an object, and
+ *   indents by its rules only at `autoIndent: 'full'`.
  */
 
-import { type IPosition, editor as monacoEditor, Range } from 'monaco-editor';
+import { languageConfiguration } from '@istalang/ista/language-configuration';
+import { type IPosition, languages, editor as monacoEditor, Range } from 'monaco-editor';
 import { keptInSight } from '../../kit/source/kept-in-sight.ts';
 import {
   drawnAs,
@@ -29,6 +34,7 @@ import {
   VALUE_MARK,
 } from '../../kit/source/line-mark.ts';
 import { type BreakpointMargin, breakpointMargin } from './breakpoints/breakpoint-margin.ts';
+import { languageId } from './language/language-id.ts';
 import { CODE_LABEL, tabPassesUntilEdited } from './tab-key.ts';
 
 /**
@@ -46,6 +52,7 @@ const options = {
   ...codeType,
   minimap: { enabled: false },
   scrollBeyondLastLine: false,
+  autoIndent: 'full',
   tabSize: 2,
 } as const;
 
@@ -195,6 +202,27 @@ function measuredAsFontsLoad(): () => void {
   return () => fonts.removeEventListener('loadingdone', measured);
 }
 
+const pattern = (written: string) => new RegExp(written, 'u');
+
+/** The language's configuration as Monaco takes one (banner). */
+function configured(): languages.LanguageConfiguration {
+  const { comments, brackets, autoClosingPairs, surroundingPairs, wordPattern, folding } =
+    languageConfiguration;
+  const { increaseIndentPattern, decreaseIndentPattern } = languageConfiguration.indentationRules;
+  return {
+    comments,
+    brackets: brackets.map(([open = '', close = '']) => [open, close]),
+    autoClosingPairs,
+    surroundingPairs: surroundingPairs.map(([open = '', close = '']) => ({ open, close })),
+    wordPattern: pattern(wordPattern),
+    folding,
+    indentationRules: {
+      increaseIndentPattern: pattern(increaseIndentPattern),
+      decreaseIndentPattern: pattern(decreaseIndentPattern),
+    },
+  };
+}
+
 /** An editor in `place`, showing nothing yet; `opened` shows the document at an address it is led to. */
 export function istaEditor(place: HTMLElement, opened: (address: string) => void): IstaEditor {
   namesWorker();
@@ -202,6 +230,7 @@ export function istaEditor(place: HTMLElement, opened: (address: string) => void
     model: null,
     ...options,
   });
+  const configuration = languages.setLanguageConfiguration(languageId, configured());
   const stopMeasuring = measuredAsFontsLoad();
   const tabKey = tabPassesUntilEdited(editor);
   const opener = opensElsewhere(editor, opened);
@@ -248,6 +277,7 @@ export function istaEditor(place: HTMLElement, opened: (address: string) => void
     },
     dispose: () => {
       stopMeasuring();
+      configuration.dispose();
       tabKey.dispose();
       opener.dispose();
       margin.dispose();

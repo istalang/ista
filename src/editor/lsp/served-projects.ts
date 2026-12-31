@@ -13,8 +13,9 @@
  *   reach beside its tree (`../shared`), whether its loader serves the file as one of its copies'
  *   modules (file-loader.ts `fileModuleOf`): the same answer the loader gives the program.
  * - Asking makes no project: a root is read through its project's open texts where it has one,
- *   else through the server's files alone. It is asked afresh for every request, as which roots lie above a
- *   file is the server's files' to say, and each root's layout is kept by its manifest and lockfile anyway.
+ *   else through the server's files alone. It is asked afresh for every request, as which roots
+ *   lie above a file is the server's files' to say, and each root's layout is kept while what it
+ *   read stands anyway (project-loader.ts `layoutOf`).
  */
 
 import { dirname } from 'pathe';

@@ -50,7 +50,7 @@ async function opened(): Promise<Page> {
 const opensNotes = /^Open Notes/u;
 
 /** The line that keeps a program from building, as the editor draws it. */
-const brokenLine = /^fn.\($/u;
+const brokenLine = /^fn.!$/u;
 
 const buildSaid = /^Build \d+/u;
 const build = (page: Page) => page.locator('header').getByText(buildSaid);
@@ -188,7 +188,7 @@ it('keeps a breakpoint on its line as code left with an error is mended after a 
     await page.keyboard.press('Home');
     await page.keyboard.insertText(text);
   };
-  await typedFirst('fn (\n');
+  await typedFirst('fn !\n');
   await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
   await page.reload();
   // No build of this session's works, so the page has the text alone to go by.

@@ -28,6 +28,7 @@ import {
   createProtocolConnection,
   type Diagnostic,
   DidChangeTextDocumentNotification,
+  DidChangeWatchedFilesNotification,
   DidCloseTextDocumentNotification,
   DidOpenTextDocumentNotification,
   InitializedNotification,
@@ -64,6 +65,8 @@ export interface TestClient {
   /** Changes a document as an editor sending ranges does: each change after the one before it. */
   readonly edit: (uri: string, changes: readonly TextDocumentContentChangeEvent[]) => Promise<void>;
   readonly close: (uri: string) => Promise<void>;
+  /** Says files changed, as a client's watch does, and nothing of which. */
+  readonly filesChanged: () => Promise<void>;
   /** The next diagnostics published for `uri` after this call. */
   readonly nextDiagnostics: (uri: string) => Promise<readonly Diagnostic[]>;
   /** The tokens a document's highlighting holds, at absolute positions, by their kinds' names. */
@@ -207,6 +210,8 @@ export async function startedClient(
       connection.sendNotification(DidCloseTextDocumentNotification.type, {
         textDocument: { uri },
       }),
+    filesChanged: () =>
+      connection.sendNotification(DidChangeWatchedFilesNotification.type, { changes: [] }),
     nextDiagnostics: (uri) =>
       new Promise((resolve, reject) => {
         addToGroup(waiting, uri, { resolve, reject });

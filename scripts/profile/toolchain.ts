@@ -67,9 +67,10 @@ function measureOneScale(tests: string, scale: number): Record<string, number> {
   const target = 'String(d0(x).round(2, mode))';
   const edited = baseText.replace(target, target.replace(lastDigit, '7'));
   const source = createSourceText('scaled.test.ista', baseText);
-  const ws = new Workspace((open, prev) =>
-    programOf('scaled.test', open.get(scaledMod) ?? '', true, prev),
-  );
+  const ws = new Workspace((open, prev) => ({
+    program: programOf('scaled.test', open.get(scaledMod) ?? '', true, prev),
+    isCurrent: () => true,
+  }));
   ws.write(scaledMod, baseText);
   ws.diagnosticsOf(scaledMod);
   const step = togglingEdit(ws, scaledMod, baseText, edited);

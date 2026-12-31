@@ -8,6 +8,11 @@
  * project of its own (served-projects.ts): a document belongs to the nearest manifest above its
  * file, else to the package the app opened.
  *
+ * A file changed outside the editor is the program's own to find (language-service/workspace.ts),
+ * whenever it is asked for. Only diagnostics are pushed with nobody asking, so a client's watch of
+ * the files (`workspace/didChangeWatchedFiles`) asks for a pass of them, and what it says changed
+ * is not read.
+ *
  * A change is applied as the client sends it, a range's new text or the whole text
  * (document-changes.ts): Monaco's client sends ranges whatever a server announces, so one way of
  * taking both serves every client, and the server announces the cheaper.
@@ -94,7 +99,8 @@ export function serveLanguage(
 
 /**
  * Keeps each project's texts as the client's, publishing a project's diagnostics after every
- * change to one of its documents, until shutdown.
+ * change to one of its documents, and every project's when the client's files changed, until
+ * shutdown.
  */
 function syncDocuments(
   connection: Connection,
@@ -130,6 +136,11 @@ function syncDocuments(
     publisherOf(project).clear(module);
     publisherOf(project).schedule();
     heard?.synced();
+  });
+  connection.onDidChangeWatchedFiles(() => {
+    for (const project of projects.all()) {
+      publisherOf(project).schedule();
+    }
   });
   connection.onShutdown(() => {
     for (const project of projects.all()) {

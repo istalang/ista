@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-25
-last_updated: 2026-12-29
+last_updated: 2026-12-31
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
 
@@ -36,7 +36,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - parse a single grammar category or dump a clean parse → `parseAs`, `dumpClean`, `reported`, `lines`; end an `it.each` table of texts and the trees they dump as → `readsAs` (`src/compiler/parser/parse.test-kit.ts`)
 - generate random token soup in parser tests → `tokenSoup`, `parenFreeSoup` (`src/compiler/parser/parse.test-kit.ts`)
 - generate random operator trees → `operatorTree`, `printFull`, `printMinimal`, `shapeOf` (`src/compiler/parser/grammar/expressions/precedence.test-kit.ts`)
-- make a real project on disk, or an empty temporary directory, removed after the test → `tempProject`, after the test file → `fileTempProject`, never `mkdtempSync` with a removal of your own; one every file of a run reads, written by a global setup that `provide`s it → `writtenProject`, `removedProject` (as `test/corpus-setup.ts`); write a file whose mtime is settled, as a kept reading of the disk asks (`DiskReadings`) → `settledFile` (`test/project.test-kit.ts`)
+- make a real project on disk, or an empty temporary directory, removed after the test → `tempProject`, after the test file → `fileTempProject`, never `mkdtempSync` with a removal of your own; one every file of a run reads, written by a global setup that `provide`s it → `writtenProject`, `removedProject` (as `test/corpus-setup.ts`); write a file whose mtime is settled, as a kept reading of the disk asks (`DiskReadings`) → `settledFile`, a whole project so, and a file of it with its folders → `settledProject`, `settledUnder` (`test/project.test-kit.ts`); a shop linking a library beside it by path → `shopLinkingKit` (`src/project/packages/packages.test-kit.ts`)
 - write a package's manifest text, with its links or with any fields → `manifest`, `manifestWith` (`src/project/packages/packages.test-kit.ts`); read what the package manager wrote, its lockfile and the folders under `vendor/` → `lockOf`, `vendored`, `vendoredVersions` (`src/cli/commands/packages/vendoring/vendored.test-kit.ts`)
 - take reachability over a list of edges as a graph test's oracle → `reachedOver` (`src/foundation/structures/graphs/graphs.test-kit.ts`)
 - talk LSP to a language server in memory (open, change, close documents; await published diagnostics, failing on an error the server logs; read highlighting decoded), or share one client among a file's tests → `connectedClient`, `sharedClient`, `TestClient` (`completed` lists, `resolved` gives an item its detail and documentation as an editor showing it asks); a client with `main.ista` open as a text, its URI and the diagnostics opening it published → `openedMain` (`src/editor/lsp/server.test-kit.ts`)
@@ -103,7 +103,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - one code entry's JavaScript → `emittedFunction` (`src/codegen/emit.ts`); a built module loaded from inside the package → `builtProgram` (`src/live/built-program.test-kit.ts`); how its `main` ends (finished text, panic or kind), to compare a debug and a release build → `endedAs` (same file)
 - generate canonical JSON values or non-canonical JSON texts → `exactJson`, `reverseKeys`, `looseText` (`src/definition/formats/codec.test-kit.ts`)
 - generate the values a program interface's JSON Schema admits, `$ref`s resolved in its types → `admitted`; validate against one, its types as `$defs` → `validator` (both `src/cli/json-schema-arbitrary.test-kit.ts`), over zod's `z.fromJSONSchema`, never a second validator
-- hold what is said of a boundary type to its codecs, with a program whose `echo…` starts give back what they read, and its interface → `echoing` (`src/cli/echoing.test-kit.ts`)
+- hold what is said of a boundary type to its codecs, with a program whose `echo…` starts give back what they read, and its interface → `echoing` (`src/compiler/program-interface/echoing.test-kit.ts`)
 - a compiled Definition's text edited into one a compiler never writes, a code entry's mode changed → `withModeChanged` (`src/definition/definition.test-kit.ts`)
 - generate programs of writes through arrays, maps, structs, closures and `&` paths, branches, loops, commits, constants, natives giving parts and `json.encode`, each with what value semantics says it gives → `caseSteps`, `aliasingProgram` (`src/runtime/run/aliasing.test-kit.ts`)
 - parse a text as a whole module through the parser's entry → `parseText` (`src/compiler/parser/parse.test-kit.ts`); whether a text is valid source, the one test every selection of clean inputs derives from, and the spec's module examples that pass it, neither eliding code with `…` nor holding `...` as a placeholder → `parsesClean`, `cleanModuleExamples` (`src/compiler/parser/clean-examples.test-kit.ts`)

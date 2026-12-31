@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-30
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 tags: [reuse, playground, session, testing]
 ---
 
@@ -18,7 +18,7 @@ How the parts fit: `docs/arch/playground.md`; a plug-in's contract: `docs/arch/p
 - make a shell's builds of its workspace's program as its texts change (every module a file with its digest, none made alike the last, a source shown by the build's path) → `ProgramBuilds` (`src/playground/build/program-builds.ts`); never a shell's own digests or skip
 - list the functions of a program a person may start, its own alone → `ownStarts` (`src/playground/build/own-starts.ts`); never `interface.starts`, which lists every package's
 - read a run's history, every start's and context's in one order → `Viewed.moments` (`src/playground/page/held/projection.ts`), each a `MomentWhat` (`src/playground/protocol/page-events.ts`); its stretches (what set a stream going, its stop, its commit) and the steps a stop owns → `stretchesOf`, `stretchOf`, `stepsOwned`, `momentsOf` (`src/playground/history/stretches.ts`), which a page imports from the package's entry; a moment or a stretch in words → `momentWords`, `stretchWords`, `lineWords` (`playground/view/history/moment-words.ts`)
-- write a program's interface from a described compilation → `programInterface` (`src/playground/build/program-interface.ts`), the one `ista build --interface` writes
+- write a program's interface from a described compilation → `programInterface` (`src/compiler/program-interface/program-interface.ts`), the one `ista build --interface` writes
 - write a built program as a module importing nothing → `bareModule` (`src/codegen/build/built-module.ts`); `builtModule` beside it imports the runtime library
 - word a clash of two starts' keys → `clashWords` (`src/compiler/compile.ts`)
 - hold a playground's builds, run, pacing and events → `Session` (`src/playground/session/session.ts`); give it builds with `made`, its shell's commands as `SessionSeams.shell`
@@ -50,7 +50,7 @@ How the parts fit: `docs/arch/playground.md`; a plug-in's contract: `docs/arch/p
 - reach `ista dev`'s server from a page → `httpTransport` (`src/playground/page/http-transport.ts`); it reconnects and closes while hidden by itself, and tells the view while its session is lost (`Viewed.lost`, `view.retry`), which the frame alone says
 - spell an address of `ista dev`'s server, a panel's key, or a line of its events → `localAddresses`, `panelKey`, `panelOfPath`, `eventLine`, `eventsRead` (`src/playground/page/local-addresses.ts`); never an address written out
 - locate the program a command line names without reporting → `entryLocation` (`src/cli/compile-entry.ts`); `entryFileOf` reports over it
-- make a workspace read its files anew → `Workspace.filesChanged` (`src/editor/language-service/workspace.ts`)
+- begin a pass over a workspace (a build, a publishing of diagnostics), its program loaded again only where what it read no longer stands → `Workspace.refresh` (`src/editor/language-service/workspace.ts`); `ProgramBuilds.pending` does, so a shell only asks for a build at any change
 - write or read what the page's build tells `ista dev` → `writtenPageOutputs`, `readPageOutputs`, `pageFiles` (`src/playground/page/page-outputs.ts`)
 - test a host half with no run → `recordingBase`, `recordingCall` (`src/playground/testing/recording-base.ts`); a panel or its `report` with no page → `recordingSession` (`src/playground/testing/recording-session.ts`)
 - read the two sides of a `Result` in a program's interface, or build its JSON → `resultSidesOf`, `successOf`, `failureOf` (`src/playground/page/result-sides.ts`)

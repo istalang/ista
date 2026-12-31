@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-16
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -393,6 +393,7 @@ src/
                                                                  checker's (surface/flow/held-reads.ts); and how a root gives its value (flow-end.ts)
     optimizer/          Definition → Definition, before it is hashed (docs/arch/optimizer.md): index.ts runs a fixed list of transformations (transformations/) per code entry to a fixpoint, each one module, once per content in a process (shared-entries.ts: optimizing commutes with renumbering); every result passes the verifier; the one home of exact releases and jumps to the next instruction, and it renumbers the registers its own edits free (lowering's dropped code declares none of its registers already, the normalization folding compares instances by)
     compile.ts          pipeline coordinator and public compiler API
+    program-interface/  a described compile written as a program's interface (`ista build --interface`, a playground's build), above every phase
   definition/           contract: the compiled program (docs/arch/definition.md): its tables (tables/: their shapes,
                         the function table, types and the facts read off them: type-facts.ts), operands, table ids (table-ids.ts);
                         run/ (what a run reads of a Definition, and a built module embeds, run-tables.ts and run-frames.ts;
@@ -513,7 +514,8 @@ src/
                         lockfile or a nested package's, for the scan and the loader alike; the manifest's and lockfile's files and ids), sources.ts (a
                         package's sources as every app finds them), project-files.ts (the files seam: whether a file is there, its
                         text, a folder's sources, whether a file is a std module's source; no Node built-in and no default, so a browser holds a project
-                        too), files/ (source-rule.ts which files are a folder's sources, the one rule every kind of files lists by, memory-files.ts the seam over texts in memory, disk-files.ts the seam over the disk, Node's: read afresh, or texts and
+                        too; and `readings`, the one rule of what still stands as it was read, by which a program, a package's list of
+                        files and a bundle are kept: the disk says it by stamps, a memory by its texts, and nothing is told of what changed), files/ (source-rule.ts which files are a folder's sources, the one rule every kind of files lists by, memory-files.ts the seam over texts in memory, disk-files.ts the seam over the disk, Node's: read afresh, or texts and
                         scans kept by mtime), packages/ (manifests.ts the manifest and lockfile read by
                         compiling them alone; package-layout.ts and layout-reading.ts the package copies: the root's links resolved over the lock and
                         vendor/, each copy's folder, vendored modules, mounts and identity, and what doesn't match), vendor/ (package-files.ts a package
@@ -564,6 +566,7 @@ editor/lsp                              the language server, composed by its app
 editor/language-service                 tooling; it imports no Node built-in
 packages                                the package system's pure core (§13.2); imports foundation, syntax, program types, formatter
 project                                 a project on disk: its sources and the loaders reading them
+compiler/program-interface ─▶ compiler/compile · definition
 compiler/compile ─▶ optimizer ─▶ definition
 compiler/compile ─▶ lowering ─▶ checker ─▶ binder ─▶ program ─▶ parser ─▶ scanner ─▶ syntax
 lowering · checker ─▶ formatter ─▶ parser · syntax   normalized code, the canonical text keys are spelled from

@@ -9,40 +9,19 @@
  *   then gives back the very text it gave before, whose tree a build reuses at a glance.
  * - A scan of a folder's sources is kept the same way (`DiskReadings`) by both, while every folder
  *   it walked is alike, so a build stats a few folders rather than walking the tree.
+ * - What is kept here and what an app keeps of the files (project-files.ts `readings`) hold by
+ *   one rule, `DiskStamps` (disk-stamps.ts): a path's stamp, and its settled tick.
  * - Paths are `pathe`'s, written with `/` as the rest of a project's are, which Node's file system
  *   takes on every platform.
  */
 
-import { globSync, readFileSync, type Stats, statSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { join, normalize, resolve } from 'pathe';
-import { orNothing } from '../errno.ts';
 import { manifestFileName } from '../package-root.ts';
-import type { ProjectFiles } from '../project-files.ts';
+import type { ProjectFiles, Readings } from '../project-files.ts';
 import { stdModuleSourcedAt } from '../toolchain/toolchain-files.ts';
+import { DiskStamps, statOnDisk } from './disk-stamps.ts';
 import { holdsNoSources, sourcesAmong } from './source-rule.ts';
-
-/** The files on disk, each read afresh. */
-export const diskFiles: ProjectFiles = {
-  isFile: (path) => statOnDisk(path)?.isFile() ?? false,
-  read: (path) => readFileSync(path, 'utf8'),
-  sourcesIn: (directory, suffix) => {
-    const root = resolve(directory);
-    return keptScans.read(`${suffix}\0${root}`, () => scanned(root, suffix));
-  },
-  stdModuleAt: stdModuleSourcedAt,
-};
-
-/** What is at `path` on disk, through links; `undefined` for nothing there (`orNothing`). */
-function statOnDisk(path: string): Stats | undefined {
-  return orNothing(() => statSync(path, { throwIfNoEntry: false }));
-}
-
-/**
- * How old a path's mtime must be for what was read from it to be kept: the coarsest file system
- * timestamp (FAT's two seconds). A change in the same tick as one made just before the reading would
- * keep the mtime the reading saw, and go unseen.
- */
-const settledMilliseconds = 2000;
 
 /** What `compute` read from disk: its value, and every path that value depends on. */
 interface DiskReading<Value> {
@@ -50,18 +29,20 @@ interface DiskReading<Value> {
   readonly paths: readonly string[];
 }
 
+/** A value read from disk, with the paths it was read from as they stood. */
+interface Stamped<Value> {
+  readonly value: Value;
+  readonly stamps: DiskStamps;
+}
+
 /**
- * Values computed from what is on disk, by key, each kept while every path it read keeps the stat it
- * had, for a reader asking again and again, as an editor's build does at every keystroke. An entry
- * is kept only once every path's mtime is settled, so a change in the same timestamp tick can't
- * hide behind it; a path gone is never settled. The `limit` most recently read entries are kept.
+ * Values computed from what is on disk, by key, each kept while the paths it read are current
+ * (`DiskStamps`), for a reader asking again and again, as an editor's build does at every
+ * keystroke. The `limit` most recently read entries are kept.
  */
 export class DiskReadings<Value> {
   readonly #limit: number;
-  readonly #kept = new Map<
-    string,
-    { readonly value: Value; readonly stamps: ReadonlyMap<string, string> }
-  >();
+  readonly #kept = new Map<string, Stamped<Value>>();
 
   constructor(limit: number) {
     this.#limit = limit;
@@ -69,43 +50,32 @@ export class DiskReadings<Value> {
 
   /** The value of `key`: the one kept while it holds, else `compute`'s, kept if settled. */
   read(key: string, compute: () => DiskReading<Value>): Value {
+    return this.stamped(key, compute).value;
+  }
+
+  /** The value of `key` as `read` gives it, with the paths it was read from. */
+  stamped(key: string, compute: () => DiskReading<Value>): Stamped<Value> {
     const kept = this.#kept.get(key);
     this.#kept.delete(key);
-    if (
-      kept !== undefined &&
-      [...kept.stamps].every(([path, stamp]) => stampOf(statOnDisk(path)) === stamp)
-    ) {
+    if (kept?.stamps.isCurrent() === true) {
       this.#kept.set(key, kept);
-      return kept.value;
+      return kept;
     }
-    const startedAt = Date.now();
+    const stamps = new DiskStamps();
     const { value, paths } = compute();
-    const stats = paths.map((path) => [path, statOnDisk(path)] as const);
-    const settled = stats.every(
-      ([, stat]) => stat !== undefined && stat.mtimeMs < startedAt - settledMilliseconds,
-    );
-    if (settled) {
-      const stamps = new Map(stats.map(([path, stat]) => [path, stampOf(stat)]));
+    for (const path of paths) {
+      stamps.note(path);
+    }
+    if (stamps.isSettled) {
       this.#kept.set(key, { value, stamps });
       const [oldest] = this.#kept.keys();
       if (this.#kept.size > this.#limit && oldest !== undefined) {
         this.#kept.delete(oldest);
       }
     }
-    return value;
+    return { value, stamps };
   }
 }
-
-/**
- * What tells a path's change in its stat: its inode, size, mtime and ctime, so a write setting its
- * mtime back still shows; none for nothing there.
- */
-function stampOf(stat: Stats | undefined): string {
-  return stat === undefined ? 'none' : `${stat.ino} ${stat.size} ${stat.mtimeMs} ${stat.ctimeMs}`;
-}
-
-/** What tells a change of the file at `path` on disk, as it stands now (`stampOf`). */
-export const diskStamp = (path: string): string => stampOf(statOnDisk(path));
 
 /** How many scans are kept: one per package root and suffix an app asks of. */
 const keptScanCount = 64;
@@ -144,13 +114,70 @@ function scanned(root: string, suffix: string): DiskReading<readonly string[]> {
   return { value: sources, paths: [root, ...directories.filter((path) => path !== root)] };
 }
 
+/** The sources under `directory` ending in `suffix`, with every folder the scan walked. */
+function sourcesStamped(directory: string, suffix: string): Stamped<readonly string[]> {
+  const root = resolve(directory);
+  return keptScans.stamped(`${suffix}\0${root}`, () => scanned(root, suffix));
+}
+
+/** The files on disk, their texts read by `read`. */
+function diskFilesReading(read: (path: string) => string): ProjectFiles {
+  const files: ProjectFiles = {
+    isFile: (path) => statOnDisk(path)?.isFile() ?? false,
+    isDirectory: (path) => statOnDisk(path)?.isDirectory() ?? false,
+    read,
+    sourcesIn: (directory, suffix) => sourcesStamped(directory, suffix).value,
+    stdModuleAt: stdModuleSourcedAt,
+    readings: () => readingsOf(files, []),
+  };
+  return files;
+}
+
+/**
+ * A reading of `files`, the disk's: each path asked of is stamped before it is asked, so a change
+ * while it is read still shows, and a folder's sources stand while the folders their scan walked
+ * do. `within` are the readings this one was asked of, which note what it does too.
+ */
+function readingsOf(files: ProjectFiles, within: readonly DiskStamps[]): Readings {
+  const stamps = new DiskStamps();
+  const noting = [...within, stamps];
+  const note = (path: string) => {
+    for (const each of noting) {
+      each.note(path);
+    }
+  };
+  const noted =
+    <Answer>(ask: (path: string) => Answer) =>
+    (path: string): Answer => {
+      note(path);
+      return ask(path);
+    };
+  const read: ProjectFiles = {
+    isFile: noted(files.isFile),
+    isDirectory: noted(files.isDirectory),
+    read: noted(files.read),
+    sourcesIn: (directory, suffix) => {
+      const sources = sourcesStamped(directory, suffix);
+      for (const each of noting) {
+        each.noteAll(sources.stamps);
+      }
+      return sources.value;
+    },
+    stdModuleAt: files.stdModuleAt,
+    readings: () => readingsOf(files, noting),
+  };
+  return { files: read, note, isCurrent: () => stamps.isCurrent() };
+}
+
+/** The files on disk, each read afresh. */
+export const diskFiles: ProjectFiles = diskFilesReading((path) => readFileSync(path, 'utf8'));
+
 /** How many files' texts are kept: as many as a large project holds. */
 const keptTextCount = 10_000;
 
 const keptTexts = new DiskReadings<string>(keptTextCount);
 
 /** The files on disk, each text read again only once its file changes (`DiskReadings`). */
-export const keptDiskFiles: ProjectFiles = {
-  ...diskFiles,
-  read: (path) => keptTexts.read(path, () => ({ value: diskFiles.read(path), paths: [path] })),
-};
+export const keptDiskFiles: ProjectFiles = diskFilesReading((path) =>
+  keptTexts.read(path, () => ({ value: diskFiles.read(path), paths: [path] })),
+);

@@ -49,6 +49,31 @@ it('shows a diagnostic and a completion as a program is edited', { timeout }, as
   expect(await suggested.count()).toBe(1);
 });
 
+/** The lines of the program as the editor draws them, from the top, their spaces as typed. */
+const linesDrawn = (page: Page): Promise<readonly string[]> =>
+  page.locator('.monaco-editor .view-line').evaluateAll((lines) =>
+    lines
+      .map((line) => ({
+        top: Number.parseFloat((line as HTMLElement).style.top),
+        text: (line.textContent ?? '').replaceAll('\u00a0', ' '),
+      }))
+      .sort((one, other) => one.top - other.top)
+      .map(({ text }) => text),
+  );
+
+it('indents after a colon and comments a line, as the language’s configuration says', {
+  timeout,
+}, async () => {
+  const page = await opened();
+  await typed(page, '');
+  await page.keyboard.type('fn main() -> Int:');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('1');
+  expect(await linesDrawn(page)).toEqual(['fn main() -> Int:', '  1']);
+  await page.keyboard.press('ControlOrMeta+/');
+  await expect.poll(() => linesDrawn(page)).toEqual(['fn main() -> Int:', '  # 1']);
+});
+
 it('runs the program and shows its events, its panels the fixture’s', { timeout }, async () => {
   const page = await opened();
   await page.getByRole('button', { name: 'Start main' }).click();

@@ -11,6 +11,7 @@ import { specCode } from '../../../test/spec-examples.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { diagnose } from '../../compiler/compile.ts';
 import { diskFiles } from '../../project/files/disk-files.ts';
+import { memoryFiles } from '../../project/files/memory-files.ts';
 import { ista, istaWith } from '../cli.test-kit.ts';
 import { inProcessSideRunner } from './side-runs/runners.ts';
 import { testProgramOf } from './test.ts';
@@ -248,6 +249,24 @@ describe('ista test', () => {
       run.out.split('\n').filter((line) => testLine.test(line) && !line.startsWith('✓ ')),
     ).toEqual([]);
     expect(run.code).toBe(0);
+  });
+
+  it("finds a folder's test modules through the files it is given, a memory's as the disk's", async () => {
+    const files = memoryFiles(
+      new Map([
+        ['/held/tests/a.test.ista', passingModule('a')],
+        ['/held/tests/deep/b.test.ista', passingModule('b')],
+        ['/held/other.test.ista', passingModule('other')],
+      ]),
+    );
+    const reading = { files, sideRunner: await inProcessSideRunner() };
+    const found = testProgramOf('/held', ['tests', 'other.test.ista', 'none'], reading);
+    expect(found.unloadable).toEqual([{ path: 'none', reason: 'missing' }]);
+    expect(
+      [...found.program.modules.keys()].filter((module) => module.startsWith('/pkg/')),
+    ).toEqual(
+      expect.arrayContaining(['/pkg/tests/a.test', '/pkg/tests/deep/b.test', '/pkg/other.test']),
+    );
   });
 
   it("starts from a snapshot's checks, never from what another fuel computed", async () => {

@@ -302,6 +302,12 @@ export default {
       from: { path: '^src/project/toolchain/toolchain-version\\.ts$' },
       to: { path: '^package\\.json$' },
     },
+    // The language's configuration is the file the VS Code extension holds, imported as data so
+    // an editor that is no VS Code is given the same.
+    {
+      from: { path: '^src/editor/language-configuration\\.ts$' },
+      to: { path: '^\\.vscode/extensions/ista/language-configuration\\.json$' },
+    },
     {
       // The VS Code client is bundled whole at build time, so what it imports are the package's
       // devDependencies; the package's own code, which runs from node_modules, may import none.

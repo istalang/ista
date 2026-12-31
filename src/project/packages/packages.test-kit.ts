@@ -87,6 +87,25 @@ export function pathLockedOf(name: string, version: string, dir: string): Locked
   };
 }
 
+/**
+ * A shop and the `kit` it links by path at `/lib/kit`, each a package of its own beside the
+ * other: their files by path from the folder holding both, the shop's `main.ista` holding `main`.
+ */
+export function shopLinkingKit(main: string): Readonly<Record<string, string>> {
+  const kit = ['example.com/acme/kit', '1.0.0'] as const;
+  return {
+    'shop/package.ista': manifest(
+      'example.com/acme/shop',
+      '1.0.0',
+      '"/lib/kit": Source.Path(dir: "../kit")',
+    ),
+    'shop/package-lock.ista': lockTextOf([['/lib/kit', pathLockedOf(...kit, '../kit')]]),
+    'shop/main.ista': main,
+    'kit/package.ista': manifest(...kit),
+    'kit/api.ista': 'fn doubled(count: Int) -> Int: count + count\n',
+  };
+}
+
 /** The lockfile's text pinning `entries`, each by the copy path written as its key. */
 export function lockTextOf(entries: readonly (readonly [string, Locked])[]): string {
   const lock: Lock = new Map(entries.map(([copy, locked]) => [copy as CopyPath, locked]));

@@ -27,10 +27,8 @@ function pathsAt(
 ): readonly string[] {
   const offset = marked.indexOf(cursor);
   const text = marked.replace(cursor, '');
-  const program = projectProgramLoader(root, { files: keptDiskFiles, sideRunner: testSideRunner })(
-    new Map(open).set(module, text),
-    undefined,
-  );
+  const load = projectProgramLoader(root, { files: keptDiskFiles, sideRunner: testSideRunner });
+  const { program } = load(new Map(open).set(module, text), undefined);
   return completionsAt(program, module, offset).items.map(({ name }) => name);
 }
 
@@ -57,10 +55,10 @@ describe("a project's files", () => {
     const lib = settledFile(join(root, 'lib.ista'), 'fn one() -> Int: 1\n');
     const main = settledFile(join(root, 'main.ista'), 'fn m(): 1\n');
     const load = projectProgramLoader(root, { files: keptDiskFiles, sideRunner: testSideRunner });
-    const before = load(new Map(), undefined);
+    const { program: before } = load(new Map(), undefined);
     // As long as the text before, its mtime set back: only its ctime tells the kept text is stale.
     settledFile(lib, 'fn one() -> Int: 2\n');
-    const after = load(new Map(), before);
+    const { program: after } = load(new Map(), before);
     expect(after.modules.get(moduleIdIn(lib, root))?.tree.source.text).toBe('fn one() -> Int: 2\n');
     const mainId = moduleIdIn(main, root);
     expect(after.modules.get(mainId)?.tree).toBe(before.modules.get(mainId)?.tree);

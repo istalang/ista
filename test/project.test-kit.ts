@@ -44,6 +44,35 @@ const longAgo = new Date(Date.now() - 60_000);
 /** Writes `text` to `file`, its times set a minute back as a file long left alone has them. */
 export function settledFile(file: string, text: string): string {
   writeFileSync(file, text);
-  utimesSync(file, longAgo, longAgo);
+  return settledPath(file);
+}
+
+/** Sets the times of what is at `path`, a folder too, a minute back: a change of it still shows. */
+function settledPath(path: string): string {
+  utimesSync(path, longAgo, longAgo);
+  return path;
+}
+
+/**
+ * Writes `text` to the file at `path` from `root`, its folders made, the file and each folder up
+ * to `root` settled (`settledFile`): a project left alone a while, of which a kept reading
+ * tells this change and no other.
+ */
+export function settledUnder(root: string, path: string, text: string): string {
+  const file = join(root, path);
+  mkdirSync(dirname(file), { recursive: true });
+  settledFile(file, text);
+  for (let folder = dirname(file); folder.startsWith(root); folder = dirname(folder)) {
+    settledPath(folder);
+  }
   return file;
+}
+
+/** `tempProject`, every file and folder of it settled (`settledUnder`). */
+export function settledProject(files: Readonly<Record<string, string>> = {}): string {
+  const root = settledPath(tempProject());
+  for (const [path, text] of Object.entries(files)) {
+    settledUnder(root, path, text);
+  }
+  return root;
 }

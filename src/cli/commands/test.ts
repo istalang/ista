@@ -11,7 +11,6 @@
  * test was found; 2 when a path can't be read or the options don't fit.
  */
 
-import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { compileTests } from '../../compiler/compile.ts';
 import type { Program } from '../../compiler/program/program.ts';
@@ -170,10 +169,10 @@ function testModulesOf(
   const modules: string[] = [];
   const missing: string[] = [];
   for (const path of paths) {
-    const stats = statSync(resolve(cwd, path), { throwIfNoEntry: false });
-    if (stats?.isDirectory() === true) {
-      modules.push(...files.sourcesIn(resolve(cwd, path), testModuleSuffix));
-    } else if (stats?.isFile() === true) {
+    const named = resolve(cwd, path);
+    if (files.isDirectory(named)) {
+      modules.push(...files.sourcesIn(named, testModuleSuffix));
+    } else if (files.isFile(named)) {
       modules.push(path);
     } else {
       missing.push(path);
