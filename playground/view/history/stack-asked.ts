@@ -48,7 +48,7 @@ export function stoodThen(
   const stream = streamOf(ran);
   const last = now.moments
     .slice(0, looked.moment.moment + 1)
-    .findLast((moment) => moment?.stream === stream);
+    .findLast((moment) => moment.stream === stream);
   return {
     began: last !== undefined,
     place: last?.step === undefined ? undefined : { moment: last.moment },

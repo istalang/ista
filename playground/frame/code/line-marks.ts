@@ -84,7 +84,7 @@ function markStanding(viewed: Viewed, { of }: Gathering) {
   const failed = new Set(
     inScope.filter(({ standing }) => standing.state === 'failed').map(({ ran }) => streamOf(ran)),
   );
-  for (const { what, site, stream } of viewed.moments.filter((moment) => moment !== undefined)) {
+  for (const { what, site, stream } of viewed.moments) {
     if (what.kind === 'failed' && site !== undefined && failed.has(stream)) {
       of(site.module).marked.set(site.line, 'fail');
     }

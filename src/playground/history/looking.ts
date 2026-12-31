@@ -76,10 +76,7 @@ export function standingLine({
   const isPaused = run?.life === 'live' && run.paused;
   const isPlaying = run?.life === 'live' && !run.paused;
   const passed = new Set<string>();
-  // A moment not heard yet leaves a hole.
-  for (const { stream, what, site } of moments
-    .toReversed()
-    .filter((moment) => moment !== undefined)) {
+  for (const { stream, what, site } of moments.toReversed()) {
     const isLast = !passed.has(stream) && (selected === undefined || stream === selected);
     passed.add(stream);
     const waits = what.kind === 'awaited' || what.kind === 'saved';

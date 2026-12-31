@@ -31,7 +31,7 @@ interface RunHeld {
   readonly starts: ReadonlyMap<string, EventOf<'start'>>;
   /** The contexts, by name, in the order first heard: a start may bear a context's name. */
   readonly contexts: ReadonlyMap<string, EventOf<'context'>>;
-  /** The run's moments, in their order: every one, by its number. */
+  /** The run's moments, in their order: every one, by its number, with no hole. */
   readonly moments: readonly EventOf<'moment'>[];
   /** The external calls, by number. */
   readonly calls: ReadonlyMap<number, EventOf<'call'>>;
@@ -92,12 +92,13 @@ export const nothingProjected: Projected = {
 const withEntry = <Key, Value>(map: ReadonlyMap<Key, Value>, key: Key, value: Value) =>
   new Map(map).set(key, value);
 
-/** `moments` with `moment` at its number: told once and in order, so a new one is the next. */
-function withMoment(moments: readonly EventOf<'moment'>[], moment: EventOf<'moment'>) {
-  const held = [...moments];
-  held[moment.moment] = moment;
-  return held;
-}
+/**
+ * `moments` with `moment`: the next, each being told once and in order from the run's first (its
+ * session keeps every one), or the one of its number heard again. So the list has no hole, and a
+ * moment's place in it is its number.
+ */
+const withMoment = (moments: readonly EventOf<'moment'>[], moment: EventOf<'moment'>) =>
+  moment.moment < moments.length ? moments.with(moment.moment, moment) : [...moments, moment];
 
 /** What the stand-in `event` is of told before it, as `held` has it: what it tells now the last. */
 function toldBefore(

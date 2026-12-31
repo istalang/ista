@@ -53,8 +53,7 @@ export function stretchesOf(moments: readonly Moment[]): readonly Stretch[] {
   /** Where each stream's latest stretch is in `all`. */
   const latest = new Map<string, number>();
   const all: Stretch[] = [];
-  // A moment not heard yet leaves a hole in a list held by number.
-  for (const moment of moments.filter((heard) => heard !== undefined)) {
+  for (const moment of moments) {
     const { stream, what } = moment;
     const at = latest.get(stream);
     const last = at === undefined ? undefined : all[at];

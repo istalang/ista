@@ -76,16 +76,6 @@ describe('the stretches of a run', () => {
     expect(running?.stop).toBeUndefined();
   });
 
-  it('skips a moment not heard yet', () => {
-    const [first, , third] = run;
-    const holed: Moment[] = [];
-    if (first !== undefined && third !== undefined) {
-      holed[first.moment] = first;
-      holed[third.moment] = third;
-    }
-    expect(stretchesOf(holed).map(brief)).toEqual(['start: began', 'context: awaited']);
-  });
-
   it('puts every moment in one stretch, each stream in its own, whatever is told', () => {
     const kinds = fc.constantFrom(began, awaited, answered, saved, returned, failed);
     const told = fc.array(fc.tuple(fc.constantFrom('a', 'b', 'c'), kinds), { maxLength: 40 });
