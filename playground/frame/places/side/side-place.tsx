@@ -39,7 +39,8 @@ function Section({
     }
   }, [isAsked, sighted]);
   return (
-    <div ref={drawn}>
+    // The line over each section is drawn here: the fold inside is the first of its own box.
+    <div className="border-line border-t" ref={drawn}>
       <Fold
         count={<Count at={{ panel: section }} />}
         isOpen={isOpen}

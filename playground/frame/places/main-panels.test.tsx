@@ -19,8 +19,8 @@ it('keeps the tab of a panel listed no more, named by its key, saying so in its 
   const { tab, drawn } = mainPanels([], open);
   render(
     <>
-      {front?.kind === 'panel' ? tab(front, true) : null}
-      {front?.kind === 'panel' ? drawn(front) : null}
+      <nav>{front?.kind === 'panel' ? tab(front, true) : null}</nav>
+      <main>{front?.kind === 'panel' ? drawn(front) : null}</main>
     </>,
   );
   expect(document.body.textContent).toContain('This panel is not here any more.');
