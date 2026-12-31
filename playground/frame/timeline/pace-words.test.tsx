@@ -10,8 +10,9 @@ import { cleanup, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ended, over, waiting } from '../../panels/testing/leave.test-kit.ts';
 import { site, traceAt } from '../../panels/testing/leave-history.test-kit.ts';
+import { lookedAt } from '../../view/history/position.ts';
 import { looking, timeline } from './looking.test-kit.tsx';
-import { stoodWords } from './pace-words.ts';
+import { paceWords, stoodWords } from './pace-words.ts';
 
 afterEach(cleanup);
 
@@ -43,7 +44,7 @@ describe('the timeline, once the run is over', () => {
     [
       'a job no start serves panicked',
       jobPanicked,
-      'send panicked, called by welcome, ada@example.com: no such address.',
+      'send panicked, called by welcome("ada@example.com"): no such address.',
     ],
     ['the runner failed', ended.failed, 'The runner failed: the runner was lost.'],
   ])('says why: %s', async (_how, events, why) => {
@@ -73,11 +74,11 @@ describe('the line stood on, in words', () => {
   it('is its line alone in the entry file, and its file too in another of the person', () => {
     const now = viewed();
     expect(stoodWords(now, ran, { at: site(inEntry), isRead: true })).toBe(
-      'welcome, ada@example.com, line 17',
+      'welcome("ada@example.com"), line 17',
     );
     const elsewhere = { ...site(inAnother), module: '/pkg/hr' };
     expect(stoodWords(now, ran, { at: elsewhere, isRead: true })).toBe(
-      'welcome, ada@example.com, hr.ista:9',
+      'welcome("ada@example.com"), hr.ista:9',
     );
   });
 });
@@ -88,9 +89,26 @@ describe('neighbouring places on one line', () => {
     const run = script.view.get().run?.run ?? -1;
     script.view.look({ run, moment: 1 });
     await waitFor(() =>
-      expect(timeline()).toContain('welcome, ada@example.com, before its first line, began'),
+      expect(timeline()).toContain('welcome("ada@example.com"), before its first line, began'),
     );
     script.view.look({ run, moment: 1, step: 0 });
     await waitFor(() => expect(timeline()).toContain(', step 1'));
+  });
+
+  it('says what a stop awaited by its name, as its mark does, never how that stands', () => {
+    const script = looking();
+    script.tell(...ended.finished);
+    const viewed = script.view.get();
+    const awaited = viewed.moments.find(
+      (moment) =>
+        moment?.what.kind === 'awaited' && moment.stood.waits.some(({ kind }) => kind !== 'timer'),
+    );
+    const there = {
+      ...viewed,
+      position: { run: viewed.run?.run ?? -1, moment: awaited?.moment ?? -1 },
+    };
+    const words = paceWords(there, lookedAt(there), { at: undefined, isRead: true });
+    expect(words).toContain(', awaiting approve');
+    expect(words).not.toContain('no answer yet');
   });
 });

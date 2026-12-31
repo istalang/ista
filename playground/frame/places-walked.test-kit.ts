@@ -17,7 +17,7 @@ import {
 
 /** What the timeline says of the place looked at. */
 export interface PlaceShown {
-  /** Whose replay it says it is, `requestLeave, reza`. */
+  /** Whose replay it says it is, `requestLeave(reza)`. */
   readonly of: string;
   /** The track drawn as selected, by its name; undefined where none is. */
   readonly selected: string | undefined;

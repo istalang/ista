@@ -56,7 +56,7 @@ export const toLineBefore = toStop + 1;
 /** The first line recorded: `welcome`'s, before its stop. */
 export const FIRST = '2:1';
 export const minutesOn = 5;
-export const OF_CONTEXT = 'welcome, ada@example.com, line ';
+export const OF_CONTEXT = 'welcome("ada@example.com"), line ';
 export const savedMark = /^welcome.*: Awaiting timer, saved/u;
 /**
  * A button by its name: the timeline's own where it has one so named, since the Debugger's head

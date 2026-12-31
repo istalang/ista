@@ -131,12 +131,12 @@ describe('stepping', () => {
     expect(Object.keys(named(inside[1]?.variables ?? []))).toEqual(['order', 'pending']);
   });
 
-  it('goes through a saved context, named by the function it runs and its first input', async () => {
+  it('goes through a saved context, named by the function it runs and what it was given', async () => {
     const { viewed, all, stackAt } = await orderingWaits();
     expect(savedBy(viewed)).toContain('context:job');
     expect(viewed.contexts.get('job')).toMatchObject({
       function: '/pkg/main.work',
-      input: { kind: 'struct', type: 'Order' },
+      inputs: [{ kind: 'struct', type: 'Order' }],
     });
     const { steps } = await all('context:job');
     const isOwn = (step: RecordedStep) =>
@@ -214,13 +214,13 @@ describe('what a context runs', () => {
     await startMain();
     const { contexts } = await ended();
     const runs = (name: string) => {
-      const { function: called, input } = contexts.get(name) ?? {};
-      return { called, input };
+      const { function: called, inputs } = contexts.get(name) ?? {};
+      return { called, inputs };
     };
-    expect(runs('short')).toEqual({ called: '/pkg/main.work', input: int(1) });
-    expect(runs('braced')).toEqual({ called: '/pkg/main.work', input: int(2) });
+    expect(runs('short')).toEqual({ called: '/pkg/main.work', inputs: [int(1)] });
+    expect(runs('braced')).toEqual({ called: '/pkg/main.work', inputs: [int(2)] });
     // Its first call is a helper's: the block is what the context runs.
-    expect(runs('longer')).toEqual({ called: '/pkg/main.main.lambda', input: undefined });
+    expect(runs('longer')).toEqual({ called: '/pkg/main.main.lambda', inputs: undefined });
   });
 });
 
@@ -344,7 +344,10 @@ describe('a variable holding a context', () => {
     const held = named(stack[0]?.variables ?? []).child;
     const name = held !== null && typeof held === 'object' && 'name' in held ? held.name : '';
     expect(held).toMatchObject({ kind: 'instance' });
-    expect(contexts.get(String(name))).toMatchObject({ function: '/pkg/main.work', input: int(4) });
+    expect(contexts.get(String(name))).toMatchObject({
+      function: '/pkg/main.work',
+      inputs: [int(4)],
+    });
     expect(contexts.get(String(name))?.returned).toBeUndefined();
     await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '3' } });
     const over = await ended();

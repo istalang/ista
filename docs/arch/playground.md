@@ -162,10 +162,12 @@ build always records and exports every start and every exportable public constan
   the last row of its stack. It is on its context's track (`trackOf`): named as its context
   and stepped as its context's. The timeline draws it in a lane under that context's row
   (`playground/frame/timeline/model/lanes.ts`), in the look of live code, one line from its beginning to
-  its end: each job takes the first lane whose last job was over before it began, so two alive at
-  once are apart and no more lanes are drawn than jobs were ever alive at once. A lane is named by
-  the function its job runs, told with the job by the rule a context's is (`StatementRecord`: the
-  one call of its `delegate`'s block, else the block), where it was delegated in the name's title; each row is read off the run in `model/rows.ts` beside it.
+  its end. A lane is one function's: each job takes the first lane of the function it runs whose
+  last job was over before it began, so a function has as many lanes as its jobs were ever alive at
+  once and jobs of two functions never share one. A lane is named by the call its job runs
+  (`runsWords`, a context's rule: `test("europe")`, bounded, the function never cut), told with the
+  job as a context's is (`StatementRecord`: the one call of its `delegate`'s block with its inputs,
+  else the block), the whole call and where it was delegated in the name's title; each row is read off the run in `model/rows.ts` beside it.
   A job whose own code stands on no line (what it was delegated gave a future back and returned)
   stands on its `delegate`'s at every moment (`Moments`, `lineWithNone`). What awaits a job says
   which (`Awaited.job`), so a future of one that made no call is read by how the job stands; and
@@ -400,7 +402,9 @@ job, by which a job's context learns its parent.
 - **The timeline's line is moved over every context's places** (`playground/frame/timeline/seek.ts`),
   dragged by its handle or by the keys of a slider, running nothing. One layout
   (`playground/frame/timeline/model/columns.ts`) says where a place is drawn and which one a drag finds, at
-  the scale the page's slider sets (`scaleKey`, the width a column has by itself its middle), so
+  the scale the page's slider sets (`playground/frame/timeline/model/scale.ts`, the width a column has by itself its middle; the
+  browser keeps it, `useKept`, as it keeps the page's division), the ruler writing only the times
+  that clear each other (`labelsPlaced`), so
   the line stands where the drag left it: a stretch's places lie evenly in its column, 10 px apart up
   to 640 px; one with more places than that gives a drag one a pixel, and the keys reach the rest. By
   their steps they lay on top of each other, a library running thousands between two of the person's

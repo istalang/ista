@@ -42,7 +42,7 @@ describe('starting a function that runs in a context', () => {
     );
     expect(name).toBe(`${welcome}#1`);
     const { contexts, starts, moments, calls, run } = await ended();
-    expect(contexts.get(name)?.input).toBe('bo@example.com');
+    expect(contexts.get(name)?.inputs).toEqual(['bo@example.com']);
     expect(run?.end).toEqual({ how: 'finished' });
     expect(starts.size).toBe(0);
     expect(contexts.get(name)).toMatchObject({

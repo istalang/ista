@@ -39,7 +39,14 @@ import type { PlacesHeld } from '../../../view/pace/places-asked.ts';
 import { ranTree } from '../../../view/ran.ts';
 import { isEnded } from '../../../view/run.ts';
 import { columnOf, rankOf } from '../seek.ts';
-import { type Layout, laidOut, type PlaceRanked, type StretchesLaid } from './columns.ts';
+import {
+  type LabelPlaced,
+  type Layout,
+  labelsPlaced,
+  laidOut,
+  type PlaceRanked,
+  type StretchesLaid,
+} from './columns.ts';
 import { type ColumnDrawn, lanesUnder, type Mark, rowKey, type Track, tracksOf } from './rows.ts';
 
 /** Where the line stands. */
@@ -57,6 +64,11 @@ interface LineAt {
 export interface Timeline {
   /** A label over each column: its time, the day left out where it is the column before's. */
   readonly labels: readonly string[];
+  /**
+   * The times the ruler writes: of the columns with room for one (columns.ts `labelsPlaced`), the
+   * day left out where it is that of the time written before.
+   */
+  readonly ruler: readonly (LabelPlaced & { readonly words: string })[];
   readonly tracks: readonly Track[];
   /** The column of the present: past it is what is to come. */
   readonly now: number;
@@ -237,5 +249,9 @@ export function timelineOf(
   const line = lineOf(viewed, stretches, layout, (stream) => rowKey(lanes, stream));
   const read = { viewed, stretches, now, looked: line.column, hideReturned, drawn };
   const tracks = tracksOf(nodes, lanes, read);
-  return { labels: labelsOf(drawn.map(({ at }) => at)), tracks, now, layout, line };
+  const times = drawn.map(({ at }) => at);
+  const placed = labelsPlaced(laid.columns);
+  const written = labelsOf(placed.map(({ column }) => times[column] ?? 0));
+  const ruler = placed.map((label, at) => ({ ...label, words: written[at] ?? '' }));
+  return { labels: labelsOf(times), ruler, tracks, now, layout, line };
 }

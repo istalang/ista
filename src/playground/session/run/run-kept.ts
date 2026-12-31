@@ -146,7 +146,7 @@ export class RunKept {
       names: build?.record,
       size: this.#stepsKept,
       awaited: (of, cause) => this.standing.awaited(of, cause),
-      runs: (of, called, input) => this.standing.runs(of, called, input),
+      runs: (of, called, inputs) => this.standing.runs(of, called, inputs),
     });
     this.places = new PlacesStepped({
       moments: () => this.moments.told,
