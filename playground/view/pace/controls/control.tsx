@@ -79,6 +79,30 @@ export interface ControlProps {
   readonly onPress: () => void;
 }
 
+/** A control's icon by itself, `side` px square: beside the words of what the control opens. */
+export function ControlIcon({
+  icon,
+  side,
+}: {
+  readonly icon: keyof typeof icons;
+  readonly side: number;
+}): ReactNode {
+  const { outline, fill } = icons[icon];
+  return (
+    <svg aria-hidden="true" className="flex-none" height={side} viewBox="0 0 20 20" width={side}>
+      <path
+        d={outline}
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+      <path d={fill} fill="currentColor" />
+    </svg>
+  );
+}
+
 export function Control({
   title,
   about,
@@ -91,7 +115,6 @@ export function Control({
   isDisabled,
   onPress,
 }: ControlProps): ReactNode {
-  const { outline, fill } = icons[icon];
   const { box, square, icon: side } = sizes[size];
   const drawn = words === undefined ? look : 'worded';
   const width = isExpanded === undefined ? square : OPENS;
@@ -104,17 +127,7 @@ export function Control({
       said={about === undefined ? title : `${title}: ${about}`}
       {...(keys === undefined ? {} : { keys })}
     >
-      <svg aria-hidden="true" className="flex-none" height={side} viewBox="0 0 20 20" width={side}>
-        <path
-          d={outline}
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.7"
-        />
-        <path d={fill} fill="currentColor" />
-      </svg>
+      <ControlIcon icon={icon} side={side} />
       {isExpanded === undefined ? null : (
         <span aria-hidden="true" className="text-[10px]">
           {DOWN}

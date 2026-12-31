@@ -82,11 +82,11 @@ describe('a run with breakpoints', () => {
   });
 
   it('says no move was cut at a stop that cut none, after one that did', async () => {
-    const hour = 3_600_000;
-    const tested = stepped(testing, undefined, { lingers: hour });
+    const week = 604_800_000;
+    const tested = stepped(testing, undefined, { lingers: week });
     await stopAt(tested, [13]);
     await tested.startMain();
-    await tested.done({ kind: 'clock', move: { by: hour } });
+    await tested.done({ kind: 'clock', move: { by: week } });
     const cut = await hitOf(tested, () => true);
     expect(tested.view.get().cutMove).toBeDefined();
     // A line that already ran, stood at by playing on from the run's first moment: no move is under way.
@@ -95,6 +95,19 @@ describe('a run with breakpoints', () => {
     const { cutMove } = await tested.until('the earlier stop', ({ hit }) => hit !== cut);
     expect(tested.view.get().hit).toBeDefined();
     expect(cutMove).toBeUndefined();
+  });
+
+  it('says no move was cut where the clock is already where the move was going', async () => {
+    const hour = 3_600_000;
+    const tested = stepped(testing, undefined, { lingers: hour });
+    await stopAt(tested, [13]);
+    await tested.startMain();
+    const started = tested.view.get().clock ?? 0;
+    // To the very instant of the timers, as a press on a timer's mark moves it: nothing is left of it.
+    await tested.done({ kind: 'clock', move: { by: hour } });
+    await hitOf(tested, () => true);
+    expect(tested.view.get().clock).toBe(started + hour);
+    expect(tested.view.get().cutMove).toBeUndefined();
   });
 
   it('stops twice in one stretch, and in a function a line calls', async () => {

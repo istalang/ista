@@ -9,7 +9,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { dueHeld, ended, ready, waiting } from '../../../panels/testing/leave.test-kit.ts';
 import { timerDue } from '../../../panels/testing/leave-history.test-kit.ts';
-import { button, framed, showSide, timeline } from '../../framed.test-kit.tsx';
+import { bottomTab, button, framed, showSide, timeline } from '../../framed.test-kit.tsx';
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -142,6 +142,15 @@ describe("the clock's menu, from elsewhere on the page", () => {
     expect(menu()).toBeNull();
     fireEvent.click(within(debug).getByRole('button', { name: timerWait }));
     await waitFor(() => expect(menu()).not.toBeNull());
+  });
+
+  it('holds the keyboard where another bottom tab was shown, so Escape shuts it', async () => {
+    framed(waiting);
+    fireEvent.click(bottomTab('Logs'));
+    fireEvent.click(within(showSide('Debugger')).getByRole('button', { name: timerWait }));
+    await waitFor(() => expect(menu()?.contains(document.activeElement)).toBe(true));
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await waitFor(() => expect(menu()).toBeNull());
   });
 });
 

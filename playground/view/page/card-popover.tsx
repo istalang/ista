@@ -1,7 +1,9 @@
 /**
  * The card a control opens over the page, a menu or a few things to do: one look for every one of
  * them, drawn inside the frame its control stands in (frame-portal.ts). A caller says how wide it
- * is and where it stands by its control; what is in it is the caller's.
+ * is and where it stands by its control; what is in it is the caller's. One whose being open
+ * outlives its control (the clock's menu, opened from another panel) is drawn once the frame is
+ * known, never before (frame-portal.ts).
  */
 
 import type { ReactNode } from 'react';
@@ -16,12 +18,15 @@ export function CardPopover({
   children,
   ...popover
 }: Omit<PopoverProps, 'className' | 'children' | 'UNSTABLE_portalContainer'> & {
-  /** Where it is drawn: the frame of its control (`useFramePortal`). */
+  /** Where it is drawn: the frame of its control (`useFramePortal`); none before it is known. */
   readonly portal: ReturnType<typeof useFramePortal>['portal'];
   /** Its width, corners and padding. */
   readonly sized: string;
   readonly children: ReactNode;
 }): ReactNode {
+  if (portal === undefined) {
+    return null;
+  }
   return (
     <Popover className={`${card} ${sized}`} {...popover} {...portal}>
       {children}

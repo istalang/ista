@@ -26,7 +26,6 @@ interface RunHeld {
   readonly cutMove: number | undefined;
   readonly next: EventOf<'next'> | undefined;
   readonly clock: number | undefined;
-  /** Where the run's clean start set the clock. */
   /** The starts, by name, in the order first heard. */
   readonly starts: ReadonlyMap<string, EventOf<'start'>>;
   /** The contexts, by name, in the order first heard: a start may bear a context's name. */

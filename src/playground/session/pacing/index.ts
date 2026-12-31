@@ -90,7 +90,6 @@ export class Pacing {
   /** The breakpoint the run stands at, until anything passes; and how many it stood at. */
   readonly #stood: BreakpointStood;
   #now = 0;
-  /** Where the last clean start set the clock. */
   /** Where a person last moved the clock to since the last clean start; none unmoved. */
   #setTo: number | undefined;
   /** Where the clock is being moved to by hand, while playing. */
@@ -211,8 +210,10 @@ export class Pacing {
 
   /** The run stands at the breakpoint at `place`: nothing passes until the person has it go on. */
   standAt(place: Place, pace: 'stopped' | 'paused'): void {
-    // A move by hand under way ends here (`pause`), and is told with the stop: no rest of it is kept.
-    const cutMove = this.#target;
+    // A move by hand with some of it left ends here (`pause`), and is told with the stop: no rest
+    // of it is kept. One that arrived is still the target until the runner is quiet, and was not cut.
+    const cutMove =
+      this.#target !== undefined && this.#target > this.#now ? this.#target : undefined;
     this.pause();
     this.#pace = pace;
     // Before the run is told paused, or over: whoever hears it stopped knows where.

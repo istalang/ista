@@ -523,7 +523,7 @@ type RunEnd =
 
 ### 7.3 Whose line a site is
 
-One rule for every `Site` the page is given: a moment's, a wait's, a log's, a call's, a
+One rule for every `Site` the page is given: a moment's, a wait's, a log's, a call's,
 a statement step's and a frame's.
 
 ```ts

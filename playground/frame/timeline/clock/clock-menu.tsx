@@ -19,7 +19,7 @@ import { ranWords } from '../../../kit/words/names.ts';
 import { dayAndTime, TIME_TYPED_FORM, yearOf } from '../../../kit/words/times.ts';
 import type { BaseSession } from '../../../view/base-session.ts';
 import { useClockMenu } from '../../../view/pace/clock-menu-open.ts';
-import { Control } from '../../../view/pace/controls/control.tsx';
+import { Control, ControlIcon } from '../../../view/pace/controls/control.tsx';
 import { CardPopover } from '../../../view/page/card-popover.tsx';
 import { useFramePortal } from '../../../view/page/frame-portal.ts';
 import { jumps, type Move, moveClock, moveTyped, nextDue } from './clock-moves.ts';
@@ -27,6 +27,7 @@ import { jumps, type Move, moveClock, moveTyped, nextDue } from './clock-moves.t
 const MOVE_THE_CLOCK = 'Move the clock';
 const NEXT_DUE = 'Next due';
 const GO_TO = 'Go to';
+const ICON = 16;
 
 const item =
   'flex min-h-8 w-full cursor-pointer items-center gap-[9px] rounded-md border-0 bg-transparent px-2.5 text-left text-[13px] text-ink outline-none hover:bg-hover data-[focus-visible]:bg-hover small:min-h-11';
@@ -114,8 +115,9 @@ export function ClockMenu({ session }: { readonly session: BaseSession }): React
           {due === undefined ? null : (
             <>
               <Button className={item} onPress={() => move({ timer: { of: due.of, at: due.at } })}>
-                {NEXT_DUE}
-                <span className="ml-auto text-[12.5px] text-mute">
+                <ControlIcon icon="clock" side={ICON} />
+                <span className="flex-none">{NEXT_DUE}</span>
+                <span className="ml-auto min-w-0 truncate text-[12.5px] text-mute">
                   {`${ranWords(due.of, now)}, ${dayAndTime(due.at, yearOf(now.clock ?? due.at))}`}
                 </span>
               </Button>
