@@ -63,7 +63,7 @@ function GoTo({
   return (
     <form className="px-2.5 pt-1 pb-1.5" onSubmit={asked}>
       <TextInput
-        isLabelBeside={true}
+        stands="beside"
         label={GO_TO}
         onChange={(to) => setTyped({ to, problem: undefined })}
         placeholder={TIME_TYPED_FORM}

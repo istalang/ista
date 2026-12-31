@@ -2,7 +2,7 @@
  * A field as the page draws one (the canvas, Forms): what it is called with a hint beside, what
  * is typed or chosen under it, and what it lacks said under that. The one drawing of a text
  * field, for a form's values, a time the clock goes to and a filter alike; in a row with little
- * room its name stands beside it (`isLabelBeside`).
+ * room its name stands beside it, and in a bar it is low (`stands`).
  */
 
 import type { ReactNode } from 'react';
@@ -14,19 +14,17 @@ const beside = 'flex flex-wrap items-center gap-x-[9px] gap-y-[5px] text-[13px] 
 const box =
   'min-h-[34px] w-full rounded-[7px] border border-line2 bg-bg px-2.5 py-1.5 font-mono text-[13px] text-ink small:min-h-11';
 
-/** How a field is laid out: in a bar, else its name beside what is typed, else over it. */
-const fieldLaid = (stands: 'form' | 'bar', isLabelBeside: boolean): string => {
-  if (stands === 'bar') {
-    return 'flex min-w-0';
-  }
-  return isLabelBeside ? beside : grid;
-};
+/**
+ * Where a text field stands: in a form, its name over a box as wide as its place; with its name
+ * beside what is typed, on one line, where there is little room; or in a bar of the page, low
+ * and of its own width.
+ */
+type Stands = 'form' | 'beside' | 'bar';
 
-const boxLaid = (stands: 'form' | 'bar', isLabelBeside: boolean): string => {
-  if (stands === 'bar') {
-    return `${barBox} w-[220px] min-w-0 max-w-full`;
-  }
-  return isLabelBeside ? `${box} min-w-0 flex-1` : box;
+const laid: Readonly<Record<Stands, { readonly field: string; readonly box: string }>> = {
+  form: { field: grid, box },
+  beside: { field: beside, box: `${box} min-w-0 flex-1` },
+  bar: { field: 'flex min-w-0', box: `${barBox} w-[220px] min-w-0 max-w-full` },
 };
 
 function Hint({ children }: { readonly children: string | undefined }): ReactNode {
@@ -74,7 +72,6 @@ export function TextInput({
   placeholder,
   lines = 1,
   stands = 'form',
-  isLabelBeside = false,
 }: {
   readonly label: string;
   readonly hint?: string;
@@ -86,15 +83,12 @@ export function TextInput({
   readonly placeholder?: string;
   /** More than one makes it a box of that many lines. */
   readonly lines?: number;
-  /** Where it stands: in a form, as wide as its box, or in a bar of the page, low and of its own width. */
-  readonly stands?: 'form' | 'bar';
-  /** Its name stands beside what is typed, on one line with it, where there is little room. */
-  readonly isLabelBeside?: boolean;
+  readonly stands?: Stands;
 }): ReactNode {
   return (
     <TextField
       {...(isLabelShown ? {} : { 'aria-label': label })}
-      className={fieldLaid(stands, isLabelBeside)}
+      className={laid[stands].field}
       isInvalid={problem !== undefined}
       onChange={onChange}
       value={value}
@@ -109,12 +103,12 @@ export function TextInput({
         <TextArea className={box} rows={lines} />
       ) : (
         <Input
-          className={boxLaid(stands, isLabelBeside)}
+          className={laid[stands].box}
           {...(placeholder === undefined ? {} : { placeholder })}
           type="text"
         />
       )}
-      {isLabelBeside && problem !== undefined ? (
+      {stands === 'beside' && problem !== undefined ? (
         <div className="basis-full">
           <Problem>{problem}</Problem>
         </div>

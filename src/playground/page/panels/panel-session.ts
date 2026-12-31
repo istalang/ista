@@ -104,7 +104,6 @@ export const isLive = ({ run }: Pick<PageSession, 'run'>): boolean =>
  */
 const paceOf = (paused: boolean) => (paused ? 'paused' : 'playing');
 
-/** What the panel keyed `panel` reads and does of the page, as `view` stands; `panel` none for the frame itself. */
 /** Whether `front`, the main tab in front, is that of the panel keyed `key` at `item`. */
 const isTabOf = (front: OpenedPanel | undefined, key: string, item: unknown): boolean =>
   front !== undefined && front.panel === key && itemName(front.item) === itemName(item);
