@@ -498,3 +498,12 @@ REVIEW (gima, r61), at 83f93c859f:
 > bound over a whole run? CORRECTNESS: none found. ROOT CAUSES: the window's size was chosen by what the stack
 > costs, not by everything that walks it. The record has no one derived reading its askers share. (It did not
 > read the rest of the 27 merged commits.)
+
+REVIEW (gima, r61), the debt paid, at a6116b01a2:
+> VERDICT: approve (recorded). A second witness: check it yourself. PAID: the outline and the calls read off
+> it are kept by how the stream stands: a stack at each place of a drag 0.4 ms (was 38), once the first
+> reading, 44 ms, is made; a step 5 to 7 ms after it (was 55 to 75). I looked for a stale answer and found
+> none. Both docs are right. The memory answer is honest: no bound over a run, before or now, said for the
+> lead to rule on. NIT: three paid lines of debts.md are ticked, not deleted. ROOT CAUSES: none new.
+
+The nit is paid. QA: skipped by the lead's brief (what to watch is above).
