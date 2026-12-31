@@ -15,7 +15,10 @@ function following({ isTypedIn = false } = {}) {
   let viewed = {
     build: {
       diagnostics: [],
-      taken: { files: [file('main.ista', 'main'), file('a.ista', 'a'), file('b.ista', 'b')] },
+      taken: {
+        files: [file('main.ista', 'main'), file('a.ista', 'a'), file('b.ista', 'b')],
+        interface: { packages: {} },
+      },
     },
     run: { life: 'live', paused: true },
   } as unknown as Viewed;
