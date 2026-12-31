@@ -136,3 +136,18 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
   two phases sequential for a parameter.
 - **Alternatives:** P5a builds both first.
 - **Shows in:** `contracts.md §7`, the reports of P3 and P5b.
+
+## A stack is kept whole by where a frame hangs, not by the order of telling
+
+- **Question:** the design said the runtime tells a stack's unwinding callee first, so a stack at
+  any step is whole. P4b found real runs break it three ways order can't mend (a caller returning
+  before its async callee; `_serve` unwound before `_serveInstance`; a call told late under a caller
+  that returned). Change the runtime's order as written, or reach the same outcome another way?
+- **Decided:** the dev's way: a frame whose caller ended hangs under the nearest caller still
+  running, in the record and the recorder; the runtime's order of events is untouched.
+- **Why:** same outcome (every stack reaches its start), no runtime change, and order alone fails
+  the first case in any order.
+- **Alternatives:** reorder the runtime's events (mends one case of three).
+- Also accepted for P4b: `log.recorded` on the page's `log` event with a `protocolVersion` bump, and
+  one checker line so a `case` that binds begins a statement.
+- **Shows in:** `design-session.md`, `contracts.md`, P4b's report.
