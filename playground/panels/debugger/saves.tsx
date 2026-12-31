@@ -3,6 +3,10 @@
  * context's saves, each said by what it had done as it saved, and a start's awaits, which save
  * nothing. A row looks at its moment, whatever the walk passes over: the page stands there, as it
  * was then. One made inside a library says so, its line being of the library's file.
+ *
+ * - **A row is its number, what it had done and when** (the drawing, NextDebug: "2 Awaiting
+ *   takePayment … 12:09"): the time alone at its end, the day with it only where it is another
+ *   day's. Its line and its whole date are the row's hint: the row leads to the line anyway.
  */
 
 import {
@@ -18,7 +22,7 @@ import type { ReactNode } from 'react';
 import { Row } from '../../kit/blocks/row.tsx';
 import { libraryWords } from '../../kit/words/library-words.ts';
 import { siteWords } from '../../kit/words/sites.ts';
-import { dayAndTime, yearOf } from '../../kit/words/times.ts';
+import { clockTime, dayAndTime, dayOf, monthDayAndTime, yearOf } from '../../kit/words/times.ts';
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { stretchWords } from '../../view/history/moment-words.ts';
@@ -26,18 +30,16 @@ import { lookBack } from '../../view/history/position.ts';
 
 const NONE = 'None yet';
 
-/**
- * The line a moment stood on, as a row says it: a library's by its file and whose it is, at the
- * row's end, where a statement as long as the row cannot push it out. None where it has no line.
- */
-function onLine({ site }: Moment, build: BuildShown | undefined): string {
-  if (site === undefined) {
-    return '';
-  }
-  return site.whose === 'library'
+/** A library's line a moment stood on, by its file and whose it is; none where it is the program's own. */
+function inLibrary({ site }: Moment, build: BuildShown | undefined): string | undefined {
+  return site?.whose === 'library'
     ? `${siteWords(site, build)}, ${libraryWords(site.module, build?.interface)}`
-    : `line ${site.line}`;
+    : undefined;
 }
+
+/** When a save was made, as a row's end has room for: the time, and the day where it is not `now`'s. */
+const whenWords = (at: number, now: number): string =>
+  dayOf(at) === dayOf(now) ? clockTime(at) : monthDayAndTime(at);
 
 /** The moment a row of `stretch` looks at: a context's save, a start's stop. */
 const shownOf = (stretch: Stretch, isStart: boolean): Moment | undefined =>
@@ -72,10 +74,18 @@ export function Stops({
     .map(({ stretch, shown, number }) => {
       // The stretch the position stands in: the arrow of where a replay stands, on a lit row.
       const isLooked = stretch === stretchLooked;
+      const stood = stretch.stop ?? shown;
+      const library = inLibrary(stood, session.build?.taken);
+      const did = [stretchWords(stretch, awaited), library]
+        .filter((words) => words !== undefined)
+        .join(', ');
+      const line =
+        library === undefined && stood.site !== undefined ? `line ${stood.site.line}` : undefined;
       return (
         <Row
-          end={[onLine(stretch.stop ?? shown, session.build?.taken), dayAndTime(shown.at, year)]
-            .filter((words) => words !== '')
+          end={whenWords(shown.at, now.clock ?? shown.at)}
+          hint={[`${number} ${did}`, line, dayAndTime(shown.at, year)]
+            .filter((words) => words !== undefined)
             .join(', ')}
           isCurrent={isLooked}
           isOn={isLooked}
@@ -85,7 +95,7 @@ export function Stops({
             run === undefined ? undefined : () => lookBack(session, { run, moment: shown.moment })
           }
           title={String(number)}
-          value={stretchWords(stretch, awaited)}
+          value={did}
         />
       );
     });

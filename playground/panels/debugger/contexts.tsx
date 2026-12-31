@@ -140,6 +140,8 @@ function Waits({
   const { ask: toClock } = useClockMenu(session);
   return node.standing.waits.map((wait) => {
     const row = waitRow(session, wait, { toClock });
+    // The name and where it leads, as drawn (NextDebug): since when is the row's hint.
+    const since = sinceWords(wait, session.there.clock ?? 0);
     return (
       <Row
         depth={node.depth + 1}
@@ -149,10 +151,9 @@ function Waits({
         key={`${wait.since}:${awaitedPlainly(wait)}:${wait.kind === 'timer' ? wait.timer : ''}`}
         mono={true}
         onPress={row.onPress}
-        fit="cutTitle"
+        hint={`${row.title}, ${since}`}
         title={row.title}
         tone="mute"
-        value={sinceWords(wait, session.there.clock ?? 0)}
       />
     );
   });
