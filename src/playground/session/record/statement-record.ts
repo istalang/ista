@@ -56,8 +56,8 @@ import type { FrameHeld } from '../../record/calls-held.ts';
 import { type StepsKept, type StreamState, StreamSteps } from '../../record/stream-steps.ts';
 import { fieldsLogged } from './log-fields.ts';
 import { functionName, statementSite } from './named.ts';
+import { frameRead, outlined, stepRead } from './shown-steps.ts';
 import { type Reading, readValue } from './shown-values.ts';
-import { frameRead, outlined, stepRead } from './step-read.ts';
 import { TimersSet } from './timers-set.ts';
 
 export interface RecordSeams {
