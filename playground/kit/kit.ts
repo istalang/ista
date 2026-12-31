@@ -73,6 +73,7 @@ export { useChosenUntil, usePageState } from './page-state.ts';
 export type { LoadPanel, PanelModule } from './panel.ts';
 export { InBar } from './place/in-bar.tsx';
 export { PanelIcon } from './place/panel-icon.tsx';
+export { SideRow } from './place/side-row.tsx';
 export { typeWords } from './schema/type-words.ts';
 export { useAsked } from './session/use-asked.ts';
 export { usePlayground } from './session/use-playground.ts';
