@@ -24,8 +24,7 @@ import { useStepping } from './stepping.ts';
 type RunAction = Omit<ControlProps, 'look' | 'size'>;
 
 /** The steps that stay in the context selected, in their order. */
-export const stepWays = ['back', 'over', 'into', 'out'] as const;
-type StepWay = (typeof stepWays)[number];
+type StepWay = 'back' | 'over' | 'into' | 'out';
 
 export interface RunActions {
   readonly play: RunAction;

@@ -195,6 +195,19 @@ describe('a tab of a panel in the main area', () => {
   });
 });
 
+describe('a panel in front of the code', () => {
+  it('in front leaves the errors of the code unsaid: the code view says them', async () => {
+    plugged();
+    await waitFor(() => expect(button('Open a')).toBeDefined());
+    expect(document.body.textContent).toContain('No errors');
+    fireEvent.click(button('Open a'));
+    await waitFor(() => expect(text('Item')).toBe('item a, drawn'));
+    expect(document.body.textContent).not.toContain('No errors');
+    fireEvent.click(mainTab('main.ista'));
+    expect(document.body.textContent).toContain('No errors');
+  });
+});
+
 describe('a section asked for', () => {
   it('is brought in sight when it is asked for, not when it is drawn', async () => {
     const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');

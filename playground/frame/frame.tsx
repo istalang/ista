@@ -261,7 +261,8 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
                 {open.side === undefined ? null : <SidePlace open={open} side={open.side} />}
                 <section
                   aria-label="Main area"
-                  className="flex min-h-0 min-w-0 flex-[1_1_0%] flex-col bg-code"
+                  // Its layers are its own (an editor pins lines by a z-index): none stands over the drawer.
+                  className="isolate flex min-h-0 min-w-0 flex-[1_1_0%] flex-col bg-code"
                 >
                   <CodePane
                     code={looked}

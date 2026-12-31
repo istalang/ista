@@ -107,6 +107,22 @@ it.each(pages)(
   },
 );
 
+it.each([
+  { width: 390, height: 844 },
+  { width: 700, height: 900 },
+  { width: 759, height: 900 },
+])('keeps the layers of the main area under the drawer, $width wide', { timeout }, async (size) => {
+  const page = await opened({ ...size, isDrawer: true });
+  await showSide(page, 'Own side');
+  // A layer as an editor lays its pinned lines: over what is beside it, by a z-index of its own.
+  await page.getByRole('region', { name: 'Main area' }).evaluate((main) => {
+    const layer = document.createElement('div');
+    layer.style.cssText = 'position: absolute; inset: 0; z-index: 9; background: red';
+    main.append(layer);
+  });
+  expect(await isUncovered(panel(page, 'Own side'))).toBe(true);
+});
+
 it.each(pages)(
   'keeps a side panel and its sections in reach, however long they are, $width wide',
   {

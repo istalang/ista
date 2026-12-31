@@ -121,6 +121,20 @@ describe('the steps, as the session is asked', () => {
   });
 });
 
+describe('a step to the next context', () => {
+  it('leave the context of the place looked at for the next, whoever is selected', async () => {
+    const script = looking();
+    await movedBack(toStop);
+    // Selected in the Debugger while the page looks at a place of another's: that one would be
+    // left, the place looked at come to again at every press.
+    act(() => script.view.select({ start: 'requestLeave#1' }));
+    fireEvent.click(screen.getByRole('button', { name: nextContext }));
+    expect(script.sentOf('stepTo')).toMatchObject([
+      { way: 'context', of: { context: 'welcome' }, from: { moment: 3 } },
+    ]);
+  });
+});
+
 describe('the steps, by what they lead to', () => {
   it('go out only of a function that a line called', async () => {
     looking();

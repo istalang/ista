@@ -33,6 +33,17 @@ describe("the run's buttons, drawn in two places", () => {
     expect(script.sentOf('stepTo')).toHaveLength(2);
   });
 
+  it('stand in one order, step back before play', async () => {
+    twice();
+    await waitFor(() => expect(screen.getAllByRole('button', { name: over })).toHaveLength(2));
+    const order = ['Step back', 'Play', 'Step over', 'Step into', 'Step out'];
+    const names = screen
+      .getAllByRole('button')
+      .slice(0, order.length)
+      .map((button) => button.getAttribute('aria-label')?.split(':')[0]);
+    expect(names).toEqual(order);
+  });
+
   it('ask the places of what ran once', async () => {
     const script = twice();
     await waitFor(() => expect(script.sentOf('places').length).toBeGreaterThan(0));

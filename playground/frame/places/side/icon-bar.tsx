@@ -12,7 +12,8 @@ import type { SidePanel } from '../panels-placed.ts';
 import { type PlacesOpen, panelKeys } from '../places-open.ts';
 
 const LABEL = 'Side panels';
-const iconSize = 20;
+/** As an editor's activity bar has them: 24 px in a cell 48 px square. */
+const iconSize = 24;
 
 function IconButton({
   side: { panel, icon },
@@ -26,7 +27,7 @@ function IconButton({
   const keys = panelKeys[panel.key];
   return (
     <TippedButton
-      className={`relative grid h-[46px] w-full flex-none cursor-pointer place-items-center border-0 bg-transparent hover:text-ink ${isOpen ? 'text-ink shadow-[inset_2px_0_0_var(--color-ice)]' : 'text-mute'}`}
+      className={`relative grid h-12 w-full flex-none cursor-pointer place-items-center border-0 bg-transparent ${isOpen ? 'text-ice shadow-[inset_2px_0_0_var(--color-ice)]' : 'text-mute hover:text-ink'}`}
       isPressed={isOpen}
       onPress={onPress}
       placement="right"
