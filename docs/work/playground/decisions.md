@@ -529,3 +529,9 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 **Decided with it.** The lane is named by the function alone; a job's first input and where it was delegated are said on the job's own stretch. This replaces "function and first input" above.
 
 **Corrected by him.** The lane's name keeps the first input too (function and first input, following the job at the place looked at); it changes only when the input does. Lanes still belong to one function.
+
+## Names written as the call (the human's word)
+
+**His word.** `test(2.4)` instead of "test, 2.4"; a long input is written `...`.
+
+**My reading.** A job and a context are named by one rule, so a context reads `rollout(2.4)` too; all inputs in order, each too long to fit written `...`, the full call in the title.
