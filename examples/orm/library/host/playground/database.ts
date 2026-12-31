@@ -3,9 +3,13 @@
  * driver, so one part serves a scratch file under `ista dev` (../sqlite/playground.ts) and a database in memory in a
  * page (../sqlite-wasm/playground.ts). It names no database: what differs is the driver its host file gives.
  *
- * - **The externs are the library's own** (../database.ts), heard as they settle: a statement is described by its SQL
- *   and what it gave, and the state is read again. Nothing is added to a driver for it. Every other extern (a
- *   connection, a transaction's bounds) is the library's plumbing, described as quiet: a program wrote none of them.
+ * - **The externs are the library's own** (../database.ts), heard by the base as they settle: a statement is
+ *   described by its SQL and what it gave, and the state is read again. Nothing is added to a driver for it. Every
+ *   other extern (a connection, a transaction's bounds) is the library's plumbing, described as quiet: a program
+ *   wrote none of them.
+ * - **The database is opened when the part is connected,** with the folder the base gives, which is where a
+ *   database on disk is kept. Run with no playground, it is opened with no folder as the program first asks for
+ *   it: one in memory answers as it does in a page, and one on disk says what it lacks.
  * - **Tables are read from the database's catalog,** by the SQL the library itself asks it with
  *   (sql/catalogs.ista, a constant of the build's interface), and rows by plain `select`s every dialect reads; the
  *   schema is the program's own `Schema` constant. So the part holds no SQL of one database.
@@ -16,9 +20,10 @@
  *   asked; another page is a command's answer, never published.
  */
 
-import { type Base, counted, type PlaygroundPart } from '@istalang/ista/playground';
-import { type Databases, databaseExterns } from '../database.ts';
-import type { Cell, Connection, Driver } from '../driver.ts';
+import { isSuccess, type ResultValue } from '@istalang/ista/host';
+import { type Base, counted, type PlaygroundPart, thrownMessage } from '@istalang/ista/playground';
+import { type Databases, type DbError, databaseExterns } from '../database.ts';
+import type { Cell, Connection, Driver, StatementResult } from '../driver.ts';
 import { DriverError } from '../failures.ts';
 import { type CatalogSql, catalogOf, isExecute, tablesDeclared } from './discovered.ts';
 import {
@@ -32,71 +37,88 @@ import {
 } from './shown.ts';
 
 type Externs = ReturnType<typeof databaseExterns>;
-type HostCall = Parameters<Base['describe']>[0];
 
-/** The library's externs over `driver` as the program's database, and the playground part that shows it. */
-export function playgroundDatabase(driver: Driver): {
+/** What a host file gives the part: all that differs between a database on disk and one in a page. */
+export interface PlaygroundDatabase {
+  /**
+   * The program's database, opened once: as the part is connected, with the folder its base gives, or with none
+   * as a program run with no playground first asks for it.
+   */
+  readonly opened: (scratch: Base['scratch']) => Driver;
+  /** The panel's page, from the host file: a panel is found beside the module that lists it. */
+  readonly panel: string;
+}
+
+/** The library's externs over the driver `opened` gives as the program's database, and the part that shows it. */
+export function playgroundDatabase({ opened, panel }: PlaygroundDatabase): {
   readonly externs: Externs;
   readonly playground: PlaygroundPart;
 } {
-  const databases: Databases = { main: driver };
-  let connected: { readonly base: Base; readonly catalog: CatalogSql | undefined } | undefined;
-  const reading = latest(async () => {
-    if (connected !== undefined) {
-      const { base, catalog } = connected;
-      const read = await tablesRead(driver, catalog);
-      // Busy: what was published stands until the call that ends the transaction is heard.
-      if (read !== undefined) {
-        base.publish({
-          dialect: driver.dialect,
-          declared: tablesDeclared(base.manifest),
-          ...read,
-        } satisfies DatabaseState);
-      }
-    }
-  });
+  let driver: Driver | undefined;
+  const databases: Databases = {
+    // A playground connects the part before the program starts; with none, the program's first asking opens it.
+    get main() {
+      driver ??= opened(undefined);
+      return driver;
+    },
+  };
   return {
-    externs: heard(databaseExterns(databases), {
-      asked: (key, arguments_, call) => {
-        connected?.base.describe(
-          call,
-          isExecute(key)
-            ? { title: String(arguments_[1]), noun: 'statement', panel: panelId }
-            : { quiet: true },
-        );
-      },
-      settled: (key, call, outcome, took) => {
-        if (isExecute(key)) {
-          connected?.base.describe(call, { result: `${resultWords(outcome)}, ${tookWords(took)}` });
-        }
-        reading.again();
-      },
-    }),
+    externs: databaseExterns(databases),
     playground: {
       id: 'database',
       summary: 'A scratch database: it starts empty and holds only what the program wrote.',
       connect: (base) => {
-        connected = { base, catalog: catalogOf(base.manifest, driver.dialect) };
-        base.commands((command) => rowsPage(driver, connected?.catalog, command as RowsAsked));
-        reading.again();
+        const connected = opened(base.scratch);
+        driver = connected;
+        const catalog = catalogOf(base.manifest, connected.dialect);
+        const read = base.publishes(async () => {
+          const tables = await tablesRead(connected, catalog);
+          // Busy: what was published stands until the call that ends the transaction is heard.
+          return (
+            tables &&
+            ({
+              dialect: connected.dialect,
+              declared: tablesDeclared(base.manifest),
+              ...tables,
+            } satisfies DatabaseState)
+          );
+        });
+        base.hears({
+          asked: ({ key, arguments: [, sql], call }) => {
+            base.describe(
+              call,
+              isExecute(key)
+                ? { title: String(sql), noun: 'statement', panel: panelId }
+                : { quiet: true },
+            );
+          },
+          settled: ({ key, call }, gave, took) => {
+            if (isExecute(key)) {
+              const result = `${resultWords(gave as Executed)}, ${tookWords(took)}`;
+              base.describe(call, { result });
+            }
+            read();
+          },
+        });
+        base.commands((command) => rowsPage(connected, catalog, command as RowsAsked));
+        read();
       },
-      panels: [{ id: panelId, title: 'Database', page: '../playground/database-panel.tsx' }],
+      panels: [{ id: panelId, title: 'Database', page: panel }],
     },
   };
 }
 
 const panelId = 'database';
 
+/** What the library's `execute` gives (../database.ts). */
+type Executed = ResultValue<StatementResult, DbError>;
+
 /** What a statement gave, in words: the rows it read or wrote; a refusal wrote none, and is said by its call. */
-function resultWords(outcome: unknown): string {
-  const { _type, value } = outcome as {
-    readonly _type: string;
-    readonly value?: { readonly rows: readonly unknown[]; readonly changed: number };
-  };
-  if (_type !== 'Ok' || value === undefined) {
+function resultWords(executed: Executed): string {
+  if (!isSuccess(executed)) {
     return NOTHING_WRITTEN;
   }
-  const { rows, changed } = value;
+  const { rows, changed } = executed.value;
   if (rows.length > 0) {
     return `${counted(rows.length, 'row')} read`;
   }
@@ -108,64 +130,6 @@ const NOTHING_WRITTEN = 'nothing written';
 /** How long a statement took, to a tenth of a millisecond: the machine's time, where the run's clock is the page's. */
 const tookWords = (milliseconds: number) => `${Math.round(milliseconds * tenth) / tenth} ms`;
 const tenth = 10;
-
-interface Hearing {
-  /** An extern is asked, while it runs. */
-  readonly asked: (key: string, arguments_: readonly unknown[], call: HostCall) => void;
-  /** What it gave, once it did, and the milliseconds it took; one that throws is the runtime's to tell. */
-  readonly settled: (key: string, call: HostCall, outcome: unknown, took: number) => void;
-}
-
-/** `externs`, each telling `hearing` as it is asked and as it settles; a runtime passes its call last. */
-function heard(externs: Externs, { asked, settled }: Hearing): Externs {
-  return Object.fromEntries(
-    Object.entries(externs).map(([key, extern]) => [
-      key,
-      (...arguments_: unknown[]) => {
-        const call = arguments_.at(-1) as HostCall;
-        asked(key, arguments_, call);
-        const began = performance.now();
-        const given = (extern as (...given: unknown[]) => unknown)(...arguments_);
-        const heardOf = (outcome: unknown) =>
-          settled(key, call, outcome, performance.now() - began);
-        if (given instanceof Promise) {
-          given.then(heardOf).catch(() => undefined);
-        } else {
-          heardOf(given);
-        }
-        return given;
-      },
-    ]),
-  );
-}
-
-/** `work`, run one at a time: asked again while it runs, it runs once more after. */
-function latest(work: () => Promise<void>) {
-  let running = false;
-  let isAskedAgain = false;
-  const run = async (): Promise<void> => {
-    running = true;
-    try {
-      await work();
-    } finally {
-      running = false;
-    }
-    if (isAskedAgain) {
-      isAskedAgain = false;
-      await run();
-    }
-  };
-  return {
-    again: () => {
-      if (running) {
-        isAskedAgain = true;
-      } else {
-        // What it publishes says why it could not read; nothing waits for it.
-        run().catch(() => undefined);
-      }
-    },
-  };
-}
 
 /** What `work` gives over a connection of its own, let go of after. */
 async function connectedTo<Given>(
@@ -267,7 +231,7 @@ async function tablesRead(
       return;
     }
     // Whatever stops the reading is the panel's to say: nothing else waits for it.
-    return { tables: [], problem: error instanceof Error ? error.message : String(error) };
+    return { tables: [], problem: thrownMessage(error) };
   }
 }
 

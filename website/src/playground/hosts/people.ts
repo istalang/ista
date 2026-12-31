@@ -4,6 +4,7 @@
  * person does, as the manager.
  */
 
+import { successOf } from '@istalang/ista/host';
 import type { Base, PlaygroundPart } from '@istalang/ista/playground';
 
 const managers: Readonly<Record<string, string>> = { sara: 'mina', reza: 'omid' };
@@ -17,7 +18,7 @@ export default {
   '/pkg/main.notify(String, String)': (person: string, text: string) => {
     sent.push(`${person}: ${text}`);
     publish();
-    return Promise.resolve({ _type: 'Ok', value: `message ${sent.length}` });
+    return Promise.resolve(successOf(`message ${sent.length}`));
   },
 };
 
