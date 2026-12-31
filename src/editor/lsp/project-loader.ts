@@ -16,7 +16,7 @@
  *   the editor has them (`layoutOf`), and read anew where a load finds what else it read no
  *   longer stands (`standingView`): every file and folder the layout asked of
  *   (project/project-files.ts `readings`), each package's list of files among them, so a module
- *   added to a linked library is found. Only a load asks that: placing a document reads the
+ *   added to a linked library is found. Only whoever is ahead of a load asks that (`standingView`): placing a document reads the
  *   layout the last load left, reading of the files the root's manifest and lockfile alone.
  *
  * A program says whether it is current the same way: by a reading of every file its load asked
