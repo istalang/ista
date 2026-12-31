@@ -69,7 +69,7 @@ it('indents after a colon and comments a line, as the language’s configuration
   await page.keyboard.type('fn main() -> Int:');
   await page.keyboard.press('Enter');
   await page.keyboard.type('1');
-  expect(await linesDrawn(page)).toEqual(['fn main() -> Int:', '  1']);
+  await expect.poll(() => linesDrawn(page)).toEqual(['fn main() -> Int:', '  1']);
   await page.keyboard.press('ControlOrMeta+/');
   await expect.poll(() => linesDrawn(page)).toEqual(['fn main() -> Int:', '  # 1']);
 });
