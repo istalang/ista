@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-30
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 tags: [playground, plug-ins, host-modules, panels, kit]
 ---
 
@@ -177,8 +177,9 @@ after it threw or its file changed, so a module the page holds is never given ag
 - **One stylesheet** serves the page and every panel: Tailwind compiled once over the page's
   classes and those of every panel bundled so far. A sheet per panel would outrank the page's own
   rules. So the page asks for a panel's module first and the stylesheet after, and shows the
-  panel once both arrived.
-- What the page's build tells `ista dev` of its shared modules, class names and stylesheet has its
+  panel once both arrived. Class names are found one way, whatever stands between spaces and
+  quotes, in the page's built scripts and HTML and in a panel's sources alike; Tailwind drops what is none.
+- What the page's build tells `ista dev` of its shared modules and stylesheet has its
   one home in the package (`src/playground/page/page-outputs.ts`), as have the server's addresses
   (`src/playground/page/local-addresses.ts`): the package cannot import the workspace.
 - **In a web page** (`createPlayground`, `playground/README.md`) the page's bundler holds every

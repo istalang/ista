@@ -5,53 +5,17 @@
  * run holds here: a file changed on disk reaches the page, as a build or as a panel to load again.
  */
 
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { tempProject } from '../../../../test/project.test-kit.ts';
 import { whenTestDone } from '../../../../test/teardowns.ts';
 import { localAddresses, panelKey } from '../../../playground/page/local-addresses.ts';
-import { pairedRunner } from '../../../playground/runner/paired-runner.test-kit.ts';
-import { diskFiles, keptDiskFiles } from '../../../project/files/disk-files.ts';
-import { testSideRunner } from '../../../runtime/host/side-program.test-kit.ts';
-import { entryLocation } from '../../compile-entry.ts';
-import { builtPage, fixtureProject, pageAt } from './dev.test-kit.ts';
-import { startedPlayground } from './dev-playground.ts';
+import { startedFixture } from './dev-playground.test-kit.ts';
 
 const outbox = panelKey('mail', 'outbox');
 const held = panelKey('mail', 'held');
 
-/** The fixture project's playground started over the built page in `page`, and its page. */
-async function started(page = builtPage()) {
-  const cwd = fixtureProject();
-  const located = entryLocation({ cwd, files: diskFiles }, undefined, testSideRunner);
-  if (located.kind !== 'located') {
-    throw new Error(`The fixture names no program: ${located.kind}.`);
-  }
-  const failures: string[] = [];
-  const playground = await startedPlayground({
-    program: { cwd, entry: undefined, located },
-    files: keptDiskFiles,
-    sideRunner: testSideRunner,
-    port: 0,
-    runners: pairedRunner,
-    page,
-    tokens: join(tempProject(), 'dev'),
-    failed: (message) => failures.push(message),
-  });
-  whenTestDone(() => playground.close());
-  const rewrite = (file: string, change: (text: string) => string) =>
-    writeFileSync(join(cwd, file), change(readFileSync(join(cwd, file), 'utf8')));
-  const fetched = async (address: string) => {
-    const response = await fetch(new URL(address, playground.address));
-    return { status: response.status, text: await response.text() };
-  };
-  return { playground, page: pageAt(playground.address), rewrite, fetched, failures };
-}
-
 describe("a project's playground", () => {
   it('offers the build of a source file edited on disk, its files with it', async () => {
-    const { page, rewrite, failures } = await started();
+    const { page, rewrite, failures } = await startedFixture();
     const first = await page.until('the first build', ({ build }) => build?.taken !== undefined);
     const main = first.build?.taken?.main ?? '';
     const begun = await page.view.send({ kind: 'start', function: main, arguments: '[]' });
@@ -72,7 +36,7 @@ describe("a project's playground", () => {
   });
 
   it('says a build is being made from an edit until it is made, and offers none of a text put back', async () => {
-    const { page, rewrite, failures } = await started();
+    const { page, rewrite, failures } = await startedFixture();
     const first = await page.until('the first build', ({ build }) => build?.taken !== undefined);
     const main = first.build?.taken?.main ?? '';
     await page.view.send({ kind: 'start', function: main, arguments: '[]' });
@@ -106,7 +70,7 @@ describe("a project's playground", () => {
   });
 
   it('tells the page of a panel whose file was edited, that panel alone, and bundles it again', async () => {
-    const { page, rewrite, fetched, failures } = await started();
+    const { page, rewrite, fetched, failures } = await startedFixture();
     await page.until('the stand-in', ({ standIns }) => standIns.has('mail'));
     expect((await fetched(localAddresses.panel(outbox, 0))).text).toContain('Leave the next to me');
     const other = await fetched(localAddresses.panel(held, 0));
@@ -122,5 +86,20 @@ describe("a project's playground", () => {
     // A panel's file is no source of the program: no build was made of its edit.
     expect(page.view.get().build?.offered).toBeUndefined();
     expect(failures).toEqual([]);
+  });
+
+  it("builds one stylesheet over the page's classes and a bundled panel's, found the one way", async () => {
+    const { page, fetched } = await startedFixture();
+    await page.until('the stand-in', ({ standIns }) => standIns.has('mail'));
+    // The page's, read off its built script and its HTML; no panel's before one is bundled.
+    const alone = await fetched(localAddresses.stylesheet(0));
+    expect(alone.text).toContain('.hidden');
+    expect(alone.text).toContain('.underline');
+    expect(alone.text).toContain('.sm\\:block');
+    expect(alone.text).not.toContain('.gap-2');
+    await fetched(localAddresses.panel(outbox, 0));
+    const both = await fetched(localAddresses.stylesheet(1));
+    expect(both.text).toContain('.hidden');
+    expect(both.text).toContain('.gap-2');
   });
 });

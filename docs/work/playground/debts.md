@@ -26,12 +26,6 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - [ ] P5e review, for the lead: `functionName(start.key)` in `playground/panels/start/start.tsx` reads off a key what the interface now says as `start.name` (P5a).
 - [ ] P3, for the lead to place: the fixture's two panels count what is outside the selection by `sameRan` (`src/playground/testing/fixture/host/held-panel.ts`, `outbox-panel.ts`), where the built-in panels and the ORM's count by the kit's `scopeOf` (a context a start began is inside it); the fixture is in the package, which cannot import the kit from the workspace, so the rule has two spellings until `scope.ts` has its home in the package.
 
-## P2b
-
-- [ ] P2a, for the lead to place: the local page's bundle carries the whole of `@istalang/ista/playground` (session, runner, the build of a workspace: `dist/playground-page/chunks/`, 1.2 MB minified) though it uses only the page side (`viewOf`, `panelSessionOf`, the protocol's helpers): the package declares no `sideEffects: false`, so a bundler keeps every module the entry names. Either the package says its modules have no import side effects, or the page side gets an entry of its own.
-- [ ] P2b review, the lead's to decide: the page's class names reach `ista dev` two ways. The page's are a build output P2a must write with a scanner of its own (`classes.txt`), a panel's are whatever its sources hold between spaces and quotes (`src/cli/commands/dev/panels.ts` `candidatesOf`), and Tailwind drops what is no class either way. `candidatesOf` over the built `page.js` would give the page's too: one way, and `classes.txt` with its writer and reader gone.
-- [ ] Reopened P2a (merge review 1): `src/cli/commands/dev/playground-server.test.ts` "goes on from the last event a page heard when its stream is lost" failed once in a run of the workspace's whole quick tier on a loaded machine (1.3 s), and passes alone, three runs of three. It waits on real time; for the lead to place.
-
 ## P1e
 
 - [ ] P2b review: `Panels` keeps a bundle while every file it read keeps its stamp (`read`, `changed`, `src/cli/commands/dev/panels.ts`), which is what `DiskReadings` is (`src/project/files/disk-files.ts`), without its settled-tick rule. They differ in that a bundle learns its paths only once made, and that a change is told, not asked. Give `DiskReadings` that, or state beside `Panels` why not.
