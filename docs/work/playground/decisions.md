@@ -271,3 +271,21 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 **Alternatives.** The icon bar as a bottom bar on a phone.
 
 **Where.** `design-next.md` § The page.
+
+## The plan review of the next layout: what I ruled
+
+**Question.** The plan's reviewer answered `changes`: the model under the top button was not decided, contracts between phases were unnamed, owners were missing, and no full run followed the two waves.
+
+**Decided.**
+- A build is made only while no run lives, so no build is offered beside a run: Switch, Stay and the offered badge are deleted.
+- A breakpoint pressed in the margin builds nothing; on edited text it lands on the nearest line of the last build.
+- While the texts are ahead of the build, the error list and counts are the last attempt's and "No errors" is not said.
+- The database stays one panel for its one database; several are not built. Its item says its tables ("3 tables"), by a new `words` of a panel's report.
+- Logs gets the drawing's Clear, hiding lines in the view only.
+- `test:full` once more after wave 6, and the quality reviewer reads the two waves' diff. A browser test a phase rewrote is run once by its file: one file, not the nightly tier, which your ruling keeps out of the task.
+
+**Why.** Each is the smaller model the drawing allows: one build in use, one rule of where a call is listed, nothing kept beside what replaced it. The page is rebuilt by these waves, so the one full run after them is the one that counts.
+
+**Alternatives.** Keeping the offered build for a build made during a run (two models of which build is in use); several databases from the drawing's sample data.
+
+**Where.** `design-next.md` § One top button, and which build is in use; `plan.md` § The next layout.

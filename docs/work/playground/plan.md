@@ -286,22 +286,27 @@ line, `decisions.md`).
 
 The human's new design, after wave 4: `design-next/` is the drawing, `design-next.md` the state built.
 Each phase is built and examined against the drawing's own files, read again from the canvas first.
-Each has a reviewer, then a QA by hand in a browser; no suite beyond quick tests of what is touched.
+Each has a reviewer, then a QA by hand in a browser; no suite beyond quick tests of what is touched,
+and a browser test (`*.nightly.test.ts`) a phase rewrote is run once, by its file, by that phase.
+After wave 6 the lead runs `test:full` once more and the quality reviewer reads the diff of the two waves.
 
 | File | Owner | Who else, for what |
 |---|---|---|
-| `playground/frame/**` but `header.tsx`, `message/` | P7a | P8b, the clock button's own module, mounted where P7a left its place; P8c, nothing |
-| `frame/header.tsx`, `frame/message/`, `web/web-shell.ts`, `build/program-builds.ts`, `src/cli/commands/dev/` | P7b | none |
-| `playground/panels/{start,debugger,calls,answer}`, `kit`'s `PanelHead` and the section | P8a | P8c, no file: it uses the section as merged or its own markup until then |
-| `playground/panels/clock`, `frame/timeline/` the clock button | P8b | none |
-| `examples/orm/**`, `playground/panels/logs`, `CallWords` | P8c | none |
+| `playground/frame/**` but P7b's | P7a | P7b: the `stayedBehind` line of `frame.tsx`, the timeline's Stop, the dot of `code/tabs.tsx`. P8b: the clock button's module, mounted where P7a left its place |
+| `frame/header.tsx`, `frame/message/`, `web/web-shell.ts`, `web/session/session-host.ts`, `web/editor/breakpoints/breakpoints-in-editor.ts`, `build/program-builds.ts`, `view/build.ts`, `src/playground/protocol/` and `session/builds.ts` for the build, `src/cli/commands/dev/`, `docs/arch/playground.md` § Builds, `contracts.md` §3 | P7b | none |
+| `frame-driven.test-kit.ts`, `both-shells.test-kit.ts` | P7a | P7b, a kit file of its own; wave 6, what is theirs after P7a's merge |
+| `PanelHead` without `about` at every caller, the texts `trust` (`frame.tsx`) and `PLAYS` (`run-controls.tsx`), the run buttons moved to `view/pace/` | P7a | none: done before wave 6 splits |
+| `playground/panels/{start,debugger,calls,answer}`, the kit's `Fold` and section | P8a | P8b: the Clock opener's line of `debugger/contexts.tsx`. P8c: the filter line of `calls/calls-made.ts` |
+| `panels/built-in.ts`, `built-in-ids.ts` | each its own line | P8a deletes `answer`, P8b deletes `clock` |
+| `playground/panels/clock`, the clock button | P8b | none |
+| `examples/orm/**`, `playground/panels/logs`, `CallWords` and its readers, `PanelReport.words` | P8c | none |
 
 ## P7a · The frame without a right panel
 
 - **Scope:** `design-next.md` § The page, § Where a panel stands, § A plug-in's panels (the frame's
-  half: `section`, the items under Files, a panel as a tab of the main area). The bottom panel's one
-  bar with Timeline and Logs. The run buttons as one module with keys bound by the frame, the
-  timeline's Stop gone. The dock and `Side` deleted, with every test of them rewritten to the new
+  half: `section`, the items under Files, a panel as a tab of the main area), § The run buttons,
+  twice (the module and its keys; the Debugger's mount is P8a's). The bottom panel's one bar with
+  Timeline and Logs. `about` gone from `PanelHead` and its callers, `trust` and `PLAYS` deleted. The dock and `Side` deleted, with every test of them rewritten to the new
   places. The database panel still opens, as it is, in the main area.
 - **Owns:** `playground/frame/**` (but P7b's files), `panels/built-in*.ts`, the kit's panel contract,
   `src/playground/runner/stand-ins/` for `section`, `docs/arch/playground-plugins.md`, `contracts.md` §6.
@@ -312,13 +317,14 @@ Each has a reviewer, then a QA by hand in a browser; no suite beyond quick tests
 
 ## P7b · One top button
 
-- **Scope:** `design-next.md` § One top button, but the Debugger's header (P8a) and the timeline's Stop (P7a).
-- **Owns:** as the table says, and `src/playground` where "differs from the build" is derived.
+- **Scope:** `design-next.md` § One top button, and which build is in use: the whole of it, what it deletes included. Its first commit is the standing's names and the `build` command in `contracts.md` §3.
+- **Owns:** as the table says.
 
 **Done when** in the web page and under `ista dev`: an edit (and a file changed on disk) builds
 nothing and turns the button to Build with the badge's words; Build builds and runs nothing; a
 running program, an endless loop included, shows Stop through an edit; after Stop what was held
-stays, marked ended, and the next start is clean.
+stays, marked ended, and the next start is clean; text put back reads as built; a margin press builds
+nothing; and no offered build, Switch or Stay is left in the sources.
 
 ## P8a · Start, Debugger and Calls as sections
 
@@ -343,7 +349,7 @@ moves the clock to it, a move cut by a breakpoint says so, and no `clock` panel 
 
 - **Scope:** `design-next.md` § A plug-in's panels (the plug-in's half: one panel per database,
   Schema then a tab per table) and § A call shown as a line of Logs.
-- **Owns:** as the table says.
+- **Owns:** as the table says. It runs once, by file, each browser test it rewrote.
 
 **Done when** the shop example, in the web page and under `ista dev`, matches
 `NextDatabase.dc.html`: the database listed under Files, opening as a tab on Schema, a table's rows
