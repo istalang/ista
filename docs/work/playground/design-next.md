@@ -190,3 +190,14 @@ libraries and Hide returned on the timeline's bar: where they differ, that page 
 - **A breakpoint outranks the filter:** one set in a hidden path still stops there.
 - **Hide returned is apart from the paths,** in the same dropdown.
 - **The choice is the person's,** kept across reloads as the zoom is.
+
+## Steps within a line
+
+- **A place to stand is a span, not a line:** a statement, or a call written in it. The record
+  already holds both in the order they ran; a call only has to say where it was written.
+- **Step over takes a call whole,** whatever it runs inside, a lambda handed to it included.
+  Step into is how one sees the lambda's body.
+- **Operators are no steps:** recording built-in operations would cost every run.
+- **The mark is the span** over the line's mark; a chain's call marks its own name and
+  arguments, so the mark moves along the chain instead of growing.
+- **Breakpoints stay by line.**

@@ -452,6 +452,31 @@ Done when:
   second "is it a library" rule is left behind.
 - At every width the frame supports the button and its dropdown are in sight and usable.
 
+## P13 · Steps within a line
+
+`research/sub-line-stepping.md` (the sizing, read first); `design-next.md` § Steps within a
+line. Own worktree. It reaches below the playground: codegen's recording, the recorder and the
+debug sites. Reviewer: yes. QA: the final QA's, on the rebuilt pages.
+
+Done when:
+
+- A step is a statement or a call written in it, no longer a line: on `foo(bar(1), baz(2))`
+  Step over stops at `bar(1)`, then `baz(2)`, then `foo(…)`, in the order they run; on
+  `x.map(…).filter(…)` at `map`, then `filter`; two statements on one line are two steps.
+- Step over passes a call at once, a lambda handed to it included: `xs.map { it + 1 }` is one
+  step however many items. Step into enters the callee, or the lambda's body when the call
+  runs it. Step out and Step back follow the same places, backwards too.
+- An operator with no written call (`a + b`) is no step of its own.
+- The editor marks the portion standing on: the statement, or the call alone (in a chain its
+  name and arguments, not its receiver), over the whole-line mark, which stays. A step whose
+  position is not known falls back to its line.
+- A recorded call carries where it was written; the debug sites keep a span's end. No new
+  event per operator, and a build that does not record is byte for byte what it was.
+- Breakpoints stay by line and stop at the line's first step. The timeline, the filter by path
+  and Next context work over the finer places unchanged.
+- One rule says whether two steps are the same place, in one home; nothing compares lines
+  beside it.
+
 ## Close
 
 ## P6 · Debts

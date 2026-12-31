@@ -597,3 +597,22 @@ build gets a mark that cannot be taken for it; Enter in the dialog starts, as it
 **Alternatives.** Filing them as tracker lines.
 
 **Where.** P10 and P11 reopened; `research/exploratory-qa-10.md`.
+
+## Steps within a line (P13)
+
+**Question.** The human wants instructions on one line run one by one with only their part
+marked; he ruled that Step over passes `xs.map { it + 1 }` at once, that a chain is several
+calls, and that operators stay one step. What is left open?
+
+**Decided.** A phase, P13, after P12, with a reviewer and the final QA. The steps are the
+statements and the calls written in them. Open points decided for him: Step into enters a
+lambda's body; a chained call marks its own name and arguments, not its receiver; breakpoints
+stay by line; a step with no known position falls back to its line; the plan was approved on
+autopilot.
+
+**Why.** The record already holds calls in order and the program keeps every span, so no new
+event is needed; a mark that grows along a chain would not show "only the relevant portion".
+
+**Alternatives.** A second "step within line" button beside the line step; column breakpoints.
+
+**Where.** `plan.md` § P13, `design-next.md` § Steps within a line.
