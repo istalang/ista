@@ -14,18 +14,38 @@
  */
 
 import { type FSWatcher, watch } from 'node:fs';
-import { dirname, relative, sep } from 'node:path';
+import { basename, dirname, relative, sep } from 'node:path';
 import { isSystemError } from '../../../project/errno.ts';
 import { diskFiles } from '../../../project/files/disk-files.ts';
 
 /** Folders below a project whose changes are none of its sources'. */
 const unwatched: ReadonlySet<string> = new Set(['node_modules', '.git']);
 
-/** The folder a change at `path` shows in: itself where it is one, else the nearest above it that is there. */
-function folderShowing(path: string): string {
-  return diskFiles.isDirectory(path) || dirname(path) === path
-    ? path
-    : folderShowing(dirname(path));
+/** What of a folder is watched: `all` of it, or the entries named. */
+type Entries = 'all' | Set<string>;
+
+/**
+ * Where a change at `path` shows: in the folder itself, whatever moves in it, where it is one;
+ * else in the nearest folder above it that is there, at the entry leading to it. So a folder
+ * looked in for one file (a manifest above a project that has none) tells of that file alone,
+ * whatever else is written there.
+ */
+function showing(path: string): { readonly folder: string; readonly entry?: string } {
+  if (diskFiles.isDirectory(path) || dirname(path) === path) {
+    return { folder: path };
+  }
+  const above = showing(dirname(path));
+  return above.entry === undefined ? { folder: above.folder, entry: basename(path) } : above;
+}
+
+/** Each folder a change at one of `paths` shows in, with what of it is watched. */
+function foldersShowing(paths: readonly string[]): ReadonlyMap<string, Entries> {
+  const folders = new Map<string, Entries>();
+  for (const { folder, entry } of paths.map(showing)) {
+    const entries = folders.get(folder) ?? new Set<string>();
+    folders.set(folder, entry === undefined || entries === 'all' ? 'all' : entries.add(entry));
+  }
+  return folders;
 }
 
 /** Whether `folder` is `root` or below it. */
@@ -37,6 +57,8 @@ export class WatchedFolders {
   readonly #root: FSWatcher;
   readonly #rootFolder: string;
   readonly #outside = new Map<string, FSWatcher>();
+  /** What of each folder outside the project is watched now. */
+  #entries: ReadonlyMap<string, Entries> = new Map();
 
   /** Watches the folder `root` and all below it, `changed` called at any change. */
   constructor(root: string, changed: () => void) {
@@ -52,26 +74,24 @@ export class WatchedFolders {
   }
 
   /**
-   * Watches, beside the project's own, exactly the folders a change at one of `paths` shows in,
-   * those outside it.
+   * Watches, beside the project's own, exactly where a change at one of `paths` shows
+   * (`showing`), those outside it.
    */
   watching(paths: readonly string[]): void {
-    const outside = paths.filter((path) => !isWithin(this.#rootFolder, path));
-    const folders = new Set(outside.map(folderShowing));
+    const folders = foldersShowing(paths.filter((path) => !isWithin(this.#rootFolder, path)));
+    this.#entries = folders;
     for (const [folder, watcher] of [...this.#outside]) {
       if (!folders.has(folder)) {
         watcher.close();
         this.#outside.delete(folder);
       }
     }
-    for (const folder of folders) {
-      if (!this.#outside.has(folder)) {
-        // A folder that may be passed but not listed (one above a project with no manifest,
-        // where its root was looked for) refuses a watch: quiet, as one that fails later.
-        const watcher = this.#watched(folder);
-        if (watcher !== undefined) {
-          this.#outside.set(folder, watcher);
-        }
+    for (const folder of folders.keys()) {
+      // A folder that may be passed but not listed (one above a project with no manifest,
+      // where its root was looked for) refuses a watch: quiet, as one that fails later.
+      const watcher = this.#outside.has(folder) ? undefined : this.#watched(folder);
+      if (watcher !== undefined) {
+        this.#outside.set(folder, watcher);
       }
     }
   }
@@ -79,7 +99,13 @@ export class WatchedFolders {
   /** A watch of `folder`, quiet once it fails; none where the system refuses one. */
   #watched(folder: string): FSWatcher | undefined {
     try {
-      const watcher = watch(folder, () => this.#changed());
+      const watcher = watch(folder, (_, name) => {
+        const entries = this.#entries.get(folder) ?? 'all';
+        // A change the system names no entry of may be any.
+        if (entries === 'all' || name === null || entries.has(name)) {
+          this.#changed();
+        }
+      });
       watcher.on('error', () => undefined);
       return watcher;
     } catch (error) {

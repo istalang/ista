@@ -12,7 +12,8 @@
  *   so a layout that since places its file elsewhere (a file added to a linked library, opened
  *   before the linking package's next pass) or places nothing (a manifest halfway typed) must not
  *   send its edits and requests where no text of it is. It is a fact of the opening, kept as one
- *   record, never read again off the layout.
+ *   record, never read again off the layout. So a project that comes to link such a file reads
+ *   it as saved, not its open text, until the document is opened again.
  *
  * - A copy's folder holds a manifest of its own, which on disk alone reads as a package root. Which
  *   package links it is what that package's layout says (editorView), so each package root above
