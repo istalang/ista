@@ -10,7 +10,7 @@
  * A function is named as its author wrote it (function-name.ts).
  */
 
-import type { EventOf, RanBy } from '@istalang/ista/playground';
+import type { EventOf, RanBy, Track } from '@istalang/ista/playground';
 import { functionName, streamOf, trackOf } from '@istalang/ista/playground';
 import { recordedTree } from './recorded.ts';
 import { shortWords } from './written.ts';
@@ -86,6 +86,11 @@ export function contextOwnName(
 }
 
 /** How `ran` stands, as the page last heard; undefined where it holds nothing of it. */
+export function standingOf(ran: Track, held: RanWithJobs): EventOf<'start' | 'context'> | undefined;
+export function standingOf(
+  ran: RanBy,
+  held: RanWithJobs,
+): EventOf<'start' | 'context' | 'job'> | undefined;
 export function standingOf(
   ran: RanBy,
   { starts, contexts, jobs }: RanWithJobs,

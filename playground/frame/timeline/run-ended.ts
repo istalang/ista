@@ -4,14 +4,20 @@
  * is told from one that finished.
  *
  * - **A panic is said of the function that panicked,** the person's innermost of its trace, with its
- *   own message: never dressed as the start that called it.
+ *   own message: never dressed as the start that called it, nor as the context whose job it was.
  * - **A crashed call is said by its name and its crash's message,** as Calls names it.
  * - Rejected: a word alone ("The run ended"), the why left to a panel. No panel is sure to be open,
  *   and a failure with no reason on the page reads as the page's own.
  */
 
-import { functionName, type RunEnd, type Viewed } from '@istalang/ista/playground';
-import { ranWords } from '../../kit/words/names.ts';
+import {
+  functionName,
+  type RanBy,
+  type RunEnd,
+  trackOf,
+  type Viewed,
+} from '@istalang/ista/playground';
+import { ranWords, standingOf } from '../../kit/words/names.ts';
 import { fileOf } from '../../kit/words/sites.ts';
 import { callWords, runEnd } from '../../view/run.ts';
 
@@ -20,15 +26,18 @@ const closed = /[.!?]$/u;
 /** A message of the program's or the runner's as a sentence of the page's: closed, once. */
 const sentence = (message: string): string => (closed.test(message) ? message : `${message}.`);
 
-/** Who panicked as the start `start` did: the person's innermost function of its trace, and whose run it was. */
-function panickedIn(start: string, viewed: Viewed): string {
-  const own = ranWords({ start }, viewed);
-  const failed = viewed.starts.get(start);
-  const inner = failed?.error?.trace.find(
+/**
+ * Who panicked as `by` did: the person's innermost function of its trace, and whose run it was, a
+ * job's its context's.
+ */
+function panickedIn(by: RanBy, viewed: Viewed): string {
+  const own = ranWords(by, viewed);
+  const called = standingOf(trackOf(by), viewed)?.function;
+  const inner = standingOf(by, viewed)?.error?.trace.find(
     (line) => line.kind === 'frame' && fileOf(line.site.module, viewed.build?.taken) !== undefined,
   );
   const name = inner?.kind === 'frame' ? functionName(inner.site.function) : undefined;
-  return name === undefined || name === (failed && functionName(failed.function))
+  return name === undefined || name === (called && functionName(called))
     ? `${own} panicked`
     : `${name} panicked, called by ${own}`;
 }
@@ -45,7 +54,7 @@ const whys: {
       ? `${what} crashed: ${sentence(crashed.outcome.message)}`
       : `${what} crashed.`;
   },
-  panicked: ({ start, message }, viewed) => `${panickedIn(start, viewed)}: ${sentence(message)}`,
+  panicked: ({ by, message }, viewed) => `${panickedIn(by, viewed)}: ${sentence(message)}`,
   failed: ({ message }) => `The runner failed: ${sentence(message)}`,
 };
 

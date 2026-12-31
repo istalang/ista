@@ -34,6 +34,7 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Advanced, Answer, StartOptions, WaitingPoint } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
 import { jobServerOf, runtimeHandle } from '../../run/capabilities.ts';
+import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
 import type { HostEntry } from '../binding.ts';
 import { byClockAndHost, runUntil } from '../driving/world-driving.ts';
@@ -98,11 +99,11 @@ export async function activate(
   } else if (held === undefined) {
     throw unknownInstance(instance);
   }
-  const stopServing = servingJobs(world, program, instance);
+  const serving = servingJobs(world, program, instance);
   await runUntil(world, () => false, {
     admit: byClockAndHost({ deadline: at, waitsForHost: true, signal }),
   });
-  stopServing?.();
+  serving?.stop();
   world.drain();
   store.write();
   const resident = world.residents.get(instance) ?? unreachable('An activated instance is held.');
@@ -141,14 +142,14 @@ export function called(
 
 /**
  * Serves the jobs of the instances `world` runs with `program`'s job loop, as live code's open
- * runtime does (runtime.ista `Runtime.open`), in a live run named `name`; what stops it, or none
- * for a program that delegates nothing and so has no loop.
+ * runtime does (runtime.ista `Runtime.open`), in a live run named `name`: that run and what stops
+ * it, or none for a program that delegates nothing and so has no loop.
  */
 export function servingJobs(
   world: DurableWorld,
   program: WorldProgram,
   name: string,
-): (() => void) | undefined {
+): { readonly run: Run; readonly stop: () => void } | undefined {
   const server = jobServerOf(program.tables);
   if (server === undefined) {
     return undefined;
@@ -158,10 +159,11 @@ export function servingJobs(
   const held = run.lifetimes.adopt(handle);
   const serving = run.callInstance({ kind: 'entry', function: server.serve }, [held]) as Value;
   run.lifetimes.letGo(held);
-  return () => {
+  const stop = () => {
     run.finish([serving]);
     world.endLive(run);
   };
+  return { run, stop };
 }
 
 /**

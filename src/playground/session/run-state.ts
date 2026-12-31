@@ -6,6 +6,7 @@
 import type { BuildShown } from '../protocol/build-shown.ts';
 import type { EventOf, RunEnd } from '../protocol/page-events.ts';
 import type { Told } from '../protocol/runner/runner-told.ts';
+import type { StartsAndContexts } from './run/starts-and-contexts.ts';
 import type { RunnerLink } from './runner-link.ts';
 
 /**
@@ -23,6 +24,30 @@ export type Run =
       isServing: boolean;
     }
   | { readonly life: 'ended'; readonly end: RunEnd };
+
+/** The live run serving a run's contexts while no start does, as its runner names it (a turn's `serve`). */
+export const servingName = 'playground';
+
+/**
+ * How the failure of the live run `name` ends its run; none where the run goes on. `main`'s ends
+ * it as its panic, and so does the one serving the contexts, as the panic of the job that failed
+ * it: nothing runs their jobs any more. A panic of no job's is the serving loop's own, the
+ * toolchain's bug.
+ */
+export function endedByFailure(
+  name: string,
+  message: string,
+  standing: Pick<StartsAndContexts, 'isMain' | 'jobFailedIn'>,
+): RunEnd | undefined {
+  if (standing.isMain(name)) {
+    return { how: 'panicked', by: { start: name }, message };
+  }
+  if (name !== servingName) {
+    return undefined;
+  }
+  const by = standing.jobFailedIn(name);
+  return by === undefined ? { how: 'failed', message } : { how: 'panicked', by, message };
+}
 
 /** The runner `run` is on, while it has one. */
 export const runnerOf = (run: Run): RunnerLink | undefined =>

@@ -70,7 +70,7 @@ beside `Answered`, `standInStatesKept` moves beside the log that keeps them.
   type RunEnd =
     | { how: 'stopped' } | { how: 'finished' }
     | { how: 'crashed'; call: number }
-    | { how: 'panicked'; start: string; message: string }
+    | { how: 'panicked'; by: RanBy; message: string }
     | { how: 'failed'; message: string };
   ```
 

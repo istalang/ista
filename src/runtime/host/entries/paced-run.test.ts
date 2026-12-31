@@ -36,6 +36,7 @@ const program = encodedLines(
   'live async fn failing():',
   '  await time.delay(1s)',
   '  panic("no")',
+  'ista async fn ruined(): await runtime.delegate failing()',
 );
 
 /** A paced run of the program, with the notes its code made, the answers it awaits and its ends. */
@@ -111,5 +112,15 @@ describe('a paced run', () => {
         ['good', 'finished'],
       ]),
     );
+  });
+
+  it('ends the run serving its contexts as a start, where a job it serves panics', async () => {
+    const { run, ends } = paced();
+    run.call('r', { id: 'c', start: '/pkg/main.ruined()', arguments: [], create: true });
+    const stop = run.serve('serving');
+    await run.drive(byClockAndHost());
+    expect(new Map(ends)).toEqual(new Map([['serving', 'failed']]));
+    // It ended as it failed: stopping it is nothing more.
+    stop();
   });
 });

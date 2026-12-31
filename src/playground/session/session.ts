@@ -45,7 +45,7 @@ import type { PaceWatching } from './pacing/pace-watching.ts';
 import { stepTo } from './pacing/step-to.ts';
 import { ContextCalls } from './run/context-calls.ts';
 import { RunKept } from './run/run-kept.ts';
-import { type Run, runnerOf, runShown } from './run-state.ts';
+import { endedByFailure, type Run, runnerOf, runShown, servingName } from './run-state.ts';
 import { RunnerLink, type ToldToSession, type Watching } from './runner-link.ts';
 
 /** What a session is given of where it runs. */
@@ -58,9 +58,6 @@ export interface SessionSeams extends Watching, PaceWatching {
   /** How many steps of each window of a stream's statement record it keeps (run/run-kept.ts, unless said). */
   readonly stepsKept?: number;
 }
-
-/** The name of the live run that serves a run's contexts while no start does. */
-const servingName = 'playground';
 
 export class Session {
   readonly #seams: SessionSeams;
@@ -355,7 +352,7 @@ export class Session {
       default:
         this.#kept.heard(told);
         if (told.kind === 'ended' && told.end.kind === 'failed') {
-          this.#startFailed(told.start, told.end.message);
+          this.#liveFailed(told.start, told.end.message);
         }
         this.#pacing.pace();
     }
@@ -369,11 +366,13 @@ export class Session {
     }
   }
 
-  /** A start failed: `main`'s ends the run as its panic, unless a crash let through is what failed it. */
-  #startFailed(start: string, message: string): void {
+  /** The live run `name` failed, which may end the run: not where a crash let through did it. */
+  #liveFailed(name: string, message: string): void {
     const { standing, calls } = this.#kept;
-    if (standing.isMain(start) && this.#run.life === 'live' && calls.crashedBy === undefined) {
-      this.#ended({ how: 'panicked', start, message });
+    const isOwn = this.#run.life === 'live' && calls.crashedBy === undefined;
+    const end = isOwn ? endedByFailure(name, message, standing) : undefined;
+    if (end !== undefined) {
+      this.#ended(end);
     }
   }
 
