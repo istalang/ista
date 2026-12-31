@@ -360,3 +360,128 @@ RISK:
   cohesion, citations clean at ee8abab726; src/playground and playground quick tests and
   thread-runner.slow pass there; at 63c895fac3 the record tests, package typecheck, lint and knip.
   No full verify; slow and nightly tiers not run.
+
+---
+
+PHASE p4b, reopened for wave 3 (plan.md § P4b) — done
+
+SHIPPED:
+- **Stacks whole at every step:** a frame whose caller ended hangs under the nearest caller still
+  running, one rule in the ring (`record/calls-held.ts`, `calls-lost.ts`) and the recorder. The
+  fixture's and the shop's records are tested step by step (`stack-at-lines.test.ts`,
+  `examples/orm/page/shop-stacks.slow.test.ts`).
+- **The ring's windows own their size and start** (`StepWindow`); a stack is read on from the last
+  one asked (`#stood`); one walk of a step (`outlined`/`stepRead`), one up a chain of callers
+  (`callersOf`, `CallsTold.callersOf`; `isUnder` and `leadingTo` are gone).
+- **`over` is told:** a statement says the step that ended it; the page's `statementsOver` is
+  deleted and it infers nothing.
+- **A `case` that binds is a statement of its own** (checker, `flow/build/expressions/waits.ts`):
+  what it binds shows beside the arm taken, which steps and the drag stand on.
+- **A log's `Decimal` and time read in Logs as in Variables.** The line is written from its JSON,
+  what was logged; the record (`log.recorded`, protocolVersion 3) only says that a text of it is a
+  `Decimal` or a time, where that value's own JSON is the text there.
+- A last statement's value: tested (`marks-of-statements.test.ts`); it was green before this wave
+  too, the test pins it.
+- `panels/logs`: the two session fields read by their one name (komu #235712).
+
+DEVIATED (each ruled by komu, #235804):
+- The stack rule is hanging under the nearest running caller, not an order of unwinding: order
+  alone could not mend a caller that returned before its async callee, `_serve` stopped before
+  `_serveInstance`, nor a call told late under an `open` long returned. design-session.md says so.
+- `log.recorded` and protocolVersion 3, with contracts.md.
+- One line of the checker for `case`; the whole quick suite, checker and conformance among it, ran
+  green with it (812 files, 15,689 tests).
+
+Decided here, beyond the plan's words:
+- `StepWindow` is its own array ring, not `LastKept` (Q3-c): it finds by position (the newest step
+  at or below a number, the steps on from one), which a map by key cannot. Its banner says so.
+- `callsIn` (P5a's file, by the reviewer's finding): where a running frame's caller had its own
+  call dropped, the chain goes on at the caller the stack hangs it under. The reviewer's way, the
+  stack winning for every frame, was refused: it forgets a caller that returned while its lines
+  are still held, which a step back lands on.
+- `FutureCauses` no longer forgets a cause once every step held was told after its call's end
+  (`heldFrom` deleted): a stack held outside the stream asked a cause already let go (QA's
+  violation). Causes of ended calls stay bounded by the last 10,000. `stackKept` is gone:
+  `stackAt` says causes for every holder.
+
+PLAN IMPACT:
+- `log.recorded` is a `RecordedValue` (a struct or a map), absent where the record holds no call
+  of `/std/log` for the line. protocolVersion is 3.
+- `RecordedStep.over` is told; a page must not infer when a statement is over.
+- `StreamSteps.stackKept` no longer exists: `stackAt`.
+- A `FrameShown` chain of a `variables` answer is the hanging chain; a `call` step's `parent` stays
+  who made the call.
+
+DEFERRED: none.
+
+DEBT FILED (debts.md § P6, for the lead to place; § P4b's six lines are paid and deleted):
+- What a statement gives that is written in blocks (`const x = await select:`, a `match`, an `if`)
+  is told beside its arm's last line, not beside itself.
+- What is left of Q3-a: a `variables` answer still reads its stream's whole outline to say which
+  frames are waited for.
+
+REVIEW (lida, r28), recheck 16 (47cd13e54d..8fa58e4e56), verbatim:
+> VERDICT: changes required
+> QUALITY: must fix
+> 1. Single source of truth: Logs shows what was given to `log.info`, not what was logged (6bc92e7f72, `session/record/log-fields.ts`, `playground/panels/logs/logs.tsx` `fieldsWords`). Any type may declare its own `toJson` [...] The event has `fields` {"card":"****","id":"p1"} and `recorded` card = "4111-1111", and the page prefers `recorded`. [...] Direction: the JSON stays the one answer to what was logged, and the record only says the type of a text in it.
+> CORRECTNESS: must fix, small
+> 2. The healed stack is overridden by the parent it healed (`history/calls-told.ts`, `callsIn`). [...] `stackAt` gives [2, 0], `callersOf(2)` gives [1], and `framesWaitedFor` is empty; with windows of 100 it is {2}. [...] Direction: lay the stack last, so it wins.
+> ROOT CAUSES
+> - 1: "the record holds the values themselves" was taken to mean "what was logged". The value and its encoding are two facts, and `toJson` is where they part. The tests only log types whose JSON is derived.
+> - 2: a frame's caller now has two meanings, who made the call (`call.parent`) and whom it hangs under (the stack), and `callsIn` merges them with no rule for which wins.
+
+Recheck 17 (0e84aee658, a76df2f6a3), verbatim:
+> VERDICT: approve
+> Both must-fix findings of recheck 16 are resolved.
+> - Logs: the JSON is what is written and searched, and the record only types a text whose own JSON is that text. The masked card is tested, whole and nested.
+> - `callsIn`: your rule is better than the one I pointed to. Letting the stack win everywhere would have lost a caller that returned while its lines are still held. The test drops the steps one by one.
+> Worth fixing, not blocking
+> 1. `callsIn` is now quadratic in the stack's depth [...] Stop the walk at the first caller in `running`.
+> 2. Nit, DRY: the named parts of a struct or a map are read in two places, `partsOf` and `namedIn`. If the event carried the recorded value itself instead of `RecordedField[]`, `partsOf` could go.
+
+Recheck 18 (63d02209f7), verbatim:
+> VERDICT: approve. Both notes of recheck 17 are taken: the walk stops at the first caller running, and `partsOf` is gone, the event carrying the value whole. [...] One nit, no re-review needed: a program calling `log.write(level, message, json)` itself has the message as its second input, so `recorded` is that text [...]
+
+Recheck 19 (947d6bc0d3), verbatim:
+> VERDICT: approve. My nit of recheck 18 was wrong and I withdraw it: your test shows a direct `log.write` leaves `recorded` absent, so the promise of a struct or a map holds as written. One test, no source change; I ran log-fields.test.ts. Nothing further.
+
+Recheck 20 (a48d9261af, 66840392ec), verbatim:
+> VERDICT: approve. A second witness only: validate it yourself.
+> The bug was a stack held outside the stream (the calls last asked) asking for a cause already forgotten. The fix takes rules away instead of adding one: `heldFrom` and `stackKept` are gone, a cause is bounded by the last kept alone, and `stackAt` says causes for every holder. `restored` clears the stack last asked, so no settled cause outlives an undoing. Rejected ways are in the banner, and both orders (asked before, not asked) are tested. Ran the quick tests of record, session/record and told-record: 10 files, 66 passed. No typecheck, lint or slow tier.
+> Note, nothing to do now: `#settle` walks every value of every running frame at each ask, a log line included. It is linear and values are bounded in size; if a stack read shows in a profile, look there first.
+
+QA (rani, r30), 47cd13e54d..947d6bc0d3, verbatim:
+> VERDICT: fail (changes)
+> VIOLATIONS
+> 1. design.md §2.4 (a value that is a context is shown as what it refers to) and P4b's "a variable holding a context shows that context's later result": a moment's stack loses which context a variable holds, once the call that gave it left the stream. A regression of b4623806a5. [...]
+> E2E TESTS ADDED (both fail now)
+> - session/record/record-limits.test.ts, "a context a variable holds, once the call that gave it left the stream": every moment of a looping main, through a session.
+> - record/stacks-and-ends.test.ts, "says what a future is of whether or not it was asked before the call that gave it left": the ring alone, asked before and not.
+> MET, of the plan's done-when: `over` told and the page without a rule of its own; a real run standing on the binding `case`; stacks whole at every step of the fixture's and the shop's records; a last statement's value; a log's Decimal.
+> DOC, not blocking: contracts.md §4 opens with "two windows of one size", where §3 and arch/playground.md say 10,000 and 25,000 (older than these commits).
+> UNCOVERED
+> - `restored` through a session: no page command retries a stretch.
+> - The page in a real browser and the nightly tier: not run.
+> ROOT CAUSES
+> - The ring says a future's cause at the last moment it can: when the value's step is dropped [...]. b4623806a5 added a second holder of the same values, the calls last asked (`#stood`), which takes them raw and outlives those steps, and nothing gives it the causes. [...]
+> - "The same whichever steps were asked before" is tested with whole streams and no futures: never with drops, which is where the two holders differ.
+
+At a48d9261af + 66840392ec, verbatim:
+> P4b QA re-examination of a48d9261af + 66840392ec: VERDICT: pass (approved). My violation is closed at its cause: a stack says what its futures are of at each asking, and a cause no longer goes with its call's steps. Both reproductions pass, through a session and on the ring. VIOLATIONS none. CHECKS: src/playground + playground 843/843, typecheck and lint of the record folders clean; slow and nightly tiers not run this round. NOTE, not a violation: causes of ended calls are still bounded to the last 10,000 (stated in future-causes.ts), so a value whose cause was let go before any stack was asked reads as a plain future. UNCOVERED as before: `restored` through a session, the page in a real browser. LEFT TO YOU: docs/work/playground/contracts.md has an uncommitted change in the worktree that is not mine. ROOT CAUSES none new.
+
+RISK:
+- Of QA's first failing test, the first moment failed for a cause older than this wave: `once`
+  gives its future before its context is named, so a moment's stack kept between the two held a
+  future of nothing known once the cause was forgotten. Dropping `heldFrom` closes both.
+- With `heldFrom` gone a stream holds up to 10,000 causes of ended calls, copied into each
+  `recordStands`; not measured on the shop.
+- `#settle` walks every value of every running frame at each stack asked (reviewer, recheck 20).
+- A text inside a variant of a log's field stays a text, a `Decimal` there too
+  (`panels/logs/fields-logged.ts`, its banner).
+- `history/calls-told.ts` and `stepping.ts` are P5a's, `panels/logs` beside P5b's renames: watch
+  the merge.
+- Not seen in a browser. Floor at 8fa58e4e56: the whole quick suite, typecheck of all five
+  projects, lint of src, playground and docs, knip, cohesion, citations, layers;
+  `shop-stacks.slow`, `shop-example.slow` and `thread-runner.slow`. After the fixes: typecheck and
+  lint at 63d02209f7, the quick tests of src/playground, playground and the runtime's recording at
+  a48d9261af (874). No full verify, no nightly.

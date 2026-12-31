@@ -271,6 +271,12 @@ export type EventBody =
       readonly level: LogLevel;
       readonly text: string;
       readonly fields: JsonText;
+      /**
+       * What the call that logged them was given as its fields, a struct or a map, where the record holds that call
+       * (session/record/log-fields.ts). `fields` is what was logged, a type writing its JSON its
+       * own way; these only say which of its texts is a `Decimal` or a time.
+       */
+      readonly recorded?: RecordedValue;
       /** Whose code logged it; a stand-in's own words (a start it asked for refused) are its own. */
       readonly by: RanBy | { readonly standIn: string };
       readonly at: number;

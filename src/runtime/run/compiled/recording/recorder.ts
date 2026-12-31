@@ -336,13 +336,18 @@ export class Recorder {
   }
 
   /**
-   * The nearest frame told among `frame`'s callers, every running one between told late first,
-   * outermost first; none where none is told, which leaves `frame` the outermost one told.
+   * The nearest frame told and still running among `frame`'s callers, every running one between
+   * told late first, outermost first; none where none is, which leaves `frame` the outermost one
+   * told. One that ended is no caller to hang under: an async call runs on after whoever began it
+   * (the serving of a runtime the program opened, begun by an `open` long returned), and whoever
+   * keeps the record hangs a frame whose caller ends under the next one alike
+   * (playground/record/calls-held.ts), so a stack is whole down to what was started.
    */
   #caller(frame: FrameNote): Told {
     const between: FrameNote[] = [];
     let nearest = frame.parent;
-    for (; nearest !== undefined && nearest.toldAt === undefined; nearest = nearest.parent) {
+    const isNone = (caller: FrameNote) => caller.toldAt === undefined || caller.ended;
+    for (; nearest !== undefined && isNone(nearest); nearest = nearest.parent) {
       if (!nearest.ended) {
         between.push(nearest);
       }

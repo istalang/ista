@@ -6,63 +6,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { RecordEvent } from '../../runtime/observer/record.ts';
+import { call, returned, runs, set, statement, streamOf } from './stream-steps.test-kit.ts';
 import { StreamSteps } from './stream-steps.ts';
-
-const call = (frame: number, parent?: number, library = false): RecordEvent => ({
-  kind: 'call',
-  frame,
-  function: frame % 3,
-  ...(parent === undefined ? {} : { parent }),
-  inputs: [],
-  whose: library ? 'std' : 'author',
-});
-const statement = (frame: number, at: number): RecordEvent => ({ kind: 'statement', frame, at });
-const set = (frame: number, variable: number, value: bigint): RecordEvent => ({
-  kind: 'set',
-  frame,
-  variable,
-  value,
-});
-const returned = (frame: number): RecordEvent => ({ kind: 'return', frame, value: null });
-
-const streamOf = (size: number, events: readonly RecordEvent[]) => {
-  const stream = new StreamSteps({ authors: size, others: size });
-  for (const event of events) {
-    stream.heard(event);
-  }
-  return stream;
-};
-
-/** What a run may tell: each draw picks among what the calls running allow. */
-const runs = fc
-  .array(fc.tuple(fc.nat(4), fc.nat(), fc.nat(3), fc.bigInt({ min: 0n, max: 9n })), {
-    maxLength: 120,
-  })
-  .map((draws) => {
-    const events: RecordEvent[] = [];
-    const running: number[] = [];
-    let frames = 0;
-    for (const [what, pick, variable, value] of draws) {
-      const frame = running[pick % Math.max(running.length, 1)];
-      if (frame === undefined || what === 0) {
-        events.push(call(frames, frame, pick % 4 === 0));
-        running.push(frames);
-        frames += 1;
-      } else if (what === 1) {
-        events.push(statement(frame, pick % 7));
-      } else if (what === 2) {
-        events.push(set(frame, variable, value));
-      } else if (what === 3) {
-        events.push(returned(frame));
-        running.splice(running.indexOf(frame), 1);
-      } else {
-        events.push({ kind: 'unwound', frame });
-        running.splice(running.indexOf(frame), 1);
-      }
-    }
-    return events;
-  });
 
 /** `changed`, as each variable last stood: what steps dropped between wrote is told so. */
 const lastWritten = (changed: readonly { readonly variable: number; readonly value: unknown }[]) =>
@@ -334,7 +279,6 @@ describe('what a future is of', () => {
       statement(0, 2),
       ...later,
     ]);
-    expect(stream.causeOf(1)).toBeUndefined();
     expect(stream.stackAt(4)?.[0]?.variables.get(0)).toEqual({ ...future, of });
   });
 
@@ -348,7 +292,6 @@ describe('what a future is of', () => {
       { kind: 'set', frame: 0, variable: 0, value: future } as const,
     ];
     const stream = streamOf(2, [...told, statement(0, 2), ...later]);
-    expect(stream.causeOf(1)).toBeUndefined();
     expect(stream.stackAt(4)?.[0]?.variables.get(0)).toEqual({ ...future, of });
     // Restored to before the call ended, it runs again: the cause is told anew, or not at all.
     const again = streamOf(9, [...told, { kind: 'restored', kept: 3 }, statement(0, 1)]);
@@ -366,9 +309,8 @@ describe('what a future is of', () => {
       { kind: 'set', frame: 0, variable: 0, value: future },
       statement(0, 2),
     ]);
-    expect(stream.stackAt(3)?.[0]?.variables.get(0)).toEqual(future);
-    expect(stream.stackKept(3)?.[0]?.variables.get(0)).toEqual({ ...future, of });
-    expect(stream.stackKept(9)).toBeUndefined();
+    expect(stream.stackAt(3)?.[0]?.variables.get(0)).toEqual({ ...future, of });
+    expect(stream.stackAt(9)).toBeUndefined();
   });
 
   it("is kept while a step told before its call's end is held, that end long gone", () => {

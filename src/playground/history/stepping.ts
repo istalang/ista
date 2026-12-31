@@ -22,7 +22,7 @@
  */
 
 import type { StepWay } from '../protocol/page-commands.ts';
-import { type CallsTold, callsIn, type FrameOf, leadingTo } from './calls-told.ts';
+import { type CallsTold, callsIn, type FrameOf } from './calls-told.ts';
 import { isSameLine, type LineOf, linesOf, type StepOutline } from './lines.ts';
 
 /** Where a stream is stood in, among its steps. */
@@ -46,7 +46,7 @@ export function waitedBy(
   calls: CallsTold,
 ): { readonly caller: number; readonly called: number } | undefined {
   let called = own;
-  for (const frame of leadingTo(own, calls)) {
+  for (const frame of calls.callersOf(own)) {
     // One that ended first waits for nothing.
     if (calls.endOf(frame) >= calls.endOf(called)) {
       if (counts(own, frame, calls)) {
@@ -72,20 +72,6 @@ export function framesWaitedFor(
 /** Whether `line` is the one stood on, begun again. */
 const isStoodOn = ({ line: stood }: StoodOn, line: LineOf<StepOutline>): boolean =>
   stood !== undefined && stood.frame === line.frame && isSameLine(line.site, stood.site);
-
-/** Whether the frame `frame` runs under one of `above`, by the calls told. */
-function isUnder(
-  parents: ReadonlyMap<number, number | undefined>,
-  frame: number,
-  above: ReadonlySet<number>,
-): boolean {
-  for (let at: number | undefined = frame; at !== undefined; at = parents.get(at)) {
-    if (above.has(at)) {
-      return true;
-    }
-  }
-  return false;
-}
 
 function back(
   lines: readonly LineOf<StepOutline>[],
@@ -123,7 +109,7 @@ export function stepLanded(
   }
   const own = stoodIn.frame;
   const calls = callsIn(steps, standing.stack);
-  const callers = leadingTo(own, calls).filter((frame) => counts(own, frame, calls));
+  const callers = [...calls.callersOf(own)].filter((frame) => counts(own, frame, calls));
   if (way === 'back') {
     return back(lines, standing, new Set([own, ...callers]));
   }
@@ -152,6 +138,6 @@ export function stepLanded(
       !isStoodOn(standing, line) &&
       (isOwn.has(line.frame) ||
         ((libraries || line.site.whose !== 'library') &&
-          isUnder(calls.parents, line.frame, isOwn))),
+          [...calls.callersOf(line.frame)].some((frame) => isOwn.has(frame)))),
   )?.step;
 }

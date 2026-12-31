@@ -122,30 +122,11 @@ export function standingMarks(viewed: Viewed, stood: Site | undefined): CodeMark
 }
 
 /**
- * The statements among `steps` that were over by the last of them: each one its frame went on
- * from, to its next statement or its end. The record tells what a statement changed whole, with
- * the statement, also what it wrote many steps later (`const id = await …`, once answered): only
- * a statement that is over changed all of it by then.
- */
-function statementsOver(steps: readonly RecordedStep[]): ReadonlySet<number> {
-  const over = new Set<number>();
-  const open = new Map<number, number>();
-  for (const { step, frame, kind } of steps) {
-    const before = open.get(frame);
-    if (before !== undefined && kind !== 'call') {
-      over.add(before);
-      open.delete(frame);
-    }
-    if (kind === 'statement') {
-      open.set(frame, step);
-    }
-  }
-  return over;
-}
-
-/**
  * The marks looking at the line `stood`, `steps` those of its stream by then: that line, the
- * others they ran with what each had changed by then, and every other line dimmed.
+ * others they ran with what each had changed by then, and every other line dimmed. A statement
+ * is read with all it wrote, also what it wrote many steps later (`const id = await …`, once
+ * answered), and says the step that ended it (`over`): only one over by the last of `steps` had
+ * written it all by then.
  */
 export function lookedMarks(
   steps: readonly RecordedStep[],
@@ -153,13 +134,13 @@ export function lookedMarks(
   futures: FutureWords,
 ): CodeMarks {
   const { byModule, of } = gathering();
-  const over = statementsOver(steps);
-  for (const { step, site, changed } of linesOf(steps)) {
+  const by = steps.at(-1)?.step ?? -1;
+  for (const { site, changed, over } of linesOf(steps)) {
     const lines = of(site.module);
     lines.marked.set(site.line, 'ran');
     lines.values.set(
       site.line,
-      over.has(step)
+      over !== undefined && over <= by
         ? changed.map(({ name, value }) => shortened(`${name} = ${recordedWords(value, futures)}`))
         : [],
     );

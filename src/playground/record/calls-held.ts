@@ -1,12 +1,20 @@
 /**
  * The calls of a stream as they stand at some step (docs/arch/playground.md, The record).
  *
- * **One function applies what a run told to the calls** (`applied`): a step's event and what
- * followed it alike, so the state at a step is those applied in the order told.
+ * - **One function applies what a run told to the calls** (`applied`): a step's event and what
+ *   followed it alike, so the state at a step is those applied in the order told.
+ * - **A frame whose caller ended hangs under the nearest caller still running,** so a stack is
+ *   whole down to what was started at every step. A caller ends before what it called wherever
+ *   it gave a future on without awaiting it (the block that begins a context, at its first
+ *   wait), and where a run is stopped, each call by itself in no order of who called whom. The
+ *   run telling a callee's end before its caller's was rejected: it mends the second alone, a
+ *   caller that returned first having really done so. Each frame counts the running ones it
+ *   called (`callees`), so only an end that leaves some looks for them.
  */
 
 import type { CodeOwner } from '../../foundation/language/names/code-owner.ts';
 import type { RecordEvent, Shown } from '../../runtime/observer/record.ts';
+import { callersOf } from './callers.ts';
 
 export type RecordEventOf<Kind extends RecordEvent['kind']> = Extract<
   RecordEvent,
@@ -26,8 +34,13 @@ export type Written = RecordEventOf<'set'>;
 export interface FrameHeld {
   readonly frame: number;
   readonly function: number;
-  readonly parent: number | undefined;
+  /** The frame that called it; once that one ended, the nearest that called that one and still runs. */
+  parent: number | undefined;
   readonly whose: CodeOwner;
+  /** What it was given; none for a frame told late, when that may have changed. */
+  readonly inputs: readonly Shown[] | undefined;
+  /** How many running frames it is the parent of. */
+  callees: number;
   /** The instruction of the statement it stands at; none before its first. */
   at: number | undefined;
   /** What each variable holds, by its position among its function's. */
@@ -51,12 +64,18 @@ export function applied(
 ): void {
   switch (event.kind) {
     case 'call': {
-      const { frame, function: called, parent, whose } = event;
+      const { frame, function: called, parent, whose, inputs } = event;
+      const caller = parent === undefined ? undefined : frames.get(parent);
+      if (caller !== undefined) {
+        caller.callees += 1;
+      }
       frames.set(frame, {
         frame,
         function: called,
         parent,
         whose,
+        inputs,
+        callees: 0,
         at: undefined,
         variables: new Map(),
       });
@@ -76,18 +95,47 @@ export function applied(
       return;
     default:
       if (ending === 'leaves') {
-        frames.delete(event.frame);
+        left(frames, event.frame);
       }
   }
 }
 
-/** `frame` of `frames`, then each that called it; none where `frames` holds no such frame. */
+/** The frame `frame` runs no more: what it called and still runs is its caller's now (the banner). */
+function left(frames: Frames, frame: number): void {
+  const ended = frames.get(frame);
+  if (ended === undefined) {
+    return;
+  }
+  frames.delete(frame);
+  const caller = ended.parent === undefined ? undefined : frames.get(ended.parent);
+  if (caller !== undefined) {
+    caller.callees -= 1;
+  }
+  if (ended.callees === 0) {
+    return;
+  }
+  for (const held of frames.values()) {
+    if (held.parent === frame) {
+      held.parent = ended.parent;
+      if (caller !== undefined) {
+        caller.callees += 1;
+      }
+    }
+  }
+}
+
+/**
+ * `frame` of `frames`, then each that called it, each its holder's own; none where `frames`
+ * holds no such frame.
+ */
 export function chainFrom(frames: Frames, frame: number): readonly FrameHeld[] | undefined {
   const stack: FrameHeld[] = [];
-  let held = frames.get(frame);
-  while (held !== undefined && !stack.includes(held)) {
-    stack.push(held);
-    held = held.parent === undefined ? undefined : frames.get(held.parent);
+  for (const each of [frame, ...callersOf(frame, (at) => frames.get(at)?.parent)]) {
+    const held = frames.get(each);
+    if (held === undefined) {
+      break;
+    }
+    stack.push({ ...held, variables: new Map(held.variables) });
   }
   return stack.length === 0 ? undefined : stack;
 }
