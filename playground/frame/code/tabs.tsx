@@ -1,18 +1,17 @@
 /**
- * The tabs of the main area (open-files.ts) in the order they were opened, the one in front
- * marked: a file's, one only looked at in italics, or a panel's, which whoever draws panels draws
- * as the same tab (`Tab`). A press shows a tab, a second keeps it, the middle button or its cross
- * closes it.
+ * The tabs of the main area (../places/main/main-open.ts) in the order they were opened, the one in
+ * front marked: a file's, one only looked at in italics, or a panel's, which whoever draws panels
+ * draws as the same tab (`Tab`). A press shows a tab, a second keeps it, the middle button or its
+ * cross closes it.
  */
 
 import { type ReactNode, useEffect, useRef, useSyncExternalStore } from 'react';
-import { Icon } from '../../kit/blocks/icon.tsx';
+import { ActionIcon } from '../../kit/blocks/icon.tsx';
 import { fileName } from '../../kit/words/sites.ts';
-import { type OpenFile, type OpenFiles, type OpenPanel, tabId } from './open-files.ts';
+import { type MainOpen, type OpenFile, type OpenPanel, tabId } from '../places/main/main-open.ts';
 
 const LABEL = 'Open tabs';
 const CHANGED = 'Changed since the last build';
-const cross = 'M4.500 4.500l7 7M11.500 4.500l-7 7';
 
 /** A tab of the main area, whatever it shows: what names it, and the cross that closes it. */
 export function Tab({
@@ -75,7 +74,7 @@ export function Tab({
         onClick={onClose}
         type="button"
       >
-        <Icon path={cross} />
+        <ActionIcon name="close" />
       </button>
     </div>
   );
@@ -93,7 +92,7 @@ function FileTab({
   readonly hasErrors: boolean;
   /** Its text is another than the build's in use. */
   readonly isChanged: boolean;
-  readonly open: OpenFiles;
+  readonly open: MainOpen;
 }): ReactNode {
   const name = fileName(file);
   return (
@@ -125,7 +124,7 @@ export function MainTabs({
   panelTab,
   changed,
 }: {
-  readonly open: OpenFiles;
+  readonly open: MainOpen;
   /** How many errors the code of each file has. */
   readonly errors: ReadonlyMap<string, number>;
   /** A panel's tab, keyed, drawn by whoever draws panels. */

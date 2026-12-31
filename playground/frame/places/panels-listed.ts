@@ -8,7 +8,7 @@
  * (`panelKey`, the package's).
  */
 
-import { type PanelPlace, panelKey, type Viewed } from '@istalang/ista/playground';
+import { itemName, type PanelPlace, panelKey, type Viewed } from '@istalang/ista/playground';
 import { hostName } from '../../kit/words/hosts.ts';
 import type { BasePanel, BuiltIn } from '../../panels/built-in.ts';
 
@@ -49,3 +49,7 @@ export function panelsListed(
     ...plugged,
   ];
 }
+
+/** What tells the panel keyed `panel`, opened at `item`, from every other and from itself at another item. */
+export const panelAtId = (panel: string, item: unknown): string =>
+  `panel:${panel}:${itemName(item)}`;

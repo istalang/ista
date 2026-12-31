@@ -284,6 +284,9 @@
       // What a selection covers, for every panel's list and its tab's count: the page's own panels
       // and a plug-in's through the package's entry, used here by the fixture alone.
       "src/playground/page/panels/scope.ts",
+      // What tells a breakpoint apart, beside its type: the session's order and a page's list of
+      // them, the page's through the package's entry.
+      "src/playground/protocol/page-commands.ts",
       // A stream's name is the protocol's (`steps`, `variables`, the `record` event): a page spells
       // it by `streamOf` as the session does, through the package's entry.
       "src/playground/protocol/ran-by.ts",

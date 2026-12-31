@@ -8,9 +8,9 @@
 import { type Stored, stored, type View, type Viewed } from '@istalang/ista/playground';
 import { useEffect, useRef, useState } from 'react';
 import { usePlayground } from '../../../kit/session/use-playground.ts';
+import { type MainOpen, mainOpen } from '../../places/main/main-open.ts';
 import { codeFollowed } from '../code-followed.ts';
 import type { CodeLooked } from '../code-looked.ts';
-import { type OpenFiles, openFiles } from '../open-files.ts';
 
 /** A line gone to; another one, the same line again too, is another object. */
 export interface GoneTo {
@@ -20,13 +20,13 @@ export interface GoneTo {
 
 /** What a page reading a project's files holds of its code. */
 export interface Reader {
-  readonly open: OpenFiles;
+  readonly open: MainOpen;
   readonly gone: Stored<GoneTo | undefined>;
   readonly look: (code: CodeLooked) => void;
 }
 
 function readerOf(view: Pick<View, 'get'>): Reader {
-  const open = openFiles();
+  const open = mainOpen();
   const gone = stored<GoneTo | undefined>(undefined);
   const look = codeFollowed(view, open, {
     goTo: (file, { line }) => gone.set({ file, line }),

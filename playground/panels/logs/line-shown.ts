@@ -1,6 +1,5 @@
 /**
- * What a row of Logs says of its line (lines-logged.ts), in the columns of the drawing
- * (docs/work/playground/design-next/Next.dc.html, `.lr`): when, its kind, what ran it, its words,
+ * What a row of Logs says of its line (lines-logged.ts), in the columns it is drawn in: when, its kind, what ran it, its words,
  * what it gave, and where it came from. One reading for the row and for the filter, so a line is found by what
  * is written on it.
  *

@@ -13,6 +13,7 @@
 
 import type { ProgramInterface } from '@istalang/ista/interface';
 import { type EventOf, isOfLibrary } from '@istalang/ista/playground';
+import { sourcesNamed } from './sites.ts';
 
 const LIBRARY = 'library';
 const std = '/std/';
@@ -46,12 +47,8 @@ export function libraryOfFile(
   module: string | undefined,
   build: Pick<EventOf<'build'>, 'taken' | 'project'> | undefined,
 ): string | undefined {
-  const { taken, project } = build ?? {};
-  for (const [files, packages] of [
-    [taken?.files, taken?.interface.packages],
-    [project?.files, project?.packages],
-  ] as const) {
-    const file = files?.find((each) => each.module === module);
+  for (const { files, packages } of sourcesNamed(build)) {
+    const file = files.find((each) => each.module === module);
     if (file !== undefined) {
       return isOfLibrary(file.module) && packages !== undefined
         ? libraryWords(file.module, { packages })

@@ -176,10 +176,17 @@ export class Builds {
     return true;
   }
 
-  /** The texts stand as `texts` reads; whether that is another reading than the last. */
+  /**
+   * The texts stand as `texts` reads; whether that is another reading than the last. Once they are
+   * the build in use's own again, an attempt at other texts is forgotten with its errors: they are
+   * of a text that is nowhere, and a later edit would paint them on lines they are not of.
+   */
   read(texts: TextsRead): boolean {
     const isMoved = texts.told !== this.#texts?.told;
     this.#texts = texts;
+    if (this.#standing() === 'built') {
+      this.#last = this.#taken;
+    }
     return isMoved;
   }
 

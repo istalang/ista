@@ -72,9 +72,10 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   context of a run that failed is `at its last save`.
 - **Stepping is a debugger's,** in the context selected, by the buttons and the keys debuggers share
   (F8 plays and pauses, F9 the next context, F10 over, Shift+F10 back, F11 into, Shift+F11 out), wherever
-  on the page the keyboard is. "Step into libraries" says whether the lines of a library, the std among
-  them, are places to stand; at a phone's width there is no room for it. A step that stopped short says why in the page's one message.
-- **Files open as in VS Code** (`frame/code/open-files.ts`): one looked at (pressed once, or a line
+  on the page the keyboard is. "Step into libraries" says whether the lines of a library, the std
+  among them, are places to stand; at a phone's width there is no room for it. A step that stopped
+  short says why in the page's one message.
+- **Files open as in VS Code** (`frame/places/main/main-open.ts`): one looked at (pressed once, or a line
   of it gone to) takes the one preview tab, its name in italics; edited or pressed twice it stays.
   Each tab keeps its scroll, and its undo where it is edited. ⌘B, Ctrl+B elsewhere, opens and
   closes the explorer: the project's tree, then a section per library, the std among them, folded and read only.
@@ -132,6 +133,9 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   Back at the present, what was last selected by hand is selected.
 - **The timeline keeps every moment:** a mark per stop (a save, an await not saved, a return, a
   failure), each said by what it was, with where each stream ran between them.
+- **Why a run is over is said on the timeline's line** (`frame/timeline/run-ended.ts`), the one place sure
+  to be on the page: a stopped run told from a finished one, a failure with what failed and its
+  own message. At the place a breakpoint stopped a run, what became of it since.
 - **The clock is moved from the timeline alone:** a waiting timer is a mark on the track of what
   waits for it, moved to by a press, and the clock's menu in the bar moves it by an amount, to a
   time typed or to the next timer due (`frame/timeline/clock/`). No panel lists the timers a second

@@ -1,5 +1,5 @@
 /**
- * The files the explorer lists (docs/work/playground/plan.md § P5h), as a tree of folders:
+ * The files the explorer lists (explorer.tsx), as a tree of folders:
  * folders first, then files, each by name, as VS Code orders them.
  *
  * - **A folder is a part of its files' paths,** as a project held in memory has it; one a person
@@ -16,7 +16,7 @@ import { fileName } from '../../../kit/words/sites.ts';
 interface TreeFile {
   readonly kind: 'file';
   readonly name: string;
-  /** The file as the page names it (../open-files.ts). */
+  /** The file as the page names it (../../places/main/main-open.ts). */
   readonly file: string;
 }
 

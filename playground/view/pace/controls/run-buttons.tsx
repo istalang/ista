@@ -1,6 +1,6 @@
 /**
- * The run's buttons a page draws wherever the run is driven from (docs/work/playground/
- * design-next.md, The run buttons, twice): the step back, play, then the steps on, at the size of
+ * The run's buttons a page draws wherever the run is driven from, the timeline's bar and the
+ * Debugger's head (playground/README.md, Page rules): the step back, play, then the steps on, at the size of
  * where they stand. What they do is the frame's one value (run-actions.ts), so every mount presses the
  * same thing.
  */

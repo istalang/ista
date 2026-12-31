@@ -25,7 +25,7 @@ import type { JsonValue, ProgramInterface } from '../../definition/formats/inter
 import { schemaCheck } from '../../definition/formats/schemas/schema-check.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { thrownMessage } from '../../foundation/structures/thrown.ts';
-import type { JsonText } from '../protocol/json-text.ts';
+import type { JsonText } from '../protocol/values/json-text.ts';
 
 /** Why a JSON text doesn't fit what the declaration keyed `key` takes; undefined where it does. */
 type InputCheck = (key: string, json: JsonText) => string | undefined;

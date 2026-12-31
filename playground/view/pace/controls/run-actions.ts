@@ -1,6 +1,5 @@
 /**
- * What the run's buttons do, as one value (docs/work/playground/design-next.md, The run buttons,
- * twice): play, a debugger's steps and the next context, each with its words, its key and whether
+ * What the run's buttons do, as one value (playground/README.md, Page rules): play, a debugger's steps and the next context, each with its words, its key and whether
  * it leads anywhere now.
  *
  * One value however many places draw the buttons: the frame makes it, binds its keys and gives it

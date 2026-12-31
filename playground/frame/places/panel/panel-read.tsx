@@ -25,7 +25,7 @@ export interface PanelAt {
 }
 
 /** A panel as it stands now, whoever brought it: what it draws and counts, and its failure. */
-interface Standing {
+interface PanelRead {
   /** The panel drawn over its session; undefined while its module is still coming. */
   readonly drawn: ReactNode | undefined;
   readonly report: PanelReport | undefined;
@@ -65,7 +65,7 @@ const over = <Session extends Pick<PanelSession, 'item' | 'opening'>>(
  * How a panel stands: the page's own is its module at once, over the whole view, loaded again by
  * the page alone; a stand-in's is the module the page loaded, over that stand-in's part.
  */
-export function useStanding(at: PanelAt): Standing {
+export function usePanelRead(at: PanelAt): PanelRead {
   const { panel } = at;
   const { view, session, modules, front } = useDocked();
   const [attempt, setAttempt] = usePageState(`panel-attempt:${panel.key}`, 0);

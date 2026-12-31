@@ -145,3 +145,10 @@ function apartFrom(
   const isLine = new Set(stood.map(({ step }) => step));
   return landable.filter(({ step }) => !(step >= atStop && isLine.has(step)));
 }
+
+/** The last of `moments` that is `stream`'s, among those numbered `upTo` at most; none with nothing told of it by then. */
+export const lastMomentOf = (
+  moments: readonly Moment[],
+  stream: string,
+  upTo: number = moments.length - 1,
+): Moment | undefined => moments.findLast((each) => each.stream === stream && each.moment <= upTo);

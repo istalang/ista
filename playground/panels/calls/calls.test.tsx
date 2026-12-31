@@ -56,6 +56,33 @@ describe('Calls', () => {
     expect(text()).toContain(outcome);
   });
 
+  /** The call the mail stand-in answered, told again with its stand-in's `words` of it. */
+  const mailedAs = (words: NonNullable<EventOf<'call'>['words']>): EventOf<'call'> => {
+    const mailed = waiting.find(
+      (event): event is EventOf<'call'> => event.kind === 'call' && event.toAnswer === false,
+    );
+    if (mailed === undefined) {
+      throw new Error('The run that waits made a call a stand-in answered.');
+    }
+    return { ...mailed, words };
+  };
+
+  it('says a call failed that its stand-in says did, whoever answered it', () => {
+    paneled(panel, [...waiting, mailedAs({ failed: true })]);
+    expect(text()).toContain('Stand-in: mail, failed');
+  });
+
+  it('says where the calls are that are lines of Logs, and counts none of them', () => {
+    const { report } = paneled(panel, [
+      ...waiting,
+      mailedAs({ listed: 'logs', noun: 'statement' }),
+    ]);
+    expect(head('Answered').textContent).toBe('▾Answered0');
+    expect(text()).not.toContain('No calls yet');
+    expect(text()).toContain('None listed here: one statement is a line of Logs');
+    expect(report()?.count).toBe(1);
+  });
+
   it('goes to the line that made a call, and selects what made it', () => {
     const { view } = paneled(panel, waiting);
     fireEvent.click(screen.getByRole('button', { name: 'main.ista:17' }));

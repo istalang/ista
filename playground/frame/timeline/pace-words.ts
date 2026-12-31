@@ -9,19 +9,23 @@ import {
   isOfLibrary,
   isSamePlace,
   type RanBy,
+  runThere,
   sameRan,
   type Viewed,
 } from '@istalang/ista/playground';
 import { ranWords } from '../../kit/words/names.ts';
-import { siteWords } from '../../kit/words/sites.ts';
+import { stoodLineWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
+import { futureWords } from '../../view/awaited/awaited.ts';
 import { openCalls } from '../../view/calls.ts';
+import { momentWords } from '../../view/history/moment-words.ts';
 import type { Looked } from '../../view/history/position.ts';
 import { canChoosePause } from '../../view/pace/pace.ts';
 import { ranTree, standingWords } from '../../view/ran.ts';
-import { BEGINS_CLEAN, callWords, endedWell, endedWords, runEnd } from '../../view/run.ts';
+import { BEGINS_CLEAN, callWords, runEnd } from '../../view/run.ts';
 import { startRefusal } from '../../view/start-refusal.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
+import { endedWhy, sinceWords } from './run-ended.ts';
 
 /**
  * Whether the pace can be set: a build is taken, nothing refuses its start and no run is over.
@@ -62,11 +66,8 @@ function overWords(viewed: Viewed): string | undefined {
   if (startRefusal(viewed) !== undefined) {
     return `${CANNOT_START}.`;
   }
-  const end = runEnd(viewed);
-  if (end === undefined) {
-    return undefined;
-  }
-  return `${endedWell(end) ? 'The program is over' : endedWords(viewed)}. ${BEGINS_CLEAN}`;
+  const why = endedWhy(viewed);
+  return why && `${why} ${BEGINS_CLEAN}`;
 }
 
 function liveWords(viewed: Viewed): string {
@@ -99,7 +100,7 @@ function standsWords(viewed: Viewed, ran: RanBy): string {
 }
 
 /**
- * The line of what `ran` ran the page stands on: `requestLeave, reza, line 9`; who alone while its
+ * The line of what `ran` ran the page stands on (`stoodLineWords`): `requestLeave, reza, line 9`; who alone while its
  * line is still read. With no line, a place looked back at is one before the first, and the present
  * is said by how `ran` stands: over, or running.
  */
@@ -113,7 +114,20 @@ export function stoodWords(viewed: Viewed, ran: RanBy, { at, isRead }: Stood): s
       ? standsWords(viewed, ran)
       : `${who}, before its first line`;
   }
-  return `${who}, ${isOfLibrary(at.module) ? siteWords(at, viewed.build?.taken) : `line ${at.line}`}`;
+  return `${who}, ${stoodLineWords(at, viewed.build)}`;
+}
+
+/**
+ * What the place `looked` is, after its line: a stop by what it was (`awaiting approve`), a step by
+ * its number, never of how many (one undone or dropped is no other's). Neighbouring places often
+ * stand on one line, and with nothing else said a key pressed there would seem to do nothing.
+ */
+function placeWords(viewed: Viewed, { place, moment, step }: Looked): string | undefined {
+  if (place.step === undefined) {
+    const words = momentWords(moment, futureWords(runThere(viewed)));
+    return `${words.charAt(0).toLowerCase()}${words.slice(1)}`;
+  }
+  return step === undefined ? undefined : `step ${step + 1}`;
 }
 
 /**
@@ -132,9 +146,16 @@ function withCut({ cutMove, clock }: Viewed, words: string): string {
  */
 export function paceWords(viewed: Viewed, replayed: Looked | undefined, stood: Stood): string {
   if (replayed !== undefined) {
-    const there = stoodWords(viewed, replayed.ran, stood);
-    // A breakpoint puts the page at its place: said there, where the move ended.
-    return isAtHit(viewed, replayed) ? withCut(viewed, there) : there;
+    const what = stood.isRead ? placeWords(viewed, replayed) : undefined;
+    const line = stoodWords(viewed, replayed.ran, stood);
+    const there = what === undefined ? line : `${line}, ${what}`;
+    if (!isAtHit(viewed, replayed)) {
+      return there;
+    }
+    // A breakpoint puts the page at its place: said there, where the move ended, and what became
+    // of the run since, which nothing else at that place tells.
+    const since = sinceWords(viewed);
+    return withCut(viewed, since === undefined ? there : `${there}. ${since}`);
   }
   const over = overWords(viewed);
   if (over !== undefined) {

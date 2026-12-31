@@ -118,7 +118,7 @@ the page reads and does, the frame's own included:
 | `manifest` | the build's interface |
 | `run` | none, playing, paused or ended, and its build |
 | `selection`, `select` | the start or context selected |
-| `starts`, `contexts`, `build` | as the page's view holds them: each start and context with its state and waits; the build that runs with its files, a newer one offered |
+| `starts`, `contexts`, `build` | as the page's view holds them: each start and context with its state and waits; the build in use with its files, and how the code stands against it (`texts`) |
 | `item`, `open(panel, item)` | the item it was opened at; shows another panel where it stands, at one of its items |
 | `start`, `call` | as the host half's, each answered |
 | `openSource(line)` | goes to a source line, in the page |

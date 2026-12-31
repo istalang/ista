@@ -11,11 +11,11 @@
  *   (`refused`): no caller spells either out, on whichever side of a transport it is.
  */
 
-import type { JsonText } from './json-text.ts';
 import type { Place } from './place.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
 import type { StepsAnswer, VariablesAnswer } from './record/record-protocol.ts';
 import type { Outcome } from './runner/runner-told.ts';
+import type { JsonText } from './values/json-text.ts';
 
 /** The places of the stretch whose first moment is `moment`, in order. */
 export interface StretchPlaces {
@@ -34,6 +34,10 @@ export interface Breakpoint {
   /** Whether the run stops at it; one switched off keeps its place. */
   readonly on: boolean;
 }
+
+/** What a breakpoint is told apart by: its file and line, one a line. */
+export const breakpointKey = ({ module, line }: Pick<Breakpoint, 'module' | 'line'>): string =>
+  `${module}:${line}`;
 
 /** The texts lines are given of, by module, where no build has them yet: a line says nothing alone. */
 interface LinesOf {

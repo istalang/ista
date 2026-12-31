@@ -21,10 +21,9 @@ import {
   linesStood,
   type StepOutline,
 } from '../../history/lines.ts';
-import { among, placesOf, stoodAtEnd, stoodFrom } from '../../history/places.ts';
+import { among, lastMomentOf, placesOf, stoodAtEnd, stoodFrom } from '../../history/places.ts';
 import { type StoodOn, stepLanded } from '../../history/stepping.ts';
 import {
-  lastMomentOf,
   type Moment,
   nextOfAnother,
   ownerOf,

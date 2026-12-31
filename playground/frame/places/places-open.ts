@@ -14,14 +14,18 @@ import { framePanelIds } from '@istalang/ista/playground';
 import { type RefObject, useState } from 'react';
 import { usePageState } from '../../kit/page-state.ts';
 import { usePageKey } from '../../view/page/page-key.ts';
-import type { OpenFiles } from '../code/open-files.ts';
 import { useWidth } from '../layout/use-width.ts';
+import type { MainOpen } from './main/main-open.ts';
 import type { PanelShown } from './panels-listed.ts';
-import { type PanelsPlaced, type SidePanel, standingOf } from './panels-placed.ts';
+import { type PanelsPlaced, type SidePanel, standsAt } from './panels-placed.ts';
 import { useDivision } from './sized/sizes.ts';
 
-/** The keys that open and shut a panel from anywhere on the page, by the panel's key. */
-export const panelKeys: Readonly<Record<string, string>> = { [framePanelIds.files]: 'Mod+B' };
+/** The keys that open and shut the files' side panel from anywhere on the page: the one panel with keys of its own. */
+const FILES_KEYS = 'Mod+B';
+
+/** The keys that open and shut the panel keyed `key`, as its icon says them; none for most. */
+export const panelKeysOf = (key: string): string | undefined =>
+  key === framePanelIds.files ? FILES_KEYS : undefined;
 
 /** The page's widths at which its layout changes, as page.css has them. */
 const wide = 1100;
@@ -87,7 +91,7 @@ function useSideOpen(sides: readonly SidePanel[], page: RefObject<Element | null
 export function usePlacesOpen(
   placed: PanelsPlaced,
   page: RefObject<Element | null>,
-  tabs: OpenFiles,
+  tabs: MainOpen,
 ): PlacesOpen {
   const { openSide, ...side } = useSideOpen(placed.sides, page);
   const [folded, setFolded] = usePageState('sections:folded', none);
@@ -105,7 +109,7 @@ export function usePlacesOpen(
       return next;
     });
   };
-  usePageKey(panelKeys[framePanelIds.files], () => side.toggleSide(framePanelIds.files));
+  usePageKey(FILES_KEYS, () => side.toggleSide(framePanelIds.files));
   return {
     ...side,
     isFolded: (section) => folded.has(section),
@@ -115,7 +119,7 @@ export function usePlacesOpen(
     bottom: placed.bottom.find(({ key }) => key === bottomTab) ?? placed.bottom[0],
     chooseBottom: setBottomTab,
     show: (key, item) => {
-      const standing = standingOf(placed, key);
+      const standing = standsAt(placed, key);
       if (standing?.at === 'side') {
         openSide(standing.side);
         if (standing.section !== undefined) {

@@ -7,9 +7,9 @@
 import { stored } from '@istalang/ista/playground';
 import { createElement } from 'react';
 import type { EditedSource } from '../frame.tsx';
+import { mainOpen } from '../places/main/main-open.ts';
 import { EditorShown } from './editor-shown.test-kit.tsx';
 import { foldersOf } from './explorer/file-tree.ts';
-import { openFiles } from './open-files.ts';
 import { type FilesListed, isAtOrIn, movedPath, type ProjectFiles } from './project-files.ts';
 
 /** A project of `files`, with no texts, its program `main.ista`. */
@@ -40,7 +40,7 @@ export function editedSource(
   given: Partial<EditedSource> = {},
 ): EditedSource {
   const project = filesHeld(files);
-  const open = openFiles(project.main);
+  const open = mainOpen(project.main);
   return {
     editor: createElement(EditorShown, { open }),
     files: project,

@@ -18,11 +18,11 @@ import {
   contextsListed,
   debuggerShows,
   mailLeftToPerson,
-  OVER,
   paceSays,
   panel,
   ready,
   runMain,
+  STOPPED,
   sideTitles,
   stand,
   strip,
@@ -148,7 +148,7 @@ it('reads text put back as built, and shows Stop through an edit of a program th
   await topButton(page, 'Stop').click();
   await topButton(page, 'Build').waitFor();
   // What it left stays, marked ended, until the build after it.
-  await paceSays(page, OVER);
+  await paceSays(page, STOPPED);
 });
 
 it('shows another example’s panels once it is picked, and runs it', { timeout }, async () => {

@@ -468,3 +468,5 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 - **Alternatives:** B (no cost when off, but a second kind of build and a rerun); C (against his word).
 - **Not reached:** std functions written in TypeScript have no Ista lines; they are stepped over.
 - **Where it shows:** the timeline's "Step into libraries" on every page; `std:` files opened read-only. **For the human to overrule** if the slowdown on std-heavy loops is too much.
+- **Amended by the human, same day:** the std is a library like any other, only placed elsewhere. No window of its own and no std case beside the library's: one rule for what is recorded line by line, one window for every line not the person's (sized so the shop loses none), std files in the build's file list as a library's.
+- **Amended again by the human:** all `.ista` files are treated exactly the same; whether a file is stepped into is only a matter of its path (`/std`, `/lib`, `/pkg`), by the pattern that already exists. No kind per origin is recorded; what a reader needs of a file's origin is derived from its path in one function.

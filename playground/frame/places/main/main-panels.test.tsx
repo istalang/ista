@@ -7,13 +7,13 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import { openFiles, tabInFront } from '../code/open-files.ts';
+import { mainOpen, tabInFront } from './main-open.ts';
 import { mainPanels } from './main-panels.tsx';
 
 afterEach(cleanup);
 
 it('keeps the tab of a panel listed no more, named by its key, saying so in its place', () => {
-  const open = openFiles('main.ista');
+  const open = mainOpen('main.ista');
   open.showPanel('db/database', 'shop');
   const front = tabInFront(open.get());
   const { tab, drawn } = mainPanels([], open);
