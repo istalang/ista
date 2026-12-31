@@ -23,10 +23,11 @@
  *   state, which would say it had published nothing.
  * - **The clock** is the place's moment's. The timeline's moments, the record and the builds are
  *   of no place: they are read off the page's holding, whatever is looked at.
- * - Memoized on the holding itself, which is immutable: a panel and its tab read one value.
+ * - Memoized on the parts of the holding it reads, each immutable: a panel and its tab read one value,
+ *   and an event that touches none of them (a clock's) leaves it the same.
  */
 
-import { memo } from '../../../foundation/structures/memo/index.ts';
+import { memo, SequenceMemo, weakly } from '../../../foundation/structures/memo/index.ts';
 import type { Position } from '../../history/looking.ts';
 import type { EventOf, Standing } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';
@@ -46,13 +47,31 @@ export interface Looking extends Projected {
   readonly position: Position | undefined;
 }
 
+/** What of the holding the derivation reads. */
+type Read = Pick<
+  Projected,
+  'moments' | 'starts' | 'contexts' | 'calls' | 'logs' | 'standIns' | 'standInsBefore'
+>;
+
 /** A place looked at, by its moment. */
 interface Place {
   readonly moment: Moment;
   readonly step: number | undefined;
 }
 
-const derived = new WeakMap<Looking, RunThere>();
+const derived = new SequenceMemo<object, RunThere>(weakly);
+
+/** All that `stoodAt` reads, each the same object in the next view while no event changed it. */
+const partsOf = (held: Read, position: Position): readonly object[] => [
+  position,
+  held.moments,
+  held.starts,
+  held.contexts,
+  held.calls,
+  held.logs,
+  held.standIns,
+  held.standInsBefore,
+];
 
 /** The run as it stood at the place `viewed` looks at: at the present, as the session tells it. */
 export function runThere(viewed: Looking): RunThere {
@@ -60,7 +79,9 @@ export function runThere(viewed: Looking): RunThere {
   const moment = position && moments[position.moment];
   return position === undefined || moment === undefined
     ? viewed
-    : memo(derived, viewed, () => stoodAt(viewed, { moment, step: position.step }));
+    : derived.get(partsOf(viewed, position), () =>
+        stoodAt(viewed, { moment, step: position.step }),
+      );
 }
 
 const wholes = new WeakMap<Looking, Looking>();
@@ -76,7 +97,7 @@ export function viewedThere<Held extends Looking>(viewed: Held): Held {
     : (memo(wholes, viewed, () => ({ ...viewed, ...there })) as Held);
 }
 
-function stoodAt(held: Projected, place: Place): RunThere {
+function stoodAt(held: Read, place: Place): RunThere {
   const had = happenedBy(place);
   const last = lastBy(held.moments, place);
   const starts = standingThere(held.starts, ({ name }) => ({ start: name }), last, place);

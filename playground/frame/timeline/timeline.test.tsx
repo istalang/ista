@@ -10,7 +10,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PanelModule } from '../../kit/panel.ts';
 import { scripted } from '../../kit/scripted.test-kit.ts';
-import { ended, ready, waiting } from '../../panels/testing/leave.test-kit.ts';
+import { dueHeld, ended, ready, waiting } from '../../panels/testing/leave.test-kit.ts';
 import { welcomeStop } from '../../panels/testing/leave-history.test-kit.ts';
 import { waitingInLibrary } from '../../panels/testing/leave-library.test-kit.ts';
 import { Selecting } from '../dock/outbox.test-kit.tsx';
@@ -44,6 +44,8 @@ import {
   toStop,
   toTheEnd,
 } from './looking.test-kit.tsx';
+
+const dueAndHeld = /A timer, due and held/u;
 
 afterEach(cleanup);
 
@@ -324,6 +326,21 @@ describe('the timeline, by what happened', () => {
     );
     expect(screen.getByRole('button', { name: savedMark })).toBeDefined();
     expect(screen.getByRole('button', { name: returnedMark })).toBeDefined();
+  });
+
+  it('lets a due timer through while the run lives, and says it never went off once it ended', () => {
+    const script = scripted();
+    render(<Frame loadPanel={noPanel} source={{ read: script.read }} view={script.view} />);
+    act(() => {
+      script.tell(...dueHeld);
+    });
+    expect(screen.getByRole('button', { name: dueAndHeld })).toBeDefined();
+    const over = ended.stopped.filter(({ kind }) => kind === 'run').slice(-1);
+    act(() => {
+      script.tell(...over);
+    });
+    expect(screen.queryByRole('button', { name: dueAndHeld })).toBeNull();
+    expect(document.body.innerHTML).toContain('never went off');
   });
 
   it('labels a column by its time, the day once', () => {

@@ -157,7 +157,8 @@ function coming(viewed: Viewed, year: number): Drawn[] {
         ];
   });
   const timers = timersOf(viewed).map(({ of, at, due }): Drawn => {
-    if (due) {
+    // Once the run is over nothing is let through, not even one the clock had reached.
+    if (due && !ended) {
       return {
         ran: of,
         at,

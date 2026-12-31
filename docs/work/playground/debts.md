@@ -12,10 +12,6 @@ tags: [playground, debts]
 
 Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `plan.md` that pays each.
 
-## P5b
-
-- [ ] P5b review (e027fb445b), derived once, not blocking: the code's marks are kept while nothing they are read off changed at the present alone. Looking back, `useMarks` (`playground/frame/code/code-looked.ts`) keys them on the `calls` and `contexts` of `runThere(now)` (`src/playground/page/held/run-there.ts`), which is memoized on the whole view and so makes new maps at every event: one `clock` event gives new marks and the editor draws them again, where the banner and `docs/arch/playground.md` say it does not. Few events come while looking back, the run being paused. Either `runThere` gives the same maps while the place and what it reads are the same, which every panel looking back gains by, or the banner and the doc say it holds at the present.
-
 ## P2c
 
 - [ ] Seen once by P5e on the merge with P1c, for the lead to place (`ista dev`'s, P2b's before): `src/cli/commands/dev/dev-playground.test.ts` "tells the page of a panel whose file was edited, that panel alone, and bundles it again" timed out at 20 s waiting for the panel told changed, in a run of the playground's whole quick tier on a busy machine; 3 of 3 of the file alone since, about 10 s each. Cause unknown: the edit is heard through the file watcher.
