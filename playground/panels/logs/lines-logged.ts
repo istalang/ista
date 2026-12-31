@@ -16,7 +16,7 @@ import type { BaseSession } from '../../view/base-session.ts';
 import { hasFailed } from '../../view/calls.ts';
 
 /** A line logged, with the id of the event that told it. */
-export type Logged = Viewed['logs'][number];
+type Logged = Viewed['logs'][number];
 type Call = EventOf<'call'>;
 export type Line = Logged | Call;
 

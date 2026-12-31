@@ -18,11 +18,11 @@ import { things } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { Button } from '../../kit/blocks/button.tsx';
-import { TextInput } from '../../kit/blocks/field.tsx';
+import { TextInput } from '../../kit/blocks/fields/field.tsx';
+import { Picked } from '../../kit/blocks/fields/picked.tsx';
 import { Icon } from '../../kit/blocks/icon.tsx';
 import { Actions } from '../../kit/blocks/layout.tsx';
 import { Elsewhere } from '../../kit/blocks/links.tsx';
-import { Picked } from '../../kit/blocks/picked.tsx';
 import type { Choice } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { InBar } from '../../kit/place/in-bar.tsx';
@@ -32,7 +32,7 @@ import { clockTime, dayAndTime } from '../../kit/words/times.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { TippedButton } from '../../view/page/tipped-button.tsx';
 import { hasRan } from '../../view/ran.ts';
-import { PlaceHead } from '../shared/place-panel.tsx';
+import { PlacePanel } from '../shared/place-panel.tsx';
 import { callKinds, type LineShown, lineShown, soughtIn } from './line-shown.ts';
 import { type Line, lastOrder, linesLogged } from './lines-logged.ts';
 
@@ -88,8 +88,12 @@ const tones: Readonly<
   bad: { row: 'bg-err-t text-ink', kind: 'text-err', gave: 'text-err' },
 };
 
+/**
+ * The drawing's columns (next.css `.lr`), its last 160 px where it draws 130: a line of a file with a longer name
+ * (`playground.ista:18`) keeps its number, which is what the column is read for.
+ */
 const columns =
-  'grid w-full grid-cols-[76px_74px_minmax(0,1fr)_200px_130px] gap-x-3 border-0 px-4 py-[3px] text-left font-mono text-[12.5px] leading-normal small:grid-cols-[44px_64px_minmax(0,1fr)] small:px-2.5';
+  'grid w-full grid-cols-[76px_74px_minmax(0,1fr)_200px_160px] gap-x-3 border-0 px-4 py-[3px] text-left font-mono text-[12.5px] leading-normal small:grid-cols-[44px_64px_minmax(0,1fr)] small:px-2.5';
 /** Under the words on a phone, where the row has no room for them beside. */
 const below = 'small:col-start-3';
 
@@ -239,37 +243,38 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
         show={show}
         shows={shows}
       />
-      <PlaceHead session={session} title="Logs" />
-      <div className="min-h-0 flex-1 overflow-auto py-1">
-        {matching.length > drawn.length ? (
-          <div className="px-4 py-1">
-            <Actions note={`${matching.length - drawn.length} earlier lines`}>
-              <Button
-                onPress={() => setFilter({ ...filter, drawn: filter.drawn + shownAtOnce })}
-                tone="ghost"
-              >
-                {EARLIER}
-              </Button>
-            </Actions>
-          </div>
-        ) : null}
-        {drawn.length === 0 ? (
-          <div className="px-4 py-2 text-[13px] text-mute">
-            {emptyWhy(session, inside.length, upTo > 0)}
-          </div>
-        ) : (
-          <ul className="m-0 list-none p-0">
-            {drawn.map(({ shown }) => (
-              <LogRow key={shown.key} session={session} shown={shown} />
-            ))}
-          </ul>
-        )}
-        {elsewhere === 0 ? null : (
-          <div className="px-4 py-1">
-            <Elsewhere count={elsewhere} session={session} what={things(elsewhere, 'line')} />
-          </div>
-        )}
-      </div>
+      <PlacePanel lays="itself" session={session} title="Logs">
+        <div className="min-h-0 flex-1 overflow-auto py-1">
+          {matching.length > drawn.length ? (
+            <div className="px-4 py-1">
+              <Actions note={`${matching.length - drawn.length} earlier lines`}>
+                <Button
+                  onPress={() => setFilter({ ...filter, drawn: filter.drawn + shownAtOnce })}
+                  tone="ghost"
+                >
+                  {EARLIER}
+                </Button>
+              </Actions>
+            </div>
+          ) : null}
+          {drawn.length === 0 ? (
+            <div className="px-4 py-2 text-[13px] text-mute">
+              {emptyWhy(session, inside.length, upTo > 0)}
+            </div>
+          ) : (
+            <ul className="m-0 list-none p-0">
+              {drawn.map(({ shown }) => (
+                <LogRow key={shown.key} session={session} shown={shown} />
+              ))}
+            </ul>
+          )}
+          {elsewhere === 0 ? null : (
+            <div className="px-4 py-1">
+              <Elsewhere count={elsewhere} session={session} what={things(elsewhere, 'line')} />
+            </div>
+          )}
+        </div>
+      </PlacePanel>
     </>
   );
 }

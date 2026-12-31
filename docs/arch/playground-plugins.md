@@ -74,7 +74,7 @@ export const playground = {
 | `hears({ asked, settled })` | tells of every call of its own externs: as it is asked, and what its module gave with the milliseconds it took |
 | `commands(handler)` | what a person asks of it in a panel; the handler's result, awaited, is the command's answer |
 | `hold(call)` | leaves an asynchronous call pending until the person answers it: the extern returns what this gives |
-| `describe(call, { title, result, answeredBy, quiet, noun, panel })` | how one of its calls reads, in its own words: `quiet` keeps its plumbing out of Calls, `noun` names such a call ("statement"), `panel` is the panel of its own that Calls leads to |
+| `describe(call, { title, result, answeredBy, listed, failed, noun, panel })` | how one of its calls reads, in its own words: `listed` says where it is listed (`calls`, the default; `logs`, a line among what the program logged, in the run's one order; `nowhere`, its plumbing, which is no stop either), `failed` that it failed in the stand-in's terms where the program got a value, `noun` names such a call ("statement"), `panel` is the panel of its own that Calls leads to |
 | `needsPerson(open)` | something of its own waits for the person, so play holds the clock |
 | `app.start`, `app.call` | start a function by its key; call into a running context, its result awaited |
 | `manifest` | the build's interface |

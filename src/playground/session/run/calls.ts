@@ -27,12 +27,8 @@ import type { Delegation, JobLink } from '../../../runtime/observer/jobs.ts';
 import type { InputChecks } from '../../build/input-check.ts';
 import type { Answerer, EventOf } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';
-import {
-  type CallWords,
-  listedOf,
-  type Outcome,
-  type Told,
-} from '../../protocol/runner/runner-told.ts';
+import { listedOf } from '../../protocol/runner/call-listed.ts';
+import type { CallWords, Outcome, Told } from '../../protocol/runner/runner-told.ts';
 
 type CallShown = EventOf<'call'>;
 type Called = Extract<Told, { kind: 'called' }>;

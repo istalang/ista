@@ -92,10 +92,6 @@ export interface CallWords {
   readonly panel?: string;
 }
 
-/** Where a call its stand-in worded with `words` is listed: among the calls unless it said otherwise. */
-export const listedOf = (words: CallWords | undefined): NonNullable<CallWords['listed']> =>
-  words?.listed ?? 'calls';
-
 /** A wait as the runtime tells it (`Wait`), a timer's due time in milliseconds. */
 export type WaitTold = TimeTold<Wait>;
 

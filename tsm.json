@@ -288,6 +288,9 @@
       // A stream's name is the protocol's (`steps`, `variables`, the `record` event): a page spells
       // it by `streamOf` as the session does, through the package's entry.
       "src/playground/protocol/ran-by.ts",
+      // Where a stand-in's call is listed: the page's Calls and Logs read it through the package's
+      // entry, and here the session's pacing alone.
+      "src/playground/protocol/runner/call-listed.ts",
       // The ids of a page's own panels: the page's, through the package's entry, and read here to
       // refuse a plug-in's panel one of them.
       "src/playground/protocol/runner/built-in-panels.ts",

@@ -1,12 +1,13 @@
 /**
- * The icons a panel may stand under in the page's bar, by the names a declaration gives
- * (`PanelIcon`, the package's): the page keeps one look, so a panel names an icon and brings no
- * drawing. A name added there is drawn here, or this table does not compile.
+ * The page's icons by name (`PanelIcon`, the package's): the ones a panel may stand under in the
+ * page's bar, which its declaration names, and which a panel draws in its own rows (a database
+ * beside its name). The page keeps one look, so a panel names an icon and brings no drawing. A
+ * name added there is drawn here, or this table does not compile.
  */
 
 import type { PanelIcon as IconName } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Icon } from '../../../kit/blocks/icon.tsx';
+import { Icon } from '../blocks/icon.tsx';
 
 const paths = {
   files: 'M5 1.8h5l3 3v6.700H5zM10 1.800v3h3M5 4.500H3v9.700h7v-2.700',
@@ -24,9 +25,18 @@ const paths = {
 export function PanelIcon({
   name,
   size,
+  tone,
 }: {
   readonly name: IconName;
   readonly size?: number;
+  /** The colour it is drawn in, where not that of what it stands in. */
+  readonly tone?: string;
 }): ReactNode {
-  return <Icon path={paths[name]} {...(size === undefined ? {} : { size })} />;
+  return (
+    <Icon
+      path={paths[name]}
+      {...(size === undefined ? {} : { size })}
+      {...(tone === undefined ? {} : { tone })}
+    />
+  );
 }

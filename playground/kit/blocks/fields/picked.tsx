@@ -5,8 +5,8 @@
  */
 
 import type { ReactNode } from 'react';
+import type { Choice } from '../segmented.tsx';
 import { barBox } from './bar-box.ts';
-import type { Choice } from './segmented.tsx';
 
 export function Picked<Id extends string>({
   label,

@@ -15,7 +15,7 @@ import { refusalOf, streamOf, type TimerDue, thrownMessage } from '@istalang/ist
 import type { ReactNode } from 'react';
 import { Badge } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
-import { Labelled, TextInput } from '../../kit/blocks/field.tsx';
+import { Labelled, TextInput } from '../../kit/blocks/fields/field.tsx';
 import { Actions, Card, Heading, Text } from '../../kit/blocks/layout.tsx';
 import { RanLink, SiteLink } from '../../kit/blocks/links.tsx';
 import { Item, List } from '../../kit/blocks/lists/list.tsx';

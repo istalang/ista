@@ -29,7 +29,7 @@
  * - **The timers that wait are read off what stands awaited** (../../history/waits-stood.ts), the
  *   one rule of them: every timer something awaits, by its own name, and one nothing awaits is
  *   none. What fires is an instant, the earliest: every timer of that run due by then together.
- * - **A stand-in's own plumbing is no stop** (a call it described as quiet, a connection opened):
+ * - **A stand-in's own plumbing is no stop** (a call it lists nowhere, a connection opened):
  *   it is no line of the program's, so its answer passes by itself, paused or not, and no step
  *   is told or spent at it. Not where the run stands at a breakpoint, where nothing passes until
  *   the person has it go on: it passes then, with whatever they went on by.

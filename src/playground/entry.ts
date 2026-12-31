@@ -158,15 +158,15 @@ export type {
   VariablesAnswer,
 } from './protocol/record/record-protocol.ts';
 export { type BuiltInId, builtInIds, framePanelIds } from './protocol/runner/built-in-panels.ts';
+export { listedOf } from './protocol/runner/call-listed.ts';
 export type { PanelIcon, PanelPlace } from './protocol/runner/panel-place.ts';
 export type { Channel, RunnerHandle } from './protocol/runner/runner-channel.ts';
-export {
-  type CallWords,
-  type Failure,
-  listedOf,
-  type Outcome,
-  type PanelListed,
-  type Told,
+export type {
+  CallWords,
+  Failure,
+  Outcome,
+  PanelListed,
+  Told,
 } from './protocol/runner/runner-told.ts';
 export type { Ask } from './protocol/runner/runner-turns.ts';
 export { runner } from './runner/runner.ts';
