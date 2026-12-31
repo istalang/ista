@@ -1,9 +1,10 @@
 /**
- * The debugger (docs/arch/playground.md, The record): where the whole stands, said once,
- * then what ran as a tree, and of what is selected its values, its call stack and its saves; last,
- * what stops it: the pace's one switch, and the breakpoints. Its line is shown where the code is,
- * beside the panels.
+ * The debugger (docs/arch/playground.md, The record): what ran as a tree, and of what is
+ * selected its values, its call stack and its saves; last, what stops it: the pace's one switch,
+ * and the breakpoints. Its line is shown where the code is, beside the panels.
  *
+ * - **How the whole stands is not said here:** the timeline's line says it, in sight whatever
+ *   panel is open, so Contexts is the first section.
  * - **It reads, the session runs:** the pace is the session's, the position looked at the
  *   page's own (../../view/history/position.ts), and the values are the statement record's, asked as
  *   the position moves.
@@ -17,16 +18,15 @@
 import type { RanBy } from '@istalang/ista/playground';
 import { functionName } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Pill, Tick } from '../../kit/blocks/badge.tsx';
+import { Tick } from '../../kit/blocks/badge.tsx';
 import { Section } from '../../kit/blocks/fold/fold.tsx';
-import { Panel, Text } from '../../kit/blocks/layout.tsx';
+import { Panel } from '../../kit/blocks/layout.tsx';
 import { Row } from '../../kit/blocks/row.tsx';
-import { usePageState } from '../../kit/page-state.ts';
 import { standingOf } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { buildStanding } from '../../view/build.ts';
-import { intoLibrariesKey, lookedAt } from '../../view/history/position.ts';
+import { lookedAt } from '../../view/history/position.ts';
 import { useStackThere } from '../../view/history/stack-there.ts';
 import { stoodThen } from '../../view/history/stood-then.ts';
 import { playOn } from '../../view/pace/breakpoints.ts';
@@ -38,8 +38,6 @@ import { Failure } from './failure.tsx';
 import { shownFrame } from './frames/frame-shown.ts';
 import { CallStack, Variables } from './frames/frames.tsx';
 import { Stops } from './saves.tsx';
-import { statusOf } from './status.ts';
-import { useNow } from './use-now.ts';
 
 const PAUSED = 'Nothing passes until you step or play.';
 
@@ -154,24 +152,9 @@ function Selected({
 }
 
 export function Debugger({ session }: { readonly session: BaseSession }): ReactNode {
-  const { now } = session;
-  const looked = lookedAt(now);
-  const time = useNow(now.run?.busySince !== undefined);
-  const [intoLibraries] = usePageState(intoLibrariesKey, false);
-  const status = statusOf(now, {
-    looked,
-    now: time,
-    intoLibraries,
-  });
-  const ran = session.selection ?? looked?.ran;
+  const ran = session.selection ?? lookedAt(session.now)?.ran;
   return (
     <Panel buttons={<RunButtons size="head" />} of="sections" title="Debugger">
-      <div className="flex flex-col items-center gap-2 px-3.5 py-3 text-center empty:hidden">
-        {status.pill === undefined ? null : (
-          <Pill tone={status.pill.tone}>{status.pill.words}</Pill>
-        )}
-        {status.message === undefined ? null : <Text>{status.message}</Text>}
-      </div>
       <Section name="debugger:contexts" title="Contexts">
         <Contexts none={noneWords(session)} session={session} />
       </Section>

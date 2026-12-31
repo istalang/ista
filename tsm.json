@@ -686,9 +686,6 @@
     "max-exports-for": [
       // The names and modules the language knows by role, one constant each, every phase's one home.
       "src/foundation/language/well-known/index.ts=11",
-      // Every time and span the page writes, one function a form, the one home of the person's
-      // zone: a form split off would read the zone a second way.
-      "playground/kit/words/times.ts=13",
       // A value being typed: the draft and a field's, the four ways one is made and the one way it
       // is read; a field's draft apart would be a cycle of two types.
       "playground/kit/form/draft.ts=12",

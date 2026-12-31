@@ -21,25 +21,18 @@ import { usePageState } from '../../kit/page-state.ts';
 import { InBar } from '../../kit/place/in-bar.tsx';
 import { dayAndTime } from '../../kit/words/times.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
-import {
-  intoLibrariesKey,
-  lookBack,
-  lookedAt,
-  newestPlace,
-  REPLAY,
-} from '../../view/history/position.ts';
-import { AT_BREAKPOINT, isAtHit } from '../../view/pace/breakpoints.ts';
+import { intoLibrariesKey, lookBack, lookedAt, newestPlace } from '../../view/history/position.ts';
 import { Control } from '../../view/pace/controls/control.tsx';
 import { useRunActionsGiven } from '../../view/pace/controls/run-actions.ts';
 import { RunButtons } from '../../view/pace/controls/run-buttons.tsx';
-import { isPlaying, PAUSED } from '../../view/pace/pace.ts';
+import { isPlaying } from '../../view/pace/pace.ts';
 import { hideReturnedKey, nothingShown } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
 import { useFrameOwn } from '../places/frame-own.ts';
 import { ClockMenu } from './clock/clock-menu.tsx';
 import { moveClock } from './clock/clock-moves.ts';
-import { nextWords, paceWords, stoodWords } from './pace-words.ts';
+import { isAtHit, nextWords, paceWords, stoodWords } from './pace-words.ts';
 import { seekOver } from './seek.ts';
 import { type MarkPress, timelineOf } from './timeline-model.ts';
 import { Tracks } from './tracks.tsx';
@@ -48,6 +41,10 @@ const HIDE = 'Hide returned';
 const INTO_LIBRARIES = 'Step into libraries';
 const NOTHING = 'Nothing has run yet';
 const NO_TIME = '--:--';
+// How the run stands, in the pill's word.
+const AT_BREAKPOINT = 'At a breakpoint';
+const REPLAY = 'Replay';
+const PAUSED = 'Paused';
 
 /** The pace in a word: a replay, paused or playing; none while nothing runs or a line is running. */
 function modeOf(

@@ -70,3 +70,31 @@ EXAMINERS:    none, by the human's change relayed by the lead (small changes nee
 CHECKED:      quick tests of playground (954 passed), typecheck of playground, biome, cohesion, citations, knip.
 RISK:         a row's hint is a native tooltip: it is not there on touch, and is the only place a wait's "since" and a
               save's own line are said.
+
+REOPENED — from the human: the Debugger's top section removed — done
+SHIPPED:      The Debugger has no block of how the whole stands (the pill and the message under it): its head holds the
+              run's buttons and Contexts is its first section. design-next.md § Sections says so.
+DELETED:      debugger/status.ts, its test and use-now.ts; with them `elapsed`, `second` (kit/words/times.ts),
+              `stateWord` (view/ran.ts), `ranMain`. Words that had one reader left moved to it (cohesion):
+              `compilingWords`, `NO_BUILD` → frame/message/strip.ts; `REPLAY`, `PAUSED`, `AT_BREAKPOINT` →
+              frame/timeline/timeline.tsx; `isAtHit`, `CANNOT_START` → frame/timeline/pace-words.ts;
+              panels/shared/main-run.ts → panels/start/. tsm.json loses the entry of times.ts.
+NO LONGER SAID ANYWHERE (the block alone said it; nothing was put in its place, for the human to rule on):
+              - how long a line has run without an await, and that it may be an endless loop that can be stopped:
+                the timeline says only "Time stands still while a line runs."
+              - why a run ended in a failure ("approve crashed: the office is closed.", a panic's message, "The runner
+                failed: …"): the timeline says "The run ended."; a failed start or context still says why once it is
+                selected (Why it failed). A lost runner's reason is nowhere.
+              - that a run was stopped rather than finished: both read "The program is over."
+              - the step's number of a place looked at ("Replay, step 5"), "Earlier steps are no longer kept" as a
+                standing line, "N awaiting", "Held: one answer.", and after an end at a breakpoint "Play goes on to
+                the next breakpoint it came to."
+TESTS:        the browser kit read the Debugger's pill: `debuggerShows` now reads how things stand from the timeline
+              (its pill of a place looked at, else the selected track's last word; `DebuggerShown.standing`, no `step`,
+              no `debuggerPill`); the loop test measures for how long the timeline says a line runs.
+EXAMINERS:    none, by the human's rule for small changes; the lead settles them.
+CHECKED:      quick tests of playground and src/playground; typecheck of playground and website/src/playground; biome,
+              cohesion, citations, knip. Browser files using the rewritten kit, once: web/end-to-end.nightly and
+              web/files.nightly and the site's page.nightly (33 of 34, the one failure a stale test of the earlier
+              reopening, fixed and rerun green), local/dev-page.slow.nightly (21 of 22, one expectation of the old
+              pill's word, fixed and rerun green).

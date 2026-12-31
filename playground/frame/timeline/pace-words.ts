@@ -10,11 +10,10 @@ import { siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { openCalls } from '../../view/calls.ts';
 import type { Looked } from '../../view/history/position.ts';
-import { isAtHit } from '../../view/pace/breakpoints.ts';
 import { canChoosePause } from '../../view/pace/pace.ts';
 import { ranTree, standingWords } from '../../view/ran.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, runEnd } from '../../view/run.ts';
-import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
+import { startRefusal } from '../../view/start-refusal.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
 
 /**
@@ -23,6 +22,13 @@ import type { CodeLooked } from '../code/code-looked.ts';
  */
 const canPace = (viewed: Pick<Viewed, 'run' | 'build'>): boolean =>
   canChoosePause(viewed) && viewed.run?.life !== 'ended';
+
+/** What refuses every start, in a few words. */
+const CANNOT_START = 'The program cannot start';
+
+/** Whether `looked` is where a breakpoint stopped the run. */
+export const isAtHit = ({ hit }: Pick<Viewed, 'hit'>, looked: Looked | undefined): boolean =>
+  hit !== undefined && looked?.place.moment === hit.moment && looked.place.step === hit.step;
 
 /** The line the page stands on, once read. */
 type Stood = Pick<CodeLooked, 'at' | 'isRead'>;

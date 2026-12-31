@@ -125,7 +125,7 @@ describe("a plug-in's panel that fails", () => {
     fireEvent.click(outboxIcon());
     await waitFor(() => expect(text()).toContain('This panel stopped working'));
     expect(text()).toContain('the outbox is torn');
-    expect(showSide('Debugger').textContent).toContain('2 awaiting');
+    expect(showSide('Debugger').textContent).toContain('Everything');
     fireEvent.click(outboxIcon());
     press(stop);
     expect(script.sentOf('stop')).toHaveLength(1);

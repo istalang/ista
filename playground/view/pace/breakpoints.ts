@@ -11,7 +11,7 @@
 import { type CommandOf, linesMoved, type Viewed } from '@istalang/ista/playground';
 import type { BreakpointDot } from '../../kit/source/breakpoint-dot.ts';
 import { type BaseSession, tell } from '../base-session.ts';
-import { type Looked, lookedAt } from '../history/position.ts';
+import { lookedAt } from '../history/position.ts';
 
 type Dots = ReadonlyMap<number, BreakpointDot>;
 
@@ -52,13 +52,6 @@ export function pressedAt(
     ...(built === undefined && { texts: { [module]: shown } }),
   };
 }
-
-/** The run standing at a breakpoint, in the word every place says it by. */
-export const AT_BREAKPOINT = 'At a breakpoint';
-
-/** Whether `looked` is where a breakpoint stopped the run. */
-export const isAtHit = ({ hit }: Pick<Viewed, 'hit'>, looked: Looked | undefined): boolean =>
-  hit !== undefined && looked?.place.moment === hit.moment && looked.place.step === hit.step;
 
 /**
  * Plays on from where the page looks: to the next breakpoint come to after it, a run that is over

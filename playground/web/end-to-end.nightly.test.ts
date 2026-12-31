@@ -16,9 +16,10 @@ import { openedPage } from '../browser.test-kit.ts';
 import { bothShellsTests } from '../frame/both-shells.test-kit.ts';
 import {
   contextsListed,
-  debuggerPill,
   debuggerShows,
   mailLeftToPerson,
+  OVER,
+  paceSays,
   panel,
   ready,
   runMain,
@@ -57,7 +58,7 @@ const opensNotes = /^Open Notes/u;
 const brokenLine = /^fn.!$/u;
 
 /** The row of a wait on a timer. */
-const timerWaits = /timer.*since .*until /u;
+const timerWaits = /^timer\s*Clock$/u;
 
 const buildSaid = /^Build \d+/u;
 const build = (page: Page) => page.locator('header').getByText(buildSaid);
@@ -147,7 +148,7 @@ it('reads text put back as built, and shows Stop through an edit of a program th
   await topButton(page, 'Stop').click();
   await topButton(page, 'Build').waitFor();
   // What it left stays, marked ended, until the build after it.
-  await (await debuggerPill(page)).getByText('Stopped', { exact: true }).waitFor();
+  await paceSays(page, OVER);
 });
 
 it('shows another example’s panels once it is picked, and runs it', { timeout }, async () => {

@@ -11,8 +11,6 @@
 
 import { counted } from '@istalang/ista/playground';
 
-/** A second, in milliseconds. */
-export const second = 1000;
 const minute = 60_000;
 const minutesPerHour = 60;
 const minutesPerDay = 1440;
@@ -113,12 +111,6 @@ export function span(milliseconds: number): string {
   }
   return counted(minutes, 'minute');
 }
-
-/** How long `milliseconds` lasted so far: `6 seconds` under a minute, else as `span`. */
-export const elapsed = (milliseconds: number): string =>
-  milliseconds < minute
-    ? counted(Math.max(0, Math.floor(milliseconds / second)), 'second')
-    : span(milliseconds);
 
 /** The amounts the clock moves by, in milliseconds. */
 export const durations = {

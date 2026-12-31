@@ -21,7 +21,7 @@ import { typeWords } from '../../kit/schema/type-words.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { BEGINS_CLEAN, isEnded } from '../../view/run.ts';
 import { startRefusal } from '../../view/start-refusal.ts';
-import { mainRuns } from '../shared/main-run.ts';
+import { mainRuns } from './main-run.ts';
 
 /** A start's inputs as it declares them: `(req: Leave, days: Int)`. */
 function signature(
