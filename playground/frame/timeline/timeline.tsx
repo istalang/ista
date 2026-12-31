@@ -106,12 +106,11 @@ function Ticked({
   return (
     <Button
       aria-pressed={on}
-      // Its words give way after the sentence does, never its tick.
-      className="flex min-w-6 shrink cursor-pointer items-center gap-2 whitespace-nowrap border-0 bg-transparent p-1 text-[13px] text-mute hover:text-ink small:hidden"
+      className="flex flex-none cursor-pointer items-center gap-2 whitespace-nowrap border-0 bg-transparent p-1 text-[13px] text-mute hover:text-ink"
       onPress={() => onChange(!on)}
     >
       <Tick on={on} />
-      <span className="min-w-0 truncate">{title}</span>
+      {title}
     </Button>
   );
 }
@@ -135,29 +134,22 @@ function HideReturned({ session }: { readonly session: BaseSession }): ReactNode
 function Scale(): ReactNode {
   const [turns, setTurns] = useKept(scaleKey, isScaleTurns, 0);
   return (
-    // At the bar's right end whatever the bar's width: where the bar is short of room even with its
-    // sentence and its ticks' words given way, it scrolls under the slider, never the slider away.
-    <span className="sticky right-0 flex flex-none items-center self-stretch bg-pane pl-2 small:hidden">
-      <input
-        aria-label={SCALE}
-        className="w-24 cursor-pointer accent-ice"
-        max={scaleTurns}
-        min={-scaleTurns}
-        onChange={({ target }) => setTurns(Number(target.value))}
-        step={scaleStep}
-        title={SCALE}
-        type="range"
-        value={turns}
-      />
-    </span>
+    <input
+      aria-label={SCALE}
+      className="ml-2 w-24 flex-none cursor-pointer accent-ice"
+      max={scaleTurns}
+      min={-scaleTurns}
+      onChange={({ target }) => setTurns(Number(target.value))}
+      step={scaleStep}
+      title={SCALE}
+      type="range"
+      value={turns}
+    />
   );
 }
 
 const Apart = (): ReactNode => (
-  <span
-    aria-hidden="true"
-    className="mx-2 mid:mx-1 h-5 w-px flex-none bg-line3 opacity-70 small:hidden"
-  />
+  <span aria-hidden="true" className="mx-2 h-5 w-px flex-none bg-line3 opacity-70 small:hidden" />
 );
 
 /**
@@ -184,7 +176,11 @@ function Controls({
     <>
       <Apart />
       {/* biome-ignore lint/a11y/useSemanticElements: a group of buttons is no fieldset: nothing here is a form. */}
-      <div aria-label="Run control" className="flex flex-none items-center gap-[3px]" role="group">
+      <div
+        aria-label="Run control"
+        className="flex min-w-0 flex-wrap items-center gap-[3px]"
+        role="group"
+      >
         <RunButtons size="bar" />
         <Apart />
         <Control {...actions.context} />
@@ -210,16 +206,19 @@ function Controls({
         </Pill>
       )}
       <span
-        className={`min-w-0 flex-1 shrink-[1000] truncate pl-1 text-[13px] ${isHeldBack ? 'text-amber' : 'text-text'}`}
+        className={`min-w-0 flex-1 truncate pl-1 text-[13px] ${isHeldBack ? 'text-amber' : 'text-text'}`}
         // A failure's reason is as long as its message: cut by the bar, whole where the pointer rests.
         title={pace}
       >
         {pace}
       </span>
-      <IntoLibraries />
-      <HideReturned session={session} />
-      {/* Nothing to scale before anything ran. */}
-      {hasRan(now) ? <Scale /> : null}
+      {/* How the timeline is shown, together: the first of the bar to go to a row below. */}
+      <div className="ml-auto flex min-w-0 flex-wrap items-center">
+        <IntoLibraries />
+        <HideReturned session={session} />
+        {/* Nothing to scale before anything ran. */}
+        {hasRan(now) ? <Scale /> : null}
+      </div>
     </>
   );
 }

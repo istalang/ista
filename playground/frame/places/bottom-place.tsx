@@ -59,7 +59,8 @@ export function BottomPlace({
       unset="h-[226px]"
     >
       <Edge part="bottom" />
-      <div className="flex min-h-[42px] min-w-0 flex-none items-center gap-x-1 overflow-x-auto border-line border-b bg-pane px-2.5 [scrollbar-width:none] small:px-2">
+      {/* Short of room, the bar goes on in a row below (kit/place/in-bar.tsx, the one rule): nothing of it is scrolled out of sight. */}
+      <div className="flex min-h-[42px] min-w-0 flex-none flex-wrap items-center gap-x-1 border-line border-b bg-pane px-2.5 small:px-2">
         <nav aria-label={LABEL} className="flex h-[41px] flex-none items-stretch gap-5 pr-1.5 pl-1">
           {panels.map((panel) => (
             <Tab

@@ -91,8 +91,11 @@ Step back, play, step over, into and out, in that order wherever they are mounte
   they have by themselves is its middle, halved twice to its left and doubled twice to its right,
   continuously: the timeline follows it as it is dragged. It is the page's own, kept by the browser
   across a reload as the page's division is; wider than its box, the tracks scroll sideways, and
-  the place looked at stays in sight. The slider and the buttons are in sight at every width the
-  frame supports: the sentence beside them gives way first.
+  the place looked at stays in sight. Every control of the bar is in sight at every width
+  the frame supports, by one rule, the bar's own (a panel's bar anywhere, `InBar`): the sentence
+  gives way first, to nothing; what is still short of room goes on in a row below, what says how
+  the timeline is shown (the two ticks and the slider) first and together. Nothing of the bar is
+  scrolled to.
 - **The ruler writes the times that fit.** Each column's time is as wide as a label; one is written
   only where it clears the one written before it, the first always, by one rule from the columns'
   marks. Each says its day only where that differs from the one written before.
