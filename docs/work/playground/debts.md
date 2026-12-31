@@ -34,9 +34,6 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - [ ] P5e review, for the lead: `functionName(start.key)` in `playground/panels/start/start.tsx` reads off a key what the interface now says as `start.name` (P5a).
 - [ ] P3, for the lead to place: the fixture's two panels count what is outside the selection by `sameRan` (`src/playground/testing/fixture/host/held-panel.ts`, `outbox-panel.ts`), where the built-in panels and the ORM's count by the kit's `scopeOf` (a context a start began is inside it); the fixture is in the package, which cannot import the kit from the workspace, so the rule has two spellings until `scope.ts` has its home in the package.
 
-## P2b
-
-
 ## P1e
 
 - [ ] P2b review: `Panels` keeps a bundle while every file it read keeps its stamp (`read`, `changed`, `src/cli/commands/dev/panels.ts`), which is what `DiskReadings` is (`src/project/files/disk-files.ts`), without its settled-tick rule. They differ in that a bundle learns its paths only once made, and that a change is told, not asked. Give `DiskReadings` that, or state beside `Panels` why not.
