@@ -682,9 +682,10 @@
       // A value being typed: the draft and a field's, the four ways one is made and the one way it
       // is read; a field's draft apart would be a cycle of two types.
       "playground/kit/form/draft.ts=12",
-      // The commands' one table with the types indexing it, and an answer's two readers beside
-      // `Answered`, the one reading of how a command was answered.
-      "src/playground/protocol/page-commands.ts=11",
+      // The commands' one table with the types indexing it and those its commands ask and answer
+      // by (a step's way, a stretch's places), and beside `Answered` its two readers and a
+      // refusal's writer: the one reading and writing of how a command was answered.
+      "src/playground/protocol/page-commands.ts=14",
       // The tree a served form shows: one type per node kind and event, the renderer's contract.
       "examples/FormBuilder/form-builder/renderer/tree.ts=18",
       // The renderer's class recipes, one per kind of surface, so every view draws from one table.

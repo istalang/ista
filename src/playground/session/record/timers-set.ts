@@ -16,12 +16,12 @@
  */
 
 import type { RecordEvent } from '../../../runtime/observer/record.ts';
-import { statementSite } from '../../build/names-shown.ts';
 import type { RecordNames } from '../../build/record-names.ts';
 import type { TimerSet } from '../../protocol/awaited.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
 import { timeTold } from '../../protocol/time-told.ts';
 import type { StreamSteps } from '../../record/stream-steps.ts';
+import { statementSite } from './named.ts';
 
 export class TimersSet {
   readonly #set = new Map<string, TimerSet>();

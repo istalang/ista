@@ -16,12 +16,12 @@
 
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { linesMoved } from '../../build/lines-moved.ts';
-import { statementSite } from '../../build/names-shown.ts';
 import type { RecordNames } from '../../build/record-names.ts';
 import type { Breakpoint, CommandOf } from '../../protocol/page-commands.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import type { BuildHeld } from '../builds.ts';
 import { done, heldOr } from '../commands/command-answers.ts';
+import { statementSite } from '../record/named.ts';
 import type { RunKept } from '../run/run-kept.ts';
 import { Hits, type StopsAt } from './hits.ts';
 

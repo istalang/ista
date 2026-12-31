@@ -1,7 +1,7 @@
 /**
  * What a build's statement record is read by (docs/arch/playground.md, The record): the record
  * names a function, a variable, a statement and a type by their numbers in the build, and these
- * are what turns them into what a page shows (build/names-shown.ts).
+ * are what turns them into what a page shows (session/record/named.ts).
  *
  * - **Made with the build, kept by its session:** the record is read where it is kept, after its
  *   runner is gone, so the names can't be the runner's to give.

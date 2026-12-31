@@ -38,7 +38,6 @@ import { LastKept } from '../../../foundation/structures/collections/last-kept.t
 import type { RecordEvent, Shown } from '../../../runtime/observer/record.ts';
 import type { Site } from '../../../runtime/observer/sites.ts';
 import type { WaitCause } from '../../../runtime/observer/waits.ts';
-import { functionName, statementSite, variableName } from '../../build/names-shown.ts';
 import type { RecordNames } from '../../build/record-names.ts';
 import type { FrameOf } from '../../history/calls-told.ts';
 import type { StepOutline } from '../../history/lines.ts';
@@ -60,6 +59,7 @@ import {
   type StreamState,
   StreamSteps,
 } from '../../record/stream-steps.ts';
+import { functionName, statementSite, variableName } from './named.ts';
 import { type Reading, readValue } from './shown-values.ts';
 import { TimersSet } from './timers-set.ts';
 
