@@ -505,3 +505,7 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 **Decided for him (the shape, `design-next.md` § Editing and saving; plan.md § P10).** The web shell's editor in both shells; unsaved edits marked as in VS Code and written on Cmd/Ctrl+S; the server writes only files it listed as the project's own; a disk change to an edited file keeps the page's text and offers the disk's; saving builds nothing; a library's and std's files stay read only. Reviewer and QA both, since it writes his disk.
 
 **Alternatives.** Writing each keystroke to disk (no save key, and half-typed code reaches his other tools). Save that also builds (a second way to build beside the one button).
+
+## Main's segments after an await were correct
+
+**His word.** With Step into libraries on, the segments on main after its await did run code (a library's); they were right. The correction above is withdrawn: P9's reopening changes nothing about a start's line, and keeps job lanes, lane reuse and the slider.
