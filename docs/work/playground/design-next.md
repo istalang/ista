@@ -80,7 +80,7 @@ Play, step back, over, into and out are one module in `playground/view/pace/` (a
 ## Clock, on the timeline
 
 - A waiting timer is a mark on its context's track at its due time (built already); pressing it moves the clock there.
-- A clock button in the toolbar opens a menu: Next due, +1 hour, +1 day, +1 week, Go to a time. They send what the Clock panel sends today; Next due is the move to the first of `timersOf`, no new command.
+- A clock button in the toolbar opens a menu: Next due, +1 hour, +1 day, +1 week, Go to a time. They send what the Clock panel sends today; Next due is the move to the first of `timersOf` still ahead (one due and held is no move), no new command.
 - A move cut by a breakpoint ends there, and the page says so (`decisions.md`).
 
 ## Sections, and words removed
