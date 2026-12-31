@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { functionName } from '../../../definition/keys/spelled-names.ts';
 import { isOfLibrary } from '../../../foundation/language/names/code-owner.ts';
+import { ownCodeShown } from '../../protocol/seen/paths-shown.ts';
 import { buildOf, linkedKit, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach, int, named } from './statement-record.test-kit.ts';
 
@@ -98,7 +99,12 @@ describe("a library's lines in the record", () => {
       (step) =>
         step.kind === 'statement' && step.site?.module === '/lib/kit/api' && step.site.line === 4,
     );
-    const { stack } = await session.done({ kind: 'variables', stream, at: returning?.step ?? -1 });
+    const { stack } = await session.done({
+      kind: 'variables',
+      paths: ownCodeShown,
+      stream,
+      at: returning?.step ?? -1,
+    });
     expect(stack.map(({ function: called, site }) => [called, site?.module, site?.line])).toEqual([
       ['/lib/kit/api.doubled', '/lib/kit/api', 4],
       ['/pkg/main.main', '/pkg/main', 3],
@@ -117,7 +123,12 @@ describe("a library's lines in the record", () => {
       line: 6,
       column: 3,
     });
-    const { stack } = await session.done({ kind: 'variables', stream, frame: wait?.frame ?? -1 });
+    const { stack } = await session.done({
+      kind: 'variables',
+      paths: ownCodeShown,
+      stream,
+      frame: wait?.frame ?? -1,
+    });
     expect(stack[0]).toMatchObject({ function: wait?.site?.function });
     expect(stack[0]?.site).toEqual(wait?.site);
   });
@@ -159,11 +170,21 @@ describe("a library's lines in the record", () => {
     const [, summed, waiting] = lines;
     expect(steps).toHaveLength(10);
     expect((waiting?.step ?? 0) - (summed?.step ?? 0)).toBeGreaterThan(30);
-    const { stack } = await session.done({ kind: 'variables', stream, at: summed?.step ?? -1 });
+    const { stack } = await session.done({
+      kind: 'variables',
+      paths: ownCodeShown,
+      stream,
+      at: summed?.step ?? -1,
+    });
     expect(stack.map(({ site, variables }) => [site?.line, named(variables)])).toEqual([
       [4, { two: int(2) }],
     ]);
-    const hole = await session.send({ kind: 'variables', stream, at: (summed?.step ?? 0) + 5 });
+    const hole = await session.send({
+      kind: 'variables',
+      paths: ownCodeShown,
+      stream,
+      at: (summed?.step ?? 0) + 5,
+    });
     expect(hole).toMatchObject({ kind: 'refused' });
   });
 
@@ -194,7 +215,12 @@ describe("a library's lines in the record", () => {
       const { session, viewed, first } = await waitedTwice();
       const { steps } = await session.done({ kind: 'steps', stream, from: 0, to: 9999 });
       expect(steps.map(({ step }) => step)).not.toContain(first?.step);
-      const { stack } = await session.done({ kind: 'variables', stream, at: first?.step ?? -1 });
+      const { stack } = await session.done({
+        kind: 'variables',
+        paths: ownCodeShown,
+        stream,
+        at: first?.step ?? -1,
+      });
       expect(
         stack
           .slice(-2)
@@ -209,7 +235,7 @@ describe("a library's lines in the record", () => {
       ]);
       const answers = await Promise.all(
         viewed.moments.map(({ step }) =>
-          session.send({ kind: 'variables', stream, at: step ?? -1 }),
+          session.send({ kind: 'variables', paths: ownCodeShown, stream, at: step ?? -1 }),
         ),
       );
       expect(answers.map(({ kind }) => kind)).toEqual(

@@ -4,6 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { ownCodeShown } from '../protocol/seen/paths-shown.ts';
 import { callsIn, type FrameOf } from './calls-told.ts';
 import type { StepOutline } from './lines.ts';
 import { framesWaitedFor, waitedBy } from './stepping.ts';
@@ -34,7 +35,9 @@ describe('the calls told of a stream', () => {
         );
       };
       expect(running(held)).toEqual([0]);
-      expect(framesWaitedFor(stack, held)).toEqual(framesWaitedFor(stack, whole));
+      expect(framesWaitedFor(stack, held, ownCodeShown)).toEqual(
+        framesWaitedFor(stack, whole, ownCodeShown),
+      );
     },
   );
 
@@ -61,7 +64,7 @@ describe('the calls told of a stream', () => {
       { step: 1, frame: 2, kind: 'call', parent: 1, function: '/pkg/main.block' },
       { step: 2, frame: 2, kind: 'statement', site: undefined },
     ];
-    expect(waitedBy(2, callsIn(called))).toBeUndefined();
-    expect(waitedBy(2, callsIn(called.slice(1)))).toBeUndefined();
+    expect(waitedBy(2, callsIn(called), ownCodeShown)).toBeUndefined();
+    expect(waitedBy(2, callsIn(called.slice(1)), ownCodeShown)).toBeUndefined();
   });
 });

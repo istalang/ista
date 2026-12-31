@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { built } from '../../../test/built-modules.test-kit.ts';
+import { ownCodeShown } from '../protocol/seen/paths-shown.ts';
 import { int } from '../session/record/statement-record.test-kit.ts';
 import { realTime } from '../session/runner-link.ts';
 import { sessionTest } from '../session/session.test-kit.ts';
@@ -156,7 +157,12 @@ describe('a runner in a thread', () => {
     const stopped = await ended();
     const record = stopped.records.get(stream);
     expect(record?.authorsFrom).toBeGreaterThan(0);
-    const { stack } = await done({ kind: 'variables', stream, at: record?.last ?? -1 });
+    const { stack } = await done({
+      kind: 'variables',
+      paths: ownCodeShown,
+      stream,
+      at: record?.last ?? -1,
+    });
     // Written by steps the ring dropped long before: the loop's own count, far past the ring.
     const rounds = stack[0]?.variables.find(({ name }) => name === 'rounds')?.value;
     const counted = Number(

@@ -3,7 +3,7 @@
  * page state and the run's buttons a frame gives it, and what it says to the person handed on.
  */
 
-import type { View } from '@istalang/ista/playground';
+import { ownCodeShown, type View } from '@istalang/ista/playground';
 import { type ReactNode, useState } from 'react';
 import { useFrameGiven } from '../../frame/places/panel/frame-given.ts';
 import { emptyPageState, PageStateContext } from '../../kit/page-state.ts';
@@ -34,7 +34,7 @@ export function Alone({
   const given = useFrameGiven(say);
   onGiven?.(given);
   const session = baseSessionOf(view, id, given);
-  const actions = useRunActions(session, usePlaces(session, false));
+  const actions = useRunActions(session, usePlaces(session, ownCodeShown), ownCodeShown);
   const Panel = panel.default;
   return (
     <PageStateContext value={state}>

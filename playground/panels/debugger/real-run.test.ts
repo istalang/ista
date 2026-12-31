@@ -16,6 +16,7 @@ import {
   isOfLibrary,
   linesOf,
   modulePath,
+  ownCodeShown,
   type RecordedStep,
   type Standing,
   type Viewed,
@@ -80,7 +81,12 @@ async function awaiting() {
   /** The variables of the innermost frame at the last line `stream` stands on, each as written. */
   const variables = async (stream: string, viewed: Viewed): Promise<Record<string, string>> => {
     const last = ownLines(await stepsOf(stream)).at(-1);
-    const { stack } = await session.done({ kind: 'variables', stream, at: last?.step ?? 0 });
+    const { stack } = await session.done({
+      kind: 'variables',
+      paths: ownCodeShown,
+      stream,
+      at: last?.step ?? 0,
+    });
     return Object.fromEntries(
       (stack[0]?.variables ?? []).map(({ name, value }) => [
         name,
@@ -183,7 +189,7 @@ describe('a real run, in the lines a replay stands on', () => {
       streams.map(async (stream) =>
         Promise.all(
           ownLines(await stepsOf(stream)).map(({ step }) =>
-            session.done({ kind: 'variables', stream, at: step }),
+            session.done({ kind: 'variables', paths: ownCodeShown, stream, at: step }),
           ),
         ),
       ),
@@ -243,7 +249,12 @@ describe('a real run a crash ended, in where each failure is shown', () => {
       );
       const place = standingPlace(standing, viewed.records.get(stream)?.last);
       const frame = shownFrame(
-        await session.done({ kind: 'variables', stream, ...(place ?? { at: 0 }) }),
+        await session.done({
+          kind: 'variables',
+          paths: ownCodeShown,
+          stream,
+          ...(place ?? { at: 0 }),
+        }),
       );
       return {
         state: standing?.state,

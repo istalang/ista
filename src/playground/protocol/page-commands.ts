@@ -13,10 +13,11 @@
 
 import type { TimerNamed } from './awaited.ts';
 import type { ProjectOnDisk } from './build-shown.ts';
-import type { Place } from './place.ts';
 import type { RanBy } from './ran-by.ts';
 import type { StepsAnswer, VariablesAnswer } from './record/record-protocol.ts';
 import type { Outcome } from './runner/runner-told.ts';
+import type { PathsShown } from './seen/paths-shown.ts';
+import type { Place } from './seen/place.ts';
 import type { JsonText } from './values/json-text.ts';
 
 /** The places of the stretch whose first moment is `moment`, in order. */
@@ -59,8 +60,8 @@ export interface StepAsked {
    * the step is one after it. `from`, unless said.
    */
   readonly after?: Place;
-  /** Whether a step into stops at a library's lines. */
-  readonly libraries: boolean;
+  /** The paths a step stands on a line of: those the person asked to see. */
+  readonly paths: PathsShown;
 }
 
 /** Where a step stands. */
@@ -149,11 +150,11 @@ export interface Commands {
   readonly stepTo: { readonly command: StepAsked; readonly result: Stepped };
   /**
    * Every place a step can stand on in what ran, by stretch: of the stretches that a moment after
-   * the one numbered `after` is of, -1 for all. `libraries` counts a library's lines in, as a step
-   * into does.
+   * the one numbered `after` is of, -1 for all, the lines of the `paths` shown, as a step
+   * stands on them.
    */
   readonly places: {
-    readonly command: { readonly after: number; readonly libraries: boolean };
+    readonly command: { readonly after: number; readonly paths: PathsShown };
     readonly result: { readonly stretches: readonly StretchPlaces[] };
   };
   /** Moves the clock by hand, never back: by an amount, to a time, or to a timer. */
@@ -217,7 +218,7 @@ export interface Commands {
    * frame `frame` as it stands now (a wait's, `WaitShown.frame`), kept whatever steps were dropped.
    */
   readonly variables: {
-    readonly command: { readonly stream: string } & (
+    readonly command: { readonly stream: string; readonly paths: PathsShown } & (
       | { readonly at: number }
       | { readonly frame: number }
     );

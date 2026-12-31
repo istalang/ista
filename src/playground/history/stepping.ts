@@ -3,17 +3,18 @@
  * the one home of the rule, for what already ran and for what a step lets run alike.
  *
  * - **Over, back and out go by the frame stood in and its callers,** so what a line calls is run
- *   whole. From the person's own frame a library's caller is passed: a block of theirs that a
- *   library called is left for the line of theirs that called the library. From a library's
- *   frame, every caller counts.
+ *   whole. From a frame of code shown (protocol/seen/paths-shown.ts) a caller not shown is passed:
+ *   a block of the person's that a library called is left for the line of theirs that called the
+ *   library. From a frame not shown, every caller counts.
  * - **Callers are read off the calls told,** never off the stack alone, which loses the callers of
  *   what a function handed on once that function returned. A frame that ended before the one it
  *   called is no caller to go out to: it gave another's future back without waiting for it, as the
  *   block that begins a context does at the context's first wait. Out goes past it, to whoever
  *   waits. Where nobody does, over from its own line goes on into what it handed on.
- * - **A library's line is landed on only where asked** (`libraries`) or where one is stood in, by
- *   any way: what a line of the person's calls in one is run whole.
- * - **Into goes by all a frame leads to** as well: the first line begun under it, so a block of the person's that a library calls is
+ * - **A line is landed on only where its path is shown,** or where code not shown is stood in, by
+ *   any way (a breakpoint there, a place looked at): what a line shown calls in a path hidden is
+ *   run whole.
+ * - **Into goes by all a frame leads to** as well: the first line begun under it, so a block shown that code not shown calls is
  *   entered all the same. With none to enter it is the next line, as over.
  * - **Out lands as the call ends,** on the line that made it (lines.ts), the call's work done.
  * - **No step stays on its line:** what one line runs over and over (a loop written on it, a
@@ -22,10 +23,10 @@
  * - None where the record holds no such line, yet or any more.
  */
 
-import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
 import type { StepWay } from '../protocol/page-commands.ts';
+import { isFunctionShown, type PathsShown } from '../protocol/seen/paths-shown.ts';
 import { type CallsTold, callsIn, type FrameOf } from './calls-told.ts';
-import { isSameLine, type LineOf, linesStood, type StepOutline } from './lines.ts';
+import { isSameLine, type LineOf, linesOf, linesStood, type StepOutline } from './lines.ts';
 
 /** Where a stream is stood in, among its steps. */
 export interface StoodOn {
@@ -38,25 +39,34 @@ export interface StoodOn {
 }
 
 /**
- * Whether `caller` is a frame a step from `own` goes on in: the person's, or a library's from a
- * library's. A frame whose call is held no more is nobody's known: no step goes on in it, and none
- * is said to come from a library.
+ * Whether `caller` is a frame a step from `own` goes on in: one of code `paths` shows, or any from
+ * one of code not shown. A frame whose call is held no more is nobody's known: no step goes on in
+ * it, and none is said to come from code not shown.
  */
-function counts(own: number, caller: number, { functionOf }: CallsTold): boolean {
+function counts(
+  own: number,
+  caller: number,
+  { functionOf }: CallsTold,
+  paths: PathsShown,
+): boolean {
   const [from, into] = [functionOf(own), functionOf(caller)];
-  return (into !== undefined && !isOfLibrary(into)) || (from !== undefined && isOfLibrary(from));
+  return (
+    (into !== undefined && isFunctionShown(paths, into)) ||
+    (from !== undefined && !isFunctionShown(paths, from))
+  );
 }
 
 /** The frame waiting for `own` and what it waits for, the last to end between them; none where none does. */
 export function waitedBy(
   own: number,
   calls: CallsTold,
+  paths: PathsShown,
 ): { readonly caller: number; readonly called: number } | undefined {
   let called = own;
   for (const frame of calls.callersOf(own)) {
     // One that ended first waits for nothing.
     if (calls.endOf(frame) >= calls.endOf(called)) {
-      if (counts(own, frame, calls)) {
+      if (counts(own, frame, calls, paths)) {
         return { caller: frame, called };
       }
       called = frame;
@@ -65,14 +75,15 @@ export function waitedBy(
   return undefined;
 }
 
-/** The frames of `stack` some line waits for, by the steps held of its stream. */
+/** The frames of `stack` some line waits for, by the steps held of its stream and the `paths` shown. */
 export function framesWaitedFor(
   stack: readonly FrameOf[],
   steps: readonly StepOutline[],
+  paths: PathsShown,
 ): ReadonlySet<number> {
   const calls = callsIn(steps, stack);
   return new Set(
-    stack.map(({ frame }) => frame).filter((frame) => waitedBy(frame, calls) !== undefined),
+    stack.map(({ frame }) => frame).filter((frame) => waitedBy(frame, calls, paths) !== undefined),
   );
 }
 
@@ -99,18 +110,16 @@ function back(
   return before[other + 1]?.step;
 }
 
-/** The step `way` lands on from `standing`, among `steps`; none where none is held. */
+/** The step `way` lands on from `standing`, among `steps`, by the `paths` shown; none where none is held. */
 export function stepLanded(
   steps: readonly StepOutline[],
   standing: StoodOn,
   way: StepWay,
-  libraries: boolean,
+  paths: PathsShown,
 ): number | undefined {
   const [stoodIn] = standing.stack;
-  const lines = linesStood(
-    steps,
-    libraries || (stoodIn !== undefined && isOfLibrary(stoodIn.function)),
-  );
+  const isInShown = stoodIn === undefined || isFunctionShown(paths, stoodIn.function);
+  const lines = isInShown ? linesStood(steps, paths) : linesOf(steps);
   const next = lines.filter(({ step }) => step > standing.after);
   // Nothing begun yet: the first line there is to stand on.
   if (stoodIn === undefined) {
@@ -118,11 +127,11 @@ export function stepLanded(
   }
   const own = stoodIn.frame;
   const calls = callsIn(steps, standing.stack);
-  const callers = [...calls.callersOf(own)].filter((frame) => counts(own, frame, calls));
+  const callers = [...calls.callersOf(own)].filter((frame) => counts(own, frame, calls, paths));
   if (way === 'back') {
     return back(lines, standing, new Set([own, ...callers]));
   }
-  const waited = waitedBy(own, calls);
+  const waited = waitedBy(own, calls, paths);
   // Where nobody waits for it, what it handed on is all that goes on: no call to run whole.
   const handedOn = (waited === undefined ? calls.calledIn(own) : []).filter(
     (frame) => calls.endOf(frame) > calls.endOf(own),

@@ -5,13 +5,11 @@
  *
  * - **It snaps to the place drawn nearest** (model/columns.ts), every place a step can stand on
  *   being one. Its right end is the newest.
- * - **The keys go a place at a time,** but past where a stretch stopped in a library, unless its
- *   lines are stepped into: a drag comes to every mark there is, going along the run never leads
- *   into code the person asked to be passed.
+ * - **The keys go a place at a time,** over the places drawn as a drag does: which those are the
+ *   model alone says (model/rows-shown.ts), so neither leads into a path not shown.
  */
 
 import {
-  isOfLibrary,
   isSamePlace,
   momentsOf,
   type Place,
@@ -21,7 +19,7 @@ import {
 } from '@istalang/ista/playground';
 import type { BaseSession } from '../../view/base-session.ts';
 import { lookBack, newestPlace } from '../../view/history/position.ts';
-import { type Layout, type PlaceDrawn, placeNear, type StretchesLaid } from './model/columns.ts';
+import { type PlaceDrawn, placeNear, type StretchesLaid } from './model/columns.ts';
 
 /** Where a key of a slider moves the line. */
 export type SeekKey = 'before' | 'after' | 'farBefore' | 'farAfter' | 'first' | 'newest';
@@ -50,27 +48,9 @@ export const columnOf = (stretches: readonly Stretch[], moment: number): number 
     : stretches.indexOf(own);
 };
 
-/** The places the keys go over: every one but where a stretch stopped in a library and is not at present, with `libraries` not asked for. */
-const passed = (now: Viewed, { places }: Layout, libraries: boolean): readonly PlaceDrawn[] =>
-  places.filter(({ place: { moment, step } }) => {
-    const site = now.moments[moment]?.site;
-    return (
-      libraries ||
-      step !== undefined ||
-      moment === now.moments.length - 1 ||
-      site === undefined ||
-      !isOfLibrary(site.module)
-    );
-  });
-
 /** The place `key` leads to from the place the page of `now` looks at; none where it leads nowhere. */
-export function placeBy(
-  now: Viewed,
-  layout: StretchesLaid,
-  key: SeekKey,
-  libraries: boolean,
-): Place | undefined {
-  const places = passed(now, layout, libraries);
+export function placeBy(now: Viewed, layout: StretchesLaid, key: SeekKey): Place | undefined {
+  const { places } = layout;
   if (key === 'first') {
     return places[0]?.place;
   }
@@ -99,7 +79,7 @@ export function placeBy(
 }
 
 /** What moves the line of `session`'s page over the places of `layout`. */
-export function seekOver(session: BaseSession, layout: StretchesLaid, libraries: boolean): Seek {
+export function seekOver(session: BaseSession, layout: StretchesLaid): Seek {
   const { now } = session;
   const look = (place: Place | undefined) => {
     const { run, position } = now;
@@ -111,6 +91,6 @@ export function seekOver(session: BaseSession, layout: StretchesLaid, libraries:
   };
   return {
     to: (left) => look(placeNear(layout, left)?.place),
-    by: (key) => look(placeBy(now, layout, key, libraries)),
+    by: (key) => look(placeBy(now, layout, key)),
   };
 }

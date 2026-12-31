@@ -86,17 +86,19 @@ export const hasRan = ({ starts, contexts }: Pick<Viewed, 'starts' | 'contexts'>
 /** What a start is said to be where a context's saves would be: its live code commits nothing. */
 export const NOT_SAVED = 'not saved';
 
+/** Whether `node` returned: what the page's switch for it leaves out. */
+export const hasReturned = ({ standing }: RanNode): boolean => standing.state === 'returned';
+
 /**
- * The tree in the order drawn, parents first; `hideReturned` leaves out what returned, but `kept`
- * and whatever has something under it that is shown: hiding it would hide that too.
+ * The tree in the order drawn, parents first; what `isLeftOut` says is not in it, but `kept` and
+ * whatever has something under it that is shown: hiding it would hide that too.
  */
 export function ranTree(
   { starts, contexts }: Pick<Viewed, 'starts' | 'contexts'>,
-  hideReturned = false,
+  isLeftOut: (node: RanNode) => boolean = () => false,
   kept?: RanBy,
 ): readonly RanNode[] {
-  const shown = (node: RanNode) =>
-    !hideReturned || node.standing.state !== 'returned' || sameRan(node.ran, kept);
+  const shown = (node: RanNode) => !isLeftOut(node) || sameRan(node.ran, kept);
   const withBelow = (node: RanNode, below: RanNode[]) =>
     shown(node) || below.length > 0 ? [node, ...below] : [];
   const under = (parent: RanBy | undefined, depth: number): RanNode[] =>

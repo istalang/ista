@@ -3,7 +3,7 @@
  * places, as the frame does.
  */
 
-import type { View } from '@istalang/ista/playground';
+import { ownCodeShown, type View } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { usePlayground } from '../../../kit/session/use-playground.ts';
 import { baseSessionOf } from '../../base-session.ts';
@@ -21,7 +21,7 @@ interface Over {
 export function Twice({ view }: Over): ReactNode {
   usePlayground(view);
   const session = baseSessionOf(view, undefined, silent);
-  const actions = useRunActions(session, usePlaces(session, false));
+  const actions = useRunActions(session, usePlaces(session, ownCodeShown), ownCodeShown);
   useRunKeys(actions);
   return (
     <RunActionsGiven value={actions}>

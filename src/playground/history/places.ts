@@ -4,15 +4,16 @@
  *
  * - **Wherever a step over, into or out can land, there is a place** (stepping.ts): each line begun,
  *   none twice running in one frame, where it first began; and where a call returned to a line that
- *   waits for it. A library's lines only with `libraries`, as a step into stops at them.
+ *   waits for it. The lines of a path only where `paths` shows it, as a step into stops at them.
  * - **A step where its stream stopped is that stop's place,** its save with it: nothing a person
- *   steps through ran between, so standing at either is the same. What a library ran between
- *   counts where it is stepped into, and is part of the line that called it where it is not.
+ *   steps through ran between, so standing at either is the same. What a path not shown ran
+ *   between is part of the line that called it.
  * - What set a stretch going is a place too, but for a beginning, which stands on no line.
  */
 
 import { lastIndexAtMost } from '../../foundation/structures/collections/sorted.ts';
 import type { StretchPlaces } from '../protocol/page-commands.ts';
+import type { PathsShown } from '../protocol/seen/paths-shown.ts';
 import { type CallsTold, callsIn } from './calls-told.ts';
 import { isSameLine, type LineOf, linesStood, type StepOutline } from './lines.ts';
 import { waitedBy } from './stepping.ts';
@@ -53,18 +54,23 @@ export function among<Numbered extends { readonly step: number }>(
   return numbered.slice(after(steps.from - 1), after(steps.to));
 }
 
-/** The frames a step out ends, of those `lines` ran in. */
-function framesLeft(lines: readonly LineOf<StepOutline>[], calls: CallsTold): ReadonlySet<number> {
+/** The frames a step out ends, of those `lines` ran in, by the `paths` shown. */
+function framesLeft(
+  lines: readonly LineOf<StepOutline>[],
+  calls: CallsTold,
+  paths: PathsShown,
+): ReadonlySet<number> {
   const stoodIn = new Set(lines.map(({ frame }) => frame));
-  return new Set([...stoodIn].flatMap((frame) => waitedBy(frame, calls)?.called ?? []));
+  return new Set([...stoodIn].flatMap((frame) => waitedBy(frame, calls, paths)?.called ?? []));
 }
 
 /** The steps of one stream a step can land on, in order, by all that is held of it and the `lines` stood on. */
 function stepsLandable(
   steps: readonly StepOutline[],
   lines: readonly LineOf<StepOutline>[],
+  paths: PathsShown,
 ): readonly { readonly step: number }[] {
-  const left = framesLeft(lines, callsIn(steps));
+  const left = framesLeft(lines, callsIn(steps), paths);
   const begun = lines.filter((line, at) => {
     const before = lines[at - 1];
     return before?.frame !== line.frame || !isSameLine(before.site, line.site);
@@ -80,7 +86,7 @@ function stepsLandable(
 export function placesOf(
   moments: readonly Moment[],
   outline: (stream: string) => readonly StepOutline[],
-  { after, libraries }: { readonly after: number; readonly libraries: boolean },
+  { after, paths }: { readonly after: number; readonly paths: PathsShown },
 ): readonly StretchPlaces[] {
   const stretches = stretchesOf(moments);
   const owned = stepsOwned(stretches);
@@ -91,8 +97,8 @@ export function placesOf(
       return known;
     }
     const steps = outline(stream);
-    const stood = linesStood(steps, libraries);
-    const made = { stood, landable: stepsLandable(steps, stood) };
+    const stood = linesStood(steps, paths);
+    const made = { stood, landable: stepsLandable(steps, stood, paths) };
     streams.set(stream, made);
     return made;
   };

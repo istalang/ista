@@ -8,6 +8,7 @@
 import {
   lastMomentOf,
   lineStoodOn,
+  type PathsShown,
   type Place,
   type RanBy,
   resultOf,
@@ -105,13 +106,14 @@ function useStack(
   session: Pick<BaseSession, 'command' | 'now'>,
   ran: RanBy | undefined,
   place: StackPlace | undefined,
+  paths: PathsShown,
 ): StackShown | undefined {
   return useAsked(
     ran === undefined || place === undefined
       ? undefined
       : {
-          key: `${session.now.run?.run}:${streamOf(ran)}:${JSON.stringify(place)}`,
-          ask: async () => ({ stack: await stackAt(session, ran, place) }),
+          key: `${session.now.run?.run}:${streamOf(ran)}:${JSON.stringify([place, paths])}`,
+          ask: async () => ({ stack: await stackAt(session, ran, place, paths) }),
         },
   );
 }
@@ -120,10 +122,11 @@ async function stackAt(
   session: Pick<BaseSession, 'command' | 'now'>,
   ran: RanBy,
   place: StackPlace,
+  paths: PathsShown,
 ): Promise<StackShown['stack']> {
   const stream = streamOf(ran);
   const read = async (asked: { readonly at: number } | { readonly frame: number }) =>
-    resultOf(await askedOnce(session, { kind: 'variables', stream, ...asked }))?.stack ?? [];
+    resultOf(await askedOnce(session, { kind: 'variables', stream, paths, ...asked }))?.stack ?? [];
   if ('frame' in place) {
     return await read({ frame: place.frame });
   }
@@ -147,19 +150,20 @@ function noStackWords(record: ReturnType<typeof recordOf>, place: StackPlace | u
 
 /**
  * The stack of `ran` as it stands, or looking back, as it stood at the place of `then`; and what is
- * said with none to show.
+ * said with none to show. Which of its frames a line waits for is said by the `paths` shown.
  */
 export function useStackThere(
   session: Pick<BaseSession, 'command' | 'now'>,
   ran: RanBy | undefined,
   then: { readonly place: Place | undefined } | undefined,
+  paths: PathsShown,
 ): { readonly stack: StackShown | undefined; readonly none: string } {
   const { now } = session;
   const record = ran && recordOf(now, ran);
   const stood = useStoodPlace(session, ran, then?.place);
   const standing = ran && standingPlace(standingOf(ran, now), record?.last);
   const place = then === undefined ? standing : stood?.at;
-  const read = useStack(session, ran, place);
+  const read = useStack(session, ran, place, paths);
   // Looking back, the stack is read where the line stood on began.
   const stands = then === undefined && ran ? lastMomentOf(now.moments, streamOf(ran)) : undefined;
   const stack = read && { ...read, at: stands?.site };

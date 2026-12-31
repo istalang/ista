@@ -10,10 +10,18 @@
  * Slow: the library is a hundred modules to build.
  */
 
-import { contextOf, isOfLibrary, ranOf, stretchesOf, trackOf } from '@istalang/ista/playground';
+import {
+  contextOf,
+  isOfLibrary,
+  ownCodeShown,
+  ranOf,
+  stretchesOf,
+  trackOf,
+} from '@istalang/ista/playground';
 import { exampleBuild } from 'ista-playground/web/page-program';
 import { exampleStarted } from 'ista-playground/web/testing/example-started.test-kit';
 import { expect, it } from 'vitest';
+import { allShown } from '../../../playground/frame/timeline/model/rows-shown.ts';
 import { timelineOf } from '../../../playground/frame/timeline/model/timeline-model.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { hosts } from './hosts.ts';
@@ -68,6 +76,7 @@ it("tells the shop's jobs on their context's track, `main` awaiting from its lin
   );
   const { stack } = await session.done({
     kind: 'variables',
+    paths: ownCodeShown,
     stream: ofJob,
     at: inBlock?.step ?? -1,
   });
@@ -85,7 +94,7 @@ it("tells the shop's jobs on their context's track, `main` awaiting from its lin
   // On the timeline every stretch of a job is in a lane under the context's row, none of that
   // row's nor of `main`'s, whose line goes on over its awaits of the database, which took no
   // time, and breaks at the context. The jobs follow each other: they share lanes.
-  const { tracks } = timelineOf(viewed, new Map(), false);
+  const { tracks } = timelineOf(viewed, new Map(), allShown);
   const lanes = tracks.filter(({ node }) => node.key.startsWith('lane:purchase:'));
   const itsRow = tracks.find(({ node }) => node.key === 'context:purchase');
   const started = tracks.find(({ node }) => node.isStart);

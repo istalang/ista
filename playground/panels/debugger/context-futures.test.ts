@@ -5,6 +5,7 @@
  */
 
 import type { Viewed } from '@istalang/ista/playground';
+import { ownCodeShown } from '@istalang/ista/playground';
 import { buildOf, closedAfterEach, program } from '@istalang/ista/playground/testing/run';
 import { afterEach, describe, expect, it } from 'vitest';
 import { recordedWords } from '../../kit/words/recorded.ts';
@@ -34,6 +35,7 @@ async function bothAwaiting() {
     const last = steps.findLast((step) => step.kind === 'statement');
     const { stack } = await session.done({
       kind: 'variables',
+      paths: ownCodeShown,
       stream: 'start:main',
       at: last?.step ?? 0,
     });

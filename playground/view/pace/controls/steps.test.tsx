@@ -5,7 +5,7 @@
  * or a key, from where the context selected stands, and where the page stands by the answer.
  */
 
-import { streamOf } from '@istalang/ista/playground';
+import { ownCodeShown, streamOf } from '@istalang/ista/playground';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -32,9 +32,10 @@ import {
 afterEach(cleanup);
 
 const playOn = /^Play: /u;
-const intoLibraries = 'Step into libraries';
 /** Longer than the page's asks take to follow one another over a script, in milliseconds. */
 const settled = 100;
+const shownOnTimeline = /^Show on the timeline/u;
+const ownPath = /^\/pkg/u;
 
 describe('a press of a step', () => {
   it.each([
@@ -78,7 +79,7 @@ describe('the steps, as the session is asked', () => {
       of: { context: 'welcome' },
       from: { moment: 3 },
       after: { moment: 4 },
-      libraries: false,
+      paths: ownCodeShown,
     };
     expect(script.sentOf('stepTo')).toEqual(
       ['over', 'over', 'into', 'back'].map((way) => ({ kind: 'stepTo', way, ...asked })),
@@ -162,11 +163,14 @@ describe('the steps, by what they lead to', () => {
     expect(control(stepOut)).toHaveProperty('disabled', true);
   });
 
-  it('go into a library’s lines where the tick says so, offered though the program links none: the std is one', () => {
+  it('ask the session by the paths ticked as they stand at the press', () => {
     const script = looking();
-    press(intoLibraries);
+    fireEvent.click(screen.getByRole('button', { name: shownOnTimeline }));
+    fireEvent.click(screen.getByRole('checkbox', { name: ownPath }));
     press(stepInto);
-    expect(script.sentOf('stepTo')).toMatchObject([{ way: 'into', libraries: true }]);
+    expect(script.sentOf('stepTo')).toMatchObject([
+      { way: 'into', paths: { shown: [], hidden: [] } },
+    ]);
   });
 
   it('go to the end running nothing, whoever ran last selected', async () => {

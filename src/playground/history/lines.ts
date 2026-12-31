@@ -9,10 +9,12 @@
  *   a library).
  * - **Where a call ended, the line that made it is stood on,** the call out of the way: a step
  *   out of a function lands there.
+ * - **Which lines a step may stand on is asked of the paths shown** (protocol/seen/paths-shown.ts),
+ *   or of nothing where every line is one: stood in code not shown, a step goes on through it.
  */
 
-import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
 import type { Site } from '../../runtime/observer/sites.ts';
+import { isPathShown, type PathsShown } from '../protocol/seen/paths-shown.ts';
 import { callsIn } from './calls-told.ts';
 
 /** A step of a record, as far as where it stands goes: a `RecordedStep` is one, its values left out. */
@@ -34,12 +36,12 @@ export function linesOf<Step extends StepOutline>(steps: readonly Step[]): reado
   );
 }
 
-/** The lines a step may stand on, of those `steps` began: a library's, the std's among them, only with `libraries`. */
+/** The lines a step may stand on, of those `steps` began: those of the paths `paths` shows. */
 export const linesStood = (
   steps: readonly StepOutline[],
-  libraries: boolean,
+  paths: PathsShown,
 ): readonly LineOf<StepOutline>[] =>
-  linesOf(steps).filter(({ site }) => libraries || !isOfLibrary(site.module));
+  linesOf(steps).filter(({ site }) => isPathShown(paths, site.module));
 
 export const isSameLine = (one: Site, other: Site | undefined): boolean =>
   one.module === other?.module && one.line === other.line;

@@ -25,7 +25,7 @@ import type { LoadPanel } from '../kit/panel.ts';
 import { usePlayground } from '../kit/session/use-playground.ts';
 import { builtIns } from '../panels/built-in.ts';
 import { baseSessionOf } from '../view/base-session.ts';
-import { intoLibrariesKey } from '../view/history/position.ts';
+import { PathsShownContext } from '../view/history/paths-shown.ts';
 import { RunActionsGiven, useRunActions, useRunKeys } from '../view/pace/controls/run-actions.ts';
 import { usePlaces } from '../view/pace/places-asked.ts';
 import { usePageKey } from '../view/page/page-key.ts';
@@ -51,6 +51,7 @@ import { panelsPlaced } from './places/panels-placed.ts';
 import { type PlacesOpen, usePlacesOpen } from './places/places-open.ts';
 import { IconBar } from './places/side/icon-bar.tsx';
 import { SidePlace } from './places/side/side-place.tsx';
+import { usePathsKept } from './timeline/filter/paths-kept.ts';
 import { Header } from './top-bar/header.tsx';
 
 /** The code as a page edits it: its project's files, the editor, and what the page asks of it. */
@@ -234,10 +235,10 @@ function FrameBody({ view, loadPanel, code, edits, question, title }: PageOver):
   const open = usePlacesOpen(placed, middle, code.open);
   const front = panelInFront(useSyncExternalStore(code.open.subscribe, code.open.get));
   const docked = { view, session, modules: usePlugged(panels, loadPanel, now.panels), front };
-  const [libraries] = usePageState(intoLibrariesKey, false);
+  const [paths] = usePathsKept();
   // Asked once for the page: the timeline's tracks and every mount of the run's buttons read it.
-  const places = usePlaces(session, libraries);
-  const actions = useRunActions(session, places);
+  const places = usePlaces(session, paths);
+  const actions = useRunActions(session, places, paths);
   const unsaved = useSyncExternalStore(code.unsaved.subscribe, code.unsaved.get);
   const { message, askReset } = useMessage(view, session, question, (file) => unsaved.has(file));
   useRunKeys(actions);
@@ -263,42 +264,44 @@ function FrameBody({ view, loadPanel, code, edits, question, title }: PageOver):
       </div>
       <DockedGiven value={docked}>
         <FrameOwnGiven value={own}>
-          <RunActionsGiven value={actions}>
-            <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-hidden tiny:hidden">
-              <div {...inReach(now.lost)}>
-                <Header
-                  onReset={askReset}
-                  onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                  session={session}
-                  theme={theme}
-                  title={title ?? project}
-                />
-              </div>
-              <div>{message === undefined || message.isNote ? null : <Strip {...message} />}</div>
-              <main {...inReach(now.lost, 'relative flex min-h-0 min-w-0')} ref={middle}>
-                <IconBar open={open} sides={placed.sides} />
-                {open.side === undefined ? null : <SidePlace open={open} side={open.side} />}
-                <section
-                  aria-label="Main area"
-                  // Its layers are its own (an editor pins lines by a z-index): none stands over the drawer.
-                  className="isolate flex min-h-0 min-w-0 flex-[1_1_0%] flex-col bg-code"
-                >
-                  <CodePane
-                    code={looked}
-                    page={code}
-                    panels={mainPanels(placed.main, code.open)}
-                    session={session}
-                  />
-                </section>
-              </main>
-              <div className="relative">
-                {message?.isNote ? <Strip {...message} /> : null}
+          <PathsShownContext value={paths}>
+            <RunActionsGiven value={actions}>
+              <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-hidden tiny:hidden">
                 <div {...inReach(now.lost)}>
-                  <BottomPlace open={open} panels={placed.bottom} />
+                  <Header
+                    onReset={askReset}
+                    onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                    session={session}
+                    theme={theme}
+                    title={title ?? project}
+                  />
+                </div>
+                <div>{message === undefined || message.isNote ? null : <Strip {...message} />}</div>
+                <main {...inReach(now.lost, 'relative flex min-h-0 min-w-0')} ref={middle}>
+                  <IconBar open={open} sides={placed.sides} />
+                  {open.side === undefined ? null : <SidePlace open={open} side={open.side} />}
+                  <section
+                    aria-label="Main area"
+                    // Its layers are its own (an editor pins lines by a z-index): none stands over the drawer.
+                    className="isolate flex min-h-0 min-w-0 flex-[1_1_0%] flex-col bg-code"
+                  >
+                    <CodePane
+                      code={looked}
+                      page={code}
+                      panels={mainPanels(placed.main, code.open)}
+                      session={session}
+                    />
+                  </section>
+                </main>
+                <div className="relative">
+                  {message?.isNote ? <Strip {...message} /> : null}
+                  <div {...inReach(now.lost)}>
+                    <BottomPlace open={open} panels={placed.bottom} />
+                  </div>
                 </div>
               </div>
-            </div>
-          </RunActionsGiven>
+            </RunActionsGiven>
+          </PathsShownContext>
         </FrameOwnGiven>
       </DockedGiven>
     </div>

@@ -10,6 +10,7 @@ import { contextOf, stretchesOf, type Viewed } from '@istalang/ista/playground';
 import { buildOf, closedAfterEach, program } from '@istalang/ista/playground/testing/run';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Track } from './rows.ts';
+import { allShown } from './rows-shown.ts';
 import { timelineOf } from './timeline-model.ts';
 
 const testing = closedAfterEach(afterEach);
@@ -111,7 +112,7 @@ async function ranToItsEnd(): Promise<Viewed> {
 describe('the line of a live function', () => {
   it("breaks at every await of a context, whose work is on that context's track whatever the clock did", async () => {
     const viewed = await ranToItsEnd();
-    const { tracks } = timelineOf(viewed, new Map(), false);
+    const { tracks } = timelineOf(viewed, new Map(), allShown);
     const main = tracks.find(({ node }) => node.isStart);
     /** What each piece of the line covers: how many stops of `main`. */
     const stops = (track: Track | undefined) =>
@@ -127,7 +128,7 @@ describe('the line of a live function', () => {
 
   it('draws a job in a lane under its context, one line from its beginning to its end', async () => {
     const viewed = await ranToItsEnd();
-    const { tracks } = timelineOf(viewed, new Map(), false);
+    const { tracks } = timelineOf(viewed, new Map(), allShown);
     const stretches = stretchesOf(viewed.moments);
     const columns = stretches.flatMap(({ stream }, column) =>
       stream.startsWith('job:') ? [column] : [],
@@ -154,7 +155,7 @@ describe('the line of a live function', () => {
     const session = testing(buildOf(delegatingOwn));
     await session.startMain();
     const viewed = await session.ended();
-    const [lane] = lanesOf(timelineOf(viewed, new Map(), false).tracks, 'k');
+    const [lane] = lanesOf(timelineOf(viewed, new Map(), allShown).tracks, 'k');
     expect(lane?.node.words).toBe('tested("europe")');
     expect(lane?.node.delegatedAt).toBe('main.ista:7');
   });
@@ -164,7 +165,7 @@ describe('the line of a live function', () => {
     await session.startMain();
     await session.leftToPerson(1);
     await session.done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '1' } });
-    const { tracks } = timelineOf(await session.ended(), new Map(), false);
+    const { tracks } = timelineOf(await session.ended(), new Map(), allShown);
     expect(lanesOf(tracks, 'k').map(({ node }) => node.words)).toEqual(['noted(1)', 'ask()']);
   });
 
@@ -177,7 +178,7 @@ describe('the line of a live function', () => {
         moments.filter(({ stream, what }) => stream.startsWith('job:') && what.kind === 'awaited')
           .length === 2,
     );
-    const { tracks, now } = timelineOf(viewed, new Map(), false);
+    const { tracks, now } = timelineOf(viewed, new Map(), allShown);
     const lanes = lanesOf(tracks, 'k');
     expect(lanes.map(({ node }) => node.words)).toEqual(['ask()', 'ask()']);
     // Each still lives: its line goes on to the present.
@@ -197,7 +198,7 @@ describe('the line of a live function', () => {
     await session.leftToPerson(3);
     await answer(3);
     const viewed = await session.ended();
-    const { tracks } = timelineOf(viewed, new Map(), false);
+    const { tracks } = timelineOf(viewed, new Map(), allShown);
     const stretches = stretchesOf(viewed.moments);
     /** The rows a stop of the jobs of the context `name` is a mark of, by column. */
     const rowsOf = (name: string) =>
@@ -239,7 +240,7 @@ describe('the line of a live function', () => {
     await session.leftToPerson(1);
     await session.done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '4' } });
     const viewed = await session.ended();
-    const { tracks } = timelineOf(viewed, new Map(), false);
+    const { tracks } = timelineOf(viewed, new Map(), allShown);
     const columns = stretchesOf(viewed.moments).flatMap(({ stream }, column) =>
       stream.startsWith('job:') ? [column] : [],
     );
@@ -250,7 +251,7 @@ describe('the line of a live function', () => {
 
   it("leaves a context's pieces a stretch each", async () => {
     const viewed = await ranToItsEnd();
-    const { tracks } = timelineOf(viewed, new Map(), false);
+    const { tracks } = timelineOf(viewed, new Map(), allShown);
     const slow = tracks.find(({ node }) => contextOf(node.ran) === 'three');
     expect(slow?.ran).toHaveLength(2);
     expect(slow?.ran.every(({ from, to }) => from === to)).toBe(true);

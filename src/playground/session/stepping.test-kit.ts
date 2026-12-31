@@ -8,8 +8,9 @@ import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import { lineStoodOn, linesOf } from '../history/lines.ts';
 import type { Stepped, StepWay } from '../protocol/page-commands.ts';
-import type { Place } from '../protocol/place.ts';
 import { type RanBy, streamOf } from '../protocol/ran-by.ts';
+import { everyPathShown, ownCodeShown } from '../protocol/seen/paths-shown.ts';
+import type { Place } from '../protocol/seen/place.ts';
 import { buildOf, linkedKit, program } from '../testing/program-build.test-kit.ts';
 import type { closedAfterEach } from './record/statement-record.test-kit.ts';
 
@@ -80,7 +81,7 @@ export function session(
     }
     const { stream } = moment;
     const siteAt = async (number: number) => {
-      const { stack } = await done({ kind: 'variables', stream, at: number });
+      const { stack } = await done({ kind: 'variables', paths: ownCodeShown, stream, at: number });
       const { steps } = await done({ kind: 'steps', stream, from: number, to: number });
       const ended = steps[0]?.kind === 'return' ? steps[0].frame : undefined;
       const { steps: before } = await done({ kind: 'steps', stream, from: 0, to: number });
@@ -98,7 +99,13 @@ export function session(
     from: Place | undefined,
     libraries = false,
   ): Promise<Stepped> =>
-    done({ kind: 'stepTo', way, of, libraries, ...(from === undefined ? {} : { from }) });
+    done({
+      kind: 'stepTo',
+      way,
+      of,
+      paths: libraries ? everyPathShown : ownCodeShown,
+      ...(from === undefined ? {} : { from }),
+    });
   /** The place of the first statement `of` ran on `line`, the person's own. */
   const at = async (of: RanBy, line: number, library = false): Promise<Place> => {
     const stream = streamOf(of);

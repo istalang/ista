@@ -13,7 +13,7 @@ const noStep = 'The record holds no such step.';
 export const recordCommands = (kept: () => RunKept) => ({
   steps: ({ stream, from, to }: CommandOf<'steps'>) =>
     heldOr(kept().record.steps(stream, from, to), noStep),
-  variables: ({ stream, ...at }: CommandOf<'variables'>) =>
-    heldOr(kept().record.variables(stream, at), noStep),
+  variables: ({ stream, paths, ...at }: CommandOf<'variables'>) =>
+    heldOr(kept().record.variables(stream, at, paths), noStep),
   places: (asked: CommandOf<'places'>) => done({ stretches: kept().places.all(asked) }),
 });

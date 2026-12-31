@@ -21,19 +21,34 @@ export function browserStorage(): KeepingStorage {
   }
 }
 
-/** What `storage` keeps at `key`, where `isKept` knows it; undefined where nothing it does. */
-export function readKept<Kept>(
-  storage: KeepingStorage,
-  key: string,
+/** The text `storage` keeps at `key`; null where it keeps none, or refuses. */
+export function writtenAt(storage: KeepingStorage, key: string): string | null {
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** What the text `written` keeps, where `isKept` knows it; undefined where nothing it does. */
+export function keptOf<Kept>(
+  written: string | null,
   isKept: (value: unknown) => value is Kept,
 ): Kept | undefined {
   try {
-    const kept: unknown = JSON.parse(storage.getItem(key) ?? 'null');
+    const kept: unknown = JSON.parse(written ?? 'null');
     return isKept(kept) ? kept : undefined;
   } catch {
     return undefined;
   }
 }
+
+/** What `storage` keeps at `key`, where `isKept` knows it; undefined where nothing it does. */
+export const readKept = <Kept>(
+  storage: KeepingStorage,
+  key: string,
+  isKept: (value: unknown) => value is Kept,
+): Kept | undefined => keptOf(writtenAt(storage, key), isKept);
 
 /** Keeps `value` at `key` in `storage`, where it takes it. */
 export function keep(storage: KeepingStorage, key: string, value: unknown): void {

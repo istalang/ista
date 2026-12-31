@@ -7,8 +7,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { sessionTransport } from '../../page/session-transport.ts';
 import { viewOf } from '../../page/view.ts';
-import type { Place } from '../../protocol/place.ts';
 import { streamOf } from '../../protocol/ran-by.ts';
+import { ownCodeShown } from '../../protocol/seen/paths-shown.ts';
+import type { Place } from '../../protocol/seen/place.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach } from '../record/statement-record.test-kit.ts';
 import { b, main, session as stepped } from '../stepping.test-kit.ts';
@@ -214,7 +215,7 @@ describe('a run with breakpoints', () => {
       of,
       from: { moment: stood?.moment ?? -1 },
       ...(hit === undefined ? {} : { after: hit }),
-      libraries: false,
+      paths: ownCodeShown,
     });
     // The run goes on until the next breakpoint on the way, the other context's own.
     expect(place).not.toEqual(hit);

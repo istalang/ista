@@ -246,10 +246,9 @@ stands, for what already ran and for what the step lets run alike.
 
 - **One rule of where a step lands** (`src/playground/history/stepping.ts`), over the record's
   calls and lines: over, back and out go by the frame stood in and its callers, into by the first
-  line begun under it. A block of the person's that a library calls is entered by into, whether or
-  not a library's own lines are stopped at (`linesStood`, history/lines.ts, the one place that
-  asks: by the path of the function alone, the std a library as any), and left for the person's line that called the
-  library. Out lands on the line that made the call, the call's work done. A frame that ended
+  line begun under it. A block of a path shown that code of a hidden one calls is entered by into,
+  and left for the shown line that called the hidden code. Out lands on the line that made the
+  call, the call's work done. A frame that ended
   before the one it called waits for nothing, as the block that begins a context: out goes past
   it, and out of a context's own function is not offered (`FrameShown.isWaitedFor`).
 - **What already ran answers at once,** nothing passing (`session/run/places-stepped.ts`). Where
@@ -270,14 +269,27 @@ stands, for what already ran and for what the step lets run alike.
   enter no job at all: a line awaiting the future of a job delegated lines before is gone over to
   the next line of the one stepping, where back enters a job that ran between. A start has none
   of the lines of the jobs it serves.
+- **One answer, "is this path shown", decides what a step enters and what the timeline draws**
+  (`PathsShown`, `src/playground/protocol/seen/paths-shown.ts`): the paths a person ticked, as prefixes
+  of module paths, the nearest said deciding, and at first the program's own (`/pkg`) alone. The
+  page keeps it (the browser, as the zoom) and sends it with `stepTo`, `places` and `variables`;
+  the session holds none. The lines of a hidden path are no places (`linesStood`,
+  history/lines.ts), unless the place stood on is itself in one. On the timeline a context or job
+  of a hidden path's function has no row, and a stretch that began no line shown and stopped in a
+  hidden path no column, whoever's row it is on (the session's `places` says which began one);
+  the line of a row runs on over a wait inside hidden code and over one for only what has no
+  row, and a stop in a hidden path is no place to look at (`rowsShown`, `playground/frame/timeline/model/rows-shown.ts`, the
+  one place that says what is drawn). What is selected is drawn whatever its path. The tree a person ticks is of the modules the build
+  read, their roots as the compiler names them (`path-tree.ts`, `frame/timeline/filter/`), never
+  a list of the page's. Whose code a path is (`isOfLibrary`) still decides what is not a matter
+  of seeing: how much of a stream is kept, where a breakpoint stops, a library's words.
 - **Every place a step can stand on is one place of the run** (`placesOf`,
   `src/playground/history/places.ts`), which the page asks for as the run goes on (`places`) and
   drags its line over: held to the steps by a test that explores each from each.
 - **Next context** goes to the next stretch of another track's that ran a line: another than the track
   of the place looked at, whoever is selected, so each press goes on from where the last one came
   to. A wait resumed on the line
-  it stood on, to wait again, shows nothing new and is passed; so is a library's own work, unless
-  its lines are stepped into. It never goes back in time: where nothing of another's ran
+  it stood on, to wait again, shows nothing new and is passed; so is the work of a path not shown. It never goes back in time: where nothing of another's ran
   later and the one gone to is where it waits, a place before the one looked at, the page looks at
   the present with that context selected.
 - **The page stands where the answer says** (`playground/view/pace/controls/stepping.ts`),
@@ -410,8 +422,8 @@ job, by which a job's context learns its parent.
   the line stands where the drag left it: a stretch's places lie evenly in its column, 10 px apart up
   to 640 px; one with more places than that gives a drag one a pixel, and the keys reach the rest. By
   their steps they lay on top of each other, a library running thousands between two of the person's
-  lines. The keys pass over a stop in a library unless its lines are stepped into; a drag comes to
-  every mark. The right end is always the present, whether or not what runs there has stopped
+  lines. The keys and a drag alike come to every place drawn, none of them a stop
+  in a path not shown. The right end is always the present, whether or not what runs there has stopped
   anywhere yet. While it is dragged the drag alone scrolls the tracks (`dragging.ts`).
 - **A place looked at is as its line begins:** what the line writes is there from the next one on, in
   the variables as in the logs (`StreamSteps.stackAt`).

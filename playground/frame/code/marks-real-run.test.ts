@@ -7,7 +7,7 @@
  * statement, also what it wrote steps later, once the wait on its line was answered.
  */
 
-import { linesOf, type Position, type RecordedStep } from '@istalang/ista/playground';
+import { linesOf, ownCodeShown, type Position, type RecordedStep } from '@istalang/ista/playground';
 import { buildOf, closedAfterEach, program } from '@istalang/ista/playground/testing/run';
 import { afterEach, expect, it } from 'vitest';
 import { lineStepOf } from '../../view/history/line-stood.ts';
@@ -75,6 +75,7 @@ async function writtenEarly({ session, viewed, read }: Ran, place: Position): Pr
   const at = await lineStepOf(viewed, place, read);
   const { stack } = await session.done({
     kind: 'variables',
+    paths: ownCodeShown,
     stream: moment.stream,
     at: at ?? step,
   });
@@ -101,7 +102,7 @@ async function writtenEarly({ session, viewed, read }: Ran, place: Position): Pr
 it('writes beside a line only a value its frame held at the place looked at', async () => {
   const ran = await ranToItsEnd();
   const { session, viewed } = ran;
-  const { stretches } = await session.done({ kind: 'places', after: -1, libraries: false });
+  const { stretches } = await session.done({ kind: 'places', after: -1, paths: ownCodeShown });
   const run = viewed.run?.run ?? 0;
   const places = stretches.flatMap((stretch) => stretch.places).map((place) => ({ ...place, run }));
   // The walk crosses every stream, the context's job among them, and stands on the await of each

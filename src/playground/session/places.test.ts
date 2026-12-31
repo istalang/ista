@@ -4,8 +4,9 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Place } from '../protocol/place.ts';
 import { ranOf } from '../protocol/ran-by.ts';
+import { everyPathShown, ownCodeShown } from '../protocol/seen/paths-shown.ts';
+import type { Place } from '../protocol/seen/place.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { a, main, session } from './stepping.test-kit.ts';
@@ -66,7 +67,11 @@ describe('the places of what ran', () => {
     const tested = await ran(text);
     for (const libraries of [false, true]) {
       // biome-ignore lint/performance/noAwaitInLoops: one run is read both ways, one after the other.
-      const { stretches } = await tested.done({ kind: 'places', after: -1, libraries });
+      const { stretches } = await tested.done({
+        kind: 'places',
+        after: -1,
+        paths: libraries ? everyPathShown : ownCodeShown,
+      });
       const places = stretches.flatMap((stretch) => stretch.places).map(named);
       const reached = await stepped(tested, libraries);
       expect(reached.length).toBeGreaterThan(libraries ? 20 : 15);
@@ -78,7 +83,11 @@ describe('the places of what ran', () => {
   it('are in the order they ran, a call’s return among them, a library’s lines only where asked', async () => {
     const { done, lineAt, view } = await ran();
     const linesOf = async (libraries: boolean, stream: string) => {
-      const { stretches } = await done({ kind: 'places', after: -1, libraries });
+      const { stretches } = await done({
+        kind: 'places',
+        after: -1,
+        paths: libraries ? everyPathShown : ownCodeShown,
+      });
       const places = stretches
         .filter(({ moment }) => view.get().moments[moment]?.stream === stream)
         .flatMap((stretch) => stretch.places);
@@ -97,10 +106,12 @@ describe('the places of what ran', () => {
 
   it('are given of the stretches gone on after a moment alone', async () => {
     const { done, view } = await ran();
-    const all = await done({ kind: 'places', after: -1, libraries: false });
+    const all = await done({ kind: 'places', after: -1, paths: ownCodeShown });
     const last = view.get().moments.length - 1;
-    expect((await done({ kind: 'places', after: last, libraries: false })).stretches).toEqual([]);
-    const some = await done({ kind: 'places', after: last - 1, libraries: false });
+    expect((await done({ kind: 'places', after: last, paths: ownCodeShown })).stretches).toEqual(
+      [],
+    );
+    const some = await done({ kind: 'places', after: last - 1, paths: ownCodeShown });
     expect(some.stretches).toEqual(all.stretches.slice(-1));
   });
 });

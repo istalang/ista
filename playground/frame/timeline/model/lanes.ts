@@ -63,17 +63,24 @@ export interface JobLaid extends Span {
   readonly columns: readonly number[];
 }
 
+/** Which jobs are drawn, and where: the columns a stream ran in, and the present's. */
+interface JobsDrawn {
+  readonly isDrawn: (job: EventOf<'job'>) => boolean;
+  readonly columnsOf: (stream: string) => readonly number[];
+  readonly now: number;
+}
+
 /**
- * The lanes of the jobs `context` delegated, over the past columns `columnsOf` says each stream
- * ran in; `now` is the present's column, where a job that ran nothing yet begins.
+ * The lanes of the jobs `context` delegated that `isDrawn` says are drawn, over the past columns
+ * `columnsOf` says each stream ran in; `now` is the present's column, where a job that ran nothing
+ * yet begins.
  */
 export function jobLanes(
   context: string,
   viewed: Pick<Viewed, 'jobs' | 'build'>,
-  columnsOf: (stream: string) => readonly number[],
-  now: number,
+  { isDrawn, columnsOf, now }: JobsDrawn,
 ): readonly (readonly JobLaid[])[] {
-  const jobs = [...viewed.jobs.values()].filter((job) => job.context === context);
+  const jobs = [...viewed.jobs.values()].filter((job) => job.context === context && isDrawn(job));
   const laid = jobs.map((standing): JobLaid => {
     const ran = { job: { context, number: standing.number, attempt: standing.attempt } };
     const columns = columnsOf(streamOf(ran));

@@ -54,6 +54,7 @@ import type {
   StepsAnswer,
   VariablesAnswer,
 } from '../../protocol/record/record-protocol.ts';
+import type { PathsShown } from '../../protocol/seen/paths-shown.ts';
 import type { TimeTold } from '../../protocol/values/time-told.ts';
 import type { FrameHeld } from '../../record/calls-held.ts';
 import { type StepsKept, type StreamState, StreamSteps } from '../../record/stream-steps.ts';
@@ -314,6 +315,7 @@ export class StatementRecord {
   variables(
     stream: string,
     at: { readonly at: number } | { readonly frame: number },
+    paths: PathsShown,
   ): VariablesAnswer | undefined {
     const kept = this.#streams.get(stream);
     const reading = kept && this.#reading(kept);
@@ -326,7 +328,7 @@ export class StatementRecord {
     }
     const step = 'at' in at ? at.at : kept.stream.span.last;
     const shown = stack.map((frame) => frameRead(frame, reading));
-    const waitedFor = framesWaitedFor(shown, this.outline(stream));
+    const waitedFor = framesWaitedFor(shown, this.outline(stream), paths);
     return {
       step,
       stack: shown.map((frame) => ({

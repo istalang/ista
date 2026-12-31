@@ -10,6 +10,7 @@
  */
 
 import type { Place } from '@istalang/ista/playground';
+import { ownCodeShown } from '@istalang/ista/playground';
 import { buildOf, closedAfterEach, program } from '@istalang/ista/playground/testing/run';
 import { afterEach, expect, it } from 'vitest';
 import { lineStepOf } from '../../history/line-stood.ts';
@@ -54,11 +55,16 @@ async function waitingFirst() {
   /** Whether the page offers Step out at `place`: by the stack it reads where the line began. */
   const offersOut = async (place: Place): Promise<boolean> => {
     const at = await lineStepOf(session.view.get(), place, read);
-    const { stack } = await session.done({ kind: 'variables', stream: sara, at: at ?? -1 });
+    const { stack } = await session.done({
+      kind: 'variables',
+      paths: ownCodeShown,
+      stream: sara,
+      at: at ?? -1,
+    });
     return stack[0]?.isWaitedFor === true;
   };
   const step = (way: 'over' | 'out', from: Place) =>
-    session.done({ kind: 'stepTo', way, of, libraries: false, from });
+    session.done({ kind: 'stepTo', way, of, paths: ownCodeShown, from });
   return { session, first, offersOut, step };
 }
 

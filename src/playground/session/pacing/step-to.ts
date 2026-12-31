@@ -7,8 +7,8 @@
 
 import type { Answered, StepAsked, Stepped } from '../../protocol/page-commands.ts';
 import { refused } from '../../protocol/page-commands.ts';
-import type { Place } from '../../protocol/place.ts';
 import { sameRan, streamOf, trackOf } from '../../protocol/ran-by.ts';
+import type { Place } from '../../protocol/seen/place.ts';
 import { done } from '../commands/command-answers.ts';
 import type { Pacing, StepEnd } from './index.ts';
 

@@ -46,6 +46,7 @@ import {
   toStop,
   toTheEnd,
 } from './looking.test-kit.tsx';
+import { allShown } from './model/rows-shown.ts';
 import { scaleOf, scaleTurns } from './model/scale.ts';
 import { timelineOf } from './model/timeline-model.ts';
 
@@ -119,9 +120,9 @@ describe("the timeline's scale", () => {
     const script = looking();
     script.tell(...ended.finished);
     const viewed = script.view.get();
-    const { labels, ruler } = timelineOf(viewed, new Map(), false, scaleOf(-scaleTurns));
+    const { labels, ruler } = timelineOf(viewed, new Map(), allShown, scaleOf(-scaleTurns));
     expect(ruler.length).toBeLessThan(labels.length);
-    expect(timelineOf(viewed, new Map(), false).ruler.map(({ words }) => words)).toEqual(labels);
+    expect(timelineOf(viewed, new Map(), allShown).ruler.map(({ words }) => words)).toEqual(labels);
     for (const [at, { column, words }] of ruler.entries()) {
       // A day began in a column since the time written before: this one says its day.
       const since = labels.slice((ruler[at - 1]?.column ?? -1) + 1, column + 1);

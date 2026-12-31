@@ -5,6 +5,7 @@
  * message, its tabs and its timeline say, and what a press sends.
  */
 
+import { ownCodeShown } from '@istalang/ista/playground';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -40,6 +41,7 @@ beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 const play = /^Play/u;
+const shownOnTimeline = /^Show on the timeline/u;
 const pause = /^Pause: /u;
 const over = /^Step over/u;
 const stop = 'Stop';
@@ -148,7 +150,7 @@ describe('the frame, by how the run stands', () => {
     );
     fireEvent.click(button(over));
     expect(script.sentOf('stepTo')).toMatchObject([
-      { way: 'over', of: { start: 'requestLeave#1' }, libraries: false },
+      { way: 'over', of: { start: 'requestLeave#1' }, paths: ownCodeShown },
     ]);
     expect(script.sentOf('step')).toEqual([]);
   });
@@ -183,7 +185,8 @@ describe('the frame, by what holds the run up', () => {
     framed(contextReturned);
     const tracksOf = (name: RegExp) => within(timeline()).queryAllByRole('button', { name });
     expect(tracksOf(welcomeTrack)).not.toEqual([]);
-    fireEvent.click(button('Hide returned'));
+    fireEvent.click(button(shownOnTimeline));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Hide returned' }));
     expect(tracksOf(welcomeTrack)).toEqual([]);
     expect(showSide('Debugger').textContent).not.toContain('welcome');
     expect(tracksOf(requestTrack)).not.toEqual([]);
