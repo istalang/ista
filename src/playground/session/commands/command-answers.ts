@@ -1,4 +1,7 @@
-/** How a session words a command's answer (protocol/page-commands.ts `Answered`), in one place. */
+/**
+ * How a session words a command's answer (protocol/page-commands.ts `Answered`): done with what
+ * it gives, or refused, written by the protocol's `refused` as a transport's refusal is.
+ */
 
 import { refused } from '../../protocol/page-commands.ts';
 

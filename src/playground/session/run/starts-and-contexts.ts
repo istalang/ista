@@ -64,7 +64,7 @@ interface Seams {
   readonly standInOf: (key: string) => string | undefined;
   /** `value`, which the runs of `of` showed, as a page reads it (the record's `shown`). */
   readonly shown: (of: RanBy, value: Shown | undefined) => RecordedValue | undefined;
-  /** Where and when the timer of `of` due at `at` was made, where its record told. */
+  /** Where and when the timer `timer` of `of` was made, where its record told. */
   readonly timerSet: (of: RanBy, timer: number) => TimerSet | undefined;
   /** The function a call of the function numbered `started` calls, by name. */
   readonly functionCalled: (started: number) => string;

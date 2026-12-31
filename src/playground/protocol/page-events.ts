@@ -76,8 +76,10 @@ export interface Standing {
  * stream runs from a `began`, `called` or `answered` to its next `awaited`, `returned`, `failed`
  * or `unsettled`, and a `saved` follows the end of the stretch it saved.
  *
- * It says nothing the moment's `stood` says: what an `awaited` awaits is `stood.waits`, what a
- * `returned` gave `stood.returned`, why a `failed` did `stood.error`.
+ * It says nothing the moment's `stood` says: what an `awaited` awaits is `stood.waits`, why a
+ * `failed` did `stood.error`, and what a `returned` gave `stood.returned` where the return left
+ * its stream standing returned: one into a context that still waits leaves it `waiting`, and
+ * its value is its caller's to show.
  */
 export type MomentWhat =
   /**
