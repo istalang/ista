@@ -4,15 +4,49 @@
  * stand in at its foot, each folded by its head.
  */
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { Fold } from '../../../kit/blocks/fold.tsx';
 import { Count, PanelDrawn } from '../panel/panel-drawn.tsx';
+import type { PanelShown } from '../panels-listed.ts';
 import type { SidePanel } from '../panels-placed.ts';
 import type { PlacesOpen } from '../places-open.ts';
 import { Edge } from '../sized/edge.tsx';
 import { Sized } from '../sized/sized.tsx';
 
 const LEAVE = 'Close the side panel';
+
+/**
+ * A section at a side panel's foot. Opened, it is brought into what is seen of the sections: they
+ * scroll as one, so one opened below another's long rows would stay out of sight.
+ */
+function Section({
+  section,
+  open,
+}: {
+  readonly section: PanelShown;
+  readonly open: Pick<PlacesOpen, 'isFolded' | 'fold'>;
+}): ReactNode {
+  const isOpen = !open.isFolded(section.key);
+  const drawn = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (isOpen) {
+      drawn.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [isOpen]);
+  return (
+    <div ref={drawn}>
+      <Fold
+        count={<Count at={{ panel: section }} />}
+        isOpen={isOpen}
+        onToggle={() => open.fold(section.key, isOpen)}
+        strong={true}
+        title={section.title}
+      >
+        <PanelDrawn at={{ panel: section }} className="flex-none" stands="section" />
+      </Fold>
+    </div>
+  );
+}
 
 /** The panel and its sections, one under another. */
 function Shown({
@@ -28,21 +62,9 @@ function Shown({
       {/* The sections share what the panel over them leaves, and scroll as one: however long each
           is, the panel keeps its part of the column and every section is reached to its end. */}
       <div className="flex max-h-[60%] min-h-0 flex-none flex-col overflow-y-auto *:flex-none">
-        {sections.map((section) => {
-          const isOpen = !open.isFolded(section.key);
-          return (
-            <Fold
-              count={<Count at={{ panel: section }} />}
-              isOpen={isOpen}
-              key={section.key}
-              onToggle={() => open.fold(section.key, isOpen)}
-              strong={true}
-              title={section.title}
-            >
-              <PanelDrawn at={{ panel: section }} className="flex-none" stands="section" />
-            </Fold>
-          );
-        })}
+        {sections.map((section) => (
+          <Section key={section.key} open={open} section={section} />
+        ))}
       </div>
     </>
   );
