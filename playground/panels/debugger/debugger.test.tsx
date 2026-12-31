@@ -36,15 +36,18 @@ const approveWait = /^approve/u;
 const timerWait = /^timer/u;
 const everyAwait = /^At every await/u;
 const welcomeRow = /^welcome/u;
-const savedRow = /Awaiting timer.*line 18/u;
+const savedRow = /Awaiting timer/u;
 const variablesHead = /Variables/u;
 const timerDueHeld = /^timer.*Due, held$/u;
 const libraryRow = /^delegate/u;
 const decisionRow = /decision:/u;
 const ownFrameRow = /^welcome.*main\.ista:18$/u;
 
-const approveAwaited = /Awaiting approve.*line 12/u;
-const ownSave = /^1\s*Awaiting timer.*line 18/u;
+const approveAwaited = /Awaiting approve/u;
+/** What a row has no room for, said whole where the pointer rests on it. */
+const approveHint = /Awaiting approve, line 12, /u;
+const timerHint = 'timer, since 09:00, until Thu 5 Mar, 09:00';
+const ownSave = /^1\s*Awaiting timer/u;
 const librarySave = /^2\s*Awaiting timer.*jobs\.ista:3/u;
 
 describe('the debugger, before a first start', () => {
@@ -136,12 +139,14 @@ describe('the debugger, by its tree', () => {
     expect(screen.getAllByRole('button').map(({ textContent }) => textContent)).toEqual(
       expect.arrayContaining([
         'requestLeave 1not savedawaiting',
-        'approvesince 09:00To answer',
+        'approveTo answer',
         // A context by its function and first input, the name its program gave it beside.
         'welcome, ada@example.comwelcomeawaiting',
-        'timersince 09:00, until Thu 5 Mar, 09:00Clock',
+        'timerClock',
       ]),
     );
+    // Since when, and until when, is the row's hint: the row itself is its name and where it leads.
+    expect(screen.getAllByTitle(timerHint).length).toBeGreaterThan(0);
   });
 
   it('selects a row, and leads from a wait to where it is answered', () => {
@@ -207,6 +212,7 @@ describe('the debugger, by where what is selected stopped', () => {
     act(() => view.select({ start: 'requestLeave#1' }));
     expect(text()).toContain('Awaits, not saved');
     expect(text()).toMatch(approveAwaited);
+    expect(screen.getAllByTitle(approveHint).length).toBeGreaterThan(0);
   });
 
   it('shows what a start returned, above the values it ended with', () => {

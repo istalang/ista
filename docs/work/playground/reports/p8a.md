@@ -51,3 +51,22 @@ RISK:         - Browser files run by me once, before the merge with P8b: web/end
                 rerun green), local/dev-page.slow.nightly (22/22), website page.nightly (5/6, Rollout, see debt). The full,
                 slow and nightly suites were not run on the merged tree.
               - Widths under 760 px were not looked at.
+
+REOPENED — final QA's B1 (research/exploratory-qa-5.md): the Debugger's rows could not be read at 272 px — done
+CAUSE:        the row's end column (`kit/blocks/row.tsx`, `auto`) never shrank, and the saves put file, library, day and
+              time in it; a wait's row cut its name before a "since…" that took up to four lines.
+SHIPPED:      - `Row`: the end has half the row at most and is cut past that (`fit-content(50%)`), so the name is always
+                there; what is cut is said whole where the pointer rests (`hint`, else the row's own words). The fit
+                `cutTitle` is deleted with its one user.
+              - Saves, as drawn ("2 Awaiting takePayment … 12:09"): number, what it had done, and at the end the time
+                alone, with the day only where it is another day's. A library's file and whose it is follow what it had
+                done, cut last; a line of the program's own and the whole date are the row's hint.
+              - A wait's row, as drawn ("takePayment … To answer"): its name and where it leads; since when, and a
+                timer's until, are its hint.
+              Seen in a browser (shop under `ista dev`, 1440 px, panel 272 px, main selected): of 55 rows none has a
+              body 0 px wide; the saves read "46 Awaiting purchase, com… 18:46".
+EXAMINERS:    none, by the human's change relayed by the lead (small changes need no reviewer and no qa); the lead
+              settles them with `herd skip`.
+CHECKED:      quick tests of playground (954 passed), typecheck of playground, biome, cohesion, citations, knip.
+RISK:         a row's hint is a native tooltip: it is not there on touch, and is the only place a wait's "since" and a
+              save's own line are said.
