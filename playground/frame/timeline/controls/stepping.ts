@@ -12,19 +12,24 @@ import {
   personAwaited,
   type RanBy,
   ranOf,
+  refusalOf,
+  resultOf,
   type StepAsked,
   type Stepped,
   sameRan,
   streamOf,
   stretchesOf,
+  thrownMessage,
   type Viewed,
 } from '@istalang/ista/playground';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { latestAsked } from '../../../kit/session/latest-asked.ts';
 import { ranWords, standingOf } from '../../../kit/words/names.ts';
+import { useStackThere } from '../../../panels/debugger/frames/stack-there.ts';
 import type { BaseSession } from '../../../view/base-session.ts';
 import { openCalls } from '../../../view/calls.ts';
 import { lookedAt } from '../../../view/history/position.ts';
-import { stoodThen, useStack, useStoodPlace } from '../../../view/history/stack-asked.ts';
+import { stoodThen } from '../../../view/history/stood-then.ts';
 import { standingState } from '../../../view/ran.ts';
 import { callWords } from '../../../view/run.ts';
 import type { PlacesHeld } from '../places-asked.ts';
@@ -145,41 +150,39 @@ const isStanding = (viewed: Viewed, { moment, step }: Place): boolean => {
   return viewed.position === undefined && step === undefined && last?.moment === moment;
 };
 
+/** Stands where the step of `of` came to, as the page is by then (`now`), and says why it is short of where it went. */
+function stand(session: BaseSession, now: Viewed, of: RanBy, came: Stepped): void {
+  const { place, short } = came;
+  const { run } = session.now;
+  const ran = place && now.moments[place.moment];
+  if (short !== undefined || (place !== undefined && isStanding(now, place))) {
+    session.look(undefined);
+    session.select(short === undefined && ran !== undefined ? ranOf(ran.stream) : of);
+  } else if (place !== undefined && run !== undefined) {
+    session.look({ ...place, run: run.run });
+  }
+  const why = shortWords({ ...now, selection: of }, came);
+  if (why !== undefined) {
+    session.say(why);
+  }
+}
+
 /** The steps of `session`'s page, each with whether it leads anywhere. */
 export function useStepping(session: BaseSession, libraries: boolean, places: PlacesHeld) {
   const { now } = session;
   // What a step ran is heard by the time it is answered: what to say of it is read then.
   const latest = useRef(now);
   latest.current = now;
-  const asks = useRef(0);
+  const [asks] = useState(latestAsked);
   const stepped = steppedFrom(now);
-  const { of: whose, from: begun } = stepped ?? {};
-  const place = useStoodPlace(session, whose, begun)?.at;
-  const stack = useStack(session, whose, place)?.stack ?? [];
-  /** Stands where the step of `of` came to, and says why it is short of where it went. */
-  const stand = (of: RanBy, came: Stepped) => {
-    const { place: stood, short } = came;
-    const { current } = latest;
-    const { run } = now;
-    const ran = stood && current.moments[stood.moment];
-    if (short !== undefined || (stood !== undefined && isStanding(current, stood))) {
-      session.look(undefined);
-      session.select(short === undefined && ran !== undefined ? ranOf(ran.stream) : of);
-    } else if (stood !== undefined && run !== undefined) {
-      session.look({ ...stood, run: run.run });
-    }
-    const why = shortWords({ ...current, selection: of }, came);
-    if (why !== undefined) {
-      session.say(why);
-    }
-  };
+  const then = lookedAt(now) && { place: stepped?.from };
+  const { stack } = useStackThere(session, stepped?.of, then);
   const step = (way: Way) => {
     if (stepped === undefined) {
       return;
     }
     const { of } = stepped;
-    asks.current += 1;
-    const mine = asks.current;
+    const isLatest = asks();
     // Another context's next line is the next after where the page looks, whoever is selected.
     const from = way === 'context' ? (lookedAt(now)?.place ?? newestPlace(now)) : stepped.from;
     const looked = lookedAt(now)?.place ?? newestPlace(now);
@@ -193,20 +196,22 @@ export function useStepping(session: BaseSession, libraries: boolean, places: Pl
       .then((answer) => {
         // A step is under way for as long as the run takes: the page may look elsewhere by now, or
         // have asked for another, and is not taken from there.
-        if (mine !== asks.current || latest.current.position !== now.position) {
+        if (!isLatest() || latest.current.position !== now.position) {
           return;
         }
-        if (answer.kind === 'done') {
-          stand(of, answer.result);
-        } else if (answer.kind === 'refused') {
-          session.say(answer.why);
+        const came = resultOf(answer);
+        const refusal = refusalOf(answer);
+        if (came !== undefined) {
+          stand(session, latest.current, of, came);
+        } else if (refusal !== undefined) {
+          session.say(refusal);
         }
       })
-      .catch((error: unknown) => session.say(String(error)));
+      .catch((error: unknown) => session.say(thrownMessage(error)));
   };
   return {
     step,
-    leads: leads(now, stepped, stack[0]?.isWaitedFor === true, places),
+    leads: leads(now, stepped, stack?.stack[0]?.isWaitedFor === true, places),
     next: stepped && nextContext(now, stepped, places),
   };
 }

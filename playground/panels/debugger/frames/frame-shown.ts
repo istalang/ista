@@ -7,7 +7,7 @@
  */
 
 import type { FrameShown, Standing } from '@istalang/ista/playground';
-import type { StackPlace, StackShown } from '../../../view/history/stack-asked.ts';
+import type { StackPlace, StackShown } from './stack-there.ts';
 
 /**
  * Where the stack of what stands as `standing` is read: the frame it failed in, where its error

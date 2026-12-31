@@ -421,7 +421,7 @@ export class Session {
   }
 
   #tellRun(): void {
-    const of = { run: this.#number, build: this.#builds.taken?.number, loaded: this.#kept.loaded };
+    const of = { run: this.#number, taken: this.#builds.taken, loaded: this.#kept.loaded };
     this.#tell(runShown(this.#run, { ...of, paused: this.#pacing.paused }));
   }
 

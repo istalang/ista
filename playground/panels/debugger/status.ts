@@ -37,7 +37,7 @@ import { hasRan, ranTree, type StandingState, standingState, stateWord } from '.
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
 import { timersOf } from '../../view/timers.ts';
-import { recordOf, STEPS_GONE } from './record-of.ts';
+import { recordOf, STEPS_GONE } from './frames/record-of.ts';
 
 export interface Status {
   readonly pill?: { readonly words: string; readonly tone: PillTone };
@@ -62,13 +62,7 @@ function refused(viewed: Viewed): Status | undefined {
   if (refusal === undefined) {
     return undefined;
   }
-  return {
-    pill: { words: CANNOT_START, tone: 'fail' },
-    message:
-      refusal.kind === 'unanswered'
-        ? `Nothing answers ${refusal.extern}. It is an extern fn, so it must answer on the spot, and you cannot be asked. Add a host module that answers it.`
-        : `${refusal.refusals.join(' ')} Nothing was started: a program never runs with a stand-in missing.`,
-  };
+  return { pill: { words: CANNOT_START, tone: 'fail' }, message: refusal.why };
 }
 
 /** The run stopped at the line stood on: said as that, though what follows it there has run. */
@@ -234,8 +228,9 @@ function standing(viewed: Viewed): Status {
   if (viewed.build?.taken?.main === undefined) {
     return { message: 'The build is ready. Start a function of the program in Start.' };
   }
-  // Only an asynchronous call can wait for a person: a program making none has nothing to answer.
-  const asks = viewed.build?.taken?.interface.externs.some((extern) => extern.async) === true;
+  // A call waits for the person where no host module implements it, or its stand-in leaves it to them.
+  const isLeft = (viewed.run?.leftToPerson ?? []).length > 0;
+  const asks = isLeft || [...viewed.standIns.values()].some(({ needsPerson }) => needsPerson);
   return {
     message: asks
       ? 'Press Run main, then answer the calls that wait for you.'

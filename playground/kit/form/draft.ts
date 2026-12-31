@@ -85,6 +85,7 @@ const emptyOf: {
   int: () => ({ kind: 'text', text: '' }),
   float: () => ({ kind: 'text', text: '' }),
   decimal: () => ({ kind: 'text', text: '' }),
+  time: () => ({ kind: 'text', text: '' }),
   string: () => ({ kind: 'text', text: '' }),
   any: () => ({ kind: 'text', text: '' }),
   literals: () => ({ kind: 'text', text: '' }),
@@ -166,6 +167,10 @@ class Reading {
         return decimalDigits.test(typed) ? typed : this.#problem(path, 'A Decimal, like 84.80');
       case 'string':
         return text;
+      case 'time':
+        return Number.isNaN(Date.parse(typed))
+          ? this.#problem(path, 'A Time, like 2026-12-29T10:00:00Z')
+          : typed;
       case 'literals':
         return (
           shape.values.find((value) => encodeJson(value) === text) ??

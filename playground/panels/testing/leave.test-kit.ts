@@ -113,7 +113,7 @@ const mail: EventOf<'standIn'> = {
 /** A build that works, a clock, a stand-in, and nothing run. */
 export const ready: readonly EventBody[] = [
   builds.ready,
-  { kind: 'run', run: 1, life: 'none', paused: false, build: 1 },
+  { kind: 'run', run: 1, life: 'none', paused: false, build: 1, leftToPerson: [keys.approve] },
   { kind: 'clock', now: dawn, started: dawn },
   mail,
 ];

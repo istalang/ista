@@ -23,8 +23,8 @@ export function useSource(
   build: number | undefined,
 ): Shown | undefined {
   const held = useRef<{ readonly file: string; readonly source: Shown } | undefined>(undefined);
-  const source = useAsked(file === undefined ? undefined : `${build}:${file}`, async () =>
-    file === undefined ? undefined : await read(file),
+  const source = useAsked(
+    file === undefined ? undefined : { key: `${build}:${file}`, ask: () => read(file) },
   );
   if (file !== undefined && source !== undefined) {
     held.current = { file, source };

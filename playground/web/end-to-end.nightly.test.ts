@@ -30,7 +30,7 @@ import {
   editorMarked,
   editorValues,
 } from './testing/editor-marked.test-kit.ts';
-import { pickExample } from './testing/example-picked.test-kit.ts';
+import { examplePicker, pickExample } from './testing/example-picked.test-kit.ts';
 
 const timeout = longTestTimeout;
 
@@ -106,8 +106,28 @@ it('shows another example’s panels once it is picked, and runs it', { timeout 
   const page = await opened();
   await tab(page, 'Outbox').waitFor();
   expect(await tabTitles(page)).toEqual(expect.arrayContaining(['Outbox', 'Held mail']));
+  // Nothing ran, so nothing is said to have stopped, not for a moment.
+  await panel(page, 'Debugger');
+  await page.evaluate(() => {
+    const look = () => {
+      if (document.body.textContent.includes('Panels show what they last held')) {
+        document.body.dataset.saidStopped = '';
+      }
+    };
+    new MutationObserver(look).observe(document.body, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+  // On a page as small as a phone the picker is still named for what it picks.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 700 });
+  expect(await examplePicker(page).count()).toBe(1);
+  await page.setViewportSize(size ?? wide);
   await pickExample(page, 'Notes');
   await tab(page, 'Notes').waitFor();
+  expect(await page.evaluate(() => document.body.dataset.saidStopped)).toBeUndefined();
   const titles = await tabTitles(page);
   expect(titles).not.toContain('Outbox');
   expect(titles).not.toContain('Held mail');

@@ -9,6 +9,7 @@ import { ranWords } from '../../../kit/words/names.ts';
 import { type BaseSession, tell } from '../../../view/base-session.ts';
 import { intoLibrariesKey, lookedAt } from '../../../view/history/position.ts';
 import { playOn } from '../../../view/pace/breakpoints.ts';
+import { isPlaying } from '../../../view/pace/pace.ts';
 import type { PlacesHeld } from '../places-asked.ts';
 import { newestPlace } from '../seek.ts';
 import { Control, type ControlProps } from './control.tsx';
@@ -104,7 +105,7 @@ export function RunControls({
   const { run, position, ...now } = session.now;
   const isLive = run?.life === 'live';
   // A step under way plays the program too, wherever it was taken from: a pause ends it.
-  const isPlaying = isLive && !run.paused;
+  const plays = isPlaying(session.now);
   const looked = lookedAt(session.now);
   // From a place in what ran it goes on to the next breakpoint come to after it, a run over too.
   const { at, on } = session.now.breakpoints;
@@ -118,20 +119,20 @@ export function RunControls({
       role="group"
     >
       <Control
-        about={isPlaying ? 'nothing passes' : `${stops ? ON_TO_NEXT : ''}${PLAYS}`}
-        icon={isPlaying ? 'pause' : 'play'}
+        about={plays ? 'nothing passes' : `${stops ? ON_TO_NEXT : ''}${PLAYS}`}
+        icon={plays ? 'pause' : 'play'}
         isDisabled={isLive ? run.busySince !== undefined : !(stops && looked !== undefined)}
         keys="F8"
         look="main"
         onPress={() => {
-          if (isPlaying) {
+          if (plays) {
             session.look(undefined);
             tell(session, { kind: 'pause' });
           } else {
             playOn(session);
           }
         }}
-        title={isPlaying ? 'Pause' : 'Play'}
+        title={plays ? 'Pause' : 'Play'}
       />
       <Apart />
       <Steps places={places} session={session} />

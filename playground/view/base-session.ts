@@ -4,9 +4,11 @@
  * beside it, where a plug-in's panel gets one stand-in's part. A value of the view as it stands,
  * so a built-in panel's `report` counts its tab with the panel unmounted, as a plug-in's does.
  *
- * What the contract already names is read by its name here (`manifest`, `item`, `start`,
- * `select`), never off the view a second way: the whole view is for what only the frame's own
- * panels show (every call, every timer, the logs, the record).
+ * What the contract already names is read by its name here (`manifest`, `item`, `selection`, `build`,
+ * `starts`, `contexts`, and what is done: `start`, `select`), never off the view a second way: the
+ * whole view is for what only the frame's own panels show (every call, every timer, the logs, the
+ * record), and for a reading written over a view (`ranTree`), which is given it whole. `starts` and
+ * `contexts` are of the place looked at; as they stand now, they are `now`'s.
  *
  * The view is given twice, each by the name of its time, so no read picks between two alike:
  * a panel reads `there`, the view as it stood at the place looked at, and so follows the place
@@ -21,6 +23,8 @@ import {
   type CommandOf,
   type PageSession,
   pageSessionOf,
+  refusalOf,
+  thrownMessage,
   type View,
   type Viewed,
   viewedThere,
@@ -79,11 +83,12 @@ export const endedThere = (session: Pick<BaseSession, 'now' | 'looksBack'>): str
 export function saying(say: FrameGiven['say'], answer: Promise<Answered<CommandKind>>): void {
   answer
     .then((given) => {
-      if (given.kind === 'refused') {
-        say(given.why);
+      const why = refusalOf(given);
+      if (why !== undefined) {
+        say(why);
       }
     })
-    .catch((error: unknown) => say(String(error)));
+    .catch((error: unknown) => say(thrownMessage(error)));
 }
 
 /** Sends `command`, a refusal of it said in the strip. */

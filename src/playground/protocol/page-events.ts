@@ -121,6 +121,8 @@ export type EventBody =
   /**
    * The run. `life` is `none` before the first start, with what refuses every start if anything
    * does; `paused` is the pace, kept across runs. `busySince` is when the runner stopped answering.
+   * `leftToPerson` are the keys of the asynchronous externs no host module implements, so a call of
+   * one waits for the person; none before the runner loaded.
    */
   | {
       readonly kind: 'run';
@@ -133,6 +135,7 @@ export type EventBody =
         readonly unanswered: readonly string[];
         readonly refusals: readonly string[];
       };
+      readonly leftToPerson?: readonly string[];
       readonly busySince?: number;
     }
   /** The lines the run stops at, and whether it stops at any. They outlive a run. */

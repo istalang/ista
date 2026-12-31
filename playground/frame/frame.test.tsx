@@ -256,7 +256,7 @@ describe('the frame, by what a press does to the run', () => {
   it('says a refused start started nothing, which stand-in failed, and tries again', () => {
     const script = framed(refused);
     expect(message()).toContain(
-      'The stand-in mail failed to start: no outbox. Nothing was started.',
+      'The stand-in mail failed to start: no outbox. Nothing was started: a program never runs with a stand-in missing.',
     );
     expect(button('Run main')).toHaveProperty('disabled', true);
     fireEvent.click(button('Try again'));
@@ -309,6 +309,17 @@ describe('the frame, while its session is out of reach', () => {
     ).toBe(false);
     // The run it held is still there: the same session went on.
     expect(script.view.get().starts.size).toBeGreaterThan(0);
+  });
+});
+
+describe('the frame, before a server of another version', () => {
+  it('says to load the page again, which trying again would not cure', () => {
+    const script = framed(waiting);
+    script.lose('otherVersion');
+    expect(message()).toContain('This page is of another version than ista on this computer.');
+    expect(message()).not.toContain('Trying again');
+    expect(screen.queryByRole('button', { name: 'Try now' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Load the page again' })).toBeDefined();
   });
 });
 

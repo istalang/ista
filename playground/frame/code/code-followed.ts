@@ -18,6 +18,7 @@
 
 import type { View, Viewed } from '@istalang/ista/playground';
 import { fileShown, moduleShown } from '../../kit/words/sites.ts';
+import { isPlaying } from '../../view/pace/pace.ts';
 import type { CodeLooked } from './code-looked.ts';
 import type { OpenFile, OpenFiles } from './open-files.ts';
 
@@ -44,8 +45,8 @@ const isWanted = (
   isPreview ? moduleShown(file, viewed) !== undefined : tabs.some((tab) => tab.file === file);
 
 /** Whether the page looks at the present of a program that plays. */
-const isPlaying = ({ run, position }: Pick<Viewed, 'run' | 'position'>): boolean =>
-  run?.life === 'live' && !run.paused && position === undefined;
+const isSeenPlaying = (viewed: Pick<Viewed, 'run' | 'position'>): boolean =>
+  isPlaying(viewed) && viewed.position === undefined;
 
 /**
  * Has `place`, whose tabs are `open`, follow what `view` looks at: what it gives is told of the
@@ -93,7 +94,7 @@ export function codeFollowed(
       return;
     }
     const isElsewhere = leftOn !== undefined && leftOn !== open.get().shown;
-    if (isPlaying(view.get()) && (isElsewhere || place.isTypedIn())) {
+    if (isSeenPlaying(view.get()) && (isElsewhere || place.isTypedIn())) {
       stoodOn = undefined;
       return;
     }

@@ -16,6 +16,7 @@ import { fixtureBuild } from '../testing/fixture.test-kit.ts';
 import { nothingProjected, projected } from './held/projection.ts';
 import { type PanelSession, panelSessionOf } from './panels/panel-session.ts';
 import { sessionTransport } from './session-transport.ts';
+import type { SessionLost } from './transport.ts';
 import { type Viewed, viewOf } from './view.ts';
 
 let tested: ReturnType<typeof sessionTest> | undefined;
@@ -71,7 +72,7 @@ describe("a page's view", () => {
   });
 
   it('holds that its session is lost until it is heard from again, and asks its transport to try', () => {
-    let lose: () => void = () => undefined;
+    let lose: (why: SessionLost) => void = () => undefined;
     let hear: (event: Hello) => void = () => undefined;
     let retries = 0;
     const view = viewOf({
@@ -86,13 +87,13 @@ describe("a page's view", () => {
       close: () => undefined,
     });
     hear({ kind: 'hello', protocol: protocolVersion, session: 'one', resumed: false });
-    expect(view.get().lost).toBe(false);
-    lose();
-    expect(view.get()).toMatchObject({ lost: true, session: 'one' });
+    expect(view.get().lost).toBeUndefined();
+    lose('otherVersion');
+    expect(view.get()).toMatchObject({ lost: 'otherVersion', session: 'one' });
     view.retry();
     expect(retries).toBe(1);
     hear({ kind: 'hello', protocol: protocolVersion, session: 'one', resumed: true });
-    expect(view.get()).toMatchObject({ lost: false, session: 'one' });
+    expect(view.get()).toMatchObject({ lost: undefined, session: 'one' });
     view.close();
   });
 

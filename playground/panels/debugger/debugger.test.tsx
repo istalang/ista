@@ -64,7 +64,7 @@ describe('the debugger, before a first start', () => {
     expect(screen.queryByRole('button', { name: everyAwait })).toBeNull();
   });
 
-  it('says to answer only where the program makes a call that can wait', () => {
+  it('says to answer only where a call can be left for the person', () => {
     const [build, ...rest] = ready;
     paneled(panel, ready);
     expect(text()).toContain('Press Run main, then answer the calls that wait for you.');
@@ -73,10 +73,20 @@ describe('the debugger, before a first start', () => {
       throw new Error('The ready fixture begins with its build.');
     }
     const { taken } = build;
-    const alone = { ...taken, interface: { ...taken.interface, externs: [] } };
-    paneled(panel, [{ ...build, taken: alone }, ...rest]);
+    // A host module answers every call: none is left, though the program makes some that wait.
+    const answered = ready.map((event) =>
+      event.kind === 'run' ? { ...event, leftToPerson: [] } : event,
+    );
+    paneled(panel, answered);
     expect(text()).toContain('Press Run main. Pause first to step through it one timer at a time.');
     expect(text()).not.toContain('answer the calls');
+    cleanup();
+    // Its stand-in leaves the next to the person.
+    paneled(
+      panel,
+      answered.map((event) => (event.kind === 'standIn' ? { ...event, needsPerson: true } : event)),
+    );
+    expect(text()).toContain('then answer the calls that wait for you.');
     cleanup();
     // With no `main` there is nothing Run main runs.
     paneled(panel, [{ ...build, taken: { ...taken, main: undefined } }, ...rest]);

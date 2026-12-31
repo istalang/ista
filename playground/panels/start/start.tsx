@@ -18,7 +18,7 @@ import { usePageState } from '../../kit/page-state.ts';
 import { typeWords } from '../../kit/schema/type-words.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { BEGINS_CLEAN, isEnded, mainRuns } from '../../view/run.ts';
-import { refusalWords } from '../../view/start-refusal.ts';
+import { startRefusal } from '../../view/start-refusal.ts';
 
 /** A start's inputs as it declares them: `(req: Leave, days: Int)`. */
 function signature(
@@ -59,7 +59,7 @@ function StartForm({
             : 'It takes no inputs.'
         }
         fields={start.parameters.map(({ name, schema }) => ({ name, typed: { schema, types } }))}
-        isDisabled={refusalWords(now) !== undefined}
+        isDisabled={startRefusal(now) !== undefined}
         name={`start:${start.key}`}
         onSubmit={begin}
         submit={isMain ? 'Run main' : `Start ${start.name}`}
@@ -79,9 +79,9 @@ const mainFirst = <Start extends { readonly key: string }>(
 
 export function Start({ session }: { readonly session: BaseSession }): ReactNode {
   const { now } = session;
-  const build = now.build?.taken;
+  const build = session.build?.taken;
   const [open, setOpen] = usePageState<string | undefined>('start:open', build?.main);
-  const top = refusalWords(now) ?? (isEnded(now) ? BEGINS_CLEAN : undefined);
+  const top = startRefusal(now)?.until ?? (isEnded(now) ? BEGINS_CLEAN : undefined);
   return (
     <Panel about="The functions of this program you may call." title="Start">
       {top === undefined ? null : <Text muted={true}>{top}</Text>}

@@ -280,7 +280,8 @@ format sorts every object's keys, and what writes a value for a person
 (`definition/formats/schemas/interface-shape.ts`) writes its fields as their author did. A named type with type arguments lists the schema of each as
 `typeArguments`, a second keyword of the dialect, so the same reader writes `Box<Leave>` whole, with
 no parsing of the key it is under. A `Decimal`, which
-crosses as its text, says so by `format: "decimal"`, so the same reader writes it bare, as its literal. Lowering's entry runs the whole pass (`describeProgram`, `compiler/lowering/lower.ts`),
+crosses as its text, says so by `format: "decimal"`, so the same reader writes it bare, as its literal, and a `Time` by
+`format: "date-time"`, so it is written as a time and not as text. Lowering's entry runs the whole pass (`describeProgram`, `compiler/lowering/lower.ts`),
 and the compilation assembles the interface (`assemble.ts`) with what
 only the build knows: the module's identity, the host externs the optimized Definition holds
 (`definition/analysis/host-externs.ts`), listed once since any start may call any of them, the

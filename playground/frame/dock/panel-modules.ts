@@ -9,6 +9,7 @@
  * - **An attempt is asked once:** `loadPanel` may be slow, and a render must not ask again.
  */
 
+import { thrownMessage } from '@istalang/ista/playground';
 import { useEffect, useRef, useState } from 'react';
 import type { LoadPanel, PanelModule } from '../../kit/panel.ts';
 
@@ -25,8 +26,6 @@ export interface PanelModules {
   /** Loads the panel `key` again, with its next attempt. */
   readonly reload: (key: string) => void;
 }
-
-const said = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /** The modules of the panels `keys`; `changed` is each changed panel's attempt, as the session tells it. */
 export function usePanelModules(
@@ -57,7 +56,7 @@ export function usePanelModules(
         });
       loadPanel(key, attempt).then(
         (module) => arrived(module, undefined),
-        (error: unknown) => arrived(undefined, said(error)),
+        (error: unknown) => arrived(undefined, thrownMessage(error)),
       );
     }
   }, [keys, loadPanel, changed, retries]);

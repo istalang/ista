@@ -3,7 +3,9 @@
  * or ended, each state holding only what it can have; and how a page is told of it.
  */
 
+import type { BuildShown } from '../protocol/build-shown.ts';
 import type { EventOf, RunEnd } from '../protocol/page-events.ts';
+import type { Told } from '../protocol/runner/runner-told.ts';
 import type { RunnerLink } from './runner-link.ts';
 
 /**
@@ -27,22 +29,31 @@ export const runnerOf = (run: Run): RunnerLink | undefined =>
   run.life === 'ended' ? undefined : run.runner;
 
 /** What of a run its state does not say. */
-interface AroundRun extends Pick<EventOf<'run'>, 'run' | 'paused' | 'build'> {
-  /** What its runner found as it loaded that refuses every start. */
-  readonly loaded: EventOf<'run'>['refused'];
+interface AroundRun extends Pick<EventOf<'run'>, 'run' | 'paused'> {
+  /** The build it runs. */
+  readonly taken: Pick<BuildShown, 'number' | 'interface'> | undefined;
+  /** What its runner found as it loaded: what refuses every start, and who implements an extern. */
+  readonly loaded: Extract<Told, { kind: 'loaded' }> | undefined;
 }
 
 /** `run` as a page reads it. */
-export function runShown(run: Run, { loaded, ...around }: AroundRun): EventOf<'run'> {
+export function runShown(run: Run, { taken, loaded, ...around }: AroundRun): EventOf<'run'> {
   const { unanswered = [], refusals = [] } = loaded ?? {};
   const isRefused = unanswered.length + refusals.length > 0;
   const busySince = runnerOf(run)?.busySince;
+  const leftToPerson =
+    loaded &&
+    taken?.interface.externs
+      .filter(({ key, async: waits }) => waits && loaded.implementers[key] === undefined)
+      .map(({ key }) => key);
   return {
     kind: 'run',
     life: run.life,
     ...around,
+    build: taken?.number,
     ...(run.life === 'ended' ? { end: run.end } : {}),
     ...(isRefused ? { refused: { unanswered, refusals } } : {}),
+    ...(leftToPerson === undefined ? {} : { leftToPerson }),
     ...(busySince === undefined ? {} : { busySince }),
   };
 }

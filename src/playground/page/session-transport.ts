@@ -14,8 +14,6 @@ export function sessionTransport(session: Session): Transport {
     events: (after, heard) => {
       stops.push(session.listen(after, heard));
     },
-    // A session in the page's own process is never lost.
-    retry: () => undefined,
     close: () => {
       for (const stop of stops.splice(0)) {
         stop();

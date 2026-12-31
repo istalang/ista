@@ -13,7 +13,7 @@
  * - What a panel asks to open (`session.open`, a `file:line` link) is done here, once per ask.
  */
 
-import { programName, type View } from '@istalang/ista/playground';
+import { programName, type SessionLost, type View } from '@istalang/ista/playground';
 import {
   type ReactNode,
   type RefObject,
@@ -115,14 +115,12 @@ function usePlugged(
   return usePanelModules(same, loadPanel, changed);
 }
 
-/** How what cannot be used is drawn while the session is out of reach. */
-const OUT_OF_REACH = 'opacity-55';
-
 /**
- * What marks a part of the frame out of reach while the session is lost: nothing in it takes a
- * press or the focus, since nothing it would send arrives.
+ * A part of the frame drawn as `className` says, out of reach while the session is lost: nothing in
+ * it takes a press or the focus, since nothing it would send arrives.
  */
-const outOfReach = (isLost: boolean): { readonly inert?: true } => (isLost ? { inert: true } : {});
+const inReach = (lost: SessionLost | undefined, className = '') =>
+  lost === undefined ? { className } : { className: `${className} opacity-55`, inert: true };
 
 /** The page-state key of the deletion asked. */
 const deleteKey = 'files:delete';
@@ -192,7 +190,7 @@ function Body({
   edits,
   mode,
   side,
-  isLost,
+  lost,
   isWide,
   panelsBox,
   children,
@@ -203,7 +201,7 @@ function Body({
   readonly edits: ExplorerEdits | undefined;
   readonly mode: Mode;
   readonly side: Side;
-  readonly isLost: boolean;
+  readonly lost: SessionLost | undefined;
   /** Whether the panels stand side by side, their list beside them. */
   readonly isWide: boolean;
   readonly panelsBox: RefObject<HTMLDivElement | null>;
@@ -215,11 +213,7 @@ function Body({
   const { shown } = useSyncExternalStore(page.open.subscribe, page.open.get);
   const hidden = (which: Side) => (side === which ? '' : 'small:hidden');
   return (
-    <main
-      {...outOfReach(isLost)}
-      className={`relative flex min-h-0 min-w-0 ${isLost ? OUT_OF_REACH : ''}`}
-      ref={place}
-    >
+    <main {...inReach(lost, 'relative flex min-h-0 min-w-0')} ref={place}>
       {isOpen ? (
         <ExplorerPlace isDrawer={isDrawer} onLeave={give}>
           <Explorer
@@ -313,7 +307,7 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
         {TOO_NARROW}
       </div>
       <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-hidden tiny:hidden">
-        <div {...outOfReach(now.lost)} className={now.lost ? OUT_OF_REACH : ''}>
+        <div {...inReach(now.lost)}>
           <Header
             onReset={askReset}
             onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
@@ -338,7 +332,7 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
         <Body
           code={looked}
           edits={edits}
-          isLost={now.lost}
+          lost={now.lost}
           isWide={open.isWide}
           mode={mode}
           page={code}
@@ -351,7 +345,7 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
         </Body>
         <div className="relative">
           {message?.isNote ? <Strip {...message} /> : null}
-          <div {...outOfReach(now.lost)} className={now.lost ? OUT_OF_REACH : ''}>
+          <div {...inReach(now.lost)}>
             <TimelineBar code={looked} session={session} />
           </div>
         </div>

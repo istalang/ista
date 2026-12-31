@@ -37,7 +37,7 @@ interface VariantShape {
 }
 
 export type Shape =
-  | { readonly kind: 'int' | 'float' | 'decimal' | 'bool' | 'string' | 'none' | 'any' }
+  | { readonly kind: 'int' | 'float' | 'decimal' | 'time' | 'bool' | 'string' | 'none' | 'any' }
   | { readonly kind: 'optional'; readonly of: JsonValue }
   | { readonly kind: 'array'; readonly items: JsonValue }
   | { readonly kind: 'map'; readonly values: JsonValue }
@@ -132,6 +132,9 @@ export function shapeOf({ schema, types }: Typed, name?: string): Shape {
   }
   if (dialect.decimal.is(schema)) {
     return { kind: 'decimal' };
+  }
+  if (dialect.time.is(schema)) {
+    return { kind: 'time' };
   }
   if (Array.isArray(schema.enum)) {
     return { kind: 'literals', values: listOf(schema.enum) };

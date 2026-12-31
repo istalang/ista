@@ -41,7 +41,10 @@ export function Breakpoints({ session }: { readonly session: BaseSession }): Rea
       />
       <ul aria-label="Breakpoints" className="m-0 list-none p-0">
         {at.map((each) => {
-          const words = lineWords(fileOf(each.module, now.build?.taken) ?? each.module, each.line);
+          const words = lineWords(
+            fileOf(each.module, session.build?.taken) ?? each.module,
+            each.line,
+          );
           return (
             <li
               className="flex min-h-7 items-center gap-2 pr-3 pl-[42px] text-[13px]"

@@ -17,7 +17,7 @@ import {
   stretchesOf,
   type Viewed,
 } from '@istalang/ista/playground';
-import type { StepsRead } from './steps-read.ts';
+import type { StepsRead } from '../../../view/history/steps-read.ts';
 
 type Moments = Pick<Viewed, 'moments'>;
 

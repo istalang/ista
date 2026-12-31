@@ -288,6 +288,26 @@ describe('a synchronous call a stand-in holds', () => {
   });
 });
 
+describe('a call that waits', () => {
+  it('is told as left for the person where no host module implements it', async () => {
+    const sending = [
+      'extern live async fn send(note: String) -> Int',
+      'live async fn main() -> Int: await send("hi")',
+    ];
+    const leftBy = async (hosts: Parameters<typeof buildOf>[1]) => {
+      const { until } = testing(buildOf(program(...sending), hosts));
+      const { run } = await until('it loaded', (viewed) => viewed.run?.leftToPerson !== undefined);
+      return run?.leftToPerson;
+    };
+    const answering = writtenHost(
+      '/pkg/host/sender.ts',
+      "export default { '/pkg/main.send(String)': async () => 1 };",
+    );
+    expect(await leftBy([])).toEqual(['/pkg/main.send(String)']);
+    expect(await leftBy([answering])).toEqual([]);
+  });
+});
+
 describe('a synchronous call nobody implements', () => {
   it('refuses every start, naming it, as soon as the build is loaded', async () => {
     const { send: sent, until, view } = testing(buildOf(fixtureProgram));

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { shapeOf } from './interface-shape.ts';
 import { dialect, isStated, type JsonSchema } from './schema-dialect.ts';
 
-const { bigInt, float, decimal, optional, named } = dialect;
+const { bigInt, float, decimal, time, optional, named } = dialect;
 
 const kindOf = (schema: JsonSchema) => shapeOf({ schema, types: {} }).kind;
 
@@ -13,6 +13,7 @@ describe("a schema of an interface's dialect", () => {
     expect([bigInt.write, bigInt.read].map(kindOf)).toEqual(['int', 'int']);
     expect([float.write, float.read].map(kindOf)).toEqual(['float', 'float']);
     expect(kindOf(decimal.schema)).toBe('decimal');
+    expect(kindOf(time.schema)).toBe('time');
     expect(kindOf({ type: 'string' })).toBe('string');
   });
 

@@ -34,7 +34,7 @@ const ANSWERED = 'Answered';
 /** Why there is nothing to answer, as the run stood. */
 function emptyWhy(session: BaseSession, elsewhere: number): string {
   const { there } = session;
-  if (there.starts.size === 0 && there.contexts.size === 0) {
+  if (session.starts.size === 0 && session.contexts.size === 0) {
     return 'Nothing has run yet. When the program makes a call that can wait and nothing answers it, the call lands here.';
   }
   if (elsewhere > 0) {

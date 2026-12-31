@@ -1,0 +1,142 @@
+/**
+ * The stack of what is selected at the place looked at, read one way for the debugger, which shows
+ * it, and the timeline, whose step out goes by it, so it is asked of the session once: as it stands
+ * by the frame it waits in, and looking back by the line it stood on.
+ */
+
+import {
+  lineStoodOn,
+  type Place,
+  type RanBy,
+  resultOf,
+  streamOf,
+  type VariablesAnswer,
+  type Viewed,
+} from '@istalang/ista/playground';
+import { useAsked } from '../../../kit/session/use-asked.ts';
+import { standingOf } from '../../../kit/words/names.ts';
+import type { BaseSession } from '../../../view/base-session.ts';
+import { askedOnce } from '../../../view/history/asked-once.ts';
+import { type StepsRead, stepsLooked } from '../../../view/history/steps-read.ts';
+import { standingPlace } from './frame-shown.ts';
+import { lineStepOf } from './line-stood.ts';
+import { NO_RECORD, READING, recordOf, STEPS_GONE, wasTold } from './record-of.ts';
+
+/**
+ * Where a stack is read in a stream: at a step of it, or in a frame as it stands. At a step that
+ * ended a frame, the line of its caller `caller` is stood on: the stack is the caller's, read where
+ * that line began if the step's holds the caller no more (it waited while what it called ran on).
+ */
+export type StackPlace =
+  | {
+      readonly at: number;
+      readonly caller?: { readonly frame: number; readonly step: number };
+    }
+  | { readonly frame: number };
+
+/**
+ * Where the stack of `ran` is read as it stood at `place`, looking back: at the line it stood on
+ * then (line-stood.ts), `at` none where the record holds no such line. Undefined while that is
+ * asked, or with no place.
+ */
+function useStoodPlace(
+  session: Pick<BaseSession, 'command' | 'now'>,
+  ran: RanBy | undefined,
+  place: Place | undefined,
+): { readonly at: StackPlace | undefined } | undefined {
+  const { now } = session;
+  return useAsked(
+    place === undefined || ran === undefined
+      ? undefined
+      : {
+          key: `${now.run?.run}:${streamOf(ran)}:line:${place.moment}:${place.step}`,
+          ask: async () => ({ at: await stoodPlace(now, ran, place, stepsLooked(session)) }),
+        },
+  );
+}
+
+async function stoodPlace(
+  now: Pick<Viewed, 'moments'>,
+  ran: RanBy,
+  place: Place,
+  read: StepsRead,
+): Promise<StackPlace | undefined> {
+  const at = await lineStepOf(now, place, read);
+  if (at === undefined) {
+    return undefined;
+  }
+  const [step] = await read(streamOf(ran), at, at);
+  if (step?.kind !== 'return') {
+    return { at };
+  }
+  const line = lineStoodOn(await read(streamOf(ran), 0, at));
+  return line === undefined ? { at } : { at, caller: line };
+}
+
+/** A stack read of a record, innermost first. */
+export type StackShown = Pick<VariablesAnswer, 'stack'>;
+
+/** The stack of `ran` at `place`: undefined while it is asked, with no frame where no record holds it. */
+function useStack(
+  session: Pick<BaseSession, 'command' | 'now'>,
+  ran: RanBy | undefined,
+  place: StackPlace | undefined,
+): StackShown | undefined {
+  return useAsked(
+    ran === undefined || place === undefined
+      ? undefined
+      : {
+          key: `${session.now.run?.run}:${streamOf(ran)}:${JSON.stringify(place)}`,
+          ask: async () => ({ stack: await stackAt(session, ran, place) }),
+        },
+  );
+}
+
+async function stackAt(
+  session: Pick<BaseSession, 'command' | 'now'>,
+  ran: RanBy,
+  place: StackPlace,
+): Promise<StackShown['stack']> {
+  const stream = streamOf(ran);
+  const read = async (asked: { readonly at: number } | { readonly frame: number }) =>
+    resultOf(await askedOnce(session, { kind: 'variables', stream, ...asked }))?.stack ?? [];
+  if ('frame' in place) {
+    return await read({ frame: place.frame });
+  }
+  const { at, caller } = place;
+  const stack = await read({ at });
+  if (caller === undefined) {
+    return stack;
+  }
+  const from = stack.findIndex(({ frame }) => frame === caller.frame);
+  return from < 0 ? await read({ at: caller.step }) : stack.slice(from);
+}
+
+/**
+ * What is said where the record holds no stack at `place`: a step it passed was dropped, one it has
+ * not reached is to come.
+ */
+function noStackWords(record: ReturnType<typeof recordOf>, place: StackPlace | undefined): string {
+  const isGone = place !== undefined && 'at' in place && wasTold(record, place.at);
+  return isGone ? STEPS_GONE : NO_RECORD;
+}
+
+/**
+ * The stack of `ran` as it stands, or looking back, as it stood at the place of `then`; and what is
+ * said with none to show.
+ */
+export function useStackThere(
+  session: Pick<BaseSession, 'command' | 'now'>,
+  ran: RanBy | undefined,
+  then: { readonly place: Place | undefined } | undefined,
+): { readonly stack: StackShown | undefined; readonly none: string } {
+  const { now } = session;
+  const record = ran && recordOf(now, ran);
+  const stood = useStoodPlace(session, ran, then?.place);
+  const standing = ran && standingPlace(standingOf(ran, now), record?.last);
+  const place = then === undefined ? standing : stood?.at;
+  const stack = useStack(session, ran, place);
+  const isAsked =
+    place === undefined ? then?.place !== undefined && stood === undefined : stack === undefined;
+  return { stack, none: isAsked ? READING : noStackWords(record, place) };
+}

@@ -25,20 +25,15 @@ import { recordedWords } from '../../kit/words/recorded.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { buildStanding } from '../../view/build.ts';
 import { intoLibrariesKey, lookedAt } from '../../view/history/position.ts';
-import {
-  type StackPlace,
-  stoodThen,
-  useStack,
-  useStoodPlace,
-} from '../../view/history/stack-asked.ts';
+import { stoodThen } from '../../view/history/stood-then.ts';
 import { playOn } from '../../view/pace/breakpoints.ts';
 import { canPace } from '../../view/pace/pace.ts';
 import { Breakpoints } from './breakpoints.tsx';
 import { Contexts } from './contexts.tsx';
 import { Failure } from './failure.tsx';
-import { shownFrame, standingPlace } from './frames/frame-shown.ts';
+import { shownFrame } from './frames/frame-shown.ts';
 import { CallStack, Variables } from './frames/frames.tsx';
-import { NO_RECORD, READING, recordOf, STEPS_GONE, wasTold } from './record-of.ts';
+import { useStackThere } from './frames/stack-there.ts';
 import { Stops } from './saves.tsx';
 import { statusOf } from './status.ts';
 import { useNow } from './use-now.ts';
@@ -93,8 +88,8 @@ function Pause({ session }: { readonly session: BaseSession }): ReactNode {
 }
 
 /** What the tree says while nothing has run, as the build and the run stand. */
-function noneWords({ now }: BaseSession): string {
-  const { kind } = buildStanding(now.build);
+function noneWords({ build, now }: BaseSession): string {
+  const { kind } = buildStanding(build);
   if (kind === 'compiling') {
     return 'Waiting for the first build';
   }
@@ -118,31 +113,6 @@ function nothingThen(then: ReturnType<typeof stoodThen> | undefined): string | u
   return then.began ? NO_LINE : NOT_BEGUN;
 }
 
-/**
- * What is said where the record holds no stack at `place`: a step it passed was dropped, one it has
- * not reached is to come.
- */
-function noStackWords(record: ReturnType<typeof recordOf>, place: StackPlace | undefined): string {
-  const isGone = place !== undefined && 'at' in place && wasTold(record, place.at);
-  return isGone ? STEPS_GONE : NO_RECORD;
-}
-
-/** The stack of `ran` as it stands, or as it stood `then`; and what is said with none to show. */
-function useStackThere(
-  session: BaseSession,
-  ran: RanBy,
-  then: ReturnType<typeof stoodThen> | undefined,
-) {
-  const { now } = session;
-  const record = recordOf(now, ran);
-  const stood = useStoodPlace(session, ran, then?.place);
-  const place = then === undefined ? standingPlace(standingOf(ran, now), record?.last) : stood?.at;
-  const stack = useStack(session, ran, place);
-  const isAsked =
-    place === undefined ? then?.place !== undefined && stood === undefined : stack === undefined;
-  return { stack, none: isAsked ? READING : noStackWords(record, place) };
-}
-
 /** Of what is selected, as it stands or as it stood at the position: its values, stack, stops. */
 function Selected({
   session,
@@ -161,7 +131,7 @@ function Selected({
     standsNow?.state === 'returned' && standsNow.returned !== undefined
       ? recordedWords(standsNow.returned)
       : undefined;
-  const { stack, none } = useStackThere(session, ran, then);
+  const { stack, none } = useStackThere(session, ran, then && { place: then.place });
   const nothing = nothingThen(then);
   const frame = shownFrame(stack);
   const { error } = standsNow ?? {};
@@ -211,7 +181,7 @@ export function Debugger({ session }: { readonly session: BaseSession }): ReactN
     now: time,
     intoLibraries,
   });
-  const ran = now.selection ?? looked?.ran;
+  const ran = session.selection ?? looked?.ran;
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <div className="flex flex-col items-center gap-2 px-3.5 py-3 text-center empty:hidden">

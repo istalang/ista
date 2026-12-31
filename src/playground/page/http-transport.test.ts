@@ -10,6 +10,7 @@ import { protocolVersion } from '../protocol/agreed.ts';
 import type { Hello } from '../protocol/page-events.ts';
 import { type HttpSeams, httpTransport } from './http-transport.ts';
 import { eventLine } from './local-addresses.ts';
+import type { SessionLost } from './transport.ts';
 
 const refusal = new Error('The server refused the connection.');
 
@@ -44,7 +45,7 @@ function away(
       }),
     ...seams,
   });
-  let lost = 0;
+  const lost: SessionLost[] = [];
   const heard: Hello[] = [];
   transport.events(
     undefined,
@@ -53,9 +54,7 @@ function away(
         heard.push(event);
       }
     },
-    () => {
-      lost += 1;
-    },
+    (why) => lost.push(why),
   );
   /** Lets what the transport awaits settle. */
   const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -64,7 +63,9 @@ function away(
     waits,
     heard,
     asked: () => asked,
-    lost: () => lost,
+    lost: () => lost.length,
+    /** Why the session is out of reach, as last told. */
+    why: () => lost.at(-1),
     settled,
     /** Ends the pause the transport waits in, as its time passing does. */
     passed: async () => {
@@ -92,7 +93,7 @@ describe('a transport whose server is away', () => {
     const page = away();
     await page.settled();
     expect(page.asked()).toBe(1);
-    page.transport.retry();
+    page.transport.retry?.();
     await page.settled();
     expect(page.asked()).toBe(2);
     page.transport.close();
@@ -144,13 +145,15 @@ it('reads nothing of a server of another version, says why, and goes on when it 
     why: "The playground's server is of another version than this page: load the page again.",
   });
   await page.settled();
-  expect({ heard: page.heard, reloads, lost: page.lost() }).toEqual({
+  expect({ heard: page.heard, reloads, why: page.why() }).toEqual({
     heard: [],
     reloads: [protocolVersion + 1],
-    lost: 1,
+    why: 'otherVersion',
   });
-  page.transport.retry();
+  page.transport.retry?.();
   await page.settled();
   expect(page.heard).toEqual([hello]);
+  // Of its own version, a server gone is only out of reach.
+  expect(page.why()).toBe('unreachable');
   page.transport.close();
 });

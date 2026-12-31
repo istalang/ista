@@ -19,7 +19,7 @@
  * - The state is a store, as the view is: `get` gives the same object until it changes.
  */
 
-import { panelKey, stored, type View, viewOf } from '@istalang/ista/playground';
+import { panelKey, refusalOf, stored, type View, viewOf } from '@istalang/ista/playground';
 import { codeFollowed } from '../frame/code/code-followed.ts';
 import type { CodeLooked } from '../frame/code/code-looked.ts';
 import { type OpenFiles, openFiles } from '../frame/code/open-files.ts';
@@ -350,7 +350,7 @@ export function webShell({
       // Before the session is told: a pause on its way would build the code being replaced
       // with the new example's host modules.
       pause.forget();
-      return (await view.send({ kind: 'example', id })).kind === 'done';
+      return refusalOf(await view.send({ kind: 'example', id })) === undefined;
     },
     replaced: (example) => {
       // Another program: no line of the last one's is stopped at.

@@ -316,3 +316,41 @@ QA (nuka, r62):
 > debts.md: local dev-page "keeps every past moment drawn" failed once in 3.9 s (an assertion) in a
 > whole-file run, then 4 of 4 passed; message not kept. Not exercised: R2. Not judged: merged p5a and p5g
 > commits. Still owed: the human look at the drag, toolbar and artboards.
+
+## Wave 3: the refactor and the debts
+
+SHIPPED:
+- **Asked once, one way:** `useAsked` takes one `{ key, ask }`; the latest of several asks is told by
+  `latestAsked`; a question to the record is asked once a view. One press of a step asks each thing
+  once, counted by a test that fails without it. At the present the debugger and the timeline read
+  one stack; they asked it in two ways before.
+- **Derived once:** the code's marks are the same object while what they are read off is, so the
+  editor compares no text.
+- One each: `isPlaying`; a refused start's words; `resultOf` and `refusalOf`; `thrownMessage`; a
+  session's field by its one name; what is out of reach. `retry` and `lost` are both optional.
+- **A person sees:** no "Stopped" after picking an example; the picker named "Example" at 390 px; the
+  Debugger speaks of answering calls only where one can be left for the person; a page of another
+  version than `ista` told to load again, with a button for it; a `Time` in a call's arguments, answer
+  and result written as a time; a refused start in the same words everywhere.
+
+REACHES outside the phase's list, approved (#235710, #235745): `useAsked` and one line of the ORM's
+database panel; the `date-time` mark of the interface schema and its readers (`kit/words/values.ts`,
+`kit/form`, `kit/schema`); `http-transport.ts`, `session-transport.ts`; a line each of `start.tsx` and
+`to-answer.tsx`; `leftToPerson` on the `run` event (`run-state.ts`, `page-events.ts`, one line of `session.ts`).
+Also one import line of `frame-shown.ts` (P5a's), the stack's types having moved beside it.
+
+DEVIATED: `stretchesOf` is not memoized here: the plan gives it to P5a. `placesOf` asks one at a time
+and never keeps the latest alone: a program that plays outruns the answers.
+
+PLAN IMPACT:
+- The stack's reading is `panels/debugger/frames/`: `stack-there.ts`, `line-stood.ts`, `record-of.ts`.
+- P5a's "wait stood on" goes into `standingPlace`, which the timeline's step out now reads too.
+- `history/looking.ts` (P5a) and two lines of `panels/logs` (P4b) still spell what is one here.
+
+DEBT FILED: none.
+
+CHECKS: the whole quick tier, 15,674 passed; typechecks, lint, cohesion, knip, citations, layers. In
+browsers: the web shell, the site's page, the shop's, `ista dev`'s page and server. One fails, P2c's
+known debt: `playground/page.nightly.test.ts` "lays its panels out by the width of its own box".
+
+RISK: loading the page again from its button (`location.reload`) has no test beyond the button.

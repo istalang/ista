@@ -10,17 +10,20 @@ import { closedAfterEach } from '../../../src/playground/session/record/statemen
 import { nameOf } from '../../../src/playground/session/session.test-kit.ts';
 import { buildOf, program } from '../../../src/playground/testing/fixture.test-kit.ts';
 import { recordedWords } from './recorded.ts';
+import { stamp } from './times.ts';
 import { written } from './values.ts';
 
 const testing = closedAfterEach();
 
 const pricing = program(
   "from '/std/decimal' import Decimal",
+  "from '/std/time' import Time",
   'enum Shape { Box(width: Int, height: Int), Empty }',
   'type State = "paid" | "open"',
   'struct Priced<T>:',
   '  zeta: T',
   '  total: Decimal',
+  '  due: Time',
   '  note: String?',
   '  late: String?',
   '  shape: Shape',
@@ -30,10 +33,10 @@ const pricing = program(
 );
 
 const given =
-  '[{"zeta":3,"total":"84.8","note":null,"late":"late","shape":{"_type":"Box","width":2,"height":1},"state":"paid"}]';
+  '[{"zeta":3,"total":"84.8","due":"2026-12-29T10:00:00.000Z","note":null,"late":"late","shape":{"_type":"Box","width":2,"height":1},"state":"paid"}]';
 
 describe('a value read from its JSON and from the record', () => {
-  it('is written the same: its name, its fields as declared, a Decimal bare, an optional, a literal', async () => {
+  it('is written the same: its name, its fields as declared, a Decimal bare, a Time to the minute, an optional, a literal', async () => {
     const made = buildOf(pricing);
     const session = testing(made);
     const described = made.kind === 'built' ? made.interface : undefined;
@@ -58,7 +61,7 @@ describe('a value read from its JSON and from the record', () => {
       types: described?.types.read ?? {},
     });
     expect(fromJson).toBe(
-      'Priced{zeta: 3, total: 84.8, note: none, late: "late", shape: Box(width: 2, height: 1), state: "paid"}',
+      `Priced{zeta: 3, total: 84.8, due: ${stamp(Date.parse('2026-12-29T10:00:00Z'))}, note: none, late: "late", shape: Box(width: 2, height: 1), state: "paid"}`,
     );
     expect(input === undefined ? undefined : recordedWords(input)).toBe(fromJson);
   });

@@ -5,7 +5,7 @@
  *
  * - **It reconnects by itself,** from the last event it heard: a stream that ends or fails is
  *   opened again after a pause, for the transport's life. The page is told each time it is lost
- *   (`lost`), and the pause grows while the server stays away, up to a few seconds, so a server
+ *   and why (`lost`), and the pause grows while the server stays away, up to a few seconds, so a server
  *   that is gone is not asked three times a second for an evening; `retry` asks now. The server answers whether it goes on
  *   from there (`hello.resumed`), so a restarted `ista dev`, another session at the same address,
  *   is heard as one, and the page starts over.
@@ -28,7 +28,7 @@ import type { Answered, CommandKind } from '../protocol/page-commands.ts';
 import { refused } from '../protocol/page-commands.ts';
 import type { Hello, SessionEvent } from '../protocol/page-events.ts';
 import { eventsRead, localAddresses, type Sent, wrongSessionStatus } from './local-addresses.ts';
-import type { Transport } from './transport.ts';
+import type { SessionLost, Transport } from './transport.ts';
 
 /** What a transport over HTTP is given of the page it runs in. */
 export interface HttpSeams {
@@ -197,8 +197,14 @@ export function httpTransport(base: string, seams: HttpSeams): Transport {
   const session = lastSession();
 
   /** Follows the events from after `after`, one stream after another, until the transport closes. */
-  async function follow(after: string | undefined, heard: Heard, lost: () => void): Promise<void> {
+  async function follow(
+    after: string | undefined,
+    heard: Heard,
+    lost: (why: SessionLost) => void,
+  ): Promise<void> {
     let last = after;
+    /** Why the stream being read will have been lost, if it is. */
+    let why: SessionLost = 'unreachable';
     const told: Reader = (event) => {
       if (closed.aborted) {
         return false;
@@ -210,6 +216,7 @@ export function httpTransport(base: string, seams: HttpSeams): Transport {
         session.heard(event.session);
       } else {
         session.none(otherVersion);
+        why = 'otherVersion';
         reload?.(event.protocol);
         return false;
       }
@@ -217,12 +224,13 @@ export function httpTransport(base: string, seams: HttpSeams): Transport {
       return true;
     };
     while (!closed.aborted) {
+      why = 'unreachable';
       if (shown?.now() === false) {
         // biome-ignore lint/performance/noAwaitInLoops: each stream follows the one before it.
         await untilShown(shown, closed);
       } else if (await streamed(seams, addressOf(localAddresses.events(last)), closed, told)) {
         session.lost();
-        lost();
+        lost(why);
         await reopening.due();
       }
     }

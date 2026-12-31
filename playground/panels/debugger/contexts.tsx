@@ -145,20 +145,20 @@ export function Contexts({
   const { there } = session;
   const end = isOverThere(session) ? runEnd(there) : undefined;
   const [hideReturned] = usePageState(hideReturnedKey, false);
-  const nodes = ranTree(there, hideReturned, there.selection);
+  const nodes = ranTree(there, hideReturned, session.selection);
   if (nodes.length === 0) {
     return <Row title={nothingShown(there, none)} tone="mute" />;
   }
   return (
     <>
       <Row
-        isCurrent={there.selection === undefined}
-        isOn={there.selection === undefined}
+        isCurrent={session.selection === undefined}
+        isOn={session.selection === undefined}
         onPress={() => session.select(undefined)}
         title={EVERYTHING}
       />
       {nodes.map((node) => {
-        const isOn = sameRan(node.ran, there.selection);
+        const isOn = sameRan(node.ran, session.selection);
         const failed = node.standing.state === 'failed';
         return (
           <div key={streamOf(node.ran)}>

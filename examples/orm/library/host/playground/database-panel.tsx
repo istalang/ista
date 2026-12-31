@@ -102,16 +102,20 @@ const firstPageWords = ({ looksBack }: Session) =>
 function usePage(session: Session, table: TableListed, page: number): RowsPage | undefined {
   const canAsk = canAskPage(session);
   const asked = useAsked<RowsPage>(
-    // Asked again as the table changes under it.
-    page > 0 && canAsk ? `${table.name} ${page} ${table.total}` : undefined,
-    async () => {
-      const answer = await session.send({
-        kind: 'rows',
-        table: table.name,
-        page,
-      } satisfies RowsAsked);
-      return answer.kind === 'done' ? (answer.result as RowsPage) : undefined;
-    },
+    page > 0 && canAsk
+      ? {
+          // Asked again as the table changes under it.
+          key: `${table.name} ${page} ${table.total}`,
+          ask: async () => {
+            const answer = await session.send({
+              kind: 'rows',
+              table: table.name,
+              page,
+            } satisfies RowsAsked);
+            return answer.kind === 'done' ? (answer.result as RowsPage) : undefined;
+          },
+        }
+      : undefined,
   );
   return page === 0 ? table : asked;
 }

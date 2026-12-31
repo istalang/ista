@@ -30,7 +30,7 @@ import type { Hello, SessionEvent } from '../protocol/page-events.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
 import { nothingProjected, type Projected, projected } from './held/projection.ts';
 import { type Stored, stored } from './store.ts';
-import type { Transport } from './transport.ts';
+import type { SessionLost, Transport } from './transport.ts';
 
 /** A line of the source a page goes to: an error's, or a site of what ran. */
 export type SourceLine = Pick<Site, 'module' | 'line' | 'column'>;
@@ -50,8 +50,8 @@ export interface Viewed extends Projected {
   readonly opened: OpenedPanel | undefined;
   /** The source line a link went to, until the page or the line it stands on moves on. */
   readonly source: SourceLine | undefined;
-  /** Whether the session cannot be reached now: nothing is heard of it and no command reaches it. */
-  readonly lost: boolean;
+  /** Why the session cannot be reached now, nothing heard of it and no command reaching it; none while it is. */
+  readonly lost: SessionLost | undefined;
 }
 
 /** A page's view. */
@@ -78,7 +78,7 @@ const nothingViewed: Viewed = {
   selection: undefined,
   opened: undefined,
   source: undefined,
-  lost: false,
+  lost: undefined,
 };
 
 const isSameSite = (one: Site | undefined, other: Site | undefined): boolean =>
@@ -96,7 +96,7 @@ function afterHearing(viewed: Viewed, heard: Hello | SessionEvent) {
   const isSameRun = held.run?.run === viewed.run?.run && held.session === viewed.session;
   const gone = isSameRun ? {} : { position: undefined, opened: undefined };
   // Whatever is heard says the session is reached.
-  return { next: { ...viewed, ...held, lost: false, ...gone }, isSameRun };
+  return { next: { ...viewed, ...held, lost: undefined, ...gone }, isSameRun };
 }
 
 /** The view of the session `transport` reaches, listening from now on. */
@@ -137,7 +137,7 @@ export function viewOf(transport: Transport): View {
       looksOnceHeard(asked);
     }
   };
-  transport.events(undefined, hears, () => set({ ...get(), lost: true }));
+  transport.events(undefined, hears, (lost) => set({ ...get(), lost }));
   return {
     get,
     subscribe,
@@ -156,7 +156,7 @@ export function viewOf(transport: Transport): View {
     },
     open: (panel, item) => set({ ...get(), opened: { panel, item } }),
     openSource: (source) => set({ ...get(), source }),
-    retry: () => transport.retry(),
+    retry: () => transport.retry?.(),
     close: () => {
       clear();
       transport.close();

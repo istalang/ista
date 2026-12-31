@@ -111,6 +111,12 @@ const decimal = {
   is: ({ type, format }: Stated): boolean => type === 'string' && format === 'decimal',
 };
 
+/** A `Time`, which crosses as its ISO 8601 text, so a reader writes it as a time and not as text. */
+const time = {
+  schema: { type: 'string', format: 'date-time' } as JsonSchema,
+  is: ({ type, format }: Stated): boolean => type === 'string' && format === 'date-time',
+};
+
 /** The spellings, each with its writer and its reader (the banner). */
 export const dialect = {
   named,
@@ -120,4 +126,5 @@ export const dialect = {
   bigInt,
   float,
   decimal,
+  time,
 } as const;

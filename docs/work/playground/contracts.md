@@ -145,7 +145,7 @@ transport that could not reach one and a page alike.
 | Event | Carries |
 | --- | --- |
 | `build` | number, diagnostics, interface, offered or taken, stale, `making` (a shell is making one); its files; `project`: the entry, files and packages as last read, whatever came of the build |
-| `run` | none, playing, paused or ended (how: `RunEnd`), build, busy since |
+| `run` | none, playing, paused or ended (how: `RunEnd`), build, busy since, what refuses every start (`refused`), and once its runner loaded `leftToPerson`: the keys of the asynchronous externs no host module implements, so a call of one waits for the person |
 | `next` | what one step would let through, and the held queue |
 | `start`, `context` | two kinds, never one: name and how it stands (`Standing`, §7.2). A start says its `function` (its start key) and `isMain`, whether it is the start of the program's `main`: its `name` is the session's own spelling, which tells it from another and says nothing more, so no reader compares or parses one. A context says its `parent` (a ref), `startedBy` where a start of the session's made it, and the `function` it runs with its first `input` once its record told them: the function a block of one call calls, with what that call gave it; any other block by its own name, with no input. No `wait` event: a wait is told with what waits |
 | `moment` | what happened in a stream, in the run's one order (§7.1) |
