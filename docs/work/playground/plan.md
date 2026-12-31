@@ -53,10 +53,10 @@ tags: [playground, plan]
 
 - **Every phase has a reviewer, then QA.** Most batches change structure alone, so QA's work there is
   that nothing a person sees changed; the behaviour changes are named in each section.
-- **No full verify in a phase:** quick tests, both typechecks, lint, and the slow or nightly tests of
-  the files touched. The lead runs `test:full` twice: when P4a merges, since it changes the
-  lowering, the code generator and the recorder under everything after it; and, with the nightly
-  tests, after wave 4.
+- **No full verify in a phase, and no nightly in the task:** a dev runs quick tests, both
+  typechecks, lint, and a slow test only by its file when it touched it. The lead alone runs
+  `test:full`, twice: when P4a merges, since it changes the lowering, the code generator and the
+  recorder under everything after it; and after wave 4. The nightly tier runs outside tasks.
 - **Each phase makes true what it changed** in `docs/arch/` and `docs/reuse/`, in its own commits.
 - **A finding refused** is said in the phase's report with its reason, and its line goes.
 - **A paid line is deleted** from `debts.md` by who pays it.
@@ -64,7 +64,7 @@ tags: [playground, plan]
 ### To close
 
 1. The reviewer of `research/quality-review.md` reads the result against its own findings.
-2. The lead: build, every test, nightly tests, the cost against `main` measured again.
+2. The lead: build, every test (`test:full`, once), the cost against `main` measured again.
 3. The final QA (Opus) tests the whole by hand again, with breakpoints, file tabs, sizes and the
    drag. It approves before P6 starts.
 4. P6, then a cold merge review of the whole branch, `docs/arch/` and `docs/reuse/` made true,
@@ -277,8 +277,8 @@ The tests, which every wave before moved.
   trace's line terminators read or refused.
 - **Owns:** `*.test-kit.ts`, the website's, the shells' and the ORM's browser and slow tests.
 
-**Done when** no test imports a kit of another package by path, and the nightly tier passes five times
-in a row.
+**Done when** no test imports a playground kit that can ship by path (the rest listed for one tracker
+line, `decisions.md`).
 
 ## Close
 
