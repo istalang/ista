@@ -123,8 +123,13 @@ it('reads text put back as built, and shows Stop through an edit of a program th
   await page.keyboard.press('Home');
   await page.keyboard.insertText('# A line above.\n');
   await build(page).getByText('Build 1, behind your code').waitFor();
-  await page.keyboard.press('ControlOrMeta+Z');
-  await build(page).getByText('Build 1, up to date').waitFor();
+  // The editor undoes the line and its break apart: undone until the text is the build's again.
+  await expect
+    .poll(async () => {
+      await page.keyboard.press('ControlOrMeta+Z');
+      return page.locator('header').textContent();
+    })
+    .toContain('Build 1, up to date');
   await topButton(page, 'Run main').waitFor();
 
   await pickExample(page, 'Loop');

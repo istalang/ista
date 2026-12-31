@@ -131,11 +131,12 @@ it('builds an edited file when asked and never by itself, what ran kept until th
   await build(page).getByText('Build 2, behind your code').waitFor();
   await logs.getByText('Lines may have moved').waitFor();
   expect(await logs.getByText('edited once').count()).toBe(1);
-  // The file as it is now is read from the project, read only.
-  await codeRegion(page).getByText('log.info("edited twice")').waitFor();
+  // The file is shown as the build in use read it, whose lines the run's are, until the next build.
+  await codeRegion(page).getByText('log.info("edited once")').waitFor();
 
   await buildPressed(page);
   await build(page).getByText('Build 3, up to date').waitFor();
+  await codeRegion(page).getByText('log.info("edited twice")').waitFor();
   expect(await contextsListed(page)).toEqual([]);
   await ranToTheEnd(page);
   await (await panel(page, 'Logs')).getByText('edited twice').waitFor();

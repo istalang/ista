@@ -47,13 +47,13 @@ it('shows a diagnostic and a completion as a program is edited', { timeout }, as
   // of the build asked for.
   await page.locator('.squiggly-error').first().waitFor();
   expect(await page.getByLabel('Diagnostics').getByRole('listitem').count()).toBe(0);
-  await build(page);
-  await page.getByLabel('Diagnostics').getByText('Expected Int, found String.').waitFor();
   await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.type('fn other(): log.');
   const suggested = page.locator('.suggest-widget').getByText('info', { exact: true });
   await suggested.waitFor();
   expect(await suggested.count()).toBe(1);
+  await build(page);
+  await page.getByLabel('Diagnostics').getByText('Expected Int, found String.').waitFor();
 });
 
 /** The lines of the program as the editor draws them, from the top, their spaces as typed. */
