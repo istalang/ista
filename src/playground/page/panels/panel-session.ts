@@ -59,6 +59,12 @@ export interface PageSession {
    */
   readonly open: (panel: string, item?: unknown) => void;
   /**
+   * The opening it was last shown by, at `item`: another at each `open` of it, the same item or
+   * not, so what a person chose in it since holds until the next. None where nothing opened it,
+   * or a new run began since.
+   */
+  readonly opening: object | undefined;
+  /**
    * Whether the tab in front in the main area is that of the panel so named (as `open` names
    * one), at `item`: what a list of things a main panel opens marks the open one by.
    */
@@ -121,6 +127,7 @@ export function pageSessionOf(
   const viewed = view.get();
   const there = runThere(viewed);
   const { life = 'none', paused = false, build } = viewed.run ?? {};
+  const opening = panel !== undefined && viewed.opened?.panel === panel ? viewed.opened : undefined;
   return {
     manifest: viewed.build?.taken?.interface,
     run: { life: life === 'live' ? paceOf(paused) : life, build },
@@ -130,7 +137,8 @@ export function pageSessionOf(
     contexts: there.contexts,
     looksBack: viewed.position !== undefined,
     build: viewed.build,
-    item: panel !== undefined && viewed.opened?.panel === panel ? viewed.opened.item : undefined,
+    item: opening?.item,
+    opening,
     open: view.open,
     isInFront: (named, item) => isTabOf(front, panelNamed(named, undefined, viewed.standIns), item),
     start: (function_, arguments_ = []) =>

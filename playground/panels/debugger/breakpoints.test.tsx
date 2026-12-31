@@ -17,11 +17,13 @@ afterEach(cleanup);
 const text = () => document.body.textContent ?? '';
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const allOfThem = /^At breakpoints/u;
+/** The pace's switch, the last of Pause while no breakpoint is listed under it. */
+const lastOfPause = /in the whole program$/u;
 
 describe('the breakpoints listed', () => {
-  it('are none until one is set, which it says how to', () => {
+  it('are none until one is set, with no word of how', () => {
     paneled({ default: Debugger }, ready);
-    expect(text()).toContain('Press beside a line’s number');
+    expect(text()).toMatch(lastOfPause);
     expect(screen.queryByRole('list', { name: 'Breakpoints' })).toBeNull();
   });
 

@@ -244,17 +244,7 @@ function standing(viewed: Viewed): Status {
   if (built.kind === 'ahead' || built.kind === 'failed') {
     return { message: `Press Build: build ${built.using} does not include your last edits.` };
   }
-  if (viewed.build?.taken?.main === undefined) {
-    return { message: 'The build is ready. Start a function of the program in Start.' };
-  }
-  // A call waits for the person where no host module implements it, or its stand-in leaves it to them.
-  const isLeft = (viewed.run?.leftToPerson ?? []).length > 0;
-  const asks = isLeft || [...viewed.standIns.values()].some(({ needsPerson }) => needsPerson);
-  return {
-    message: asks
-      ? 'Press Run main, then answer the calls that wait for you.'
-      : 'Press Run main. Pause first to step through it one timer at a time.',
-  };
+  return {};
 }
 
 /** What the status reads beside the view. */

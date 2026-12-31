@@ -1,48 +1,18 @@
 /**
  * The external calls a run made (docs/arch/playground-plugins.md), for the Calls panel and
- * its tab: newest first, grouped by the host module that implements each, as the program's list
- * names it. A call nothing implements is one left for the person, under no module.
+ * its icon: newest first, those left for the person apart from the rest.
  *
- * - **Only what its stand-in lists among the calls** (`listedOf`): its plumbing (a connection opened, a
- *   transaction begun) is listed nowhere, and what reads as a line of the run (a statement) is Logs',
- *   each left out of the list and of the count alike.
- * - **A module of no package is named by its path,** without the scheme a page's bundle gives
- *   its address (`site:/hosts/mail.ts` is `hosts/mail.ts`).
+ * Only what its stand-in lists among the calls (`listedOf`): its plumbing (a connection opened, a
+ * transaction begun) is listed nowhere, and what reads as a line of the run (a statement) is
+ * Logs', each left out of the list and of its count alike.
  */
 
 import type { EventOf, PanelReport, Viewed } from '@istalang/ista/playground';
 import { listedOf, reportOf, scoped } from '@istalang/ista/playground';
-import { hostWords } from '../../kit/words/hosts.ts';
 import type { BaseSession } from '../../view/base-session.ts';
+import { isLeftOpen, openCalls, waitsNow } from '../../view/calls.ts';
 
 type Call = EventOf<'call'>;
-
-export interface CallGroup {
-  /** The host module; undefined for calls nothing implements. */
-  readonly host: string | undefined;
-  /** The package of the host module and its version, where a stand-in of it says so. */
-  readonly title: string;
-  /** What one of its calls is called: its stand-in's noun where every call has the one, else a call. */
-  readonly noun: string;
-  readonly calls: readonly Call[];
-}
-
-const NOBODY = 'Answered by nobody';
-
-function titleOf(host: string | undefined, { standIns }: Viewed): string {
-  if (host === undefined) {
-    return NOBODY;
-  }
-  return hostWords([...standIns.values()].find((standIn) => standIn.host === host) ?? { host });
-}
-
-const CALL = 'call';
-
-function nounOf(calls: readonly Call[]): string {
-  const nouns = new Set(calls.map(({ words }) => words?.noun ?? CALL));
-  const [only = CALL] = nouns;
-  return nouns.size === 1 ? only : CALL;
-}
 
 /** The calls the selection covers, newest first, and how many it leaves out. */
 export function callsMade(viewed: Viewed): {
@@ -54,13 +24,19 @@ export function callsMade(viewed: Viewed): {
   return { inside: inside.toReversed(), elsewhere };
 }
 
-/** `calls` under the host module that implements each, in the order each module first appears. */
-export function grouped(calls: readonly Call[], viewed: Viewed): readonly CallGroup[] {
-  const hosts = [...new Set(calls.map(({ host }) => host))];
-  return hosts.map((host) => {
-    const own = calls.filter((call) => call.host === host);
-    return { host, title: titleOf(host, viewed), noun: nounOf(own), calls: own };
-  });
-}
+/** Of the calls made, those listed as answered: every one but what is left for the person. */
+export const callsAnswered = (made: readonly Call[]): readonly Call[] =>
+  made.filter((call) => !isLeftOpen(call));
 
-export const callsReport = ({ there }: BaseSession): PanelReport => reportOf(callsMade(there));
+/**
+ * What the panel's icon counts: the calls left for the person, which ask for attention while one
+ * can be answered. After the run ended they are counted the same, as never answered, and ask for
+ * none, as of a place gone by: the count is of the place, and nothing is answered there.
+ */
+export function callsReport({ now, there }: BaseSession): PanelReport {
+  const open = openCalls(there);
+  return reportOf(
+    open,
+    open.inside.some((call) => waitsNow(now, call)),
+  );
+}

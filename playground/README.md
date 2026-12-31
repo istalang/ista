@@ -116,9 +116,9 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   page), never to the person's own editor.
 - **No "app" or "platform" in the page's texts:** a refused start says which stand-in failed and
   that nothing was started, and "Try again" makes a new runner. Tab groups are "Playground" and
-  one per package; a call's group in Calls is the module that answers it.
-- **After the run ended** a plug-in's panel is still read, over what was last published. "To
-  answer" counts open calls as Calls does.
+  one per package.
+- **After the run ended** a plug-in's panel is still read, over what was last published. Calls
+  still lists under "To answer" what was never answered, and counts it on its icon.
 - **Play lets due timers through** whatever calls are open; only the clock's jump waits for the
   person. A press on a held mark lets the next in order through, and says which went.
 - **A failed context** is drawn as `main`'s failure is.

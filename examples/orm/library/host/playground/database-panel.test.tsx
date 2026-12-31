@@ -199,6 +199,21 @@ describe("the Database panel's schema", () => {
     expect(text()).toContain('No schema');
   });
 
+  it('shows the schema again each time it is opened, the same database or not, and keeps a table into a new run', () => {
+    const first = {};
+    const shows = (opening: object | undefined) => {
+      cleanup();
+      drawn({ state: stateOf(notesOf(2)), run: live, opening });
+      return screen.getByRole('radio', { checked: true }).textContent;
+    };
+    expect(shows(first)).toBe('Schema');
+    view('notes 2');
+    expect(shows(first)).toBe('notes 2');
+    // A new run drops the opening: nothing led the page here since.
+    expect(shows(undefined)).toBe('notes 2');
+    expect(shows({})).toBe('Schema');
+  });
+
   it("shows a table's rows where its box is pressed", () => {
     drawn({ state: stateOf(notesOf(2)), run: live });
     press('Rows of notes');

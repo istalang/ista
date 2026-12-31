@@ -71,6 +71,21 @@ describe('a run', () => {
     expect(logs[0]?.at).toBe(startedAt + 5 + 60_000);
   });
 
+  it('that is over is told the pause chosen for the next run, which starts paused by it', async () => {
+    const { startMain, done, ended, until, view } = testing(fixtureBuild());
+    await startMain();
+    const first = await ended();
+    await done({ kind: 'pause' });
+    expect(view.get().run).toMatchObject({ life: 'ended', paused: true });
+    await done({ kind: 'play' });
+    expect(view.get().run).toMatchObject({ life: 'ended', paused: false });
+    await done({ kind: 'pause' });
+    await startMain();
+    const { run } = await until('a step held by the pause', ({ next }) => next?.step !== undefined);
+    expect(run?.run).not.toBe(first.run?.run);
+    expect(run).toMatchObject({ life: 'live', paused: true });
+  });
+
   it('that ended by itself starts clean at the next start, as a new run', async () => {
     const { startMain, ended, until } = testing(buildOf(counting(1)));
     await startMain();

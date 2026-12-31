@@ -16,11 +16,15 @@ export const isPlaying = ({ run }: Pick<Viewed, 'run'>): boolean =>
  * Whether the pace can be set: a build is taken, nothing refuses its start and no run is over.
  * Before a first start too, where it is how that run begins.
  */
-export const canPace = ({ run, build }: Pick<Viewed, 'run' | 'build'>): boolean =>
-  build?.taken !== undefined &&
-  run !== undefined &&
-  run.life !== 'ended' &&
-  run.refused === undefined;
+export const canPace = (viewed: Pick<Viewed, 'run' | 'build'>): boolean =>
+  canChoosePause(viewed) && viewed.run?.life !== 'ended';
+
+/**
+ * Whether pausing at every await can be chosen: as the pace can be set, and once a run is over
+ * too, where it is how the next run begins (the drawing, NextDebug: its stopped scene keeps it).
+ */
+export const canChoosePause = ({ run, build }: Pick<Viewed, 'run' | 'build'>): boolean =>
+  build?.taken !== undefined && run !== undefined && run.refused === undefined;
 
 /** A run that lets nothing pass, in the word every place says it by. */
 export const PAUSED = 'Paused';

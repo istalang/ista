@@ -10,22 +10,38 @@ import { Badge } from './badge.tsx';
 
 const MOVED = 'Lines may have moved';
 
+/** Blocks one under another, set in from the edges of what holds them. */
+const BLOCKS = 'flex flex-col gap-3.5 p-3.5 *:min-w-0';
+
 /**
- * A panel as every one is laid out: its head, and its blocks under it in a box that scrolls by
- * itself, so the head stays in sight.
+ * A panel as every one is laid out: its head, and under it, in a box that scrolls by itself so
+ * the head stays in sight, its blocks, or its sections (fold/fold.tsx) at the box's whole width.
  */
 export function Panel({
   children,
+  buttons,
+  of = 'blocks',
   ...head
-}: Parameters<typeof PanelHead>[0] & { readonly children: ReactNode }): ReactNode {
+}: Omit<Parameters<typeof PanelHead>[0], 'children'> & {
+  /** Its own buttons, at the head's end. */
+  readonly buttons?: ReactNode;
+  /** What it is made of: blocks set in from its edges, or sections that reach them. */
+  readonly of?: 'blocks' | 'sections';
+  readonly children: ReactNode;
+}): ReactNode {
   return (
     <>
-      <PanelHead {...head} />
+      <PanelHead {...head}>{buttons}</PanelHead>
       <div className="min-h-0 flex-1 overflow-auto">
-        <Blocks>{children}</Blocks>
+        <div className={of === 'blocks' ? BLOCKS : undefined}>{children}</div>
       </div>
     </>
   );
+}
+
+/** Words between a panel's sections, set in as a section's rows are. */
+export function Aside({ children }: { readonly children: ReactNode }): ReactNode {
+  return <div className="flex flex-col gap-2 px-3 py-2.5">{children}</div>;
 }
 
 /**
@@ -68,7 +84,7 @@ export function PanelHead({
 
 /** A panel's blocks, one under another. */
 export function Blocks({ children }: { readonly children: ReactNode }): ReactNode {
-  return <div className="flex flex-col gap-3.5 p-3.5 *:min-w-0">{children}</div>;
+  return <div className={BLOCKS}>{children}</div>;
 }
 
 export function Heading({

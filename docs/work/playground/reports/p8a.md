@@ -1,0 +1,53 @@
+---
+status: done
+---
+PHASE p8a — done
+SHIPPED:      Start, Debugger and Calls are full-width sections that fold, no boxes: one `Fold` look, the kit's `Section`
+              (folding kept by the page at `folded:<name>`), `Panel of="sections"`, `Inset`, `List inset`, `Aside`.
+              Start: a section per function (`main` first), the first non-`main` open as drawn, button "Start <name>".
+              Debugger: the run's buttons in its head (`RunButtons size="head"`), sections Contexts / Variables / Call stack /
+              Saves / Pause. Calls: To answer (form at once for the oldest waiting call), then Answered, each counted; the
+              Calls icon counts what is left for the person. No `answer` panel or id; none of the spec's four texts left.
+              A panel opened at a call unfolds the section holding it, once (`useLedInto`, kit/blocks/fold/led-into.ts).
+DEVIATED:     none of the plan. Readings of the drawing, where it or the spec is silent:
+              - Calls is flat: no grouping by host module (`hostWords`, `CallGroup`, `grouped` deleted).
+              - "Answered" is every call not left for the person, one in flight included, badged "Nobody yet"
+                (ruled by the lead: stands).
+              - Deleted with the four texts, with no word in their place: "It takes no inputs.", the idle hints of the
+                Debugger ("The build is ready…", both "Press Run main…"), the breakpoints' empty text, the empty-state
+                explanations of Calls/To answer, the answer form's heading, "Leave it waiting".
+                "Nothing passes until you step or play." is kept (not one of the four).
+              - Ruled by the lead: Pause keeps its head and "At every await" once the run is over, as the drawing's
+                stopped scene has it; the choice is the next run's (`canChoosePause`, view/pace/pace.ts). A run that is
+                over is told `paused` as the next run begins (`Pacing.pauseChosen`, session.ts `#tellRun`): one that ended
+                standing at a breakpoint reads not paused. This touches src/playground/session (pacing, session.ts).
+              - Ruled by the lead: calls in flight under "Answered" as "Nobody yet" stand.
+              - A titled call left for the person still shows what was passed (it is what is answered).
+PLAN IMPACT:  - `open(builtInIds.calls, call)` leads to a call left for the person; there is no `answer` id.
+              - panels/shared/{call-row,call-values,outcome-words} moved to panels/calls/; `answeredCalls` (view/calls.ts)
+                deleted, `isLeftOpen` exported; `callsReport` in calls-made.ts (the quiet filter line untouched).
+              - kit/blocks/fold.tsx is now kit/blocks/fold/{fold.tsx,inset.ts,led-into.ts}; `Fold` has no `strong`.
+              - Panels tested alone get the run's actions, so a `places` command is sent: assert with `sentOf(kind)`.
+              - Test kits: `control(name)` (frame/timeline/looking.test-kit.tsx) finds a run button in the timeline, since
+                the Debugger's head draws them too; browser kits answer in `panel(page, 'Calls')`, count on `'Calls'`.
+              - For P8c (told through the lead): examples/orm database-panel.tsx:247 leads `useChosenUntil` by
+                `session.item`; lead by `session.now.opened` as Calls does. `CallWords.noun` stays (Logs reads it).
+              - P8b is merged into this branch (ee41933bce): `phase merge` needs no update for it.
+DEFERRED:     none
+DEBT FILED:   - [ ] Found by P8a, older than it: `website/src/playground/page.nightly.test.ts`, "leaves Rollout's deploy to
+              the person…" is flaky (timed out in P8a's run and once on the task branch at 7611ad4f39; passed in QA's three runs).
+QA:           "P8a QA re-examined at 038abb6179: VERDICT pass
+              - Pause keeps its head and "At every await" once a run is over, as the drawing's stopped scene has it. Seen in a real browser (site example "A timer"): run over, switch pressed, Run main, and the next run starts Paused at its first timer.
+              - Test added, uncommitted, for you to commit: src/playground/session/run-life.test.ts, "is told the pause chosen for the next run, which starts paused by it". A real session: pause and play after the end are told, and the next run starts paused. The tests you had covered the panel's press and a run ended at a breakpoint, not the next run itself. Green.
+              - Quick tests of playground and src/playground: 937 passed, the new one included. Browser suites (site page, playground/web end-to-end): 24 passed. Typecheck of root and playground, and biome on both folders: clean.
+              - The ruling on calls in flight under Answered is noted; I have no open points.
+              - Your report's DEBT line says Rollout passed in QA's three runs: with this one, that is now right.
+              - Not run: `ista dev`'s own browser test, on this commit. Widths under 760 px were not looked at."
+              Its first verdict was fail (a section folded by hand unfolded by itself when its call moved section); fixed in 8fb102a5a0.
+REVIEW:       "P8a re-review of 038abb6179: APPROVE, verdict recorded, no findings and no open debt of mine. The rule is one getter (pauseChosen), read by restart and by what an ended run is told, with a session test; the report is corrected. Quick tests of src/playground/session and playground panels, view and frame pass (588). No browser test run by me."
+              Its first verdict was changes (led sections, one call row, one inset, browser tests, stale docs): all closed.
+              QA's test of the next run (run-life.test.ts) was committed after both verdicts, with this report: test only.
+RISK:         - Browser files run by me once, before the merge with P8b: web/end-to-end.nightly (17/18, the one failure fixed and
+                rerun green), local/dev-page.slow.nightly (22/22), website page.nightly (5/6, Rollout, see debt). The full,
+                slow and nightly suites were not run on the merged tree.
+              - Widths under 760 px were not looked at.

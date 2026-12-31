@@ -39,10 +39,12 @@ export {
 export { Button, type ButtonTone, LinkButton } from './blocks/button.tsx';
 export { Labelled, TextInput } from './blocks/fields/field.tsx';
 export { Picked } from './blocks/fields/picked.tsx';
-export { Fold } from './blocks/fold.tsx';
+export { Fold, Inset, Section } from './blocks/fold/fold.tsx';
+export { useLedInto } from './blocks/fold/led-into.ts';
 export { Icon } from './blocks/icon.tsx';
 export {
   Actions,
+  Aside,
   Blocks,
   Card,
   Empty,

@@ -3,9 +3,10 @@
  * the files (databases-panel.tsx): its schema as a diagram (schema-diagram.tsx), then a tab per table with its rows
  * by page (tables-listed.ts). Built from the playground's own blocks, so it looks as the built-in panels do.
  *
- * - **It opens on the schema;** a table's rows by its tab, or by its box in the diagram.
+ * - **It opens on the schema, each time it is opened** (`session.opening`); a table's rows by its tab, or by its box
+ *   in the diagram.
  * - The statements it ran are no part of it: each is a line of Logs, among what the program logged (database.ts).
- * - What is chosen (the tab, the page) is page state, kept while the panel is closed.
+ * - What is chosen (the tab, the page) is page state, kept while another tab is in front.
  * - The first page of a table is what the part published; any other is asked of it, which only a live run answers: once
  *   the run ended the panel shows the first pages it last published, and pages no further.
  * - Looking back, it shows what the part had published by the place (`session.state` is of then). It asks for no other
@@ -205,6 +206,23 @@ function Schema({
 }
 
 const SCHEMA = 'schema';
+
+/** The table a person chose, and the opening of the panel it was chosen after. */
+interface TableChosen {
+  readonly table?: string | undefined;
+  readonly since: object | undefined;
+}
+
+/**
+ * The table whose rows are shown; with none, the schema. A choice holds until the panel is opened
+ * again, which shows the schema: where no opening stands (a new run dropped it), nothing led the
+ * page here since, and the choice holds.
+ *
+ * Rejected: the kit's `useChosenUntil`, which lets go of a choice as its lead goes too, so a table
+ * looked at would give way to the schema at every new run.
+ */
+const tableChosen = ({ table, since }: TableChosen, opening: object | undefined) =>
+  opening === undefined || opening === since ? table : undefined;
 const tabOf = (table: string) => `table ${table}`;
 
 function Shown({
@@ -215,9 +233,9 @@ function Shown({
   readonly state: DatabaseState;
 }): ReactNode {
   const listed = tablesListed(state);
-  // The table whose rows are shown; with none, the schema.
-  const [chosen, setChosen] = usePageState<string | undefined>('table', undefined);
-  const table = listed.find(({ name }) => name === chosen);
+  const [chosen, setChosen] = usePageState<TableChosen>('table', { since: undefined });
+  const choose = (name: string | undefined) => setChosen({ table: name, since: session.opening });
+  const table = listed.find(({ name }) => name === tableChosen(chosen, session.opening));
   const tabs = [
     { id: SCHEMA, title: 'Schema' },
     ...listed.map(({ name, total }) => ({ id: tabOf(name), title: `${name} ${total}` })),
@@ -228,13 +246,13 @@ function Shown({
         choices={tabs}
         chosen={table === undefined ? SCHEMA : tabOf(table.name)}
         label="What is shown"
-        onChoose={(tab) => setChosen(listed.find(({ name }) => tabOf(name) === tab)?.name)}
+        onChoose={(tab) => choose(listed.find(({ name }) => tabOf(name) === tab)?.name)}
       />
       {state.problem === undefined ? null : (
         <ErrorBox message={state.problem} title="The tables could not be read" />
       )}
       {table === undefined ? (
-        <Schema onOpen={setChosen} state={state} />
+        <Schema onOpen={choose} state={state} />
       ) : (
         <Rows key={table.name} session={session} table={table} />
       )}

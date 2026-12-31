@@ -20,11 +20,11 @@ const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('butto
 const type = (label: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
-const requestLeave = /requestLeave/u;
-const deskRequest = /Desk\.request/u;
 /** A fold's own words: its mark, the function's name, then its signature. */
 const declared = /^.(?:main|requestLeave)\(/u;
 const mainFold = /^.main\(/u;
+/** The head of `main`'s section, by its name: the function, then its signature. */
+const mainHead = (name: string) => name.startsWith('main');
 const days = /^days/u;
 const reason = /^reason/u;
 const by = /^by/u;
@@ -46,6 +46,22 @@ describe('Start, by what the program declares', () => {
     expect(folds.find((words) => declared.test(words))).toMatch(mainFold);
   });
 
+  it('opens at first the first function that is not main, which the header runs', () => {
+    paneled(panel, ready);
+    expect(screen.queryByRole('button', { name: 'Start main' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Start requestLeave' })).toBeTruthy();
+  });
+
+  it('opens main where the program has no other function', () => {
+    const { taken } = builds.ready;
+    const starts = taken.interface.starts.filter(({ key }) => key === keys.main);
+    paneled(panel, [
+      { ...builds.ready, taken: { ...taken, interface: { ...taken.interface, starts } } },
+      ...ready.slice(1),
+    ]);
+    expect(screen.getByRole('button', { name: 'Start main' })).toBeTruthy();
+  });
+
   it('names a function as the interface names it, whatever its key spells', () => {
     const { taken } = builds.ready;
     const starts = taken.interface.starts.map((start) =>
@@ -55,22 +71,21 @@ describe('Start, by what the program declares', () => {
       { ...builds.ready, taken: { ...taken, interface: { ...taken.interface, starts } } },
       ...ready.slice(1),
     ]);
-    press(deskRequest);
     expect(screen.getByRole('button', { name: 'Start Desk.request' })).toBeTruthy();
     expect(text()).not.toContain('requestLeave');
   });
 });
 
 describe('Start, by what is started', () => {
-  it('runs main, which takes no inputs', () => {
+  it('starts main, which takes no inputs', () => {
     const { sentOf } = paneled(panel, ready);
-    press('Run main');
+    fireEvent.click(screen.getByRole('button', { name: mainHead }));
+    press('Start main');
     expect(sentOf('start')).toEqual([{ kind: 'start', function: keys.main, arguments: '[]' }]);
   });
 
   it('starts a function with the inputs typed, each of its type', () => {
     const { sentOf } = paneled(panel, ready);
-    press(requestLeave);
     type(days, '3');
     type(reason, 'rest');
     type(by, 'omid');
@@ -86,7 +101,6 @@ describe('Start, by what is started', () => {
 
   it('starts nothing while an input is missing, and says which beside its field', () => {
     const { sent } = paneled(panel, ready);
-    press(requestLeave);
     press('Start requestLeave');
     expect(sent).toEqual([]);
     expect(text()).toContain('An Int, like 3');
@@ -104,7 +118,8 @@ describe('Start, by what is started', () => {
 
   it('says a refusal beside what was started', async () => {
     paneled(panel, ready, { answered: () => ({ refused: 'main takes one argument' }) });
-    press('Run main');
+    fireEvent.click(screen.getByRole('button', { name: mainHead }));
+    press('Start main');
     await expect.poll(text).toContain('main takes one argument');
   });
 });

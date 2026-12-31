@@ -258,8 +258,8 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
         show={show}
         shows={shows}
       />
-      <PlacePanel lays="itself" session={session} title="Logs">
-        <div className="min-h-0 flex-1 overflow-auto py-1">
+      <PlacePanel of="sections" session={session} title="Logs">
+        <div className="py-1">
           {matching.length > drawn.length ? (
             <div className="px-4 py-1">
               <Actions note={`${matching.length - drawn.length} earlier lines`}>

@@ -25,8 +25,8 @@ import { contextOwnName, contextWords } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
 import { futureWords } from '../../view/awaited/awaited.ts';
 import { standingPlace } from '../../view/history/stack-there.ts';
-import { askedWords } from '../shared/call-values.ts';
-import { outcomeWords } from '../shared/outcome-words.ts';
+import { askedWords } from '../calls/call-values.ts';
+import { outcomeWords } from '../calls/outcome-words.ts';
 import { shownFrame } from './frames/frame-shown.ts';
 
 const testing = closedAfterEach(afterEach);
