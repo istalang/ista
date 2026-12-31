@@ -354,3 +354,15 @@ The three sizes:
 **Alternatives.** A second word in `CallWords` for the column (a field with one user, for a case of several databases that is not built).
 
 **Where.** `design-next.md` § A call shown as a line of Logs; P8c.
+
+## What only the Clock panel read is deleted with it
+
+**Question.** Deleting the Clock panel leaves its feed without a reader: the timers set (`TimerSet`, the `timerSet` seam of the run, `timersSet` of the record), the clock's `started` event, the text input's keys. Some of it is in files the table gives P8c.
+
+**Decided.** P8b deletes all of it, touching only those lines in P8c's files.
+
+**Why.** A replaced path goes with what replaced it; the new drawing has no line per timer. Left in, the record would keep and send what nothing shows.
+
+**Alternatives.** Keeping the feed for a later timers view (speculative, and recorded on every run meanwhile); leaving the deletion to P6.
+
+**Where.** P8b; `contracts.md`.
