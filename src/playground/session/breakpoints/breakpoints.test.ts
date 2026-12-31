@@ -213,16 +213,6 @@ describe('a run with breakpoints', () => {
   });
 });
 
-/** The build of `text`, its file with it as a shell gives one. */
-const withFiles = (text: string) => ({
-  ...buildOf(text),
-  project: {
-    entry: module,
-    packages: {},
-    files: [{ path: 'main.ista', module, text, digest: text, whose: 'author' as const }],
-  },
-});
-
 describe('the lines stopped at', () => {
   const text = [runtimeImport, '', 'live async fn main() -> Int:', '  const one = 1', '  one + 1'];
   const lines = ({ view }: Pick<Session, 'view'>) =>
@@ -236,10 +226,10 @@ describe('the lines stopped at', () => {
 
   it('follow their line as the text is edited, and stop the run there', async () => {
     const tested = stepped(testing, program(...text));
-    tested.session.made(withFiles(program(...text)));
+    tested.session.made(buildOf(program(...text)));
     await stopAt(tested, [5]);
     tested.session.made(
-      withFiles(program(...text.slice(0, 3), '  const zero = 0', ...text.slice(3))),
+      buildOf(program(...text.slice(0, 3), '  const zero = 0', ...text.slice(3))),
     );
     expect(lines(tested)).toEqual([6]);
     await tested.startMain();
@@ -257,7 +247,7 @@ describe('the lines stopped at', () => {
     });
     expect(await tested.done({ kind: 'built', module })).toEqual({ text: left });
     // Mended since, with two lines typed above.
-    tested.session.made(withFiles(program('# One.', '# Two.', ...text)));
+    tested.session.made(buildOf(program('# One.', '# Two.', ...text)));
     expect(lines(tested)).toEqual([7]);
   });
 });

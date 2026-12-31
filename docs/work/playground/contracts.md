@@ -140,7 +140,8 @@ never says which.
 
 **Which build is in use, and how the texts stand against it.** Nothing builds by itself after a
 shell's first build: not an edit, not a file changed on disk, not a breakpoint pressed. A build is
-made only while no run lives, so there is one build at a time, `taken`, and none offered beside it.
+made only while no run lives, and nothing starts while one is being made (`start` is refused),
+so there is one build at a time, `taken`, and none offered beside it.
 
 - A shell tells its session the texts as they stand whenever they change (`Session.textsRead`, what
   `textsOfProgram` reads of a workspace beside `ProgramBuilds`, a query that builds and keeps nothing): the key a build

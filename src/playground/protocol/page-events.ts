@@ -103,13 +103,13 @@ export type MomentWhat =
   /** A context's commit: what the stretch saved had awaited, where an answer began it. */
   | { readonly kind: 'saved'; readonly awaited?: Awaited; readonly outcome?: Outcome };
 
-/** The event of kind `Kind`. */
 /**
  * How a program's texts stand against the build in use: its own (`built`), differing with no
  * build of them tried (`ahead`), or differing with the last attempt, of these very texts, failed.
  */
 export type TextsStanding = 'built' | 'ahead' | 'failed';
 
+/** The event of kind `Kind`. */
 export type EventOf<Kind extends EventBody['kind']> = Extract<EventBody, { readonly kind: Kind }>;
 
 export type EventBody =
@@ -153,7 +153,7 @@ export type EventBody =
   /** The lines the run stops at, and whether it stops at any. They outlive a run. */
   | {
       readonly kind: 'breakpoints';
-      /** With whether a statement begins on its line in the newest build: with none, nothing can stop there. */
+      /** With whether a statement begins on its line in the build in use: with none, nothing can stop there. */
       readonly at: readonly (Breakpoint & { readonly stands: boolean })[];
       readonly on: boolean;
     }

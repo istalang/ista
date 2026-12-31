@@ -16,7 +16,8 @@
  *   runner is asked to serve them, until the next start.
  * - **A build is made only while no run lives,** and a good one is taken as it is made, a clean
  *   state on it: what an ended run told goes with the build it ran in. So one build is in use, and
- *   the `build` command is refused beside a live run (builds.ts).
+ *   the `build` command is refused beside a live run, and a start while a build is being made
+ *   (builds.ts).
  * - **A start is made where its function runs** (§17.3): live code as a run of its own, ista code
  *   as a call into a context the call makes, named as a start is. The call's arguments are
  *   checked first, since the call's own end is nobody's answer here: it comes when the function
@@ -103,10 +104,7 @@ export class Session {
     return build;
   }
 
-  /**
-   * A build was made: taken at once where it can run, a clean state on it, else only told. A run
-   * that began while it was being made ends for it: nothing runs in a build that is not in use.
-   */
+  /** A build was made: taken at once where it can run, a clean state on it, else only told. */
   made(build: BuildMade): void {
     const isTaken = this.#builds.made(build);
     this.#breakpoints.follow(this.#builds.taken);
@@ -248,7 +246,9 @@ export class Session {
     if (taken === undefined) {
       return refused('No build of the program runs yet.');
     }
-    const kind = startKind(taken, asked, { by, isLive, check: this.#kept.checks?.arguments });
+    const { isMaking } = this.#builds;
+    const check = this.#kept.checks?.arguments;
+    const kind = startKind(taken, asked, { by, isLive, isMaking, check });
     if (kind.refused !== undefined) {
       return refused(kind.refused);
     }

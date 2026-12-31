@@ -117,6 +117,40 @@ describe('the texts beside the build in use', () => {
   });
 });
 
+describe('a build asked for', () => {
+  const asking = () => {
+    const workspace = memoryWorkspace({ main: returning('1') });
+    const builds = new ProgramBuilds(testSideRunner);
+    const asked: ProgramAsked = { workspace, entry: main, hosts: [] };
+    return { workspace, builds, asked };
+  };
+
+  it('is asked for again where it was never made: only a build made is the last', () => {
+    const { builds, asked } = asking();
+    expect(builds.pending(asked)).toBeDefined();
+    expect(builds.pending(asked)?.().kind).toBe('built');
+    expect(builds.pending(asked)).toBeUndefined();
+  });
+
+  it('shows a source as the build read it, whatever the texts became since', () => {
+    const { workspace, builds, asked } = asking();
+    builds.pending(asked)?.();
+    workspace.write(main, returning('2'));
+    textsOfProgram(asked);
+    expect(builds.source({ file: 'main.ista' }).text).toBe(returning('1'));
+    builds.pending(asked)?.();
+    expect(builds.source({ file: 'main.ista' }).text).toBe(returning('2'));
+  });
+
+  it('fails, told by why, where no program is found, and is no build to make twice', () => {
+    const { builds } = asking();
+    const none = { none: 'The package names no program.' };
+    expect(textsOfProgram(none)).toEqual({ told: none.none, digests: new Map() });
+    expect(builds.pending(none)?.()).toMatchObject({ kind: 'failed', told: none.none });
+    expect(builds.pending(none)).toBeUndefined();
+  });
+});
+
 describe('reading how the texts stand', () => {
   it('builds nothing and keeps nothing: the build of them is still to make', () => {
     const workspace = memoryWorkspace({ main: returning('1') });

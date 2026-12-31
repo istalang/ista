@@ -8,21 +8,15 @@
  * by a second grammar that would drift from the first.
  */
 
-import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { semanticTokensOf } from '../../editor/language-service/semantic-tokens/semantic-tokens.ts';
-import type { Workspace } from '../../editor/language-service/workspace.ts';
 import type { Commands } from '../protocol/page-commands.ts';
 
-/** The source of `workspace`'s module `module`, as a page shows it; undefined where it holds none. */
+/** The source `tree` is of, as a page shows it: a tree a build read stays that build's text. */
 export function sourceShown(
-  workspace: Workspace,
-  module: ModuleId,
-): Commands['source']['result'] | undefined {
-  const tree = workspace.treeOf(module);
-  return (
-    tree && {
-      text: tree.source.text,
-      spans: semanticTokensOf(tree).map(({ span, type }) => ({ ...span, token: type })),
-    }
-  );
+  tree: Parameters<typeof semanticTokensOf>[0],
+): Commands['source']['result'] {
+  return {
+    text: tree.source.text,
+    spans: semanticTokensOf(tree).map(({ span, type }) => ({ ...span, token: type })),
+  };
 }

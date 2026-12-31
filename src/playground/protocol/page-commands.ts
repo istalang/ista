@@ -30,7 +30,7 @@ export interface StretchPlaces {
   readonly ran: boolean;
 }
 
-/** A line the run is to stop at (docs/arch/playground.md, Breakpoints), of the newest build's text. */
+/** A line the run is to stop at (docs/arch/playground.md, Breakpoints), of the text of the build in use. */
 export interface Breakpoint {
   /** The module of its file, as a build's `files` name it. */
   readonly module: string;
@@ -130,8 +130,8 @@ export interface Commands {
     readonly result: undefined;
   };
   /**
-   * The text of a file, by its module, that a breakpoint's line is of: the newest build's that can
-   * run, or with none that has it the one a line was given with, for an editor whose text went on since.
+   * The text of a file, by its module, that a breakpoint's line is of: the build's in use,
+   * or with none that has it the one a line was given with, for an editor whose text went on since.
    */
   readonly built: {
     readonly command: { readonly module: string };

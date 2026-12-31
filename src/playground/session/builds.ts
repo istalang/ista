@@ -26,10 +26,7 @@ import type { EventOf, TextsStanding } from '../protocol/page-events.ts';
 import type { StartedBy } from '../protocol/ran-by.ts';
 
 /** A build that can run, with its number. */
-export type BuildHeld = Extract<BuildMade, { kind: 'built' }> & {
-  readonly number: number;
-  readonly told: string;
-};
+export type BuildHeld = Extract<BuildMade, { kind: 'built' }> & { readonly number: number };
 
 /** How a start begins, or why not. */
 type StartKind =
@@ -48,6 +45,8 @@ interface StartBeside {
   readonly by: StartedBy;
   /** Whether a run lives. */
   readonly isLive: boolean;
+  /** Whether a build is being made. */
+  readonly isMaking: boolean;
   readonly check: InputChecks['arguments'] | undefined;
 }
 
@@ -63,8 +62,12 @@ interface StartBeside {
 export function startKind(
   build: BuildHeld,
   asked: CommandOf<'start'>,
-  { by, isLive, check }: StartBeside,
+  { by, isLive, isMaking, check }: StartBeside,
 ): StartKind {
+  // As a build is refused beside a run: what would start is about to be another build's.
+  if (isMaking) {
+    return { refused: 'A build is being made: start once it is.' };
+  }
   const { function: function_ } = asked;
   const start = build.interface.starts.find(({ key }) => key === function_);
   if (start === undefined) {
@@ -86,11 +89,8 @@ export function startKind(
 const filesShown = ({ files }: ProjectRead): ProjectShown['files'] =>
   files.map(({ text: _, digest: __, ...file }) => file);
 
-/** A build as the session holds one: always told from every other of other texts. */
-type BuildTold = BuildMade & { readonly told: string };
-
 /** What `build` read of its texts. */
-const textsOf = ({ told, project }: BuildTold): TextsRead => ({
+const textsOf = ({ told, project }: BuildMade): TextsRead => ({
   told,
   digests: new Map(project?.files.map(({ path, digest }) => [path, digest])),
 });
@@ -103,7 +103,7 @@ function changedBetween(then: TextsRead['digests'], now: TextsRead['digests']): 
 
 export class Builds {
   #latest = 0;
-  #last: BuildTold | undefined;
+  #last: BuildMade | undefined;
   #taken: BuildHeld | undefined;
   /** The project as a build last read it: one that found no program to build read none. */
   #project: ProjectRead | undefined;
@@ -116,6 +116,11 @@ export class Builds {
   }
 
   #making = false;
+
+  /** Whether a shell is making a build now: what is in use is about to be another. */
+  get isMaking(): boolean {
+    return this.#making;
+  }
 
   /**
    * What `make` makes, a build said under way until the making ends, however it ends: `told`
@@ -140,10 +145,8 @@ export class Builds {
    * `build` was made, of the texts as they then stood: the last one, and the one in use if it can
    * run. Whether it was taken: one alike the build in use (the same files and host modules) is not.
    */
-  made(made: BuildMade): boolean {
+  made(build: BuildMade): boolean {
     this.#latest += 1;
-    // Alike by what its maker tells builds apart by; one that says nothing is alike none.
-    const build = { ...made, told: made.told ?? `build ${this.#latest}` };
     this.#last = build;
     this.#project = build.project ?? this.#project;
     this.#texts = textsOf(build);

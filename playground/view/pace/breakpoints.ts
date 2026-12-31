@@ -2,7 +2,7 @@
  * The breakpoints as the page draws them (docs/arch/playground.md, Breakpoints), one reading for
  * the margin of every code and the debugger's list.
  *
- * **A session's line is of the newest build's text,** and the code shown may be of another: an
+ * **A session's line is of the text of the build in use,** and the code shown may be of another: an
  * editor's typed since, a project's file as it stands while no build of it works. So each is drawn
  * where its line is in the text shown, and a press is told as the line it is in the build
  * (`dotsOver`, `pressedAt`), by the lines the two texts share.
@@ -15,7 +15,7 @@ import { type Looked, lookedAt } from '../history/position.ts';
 
 type Dots = ReadonlyMap<number, BreakpointDot>;
 
-/** The dots of the module `module`, by the lines of the newest build's text. */
+/** The dots of the module `module`, by the lines of the text of the build in use. */
 export const dotsIn = (
   { breakpoints }: Pick<Viewed, 'breakpoints'>,
   module: string | undefined,

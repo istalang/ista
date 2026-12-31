@@ -76,6 +76,20 @@ describe('the builds', () => {
     expect((await ended()).starts.get('main')?.returned).toEqual(int(3));
   });
 
+  it('refuse a start while one is being made: what would start is about to be another', async () => {
+    const { session, send, startMain, ended } = testing(buildOf(counting(1)));
+    const next = Promise.withResolvers<ReturnType<typeof buildOf>>();
+    const making = session.building(() => next.promise);
+    expect(await send({ kind: 'start', function: '/pkg/main.main()', arguments: '[]' })).toEqual({
+      kind: 'refused',
+      why: 'A build is being made: start once it is.',
+    });
+    next.resolve(buildOf(counting(2)));
+    await making;
+    await startMain();
+    expect((await ended()).starts.get('main')?.returned).toEqual(int(2));
+  });
+
   it('refuse a build beside a run that lives, whatever shell would make it', async () => {
     let asked = 0;
     const waiting = program(
@@ -109,7 +123,7 @@ describe('the builds', () => {
       taken: { number: 1 },
       latest: 2,
       texts: 'failed',
-      changed: [],
+      changed: ['main.ista'],
     });
     expect(build?.diagnostics).toMatchObject([
       { severity: 'error', at: { module: '/pkg/main', line: 1 } },

@@ -93,7 +93,8 @@ function lineFrom(from: (module: string) => string | undefined, to: BuildHeld | 
 
 export class Breakpoints {
   #held: EventOf<'breakpoints'> = { kind: 'breakpoints', at: [], on: true };
-  #newest: BuildHeld | undefined;
+  /** The build in use, whose text the lines are of. */
+  #inUse: BuildHeld | undefined;
   /** The texts lines were given of before a build had their file, by module. */
   readonly #given = new Map<string, string>();
   readonly #hits = new WeakMap<RunKept, Hits>();
@@ -111,7 +112,7 @@ export class Breakpoints {
 
   /** The run stops at `at` alone, or at none where `on` is false. */
   set(at: readonly Breakpoint[], on: boolean): void {
-    const each = at.map((asked) => placed(asked, this.#newest));
+    const each = at.map((asked) => placed(asked, this.#inUse));
     this.#held = { kind: 'breakpoints', at: inOrder(each), on };
     this.#stops = undefined;
   }
@@ -135,22 +136,22 @@ export class Breakpoints {
     }
   }
 
-  /** `newest` is the build in use now: each line goes where it went. */
-  follow(newest: BuildHeld | undefined): void {
-    if (newest === this.#newest) {
+  /** `taken` is the build in use now: each line goes where it went. */
+  follow(taken: BuildHeld | undefined): void {
+    if (taken === this.#inUse) {
       return;
     }
-    // Read off the text held until now, before the newest replaces it.
-    const lineNow = lineFrom((module) => this.built(module)?.text, newest);
+    // Read off the text held until now, before the build taken replaces it.
+    const lineNow = lineFrom((module) => this.built(module)?.text, taken);
     const at = this.#held.at.map((each) => ({ ...each, line: lineNow(each) }));
-    this.#newest = newest;
+    this.#inUse = taken;
     this.set(at, this.#held.on);
     this.#given.clear();
   }
 
   /** The text of the file `module` is, which its lines here are of; none known before one is given. */
   built(module: string): { readonly text: string } | undefined {
-    const text = textIn(this.#newest, module) ?? this.#given.get(module);
+    const text = textIn(this.#inUse, module) ?? this.#given.get(module);
     return text === undefined ? undefined : { text };
   }
 
@@ -165,7 +166,7 @@ export class Breakpoints {
 
   /** What the build in use stops at; none where it stops at nothing. */
   #stopsAt(): StopsAt | undefined {
-    const build = this.#newest;
+    const build = this.#inUse;
     const { at, on: isAnyOn } = this.#held;
     const set = at.filter(({ on, stands }) => isAnyOn && on && stands);
     if (build === undefined || set.length === 0) {

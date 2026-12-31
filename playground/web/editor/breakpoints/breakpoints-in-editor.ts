@@ -2,7 +2,7 @@
  * The breakpoints in a page's editor (docs/arch/playground.md, Breakpoints): the dots in the
  * margin of the file it shows, and a press there.
  *
- * - **The session's lines are of the newest build's text** and the file's text goes on ahead of it,
+ * - **The session's lines are of the text of the build in use** and the file's text goes on ahead of it,
  *   so each is drawn where its line is now, by the lines the two texts share, and a press is told
  *   as the line it is in the build (../../../view/pace/breakpoints.ts). Nothing is kept beside the
  *   two texts, so a dot can't drift from what the session holds.

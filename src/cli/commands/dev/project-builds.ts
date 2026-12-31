@@ -25,10 +25,10 @@ import { standingView } from '../../../editor/lsp/project-loader.ts';
 import { type ServedProjects, servedProjects } from '../../../editor/lsp/served-projects.ts';
 import {
   type BuildToMake,
+  type NoProgram,
   type ProgramAsked,
   ProgramBuilds,
   type TextsRead,
-  textsOfNone,
   textsOfProgram,
 } from '../../../playground/build/program-builds.ts';
 import { unbuilt } from '../../../playground/build/workspace-build.ts';
@@ -89,18 +89,16 @@ export class ProjectBuilds {
 
   /** The build of the program as the disk stands; undefined where nothing a build is told by moved. */
   pending(): BuildToMake | undefined {
-    const asked = this.#asked();
-    return 'none' in asked ? this.#builds.none(asked.none) : this.#builds.pending(asked);
+    return this.#builds.pending(this.#asked());
   }
 
   /** The program's texts as the disk stands, as a build of them would be told; nothing is built. */
   texts(): TextsRead {
-    const asked = this.#asked();
-    return 'none' in asked ? textsOfNone(asked.none) : textsOfProgram(asked);
+    return textsOfProgram(this.#asked());
   }
 
   /** The program as the disk names it now, or why none is found to build. */
-  #asked(): ProgramAsked | { readonly none: string } {
+  #asked(): ProgramAsked | NoProgram {
     const reading = { files: this.#files, sideRunner: this.#sideRunner };
     const location = entryLocation(
       { cwd: this.#cwd, files: this.#files },
