@@ -20,6 +20,7 @@ import {
   selectedTrack,
   steppedByKey,
   timeline,
+  timelineShown,
   walkedBack,
   walkedOn,
 } from 'ista-playground/frame/frame-driven.test-kit';
@@ -147,6 +148,7 @@ it('shows the shop on a database in the page: listed under the files, its schema
   await database.getByText('Rows 1 to 1 of 1').waitFor();
 
   // A clean start: the database is empty again, so the same one order is written.
+  await timelineShown(page);
   await ranToTheEnd(page);
   await expect.poll(() => tabsListed(database)).toEqual(sold);
   await database.getByText('Rows 1 to 1 of 1').waitFor();
