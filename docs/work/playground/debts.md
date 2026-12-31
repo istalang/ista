@@ -21,6 +21,10 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - [ ] P5b stepping, p4a's (the lead placed it): a value a `case` binds is written beside its `await select`, not beside the `case` (final QA, W9's second half): the record tells what a statement changed on the statement's own line, and a `case` is none. It needs a site for a binding in the record.
 - [ ] P5b review, for the lead to place (the record's contract): the record tells what a statement changed whole, on the statement's own step, also what it wrote many steps later, so the page infers which statements were over by a place from the shape of the steps (`statementsOver`, `playground/frame/code/line-marks.ts`: a frame's next step that is no call). A change told at the step it happened, or a statement's end told, would delete the inference.
 
+## P5a
+
+- [ ] P5a recheck 12 (3c663299bb), derive never mirror, not blocking: the `timer` event is now all derived from what the page already holds, the waits of its starts and contexts and the clock (`timersWaiting`, `src/playground/history/waits-stood.ts`), and `runThere` derives it so for a place in the past. The session still tells it, the projection still stores it, and `timersOf` (`playground/view/timers.ts`) then finds by name the very wait each timer was read off. The page deriving it at the present too, each with its wait, would delete the event, the held field and that search. To check first: the event stands as the runner last went quiet, where the waits move at once.
+
 ## P5b
 
 - [ ] P5e (the refactor), for the lead to place: a `Time` that crossed as JSON (a call's arguments and answer, a start's result) still reads as its text, `"2026-12-29T10:00:00.000Z"`: its schema is `{type: "string"}` with nothing saying it is a time, so `playground/kit/words/values.ts` cannot tell it from a `String`. The interface's schema would mark it (`format`), then the reader writes it by `stamp` as the record's reader does.

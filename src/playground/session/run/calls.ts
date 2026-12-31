@@ -62,10 +62,10 @@ export class Calls {
   readonly #held: number[] = [];
   /** Where each delegated job's `delegate` stood, its lines and its place in the run. */
   readonly #delegations = new Map<string, Delegation & { readonly where: Where }>();
-  /** The job each call's live code ran. */
-  readonly #jobs = new Map<number, string>();
   /** The calls each job's live code made, in order: a wait on the job is tied to the last not let go of. */
   readonly #madeBy = new Map<string, number[]>();
+  /** The calls a job's live code made: no stream's code stands where one happens. */
+  readonly #byJobs = new Set<number>();
   /** How many calls stand in each state, counted as they change: asked at every pace. */
   readonly #counts = new Map<CallShown['state'], number>();
   /** The call filling each future, by the runs it is of and its id there. */
@@ -181,8 +181,8 @@ export class Calls {
     const made = delegated === undefined ? undefined : (this.#madeBy.get(delegated) ?? []);
     const isFirst = made === undefined || made.length === 0;
     if (delegated !== undefined && made !== undefined) {
-      this.#jobs.set(call, delegated);
       this.#madeBy.set(delegated, [...made, call]);
+      this.#byJobs.add(call);
     }
     if (fills !== undefined) {
       this.#fillings.set(fillingKey(fills.in, fills.future), call);
@@ -311,7 +311,7 @@ export class Calls {
 
   /** Where in the run the code that made `call` stands now. */
   #whereNow({ call, by }: CallShown): Where {
-    return this.#seams.where(this.#jobs.has(call) ? undefined : by);
+    return this.#seams.where(this.#byJobs.has(call) ? undefined : by);
   }
 
   #unhold(call: number): void {

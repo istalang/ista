@@ -192,7 +192,8 @@ states for the whole program.
   something awaits, by its own name, two of one instant being two rows that fire together. One
   that lost a `select` is still the runtime's, and nobody's to wait for; the runner tells none.
 - **A stand-in's own plumbing is no stop:** the answer of a call it described as quiet passes by
-  itself, paused too, and no step is told or spent at it.
+  itself, paused too, and no step is told or spent at it. Where the run stands at a breakpoint
+  nothing passes, so it waits there and passes as the person goes on, by a step or by play.
 
 ## Stepping
 

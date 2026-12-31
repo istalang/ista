@@ -31,7 +31,8 @@
  *   none. What fires is an instant, the earliest: every timer of that run due by then together.
  * - **A stand-in's own plumbing is no stop** (a call it described as quiet, a connection opened):
  *   it is no line of the program's, so its answer passes by itself, paused or not, and no step
- *   is told or spent at it.
+ *   is told or spent at it. Not where the run stands at a breakpoint, where nothing passes until
+ *   the person has it go on: it passes then, with whatever they went on by.
  * - **Only when the runner is quiet:** one thing at a time, each once nothing is ready, so the
  *   order a person saw is the order the program takes.
  * - The clock is the session's alone: it moves by a jump, a step or by hand, and a clean start
@@ -250,8 +251,9 @@ export class Pacing {
   }
 
   /**
-   * Lets exactly one through, pausing first; why not, where nothing can be. While the program
-   * still runs, what is next isn't known: the step is owed, and taken once the runner is quiet.
+   * Lets exactly one through, pausing first; why not, where nothing can be. The step is owed, and
+   * taken once the runner is quiet, while what is next isn't known: the program still runs, or
+   * only plumbing is held, behind a breakpoint, which passes first.
    */
   step(): string | undefined {
     this.pause();
@@ -260,15 +262,16 @@ export class Pacing {
     if (link === undefined) {
       return 'No run lives.';
     }
-    if (link.quiet === undefined) {
-      this.#pace = 'stepping';
-      return undefined;
-    }
     const next = this.#next();
-    if (next === undefined) {
+    if (link.quiet === undefined || (next === undefined && this.kept.calls.plumbingHeld)) {
+      this.#pace = 'stepping';
+      this.#goOn();
+      this.pace();
+    } else if (next === undefined) {
       return 'Nothing is held or waiting on a timer.';
+    } else {
+      this.#let(next);
     }
-    this.#let(next);
     return undefined;
   }
 
@@ -279,6 +282,7 @@ export class Pacing {
     }
     return new Promise((resolve) => {
       this.#stepping = { ...step, ended: resolve };
+      this.#goOn();
       this.#pace = 'playing';
       this.#seams.paceChanged();
       this.pace();
@@ -368,7 +372,7 @@ export class Pacing {
   /** Lets through what the pace lets of a quiet runner; whether a jump of the clock is what is next. */
   #paced(): boolean {
     const plumbing = this.kept.calls.plumbingHeld;
-    if (plumbing !== undefined) {
+    if (plumbing !== undefined && this.#hit.place === undefined) {
       this.#let({ kind: 'answer', call: plumbing });
       return false;
     }

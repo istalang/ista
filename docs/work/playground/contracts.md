@@ -473,7 +473,8 @@ type RunEnd =
   out.
 - **What a stand-in's `describe` gives** (`CallWords`): `title`, `result`, `answeredBy`; `quiet`,
   its own plumbing, which Calls leaves out of its list and count, and which is no stop: its
-  answer passes by itself, paused too, and `next` neither names nor holds it; `noun`, what Calls counts a
+  answer passes by itself, paused too, and `next` neither names nor holds it. Where the run
+  stands at a breakpoint it waits, and passes as the person goes on; `noun`, what Calls counts a
   group of such calls in; `panel`, the id of its panel that shows the call, which Calls leads to.
 - **A build under way:** `ProgramBuilds.pending` gives a build as one to make (`BuildToMake`),
   undefined where nothing moved, and a shell makes it inside `Session.building(make)`, which says

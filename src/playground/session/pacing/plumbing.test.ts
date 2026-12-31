@@ -61,4 +61,43 @@ describe("a stand-in's own plumbing, a call it described as quiet", () => {
     expect(over.starts.get('main')).toMatchObject({ state: 'returned', returned: int(42) });
     expect(nexts, 'a step told at the plumbing').not.toContainEqual({ kind: 'answer', call: 1 });
   });
+
+  /** The same, a line of the program's own before the connection. */
+  const counting = program(
+    'extern live async fn connect() -> Int',
+    'extern live async fn ask(question: String) -> Int',
+    'live async fn main() -> Int:',
+    '  const one = 1',
+    '  const connection = await connect()',
+    '  one + connection + await ask("How many?")',
+  );
+  const lineBefore = 4;
+
+  /** A run standing at the breakpoint on the line before the connection, whose answer is held. */
+  async function stoodBefore() {
+    const run = testing(buildOf(counting, [database()]));
+    const at = [{ module: '/pkg/main', line: lineBefore, on: true }];
+    await run.done({ kind: 'breakpoints', at, on: true });
+    await run.startMain();
+    await run.until('the breakpoint to be come to', ({ hit }) => hit !== undefined);
+    return run;
+  }
+
+  it.each([
+    ['a step', { kind: 'step' }],
+    ['play', { kind: 'play' }],
+  ] as const)(
+    'stays behind a breakpoint the run stands at, and passes with %s from it',
+    async (_, on) => {
+      const { done, callIs, leftToPerson } = await stoodBefore();
+      // Nothing passes where the run stands at a breakpoint: the place stays told.
+      const held = await callIs(1, 'held');
+      expect(held.hit).toBeDefined();
+      expect(held.run).toMatchObject({ life: 'live', paused: true });
+      await done(on);
+      const asked = await leftToPerson(2);
+      expect(asked.calls.get(1)).toMatchObject({ state: 'done' });
+      expect(asked.hit).toBeUndefined();
+    },
+  );
 });
