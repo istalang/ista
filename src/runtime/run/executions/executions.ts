@@ -73,6 +73,8 @@ export class Executions {
    * catches): what awaited it is read once the stack is gone (`awaitChain`).
    */
   readonly #escaped = new WeakMap<object, Execution>();
+  /** The panics a job's end was already told of, or that left no job's code. */
+  readonly #blamed = new WeakSet<object>();
   /** Whether an execution parked since the instance last committed: each await commits (§15.2). */
   parkedSinceCommit: boolean;
   /** The execution that parked last, whose await a commit that fails names. */
@@ -260,6 +262,7 @@ export class Executions {
       if (this.#running.length === 1 && isObject(error)) {
         this.#escaped.set(error, execution);
       }
+      this.#panickedIn(error);
       throw error;
     } finally {
       this.#running.pop();
@@ -267,6 +270,21 @@ export class Executions {
       if (execution.ended && execution.job !== undefined) {
         this.#seams.jobEnded(execution.job, ended);
       }
+    }
+  }
+
+  /**
+   * `error` left the code running now: where that is a job's, the job ended by it, told once, by
+   * the innermost call it left, before the end of the run serving it.
+   */
+  #panickedIn(error: unknown): void {
+    if (!isObject(error) || this.#blamed.has(error)) {
+      return;
+    }
+    this.#blamed.add(error);
+    const job = this.jobRunning();
+    if (job !== undefined) {
+      this.#seams.jobEnded(job, 'panicked');
     }
   }
 

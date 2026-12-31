@@ -206,15 +206,15 @@ export type Told =
   | { readonly kind: 'waiting'; readonly of: RanBy; readonly waits: readonly WaitTold[] }
   /**
    * A job's live code began, in the start `by` serving it, or is over (runtime `JobLife`): it
-   * `returned` what it was delegated for, or was `stopped`, let go of unanswered or its start
-   * ended.
+   * `returned` what it was delegated for, `panicked`, which fails its start next, or was
+   * `stopped`, let go of unanswered or its start ended.
    */
   | {
       readonly kind: 'served';
       readonly job: JobNamed;
       readonly life:
         | { readonly kind: 'began'; readonly by: string }
-        | { readonly kind: 'ended'; readonly how: 'returned' | 'stopped' };
+        | { readonly kind: 'ended'; readonly how: 'returned' | 'stopped' | 'panicked' };
     }
   | { readonly kind: 'logged'; readonly records: readonly LogTold[] }
   /**

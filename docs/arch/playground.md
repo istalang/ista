@@ -152,8 +152,10 @@ build always records and exports every start and every exportable public constan
   waited: its `failed` moment at the wait's line, its error naming the wait's frame.
 - **A delegated job is a third who ran** (`RanBy`: a start, a context, or a context's job by its
   number and attempt, `protocol/ran-by.ts`): its steps, moments, waits, logs and calls are its
-  own, from where the runtime says it began to where it ended (returned, or `unsettled`; `failed`
-  where a crash came into its call), and its `delegate`'s line is told with it (`delegatedAt`),
+  own, from where the runtime says it began to where it ended (returned; `failed`
+  where a crash came into its call or its own code panicked, told before its start; or
+  `unsettled`, keeping its waits where its run's end left them open, none where it was let go of
+  as the run goes on), and its `delegate`'s line is told with it (`delegatedAt`),
   the last row of its stack. It is on its context's track (`trackOf`): drawn on that row in the
   look of live code, named as its context, and stepped as its context's.
 - **What a run's end leaves open** is told as it ends, standing on what it awaited: a start not

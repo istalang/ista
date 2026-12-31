@@ -127,3 +127,58 @@ describe('the timers of two jobs one start serves, due at one instant', () => {
     expect(answers).toEqual(['timer', 'timer']);
   });
 });
+
+describe('a job let go as the start serving it returns, the run going on', () => {
+  /** `main` returning at a person's answer, the job of a context it never awaits asleep. */
+  const leaving = program(
+    runtimeImport,
+    "from '/std/time' import * as time",
+    'extern live async fn ask(question: String) -> Int',
+    'live async fn slept() -> Int:',
+    '  await time.delay(1h)',
+    '  1',
+    'ista async fn sleeping() -> Int:',
+    '  await runtime.delegate slept()',
+    'live async fn main() -> Int:',
+    '  const left = runtime.once("k") sleeping()',
+    '  await ask("Go on?")',
+  );
+
+  it('leaves no timer of its own to fire: the attempt after it wakes by its own, and the run ends', async () => {
+    const { done, startMain, leftToPerson, ended } = testing(buildOf(leaving));
+    await startMain();
+    await leftToPerson(1);
+    await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '1' } });
+    const { jobs, contexts } = await ended();
+    expect([...jobs.values()].map(({ state }) => state)).toEqual(['unsettled', 'returned']);
+    expect(contexts.get('k')).toMatchObject({ state: 'returned', returned: int(1) });
+  });
+});
+
+describe('a job whose own code panics', () => {
+  /** A job that panics on the line after its wait. */
+  const panicking = program(
+    runtimeImport,
+    "from '/std/time' import * as time",
+    'live async fn bad() -> Int:',
+    '  await time.delay(1h)',
+    '  panic("boom")',
+    'ista async fn order() -> Int:',
+    '  await runtime.delegate bad()',
+    'live async fn main() -> Int:',
+    '  await runtime.once("k") order()',
+  );
+  const lines = { panics: 5 };
+
+  it('is answered by the timer that woke it, then failed on the line that panicked', async () => {
+    const { startMain, ended } = testing(buildOf(panicking));
+    await startMain();
+    const { moments, jobs, run } = await ended();
+    expect(run?.end).toMatchObject({ how: 'panicked', message: 'boom' });
+    expect(kinds(moments, job)).toEqual(['began', 'awaited', 'answered', 'failed']);
+    const failed = moments.findLast(({ stream }) => stream === job);
+    expect(failed?.site).toMatchObject({ line: lines.panics });
+    // Its timer went off: it waits on nothing any more.
+    expect(jobs.get(job)).toMatchObject({ state: 'failed', error: { message: 'boom' }, waits: [] });
+  });
+});

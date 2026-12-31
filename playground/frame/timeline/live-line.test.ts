@@ -139,6 +139,21 @@ describe('the line of a live function', () => {
     expect(pieces).not.toContain(-1);
   });
 
+  it("draws the job of a context started by hand on that context's row, the only one there is", async () => {
+    const session = testing(buildOf(source));
+    await session.done({ kind: 'start', function: '/pkg/main.asking()', arguments: '[]' });
+    await session.leftToPerson(1);
+    await session.done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '4' } });
+    const viewed = await session.ended();
+    const { tracks } = timelineOf(viewed, new Map(), false);
+    const columns = stretchesOf(viewed.moments).flatMap(({ stream }, column) =>
+      stream.startsWith('job:') ? [column] : [],
+    );
+    expect(columns.length).toBeGreaterThan(0);
+    expect(tracks).toHaveLength(1);
+    expect(columns.filter((column) => !covers(tracks[0], column))).toEqual([]);
+  });
+
   it("leaves a context's pieces a stretch each", async () => {
     const viewed = await ranToItsEnd();
     const { tracks } = timelineOf(viewed, new Map(), false);

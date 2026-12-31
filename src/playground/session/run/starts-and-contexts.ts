@@ -36,7 +36,7 @@ import type { Shown } from '../../../runtime/observer/record.ts';
 import type { WaitCause } from '../../../runtime/observer/waits.ts';
 import { type Awaiting, waitStoodOn } from '../../history/waits-stood.ts';
 import type { Awaited, WaitShown } from '../../protocol/awaited.ts';
-import type { EventBody, EventOf, Standing } from '../../protocol/page-events.ts';
+import type { EventBody, EventOf } from '../../protocol/page-events.ts';
 import {
   type JobNamed,
   type RanBy,
@@ -60,6 +60,7 @@ import {
   returnedWith,
   startEnded,
 } from './standing-told.ts';
+import { isDone, isOver, type Kept, type KeptOf, ranBy } from './streams-kept.ts';
 import { awaitedBy, heardNow, waitFailedAt, waitShown } from './waits-heard.ts';
 
 type Committed = Extract<Told, { kind: 'committed' }>;
@@ -78,32 +79,8 @@ interface Seams {
   readonly functionCalled: (started: number) => string;
 }
 
-/** A start, a context or a job as it stands, without its waits, which are kept as heard. */
-type KeptOf<Kind extends 'start' | 'context' | 'job'> = Omit<EventOf<Kind>, 'waits'> & {
-  readonly heard: readonly WaitHeard[];
-};
-
-type Kept = KeptOf<'start'> | KeptOf<'context'> | KeptOf<'job'>;
-
-function ranBy(kept: Kept): RanBy {
-  if (kept.kind === 'job') {
-    const { context, number, attempt } = kept;
-    return { job: { context, number, attempt } };
-  }
-  return kept.kind === 'start' ? { start: kept.name } : { context: kept.name };
-}
-
 /** `by`, and where it is a job the context awaiting it: whom a job's call changes or fails. */
 const withItsContext = (by: RanBy): readonly RanBy[] => ('job' in by ? [by, trackOf(by)] : [by]);
-
-const isOver = ({ state }: Pick<Standing, 'state'>) =>
-  state === 'returned' || state === 'failed' || state === 'unsettled';
-
-/** Whether a context is over, or stands at rest until a call comes. */
-const rests = (context: Pick<Standing, 'state'>) => isOver(context) || context.state === 'resting';
-
-/** Whether nothing more runs of `kept` by itself: a start or a job ended, a context ended or at rest. */
-const isDone = (kept: Kept) => (kept.kind === 'context' ? rests(kept) : isOver(kept));
 
 /** How a stream's end is told beside how it stands from it. */
 interface Ending {
@@ -124,6 +101,8 @@ export class StartsAndContexts {
   readonly #running = new Map<string, Pick<EventOf<'context'>, 'function' | 'input'>>();
   /** Who asked the start that makes each context a start of the session's makes. */
   readonly #startedBy = new Map<string, StartedBy>();
+  /** The job whose own code panicked, until the start serving it fails by it. */
+  #panicked: RanBy | undefined;
 
   constructor(seams: Seams) {
     this.#seams = seams;
@@ -192,8 +171,10 @@ export class StartsAndContexts {
     }
     const returned = end.kind === 'finished' ? this.#seams.shown(by, end.value) : undefined;
     const crashed = end.kind === 'failed' ? this.#seams.calls.crashed : undefined;
-    // In the order it happened: what the crash came into failed before the start awaiting it.
+    // In the order it happened: what the crash came into failed before the start awaiting it,
+    // and so did a job whose own code panicked.
     this.#crashedInto(crashed);
+    this.#failedWith(name, end);
     // What ended with its work open stands on what it awaited (the banner).
     const heard = end.kind === 'unsettled' ? known.heard : [];
     this.#end(by, known, startEnded(end, returned), {
@@ -204,6 +185,19 @@ export class StartsAndContexts {
       heard,
       ran: end.kind === 'finished' ? [returnedWith(returned)] : [],
     });
+  }
+
+  /** The job whose code's panic fails the start `name` failed by it, as `end` says. */
+  #failedWith(name: string, end: StartEnd): void {
+    const by = this.#panicked;
+    const known = by && this.#of(by);
+    if (by === undefined || known?.kind !== 'job' || known.by !== name || end.kind !== 'failed') {
+      return;
+    }
+    this.#panicked = undefined;
+    if (!isOver(known)) {
+      this.#end(by, known, startEnded(end, undefined), {});
+    }
   }
 
   /** `known`, which `by` names, ended standing as `as`: the one way a stream ends (the banner). */
@@ -329,16 +323,22 @@ export class StartsAndContexts {
       this.#crashedInto(crashed);
     } else if (life.how === 'returned') {
       this.#end(by, known, { state: 'returned' }, { ran: [returnedWith(undefined)] });
+    } else if (life.how === 'panicked') {
+      // Why is its start's to say, as it fails next (`ended`).
+      this.#panicked = by;
     } else {
-      this.#stopped(by, known);
+      // Let go of as its run goes on: no wait of it stands any more, a timer least of all.
+      this.#stopped(by, known, []);
     }
   }
 
-  /** `known`, live code `by` names, ended with its work open: it stands on what it awaited. */
-  #stopped(by: RanBy, known: Kept): void {
-    const { heard } = known;
-    const at = waitStoodOn(heard.map(({ wait }) => wait));
-    this.#end(by, known, { state: 'unsettled' }, { at, heard });
+  /**
+   * `known`, live code `by` names, ended with its work open, standing on what it awaited: the
+   * waits `kept` are those its run's end left open, none where the run goes on without it.
+   */
+  #stopped(by: RanBy, known: Kept, kept: readonly WaitHeard[] = known.heard): void {
+    const at = waitStoodOn(known.heard.map(({ wait }) => wait));
+    this.#end(by, known, { state: 'unsettled' }, { at, heard: kept });
   }
 
   /**

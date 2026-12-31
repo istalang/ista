@@ -31,8 +31,9 @@ export interface RunObserver {
   readonly waiting: (ran: Ran, waits: readonly Wait[]) => void;
   /**
    * A delegated job's live code began in the run `by`, or is over there: it `returned` what it was
-   * delegated for, or was `stopped`, let go of unanswered or its run ended. One over is told no
-   * more; run again, it is another attempt.
+   * delegated for, `panicked`, its own code's panic ending the run serving it, told before that
+   * run's end, or was `stopped`, let go of unanswered or its run ended. One over is told no more;
+   * run again, it is another attempt.
    */
   readonly served: (job: JobRan, life: JobLife) => void;
   /**
@@ -54,7 +55,7 @@ export type JobLife =
   | { readonly kind: 'ended'; readonly how: JobEnd };
 
 /** How a job's live code ended (`RunObserver.served`). */
-export type JobEnd = 'returned' | 'stopped';
+export type JobEnd = 'returned' | 'stopped' | 'panicked';
 
 /** A commit of an instance (§14), as an observer hears of it. */
 export interface Commit {

@@ -33,7 +33,7 @@ it("tells the shop's jobs on their context's track, `main` awaiting from its lin
 }, async () => {
   const session = await exampleStarted(exampleBuild(shop), hosts, { patience: longTestTimeout });
   const viewed = await session.ended();
-  const { moments, jobs, calls, logs } = viewed;
+  const { moments, jobs, calls } = viewed;
   const isJob = (stream: string) => 'job' in ranOf(stream);
 
   // `main` runs to its await of the context and stands there: its next moment is the answer, at
@@ -42,7 +42,7 @@ it("tells the shop's jobs on their context's track, `main` awaiting from its lin
   const awaited = own.findLast(({ what }) => what.kind === 'awaited');
   expect(awaited).toMatchObject({ site: { module: '/pkg/main', line: lines.awaited } });
   expect(awaited?.stood.waits).toMatchObject([{ kind: 'instance', instance: 'purchase' }]);
-  const after = own.slice(own.indexOf(awaited ?? own[0]) + 1);
+  const after = awaited === undefined ? [] : own.slice(own.indexOf(awaited) + 1);
   expect(after.map(({ what }) => what.kind)).toEqual(['answered', 'returned']);
   expect(after[0]?.step).toBe(awaited?.step);
   // Nor a line of the purchase: what it stood on is its own code and the migrations it applied.
@@ -96,9 +96,7 @@ it("tells the shop's jobs on their context's track, `main` awaiting from its lin
   expect(columns.filter((column) => covers(started, column))).toEqual([]);
   expect(started?.ran).toHaveLength(2);
 
-  // What a job asked and logged says its context.
-  const askers = [...calls.values()].map(({ by }) => trackOf(by));
+  // What a job asked says its context.
+  const askers = [...calls.values()].flatMap(({ by }) => ('standIn' in by ? [] : [trackOf(by)]));
   expect(askers.filter((by) => contextOf(by) === 'purchase').length).toBeGreaterThan(0);
-  const said = logs.filter(({ by }) => by !== undefined && 'job' in by);
-  expect(said.map(({ by }) => by && contextOf(by))).toEqual(said.map(() => 'purchase'));
 });

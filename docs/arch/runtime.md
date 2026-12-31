@@ -398,7 +398,8 @@ snapshot another program runs is `translated` into its terms.
   - `waiting`, a live run's waits each time they change, since it commits nothing; a job's are its
     own, apart from those of the run serving it, and its end takes them, untold.
   - `served`, a job's life in the run serving it (`JobLife`): begun, by which run, and ended,
-    `returned` where it gave its result, else `stopped`.
+    `returned` where it gave its result, `panicked` where its own code's panic ends the run
+    serving it, told before that run's end, else `stopped`.
   - `delegated`, a job with the line of its `delegate` and the author's that led to it, at its commit.
   - `recording`, who listens to a stream of the record.
   - **A run is named by one shape,** `RunNamed`, an instance or a live run, which may bear one name: in
