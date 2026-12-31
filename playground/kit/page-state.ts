@@ -96,8 +96,9 @@ export function usePageState<Value>(
 
 /**
  * What a person chose by hand at `key`, which holds until the page is led elsewhere: `led` is
- * what last led it (a line gone to, the item a panel was opened at), and a choice made before it
- * changed is none. The later of the two wins, with no effect to keep them in step.
+ * what last led it (the opening of a panel, a line gone to), and a choice made before another
+ * lead is none. With no lead (a new run dropped it) nothing led the page since, and the choice
+ * holds. The later of the two wins, with no effect to keep them in step.
  */
 export function useChosenUntil<Choice>(
   key: string,
@@ -107,7 +108,7 @@ export function useChosenUntil<Choice>(
     { readonly choice: Choice; readonly after: unknown } | undefined
   >(key, undefined);
   return [
-    chosen !== undefined && chosen.after === led ? chosen.choice : undefined,
+    chosen !== undefined && (led === undefined || chosen.after === led) ? chosen.choice : undefined,
     (choice) => setChosen({ choice, after: led }),
   ];
 }

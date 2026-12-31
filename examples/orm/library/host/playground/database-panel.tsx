@@ -30,6 +30,7 @@ import {
   Table,
   Text,
   useAsked,
+  useChosenUntil,
   usePageState,
 } from '@istalang/ista/playground/kit';
 import type { ReactNode } from 'react';
@@ -206,23 +207,6 @@ function Schema({
 }
 
 const SCHEMA = 'schema';
-
-/** The table a person chose, and the opening of the panel it was chosen after. */
-interface TableChosen {
-  readonly table?: string | undefined;
-  readonly since: object | undefined;
-}
-
-/**
- * The table whose rows are shown; with none, the schema. A choice holds until the panel is opened
- * again, which shows the schema: where no opening stands (a new run dropped it), nothing led the
- * page here since, and the choice holds.
- *
- * Rejected: the kit's `useChosenUntil`, which lets go of a choice as its lead goes too, so a table
- * looked at would give way to the schema at every new run.
- */
-const tableChosen = ({ table, since }: TableChosen, opening: object | undefined) =>
-  opening === undefined || opening === since ? table : undefined;
 const tabOf = (table: string) => `table ${table}`;
 
 function Shown({
@@ -233,9 +217,9 @@ function Shown({
   readonly state: DatabaseState;
 }): ReactNode {
   const listed = tablesListed(state);
-  const [chosen, setChosen] = usePageState<TableChosen>('table', { since: undefined });
-  const choose = (name: string | undefined) => setChosen({ table: name, since: session.opening });
-  const table = listed.find(({ name }) => name === tableChosen(chosen, session.opening));
+  // The table whose rows are shown; with none, the schema, as at each opening of the panel.
+  const [chosen, choose] = useChosenUntil<string | undefined>('table', session.opening);
+  const table = listed.find(({ name }) => name === chosen);
   const tabs = [
     { id: SCHEMA, title: 'Schema' },
     ...listed.map(({ name, total }) => ({ id: tabOf(name), title: `${name} ${total}` })),
