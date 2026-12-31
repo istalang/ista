@@ -38,21 +38,23 @@ const codegen = fileURLToPath(new URL('../codegen/', import.meta.url));
 /** The one module of codegen the run imports. */
 const callingConvention = 'calling-convention.ts';
 
+/** The modules of codegen among `modules`, named from its folder. */
+const ofCodegen = (modules: readonly string[]): readonly string[] =>
+  modules.flatMap((module) => (module.startsWith(codegen) ? [module.slice(codegen.length)] : []));
+
 it('needs of Node exactly the built-ins avsc requires, and of codegen no emitter', {
   timeout: longTestTimeout,
 }, async () => {
   const { nodeBuiltins, modules } = await bundledForBrowser(live);
   expect(nodeBuiltins).toEqual(shimmedBuiltins);
-  const emitting = modules.flatMap((module) =>
-    module.startsWith(codegen) && !module.endsWith(callingConvention)
-      ? [module.slice(codegen.length)]
-      : [],
-  );
-  expect(emitting).toEqual([]);
+  expect(ofCodegen(modules).filter((module) => module !== callingConvention)).toEqual([]);
 });
 
-it("needs of Node, for a host's tab, exactly the built-ins avsc requires", {
+it("needs of Node, for a host's tab, exactly the built-ins avsc requires, and ships the emitter", {
   timeout: longTestTimeout,
 }, async () => {
-  expect((await bundledForBrowser(tab)).nodeBuiltins).toEqual(shimmedBuiltins);
+  const { nodeBuiltins, modules } = await bundledForBrowser(tab);
+  expect(nodeBuiltins).toEqual(shimmedBuiltins);
+  // Which also shows a module of codegen is told from the rest, where the test above finds none.
+  expect(ofCodegen(modules)).toContain('emit.ts');
 });
