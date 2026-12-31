@@ -46,6 +46,7 @@ import { BottomPlace } from './places/bottom-place.tsx';
 import { FrameOwnGiven } from './places/frame-own.ts';
 import { mainPanels } from './places/main-panels.tsx';
 import { DockedGiven } from './places/panel/docked.ts';
+import { useFrameGiven } from './places/panel/frame-given.ts';
 import { type PanelModules, usePanelModules } from './places/panel/panel-modules.ts';
 import { type PanelShown, panelsListed } from './places/panels-listed.ts';
 import { panelsPlaced } from './places/panels-placed.ts';
@@ -210,7 +211,7 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
   const [theme, setTheme] = useTheme();
   const say = useSay(view);
   const middle = useRef<HTMLElement>(null);
-  const session = baseSessionOf(view, undefined, { say });
+  const session = baseSessionOf(view, undefined, useFrameGiven(say));
   const looked = useCodeLooked(session);
   const panels = panelsListed(ownPanels, now);
   const placed = panelsPlaced(panels, now.standIns);

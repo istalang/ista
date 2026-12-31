@@ -156,7 +156,7 @@ it('says its session is lost, reaches a restarted ista dev at the same address a
   expect(page.url()).toBe(dev.address);
   await strip(page).getByText(RESTARTED).waitFor({ timeout: 60_000 });
   // It starts over: nothing of the lost session's run is left, and `main` runs again.
-  await logs.getByText('Nothing logged').waitFor();
+  await logs.getByText('Nothing has run yet.').waitFor();
   await timelineShown(page);
   expect(await contextsListed(page)).toEqual([]);
   await ready(page);

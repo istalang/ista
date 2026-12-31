@@ -119,10 +119,27 @@ describe('Logs', () => {
     expect(text()).not.toContain('mail is slow');
   });
 
-  it("counts what the selection covers, a stand-in's line being of no context", () => {
-    const { report, view } = paneled(panel, waiting);
-    view.select({ context: 'welcome' });
-    expect(report()).toMatchObject({ count: 0, elsewhere: 1 });
+  it("lists every context's lines whatever is selected, those outside it told apart, and counts them all", () => {
+    const { report, view } = paneled(panel, withStatements);
+    act(() => {
+      view.select({ start: 'requestLeave#1' });
+    });
+    expect(report()).toMatchObject({ count: lines + ran, elsewhere: 0 });
+    const dimmed = screen
+      .getAllByRole('listitem')
+      .filter((row) => row.outerHTML.includes('opacity-50'))
+      .map((row) => row.textContent ?? '');
+    // A stand-in's own words are no context's: outside any selection made.
+    expect(dimmed).toHaveLength(1);
+    expect(dimmed[0]).toContain('mail is slow');
+  });
+
+  it('names what ran each line, and finds a line by it', () => {
+    paneled(panel, withStatements);
+    expect(rows()[0]).toContain('requestLeave 1');
+    fireEvent.change(screen.getByLabelText(FILTER), { target: { value: 'requestleave 1' } });
+    expect(rows().every((row) => row.includes('requestLeave 1'))).toBe(true);
+    expect(text()).not.toContain('mail is slow');
   });
 
   it('keeps the lines after the run ended', () => {
@@ -193,21 +210,14 @@ describe('Logs with nothing to list', () => {
     expect(text()).toContain('No logs yet');
     expect(clearButton().hasAttribute('disabled')).toBe(true);
   });
-
-  it('says so of a context selected that logged nothing', () => {
-    const { view } = paneled(panel, silent);
-    act(() => {
-      view.select({ context: 'welcome' });
-    });
-    expect(text()).toContain('This context has not logged anything.');
-  });
 });
 
 describe('Clear', () => {
   it('hides the lines so far, and lists what comes after', () => {
-    const { view, tell } = paneled(panel, withStatements.slice(0, -1));
+    const { view, tell, report } = paneled(panel, withStatements.slice(0, -1));
     fireEvent.click(clearButton());
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+    expect(report()?.count).toBe(0);
     expect(text()).toContain('Cleared. What comes next is listed here.');
     expect(clearButton().hasAttribute('disabled')).toBe(true);
     // Nothing held is deleted: the view still has every line.
@@ -217,6 +227,7 @@ describe('Clear', () => {
     });
     expect(rows()).toHaveLength(1);
     expect(rows()[0]).toContain('select 2');
+    expect(report()?.count).toBe(1);
     expect(clearButton().hasAttribute('disabled')).toBe(false);
   });
 

@@ -7,7 +7,7 @@ import type { EventBody } from '@istalang/ista/playground';
 import { render } from '@testing-library/react';
 import { createElement } from 'react';
 import { type Scripted, scripted } from '../../kit/scripted.test-kit.ts';
-import { baseSessionOf } from '../../view/base-session.ts';
+import { baseSessionOf, type FrameGiven } from '../../view/base-session.ts';
 import { type BasePanel, builtIns } from '../built-in.ts';
 import { Alone } from './alone.test-kit.tsx';
 
@@ -27,11 +27,24 @@ export function paneled(
   const script = scripted(answered);
   const said: string[] = [];
   const id = builtIns.find((builtIn) => builtIn.panel.default === panel.default)?.id;
-  render(createElement(Alone, { panel, id, view: script.view, say: (note) => said.push(note) }));
+  let given: FrameGiven | undefined;
+  render(
+    createElement(Alone, {
+      panel,
+      id,
+      view: script.view,
+      say: (note) => said.push(note),
+      onGiven: (drawn) => {
+        given = drawn;
+      },
+    }),
+  );
   script.tell(...events);
   return {
     ...script,
     said,
-    report: () => panel.report?.(baseSessionOf(script.view, id, { say: () => undefined })),
+    // Over what the panel was last drawn with: what it cleared is counted as the frame's tab does.
+    report: () =>
+      given === undefined ? undefined : panel.report?.(baseSessionOf(script.view, id, given)),
   };
 }
