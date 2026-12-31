@@ -99,7 +99,7 @@ never says which.
 ## 3. Page ↔ session (`src/playground/protocol/page-commands.ts`, `page-events.ts`, `awaited.ts`, `ran-by.ts`)
 
 - First message `hello { protocol, session, resumed }`. `resumed: false` drops what the page holds;
-  a `protocol` other than the page's `protocolVersion` (`protocol/agreed.ts`, 2) is not read: the
+  a `protocol` other than the page's `protocolVersion` (`protocol/agreed.ts`, 3) is not read: the
   page loads again, once. The version goes up at each change a page or a session of the version
   before would misread.
 - Events are numbered `<session>:<n>`; a stream is reopened with `after`. A command carries the
@@ -151,7 +151,7 @@ transport that could not reach one and a page alike.
 | `moment` | what happened in a stream, in the run's one order (§7.1) |
 | `call` | state (open; held; done; withdrawn; unanswered), key, arguments, outcome, asked, answered, answerer (kind and words), `by` (a ref), its lines (`site`, `authorSite`, §7.3) and where it happened (§7.5) |
 | `clock`, `timer` | the time, and where the run's clean start set it; each run awaiting a timer `{ of, at }` (a ref and its earliest instant), due or not: only timers something awaits |
-| `log` | level, text, fields, `by` (a ref, or `{ standIn }` for a stand-in's own words: a start it asked for refused), line, `where` (§7.5) |
+| `log` | level, text, fields (JSON), `recorded?` (the fields as the record holds them, `RecordedField[]`, where it holds the call of `/std/log` that logged them: a `Decimal` and a time as a variable shows one), `by` (a ref, or `{ standIn }` for a stand-in's own words: a start it asked for refused), line, `where` (§7.5) |
 | `standIn` | id, package and version, panels, published state, needs the person, failed with its error, `where` |
 | `record` | a stream's span of step numbers, `first` the oldest kept and `last` the newest, those between with holes where steps were dropped, so never a count (§4); `authorsFrom`, the number from which every step of the person's own code is kept (0 with none dropped), which is what says "earlier steps are no longer kept" of a stretch beginning before it; `othersFrom`, the same of every other step, a library's and the std's, so a step not kept below either was dropped, where one above `last` is not recorded yet |
 | `breakpoints`, `hit` | §7.6 |
@@ -253,8 +253,16 @@ type Awaited =
 - **A step as a page reads it** is a `RecordedStep` (`protocol/record/record-protocol.ts`): a
   `call`, a `statement` with what it changed, a `return`, an `unwound`. A statement's step carries
   `over?: number`, the step that ended it (the next of its frame that is no call, the frame's
-  return or its unwinding; none while it is open): what it changed shows from there on. Declared;
-  told once the record says it (`plan.md` § P4b).
+  return or its unwinding; none while it is open): what it changed shows from there on, and a
+  page infers nothing from the shape of the steps. One ended by a step the stream dropped is over
+  from the number after the step held before that one.
+- **A `select`'s case that binds is a statement** of its own, at its line, begun where it won: what
+  it binds is told there, and a step stands on the arm taken.
+- **A stack is whole down to what was started, at every step.** A frame whose caller ended hangs
+  under the nearest caller still running: `FrameShown`s of a `variables` answer are that chain,
+  where a `call` step's `parent` stays the frame that made the call. The stream does it as a frame
+  ends (`record/calls-held.ts`), a return and an unwinding alike, and the recorder tells a call
+  told late under the nearest caller still running.
 
 ## 5. Toolchain entries (spikes 1, 3, 4)
 
