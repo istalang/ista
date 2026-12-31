@@ -12,7 +12,7 @@ import type { Viewed } from '../../../playground/page/view.ts';
 import { int } from '../../../playground/session/record/statement-record.test-kit.ts';
 import { sessionTest } from '../../../playground/session/session.test-kit.ts';
 import { fixtureBuild } from '../../../playground/testing/fixture.test-kit.ts';
-import { asked, builtPage, pageAt, pageOutputs } from './dev.test-kit.ts';
+import { asked, builtPage, pageAt, pageOutputs, pageScript } from './dev.test-kit.ts';
 import { Panels } from './panels.ts';
 import { playgroundServer } from './playground-server.ts';
 
@@ -25,7 +25,7 @@ async function served(port = 0) {
   const tested = sessionTest(fixtureBuild(), {
     shell: { source: ({ file }) => ({ text: `text of ${file}`, spans: [] }) },
   });
-  const panels = new Panels(pageOutputs);
+  const panels = new Panels(pageOutputs, [pageScript]);
   panels.listed(panelKey('mail', 'outbox'), new URL('outbox-panel.ts', fixtureHost).href);
   const page = { folder: builtPage(), outputs: pageOutputs };
   const server = await playgroundServer({ session: tested.session, panels, page, token }, port);
@@ -65,16 +65,21 @@ describe("ista dev's server", () => {
   });
 
   it('goes on from the last event a page heard when its stream is lost', async () => {
-    const { server, startMain, ended } = await served();
+    const { server, startMain, ended, until } = await served();
+    // The stand-in first, so the build is no last event of what the page is first told.
+    await until('the stand-in', ({ standIns }) => standIns.has('mail'));
     const page = pageAt(server.address);
-    const before = await page.until('the build', ({ build }) => build?.taken !== undefined);
+    await page.until('the build', ({ build }) => build?.taken !== undefined);
+    // The last event heard when the stream is lost: the events that came with the build in one
+    // read are heard by then, which a view taken as the build was told doesn't hold.
+    const { last } = page.view.get();
     page.lose();
     await startMain();
     const local = await ended();
-    const after = await page.until('the run to end', ({ last }) => last === local.last);
+    const after = await page.until('the run to end', (viewed) => viewed.last === local.last);
     expect(page.hellos.map(({ resumed }) => resumed)).toEqual([false, true]);
     expect(page.streams().at(-1)?.address).toContain(
-      localAddresses.events(before.last).replace('events', ''),
+      localAddresses.events(last).replace('events', ''),
     );
     expect(ownOf(after)).toEqual(ownOf(local));
   });
@@ -126,13 +131,14 @@ describe("ista dev's server", () => {
         return () => watching.delete(changed);
       },
     });
-    const before = await page.until('the build', ({ build }) => build?.taken !== undefined);
+    await page.until('the build', ({ build }) => build?.taken !== undefined);
     show(false);
+    const heard = page.view.get().last;
     expect(page.streams().at(-1)?.signal?.aborted).toBe(true);
     await startMain();
     const local = await ended();
     expect(page.streams()).toHaveLength(1);
-    expect(page.view.get().last).toBe(before.last);
+    expect(page.view.get().last).toBe(heard);
     show(true);
     await page.until('the run to end', ({ last }) => last === local.last);
     expect(page.streams()).toHaveLength(2);
@@ -160,7 +166,7 @@ describe("ista dev's server", () => {
     expect(page.headers['access-control-allow-origin']).toBeUndefined();
     expect(await asked(port, `/${token}/page.js`)).toMatchObject({
       status: 200,
-      body: 'export {};\n',
+      body: pageScript,
     });
     const outside = [
       '../page.js',

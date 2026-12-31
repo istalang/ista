@@ -28,10 +28,9 @@ import { hexToBytes } from '@noble/hashes/utils.js';
 import { copied } from '../../definition/values/replacing.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { Answer, LogRecord, RunNamed, StartOptions } from '../instance-state.ts';
-import type { Natives } from '../natives/index.ts';
+import type { Answer, LogRecord, StartOptions } from '../instance-state.ts';
 import type { ContextCall } from '../natives/instance-capabilities.ts';
-import type { RunSeams } from '../run/externs.ts';
+import type { RunNamed } from '../observer/runs.ts';
 import { Instance, instanceEnding } from '../run/instances/instances.ts';
 import type { Spawning, TestingWorld, World } from '../run/instances/world.ts';
 import type { Future } from '../run/objects/future.ts';
@@ -39,6 +38,7 @@ import { Run } from '../run/run.ts';
 import type { HostBinding } from './binding.ts';
 import { type HostExterns, withHost } from './boundary/host-natives.ts';
 import { WorldTimers } from './driving/world-timers.ts';
+import type { Recordings } from './entries/recordings.ts';
 import { CallsInto } from './instances/calls-into.ts';
 import { atCommit, commit } from './instances/commits.ts';
 import { readBackCalls } from './instances/host-answers.ts';
@@ -51,6 +51,7 @@ import { LiveSeeds } from './live-runs/live-seeds.ts';
 import { OpenRuntimes } from './live-runs/open-runtimes.ts';
 import type { KnownPrograms, ReadSnapshot } from './programs/known-programs.ts';
 import type { WorldProgram } from './programs/program.ts';
+import { type RunMade, runSeams, type SharedByRuns } from './programs/run-seams.ts';
 import { apartWorld, settled } from './programs/translation/settle.ts';
 
 /** How a world runs, beyond its binding. */
@@ -66,6 +67,8 @@ export interface WorldOptions {
   readonly scope?: string;
   /** Where its live runs' seeds come from: its runtime's, counted across its worlds. */
   readonly liveSeeds?: LiveSeeds;
+  /** The streams its recording builds' runs tell, where the host watches: its runtime's. */
+  readonly recordings?: Recordings | undefined;
   /** The host's externs, written against JSON, which it binds its programs' to (§17.2). */
   readonly externs?: HostExterns | undefined;
 }
@@ -81,8 +84,7 @@ export class DurableWorld implements World {
   /** Work entering its instances: spawns, and calls into contexts. */
   readonly into: CallsInto;
   readonly #liveSeeds: LiveSeeds;
-  /** The std's natives, with the host's externs bound to its extern declarations. */
-  readonly #natives: Natives;
+  readonly #shared: SharedByRuns;
   readonly #live: LiveRuns;
   readonly #programs: KnownPrograms;
   /** What committing and recovering an instance need of this world. */
@@ -95,13 +97,20 @@ export class DurableWorld implements World {
   constructor(
     binding: HostBinding,
     programs: KnownPrograms,
-    { testing, scope, running, liveSeeds = new LiveSeeds(), externs = {} }: WorldOptions = {},
+    {
+      testing,
+      scope,
+      running,
+      liveSeeds = new LiveSeeds(),
+      recordings,
+      externs = {},
+    }: WorldOptions = {},
   ) {
     this.binding = binding;
-    this.#natives = withHost(binding.natives, externs);
+    this.#shared = { binding, natives: withHost(binding.natives, externs), recordings };
     this.#programs = programs;
     this.#liveSeeds = liveSeeds;
-    this.#live = new LiveRuns(binding.reports?.waiting);
+    this.#live = new LiveRuns(binding.observer);
     const began = ({ name, program }: Resident) => this.#runtimes.began(name, program.hash);
     this.residents = new Residents(
       {
@@ -136,9 +145,7 @@ export class DurableWorld implements World {
     });
     this.recovery = {
       commits: {
-        store: binding.store,
-        reports: binding.reports,
-        snapshotBytes: binding.budget?.snapshotBytes,
+        binding,
         committedRun: (resident, replacing) => this.#committedRun(resident, replacing),
       },
       now: () => binding.clock.now(),
@@ -394,7 +401,7 @@ export class DurableWorld implements World {
     if (committed !== undefined) {
       restore(run, committed, readBackCalls(resident, committed, this.#heard));
     }
-    run.recorder.readBack();
+    run.recorder?.readBack();
     const { end } = resident;
     if (end !== undefined) {
       run.instance.ended(end);
@@ -422,22 +429,9 @@ export class DurableWorld implements World {
   }
 
   /** A run of `program`, as the instance, on the clock, seed and log `made` gives, of `world`. */
-  #run(
-    program: WorldProgram,
-    made: Pick<RunSeams, 'instance' | 'clock' | 'seed' | 'log'>,
-    world: World = this,
-  ): Run {
-    const seams = { ...made, natives: this.#natives, world, version: program.hash };
-    return new Run(program.tables, program.code, {
-      ...seams,
-      holderTestMode: this.binding.holderTestMode,
-      fuel: this.binding.budget?.fuel,
-      buildTime: this.binding.buildTime,
-      traced: this.binding.traced,
-      recording: world === this ? this.binding.recording : undefined,
-      sited: this.binding.sited,
-      delegated: this.binding.reports?.delegated,
-    });
+  #run(program: WorldProgram, made: RunMade, world: World = this): Run {
+    const seams = runSeams(this.#shared, program, made, { world, isApart: world !== this });
+    return new Run(program.tables, program.code, seams);
   }
 
   #residentOfRun(run: Run): Resident | undefined {

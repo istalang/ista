@@ -1,7 +1,7 @@
 /**
  * What a borrowed register borrows from, the one walk of borrow chains: both code verifiers
- * (../validation/ownership.ts, ../validation/lends.ts) and the optimizer (compiler/optimizer/) read
- * it of a code entry, and lowering's last-use moves (compiler/lowering/functions/code/) of the code
+ * (../validation/ownership.ts, ../validation/lends.ts), the optimizer (compiler/optimizer/) and a
+ * recording build's code (codegen/instructions/recording.ts) read it of a code entry, and lowering's last-use moves (compiler/lowering/functions/code/) of the code
  * it is writing, before a code entry exists: a part's value, a place's root, what a lend refers
  * into, at any depth of borrows of borrows.
  *

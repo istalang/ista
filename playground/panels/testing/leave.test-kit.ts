@@ -17,8 +17,8 @@ const project: NonNullable<Build['project']> = {
   entry: module,
   packages: leaveInterface.packages,
   files: [
-    { path: 'main.ista', module },
-    { path: 'hr.ista', module: '/pkg/hr' },
+    { path: 'main.ista', module, whose: 'author' },
+    { path: 'hr.ista', module: '/pkg/hr', whose: 'author' },
   ],
 };
 const shown = (number: number): NonNullable<Build['taken']> => ({
@@ -293,13 +293,10 @@ export const leftToPerson: readonly EventBody[] = [
 /** What the context panicked with, on its own. */
 /** A trace as a session tells one: the person's function, then the library's beneath it. */
 const traceAt = (function_: string, line: number): readonly TraceLine[] => [
+  { kind: 'frame', site: site(line, `/pkg/main.${function_}`) },
   {
     kind: 'frame',
-    site: { function: `/pkg/main.${function_}`, module: '/pkg/main', line, column: 3 },
-  },
-  {
-    kind: 'frame',
-    site: { function: '/std/runtime._runJob', module: '/std/runtime', line: 382, column: 24 },
+    site: { ...site(382, '/std/runtime._runJob'), module: '/std/runtime', whose: 'std' },
   },
 ];
 

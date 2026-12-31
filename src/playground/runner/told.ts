@@ -7,13 +7,14 @@
 import { decodeJson, encodeJson } from '../../definition/formats/codec.ts';
 import type { LiveEnd } from '../../definition/run/live-ends.ts';
 import { failureMessage } from '../../foundation/language/failures/failure-messages.ts';
-import type { Commit } from '../../runtime/host/binding.ts';
 import type { HostCall } from '../../runtime/host/boundary/host-natives.ts';
-import type { WaitingTimer } from '../../runtime/host/driving/world-timers.ts';
-import type { Answer, LogRecord, RunNamed } from '../../runtime/instance-state.ts';
-import type { JobLink } from '../../runtime/natives/instance-capabilities.ts';
-import type { Shown } from '../../runtime/run/compiled/recording/events.ts';
-import { type RanBy, sameRan, type TimerNamed } from '../protocol/ran-by.ts';
+import type { Answer, LogRecord } from '../../runtime/instance-state.ts';
+import type { JobLink } from '../../runtime/observer/jobs.ts';
+import type { Commit } from '../../runtime/observer/observer.ts';
+import type { Shown } from '../../runtime/observer/record.ts';
+import type { RunNamed } from '../../runtime/observer/runs.ts';
+import type { WaitingTimer } from '../../runtime/observer/waits.ts';
+import type { RanBy, TimerNamed } from '../protocol/ran-by.ts';
 import type { ContextState, LogTold, StartEnd, Told } from '../protocol/runner/runner-told.ts';
 
 /**
@@ -23,17 +24,14 @@ import type { ContextState, LogTold, StartEnd, Told } from '../protocol/runner/r
 export const forPage = (value: unknown): unknown =>
   value === undefined ? undefined : decodeJson(encodeJson(value), undefined, 'plain');
 
-/** `record` as told, logged by `by`: a start's come apart from a context's, so the runner knows which. */
-export const logTold = (
-  { level, message, fields, site, recorded }: LogRecord,
-  by: RanBy,
-): LogTold => ({
-  by,
+/** `record` as told. */
+export const logTold = ({ by, level, message, fields, site, recorded }: LogRecord): LogTold => ({
+  by: ranBy(by),
   level,
   message,
   fields: encodeJson(fields ?? null),
   site,
-  recorded: recorded !== undefined && sameRan(ranBy(recorded.of), by) ? recorded.events : undefined,
+  recorded,
 });
 
 /** A run as the runtime names it, as told: its live run is a start here, an instance a context. */

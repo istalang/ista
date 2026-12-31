@@ -14,7 +14,7 @@
  *   finding them as the code runs, which would have it hold what a page asks and a stack for each.
  */
 
-import type { Site } from '../../../runtime/instance-state.ts';
+import type { Site } from '../../../runtime/observer/sites.ts';
 import { linesOf } from '../../history/lines.ts';
 import { momentsOf, stretchesOf } from '../../history/stretches.ts';
 import type { Place } from '../../protocol/page-commands.ts';

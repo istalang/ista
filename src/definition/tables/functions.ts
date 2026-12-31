@@ -109,8 +109,7 @@ export const codeFunction = z.strictObject({
   /** The source each instruction was lowered from, by its position. */
   spans: z.array(span),
   /**
-   * A recording build's alone (../instructions/recording.ts), on an entry of the code a person
-   * wrote: its variables, each by its name and the register it lives in, a name shadowed standing
+   * On an entry told statement by statement alone (`isToldByStatement`): its variables, each by its name and the register it lives in, a name shadowed standing
    * once for each. Such an entry is told statement by statement as it runs, so it is left as
    * lowering wrote it.
    */
@@ -157,12 +156,15 @@ export type ExternFunction = Extract<FunctionDefinition, { kind: 'extern' }>;
 type FrameCode = Pick<CodeFunction, 'instructions'>;
 
 /**
- * Whether `entry` is told statement by statement as it runs (docs/arch/definition.md,
+ * Whether `entry` of `program` is told statement by statement as it runs (docs/arch/definition.md,
  * "Recording"), the one reading of it: written in the program's own packages (`written`), in a
- * recording build, which alone lists an entry's variables.
+ * recording build.
  */
-export function isToldByStatement(entry: FunctionDefinition): entry is CodeFunction {
-  return entry.kind === 'code' && entry.written === true && entry.variables !== undefined;
+export function isToldByStatement(
+  { recording }: { readonly recording?: true | undefined },
+  entry: FunctionDefinition,
+): entry is CodeFunction {
+  return recording === true && entry.kind === 'code' && entry.written === true;
 }
 
 /** Whether a call of `entry` starts an execution of its own, which may wait: a live or ista one. */

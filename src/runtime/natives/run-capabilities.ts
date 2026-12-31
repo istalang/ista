@@ -9,7 +9,7 @@ import type { TypeId } from '../../definition/table-ids.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { LogRecord } from '../instance-state.ts';
-import type { JobLink } from './instance-capabilities.ts';
+import type { JobLink } from '../observer/jobs.ts';
 import type { Panic } from './panic.ts';
 
 /** The futures the runtime makes for an extern returning one (§17.2). */
@@ -92,7 +92,7 @@ interface NativeEffects {
  * and the segment's start time, and reaches the host only once the segment commits.
  */
 interface NativeLogs {
-  readonly write: (entry: Omit<LogRecord, 'instance' | 'time'>) => void;
+  readonly write: (entry: Omit<LogRecord, 'by' | 'time'>) => void;
 }
 
 /**

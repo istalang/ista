@@ -120,7 +120,7 @@ export function stepLanded(
   const [stoodIn] = standing.stack;
   // Nothing begun yet: the first line there is, the person's where they have one.
   if (stoodIn === undefined) {
-    const first = next.find(({ site }) => libraries || site.library !== true) ?? next[0];
+    const first = next.find(({ site }) => libraries || site.whose !== 'library') ?? next[0];
     return way === 'back' ? undefined : first?.step;
   }
   const own = stoodIn.frame;
@@ -153,6 +153,7 @@ export function stepLanded(
     (line) =>
       !isStoodOn(standing, line) &&
       (isOwn.has(line.frame) ||
-        ((libraries || line.site.library !== true) && isUnder(calls.parents, line.frame, isOwn))),
+        ((libraries || line.site.whose !== 'library') &&
+          isUnder(calls.parents, line.frame, isOwn))),
   )?.step;
 }

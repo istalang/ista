@@ -3,7 +3,7 @@
  * contexts only what the list beneath it says of each.
  */
 
-import type { EventBody, EventOf } from '@istalang/ista/playground';
+import type { EventBody, EventOf, Site } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import { scripted } from '../../kit/scripted.test-kit.ts';
 import { contextFailed, ended } from '../testing/leave.test-kit.ts';
@@ -36,7 +36,13 @@ describe('a run a failure ended', () => {
     const start = ended.panicked.find(
       (event): event is EventOf<'start'> => event.kind === 'start' && event.state === 'failed',
     );
-    const site = { function: '/pkg/main.bad', module: '/pkg/main', line: 4, column: 3 };
+    const site: Site = {
+      function: '/pkg/main.bad',
+      module: '/pkg/main',
+      line: 4,
+      column: 3,
+      whose: 'author',
+    };
     const error = { message: 'index 4 is out of range', trace: [{ kind: 'frame', site }] } as const;
     const words = said(
       ...ended.panicked.slice(0, -1),

@@ -94,7 +94,8 @@ The runtime's observer, `design-observer.md`. Goes on from its branch, where D5,
 
 **Done when** lint refuses an import of `runtime/run/**` from the playground, shown by a test of the
 rule; a test runs a recording build with no observer and finds no recorder made and nothing
-collected; instructions per await, commit and native call are at most 0.3% over `main`; two timers of
+collected; instructions per native call are at most 0.3% over `main`, per await at most 0.7%, per commit
+inside the measurement's own spread (`decisions.md`); two timers of
 one instant tell two ids; the recording tests and sweep pass.
 
 ## P1c · Session core

@@ -45,13 +45,13 @@ import type { CodeOwner } from '../../../../foundation/language/names/code-owner
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { positionIn } from '../../../../foundation/text/line-map.ts';
 import { locationText } from '../../../../foundation/text/locations.ts';
-import type { Site } from '../../../instance-state.ts';
 import { exhaustsStack, panicOf, wholeStack } from '../../../natives/panic.ts';
+import type { Site } from '../../../observer/sites.ts';
+import { siteAt } from '../../../observer/sites.ts';
+import { frameLine } from '../../../observer/traces.ts';
 import { OutOfFuel } from '../../executions/out-of-fuel.ts';
 import { CallRefused } from '../../executions/refused-calls.ts';
 import { isWritten, whoseEntry } from './code-owners.ts';
-import { siteAt } from './sites.ts';
-import { frameLine } from './trace-lines.ts';
 
 /**
  * A stack frame's location: where it is, then its line and column. It starts where a word does:

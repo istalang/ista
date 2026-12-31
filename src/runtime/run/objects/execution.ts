@@ -5,7 +5,7 @@
 
 import type { Label } from '../../../definition/operands.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import type { JobLink } from '../../natives/instance-capabilities.ts';
+import type { JobLink } from '../../observer/jobs.ts';
 import type { Instance } from '../instances/instances.ts';
 import { Future } from './future.ts';
 import { RunObject } from './run-object.ts';

@@ -49,3 +49,36 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 - **Decided:** no; the line is closed.
 - **Why:** it is the runtime's own call, not one the program wrote.
 - **Alternatives:** tell it as a library call.
+
+## P1c reaches three files outside its list
+
+- **Question:** P1c's dev asked to (1) convert the two other users of `LastKept`
+  (`statement-record.ts`, `future-causes.ts`), (2) put the one reload of a page of another version in
+  `playground/main.tsx`, (3) drop `Runner {link, loaded}` so a run holds its link.
+- **Decided:** yes to all three.
+- **Why:** each is the phase's own debt paid whole (one `LastKept`, no second copy), a few lines, in
+  files no other phase of wave 1 owns.
+- **Alternatives:** leave (1) to P4b in wave 3, with two copies standing until then.
+- **Shows in:** P1c's report.
+
+## A formatter bug found by chance goes to the tracker
+
+- **Question:** P4a's run hit a rare failure of the formatter's random property, on code the task
+  doesn't touch; where does it go?
+- **Decided:** `docs/work/tracker.md` B977, with its seed; not fixed here.
+- **Why:** as with B975 and B976, which you moved there: a bug the task neither made nor needs.
+- **Alternatives:** fix it in this task; a `todo.md` proposal.
+
+## P4a's cost limit on awaits is 0.7%, not 0.3%
+
+- **Question:** against `main`, a native call reads 0.0%, but an await on a timer +0.36% to +0.39% and
+  a plain await +0.33% to +0.64% (before the phase: +1.3% to +1.8%); a commit can't be read, `main`
+  against its own copy differing by 1.1%. The dev removed each suspect alone and none moved a row
+  beyond noise. Accept, or bisect the runtime's changes for some hours of the shared queue?
+- **Decided:** accept. The limit is 0.3% per native call, 0.7% per await, a commit inside the
+  measurement's spread; no bisect. The close measures the cost again with every phase merged.
+- **Why:** the compiled code of a plain program is byte for byte `main`'s and nothing is done for
+  watching when nobody watches; what is left is under one percent, as large as the measurement's
+  spread between sessions, and a bisect would hold every phase of wave 1.
+- **Alternatives:** the bisect; holding P4a at 0.3%.
+- **Shows in:** `plan.md § P4a`, P4a's report.

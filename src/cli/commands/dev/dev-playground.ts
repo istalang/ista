@@ -16,7 +16,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SideProgramRunner } from '../../../definition/run/side-programs.ts';
 import { thrownMessage } from '../../../foundation/structures/thrown.ts';
@@ -97,11 +97,20 @@ async function builtAgain(session: Session, builds: ProjectBuilds): Promise<void
 const pageOutputsIn = (folder: string): PageOutputs =>
   readPageOutputs((file) => orNothing(() => readFileSync(join(folder, file), 'utf8')));
 
+/** What a built page writes a class name in: its scripts, and the page itself. */
+const classed = ['.js', '.html'];
+
+/** The texts of the built page in `folder` that may hold a class name, every one it holds. */
+const pageTextsIn = (folder: string): readonly string[] =>
+  readdirSync(folder, { recursive: true, encoding: 'utf8' })
+    .filter((file) => classed.some((extension) => file.endsWith(extension)))
+    .map((file) => readFileSync(join(folder, file), 'utf8'));
+
 /** Starts the playground of a project; its server, listening. */
 export async function startedPlayground(given: DevPlayground): Promise<Listening> {
   const builds = new ProjectBuilds(given.program, given.files, given.sideRunner);
   const outputs = pageOutputsIn(given.page);
-  const panels = new Panels(outputs);
+  const panels = new Panels(outputs, pageTextsIn(given.page));
   const session = sessionOf(given, builds);
   const stopListening = session.listen(undefined, (event) => {
     if (event.kind === 'standIn') {

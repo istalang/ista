@@ -26,9 +26,10 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Clock } from '../clock.ts';
 import type { LogRecord } from '../instance-state.ts';
 import type { NativeCapabilities } from '../natives/index.ts';
-import type { Delegation, NativeContexts, WithTesting } from '../natives/instance-capabilities.ts';
+import type { NativeContexts, WithTesting } from '../natives/instance-capabilities.ts';
 import { stackSite } from '../natives/panic.ts';
 import type { NativeEncodings, WithFutures, WithWeakSide } from '../natives/run-capabilities.ts';
+import type { RunObserver } from '../observer/observer.ts';
 import { referentOf } from './holders/weak-references.ts';
 import type { TestingWorld } from './instances/world.ts';
 import { Future } from './objects/future.ts';
@@ -43,8 +44,7 @@ import { startKeyOf } from './start-keys.ts';
 interface CapabilitySeams {
   readonly clock: Clock;
   readonly log: (record: LogRecord) => void;
-  readonly sited?: true | undefined;
-  readonly delegated?: ((delegation: Delegation) => void) | undefined;
+  readonly observer?: RunObserver | undefined;
 }
 
 /** The capabilities of `run`. */
@@ -62,14 +62,12 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
     effects: { key: () => effectKeyOf(run), job: () => run.executions.jobRunning() },
     logs: {
       write: (record) => {
-        const site = seams.sited === true ? { site: run.traces.site() } : {};
-        const recorded = run.recorder.stood;
         seams.log({
-          instance: run.instance.name,
+          by: run.instance.named,
           time: seams.clock.now(),
           ...record,
-          ...site,
-          ...(recorded === undefined ? {} : { recorded }),
+          ...(seams.observer === undefined ? {} : { site: run.traces.site() }),
+          ...(run.recorder === undefined ? {} : { recorded: run.recorder.told }),
         });
       },
     },
@@ -115,11 +113,15 @@ function testingOf(run: Run): WithTesting['testing'] {
 
 function futuresOf(run: Run): WithFutures['futures'] {
   return {
-    timer: (at) => run.recorder.made(run.timer(at)) as unknown as Value,
+    timer: (at) => {
+      const future = run.timer(at);
+      run.recorder?.made(future);
+      return future as unknown as Value;
+    },
     filling: (awaited, extern) => {
       const future = awaited as unknown as Future;
       future.outside = { kind: 'call', extern, future: future.object };
-      run.recorder.made(future);
+      run.recorder?.made(future);
       // How a host fills the pending future of the extern being called here (§17.2).
       return run.arrivals.filling(run, future, stackSite("the host extern's call"));
     },
@@ -137,17 +139,17 @@ function weakSideOf(run: Run): WithWeakSide['weak'] {
   };
 }
 
-function contextsOf(run: Run, { delegated, sited }: CapabilitySeams): NativeContexts {
+function contextsOf(run: Run, { observer }: CapabilitySeams): NativeContexts {
   return {
     jobBegan: (job) => run.executions.beganJob(job),
     delegated: (job) => {
       run.executions.awaitsJob(job);
-      if (delegated !== undefined) {
+      if (observer !== undefined) {
         // Where its `delegate` stands is read now, off the stack; a discarded segment's never leaves.
-        const [site, authorSite] =
-          sited === true ? [run.traces.site(), run.traces.authorSite()] : [];
-        const delegation = { instance: run.instance.name, job, site, authorSite };
-        run.world.whenCommitted(run, () => delegated(delegation));
+        const { traces } = run;
+        const stood = { site: traces.site(), authorSite: traces.authorSite() };
+        const delegation = { instance: run.instance.name, job, ...stood };
+        run.world.whenCommitted(run, () => observer.delegated(delegation));
       }
     },
     hostStore: (type) => externValue(type, 'host'),
@@ -159,7 +161,7 @@ function contextsOf(run: Run, { delegated, sited }: CapabilitySeams): NativeCont
     call: (_runtime, call) => {
       const future = new Future(run.newId());
       future.outside = { kind: 'instance', instance: call.key };
-      run.recorder.made(future);
+      run.recorder?.made(future);
       run.world.call(run, call, future);
       return future as unknown as Value;
     },

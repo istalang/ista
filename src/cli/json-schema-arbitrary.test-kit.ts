@@ -14,7 +14,8 @@
 
 import fc from 'fast-check';
 import type { JsonValue, ProgramInterface } from '../definition/formats/interface.ts';
-import { schemaCheck } from '../definition/formats/schema-check.ts';
+import { schemaCheck } from '../definition/formats/schemas/schema-check.ts';
+import { dialect, isStated } from '../definition/formats/schemas/schema-dialect.ts';
 
 type Schema = Readonly<Record<string, unknown>>;
 
@@ -25,13 +26,11 @@ export function admitted(
   depth = 3,
 ): fc.Arbitrary<unknown> {
   const own = schema as Schema;
-  if (typeof own.$ref === 'string') {
-    const name = decodeURIComponent(own.$ref.replace('#/$defs/', ''))
-      .replaceAll('~1', '/')
-      .replaceAll('~0', '~');
+  const name = isStated(schema) ? dialect.named.key(schema) : undefined;
+  if (name !== undefined) {
     const target = types[name];
     if (target === undefined) {
-      throw new Error(`No type ${name} for ${own.$ref}.`);
+      throw new Error(`No type ${name}.`);
     }
     // A type holding itself does so through an array or a map, which is empty once depth runs out.
     return admitted(target, types, Math.max(0, depth - 1));
@@ -122,7 +121,10 @@ function objectOf(
   );
 }
 
-/** Whether a value meets `schema`, its named types `types` (definition/formats/schema-check.ts). */
+/**
+ * Whether a value meets `schema`, its named types `types`
+ * (definition/formats/schemas/schema-check.ts).
+ */
 export function validator(
   schema: JsonValue,
   types: ProgramInterface['types']['read' | 'write'],

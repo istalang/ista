@@ -20,7 +20,13 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 const type = (label: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
-const lineOfWait = { function: '/pkg/main.welcome', module: '/pkg/main', line: 18, column: 3 };
+const lineOfWait = {
+  function: '/pkg/main.welcome',
+  module: '/pkg/main',
+  line: 18,
+  column: 3,
+  whose: 'author' as const,
+};
 const amount = /amount/u;
 const monthDayAndTime = /date and time/u;
 /** The timers the last `timer` event of `events` told. */

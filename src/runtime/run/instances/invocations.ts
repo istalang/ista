@@ -11,31 +11,20 @@
  *   taken what it needs (a context's copies the value out, §17.1). Not in the answer itself, since an
  *   invocation outlives the run it started in when a segment runs again. A call still running as
  *   the instance ends is let go of then, so only what else holds it keeps it going.
- * - **What the calls did since the instance last committed** (`ran`) is the commit's to tell a
- *   host (host/binding.ts `Commit.calls`): each that began, by its function, and each that
- *   returned, its value shown as the run's record shows one, taken as it returns, while it is
- *   held; and how many of them still run (`open`). Kept by the run, so a segment run again tells
- *   its own.
- * - **Which invocations are told is the invocation's to say** (`Invocation.bookkeeping`), asked in
- *   one place (`isCall`): a call the program or its host made, never one the runtime made for
- *   itself. Not a set of those told begun, which a run read back would have to be given again: a
- *   call begun in one run returns in the run read back since, and that run tells it.
+ * - **What the calls did in a segment** is the commit's to tell an observer
+ *   (run/instances/segment-told.ts, which a run has only with one); how many of them still run
+ *   (`open`) is read here. Which are told is the invocation's to say (`Invocation.bookkeeping`),
+ *   asked in one place (`isCall`): a call the program or its host made, never one the runtime made
+ *   for itself.
  */
 
 import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import type { Shown } from '../compiled/recording/events.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Future } from '../objects/future.ts';
 import type { Run } from '../run.ts';
 import type { Instance, InvocationEnd } from './instances.ts';
-
-/** What a call into an instance did in a segment, as its commit tells a host. */
-export type CallRan =
-  /** It began, a call of the function `function`: the one started, whatever wraps it. */
-  | { readonly kind: 'began'; readonly function: number }
-  /** It returned `value`; none where its run tells no record, so shows no value. */
-  | { readonly kind: 'returned'; readonly value: Shown | undefined };
+import type { SegmentTold } from './segment-told.ts';
 
 /**
  * An invocation's answer: told how the call into the instance ended. Its caller hears the
@@ -50,7 +39,7 @@ export interface Invocation {
    * Set on an invocation the runtime makes for itself, by what makes it: a call of the loop
    * serving the instance's jobs (§14), or a held call's answer followed (held-calls/). Any other
    * is a call the program or its host made into the instance, the one kind a host is told of
-   * (`Executions.ranOwn`, `Commit.calls`).
+   * (run/instances/segment-told.ts).
    */
   readonly bookkeeping?: 'jobLoop' | 'heldCall';
   /**
@@ -92,41 +81,19 @@ export interface RunningInvocation {
 export class Invocations {
   readonly #instance: Instance;
   readonly #lifetimes: Lifetimes;
-  readonly #shown: (value: Value) => Shown | undefined;
+  readonly #told: SegmentTold | undefined;
   readonly #running = new Map<Future, Invocation>();
-  #ran: CallRan[] = [];
 
-  /** Those of `instance`; `shown` is a value as the run's record shows it, none with no record. */
-  constructor(
-    instance: Instance,
-    lifetimes: Lifetimes,
-    shown: (value: Value) => Shown | undefined,
-  ) {
+  /** Those of `instance`, what they do told `told`, where the run has an observer. */
+  constructor(instance: Instance, lifetimes: Lifetimes, told: SegmentTold | undefined) {
     this.#instance = instance;
     this.#lifetimes = lifetimes;
-    this.#shown = shown;
-  }
-
-  /** What the calls did since the instance last committed, in order (the banner). */
-  get ran(): readonly CallRan[] {
-    return this.#ran;
+    this.#told = told;
   }
 
   /** How many calls into the instance still run: begun, and neither returned nor withdrawn. */
   get open(): number {
     return [...this.#running.values()].filter(isCall).length;
-  }
-
-  /** Begins what the next commit tells. */
-  committed(): void {
-    this.#ran = [];
-  }
-
-  /** `invocation` begins, a call of `started`. */
-  began(invocation: Invocation, started: number): void {
-    if (isCall(invocation)) {
-      this.#ran.push({ kind: 'began', function: started });
-    }
   }
 
   /** Has `invocation` hear the instance's end until its call returns. */
@@ -162,9 +129,7 @@ export class Invocations {
     if (at >= 0) {
       endWatchers.splice(at, 1);
     }
-    if (isCall(invocation)) {
-      this.#ran.push({ kind: 'returned', value: this.#shown(value) });
-    }
+    this.#told?.returned(invocation, value);
     invocation.answer({ kind: 'returned', value, holder });
     if (!invocation.root) {
       this.#lifetimes.letGo(holder);

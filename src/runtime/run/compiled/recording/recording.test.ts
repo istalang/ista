@@ -9,10 +9,11 @@ import { emitProgram } from '../../../../codegen/emit.ts';
 import { lines } from '../../../../compiler/parser/parse.test-kit.ts';
 import { builtAs, recordingBuild } from '../../../../compiler/recording.test-kit.ts';
 import { encodeDefinition } from '../../../../definition/definition.ts';
+import { hearing } from '../../../observer/observer.test-kit.ts';
+import type { RunObserver } from '../../../observer/observer.ts';
+import type { RecordEvent } from '../../../observer/record.ts';
 import { startToEnd, testRuntime } from '../../../runtime.test-kit.ts';
-import type { RecordEvent } from './events.ts';
 import { recordedProgram, runMain } from './recording.test-kit.ts';
-import { type Listening, Recordings } from './recordings.ts';
 import { shownLimits } from './shown.ts';
 
 const summing = lines(
@@ -47,10 +48,10 @@ describe('a recording build of main', () => {
     const [mainFrame] = events.flatMap((event) => (event.kind === 'call' ? [event.frame] : []));
     /** How many of `main`'s lines had begun by a log. */
     const linesBegunBy = (message: string) => {
-      const { recorded: stood } = logs.find((log) => log.message === message) ?? {};
-      expect(stood?.of).toEqual({ kind: 'live', name: 'main' });
+      const { by, recorded: stood } = logs.find((log) => log.message === message) ?? {};
+      expect(by).toEqual({ kind: 'live', name: 'main' });
       return events
-        .slice(0, stood?.events)
+        .slice(0, stood)
         .filter((event) => event.kind === 'statement' && event.frame === mainFrame).length;
     };
     expect([linesBegunBy('one'), linesBegunBy('two')]).toEqual([1, 3]);
@@ -232,17 +233,17 @@ function withoutCalls(printed: readonly string[]): string[] {
   return printed.filter((line) => !line.trimStart().startsWith('>'));
 }
 
-describe('a record a host binds', () => {
-  it('begins its streams afresh, whatever function listens to it', async () => {
+describe('a record a runtime keeps', () => {
+  it('begins its streams afresh in each runtime, whatever function listens to it', async () => {
     const definition = recordingBuild(summing);
     const told: RecordEvent[][] = [];
-    const listening: Listening = () => {
+    const listening: RunObserver['recording'] = () => {
       const events: RecordEvent[] = [];
       told.push(events);
       return (event) => events.push(event);
     };
     for (const _ of [1, 2]) {
-      const { runtime } = testRuntime({ recording: new Recordings(listening) });
+      const { runtime } = testRuntime({ observer: hearing({ recording: listening }) });
       // biome-ignore lint/performance/noAwaitInLoops: one runtime's run after the other's.
       await runtime.deploy(encodeDefinition(definition)).start('main', {});
     }
@@ -354,12 +355,14 @@ describe('a stack that runs out as a call is told', () => {
     );
     let calls = 0;
     const test = testRuntime({
-      recording: new Recordings(() => (event) => {
-        calls += event.kind === 'call' ? 1 : 0;
-        if (calls === 40 && event.kind === 'call') {
-          // Deeper than a stack an error keeps: none of the program's frames is on it.
-          exhaust(64);
-        }
+      observer: hearing({
+        recording: () => (event) => {
+          calls += event.kind === 'call' ? 1 : 0;
+          if (calls === 40 && event.kind === 'call') {
+            // Deeper than a stack an error keeps: none of the program's frames is on it.
+            exhaust(64);
+          }
+        },
       }),
     });
     const ended = await test.runtime.deploy(encodeDefinition(definition)).start('main', {});

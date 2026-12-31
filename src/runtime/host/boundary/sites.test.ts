@@ -1,16 +1,18 @@
 /**
- * Where a host is told something happened (instance-state.ts `Site`): the nearest line of the
+ * Where a host is told something happened (observer/sites.ts `Site`): the nearest line of the
  * program's own code, the line that really ran: its author's for an extern call it makes, a
  * library's, saying so, for a log record made inside the library and a call the library delegates, which the job link ties to its `delegate` (`HostCall.job`,
- * `HostReports.delegated`).
+ * `RunObserver.delegated`).
  */
 
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { encodedFiles } from '../../../compiler/compile.test-kit.ts';
 import { lines } from '../../../compiler/parser/parse.test-kit.ts';
-import type { LogRecord, Site } from '../../instance-state.ts';
-import type { Delegation, JobLink } from '../../natives/instance-capabilities.ts';
+import type { LogRecord } from '../../instance-state.ts';
+import type { Delegation, JobLink } from '../../observer/jobs.ts';
+import { hearing } from '../../observer/observer.test-kit.ts';
+import type { Site } from '../../observer/sites.ts';
 import { byClockAndHost } from '../driving/world-driving.ts';
 import { pacedTest } from '../entries/paced-run.test-kit.ts';
 import type { HostCall, HostExterns } from './host-natives.ts';
@@ -43,10 +45,11 @@ const program = encodedFiles({
 
 /** A place in the library's module, as a site states it: a library's line. */
 const kit = (line: number, column: number) =>
-  ({ module: '/lib/kit/api', line, column, library: true }) as const;
+  ({ module: '/lib/kit/api', line, column, whose: 'library' }) as const;
 
 /** A place in the program's `main` module, as a site states it. */
-const main = (line: number, column: number) => ({ module: '/pkg/main', line, column });
+const main = (line: number, column: number) =>
+  ({ module: '/pkg/main', line, column, whose: 'author' }) as const;
 
 interface Called {
   readonly key: string;
@@ -71,12 +74,8 @@ async function heard() {
   };
   const { run, ends, logged } = pacedTest(program, {
     externs,
-    sited: true,
-    reports: {
-      logs: (records) => logs.push(...records),
-      panicked: () => undefined,
-      delegated: (delegation) => delegations.push(delegation),
-    },
+    observer: hearing({ delegated: (delegation) => delegations.push(delegation) }),
+    reports: { logs: (records) => logs.push(...records), panicked: () => undefined },
   });
   run.start('main');
   await run.drive(byClockAndHost());

@@ -4,13 +4,19 @@
  */
 
 import { expect, it } from 'vitest';
-import type { Site } from '../../../runtime/instance-state.ts';
+import type { Site } from '../../../runtime/observer/sites.ts';
 import type { StepOutline } from '../../history/lines.ts';
 import type { Moment } from '../../history/stretches.ts';
 import type { RunKept } from '../run/run-kept.ts';
 import { Hits, type StopsAt } from './hits.ts';
 
-const site: Site = { function: '/pkg/main.main', module: '/pkg/main', line: 4, column: 3 };
+const site: Site = {
+  function: '/pkg/main.main',
+  module: '/pkg/main',
+  line: 4,
+  column: 3,
+  whose: 'author',
+};
 const stream = 'start:main';
 
 const everywhere: StopsAt = { line: () => true, authors: true, libraries: false };

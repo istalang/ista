@@ -20,9 +20,12 @@
  *   place in the page by the way any load error does.
  * - **One stylesheet,** Tailwind's, compiled from the page's own source over the page's classes
  *   and those of every panel bundled so far. A sheet per panel would outrank the page's own
- *   rules (a later `.hidden` over its `sm:block`). Whatever in a panel's sources could be a class
- *   name is given to Tailwind, which drops what is none: its own scanner is a native part the
- *   package would have to ship per platform, and found the same utilities over the examples.
+ *   rules (a later `.hidden` over its `sm:block`).
+ * - **Class names are found one way** (`candidatesOf`), in the page's built scripts and HTML and in a
+ *   panel's sources alike: whatever could be a class name is given to Tailwind, which drops what
+ *   is none. Tailwind's own scanner is a native part the package would have to ship per
+ *   platform, and found the same utilities over the examples; a list the page's build wrote
+ *   with it was a second reader, of other files than the page holds.
  * - The stylesheet holds a panel's classes only once that panel is bundled, so a page asks for
  *   the panel first and the stylesheet after (page/local-addresses.ts `stylesheet`).
  */
@@ -147,11 +150,17 @@ export class Panels {
   /** Each panel's file, by its key (page/local-addresses.ts `panelKey`). */
   readonly #files = new Map<string, string>();
   readonly #bundles = new Map<string, Promise<Bundled>>();
+  /** Whatever in the page's own built texts could be a class name. */
+  readonly #pageCandidates: readonly string[];
   #compiler: ReturnType<typeof compile> | undefined;
 
-  /** The panels of a page that told `page` of itself. */
-  constructor(page: PageOutputs) {
+  /**
+   * The panels of a page that told `page` of itself, `texts` what it was built into that may
+   * hold a class name: its scripts and its HTML.
+   */
+  constructor(page: PageOutputs, texts: readonly string[]) {
     this.#page = page;
+    this.#pageCandidates = [...new Set(texts.flatMap(candidatesOf))];
   }
 
   /** The panel keyed `key` is the module at the address `page`; one that is no file's is none here. */
@@ -185,7 +194,7 @@ export class Panels {
     });
     const [compiler, ...bundles] = await Promise.all([this.#compiler, ...this.#bundles.values()]);
     return compiler.build([
-      ...this.#page.classes,
+      ...this.#pageCandidates,
       ...bundles.flatMap(({ candidates }) => candidates),
     ]);
   }

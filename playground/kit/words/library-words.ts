@@ -53,7 +53,7 @@ export function libraryOfFile(
   ] as const) {
     const file = files?.find((each) => each.module === module);
     if (file !== undefined) {
-      return file.library === true && packages !== undefined
+      return file.whose === 'library' && packages !== undefined
         ? libraryWords(file.module, { packages })
         : undefined;
     }

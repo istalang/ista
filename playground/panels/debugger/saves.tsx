@@ -34,7 +34,7 @@ function onLine({ site }: Moment, build: BuildShown | undefined): string {
   if (site === undefined) {
     return '';
   }
-  return site.library === true
+  return site.whose === 'library'
     ? `${siteWords(site, build)}, ${libraryWords(site.module, build?.interface)}`
     : `line ${site.line}`;
 }

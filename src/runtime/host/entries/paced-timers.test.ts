@@ -7,9 +7,9 @@
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { encodedLines } from '../../../compiler/compile.test-kit.ts';
+import type { WaitingTimer } from '../../observer/waits.ts';
 import type { HostExterns } from '../boundary/host-natives.ts';
 import type { Admit } from '../driving/world-driving.ts';
-import type { WaitingTimer } from '../driving/world-timers.ts';
 import { pacedTest } from './paced-run.test-kit.ts';
 
 const program = encodedLines(

@@ -18,9 +18,8 @@
  *   spawned it, so the store lost it, and waiting would hang for good.
  */
 
-import type { LogRecord } from '../../instance-state.ts';
+import type { InstanceEnd, LogRecord } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
-import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
 import type { WorldProgram } from '../programs/program.ts';
