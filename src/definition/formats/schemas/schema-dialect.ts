@@ -111,10 +111,14 @@ const decimal = {
   is: ({ type, format }: Stated): boolean => type === 'string' && format === 'decimal',
 };
 
-/** A `Time`, which crosses as its ISO 8601 text, so a reader writes it as a time and not as text. */
+/**
+ * A `Time`, which crosses as its ISO 8601 text, so a reader writes it as a time and not as text.
+ * Never JSON Schema's own `date-time`, which validators hold a text to and which is narrower than
+ * `Time.parse` (an offset to the second, a year of six digits): it would refuse what a program takes.
+ */
 const time = {
-  schema: { type: 'string', format: 'date-time' } as JsonSchema,
-  is: ({ type, format }: Stated): boolean => type === 'string' && format === 'date-time',
+  schema: { type: 'string', format: 'time-point' } as JsonSchema,
+  is: ({ type, format }: Stated): boolean => type === 'string' && format === 'time-point',
 };
 
 /** The spellings, each with its writer and its reader (the banner). */

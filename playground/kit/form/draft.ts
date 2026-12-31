@@ -136,14 +136,20 @@ export const under = (path: string, part: string | number): string =>
 const whole = /^-?\d+$/u;
 /** A `Decimal` as `Decimal.parse` reads one (decimal.ista): digits, a `-` and a fraction at most. */
 const decimalDigits = /^-?\d+(?:\.\d+)?$/u;
-/** A `Time` as `Time.parse` reads one (time.ista): ISO 8601, ending in `Z` or an offset, to the second at most. */
+/**
+ * A `Time`'s text, as `Time.parse` reads one (time.ista, held to it by draft.test.ts): ISO 8601,
+ * ending in `Z` or an offset of less than a day. `wall` is the day and the hour, the year left out.
+ */
 const isoTime =
-  /^(?<local>(?:[+-]\d{6}|\d{4})-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?)(?:Z|[+-]\d{2}:\d{2}(?::\d{2})?)$/u;
-/** Whether `typed` is spelled as a `Time` is, and names a day and an hour there are. */
+  /^(?<local>(?:[+-]\d{6}|\d{4})-(?<wall>\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d{1,3})?)(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)$/u;
+const minusZero = /^-0{6}/u;
+/** Whether `typed` is the text of a `Time`. */
 function isTime(typed: string): boolean {
-  const { local } = isoTime.exec(typed)?.groups ?? {};
-  // Read as UTC: `Date` takes no offset to the second, and no offset makes a day that is none.
-  return local !== undefined && !Number.isNaN(Date.parse(`${local}Z`));
+  const { local, wall } = isoTime.exec(typed)?.groups ?? {};
+  // `Date` alone has no year 0 spelled with a minus.
+  const at = Date.parse(`${local?.replace(minusZero, '0000')}Z`);
+  // `Date` rolls a day or an hour there is not over to the next: read back, it is another.
+  return wall !== undefined && !Number.isNaN(at) && new Date(at).toISOString().includes(wall);
 }
 // Digits with a point or an exponent, as a Float is written. Never `Number` alone as the test:
 // it reads `0x10`, `0b1` and `Infinity` too.

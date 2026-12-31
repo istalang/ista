@@ -334,7 +334,7 @@ SHIPPED:
   and result written as a time; a refused start in the same words everywhere.
 
 REACHES outside the phase's list, approved (#235710, #235745): `useAsked` and one line of the ORM's
-database panel; the `date-time` mark of the interface schema and its readers (`kit/words/values.ts`,
+database panel; the `time-point` mark of the interface schema and its readers (`kit/words/values.ts`,
 `kit/form`, `kit/schema`); `http-transport.ts`, `session-transport.ts`; a line each of `start.tsx` and
 `to-answer.tsx`; `leftToPerson` on the `run` event (`run-state.ts`, `page-events.ts`, one line of `session.ts`).
 Also one import line of `frame-shown.ts` (P5a's), the stack's types having moved beside it.
