@@ -11,10 +11,14 @@
  *   a save where the context committed there. What set the stretch going is where its bar starts.
  * - **The line is where the page looks:** the present, or the position (view/history/position.ts), at its
  *   moment's column and, inside a stretch, as far along it as its step is.
+ * - **A live function's line is one** over the awaits that took no time, as nearly all of its do, and
+ *   breaks where it really waited: the run's clock moved, or a person answered meanwhile, for whom
+ *   the clock stays. A context has a piece a stretch: between two it is saved, and rests.
  * - A pure reading of the view: the component only draws it.
  */
 
 import {
+  callAwaited,
   type Moment,
   momentsOf,
   type Place,
@@ -59,6 +63,12 @@ export interface Mark {
   readonly press: MarkPress | undefined;
 }
 
+/** From the column `from` to the column `to`, both among them. */
+export interface Piece {
+  readonly from: number;
+  readonly to: number;
+}
+
 export interface Track {
   readonly node: RanNode;
   /** Whether the selection covers it. */
@@ -68,8 +78,8 @@ export interface Track {
   readonly from: number;
   readonly to: number;
   readonly comingTo: number;
-  /** The columns it ran in. */
-  readonly ran: readonly number[];
+  /** The pieces of its line, each over the columns it ran in without a wait between. */
+  readonly ran: readonly Piece[];
   readonly marks: readonly Mark[];
 }
 
@@ -101,6 +111,45 @@ interface Drawn {
   readonly at: number;
   /** None for a stretch still running: its bar goes on to the present. */
   readonly mark: Omit<Mark, 'column'> | undefined;
+}
+
+/** The moments at which a person's answer let something run on. */
+const personAnswers = ({ moments, calls }: Pick<Viewed, 'moments' | 'calls'>): readonly number[] =>
+  moments.flatMap(({ moment, what }) => {
+    const call = what.kind === 'answered' ? callAwaited(what.on) : undefined;
+    return call !== undefined && calls.get(call)?.answerer?.kind === 'person' ? [moment] : [];
+  });
+
+/**
+ * The pieces of a live function's line over the columns `ran` of `stretches` (the banner), the
+ * moments `answers` those a person's answer was let through at.
+ */
+function livePieces(
+  ran: readonly number[],
+  stretches: readonly Stretch[],
+  answers: readonly number[],
+): readonly Piece[] {
+  const pieces: Piece[] = [];
+  const momentsAt = (column: number) => {
+    const stretch = stretches[column];
+    return stretch === undefined ? [] : momentsOf(stretch);
+  };
+  for (const column of ran) {
+    const last = pieces.at(-1);
+    const stopped = last && momentsAt(last.to).at(-1);
+    const [began] = momentsAt(column);
+    const goesOn =
+      stopped !== undefined &&
+      began !== undefined &&
+      stopped.at === began.at &&
+      !answers.some((answer) => answer > stopped.moment && answer <= began.moment);
+    if (last !== undefined && goesOn) {
+      pieces[pieces.length - 1] = { from: last.from, to: column };
+    } else {
+      pieces.push({ from: column, to: column });
+    }
+  }
+  return pieces;
 }
 
 /** How a stretch's stop is marked; a context's await that saved is drawn as its save. */
@@ -251,6 +300,7 @@ export function timelineOf(viewed: Viewed, places: PlacesHeld, hideReturned: boo
     viewed.moments.length - 1,
   );
   const scope = scopeOf(viewed);
+  const answers = personAnswers(viewed);
   const tracks = nodes.map((node): Track => {
     const mine = drawn
       .map((each, column) => ({ ...each, column }))
@@ -265,7 +315,9 @@ export function timelineOf(viewed: Viewed, places: PlacesHeld, hideReturned: boo
       from: ran[0] ?? now,
       to: isLive ? now : (ran.at(-1) ?? now),
       comingTo: Math.max(now, ...mine.map(({ column }) => column)),
-      ran,
+      ran: node.isStart
+        ? livePieces(ran, stretches, answers)
+        : ran.map((column) => ({ from: column, to: column })),
       marks: mine.flatMap(({ mark, column }) =>
         mark === undefined ? [] : [{ ...mark, column, words: `${node.words}: ${mark.words}` }],
       ),

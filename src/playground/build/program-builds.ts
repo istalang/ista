@@ -126,7 +126,13 @@ function readOf(asked: ProgramAsked | NoProgram) {
   }
   const { workspace, hosts, named, unfit } = asked;
   workspace.refresh();
-  const sources = [...workspace.program.modules.values()].filter(({ isStd }) => !isStd);
+  // By path: a program holds its modules as it loaded them, a document an editor opened first, and
+  // the same texts are told alike whichever of them is open.
+  const sources = [...workspace.program.modules.values()]
+    .filter(({ isStd }) => !isStd)
+    .toSorted(({ tree: { source } }, { tree: { source: other } }) =>
+      source.path < other.path ? -1 : 1,
+    );
   const files = sources.map(({ id, tree }) => ({
     path: tree.source.path,
     module: id,
