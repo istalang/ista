@@ -228,9 +228,10 @@ export type EventBody =
   /**
    * An external call as it stands: open, answered and held, or done; `withdrawn` where the
    * program let go of it; `unanswered` where it was open or held as the run ended, by a crash or
-   * a stop, keeping `asked`. `toAnswer` says an open one is left for the person, and one unanswered
-   * or withdrawn was as it ended: its state says nobody answers it any more. `asked` and `answered` are the clock's time then, to show and no
-   * more: two calls of one instant share one. `askedWhere`, `answeredWhere` and `endedWhere` are
+   * a stop, keeping `asked`. `toAnswer` says an open one is left for the person, and one
+   * unanswered or withdrawn was as it ended: its state says nobody answers it any more. `asked`
+   * and `answered` are the clock's time then, to show and no more: two calls of one instant
+   * share one. `askedWhere`, `answeredWhere` and `endedWhere` are
    * what orders it among all that ran: where in the run it was asked, where its module or the
    * person answered it, and where it stopped being open or held: its answer passed to the
    * program, the program let go of it, or the run ended.
