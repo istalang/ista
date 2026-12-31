@@ -172,9 +172,9 @@ transport that could not reach one and a page alike.
 | `next` | what one step would let through, and the held queue |
 | `start`, `context` | two kinds, never one: name and how it stands (`Standing`, §7.2). A start says its `function` (its start key) and `isMain`, whether it is the start of the program's `main`: its `name` is the session's own spelling, which tells it from another and says nothing more, so no reader compares or parses one. A context says its `parent` (a ref), `startedBy` where a start of the session's made it, and the `function` it runs with its first `input` once its record told them: the function a block of one call calls, with what that call gave it; any other block by its own name, with no input. No `wait` event: a wait is told with what waits |
 | `moment` | what happened in a stream, in the run's one order (§7.1) |
-| `call` | state (open; held; done; withdrawn; unanswered), key, arguments, outcome, asked, answered, answerer (kind and words), `by` (a ref), its lines (`site`, `authorSite`, §7.3) and where it happened (§7.5) |
+| `call` | `order`, its place in the run's one numbering of the calls asked and the lines logged, given as it is first asked and kept as it is told again; state (open; held; done; withdrawn; unanswered), key, arguments, outcome, asked, answered, answerer (kind and words), `by` (a ref), its lines (`site`, `authorSite`, §7.3) and where it happened (§7.5) |
 | `clock` | the time, and where the run's clean start set it. The timers that wait are not told: a page reads them off the waits it holds and the clock (`timersOf`, §7.5) |
-| `log` | level, text, fields (JSON), `recorded?` (what the call of `/std/log` that logged them was given, a `RecordedValue`, a struct or a map, where the record holds it: `fields` is what was logged, and of these a page takes only that a text of it is a `Decimal` or a time, where its own JSON is that text), `by` (a ref, or `{ standIn }` for a stand-in's own words: a start it asked for refused), line, `where` (§7.5) |
+| `log` | `order`, its place in the same numbering as a call's; level, text, fields (JSON), `recorded?` (what the call of `/std/log` that logged them was given, a `RecordedValue`, a struct or a map, where the record holds it: `fields` is what was logged, and of these a page takes only that a text of it is a `Decimal` or a time, where its own JSON is that text), `by` (a ref, or `{ standIn }` for a stand-in's own words: a start it asked for refused), line, `where` (§7.5) |
 | `standIn` | id, package and version, panels, published state, needs the person, failed with its error, `where` |
 | `record` | a stream's span of step numbers, `first` the oldest kept and `last` the newest, those between with holes where steps were dropped, so never a count (§4); `authorsFrom`, the number from which every step of the person's own code is kept (0 with none dropped), which is what says "earlier steps are no longer kept" of a stretch beginning before it; `othersFrom`, the same of every other step, a library's and the std's, so a step not kept below either was dropped, where one above `last` is not recorded yet |
 | `breakpoints`, `hit` | §7.6 |
@@ -511,11 +511,14 @@ type RunEnd =
 - **The functions a person is offered** are the program's own: `ownStarts(interface)`
   (`src/playground/build/own-starts.ts`), those declared in the root package, private ones left
   out.
-- **What a stand-in's `describe` gives** (`CallWords`): `title`, `result`, `answeredBy`; `quiet`,
-  its own plumbing, which Calls leaves out of its list and count, and which is no stop: its
-  answer passes by itself, paused too, and `next` neither names nor holds it. Where the run
-  stands at a breakpoint it waits, and passes as the person goes on; `noun`, what Calls counts a
-  group of such calls in; `panel`, the id of its panel that shows the call, which Calls leads to.
+- **What a stand-in's `describe` gives** (`CallWords`): `title`, `result`, `answeredBy`; `listed`,
+  where the page lists it, read by `listedOf` alone: `calls` (the default), `logs`, a line among
+  what the program logged, or `nowhere`, its own plumbing, which no list has and which is no stop:
+  its answer passes by itself, paused too, and `next` neither names nor holds it. Where the run
+  stands at a breakpoint it waits, and passes as the person goes on; `failed`, that it failed in
+  the stand-in's terms where the program was given a value; `noun`, what the stand-in calls such a
+  call, the kind Logs shows of one listed there; `panel`, the id of its panel that shows the call,
+  which Calls leads to.
 - **A build under way:** `ProgramBuilds.pending` gives a build as one to make (`BuildToMake`),
   undefined where nothing moved, and a shell makes it inside `Session.building(make)`, which says
   `making` until the making ends, however it ends. A `BuildMade` carries `told`, what its maker
