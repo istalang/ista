@@ -61,7 +61,8 @@ programs listing different hosts.
 
 ## Protocols
 
-Both are types alone (`protocol/`), the same in both shells.
+Both are types (`protocol/`), the same in both shells, with what the two sides must agree on beside them
+(`agreed.ts`: the version, how much is held).
 
 - **Session ↔ runner:** the session asks, numbered; the runner tells. `quiet` names the last ask
   applied; "nothing else can happen" is a quiet after the last ask sent, no call open and no

@@ -27,12 +27,6 @@ import type { RanBy, StartedBy, TimerNamed, Where } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
 import type { CallWords, Outcome, PanelListed } from './runner/runner-told.ts';
 
-/**
- * How many of a stand-in's published states are held, the latest that many: what a page reads
- * its state at a place of the run from, a session's log and a page's projection alike.
- */
-export const standInStatesKept = 32;
-
 /** How a run ended. */
 export type RunEnd =
   | { readonly how: 'stopped' }
@@ -322,12 +316,6 @@ export type EventBody =
 
 /** An event as a page hears it: `id` is `<session>:<n>`, `n` counting up by one. */
 export type SessionEvent = { readonly id: string } & EventBody;
-
-/**
- * The version of what crosses between a page and its session, commands and events alike: one more
- * at each change a page or a session of the version before would misread.
- */
-export const protocolVersion = 1;
 
 /** The first message of a stream of events. */
 export interface Hello {

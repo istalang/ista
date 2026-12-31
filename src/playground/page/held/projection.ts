@@ -13,13 +13,8 @@
  */
 
 import { withLast } from '../../../foundation/structures/collections/last-kept.ts';
-import {
-  type EventOf,
-  type Hello,
-  type SessionEvent,
-  standInStatesKept,
-} from '../../protocol/page-events.ts';
-import { passingKept } from '../../session/event-log.ts';
+import { passingKept, standInStatesKept } from '../../protocol/agreed.ts';
+import type { EventOf, Hello, SessionEvent } from '../../protocol/page-events.ts';
 
 /** What a run told, dropped with it. */
 interface RunHeld {

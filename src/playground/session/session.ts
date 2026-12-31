@@ -33,7 +33,6 @@ import type { Answered, CommandKind, CommandOf } from '../protocol/page-commands
 import type { EventBody, Hello, RunEnd, SessionEvent } from '../protocol/page-events.ts';
 import type { StartedBy } from '../protocol/ran-by.ts';
 import type { RunnerHandle } from '../protocol/runner/runner-channel.ts';
-import type { Told } from '../protocol/runner/runner-told.ts';
 import { Breakpoints, breakpointCommands } from './breakpoints/breakpoints.ts';
 import { type BuildHeld, Builds, startKind } from './builds.ts';
 import { done, refused } from './commands/command-answers.ts';
@@ -46,7 +45,7 @@ import { stepTo } from './pacing/step-to.ts';
 import { ContextCalls } from './run/context-calls.ts';
 import { RunKept } from './run/run-kept.ts';
 import { type Run, runnerOf, runShown } from './run-state.ts';
-import { RunnerLink, type Watching } from './runner-link.ts';
+import { RunnerLink, type ToldToSession, type Watching } from './runner-link.ts';
 
 /** What a session is given of where it runs. */
 export interface SessionSeams extends Watching, PaceWatching {
@@ -128,8 +127,14 @@ export class Session {
 
   /** Ends the session: its runner is killed, and nothing more is told. */
   close(): void {
-    runnerOf(this.#run)?.kill();
+    this.#letGo();
     this.#run = { life: 'none', runner: undefined };
+  }
+
+  /** Lets go of the run's runner, and settles all that waits on it. */
+  #letGo(): void {
+    runnerOf(this.#run)?.kill();
+    this.#contextCalls.lose();
     this.#pacing.close();
   }
 
@@ -241,11 +246,14 @@ export class Session {
     }
     const runner = runnerOf(this.#run);
     await runner?.loaded;
-    if (runner === undefined || runner !== runnerOf(this.#run)) {
-      // It loaded no more, another taking its place: the start goes on there, in the newest build.
-      return this.#run.life === 'none' && this.#run.runner !== undefined
-        ? this.#start(function_, passed, by)
-        : refused('The run it was to start in ended first.');
+    const inUse = runnerOf(this.#run);
+    if (runner === undefined || inUse === undefined) {
+      return refused('The run it was to start in ended first.');
+    }
+    if (runner !== inUse || (isMain && this.#run.life === 'live')) {
+      // What it was decided on stands no more: another build took the place of the one loading,
+      // or another start of `main` began the run first. It is decided again.
+      return this.#start(function_, passed, by);
     }
     const { refusal } = this.#kept;
     if (refusal !== undefined) {
@@ -291,8 +299,7 @@ export class Session {
 
   /** A clean state: a new run number, a new runner loading the build in use, the clock at the real time. */
   #clean(): void {
-    runnerOf(this.#run)?.kill();
-    this.#contextCalls.lose();
+    this.#letGo();
     this.#log.dropRun();
     this.#number += 1;
     this.#kept = this.#newKept();
@@ -324,12 +331,8 @@ export class Session {
     return runner;
   }
 
-  #heard(runner: RunnerLink, told: Told): void {
+  #heard(runner: RunnerLink, told: ToldToSession): void {
     switch (told.kind) {
-      case 'pong':
-      case 'commanded':
-        // The link's own (runner-link.ts).
-        return;
       case 'loaded':
         this.#kept.wasLoaded(told);
         this.#tellRun();
@@ -405,14 +408,12 @@ export class Session {
 
   /** The run ended as `end` says: its runner is killed, and what was told of it stays. */
   #ended(end: RunEnd): void {
-    runnerOf(this.#run)?.kill();
+    this.#letGo();
     this.#run = { life: 'ended', end };
     this.#kept.ended();
     if (end.how !== 'stopped') {
       this.#pacing.cameTo();
     }
-    this.#pacing.close();
-    this.#contextCalls.lose();
     this.#tellRun();
   }
 

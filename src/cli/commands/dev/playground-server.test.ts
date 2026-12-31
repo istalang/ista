@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { whenTestDone } from '../../../../test/teardowns.ts';
 import { localAddresses, panelKey } from '../../../playground/page/local-addresses.ts';
 import type { Viewed } from '../../../playground/page/view.ts';
-import { protocolVersion } from '../../../playground/protocol/page-events.ts';
+import { protocolVersion } from '../../../playground/protocol/agreed.ts';
 import { int } from '../../../playground/session/record/statement-record.test-kit.ts';
 import { sessionTest } from '../../../playground/session/session.test-kit.ts';
 import { fixtureBuild } from '../../../playground/testing/fixture.test-kit.ts';

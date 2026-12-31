@@ -5,8 +5,9 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { standingLine } from '../history/looking.ts';
-import { type Hello, protocolVersion } from '../protocol/page-events.ts';
-import { EventLog, passingKept } from '../session/event-log.ts';
+import { passingKept, protocolVersion } from '../protocol/agreed.ts';
+import type { Hello } from '../protocol/page-events.ts';
+import { EventLog } from '../session/event-log.ts';
 import { sessionTest } from '../session/session.test-kit.ts';
 import { report as heldReport } from '../testing/fixture/host/held-panel.ts';
 import type { MailState } from '../testing/fixture/host/mail.ts';

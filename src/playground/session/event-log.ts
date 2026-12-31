@@ -24,14 +24,8 @@
  */
 
 import { LastKept, withLast } from '../../foundation/structures/collections/last-kept.ts';
-import {
-  type EventBody,
-  type EventOf,
-  type Hello,
-  protocolVersion,
-  type SessionEvent,
-  standInStatesKept,
-} from '../protocol/page-events.ts';
+import { passingKept, protocolVersion, standInStatesKept } from '../protocol/agreed.ts';
+import type { EventBody, EventOf, Hello, SessionEvent } from '../protocol/page-events.ts';
 
 type Heard = (event: Hello | SessionEvent) => void;
 
@@ -91,12 +85,6 @@ const keptOf = (kind: EventBody['kind']): number => {
   const how = heldAs(kind);
   return how === 'passing' ? 0 : (how.kept ?? 1);
 };
-
-/**
- * How many of the events telling a passing thing a log holds, the oldest dropped first. A page
- * holds as many (page/held/projection.ts), so one that stayed and one that came back show the same.
- */
-export const passingKept = 10_000;
 
 export class EventLog {
   readonly #session: string;

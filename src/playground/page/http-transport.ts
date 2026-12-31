@@ -16,16 +16,16 @@
  *   it, one never reached yet as soon as that is known.
  * - **A server of another version is not read** (`protocolVersion`): one upgraded under a page left
  *   open. The page is to be loaded again (`reload`), which gives it the server's own; until it is,
- *   the session is lost to it, and each command refused with why.
+ *   its session is lost, asked for again as any is, and each command refused with why.
  * - Read by `fetch`, not the browser's `EventSource`: Node has none, so the tests of a server
  *   would run another transport than the page's. The seams are the page's own `fetch`, pause and
  *   visibility, passed in, so the module names no global and a test drives each.
  */
 
-import { Pending } from '../../foundation/structures/collections/pending.ts';
 import { thrownMessage } from '../../foundation/structures/thrown.ts';
+import { protocolVersion } from '../protocol/agreed.ts';
 import type { Answered, CommandKind } from '../protocol/page-commands.ts';
-import { type Hello, protocolVersion, type SessionEvent } from '../protocol/page-events.ts';
+import type { Hello, SessionEvent } from '../protocol/page-events.ts';
 import { refused } from '../session/commands/command-answers.ts';
 import { eventsRead, localAddresses, type Sent, wrongSessionStatus } from './local-addresses.ts';
 import type { Transport } from './transport.ts';
@@ -51,8 +51,11 @@ const reopenAtMost = 5000;
 
 type Heard = (event: Hello | SessionEvent) => void;
 
-/** Reads the stream of events `response` holds to its end, telling `heard` each. */
-async function read(response: Response, heard: Heard): Promise<void> {
+/** Hears an event of a stream; whether it takes the next. */
+type Reader = (event: Hello | SessionEvent) => boolean;
+
+/** Reads the stream of events `response` holds to its end, or until `heard` takes no more. */
+async function read(response: Response, heard: Reader): Promise<void> {
   const reader = response.ok ? response.body?.getReader() : undefined;
   const decoder = new TextDecoder();
   let unread = '';
@@ -61,7 +64,11 @@ async function read(response: Response, heard: Heard): Promise<void> {
     const { events, rest } = eventsRead(unread + decoder.decode(chunk.value, { stream: true }));
     unread = rest;
     for (const event of events) {
-      heard(event);
+      if (!heard(event)) {
+        // biome-ignore lint/performance/noAwaitInLoops: the stream is let go of, and no more read.
+        await reader?.cancel();
+        return;
+      }
     }
   }
 }
@@ -109,7 +116,7 @@ async function streamed(
   { fetch, shown }: Pick<HttpSeams, 'fetch' | 'shown'>,
   address: string,
   closed: AbortSignal,
-  heard: Heard,
+  heard: Reader,
 ): Promise<boolean> {
   const hidden = new AbortController();
   const stopWatching = shown?.watch(() => {
@@ -151,7 +158,6 @@ function reopeningBy(pause: HttpSeams['pause']) {
   };
 }
 
-const neverReached = "The playground's server can't be reached.";
 const otherVersion =
   "The playground's server is of another version than this page: load the page again.";
 
@@ -160,29 +166,24 @@ type SessionKnown = { readonly id: string } | { readonly none: string };
 
 /** The session of the last hello: who asks before the first waits for it, or for why there is none. */
 function lastSession() {
-  const waiting = new Pending<number, SessionKnown>();
-  let asked = 0;
+  const first = Promise.withResolvers<SessionKnown>();
   let known: SessionKnown | undefined;
   const knows = (now: SessionKnown): void => {
     known = now;
-    waiting.settleAll(now);
+    first.resolve(now);
   };
   return {
-    get: (): Promise<SessionKnown> => {
-      asked += 1;
-      return known === undefined
-        ? waiting.answerTo(asked, () => undefined)
-        : Promise.resolve(known);
-    },
+    get: (): Promise<SessionKnown> =>
+      known === undefined ? first.promise : Promise.resolve(known),
     heard: (id: string): void => knows({ id }),
-    /** No session is reached, as `why` says: one reached before is asked still, and answers for itself. */
-    lost: (why: string): void => {
-      if (known === undefined || 'none' in known) {
-        knows({ none: why });
+    /** There is no session to send to, as `why` says. */
+    none: (why: string): void => knows({ none: why }),
+    /** A stream was lost: a session reached before is asked still, and its server answers or not. */
+    lost: (): void => {
+      if (known === undefined) {
+        knows({ none: "The playground's server can't be reached." });
       }
     },
-    /** No session will be reached again. */
-    gone: (why: string): void => knows({ none: why }),
   };
 }
 
@@ -195,17 +196,12 @@ export function httpTransport(base: string, seams: HttpSeams): Transport {
   const closed = closing.signal;
   const session = lastSession();
 
-  const close = (why: string) => {
-    session.gone(why);
-    closing.abort();
-  };
-
   /** Follows the events from after `after`, one stream after another, until the transport closes. */
   async function follow(after: string | undefined, heard: Heard, lost: () => void): Promise<void> {
     let last = after;
-    const told: Heard = (event) => {
+    const told: Reader = (event) => {
       if (closed.aborted) {
-        return;
+        return false;
       }
       if (event.kind !== 'hello') {
         last = event.id;
@@ -213,19 +209,19 @@ export function httpTransport(base: string, seams: HttpSeams): Transport {
         reopening.reached();
         session.heard(event.session);
       } else {
-        close(otherVersion);
-        lost();
+        session.none(otherVersion);
         reload?.(event.protocol);
-        return;
+        return false;
       }
       heard(event);
+      return true;
     };
     while (!closed.aborted) {
       if (shown?.now() === false) {
         // biome-ignore lint/performance/noAwaitInLoops: each stream follows the one before it.
         await untilShown(shown, closed);
       } else if (await streamed(seams, addressOf(localAddresses.events(last)), closed, told)) {
-        session.lost(neverReached);
+        session.lost();
         lost();
         await reopening.due();
       }
@@ -243,6 +239,9 @@ export function httpTransport(base: string, seams: HttpSeams): Transport {
       follow(after, heard, lost).catch(() => undefined);
     },
     retry: reopening.now,
-    close: () => close('The page let go of its session.'),
+    close: () => {
+      session.none('The page let go of its session.');
+      closing.abort();
+    },
   };
 }

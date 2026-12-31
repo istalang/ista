@@ -19,6 +19,9 @@ import type { RunnerHandle } from '../protocol/runner/runner-channel.ts';
 import type { Told } from '../protocol/runner/runner-told.ts';
 import type { Turn } from '../protocol/runner/runner-turns.ts';
 
+/** What a link passes on: all but what answers its own asks. */
+export type ToldToSession = Exclude<Told, { kind: 'pong' | 'commanded' }>;
+
 type Quiet = Extract<Told, { kind: 'quiet' }>;
 type CommandAnswer = Extract<Told, { kind: 'commanded' }>['answer'];
 
@@ -49,7 +52,7 @@ export class RunnerLink {
   constructor(
     runner: RunnerHandle,
     { every, realNow }: Watching,
-    heard: (told: Told) => void,
+    heard: (told: ToldToSession) => void,
     busyChanged: () => void,
   ) {
     this.#runner = runner;
@@ -110,7 +113,7 @@ export class RunnerLink {
     this.#loaded.resolve();
   }
 
-  #heard(told: Told, heard: (told: Told) => void, busyChanged: () => void): void {
+  #heard(told: Told, heard: (told: ToldToSession) => void, busyChanged: () => void): void {
     if (told.kind === 'pong') {
       this.#pinged = undefined;
       if (this.#busySince !== undefined) {

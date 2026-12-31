@@ -96,6 +96,7 @@ export {
   type Viewed,
   viewOf,
 } from './page/view.ts';
+export { protocolVersion } from './protocol/agreed.ts';
 export type { Awaited, WaitShown } from './protocol/awaited.ts';
 export type { BuildShown, ProjectShown } from './protocol/build-shown.ts';
 export type { JsonText } from './protocol/json-text.ts';
@@ -110,16 +111,15 @@ export type {
   StepAsked,
   Stepped,
 } from './protocol/page-commands.ts';
-export {
-  type Answerer,
-  type EventBody,
-  type EventOf,
-  type Hello,
-  type MomentWhat,
-  protocolVersion,
-  type RunEnd,
-  type SessionEvent,
-  type Standing,
+export type {
+  Answerer,
+  EventBody,
+  EventOf,
+  Hello,
+  MomentWhat,
+  RunEnd,
+  SessionEvent,
+  Standing,
 } from './protocol/page-events.ts';
 export {
   type RanBy,

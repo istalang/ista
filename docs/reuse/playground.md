@@ -47,7 +47,7 @@ How the parts fit: `docs/arch/playground.md`; a plug-in's contract: `docs/arch/p
 - read a session as a page does → `viewOf` (`src/playground/page/view.ts`); fold events yourself → `projected` (`src/playground/page/held/projection.ts`); never a second fold
 - give a panel or its `report` its `session` → `panelSessionOf` (`src/playground/page/panel-session.ts`)
 - show a source read-only with an editor's colours → `sourceShown` (`src/playground/build/source-shown.ts`)
-- reach `ista dev`'s server from a page → `httpTransport` (`src/playground/page/http-transport.ts`); it reconnects and closes while hidden by itself, and tells the view while its session is lost (`Viewed.lost`, `view.retry`), which the frame alone says; change what crosses the wire so an older page or server would misread it → one more `protocolVersion` (`src/playground/protocol/page-events.ts`)
+- reach `ista dev`'s server from a page → `httpTransport` (`src/playground/page/http-transport.ts`); it reconnects and closes while hidden by itself, and tells the view while its session is lost (`Viewed.lost`, `view.retry`), which the frame alone says; change what crosses the wire so an older page or server would misread it → one more `protocolVersion` (`src/playground/protocol/agreed.ts`)
 - spell an address of `ista dev`'s server, a panel's key, or a line of its events → `localAddresses`, `panelKey`, `panelOfPath`, `eventLine`, `eventsRead` (`src/playground/page/local-addresses.ts`); never an address written out
 - locate the program a command line names without reporting → `entryLocation` (`src/cli/compile-entry.ts`); `entryFileOf` reports over it
 - make a workspace read its files anew → `Workspace.filesChanged` (`src/editor/language-service/workspace.ts`)

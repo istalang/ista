@@ -240,6 +240,20 @@ describe('a start pressed while its runner loads', () => {
     expect(over.build?.taken?.number).toBe(3);
   });
 
+  it('begins `main` clean once more where it was pressed twice, each its own run', async () => {
+    const waiting = program(
+      'extern live async fn ask(question: String) -> Int',
+      'live async fn main() -> Int: await ask("How many?")',
+    );
+    const { startMain, leftToPerson } = testing(buildOf(waiting));
+    const [first, second] = [startMain(), startMain()];
+    const { ran } = await first;
+    expect(await second).toEqual({ ran });
+    const over = await leftToPerson(1);
+    expect(over.calls.size).toBe(1);
+    expect([...over.starts.keys()]).toEqual(['main']);
+  });
+
   it('is refused where the new build has no such function', async () => {
     const { send, session } = testing(buildOf(counting(1)));
     const started = send({ kind: 'start', function: '/pkg/main.other()', arguments: '[]' });

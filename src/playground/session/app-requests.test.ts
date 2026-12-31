@@ -77,6 +77,35 @@ describe('a call into a running context', () => {
     expect(late).toMatchObject({ kind: 'refused' });
   });
 
+  it('still open as the session is closed is refused', async () => {
+    const slow = program(
+      "from '/std/runtime' import * as runtime",
+      "from '/std/time' import * as time",
+      'ista async fn later() -> Int:',
+      '  await time.delay(1h)',
+      '  1',
+      'ista async fn taking() -> Int:',
+      '  await time.delay(2h)',
+      '  2',
+      'live async fn main() -> Int: await runtime.once("taker") taking()',
+    );
+    const { startMain, done, send, contextIs, close } = testing(buildOf(slow));
+    await done({ kind: 'pause' });
+    await startMain();
+    await contextIs('taker', 'waiting');
+    const sent = send({
+      kind: 'call',
+      context: 'taker',
+      function: '/pkg/main.later()',
+      arguments: '[]',
+    });
+    close();
+    expect(await sent).toEqual({
+      kind: 'refused',
+      why: 'The context ended before it answered.',
+    });
+  });
+
   it("from a stand-in's host half gives it the result as a value", async () => {
     const { startMain, done, contextIs, ended, until } = testing(buildOf(waiting, [asking()]));
     await until('the stand-in to load', ({ standIns }) => standIns.has('asking'));

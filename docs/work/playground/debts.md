@@ -79,6 +79,7 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - [ ] At 390 px the header is 61 px and the picker's button loses the word "Example", its accessible name with it (P5d QA).
 - [ ] `status.ts` `asks` says "answer the calls" for any async extern, also where host modules answer them all (P5d review).
 - [ ] P5b review, what is left of it after P5h, whose frame reads the code once for the page: `stretchesOf(viewed.moments)` is derived again at every call in several places, `standingMarks` and `lookedMarks` at every render, which `playground/web/editor/editor-marks.ts` makes up for by comparing the marks as JSON (`written`); and `useStepping` asks the stack the debugger asks (`useStoodPlace`, `useStack`). Memoize by the view's own immutable values (`memo`).
+- [ ] P1c's review: a page whose server is of another version, which loading it again did not cure (a page kept by a cache), says "Lost the connection… Trying again", and only a command's refusal says why, which the frame takes none of while it is lost. `Transport`'s `lost` should carry why, `Viewed.lost` hold it and `lostStrip` (`playground/frame/message/strip.ts`) word it: load the page again.
 
 ## P3
 
