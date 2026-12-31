@@ -1,0 +1,207 @@
+/* Ista playground: tokens and shared parts.
+   Dark values are the ones the site already uses. Light values are derived from the same hues.
+   ice   = the program: its lines, saves and timers
+   amber = the outside world: whatever the person answers or acts as */
+.ista{
+  --bg:oklch(0.15 0.011 250); --pane:oklch(0.17 0.012 250); --code:oklch(0.16 0.012 250);
+  --card:oklch(0.19 0.013 250); --raise:oklch(0.21 0.014 250); --hover:oklch(0.24 0.014 250);
+  --line:oklch(0.26 0.014 250); --line2:oklch(0.32 0.014 250); --line3:oklch(0.42 0.014 250);
+  --ink:oklch(0.95 0.008 240); --text:oklch(0.86 0.01 250); --mute:oklch(0.70 0.015 250);
+  --ice:oklch(0.80 0.11 220); --amber:oklch(0.80 0.11 70); --ok:oklch(0.80 0.11 150); --err:oklch(0.78 0.12 25); --fn:oklch(0.87 0.05 200);
+  --ice-t:oklch(0.80 0.11 220 / 0.11); --amber-t:oklch(0.80 0.11 70 / 0.12); --ok-t:oklch(0.80 0.11 150 / 0.12); --err-t:oklch(0.72 0.14 25 / 0.14);
+  --ice-l:oklch(0.80 0.11 220 / 0.45); --amber-l:oklch(0.80 0.11 70 / 0.5); --err-l:oklch(0.72 0.14 25 / 0.55);
+  --on:oklch(0.17 0.012 250);
+  --sans:'Geist',system-ui,sans-serif; --mono:'Geist Mono',ui-monospace,Menlo,monospace;
+  container-type:inline-size; color-scheme:dark;
+  background:var(--bg); color:var(--text); font-family:var(--sans); font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+}
+.ista[data-theme="light"]{
+  --bg:oklch(0.965 0.005 250); --pane:oklch(0.985 0.003 250); --code:oklch(0.995 0.002 250);
+  --card:oklch(1 0 0); --raise:oklch(0.955 0.006 250); --hover:oklch(0.93 0.008 250);
+  --line:oklch(0.90 0.008 250); --line2:oklch(0.84 0.010 250); --line3:oklch(0.70 0.012 250);
+  --ink:oklch(0.20 0.014 250); --text:oklch(0.32 0.014 250); --mute:oklch(0.48 0.015 250);
+  --ice:oklch(0.48 0.10 235); --amber:oklch(0.50 0.10 62); --ok:oklch(0.47 0.10 150); --err:oklch(0.50 0.16 25); --fn:oklch(0.45 0.08 205);
+  --ice-t:oklch(0.60 0.11 230 / 0.10); --amber-t:oklch(0.75 0.13 70 / 0.17); --ok-t:oklch(0.65 0.12 150 / 0.13); --err-t:oklch(0.65 0.16 25 / 0.10);
+  --ice-l:oklch(0.48 0.10 235 / 0.45); --amber-l:oklch(0.50 0.10 62 / 0.5); --err-l:oklch(0.50 0.16 25 / 0.5);
+  --on:oklch(0.99 0.002 250); color-scheme:light;
+}
+.ista *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--line3) transparent}
+.ista button,.ista input,.ista select{font:inherit;color:inherit}
+.ista :focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.ista .m{font-family:var(--mono);font-size:.93em}
+.ista .mu{color:var(--mute)} .ista .in{color:var(--ink)} .ista .am{color:var(--amber)} .ista .ic{color:var(--ice)} .ista .er{color:var(--err)} .ista .gr{color:var(--ok)}
+.ista .grow{flex:1;min-width:0} .ista .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ista .el{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* buttons */
+.ista .b{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:32px;padding:5px 12px;border-radius:8px;border:1px solid var(--line2);background:var(--raise);color:var(--ink);font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
+.ista .b:hover{border-color:var(--line3);background:var(--hover)}
+.ista .b.pri{background:var(--ice);border-color:var(--ice);color:var(--on)} .ista .b.you{background:var(--amber);border-color:var(--amber);color:var(--on)}
+.ista .b.pri:hover,.ista .b.you:hover{filter:brightness(1.08)}
+.ista .b.bad{background:transparent;border-color:var(--err-l);color:var(--err)}
+.ista .b.gho{background:transparent;border-color:transparent;color:var(--mute);padding-inline:8px} .ista .b.gho:hover{color:var(--ink);background:var(--raise)}
+.ista .b:disabled{opacity:.45;cursor:default}
+.ista .lk{background:none;border:0;padding:2px 0;color:var(--ice);cursor:pointer;font-size:13px;text-align:left;text-decoration:underline;text-decoration-color:var(--ice-l);text-underline-offset:3px}
+.ista .lk:hover{text-decoration-color:var(--ice)}
+.ista .seg{display:inline-flex;padding:3px;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:9px}
+.ista .seg button{border:0;background:transparent;color:var(--mute);border-radius:6px;padding:4px 10px;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.ista .seg button:hover{color:var(--ink)} .ista .seg button.on{background:var(--hover);color:var(--ink)}
+
+/* badges: shape says who answered, colour repeats it */
+.ista .bd{display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:1.2;padding:3px 8px;border-radius:6px;border:1px solid var(--line2);color:var(--text);white-space:nowrap}
+.ista .bd.you{background:var(--amber);border-color:var(--amber);color:var(--on);font-weight:500}
+.ista .bd.rule{border-color:var(--amber-l);color:var(--amber)}
+.ista .bd.sim{border-style:dashed;border-color:var(--line3)}
+.ista .bd.real{border-color:var(--ok);color:var(--ok);background:var(--ok-t)}
+.ista .bd.wait{border-color:var(--ice-l);color:var(--ice);background:var(--ice-t)}
+.ista .bd.held{border-color:var(--amber-l);color:var(--amber);background:var(--amber-t)}
+.ista .bd.done{color:var(--ok);border-color:transparent;background:var(--ok-t)} .ista .bd.fail{color:var(--err);border-color:var(--err-l);background:var(--err-t)}
+.ista .bd.off{color:var(--mute)}
+
+/* frame */
+.ista .frame{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden}
+.ista .top{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 16px;background:var(--pane);border-bottom:1px solid var(--line)}
+.ista .brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600;font-size:15px;letter-spacing:-.02em;text-decoration:none}
+.ista .mark{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,var(--amber) 0 50%,var(--ice) 50% 100%)}
+.ista .now{font-family:var(--mono);font-size:19px;font-weight:500;letter-spacing:-.03em;color:var(--ink);white-space:nowrap}
+.ista .rib{position:relative;height:42px}
+.ista .rib .ax{position:absolute;left:0;right:0;top:15px;height:1px;background:var(--line2)}
+.ista .rib .tk{position:absolute;top:11px;width:1px;height:9px;background:var(--line3)} .ista .rib .tl{position:absolute;top:24px;font-size:12px;color:var(--mute);transform:translateX(-50%);white-space:nowrap}
+.ista .rib .nw{position:absolute;left:0;top:5px;width:3px;height:21px;border-radius:2px;background:var(--ink)}
+.ista .rib .du{position:absolute;top:3px;width:26px;height:26px;margin-left:-13px;border:0;background:transparent;cursor:pointer;padding:0;display:grid;place-items:center}
+.ista .rib .du i{width:11px;height:11px;transform:rotate(45deg);background:var(--ice);border-radius:2px;outline:3px solid var(--bg)}
+.ista .rib .du:hover i{scale:1.25}
+.ista .strip{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--ink);background:var(--raise)}
+.ista .strip.err{background:var(--err-t);border-color:var(--err-l)} .ista .strip.you{background:var(--amber-t);border-color:var(--amber-l)} .ista .strip.ice{background:var(--ice-t);border-color:var(--ice-l)}
+.ista .cols{display:grid;min-height:0;min-width:0}
+.ista .pane{min-width:0;min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--pane)} .ista .pane:last-child{border-right:0}
+.ista .pane.src{background:var(--code)}
+.ista .ph{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 14px;border-bottom:1px solid var(--line);flex:none}
+.ista .ph h2{margin:0;font-size:14px;font-weight:600;color:var(--ink)}
+.ista .scr{overflow:auto;min-height:0;flex:1}
+.ista .views{display:none}
+
+/* runs and flows */
+.ista .gl{width:12px;height:12px;margin-top:4px;border-radius:50%;border:2px solid var(--ice)}
+.ista .gl.running{background:var(--ice)} .ista .gl.finished{border-color:var(--ok);background:var(--ok)} .ista .gl.failed{border-color:var(--err);background:var(--err);border-radius:2px} .ista .gl.stopped{border-color:var(--line3);background:var(--line3);border-radius:2px}
+.ista .gl.paused{border:0;border-radius:0;width:12px;background:linear-gradient(90deg,var(--amber) 0 4px,transparent 4px 8px,var(--amber) 8px 12px)}
+
+/* panels */
+.ista .dock{display:grid;min-height:0;min-width:0;flex:1;grid-template-rows:auto minmax(0,1fr)}
+.ista .dock.rail{grid-template-columns:186px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.ista .ptabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);padding:0 6px;min-height:44px;scrollbar-width:none}
+.ista .rail .ptabs{flex-direction:column;overflow:auto;border-bottom:0;border-right:1px solid var(--line);padding:8px 6px;gap:1px}
+.ista .pt{display:flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--mute);padding:0 9px;font-size:13px;cursor:pointer;white-space:nowrap;box-shadow:inset 0 0 0 transparent}
+.ista .pt:hover{color:var(--ink)} .ista .pt.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ice)}
+.ista .rail .pt{min-height:32px;border-radius:7px;width:100%;text-align:left} .ista .rail .pt.on{background:var(--hover);box-shadow:none}
+.ista .pt .ct{font-family:var(--mono);font-size:11.5px;color:var(--mute);margin-left:auto} .ista .pt .ct.hot{background:var(--amber);color:var(--on);border-radius:5px;padding:1px 6px;font-weight:500} .ista .pt .ct.bad{color:var(--err)}
+.ista .grp{font-size:12px;color:var(--mute);padding:12px 9px 4px} .ista .dock:not(.rail) .grp{display:none}
+.ista .slots{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);min-height:0;min-width:0}
+.ista .pn{min-width:0;min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line)} .ista .pn:last-child{border-right:0}
+.ista .pnh{padding:12px 14px 10px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.ista .pnh h3{margin:0;font-size:15px;font-weight:600;color:var(--ink)} .ista .pnh p{margin:2px 0 0;font-size:13px;color:var(--mute);text-wrap:pretty}
+.ista .as{display:flex;align-items:center;gap:9px;padding:7px 14px;background:var(--amber);color:var(--on);font-size:13px;font-weight:500}
+.ista .av{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--on);color:var(--amber);font-size:11.5px;font-weight:600;flex:none}
+
+/* blocks */
+.ista .bk{display:flex;flex-direction:column;gap:14px;padding:14px}
+.ista .bk>*{min-width:0}
+.ista h4{margin:0;font-size:13.5px;font-weight:600;color:var(--ink)}
+.ista .p{margin:0;color:var(--text);font-size:13.5px;max-width:62ch;text-wrap:pretty}
+.ista .cd{border:1px solid var(--line2);border-radius:10px;background:var(--card);overflow:hidden}
+.ista .tw{overflow-x:auto;border:1px solid var(--line2);border-radius:10px;background:var(--card)}
+.ista table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+.ista th{font-weight:500;text-align:left;padding:8px 12px;color:var(--ink);border-bottom:1px solid var(--line2);white-space:nowrap;vertical-align:top} .ista th small{display:block;font-family:var(--mono);font-size:11.5px;font-weight:400;color:var(--mute)}
+.ista td{padding:8px 12px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12.5px;white-space:nowrap;vertical-align:top} .ista tbody tr:last-child td{border-bottom:0} .ista tr.on td{background:var(--ice-t)}
+.ista td.num{text-align:right;font-variant-numeric:tabular-nums} .ista td .lk{font-family:var(--sans)}
+.ista .li{padding:11px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px} .ista .li:last-child{border-bottom:0} .ista .li.on{background:var(--ice-t)}
+.ista .li .tt{color:var(--ink);font-weight:500;overflow-wrap:anywhere} .ista .li .sb{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.ista .lks{display:flex;gap:4px 14px;flex-wrap:wrap;align-items:center}
+.ista .kv{display:grid;grid-template-columns:minmax(80px,auto) minmax(0,1fr);gap:6px 14px;font-size:13px;padding:11px 12px} .ista .kv .k{font-family:var(--mono);color:var(--ice)} .ista .kv .v{font-family:var(--mono);font-size:12.5px;color:var(--ink);overflow-wrap:anywhere} .ista .kv .v.gone{font-family:var(--sans);font-size:13px;color:var(--mute)}
+.ista .fm{display:flex;flex-direction:column;gap:12px;padding:13px} .ista .cd.you{border-color:var(--amber-l)}
+.ista .fd{display:grid;gap:5px;font-size:13px;color:var(--ink)} .ista .fd small{font-family:var(--mono);font-size:12px;color:var(--mute);margin-left:6px}
+.ista .fd input[type=text],.ista .inp{width:100%;min-height:34px;padding:6px 10px;border-radius:7px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:13px}
+.ista .fd .bad{color:var(--err)}
+.ista .emp{border:1px dashed var(--line2);border-radius:10px;padding:20px 18px;display:flex;flex-direction:column;gap:8px;align-items:flex-start} .ista .emp h4{font-size:15px}
+.ista .ebox{border:1px solid var(--err-l);background:var(--err-t);border-radius:10px;padding:13px;display:flex;flex-direction:column;gap:8px} .ista .ebox .mg{font-family:var(--mono);font-size:12.5px;color:var(--ink);overflow-wrap:anywhere}
+.ista .dg{position:relative;overflow:auto;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.ista .dg .bx{position:absolute;background:var(--card);border:1px solid var(--line2);border-radius:8px;overflow:hidden;font-size:12.5px} .ista .dg .bx b{display:block;padding:7px 10px;color:var(--ink);background:var(--raise);border-bottom:1px solid var(--line);font-weight:600}
+.ista .dg .bx span{display:flex;justify-content:space-between;gap:10px;padding:0 10px;height:23px;align-items:center;font-family:var(--mono);font-size:12px} .ista .dg .bx span i{font-style:normal;color:var(--mute)}
+.ista .dg .ln{position:absolute;background:var(--ice)}
+/* source */
+.ista .cde{font-family:var(--mono);font-size:13px;line-height:1.75;padding:10px 0;min-width:max-content}
+.ista .cde.box{border:1px solid var(--line2);border-radius:10px;background:var(--code);padding:6px 0;min-width:0;overflow-x:auto;font-size:12.5px}
+.ista .cl{display:flex;align-items:center;padding-right:14px} .ista .cl .n{width:46px;flex:none;text-align:right;padding-right:16px;color:var(--mute);opacity:.75;user-select:none} .ista .cl .c{white-space:pre}
+.ista .cl.at{background:var(--ice-t);box-shadow:inset 3px 0 0 var(--ice)} .ista .cl.pa{background:var(--amber-t);box-shadow:inset 3px 0 0 var(--amber)} .ista .cl.bad{background:var(--err-t);box-shadow:inset 3px 0 0 var(--err)} .ista .cl.at .n,.ista .cl.pa .n{color:var(--ink);opacity:1}
+.ista .cl.rp{outline:1px dashed var(--ink);outline-offset:-1px;background:var(--hover)} .ista .cl.was .n{color:var(--ink);opacity:1} .ista .cl.dim{opacity:.72} .ista .cl.dim .n{opacity:1}
+.ista .sq{text-decoration:underline wavy var(--err);text-underline-offset:4px}
+.ista .cl .vl{margin-left:16px;font-size:12px;padding:0 7px;border-radius:5px;border:1px dashed var(--line3);color:var(--ink);background:var(--card)}
+.ista .t-kw{color:var(--ice)} .ista .t-str,.ista .t-num{color:var(--amber)} .ista .t-fn{color:var(--fn)} .ista .t-type{color:var(--ink)} .ista .t-com,.ista .t-p{color:var(--mute)}
+
+
+/* timeline: events in order, a track per context, at the foot of the page */
+.ista .tline{--hd:268px;background:var(--bg);border-top:1px solid var(--line2);min-width:0}
+.ista .tctl{display:flex;align-items:center;gap:14px;padding:6px 14px;min-height:48px;border-bottom:1px solid var(--line);min-width:0} .ista .tb3{display:flex;gap:2px;flex:none}
+.ista .tb{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--ink);cursor:pointer} .ista .tb:hover{background:var(--hover)} .ista .tb:disabled{color:var(--line3);cursor:default;background:transparent} .ista .tb.go:not(:disabled){background:var(--ice);color:var(--on)}
+.ista button.now{background:none;border:0;padding:0;cursor:pointer;font-size:16px;flex:none} .ista .nt{font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .ista .nt.am{color:var(--amber)}
+.ista .hd{display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--mute);font-size:13px;cursor:pointer;white-space:nowrap;padding:4px} .ista .hd:hover{color:var(--ink)} .ista .hd .gl{margin:0}
+.ista .tsc{overflow:auto;height:158px;scrollbar-width:thin} .ista .tin{position:relative;min-width:100%}
+.ista .tr{display:grid;grid-template-columns:var(--hd) minmax(0,1fr);height:26px} .ista .tr.rl{position:sticky;top:0;z-index:3;height:24px;background:var(--pane);border-bottom:1px solid var(--line)}
+.ista .th{position:sticky;left:0;z-index:2;display:flex;align-items:center;gap:8px;border:0;border-right:1px solid var(--line);background:var(--pane);color:var(--ink);font-size:13px;text-align:left;padding:0 10px 0 14px;min-width:0} .ista button.th{cursor:pointer} .ista button.th:hover{background:var(--card)} .ista .th.mu{color:var(--mute)} .ista .th .gl{margin:0;width:10px;height:10px;flex:none} .ista .ns{margin-left:auto;font-size:12px;white-space:nowrap}
+.ista .tb2{position:relative;min-width:0;border-bottom:1px solid var(--line)} .ista .rl .tb2{border:0} .ista .rt{position:absolute;top:4px;width:84px;text-align:center;font-size:12px;line-height:16px;color:var(--mute);white-space:nowrap}
+.ista .br{position:absolute;top:8px;height:9px;border-radius:3px;background:var(--ice-t);box-shadow:inset 0 0 0 1px var(--ice-l)} .ista .bd2{position:absolute;top:12px;border-top:1px dashed var(--line3)}
+.ista .tr.mn .br{background:none;box-shadow:none;top:12px;height:0;border-top:1px solid var(--ice-l);border-radius:0}
+.ista .tr.on .th{background:color-mix(in oklab,var(--ice) 14%,var(--pane))} .ista .tr.on .tb2{background:var(--ice-t)} .ista .tr.far .th{color:var(--mute)} .ista .tr.far .br{background:var(--raise);box-shadow:inset 0 0 0 1px var(--line2)} .ista .tr.far.mn .br{background:none;box-shadow:none;border-color:var(--line3)}
+.ista .ex{position:absolute;top:1px;width:24px;height:23px;margin-left:-12px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer} .ista .ex i{width:11px;height:11px;border-radius:50%;background:var(--ice)} .ista .ex:hover i{scale:1.25}
+.ista .ex.await i{background:var(--bg);border:2px solid var(--ice);border-radius:2px} .ista .ex.returned i{background:var(--ok);border-radius:2px} .ista .ex.failed i{background:var(--err);border-radius:2px}
+.ista .ex.due i{border-radius:1px;transform:rotate(45deg);background:var(--bg);border:2px solid var(--ice);width:10px;height:10px} .ista .ex.heldq i{border-radius:1px;transform:rotate(45deg);background:var(--amber);width:10px;height:10px}
+.ista .ex.lost i{background:var(--bg);border:1.5px dashed var(--line3)} .ista .tr.far .ex.save i,.ista .tr.far .ex.returned i{background:var(--line3)} .ista .tr.far .ex.await i,.ista .tr.far .ex.due i{border-color:var(--line3)} .ista .tr .ex.cur i{background:var(--ink);border-color:var(--ink);scale:1.3}
+.ista .nowl{position:absolute;top:24px;bottom:0;width:2px;margin-left:-1px;background:var(--ink);z-index:1;pointer-events:none}
+.ista .tline.inv{box-shadow:inset 0 2px 0 var(--ink)} .ista .pill.sm{padding:2px 10px;font-size:12.5px;flex:none}
+.ista .gl.sq2{border-radius:2px} .ista .gl.awaiting{border-color:var(--ice)} .ista .gl.returned{border-color:var(--ok);background:var(--ok)} .ista .gl.kept{border-color:var(--line3)} .ista .gl.ended{border-color:var(--line3);background:var(--line3);border-radius:2px}
+.ista .gl.aw{border:1.5px dashed var(--ice);border-radius:2px;background:none}
+
+/* accordion, logs */
+.ista .ac{border-top:1px solid var(--line)} .ista .ac:first-child{border-top:0} .ista .ah{display:flex;align-items:center;gap:9px;width:100%;min-height:42px;padding:0 13px;border:0;background:transparent;cursor:pointer;text-align:left;min-width:0} .ista .ah:hover{background:var(--hover)} .ista .ah i{font-style:normal;color:var(--mute);width:12px} .ista .ac .fm{padding-top:4px}
+.ista .lgw{display:flex;flex-direction:column;gap:10px} .ista .lgs{display:flex;flex-direction:column;margin:0 -14px} .ista .lg{display:grid;grid-template-columns:146px 38px minmax(0,1fr);gap:0 10px;padding:6px 14px;border:0;border-top:1px solid var(--line);background:transparent;text-align:left;cursor:pointer;font-family:var(--mono);font-size:12.5px;line-height:1.5;color:var(--ink)} .ista .lg:hover{background:var(--card)} .ista .lg .lv{color:var(--ice)} .ista .lg .ms{overflow-wrap:anywhere} .ista .lg .lw{grid-column:3;font-family:var(--sans);color:var(--mute)} .ista .lg .lw{display:flex;gap:0 10px;flex-wrap:wrap} .ista .lg .fl{grid-column:3;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere} .ista .lg.debug .lv,.ista .lg.debug .ms{color:var(--mute)} .ista .lg.warn{background:var(--amber-t)} .ista .lg.warn .lv{color:var(--amber)} .ista .lg.error{background:var(--err-t)} .ista .lg.error .lv{color:var(--err)}
+.ista .ai{display:grid;gap:5px;font-size:13.5px} .ista .ai input{min-height:38px;border:1px solid #8a8a82;border-radius:4px;background:#fff;color:#1d1d1a;padding:0 10px;font-size:14.5px}
+.ista .ck{padding:14px 14px 10px} .ista .ck .now{font-size:26px;margin-bottom:8px} .ista .du.far i{background:var(--line3)}
+
+/* body: code and one panel area */
+.ista .cols[data-mode="web"]{grid-template-columns:minmax(0,1.3fr) minmax(430px,1fr)} .ista .cols[data-mode="local"]{grid-template-columns:minmax(0,1fr)}
+.ista .scp{display:flex;align-items:center;gap:10px;flex:0 1 330px;min-width:0;margin-left:14px;font-size:13px;color:var(--mute)} .ista .scp select{flex:1;min-width:0;max-width:420px;min-height:32px;padding:4px 8px;border-radius:7px;border:1px solid var(--line2);background:var(--raise);color:var(--ink);font-size:13.5px;font-weight:500}
+.ista .plg{display:flex;flex-direction:column;min-height:0;flex:1} .ista .trust{padding:8px 14px;border-top:1px solid var(--line);font-size:12.5px}
+
+/* debugger tab */
+.ista .stt{padding:12px 14px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center} .ista .stt:empty{display:none}
+.ista .pill{padding:5px 14px;border-radius:999px;font-weight:500;font-size:13.5px;background:var(--raise);color:var(--ink);border:1px solid var(--line2)}
+.ista .pill.ice{background:var(--ice-t);border-color:var(--ice-l);color:var(--ice)} .ista .pill.amb{background:var(--amber);border-color:var(--amber);color:var(--on)} .ista .pill.red{background:var(--err-t);border-color:var(--err-l);color:var(--err)} .ista .pill.inv{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ista .sec{border-top:1px solid var(--line)} .ista .sh{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;border:0;background:var(--raise);color:var(--ink);font-size:13px;font-weight:500;padding:0 12px;cursor:pointer;text-align:left} .ista .sh [aria-hidden]{width:12px;color:var(--mute)}
+.ista.solo{container-type:normal}
+.ista .rw{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:4px;width:100%;min-height:28px;padding:3px 12px 3px 6px;border:0;background:transparent;text-align:left;font-size:13px;color:var(--text)} .ista button.rw{cursor:pointer} .ista button.rw:hover{background:var(--card)} .ista .rw.on{background:var(--ice-t)}
+.ista .rw .ar i{display:block;width:0;height:0;border:5px solid transparent;border-left:8px solid var(--ice);margin-left:5px} .ista .rw .bdy{display:flex;align-items:center;gap:8px;min-width:0} .ista .rw .tx{white-space:nowrap;color:var(--ink);flex:none} .ista .rw .tx.ic{color:var(--ice)} .ista .rw .tx.mu{color:var(--mute)} .ista .rw .vv{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute);min-width:0} .ista .rw .tx.m+.vv{font-family:var(--mono);font-size:12.5px;color:var(--text)} .ista .rw .rr{font-size:12.5px;color:var(--mute);white-space:nowrap} .ista .rw .rr.ic{color:var(--ice)} .ista .rw .rr.am{color:var(--amber)} .ista .rw .rr.er{color:var(--err)}
+.ista .rw .gl{margin:0;flex:none;width:10px;height:10px} .ista .gl.ck{padding:0;width:15px;height:15px;border-radius:4px;border:1.5px solid var(--line3);background:none} .ista .gl.ck.on{border-color:var(--ice);background:var(--ice)}
+
+.ista .lk.old{color:var(--mute);text-decoration-style:dotted;text-decoration-color:var(--line3)} .ista .rw .rr.old,.ista .lg .old{color:var(--mute)} .ista .lgw .seg{max-width:100%;overflow-x:auto} .ista .ex:disabled{cursor:default} .ista .ex:disabled:hover i{scale:1}
+.ista .msgs{padding:14px 28px 16px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line)} .ista .msgs h2{margin:0;font-size:15px;font-weight:600;color:var(--ink)} .ista .msgs .strip{border:1px solid var(--line2);border-radius:9px} .ista .msgs .strip.err{border-color:var(--err-l)} .ista .msgs .strip.you{border-color:var(--amber-l)} .ista .msgs .strip.ice{border-color:var(--ice-l)}
+/* example picker, errors, editor specimen */
+.ista .pk{position:relative;flex:none} .ista .pop{position:absolute;z-index:20;top:calc(100% + 8px);left:0;width:340px;background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:6px;box-shadow:0 14px 40px oklch(0.1 0.01 250 / 0.45)} .ista .pop button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:9px 11px;cursor:pointer} .ista .pop button:hover{background:var(--hover)} .ista .pop button.on{background:var(--ice-t)} .ista .pop b{display:block;color:var(--ink);font-weight:500;font-size:14px} .ista .pop button span{font-size:13px;color:var(--mute)} .ista .pop p{margin:6px 11px 7px;font-size:12.5px;color:var(--mute)}
+.ista .probs{border-top:1px solid var(--err-l);max-height:132px;overflow:auto;flex:none;padding:4px 0} .ista .probs button{display:flex;gap:14px;width:100%;border:0;background:none;text-align:left;padding:6px 16px;font-size:13px;color:var(--ink);cursor:pointer} .ista .probs button:hover{background:var(--hover)} .ista .probs .m{flex:none;width:58px}
+.ista .cl.was2{background:var(--ice-t)} .ista .cl.was2 .n{color:var(--ink);opacity:1} .ista .cl.old{background:none;box-shadow:inset 3px 0 0 var(--line3)}
+.ista td.nil{color:var(--mute)} .ista td.wrap{white-space:normal;min-width:340px;line-height:1.5} .ista td .lk{display:block;padding:2px 0 0}
+.ista .rw .tx.wrap{white-space:normal;flex:1;font-size:13px} .ista .rw .vv{flex:0 1 auto}
+.ista .pt.nop{color:var(--mute);font-style:italic}
+@container (max-width:1100px){
+  .ista .slots .pn+.pn{display:none} .ista .rail .pt.on.also{color:var(--mute);box-shadow:none} .ista .ttl{flex-shrink:0} .ista .hide-m{display:none!important}
+  .ista .cols[data-mode="web"]{grid-template-columns:minmax(0,1fr) minmax(360px,.9fr)}
+  .ista .rail.dock{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)} .ista .rail .ptabs{flex-direction:row;border-right:0;border-bottom:1px solid var(--line);padding:0 6px} .ista .rail .pt{width:auto;border-radius:0;min-height:44px} .ista .rail .pt.on{background:none;box-shadow:inset 0 -2px 0 var(--ice)} .ista .rail .grp{display:none}
+  .ista .tline{--hd:230px} .ista .nt{white-space:normal}
+}
+@container (max-width:760px){
+  .ista .views.web{display:block} .ista .cols[data-mode="web"]{grid-template-columns:minmax(0,1fr)}
+  .ista .cols[data-mode="web"][data-view="code"] .pane.pans,.ista .cols[data-mode="web"][data-view="panels"] .pane.src{display:none}
+  .ista .hide-s,.ista .hide-t{display:none!important} .ista .top{padding:8px 12px;gap:8px 10px;flex-wrap:wrap} .ista .trust{display:none} .ista .top .ttl{flex:1 1 40px;min-width:0} .ista .top .grow{display:none}
+  .ista .tline{--hd:184px} .ista .th{padding:0 6px 0 8px;gap:6px} .ista .tctl{flex-wrap:wrap;gap:4px 10px;padding:6px 10px} .ista .nt{flex:1 1 100%;white-space:normal} .ista .ns{display:none} .ista .tsc{height:132px} .ista .pop{width:min(340px,86cqw)} .ista .scp{flex:1 1 100%;order:5;margin:0}
+  .ista .rw .vv{white-space:normal} .ista .b,.ista .seg button,.ista .pt,.ista .inp,.ista .fd input[type=text],.ista .sh,.ista .rw,.ista .scp select{min-height:44px} .ista .tb{width:44px;height:44px}
+  .ista .cde{font-size:12.5px} .ista .cl .n{width:34px;padding-right:10px} .ista .views .seg{width:100%} .ista .views .seg button{flex:1}
+}
