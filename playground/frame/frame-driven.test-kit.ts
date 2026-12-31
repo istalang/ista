@@ -65,6 +65,14 @@ export const STOPPED = 'The program was stopped';
 export const paceSays = (page: Page, words: string): Promise<void> =>
   timeline(page).getByText(words).first().waitFor();
 
+/**
+ * The page once build `number` is the one in use, of the code as it is. What follows a change of
+ * the code (an example picked, a file edited and built): `ready` alone stands on the build before
+ * it too, while the page has not heard of the change.
+ */
+export const buildStands = (page: Page, number: number): Promise<void> =>
+  page.locator('header').getByText(`Build ${number}, up to date`).waitFor();
+
 /** The page once its build is taken and `main` may be run. */
 export async function ready(page: Page): Promise<void> {
   await runMain(page).and(page.locator(':enabled')).waitFor();
