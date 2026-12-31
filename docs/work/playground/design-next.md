@@ -114,9 +114,10 @@ Added after wave 8, by the human's word; `research/delegate-tracks.md` has the m
   lane whose last job was over before it began. Two jobs alive at once are in lanes apart; a job that
   begins after another ended takes the lane it left, so there are never more lanes than the most jobs
   alive at once.
-- **A lane's name** is what was delegated, of the job in it where the page looks: the call the job
-  made from its `delegate`'s line, as Calls names it, else that line (`file:line`), which is all a
-  page is told of a library's job or of one that has called nothing yet. A press on it selects that job.
+- **A lane's name** is the function its job runs, of the job in it where the page looks, in a
+  context's words (`test, europe`): the session tells it with the job, by the rule a context's is.
+  Where it was delegated (`file:line`) is the name's title, and the name itself only until the
+  job's record says what it runs. A press on it selects that job.
 - **A start's line is unchanged:** one over awaits that took no time, broken where it awaited a
   context, whatever the clock did (this amends "it breaks only where the clock moved or a person
   answered"). A piece after an await is code the start really ran, a library's among it (in Leave,

@@ -9,7 +9,7 @@
  * - **A job's work is in a lane under its context** (the canvas, A job's work), drawn as live
  *   code, which it is: one line from the job's beginning to its end, its stops marks on it. The
  *   context's own row keeps its durable stretches and its saves alone. A lane is named by the
- *   job in it where the page looks, and a press on its name selects that job.
+ *   job in it where the page looks, by what it runs, and a press on its name selects that job.
  */
 
 import {
@@ -66,6 +66,8 @@ interface TrackNode extends Omit<RanNode, 'standing'> {
   readonly standing: EventOf<'start' | 'context' | 'job'>;
   /** Live code, which commits nothing: a start, or a lane of jobs. */
   readonly isLive: boolean;
+  /** A lane's: the line its job named was delegated at, in the page's words. */
+  readonly delegatedAt?: string;
 }
 
 export interface Track {
@@ -224,7 +226,16 @@ function laneTrack(
   const marks = lane.flatMap((job) => marksOf(drawn, job.ran, job.words));
   const { ran, words, standing } = named;
   return {
-    node: { ran, words, standing, key, isStart: false, isLive: true, depth: under.depth + 1 },
+    node: {
+      ran,
+      words,
+      standing,
+      key,
+      isStart: false,
+      isLive: true,
+      depth: under.depth + 1,
+      ...(named.delegatedAt === undefined ? {} : { delegatedAt: named.delegatedAt }),
+    },
     inScope: scopeOf(viewed)(ran),
     isSelected: lane.some((job) => sameRan(job.ran, selection)),
     lived: lane.map(({ from, to }) => ({ from, to: Math.min(to, now) })),

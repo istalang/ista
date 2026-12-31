@@ -164,7 +164,8 @@ build always records and exports every start and every exportable public constan
   (`playground/frame/timeline/model/lanes.ts`), in the look of live code, one line from its beginning to
   its end: each job takes the first lane whose last job was over before it began, so two alive at
   once are apart and no more lanes are drawn than jobs were ever alive at once. A lane is named by
-  what its job was delegated, and each row is read off the run in `model/rows.ts` beside it.
+  the function its job runs, told with the job by the rule a context's is (`StatementRecord`: the
+  one call of its `delegate`'s block, else the block), where it was delegated in the name's title; each row is read off the run in `model/rows.ts` beside it.
   A job whose own code stands on no line (what it was delegated gave a future back and returned)
   stands on its `delegate`'s at every moment (`Moments`, `lineWithNone`). What awaits a job says
   which (`Awaited.job`), so a future of one that made no call is read by how the job stands; and

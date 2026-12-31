@@ -99,7 +99,7 @@ export class StartsAndContexts {
   /** Every start, context and job, by its stream's name. */
   readonly #streams = new Map<string, Kept>();
 
-  /** What each context runs, as its record said (../record/statement-record.ts). */
+  /** What each context and each job runs, by its stream, as its record said (../record/statement-record.ts). */
   readonly #running = new Map<string, Pick<EventOf<'context'>, 'function' | 'input'>>();
   /** Who asked the start that makes each context a start of the session's makes. */
   readonly #startedBy = new Map<string, StartedBy>();
@@ -367,10 +367,13 @@ export class StartsAndContexts {
     });
   }
 
-  /** The context `name` runs `called`, given `input` first: said with it from now, known or not yet. */
-  contextRuns(name: string, called: string, input: RecordedValue | undefined): void {
-    this.#running.set(name, { function: called, ...(input === undefined ? {} : { input }) });
-    const known = this.#context(name);
+  /** The context or the job `of` runs `called`, given `input` first: said with it from now, known or not yet. */
+  runs(of: RanBy, called: string, input: RecordedValue | undefined): void {
+    this.#running.set(streamOf(of), {
+      function: called,
+      ...(input === undefined ? {} : { input }),
+    });
+    const known = this.#of(of);
     if (known !== undefined) {
       this.#set(known);
     }
@@ -404,11 +407,15 @@ export class StartsAndContexts {
     const by = ranOfKept(kept);
     this.#streams.set(streamOf(by), kept);
     const waits = heard.map((each) => this.shown(by, each));
-    if (kept.kind !== 'context') {
-      this.#seams.emit({ ...standing, waits } as EventOf<'start'> | EventOf<'job'>);
+    if (kept.kind === 'start') {
+      this.#seams.emit({ ...standing, waits } as EventOf<'start'>);
       return;
     }
-    const runs = this.#running.get(kept.name);
+    const runs = this.#running.get(streamOf(by));
+    if (kept.kind === 'job') {
+      this.#seams.emit({ ...standing, ...runs, waits } as EventOf<'job'>);
+      return;
+    }
     const startedBy = this.#startedBy.get(kept.name);
     const said = { ...runs, ...(startedBy === undefined ? {} : { startedBy }) };
     this.#seams.emit({ ...standing, ...said, waits } as EventOf<'context'>);
