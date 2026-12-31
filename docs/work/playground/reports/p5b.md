@@ -343,7 +343,8 @@ DEVIATED: `stretchesOf` is not memoized here: the plan gives it to P5a. `placesO
 and never keeps the latest alone: a program that plays outruns the answers.
 
 PLAN IMPACT:
-- A plug-in or a test reading `viewed.timers` or a `timer` event reads `timersOf(viewed)`.
+- A plug-in or a test reading `viewed.timers` or a `timer` event reads `timersOf(viewed, over)`; how one
+  timer stands (`ahead`, `due`, `missed`) is `timerStands`'s, never worked out by a reader.
 
 DEBT PAID after P5a, P4b and P3 merged, none left:
 - The stack's reading is in `view/history/` (`stack-there.ts`, `line-stood.ts`, `record-of.ts`), with
@@ -351,9 +352,28 @@ DEBT PAID after P5a, P4b and P3 merged, none left:
 - The marks are kept by `useMemo` over the parts of the view they name.
 - P5a's: the `timer` event is gone, and `Viewed.timers` with it. A page reads the timers off the waits
   and the clock (`timersOf`), at the present as looking back. `protocolVersion` is 4.
+- `runThere` is kept by the parts of the holding it reads, so what is read looking back stays the same
+  object too. A timer of an ended run says it never went off in the Clock, the timeline and the debugger.
 
-CHECKS: the whole quick tier, 15,674 passed; typechecks, lint, cohesion, knip, citations, layers. In
-browsers: the web shell, the site's page, the shop's, `ista dev`'s page and server. One fails, P2c's
-known debt: `playground/page.nightly.test.ts` "lays its panels out by the width of its own box".
+CHECKS: quick tests of the playground, `src/playground` and the ORM example, 1,137 passed at 91b03ede06;
+the whole quick tier 15,727 at 7306c6df1f; typechecks, lint, cohesion, knip, citations, layers. In browsers
+at ac621655db: web 80 passed and 1 failed, local 24 passed. The failure is P2c's known debt:
+`playground/page.nightly.test.ts` "lays its panels out by the width of its own box".
 
 RISK: loading the page again from its button (`location.reload`) has no test beyond the button.
+The human's look is still owed.
+
+REVIEW (gima, r61), after debts and nits paid, at 91b03ede06:
+> VERDICT: approve (recorded). A second witness: check it yourself. Both nits are paid: timerStands is the
+> one rule, read by the list and by the debugger row, with no search and no fallback, and the test now says
+> "Never went off" is shown. Nothing new, no debt of mine left. ARCHITECTURE DOC: accurate. ROOT CAUSES:
+> none. Ran: vitest over playground and src/playground, 110 files, 871 tests pass; playground typecheck
+> clean. Not run: browser tests, examples/orm, website, lint, full verify.
+
+QA (nuka, r62), after two rounds of changes (a `Time` mark that refused valid times; a due timer of an ended
+run still said to be held in the debugger):
+> p5b recheck (ac621655db, 91b03ede06): approve. A timer of an ended run now says "Never went off" in the
+> Debugger too; the Clock, the timeline and the Debugger go by one rule (timerStands), and nothing reads the
+> old "due" flag. Looking back at an ended run still says how the timer stood then, by reading. Green: quick
+> playground + src/playground + orm playground 861, both typechecks, web end-to-end + site page 26/26. No
+> test added. Not rerun: shop page and local ista dev (both green before this fix). Still owed: the human look.
