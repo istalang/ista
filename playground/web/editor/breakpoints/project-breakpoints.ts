@@ -8,14 +8,16 @@
  * - **Kept by the lines of the files as they stand,** which is the text kept with them.
  * - **Before the session holds them, those the page was left with stand:** a session just begun says
  *   it has none, which is not that there are none. They are given to it first (`restored`), and
- *   nothing is read of it until it answered.
+ *   nothing is read of it until it answered: a file renamed or deleted meanwhile takes its own
+ *   from those left, not from a view that has none yet.
  * - **A file's go with it:** renamed, it is another module to a build, so they are set again on its
  *   lines as they stand; deleted, it has none.
  */
 
-import { linesMoved, resultOf, type View, type Viewed } from '@istalang/ista/playground';
+import { linesMoved, type View, type Viewed } from '@istalang/ista/playground';
 import { isAtOrIn, movedPath } from '../../../frame/code/project-files.ts';
 import { latestAsked } from '../../../kit/session/latest-asked.ts';
+import { builtText } from '../../../view/pace/breakpoints.ts';
 import type { KeptCode } from '../../examples/kept-code.ts';
 import type { ProjectDocuments } from '../project-documents.ts';
 
@@ -40,8 +42,8 @@ export async function builtTexts(
 ): Promise<ReadonlyMap<string, string>> {
   const texts = await Promise.all(
     [...modules].map(async (module) => {
-      const built = resultOf(await view.send({ kind: 'built', module }));
-      return built === undefined ? [] : ([[module, built.text]] as const);
+      const text = await builtText(view.send, module);
+      return text === undefined ? [] : ([[module, text]] as const);
     }),
   );
   return new Map(texts.flat());
@@ -85,9 +87,21 @@ function reading(
 ) {
   const begun = latestAsked();
   let last = leftRead(left);
-  const restored = restoredIn(view, left);
+  let isHeld = false;
+  const restored = restoredIn(view, left).then(() => {
+    isHeld = true;
+  });
   return {
     read: () => last,
+    /** Those that stand now: the session's once it holds them, until then those the page was left with. */
+    held: (): Breakpoints => (isHeld ? view.get().breakpoints : last.breakpoints),
+    /** `at` are set, of `texts`: they stand so until the session, asked after it was given the others, says. */
+    sets: (at: Breakpoints['at'], texts: Readonly<Record<string, string>>) => {
+      if (!isHeld) {
+        const built = new Map([...last.built, ...Object.entries(texts)]);
+        last = { breakpoints: { ...last.breakpoints, at }, built };
+      }
+    },
     reads: async () => {
       const isLatest = begun();
       await restored;
@@ -144,7 +158,7 @@ export function projectBreakpoints(
     readonly isRead: () => void;
   },
 ) {
-  const { read, reads } = reading(view, left, seams);
+  const { read, reads, held, sets } = reading(view, left, seams);
   /** The files at `path`, and beneath it where a folder is, by the module each is. */
   const at = (path: string) =>
     new Map(
@@ -159,10 +173,20 @@ export function projectBreakpoints(
     instead: NonNullable<KeptCode['breakpoints']>['at'] = [],
     texts: Readonly<Record<string, string>> = {},
   ) => {
-    const { at: held, on } = view.get().breakpoints;
-    if (held.some(({ module }) => files.has(module))) {
-      const others = held.filter(({ module }) => !files.has(module));
-      view.send({ kind: 'breakpoints', at: [...others, ...instead], on, texts });
+    const { at: before, on } = held();
+    if (before.some(({ module }) => files.has(module))) {
+      const others = before.filter(({ module }) => !files.has(module));
+      sets([...others, ...instead.map((each) => ({ ...each, stands: true }))], texts);
+      view.send({
+        kind: 'breakpoints',
+        at: [...others, ...instead].map(({ module, line, on: isOn }) => ({
+          module,
+          line,
+          on: isOn,
+        })),
+        on,
+        texts,
+      });
     }
   };
   return {
