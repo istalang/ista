@@ -177,8 +177,13 @@ describe('the debugger, by its tree', () => {
     expect(sentOf('pause')).toEqual([{ kind: 'pause' }]);
     tell(...ended.stopped);
     expect(screen.queryByRole('button', { name: everyAwait })).toBeNull();
+    // With no breakpoint set either, the section has nothing, so it has no head.
+    expect(screen.queryByRole('button', { name: pauseHead })).toBeNull();
   });
 });
+
+/** The Pause section's head, by its name. */
+const pauseHead = (name: string) => name.startsWith('Pause');
 
 describe('the debugger, by what is selected', () => {
   it('shows its line, its values as Ista writes them, its call stack and its saves', async () => {
