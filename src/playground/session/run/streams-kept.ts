@@ -17,7 +17,7 @@ export type KeptOf<Kind extends 'start' | 'context' | 'job'> = Omit<EventOf<Kind
 export type Kept = KeptOf<'start'> | KeptOf<'context'> | KeptOf<'job'>;
 
 /** Who `kept` is, as both protocols name it. */
-export function ranBy(kept: Kept): RanBy {
+export function ranOfKept(kept: Kept): RanBy {
   if (kept.kind === 'job') {
     const { context, number, attempt } = kept;
     return { job: { context, number, attempt } };

@@ -62,7 +62,7 @@ import {
   returnedWith,
   startEnded,
 } from './standing-told.ts';
-import { isDone, isOver, type Kept, type KeptOf, ranBy } from './streams-kept.ts';
+import { isDone, isOver, type Kept, type KeptOf, ranOfKept } from './streams-kept.ts';
 import { awaitedBy, heardNow, waitFailedAt, waitShown } from './waits-heard.ts';
 
 type Committed = Extract<Told, { kind: 'committed' }>;
@@ -140,13 +140,13 @@ export class StartsAndContexts {
     const failed = [...this.#streams.values()].find(
       (kept) => kept.kind === 'job' && kept.by === by && kept.state === 'failed',
     );
-    return failed && ranBy(failed);
+    return failed && ranOfKept(failed);
   }
 
   /** Every start, context and job with what it waits for now. */
   get awaiting(): readonly Awaiting[] {
     return [...this.#streams.values()].map((kept) => {
-      const of = ranBy(kept);
+      const of = ranOfKept(kept);
       return { of, waits: this.awaitedBy(of) };
     });
   }
@@ -267,7 +267,7 @@ export class StartsAndContexts {
     const open = [...this.#streams.values()].filter((kept) => !isOver(kept));
     for (const kept of open) {
       if (kept.kind === 'job') {
-        this.#stopped(ranBy(kept), kept);
+        this.#stopped(ranOfKept(kept), kept);
       }
     }
     for (const kept of open) {
@@ -346,7 +346,7 @@ export class StartsAndContexts {
     const jobs = [...this.#streams.values()].filter(
       (kept) => kept.kind === 'job' && kept.by === start && !isOver(kept),
     );
-    return [{ start }, ...jobs.map(ranBy)];
+    return [{ start }, ...jobs.map(ranOfKept)];
   }
 
   /** Where the calls of the live code of `of` wait now: a start's own, or a job's. */
@@ -401,7 +401,7 @@ export class StartsAndContexts {
 
   #set(kept: Kept): void {
     const { heard, ...standing } = kept;
-    const by = ranBy(kept);
+    const by = ranOfKept(kept);
     this.#streams.set(streamOf(by), kept);
     const waits = heard.map((each) => this.shown(by, each));
     if (kept.kind !== 'context') {
