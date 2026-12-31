@@ -125,3 +125,17 @@ it.each(pages)(
     }
   },
 );
+
+it('brings a section unfolded under a long one into what is seen of the sections', {
+  timeout,
+}, async () => {
+  const [size] = pages;
+  const page = await opened(size as (typeof pages)[number], '?crowded');
+  await page.getByRole('button', { name: 'Dismiss' }).click();
+  const head = page.getByRole('button', { name: 'Second long' });
+  await head.click();
+  expect(await panel(page, 'Second long').count(), 'folded by its head').toBe(0);
+  await head.click();
+  const first = panel(page, 'Second long').getByText('row 1', { exact: true });
+  await expect.poll(() => isUncovered(first)).toBe(true);
+});
