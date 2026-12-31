@@ -8,14 +8,12 @@
 
 import { countedInWords, type SessionLost, type Viewed } from '@istalang/ista/playground';
 import type { ButtonTone } from '../../kit/blocks/button.tsx';
-import { type BuildStanding, buildStanding } from '../../view/build/build.ts';
+import { type BuildStanding, buildStanding, NO_BUILD_WORKED } from '../../view/build/build.ts';
 
 import { startRefusal } from '../../view/start-refusal.ts';
 
 /** The first build being made, or the next, as it is said while there is none to use. */
 const compilingWords = (number: number): string => `Compiling build ${number}`;
-
-const NO_BUILD = 'No build yet';
 
 export type StripDo = 'reset' | 'keep' | 'tryAgain' | 'copy' | 'dismiss' | 'reach' | 'load';
 
@@ -126,7 +124,7 @@ const badges: {
   ) => BuildBadge;
 } = {
   compiling: ({ number }) => ({ words: compilingWords(number), tone: 'wait' }),
-  broken: () => ({ words: NO_BUILD, tone: 'fail' }),
+  broken: () => ({ words: NO_BUILD_WORKED, tone: 'fail' }),
   making: ({ using, number }) => ({
     words: `Build ${using}, ${compilingWords(number).toLowerCase()}`,
     tone: 'wait',

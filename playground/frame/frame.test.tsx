@@ -104,7 +104,7 @@ describe('the frame, by how the build stands', () => {
 
   it('says no build has worked, and lists the errors where the page reads the files', () => {
     framed([builds.neverWorked]);
-    expect(document.body.textContent).toContain('No build yet');
+    expect(document.body.textContent).toContain('No build has worked yet');
     expect(document.body.textContent).toContain('Unknown name `aprove`');
   });
 

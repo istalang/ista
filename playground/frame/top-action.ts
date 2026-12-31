@@ -27,6 +27,7 @@ export function topAction(viewed: Viewed): TopAction {
     return { does: 'stop' };
   }
   const { kind } = buildStanding(build);
+  // Its own rule, not `isBuilt` denied: a build being made (compiling, making) offers no Build.
   if (kind === 'ahead' || kind === 'failed' || kind === 'broken') {
     return { does: 'build' };
   }

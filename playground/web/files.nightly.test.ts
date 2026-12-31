@@ -222,7 +222,7 @@ it('keeps the breakpoints of each file on its own lines, through edits, a reload
   await typedFirst(page, '# One.\n# Two.\n');
   await expect.poll(() => editorBreakpoints(page)).toEqual(['6']);
   await page.reload();
-  await page.locator('header').getByText('No build yet').waitFor();
+  await page.locator('header').getByText('No build has worked yet').waitFor();
   await expect.poll(() => editorBreakpoints(page)).toEqual(['6']);
   await fileRow(page, 'prices.ista').click();
   await expect.poll(() => editorBreakpoints(page)).toEqual(['6']);

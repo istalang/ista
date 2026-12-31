@@ -298,7 +298,7 @@ it('keeps a breakpoint on its line as code left with an error is mended after a 
   await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
   await page.reload();
   // No build of this session's works, so the page has the text alone to go by.
-  await page.locator('header').getByText('No build yet').waitFor();
+  await page.locator('header').getByText('No build has worked yet').waitFor();
   await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
   await typedFirst('# One.\n# Two.\n# Three.\n');
   await expect.poll(() => editorBreakpoints(page)).toEqual(['28']);

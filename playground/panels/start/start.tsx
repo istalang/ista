@@ -19,6 +19,7 @@ import { Row } from '../../kit/blocks/row.tsx';
 import { Form } from '../../kit/form/form.tsx';
 import { typeWords } from '../../kit/schema/type-words.ts';
 import type { BaseSession } from '../../view/base-session.ts';
+import { NO_BUILD_WORKED, noBuildWords } from '../../view/build/build.ts';
 import { BEGINS_CLEAN, isEnded } from '../../view/run.ts';
 import { startRefusal } from '../../view/start-refusal.ts';
 import { mainRuns } from './main-run.ts';
@@ -78,8 +79,6 @@ const mainFirst = <Start extends { readonly key: string }>(
   ...starts.filter(({ key }) => key !== main),
 ];
 
-const NO_BUILD = 'Waiting for a build that works';
-
 export function Start({ session }: { readonly session: BaseSession }): ReactNode {
   const { now } = session;
   const build = session.build?.taken;
@@ -94,7 +93,7 @@ export function Start({ session }: { readonly session: BaseSession }): ReactNode
         </Aside>
       )}
       {build === undefined ? (
-        <Row title={NO_BUILD} tone="mute" />
+        <Row title={noBuildWords(session.build) ?? NO_BUILD_WORKED} tone="mute" />
       ) : (
         starts.map((start) => (
           <Section
