@@ -25,7 +25,7 @@ import { Row } from '../../kit/blocks/row.tsx';
 import { standingOf } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
-import { buildStanding } from '../../view/build.ts';
+import { buildStanding } from '../../view/build/build.ts';
 import { lookedAt } from '../../view/history/position.ts';
 import { useStackThere } from '../../view/history/stack-there.ts';
 import { stoodThen } from '../../view/history/stood-then.ts';

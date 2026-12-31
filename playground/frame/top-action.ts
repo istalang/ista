@@ -10,7 +10,7 @@
  */
 
 import type { Viewed } from '@istalang/ista/playground';
-import { buildStanding } from '../view/build.ts';
+import { buildStanding } from '../view/build/build.ts';
 import { startRefusal } from '../view/start-refusal.ts';
 
 export type TopAction =

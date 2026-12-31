@@ -6,13 +6,13 @@
  */
 
 import {
+  barePlace,
   isPlaceBefore,
   lastMomentOf,
   momentsOf,
   nextOfAnother,
   type Place,
   personAwaited,
-  placeAt,
   type RanBy,
   ranOf,
   refusalOf,
@@ -46,9 +46,6 @@ export interface SteppedFrom {
   readonly from: Place | undefined;
 }
 
-/** `place` as a command names it, the run it is of left out. */
-const placeOf = ({ moment, step }: Place): Place => placeAt(moment, step);
-
 /** The last moment of `of`; none with nothing told of it. */
 const lastOf = ({ moments }: Pick<Viewed, 'moments'>, of: RanBy) =>
   lastMomentOf(moments, streamOf(of));
@@ -66,7 +63,7 @@ function steppedFrom(viewed: Viewed): SteppedFrom | undefined {
     return { of, from: newest && { moment: newest.moment } };
   }
   if (sameRan(of, looked.ran)) {
-    return { of, from: placeOf(looked.place) };
+    return { of, from: barePlace(looked.place) };
   }
   return { of, from: stoodThen(viewed, looked, of).place };
 }
@@ -203,9 +200,9 @@ export function useStepping(session: BaseSession, libraries: boolean, places: Pl
     const isLatest = asks();
     const looked = lookedAt(now)?.place ?? newestPlace(now);
     const asked = {
-      ...(from === undefined ? {} : { from: placeOf(from) }),
+      ...(from === undefined ? {} : { from: barePlace(from) }),
       // Another context may have run since this one stood: what it came to is behind.
-      ...(looked === undefined ? {} : { after: placeOf(looked) }),
+      ...(looked === undefined ? {} : { after: barePlace(looked) }),
     };
     session
       .command({ kind: 'stepTo', way, of, libraries, ...asked })

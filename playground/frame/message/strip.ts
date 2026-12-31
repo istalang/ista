@@ -8,7 +8,7 @@
 
 import { countedInWords, type SessionLost, type Viewed } from '@istalang/ista/playground';
 import type { ButtonTone } from '../../kit/blocks/button.tsx';
-import { type BuildStanding, buildStanding } from '../../view/build.ts';
+import { type BuildStanding, buildStanding } from '../../view/build/build.ts';
 
 import { startRefusal } from '../../view/start-refusal.ts';
 

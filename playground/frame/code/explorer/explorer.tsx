@@ -11,7 +11,7 @@ import { Icon } from '../../../kit/blocks/icon.tsx';
 import { PanelHead } from '../../../kit/blocks/layout.tsx';
 import { usePageState } from '../../../kit/page-state.ts';
 import type { BaseSession } from '../../../view/base-session.ts';
-import { errorsByFile } from '../../../view/build.ts';
+import { errorsByFile } from '../../../view/build/build.ts';
 import type { MainOpen } from '../../places/main/main-open.ts';
 import { type ExplorerEdits, type TreeEditing, useEditing } from './editing.ts';
 import { ExplorerTree, type FileRows } from './explorer-tree.tsx';
