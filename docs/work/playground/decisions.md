@@ -497,3 +497,11 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 **His word.** The rule is fine. The defect is that after main awaits, its row shows segments in which main ran nothing and still waits on what it awaited first.
 
 **Decided.** P9's reopening keeps the break at an await and fixes the phantom segments at their cause: a start's row draws a ran segment only where that start itself ran code, and shows the wait until what it awaited answers. Job lanes, lane reuse and the slider stand.
+
+## The human overruled: `ista dev` edits and writes files
+
+**His word.** "ista dev actually writing files: yes this is exactly what i want." Cmd/Ctrl+S as the key of Build is withdrawn; P5h's reopening was ended with nothing built.
+
+**Decided for him (the shape, `design-next.md` § Editing and saving; plan.md § P10).** The web shell's editor in both shells; unsaved edits marked as in VS Code and written on Cmd/Ctrl+S; the server writes only files it listed as the project's own; a disk change to an edited file keeps the page's text and offers the disk's; saving builds nothing; a library's and std's files stay read only. Reviewer and QA both, since it writes his disk.
+
+**Alternatives.** Writing each keystroke to disk (no save key, and half-typed code reaches his other tools). Save that also builds (a second way to build beside the one button).
