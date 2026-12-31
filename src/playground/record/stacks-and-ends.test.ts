@@ -129,7 +129,7 @@ describe('the stack at a step', () => {
       for (const event of [call(2, 0, true), returned(2), call(3, 0, true), returned(3)]) {
         stream.heard(event);
       }
-      return stream.stackKept(4)?.[0]?.variables.get(0);
+      return stream.stackAt(4)?.[0]?.variables.get(0);
     };
     expect(held(false)).toEqual({ ...future, of });
     expect(held(true)).toEqual({ ...future, of });

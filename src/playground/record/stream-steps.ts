@@ -26,7 +26,8 @@
  *   What dropped steps wrote under a statement still held is told of it once per variable, as it
  *   last stood.
  * - **The state at a step is found by applying the steps up to it,** on from the step last asked
- *   where that one is before it and still held (`#stood`): a page steps a line at a time, and
+ *   where that one is before it and still held (`#stood`, its futures' causes said at each
+ *   asking, `#settle`): a page steps a line at a time, and
  *   each read went through the window from its start, tens of thousands of steps for one. Keeping
  *   a state per step was rejected: a window's worth of copies, for a read a page makes once per
  *   step it shows.
@@ -248,7 +249,6 @@ export class StreamSteps {
     if (left !== undefined) {
       // Its window's oldest: whatever is held before it is the other window's.
       this.#leaves(left, this.#upTo(left.step));
-      this.#causes.heldFrom(this.#oldest()?.at ?? this.#told);
     }
   }
 
@@ -346,8 +346,22 @@ export class StreamSteps {
         : undefined;
     const frames = from?.frames ?? copied(this.#before);
     advanced(frames, from?.step, this.#steps(from?.step.step), asked);
+    this.#settle(frames);
     this.#stood = { step: asked, frames };
     return frames;
+  }
+
+  /**
+   * Each value of `frames` says what its futures are of as known now: the calls last asked outlive
+   * the steps they were read of, and the causes kept of calls that ended are the last of them
+   * only (future-causes.ts).
+   */
+  #settle(frames: Frames): void {
+    for (const { variables } of frames.values()) {
+      for (const [variable, value] of variables) {
+        variables.set(variable, this.#causes.known(value));
+      }
+    }
   }
 
   /** How the calls stand now, every step held applied: its asker's own. */
@@ -368,24 +382,13 @@ export class StreamSteps {
   /**
    * The stack at the step numbered `step`, innermost first: the frame the step is of, then each
    * that called it, as they stood as it began, what it wrote not there yet; none for a step not
-   * held. A frame the step ends is still its innermost.
+   * held. A frame the step ends is still its innermost. Each value says what its futures are of
+   * as known now, so a holder may keep it past the step's drop, the stream forgetting those once
+   * their calls ended and left it.
    */
   stackAt(step: number): readonly FrameHeld[] | undefined {
     const asked = this.#numbered(step);
     return asked && chainFrom(this.#at(asked), asked.event.frame);
-  }
-
-  /**
-   * `stackAt(step)` for a holder that keeps it past the step's drop: each value says what its
-   * futures are of as known now, which the stream forgets once their calls ended and left it.
-   */
-  stackKept(step: number): readonly FrameHeld[] | undefined {
-    return this.stackAt(step)?.map((held) => ({
-      ...held,
-      variables: new Map(
-        [...held.variables].map(([variable, value]) => [variable, this.#causes.known(value)]),
-      ),
-    }));
   }
 
   /**

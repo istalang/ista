@@ -130,7 +130,7 @@ export class StatementRecord {
     if (kept === undefined || last === undefined) {
       return { step: undefined, site: undefined };
     }
-    const stack = kept.stream.stackKept(last);
+    const stack = kept.stream.stackAt(last);
     if (stack !== undefined) {
       kept.stood.keep(last, stack);
     }

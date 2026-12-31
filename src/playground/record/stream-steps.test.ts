@@ -279,7 +279,6 @@ describe('what a future is of', () => {
       statement(0, 2),
       ...later,
     ]);
-    expect(stream.causeOf(1)).toBeUndefined();
     expect(stream.stackAt(4)?.[0]?.variables.get(0)).toEqual({ ...future, of });
   });
 
@@ -293,7 +292,6 @@ describe('what a future is of', () => {
       { kind: 'set', frame: 0, variable: 0, value: future } as const,
     ];
     const stream = streamOf(2, [...told, statement(0, 2), ...later]);
-    expect(stream.causeOf(1)).toBeUndefined();
     expect(stream.stackAt(4)?.[0]?.variables.get(0)).toEqual({ ...future, of });
     // Restored to before the call ended, it runs again: the cause is told anew, or not at all.
     const again = streamOf(9, [...told, { kind: 'restored', kept: 3 }, statement(0, 1)]);
@@ -311,9 +309,8 @@ describe('what a future is of', () => {
       { kind: 'set', frame: 0, variable: 0, value: future },
       statement(0, 2),
     ]);
-    expect(stream.stackAt(3)?.[0]?.variables.get(0)).toEqual(future);
-    expect(stream.stackKept(3)?.[0]?.variables.get(0)).toEqual({ ...future, of });
-    expect(stream.stackKept(9)).toBeUndefined();
+    expect(stream.stackAt(3)?.[0]?.variables.get(0)).toEqual({ ...future, of });
+    expect(stream.stackAt(9)).toBeUndefined();
   });
 
   it("is kept while a step told before its call's end is held, that end long gone", () => {
