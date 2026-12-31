@@ -243,7 +243,7 @@ after it threw or its file changed, so a module the page holds is never given ag
   quotes, in the page's built scripts and HTML and in a panel's sources alike; Tailwind drops what is none.
 - What the page's build tells `ista dev` of its shared modules and stylesheet has its
   one home in the package (`src/playground/page/page-outputs.ts`), as have the server's addresses
-  (`src/playground/page/local-addresses.ts`): the package cannot import the workspace.
+  (`src/playground/page/local/local-addresses.ts`): the package cannot import the workspace.
 - **In a web page** (`createPlayground`, `playground/README.md`) the page's bundler holds every
   module: the page gives a table of its panels by the address each host module lists, and the
   runner's worker holds the host modules. No file changes under a page, so `attempt` is not read.

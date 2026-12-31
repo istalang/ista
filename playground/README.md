@@ -3,8 +3,8 @@ description: what the playground's workspace is (the frame, its panels, the kit 
 owner: tech-lead
 status: active
 applies_to: playground/
-last_verified: 2026-12-31
-last_updated: 2026-12-31
+last_verified: 2027-01-01
+last_updated: 2027-01-01
 tags: [playground, workspace, vite, testing]
 ---
 
@@ -81,7 +81,14 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   closes the explorer: the project's tree, then a section per library, the std among them, folded and read only.
 - **Files are made, renamed and deleted in a web page alone,** a deletion asked first. `main.ista`,
   where the program begins, is neither renamed nor deleted; a file renamed begins its undo anew.
-  `ista dev`'s page writes no file.
+  Which files `ista dev`'s project has is the disk's.
+- **One editor in both shells, and one save** (`docs/arch/playground.md`, Editing): ⌘S, Ctrl+S
+  elsewhere, is the frame's, never the browser's. `ista dev`'s page writes the file in front to
+  the disk; until then it is marked unsaved, a dot on its tab and on its row of the files' tree,
+  as in VS Code. A web page keeps every edit as it is made, so nothing there is ever unsaved.
+  Saving builds nothing.
+- **The disk is the truth under `ista dev`:** a file changed there while unedited in the page is
+  taken in; while edited, the page keeps its text, says the disk's changed, and offers to load it.
 - **A breakpoint is its file's:** drawn on its line as the file's own text goes on, kept by the
   browser with the files, set again under a file's new name and gone with a deleted one
   (`editor/breakpoints/project-breakpoints.ts`).
@@ -113,8 +120,7 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   document by the frame itself, so a page of anyone's has them.
 - **What the page's own source asks** (an example about to replace edited code) is the one
   message under the header while it stands, before the frame's own.
-- **A `file:line` link** goes to the source in the page (read only locally, the editor in a web
-  page), never to the person's own editor.
+- **A `file:line` link** goes to the source in the page's editor, never to the person's own.
 - **No "app" or "platform" in the page's texts:** a refused start says which stand-in failed and
   that nothing was started, and "Try again" makes a new runner. Tab groups are "Playground" and
   one per package.
@@ -196,7 +202,7 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   each change is made.
 - **Monaco with its own language-server client** (`editor/`), coloured by the server's
   semantic tokens in the design's colours, read where the editor stands in the frame, so it
-  follows the frame's theme; Monaco's own worker is an entry (`editor/editor.worker.ts`).
+  follows the frame's theme; Monaco's own worker is an entry (`editor/widget/editor.worker.ts`).
 - **The frame is given** (`frame`): a page's is `Frame`; the shell's own browser tests give a
   stub, and `web/framed.nightly.test.ts` tests the two together.
 - The workspace's `exports` (`package.json`) are what a page outside it imports; it stays private,
