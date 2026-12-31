@@ -164,6 +164,10 @@ A panel says where the page draws it, in the list its host module gives (`place`
   unfolded, its tab of the bottom panel chosen, or its tab of the main area made for `item` and
   brought in front. A main tab stays in front until a person looks at a file (a tab, the
   explorer, a link): the code following the run moves under it.
+- `opening` is the opening a panel was last shown by, another at each `open` of it, at the same
+  item or not, and none once a new run began: what a person chose in the panel since holds until
+  the next, so a panel led somewhere twice goes there twice. A tab of the main area has it only
+  where it was opened at that tab's item.
 - `isInFront(panel, item)` says whether that panel's tab, at that item, is the one in front in
   the main area: a list whose rows open a main panel marks the open one by it, as the explorer
   marks a file only while a file's tab is in front. Two items are one where they write as the

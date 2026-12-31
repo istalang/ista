@@ -63,6 +63,7 @@ async function databaseOpened(page: Page): Promise<Locator> {
 }
 
 const mainListed = /^main/u;
+const schemaDrawn = 'The schema: customers, order_lines, orders, products';
 
 /** Runs `main` to the end of its run. */
 async function ranToTheEnd(page: Page): Promise<void> {
@@ -110,9 +111,7 @@ it('shows the shop on a database in the page: listed under the files, its schema
   await expect
     .poll(() => tabsListed(database))
     .toEqual(['Schema', 'customers 0', 'order_lines 0', 'orders 0', 'products 0']);
-  await database
-    .getByRole('img', { name: 'The schema: customers, order_lines, orders, products' })
-    .waitFor();
+  await database.getByRole('img', { name: schemaDrawn }).waitFor();
   expect(await database.locator('svg path').count(), 'a line a reference').toBeGreaterThan(1);
   await database.getByRole('radio', { name: 'orders 0' }).click();
   await database.getByText('The table is declared, and no migration has made it yet.').waitFor();
@@ -148,6 +147,10 @@ it('shows the shop on a database in the page: listed under the files, its schema
   await database.getByRole('radio', { name: 'Schema' }).click();
   await database.getByRole('button', { name: 'Rows of orders' }).click();
   await database.getByText('Rows 1 to 1 of 1').waitFor();
+  // Opened again from its row, it shows the schema again; a table chosen then holds into the next run.
+  await (await panel(page, 'Databases')).getByRole('button', { name: mainListed }).click();
+  await database.getByRole('img', { name: schemaDrawn }).waitFor();
+  await database.getByRole('radio', { name: 'orders 1' }).click();
 
   // A clean start: the database is empty again, so the same one order is written.
   await timelineShown(page);
