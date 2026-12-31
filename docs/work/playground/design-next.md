@@ -175,3 +175,17 @@ section of § Sections: where they differ, that page is right.
 - **The arrow follows the button's state:** dimmed at Build; a new run at Run main; joining the
   running program at Stop.
 - **Calls is the person's inbox:** its icon says what needs them, not "calls".
+
+## What the timeline shows
+
+The designer's page "Timeline filter" (`design-filter/`) overrules the checkboxes Step into
+libraries and Hide returned on the timeline's bar: where they differ, that page is right.
+
+- **One rule: a path is shown or hidden.** The person ticks paths in one tree, `/pkg`, `/lib`
+  and `/std` alike, down to the paths the program uses. Stepping and drawing both ask that one
+  rule; "library" is no longer a kind of its own, only a path not ticked.
+- **Hidden means absent, not blank.** A hidden path's steps take no column, its functions no
+  lane, and a caller's lane runs through where it waited on them.
+- **A breakpoint outranks the filter:** one set in a hidden path still stops there.
+- **Hide returned is apart from the paths,** in the same dropdown.
+- **The choice is the person's,** kept across reloads as the zoom is.

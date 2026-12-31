@@ -423,6 +423,33 @@ Done when:
 - At every width the frame supports the button, its arrow, the list and the dialog are in
   sight and usable.
 
+## P12 · Timeline filter by path
+
+The designer's page "Timeline filter" (`design-filter/`, its `FilterSpec.dc.html` first;
+`design-next.md` § What the timeline shows). Own worktree, beside P10 and P11: it touches the
+timeline's bar, its model and stepping, not the top bar or the source area. Reviewer: yes (one
+rule replaces two, and stepping reads it). QA: the final QA's, on the rebuilt pages.
+
+Done when:
+
+- One button, left of the zoom slider, takes the place of the checkboxes Step into libraries
+  and Hide returned; its dropdown opens upwards, right edges aligned, and closes on Escape or a
+  press outside.
+- The dropdown is one tree of the paths the program uses under `/pkg (your code)`, `/lib` and
+  `/std`, all three alike: an arrow opens a path, a tick shows or hides it with everything
+  under it, a dash means partly shown and a press on it shows all. At first only `/pkg` is
+  ticked and all three are closed. Hide returned sits below the tree and works as before.
+- The button names the top items shown, also when only a part is; none reads "Nothing".
+- One answer, "is this path shown", decides both what the step buttons enter and what the
+  timeline draws: no step of a hidden path is on the timeline, and Step into, over, out, back
+  and Next context pass over them. A breakpoint in a hidden path still stops.
+- A lane whose function lies in a hidden path is not drawn, so with only `/pkg` ticked no
+  library's or std's call has a lane. Where its caller's lane waited on it there is no gap: the
+  caller's line is continuous, and no column of the timeline is left empty by hidden steps.
+- The choice is kept across a reload, as the zoom is. Nothing of the two checkboxes or of a
+  second "is it a library" rule is left behind.
+- At every width the frame supports the button and its dropdown are in sight and usable.
+
 ## Close
 
 ## P6 · Debts

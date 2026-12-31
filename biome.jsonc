@@ -10,6 +10,7 @@
       // A designer's artboards, kept as drawn for phases to build against; not the project's code.
       "!docs/work/**/design-next",
       "!docs/work/**/design-run",
+      "!docs/work/**/design-filter",
       "!examples/hosted-app/uikit/styles/tokens.css",
       "!examples/hosted-app/uikit/styles/theme.css",
       "!examples/hosted-app/uikit/styles/motion.css",

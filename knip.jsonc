@@ -12,7 +12,8 @@
     "test/golden/scenarios/*.host.mjs",
     "templates/**",
     "docs/work/**/design-next/**",
-    "docs/work/**/design-run/**"
+    "docs/work/**/design-run/**",
+    "docs/work/**/design-filter/**"
   ],
   "workspaces": {
     ".": {

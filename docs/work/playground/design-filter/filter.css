@@ -1,0 +1,11 @@
+/* Timeline filter: one button and its dropdown */
+.ista.flt{position:relative;box-sizing:border-box;height:100vh;padding:20px;background:var(--pane);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;gap:6px}
+.ista .fb{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 8px;border:0;border-radius:6px;background:none;color:var(--text);font-family:var(--mono);font-size:12.5px;white-space:nowrap;cursor:pointer;flex:none} .ista .fb:hover,.ista .fb.on{background:var(--hover);color:var(--ink)}
+.fb svg,.fr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none} .fb .ca{width:12px;height:12px;stroke-width:2;color:var(--mute)}
+.fmn{box-sizing:border-box;width:260px;max-height:calc(100vh - 74px);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line2);border-radius:10px;box-shadow:0 14px 40px oklch(0.1 0.01 250 / .5)}
+.ftr{overflow-y:auto;padding:5px;min-height:0} .fft{padding:5px;border-top:1px solid var(--line);flex:none}
+.fr{display:flex;align-items:center;height:30px;border-radius:6px} .fr:hover{background:var(--hover)}
+.fr button{display:flex;align-items:center;height:30px;padding:0;border:0;background:none;color:var(--ink);font-size:13px;cursor:pointer} .fr .cv{width:24px;justify-content:center;color:var(--mute);flex:none} .fr .cv svg{width:12px;height:12px;stroke-width:2} .fr .cv.op svg{transform:rotate(90deg)}
+.fr .nm{flex:1;gap:9px;text-align:left} .fr .nm.m{font-family:var(--mono);font-size:12.5px}
+.cx{box-sizing:border-box;display:grid;place-items:center;width:15px;height:15px;border-radius:4px;border:1.5px solid var(--line3);color:var(--on);flex:none} .cx.on,.cx.mix{border-color:var(--ice);background:var(--ice)} .cx svg{width:11px;height:11px;stroke-width:2.6;display:none} .cx.on .y,.cx.mix .d{display:block}
+.ista.fst{box-sizing:border-box;min-height:100vh;padding:20px;background:var(--pane);display:grid;grid-template-columns:180px 1fr;align-content:start;align-items:center;gap:12px 10px;color:var(--text);font-size:13px} .fst>span:nth-child(odd){display:flex}
