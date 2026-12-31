@@ -7,12 +7,11 @@
  * once per mount, and a step asked by each would answer over another's.
  */
 
-import { isPlaying } from '@istalang/ista/playground';
+import { isPlaying, type PathsShown } from '@istalang/ista/playground';
 import { createContext, useContext } from 'react';
-import { usePageState } from '../../../kit/page-state.ts';
 import { ranWords } from '../../../kit/words/names.ts';
 import { type BaseSession, tell } from '../../base-session.ts';
-import { intoLibrariesKey, lookedAt } from '../../history/position.ts';
+import { lookedAt } from '../../history/position.ts';
 import { usePageKey } from '../../page/page-key.ts';
 import { playOn } from '../breakpoints.ts';
 import type { PlacesHeld } from '../places-asked.ts';
@@ -82,11 +81,17 @@ function playAction(session: BaseSession): RunAction {
   };
 }
 
-/** The run's buttons over `session`; `places` are those of what ran, by which the next context is found. */
-export function useRunActions(session: BaseSession, places: PlacesHeld): RunActions {
+/**
+ * The run's buttons over `session`; `places` are those of what ran, by which the next context is
+ * found, and `paths` those a step stands on.
+ */
+export function useRunActions(
+  session: BaseSession,
+  places: PlacesHeld,
+  paths: PathsShown,
+): RunActions {
   const { now } = session;
-  const [libraries] = usePageState(intoLibrariesKey, false);
-  const { step, leads, next } = useStepping(session, libraries, places);
+  const { step, leads, next } = useStepping(session, places, paths);
   const isBusy = now.run?.busySince !== undefined;
   const other = next === undefined ? undefined : ranWords(next, now);
   const stepOf = (way: StepWay): RunAction => ({

@@ -5,6 +5,7 @@
  * message, its tabs and its timeline say, and what a press sends.
  */
 
+import { ownCodeShown } from '@istalang/ista/playground';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -151,7 +152,7 @@ describe('the frame, by how the run stands', () => {
     );
     fireEvent.click(button(over));
     expect(script.sentOf('stepTo')).toMatchObject([
-      { way: 'over', of: { start: 'requestLeave#1' }, libraries: false },
+      { way: 'over', of: { start: 'requestLeave#1' }, paths: ownCodeShown },
     ]);
     expect(script.sentOf('step')).toEqual([]);
   });

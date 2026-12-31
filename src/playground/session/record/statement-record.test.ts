@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { isOfLibrary } from '../../../foundation/language/names/code-owner.ts';
 import { callAwaited } from '../../protocol/awaited.ts';
+import { ownCodeShown } from '../../protocol/paths-shown.ts';
 import { streamOf } from '../../protocol/ran-by.ts';
 import type { RecordedStep } from '../../protocol/record/record-protocol.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
@@ -64,7 +65,7 @@ async function orderingWaits(seams: Parameters<typeof sessionTest>[1] = {}) {
   );
   const all = (stream: string) => session.done({ kind: 'steps', stream, from: 0, to: 1000 });
   const stackAt = async (stream: string, at: number) =>
-    (await session.done({ kind: 'variables', stream, at })).stack;
+    (await session.done({ kind: 'variables', paths: ownCodeShown, stream, at })).stack;
   return { ...session, viewed, all, stackAt };
 }
 
@@ -159,6 +160,7 @@ describe('a waiting context', () => {
     expect(wait).toMatchObject({ kind: 'job', call: 1, site: { line: 6 } });
     const { stack } = await done({
       kind: 'variables',
+      paths: ownCodeShown,
       stream: 'context:job',
       frame: wait?.frame ?? -1,
     });
@@ -248,6 +250,7 @@ describe('a wait in a statement written over several lines', () => {
     expect(wait).toMatchObject({ kind: 'call', call: 1, site: { line: 4 } });
     const { stack } = await done({
       kind: 'variables',
+      paths: ownCodeShown,
       stream: 'start:main',
       frame: wait?.frame ?? -1,
     });
@@ -274,7 +277,12 @@ describe('a future', () => {
     expect(wait).toMatchObject({ kind: 'instance', instance: 'job', site: { line: 16 } });
     const {
       stack: [main],
-    } = await done({ kind: 'variables', stream: 'start:main', frame: wait?.frame ?? -1 });
+    } = await done({
+      kind: 'variables',
+      paths: ownCodeShown,
+      stream: 'start:main',
+      frame: wait?.frame ?? -1,
+    });
     expect(named(main?.variables ?? []).pending).toMatchObject({
       kind: 'future',
       of: { kind: 'instance', instance: 'job' },
@@ -299,6 +307,7 @@ describe('a future', () => {
     expect(wait).toMatchObject({ kind: 'call', call: 2, site: { line: 5 } });
     const { stack } = await done({
       kind: 'variables',
+      paths: ownCodeShown,
       stream: 'start:main',
       frame: wait?.frame ?? -1,
     });
@@ -338,6 +347,7 @@ describe('a variable holding a context', () => {
     const [wait] = contexts.get('parent')?.waits ?? [];
     const { stack } = await done({
       kind: 'variables',
+      paths: ownCodeShown,
       stream: 'context:parent',
       frame: wait?.frame ?? -1,
     });
@@ -376,7 +386,7 @@ describe('a stream past its size', () => {
       const span = (await ended()).records.get(stream);
       const { first, steps } = await done({ kind: 'steps', stream, from: 0, to: 1000 });
       const stacks = await Promise.all(
-        steps.map(({ step }) => done({ kind: 'variables', stream, at: step })),
+        steps.map(({ step }) => done({ kind: 'variables', paths: ownCodeShown, stream, at: step })),
       );
       return { span, first, steps, stacks, send };
     };
@@ -389,7 +399,7 @@ describe('a stream past its size', () => {
     expect(ring.first).toBe(last - 3);
     expect(ring.steps).toEqual(whole.steps.slice(-4));
     expect(ring.stacks).toEqual(whole.stacks.slice(-4));
-    const dropped = await ring.send({ kind: 'variables', stream, at: 0 });
+    const dropped = await ring.send({ kind: 'variables', paths: ownCodeShown, stream, at: 0 });
     expect(dropped).toMatchObject({ kind: 'refused' });
   });
 });

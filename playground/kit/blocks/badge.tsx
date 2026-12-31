@@ -110,12 +110,33 @@ export function Glyph({
   );
 }
 
-/** A box ticked or not, beside the words of what it switches. */
-export function Tick({ on }: { readonly on: boolean }): ReactNode {
+/** The marks drawn in a box: ticked, and ticked for a part of what it switches. */
+const ticks = { all: 'M3.5 8.5l3 3 6-7', part: 'M4 8h8' } as const;
+
+/**
+ * A box ticked or not, beside the words of what it switches; `part` where it switches several
+ * things and only some are on.
+ */
+export function Tick({ on }: { readonly on: boolean | 'part' }): ReactNode {
   return (
     <span
       aria-hidden="true"
-      className={`size-[15px] flex-none rounded-sm border-[1.5px] ${on ? 'border-ice bg-ice' : 'border-line3'}`}
-    />
+      className={`grid size-[15px] flex-none place-items-center rounded-sm border-[1.5px] text-on ${on === false ? 'border-line3' : 'border-ice bg-ice'}`}
+    >
+      {on === false ? null : (
+        <svg
+          fill="none"
+          height="11"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2.2"
+          viewBox="0 0 16 16"
+          width="11"
+        >
+          <path d={ticks[on === true ? 'all' : 'part']} />
+        </svg>
+      )}
+    </span>
   );
 }

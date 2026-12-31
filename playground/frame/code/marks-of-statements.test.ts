@@ -4,7 +4,7 @@
  * too, and what a `case` binds beside that `case`, the arm a step stands on.
  */
 
-import { linesOf, type RecordedStep } from '@istalang/ista/playground';
+import { linesOf, ownCodeShown, type RecordedStep } from '@istalang/ista/playground';
 import { buildOf, closedAfterEach, program } from '@istalang/ista/playground/testing/run';
 import { afterEach, describe, expect, it } from 'vitest';
 import { lookedMarks } from './line-marks.ts';
@@ -75,7 +75,7 @@ describe("a function's last statement", () => {
 
   it('has it at the last place a walk of the run stands on, the return of what was started', async () => {
     const { session, viewed, steps } = await ran(counting);
-    const { stretches } = await session.done({ kind: 'places', after: -1, libraries: false });
+    const { stretches } = await session.done({ kind: 'places', after: -1, paths: ownCodeShown });
     const last = stretches.flatMap(({ places }) => places).at(-1);
     const at = last?.step ?? viewed.moments[last?.moment ?? -1]?.step ?? -1;
     expect(steps.find(({ step }) => step === at)).toMatchObject({ kind: 'return' });
@@ -91,7 +91,7 @@ describe('a `case` that binds', () => {
     expect(own.map(({ site }) => site.line)).toEqual([3, 4, 5, 6]);
     const [onCase, inArm] = [stepOn(steps, 4), stepOn(steps, 5)];
     // The arm taken is a place of the walk, its own.
-    const { stretches } = await session.done({ kind: 'places', after: -1, libraries: false });
+    const { stretches } = await session.done({ kind: 'places', after: -1, paths: ownCodeShown });
     expect(stretches.flatMap(({ places }) => places.map(({ step }) => step))).toContain(onCase);
     expect(writtenAt(steps, onCase, 4)).toEqual([]);
     expect(writtenAt(steps, inArm, 4)).toEqual(['answer = 7']);

@@ -5,7 +5,7 @@
 
 import { contextOf, type EventOf } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
-import { nothingShown, ranTree, standingState, standingWords } from './ran.ts';
+import { hasReturned, nothingShown, ranTree, standingState, standingWords } from './ran.ts';
 
 type Standing = EventOf<'start' | 'context'>;
 
@@ -54,21 +54,21 @@ describe('the tree of what ran', () => {
   });
 
   it('hides what returned, but what still has something shown under it', () => {
-    expect(names(ranTree(ran, true))).toEqual(['main', '  order', '    order/1', 'own#1']);
+    expect(names(ranTree(ran, hasReturned))).toEqual(['main', '  order', '    order/1', 'own#1']);
   });
 
   it('keeps the one selected, though it returned', () => {
-    expect(names(ranTree(ran, true, { context: 'mail' }))).toContain('  mail');
+    expect(names(ranTree(ran, hasReturned, { context: 'mail' }))).toContain('  mail');
   });
 
   it('hides a returned start with all under it returned', () => {
     const over = tree([context('mail', 'returned', { start: 'main' })], 'returned');
-    expect(ranTree(over, true)).toEqual([]);
+    expect(ranTree(over, hasReturned)).toEqual([]);
   });
 
   it('says all of it is hidden where hiding leaves nothing, never that nothing ran', () => {
     const over = tree([context('mail', 'returned', { start: 'main' })], 'returned');
-    expect(ranTree(over, true)).toEqual([]);
+    expect(ranTree(over, hasReturned)).toEqual([]);
     expect(nothingShown(over, 'Nothing has run yet')).toBe(
       'Everything has returned, and is hidden',
     );

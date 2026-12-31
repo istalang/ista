@@ -48,6 +48,7 @@ import type { StepOutline } from '../../history/lines.ts';
 import { framesWaitedFor } from '../../history/stepping.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
+import type { PathsShown } from '../../protocol/paths-shown.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
 import type {
   RecordedValue,
@@ -314,6 +315,7 @@ export class StatementRecord {
   variables(
     stream: string,
     at: { readonly at: number } | { readonly frame: number },
+    paths: PathsShown,
   ): VariablesAnswer | undefined {
     const kept = this.#streams.get(stream);
     const reading = kept && this.#reading(kept);
@@ -326,7 +328,7 @@ export class StatementRecord {
     }
     const step = 'at' in at ? at.at : kept.stream.span.last;
     const shown = stack.map((frame) => frameRead(frame, reading));
-    const waitedFor = framesWaitedFor(shown, this.outline(stream));
+    const waitedFor = framesWaitedFor(shown, this.outline(stream), paths);
     return {
       step,
       stack: shown.map((frame) => ({

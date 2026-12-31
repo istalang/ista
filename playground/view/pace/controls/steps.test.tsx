@@ -5,7 +5,7 @@
  * or a key, from where the context selected stands, and where the page stands by the answer.
  */
 
-import { streamOf } from '@istalang/ista/playground';
+import { everyPathShown, ownCodeShown, streamOf } from '@istalang/ista/playground';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -78,7 +78,7 @@ describe('the steps, as the session is asked', () => {
       of: { context: 'welcome' },
       from: { moment: 3 },
       after: { moment: 4 },
-      libraries: false,
+      paths: ownCodeShown,
     };
     expect(script.sentOf('stepTo')).toEqual(
       ['over', 'over', 'into', 'back'].map((way) => ({ kind: 'stepTo', way, ...asked })),
@@ -166,7 +166,7 @@ describe('the steps, by what they lead to', () => {
     const script = looking();
     press(intoLibraries);
     press(stepInto);
-    expect(script.sentOf('stepTo')).toMatchObject([{ way: 'into', libraries: true }]);
+    expect(script.sentOf('stepTo')).toMatchObject([{ way: 'into', paths: everyPathShown }]);
   });
 
   it('go to the end running nothing, whoever ran last selected', async () => {

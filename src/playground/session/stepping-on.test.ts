@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import type { Viewed } from '../page/view.ts';
+import { ownCodeShown } from '../protocol/paths-shown.ts';
 import type { Place } from '../protocol/place.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
 import { writtenHost } from '../testing/fixture.test-kit.ts';
@@ -217,7 +218,7 @@ describe('stepping where the record ends', () => {
       kind: 'stepTo',
       way: 'over',
       of: order,
-      libraries: false,
+      paths: ownCodeShown,
       from: stood,
       ...(place === undefined ? {} : { after: place }),
     });

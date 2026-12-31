@@ -7,7 +7,13 @@
  * program that plays tells moments faster than they are answered, and none would ever be kept.
  */
 
-import { isPlaying, resultOf, type StretchPlaces, type Viewed } from '@istalang/ista/playground';
+import {
+  isPlaying,
+  type PathsShown,
+  resultOf,
+  type StretchPlaces,
+  type Viewed,
+} from '@istalang/ista/playground';
 import { useEffect, useRef, useState } from 'react';
 import type { BaseSession } from '../base-session.ts';
 
@@ -31,12 +37,12 @@ const goneOf = ({ records }: Viewed): string =>
     [...records.values()].map(({ authorsFrom, othersFrom }) => [authorsFrom, othersFrom]),
   );
 
-/** The places of `session`'s run; a library's lines among them with `libraries`. */
-export function usePlaces({ now, command }: BaseSession, libraries: boolean): PlacesHeld {
+/** The places of `session`'s run, of the lines `paths` shows: one value while the choice is one. */
+export function usePlaces({ now, command }: BaseSession, paths: PathsShown): PlacesHeld {
   const [held, setHeld] = useState(nothing);
   const asking = useRef<string>(undefined);
   const { run, moments } = now;
-  const of = `${run?.run}:${libraries}`;
+  const of = `${run?.run}:${JSON.stringify(paths)}`;
   const kept = held.of === of ? held : nothing;
   const gone = isPlaying(now) ? kept.gone : goneOf(now);
   const last = moments.length - 1;
@@ -52,10 +58,10 @@ export function usePlaces({ now, command }: BaseSession, libraries: boolean): Pl
       const places = stretches.map((stretch) => [stretch.moment, stretch] as const);
       setHeld({ of, gone, upTo: last, places: new Map([...from.places, ...places]) });
     };
-    command({ kind: 'places', after: from.upTo, libraries }).then(
+    command({ kind: 'places', after: from.upTo, paths }).then(
       (answer) => keep(resultOf(answer)?.stretches ?? []),
       () => keep([]),
     );
-  }, [of, gone, last, kept, libraries, command]);
+  }, [of, gone, last, kept, paths, command]);
   return kept.places;
 }

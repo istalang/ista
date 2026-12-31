@@ -13,6 +13,7 @@ import {
   nextStretch,
   ofAnotherTrack,
   onTrack,
+  type PathsShown,
   type Place,
   personAwaited,
   type RanBy,
@@ -194,7 +195,8 @@ function stand(session: BaseSession, now: Viewed, of: RanBy, came: Stepped): voi
 }
 
 /** The steps of `session`'s page, each with whether it leads anywhere. */
-export function useStepping(session: BaseSession, libraries: boolean, places: PlacesHeld) {
+/** `paths` are those the person asked to see: what a step stands on, and goes out to. */
+export function useStepping(session: BaseSession, places: PlacesHeld, paths: PathsShown) {
   const { now } = session;
   // What a step ran is heard by the time it is answered: what to say of it is read then.
   const latest = useRef(now);
@@ -202,7 +204,7 @@ export function useStepping(session: BaseSession, libraries: boolean, places: Pl
   const [asks] = useState(latestAsked);
   const stepped = steppedFrom(now);
   const then = lookedAt(now) && { place: stepped?.from };
-  const { stack } = useStackThere(session, stepped?.of, then);
+  const { stack } = useStackThere(session, stepped?.of, then, paths);
   const step = (way: Way) => {
     if (stepped === undefined) {
       return;
@@ -216,7 +218,7 @@ export function useStepping(session: BaseSession, libraries: boolean, places: Pl
       ...(looked === undefined ? {} : { after: barePlace(looked) }),
     };
     session
-      .command({ kind: 'stepTo', way, of, libraries, ...asked })
+      .command({ kind: 'stepTo', way, of, paths, ...asked })
       .then((answer) => {
         // A step is under way for as long as the run takes: the page may look elsewhere by now, or
         // have asked for another, and is not taken from there.

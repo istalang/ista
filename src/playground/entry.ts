@@ -22,6 +22,7 @@ export {
 } from '../definition/formats/schemas/interface-shape.ts';
 export { functionName, modulePath } from '../definition/keys/spelled-names.ts';
 export { isOfLibrary } from '../foundation/language/names/code-owner.ts';
+export { packageRoot } from '../foundation/language/names/path-segments.ts';
 export {
   failureOf,
   isSuccess,
@@ -147,6 +148,16 @@ export type {
   SessionEvent,
   Standing,
 } from './protocol/page-events.ts';
+export {
+  everyPathShown,
+  isFunctionShown,
+  isPathShown,
+  isPathsShown,
+  isUnderPath,
+  ownCodeShown,
+  type PathsShown,
+  withPath,
+} from './protocol/paths-shown.ts';
 export {
   barePlace,
   isPlaceBefore,

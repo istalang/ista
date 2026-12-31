@@ -15,13 +15,12 @@
 
 import { isPaused, isPlaying, runThere } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Button } from 'react-aria-components';
-import { Pill, type PillTone, Tick } from '../../kit/blocks/badge.tsx';
+import { Pill, type PillTone } from '../../kit/blocks/badge.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { InBar } from '../../kit/place/in-bar.tsx';
 import { dayAndTime } from '../../kit/words/times.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
-import { intoLibrariesKey, lookBack, lookedAt, newestPlace } from '../../view/history/position.ts';
+import { lookBack, lookedAt, newestPlace } from '../../view/history/position.ts';
 import { Control } from '../../view/pace/controls/control.tsx';
 import { useRunActionsGiven } from '../../view/pace/controls/run-actions.ts';
 import { RunButtons } from '../../view/pace/controls/run-buttons.tsx';
@@ -32,16 +31,18 @@ import { useKept } from '../layout/kept-state.ts';
 import { useFrameOwn } from '../places/frame-own.ts';
 import { ClockMenu } from './clock/clock-menu.tsx';
 import { moveClock } from './clock/clock-moves.ts';
+import { PathsFilter } from './filter/paths-filter.tsx';
+import { usePathsKept } from './filter/paths-kept.ts';
 import type { MarkPress } from './model/rows.ts';
+import { rowsShown } from './model/rows-shown.ts';
 import { isScaleTurns, scaleKey, scaleOf, scaleTurns } from './model/scale.ts';
 import { timelineOf } from './model/timeline-model.ts';
 import { isAtHit, nextWords, paceWords, stoodWords } from './pace-words.ts';
 import { seekOver } from './seek.ts';
 import { Tracks } from './tracks.tsx';
 
-const HIDE = 'Hide returned';
-const INTO_LIBRARIES = 'Step into libraries';
 const NOTHING = 'Nothing has run yet';
+const NO_PATH_SHOWN = 'Everything that ran is in a path not shown';
 const NO_TIME = '--:--';
 const SCALE = 'Scale';
 /** A step of the scale's slider, in turns (model/columns.ts `scaleOf`). */
@@ -91,43 +92,6 @@ function pressed(session: BaseSession, press: MarkPress): void {
         : `Let through ${next}, the next in order.`,
     );
   }
-}
-
-/** Something the timeline does or not, ticked. */
-function Ticked({
-  title,
-  on,
-  onChange,
-}: {
-  readonly title: string;
-  readonly on: boolean;
-  readonly onChange: (on: boolean) => void;
-}): ReactNode {
-  return (
-    <Button
-      aria-pressed={on}
-      className="flex flex-none cursor-pointer items-center gap-2 whitespace-nowrap border-0 bg-transparent p-1 text-[13px] text-mute hover:text-ink"
-      onPress={() => onChange(!on)}
-    >
-      <Tick on={on} />
-      {title}
-    </Button>
-  );
-}
-
-/** Whether a step into stops at a library's lines: every program can call one, the std. */
-function IntoLibraries(): ReactNode {
-  const [on, setOn] = usePageState(intoLibrariesKey, false);
-  return <Ticked on={on} onChange={setOn} title={INTO_LIBRARIES} />;
-}
-
-function HideReturned({ session }: { readonly session: BaseSession }): ReactNode {
-  const { starts, contexts } = session.now;
-  const [hideReturned, setHideReturned] = usePageState(hideReturnedKey, false);
-  const hasReturned = [...starts.values(), ...contexts.values()].some(
-    ({ state }) => state === 'returned',
-  );
-  return hasReturned ? <Ticked on={hideReturned} onChange={setHideReturned} title={HIDE} /> : null;
 }
 
 /** How wide the timeline's columns are: the page's own, the width they have by themselves its middle. */
@@ -214,8 +178,7 @@ function Controls({
       </span>
       {/* How the timeline is shown, together: the first of the bar to go to a row below. */}
       <div className="ml-auto flex min-w-0 flex-wrap items-center">
-        <IntoLibraries />
-        <HideReturned session={session} />
+        <PathsFilter session={session} />
         {/* Nothing to scale before anything ran. */}
         {hasRan(now) ? <Scale /> : null}
       </div>
@@ -228,9 +191,9 @@ export function Timeline({ session }: { readonly session: BaseSession }): ReactN
   const { now } = session;
   const { code, places } = useFrameOwn();
   const [hideReturned] = usePageState(hideReturnedKey, false);
-  const [libraries] = usePageState(intoLibrariesKey, false);
+  const [paths] = usePathsKept();
   const [turns] = useKept(scaleKey, isScaleTurns, 0);
-  const timeline = timelineOf(now, places, hideReturned, scaleOf(turns));
+  const timeline = timelineOf(now, places, { hideReturned, paths }, scaleOf(turns));
   const replayed = lookedAt(now);
   const whose = replayed?.ran ?? session.selection;
   const said = whose === undefined ? 'The newest' : stoodWords(now, whose, code);
@@ -243,11 +206,15 @@ export function Timeline({ session }: { readonly session: BaseSession }): ReactN
       </InBar>
       <Tracks
         end={runEnd(now)}
-        none={nothingShown(now, NOTHING)}
+        none={
+          hasRan(now) && rowsShown(now, { hideReturned: false, paths }).nodes.length === 0
+            ? NO_PATH_SHOWN
+            : nothingShown(now, NOTHING)
+        }
         onPress={(press) => pressed(session, press)}
         onSelect={({ node }) => session.select(node.ran)}
         said={said}
-        seek={seekOver(session, timeline.layout, libraries)}
+        seek={seekOver(session, timeline.layout, paths)}
         timeline={timeline}
       />
     </div>

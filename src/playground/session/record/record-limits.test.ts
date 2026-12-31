@@ -6,6 +6,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { ownCodeShown } from '../../protocol/paths-shown.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach, int, named } from './statement-record.test-kit.ts';
 
@@ -46,6 +47,7 @@ describe('a wait whose stream passed its size', () => {
     expect(viewed.records.get('context:job')?.authorsFrom).toBeGreaterThan(0);
     const { stack } = await done({
       kind: 'variables',
+      paths: ownCodeShown,
       stream: 'context:job',
       frame: wait?.frame ?? -1,
     });
@@ -53,7 +55,12 @@ describe('a wait whose stream passed its size', () => {
     expect(named(stack[0]?.variables ?? [])).toMatchObject({ n: int(20), total: int(190) });
     // Main's wait too, in the frame it names.
     const [mains] = viewed.starts.get('main')?.waits ?? [];
-    const main = await done({ kind: 'variables', stream: 'start:main', frame: mains?.frame ?? -1 });
+    const main = await done({
+      kind: 'variables',
+      paths: ownCodeShown,
+      stream: 'start:main',
+      frame: mains?.frame ?? -1,
+    });
     expect(main.stack[0]).toMatchObject({ function: '/pkg/main.main', site: { line: 10 } });
   });
 });
@@ -86,7 +93,7 @@ describe('a value of any kind', () => {
     await startMain();
     const last = (await ended()).records.get(stream)?.last ?? -1;
     const steps = await done({ kind: 'steps', stream, from: 0, to: last });
-    const { stack } = await done({ kind: 'variables', stream, at: last });
+    const { stack } = await done({ kind: 'variables', paths: ownCodeShown, stream, at: last });
     // A value JSON can't carry (a bigint) throws here; one it would lose (NaN, undefined) differs.
     expect(JSON.parse(JSON.stringify({ steps, stack }))).toEqual({ steps, stack });
     const held = named(stack[0]?.variables ?? []);
@@ -140,6 +147,7 @@ describe('a variable holding a timer', () => {
     const [wait] = viewed.starts.get('main')?.waits ?? [];
     const { stack } = await done({
       kind: 'variables',
+      paths: ownCodeShown,
       stream: 'start:main',
       frame: wait?.frame ?? -1,
     });
@@ -224,7 +232,12 @@ describe('a moment whose step its stream dropped', () => {
         (each) => each.stream === stream && each.step !== undefined,
       );
       const record = viewed.records.get(stream);
-      const { stack } = await done({ kind: 'variables', stream, at: moment?.step ?? -1 });
+      const { stack } = await done({
+        kind: 'variables',
+        paths: ownCodeShown,
+        stream,
+        at: moment?.step ?? -1,
+      });
       return { moment: moment?.step, record, stack };
     };
     const whole = await stood(10_000);
@@ -269,7 +282,12 @@ describe('a context a variable holds, once the call that gave it left the stream
     expect(waits[0]?.step).toBeLessThan(records.get(stream)?.first ?? 0);
     const held = await Promise.all(
       waits.map(async ({ step }) => {
-        const { stack } = await done({ kind: 'variables', stream, at: step ?? -1 });
+        const { stack } = await done({
+          kind: 'variables',
+          paths: ownCodeShown,
+          stream,
+          at: step ?? -1,
+        });
         return named(stack.at(-1)?.variables ?? []).pending;
       }),
     );

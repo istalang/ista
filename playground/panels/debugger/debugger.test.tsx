@@ -5,6 +5,7 @@
  * the tree of what ran, and of what is selected its line, values, call stack and saves.
  */
 
+import { ownCodeShown } from '@istalang/ista/playground';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
@@ -170,7 +171,7 @@ describe('the debugger, by what is selected', () => {
     await waitFor(() => expect(text()).toContain('Variables of welcome'));
     // What stands is read by the frame its wait stands in, never by a step of the record.
     expect(sentOf('variables')).toEqual([
-      { kind: 'variables', stream: 'context:welcome', frame: welcomeFrame },
+      { kind: 'variables', paths: ownCodeShown, stream: 'context:welcome', frame: welcomeFrame },
     ]);
     expect(text()).toContain('to:"ada@example.com"');
     // A save pressed stands as the replay there: the page looks at that moment.

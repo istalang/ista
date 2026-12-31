@@ -6,6 +6,8 @@
  *   breaks where it really waited: the run's clock moved, a person answered meanwhile, for whom
  *   the clock stays, or it awaited a context, whose work is on that context's track whatever the
  *   clock did. A context has a piece a stretch: between two it is saved, and rests.
+ * - **A wait for what is not drawn is no break** (rows-shown.ts): its work has no track to be on,
+ *   so the line goes on over it whatever the clock did, as over a call it made.
  * - **A job's work is in a lane under its context** (the canvas, A job's work), drawn as live
  *   code, which it is: one line from the job's beginning to its end, its stops marks on it. The
  *   context's own row keeps its durable stretches and its saves alone. A lane is named by the
@@ -15,6 +17,7 @@
 import {
   callAwaited,
   type EventOf,
+  type Moment,
   momentsOf,
   type RanBy,
   ranOf,
@@ -27,6 +30,7 @@ import {
 } from '@istalang/ista/playground';
 import type { RanNode } from '../../../view/ran.ts';
 import { type JobLaid, jobLanes } from './lanes.ts';
+import type { RowsShown } from './rows-shown.ts';
 
 /** What a press on a mark does. */
 export type MarkPress =
@@ -88,7 +92,7 @@ export interface Track {
 export type Lanes = ReadonlyMap<string, readonly (readonly JobLaid[])[]>;
 
 /** What the rows are read off. */
-export interface RowsRead {
+export interface RowsRead extends Pick<RowsShown, 'isDrawn'> {
   readonly viewed: Viewed;
   readonly stretches: readonly Stretch[];
   /** The column of the present. */
@@ -105,9 +109,9 @@ const columnsOf = (stretches: readonly Stretch[], stream: string): readonly numb
 
 const laneKey = (context: string, lane: number): string => `lane:${context}:${lane}`;
 
-/** The lanes under each context of `nodes`, `now` the present's column. */
+/** The lanes under each context of those `shown`, `now` the present's column. */
 export const lanesUnder = (
-  nodes: readonly RanNode[],
+  { nodes, isJobDrawn }: RowsShown,
   viewed: Viewed,
   stretches: readonly Stretch[],
   now: number,
@@ -118,7 +122,13 @@ export const lanesUnder = (
         ? [
             [
               ran.context,
-              jobLanes(ran.context, viewed, (stream) => columnsOf(stretches, stream), now),
+              jobLanes(
+                ran.context,
+                viewed,
+                isJobDrawn,
+                (stream) => columnsOf(stretches, stream),
+                now,
+              ),
             ] as const,
           ]
         : [],
@@ -143,13 +153,19 @@ const personAnswers = ({ moments, calls }: Pick<Viewed, 'moments' | 'calls'>): r
     return call !== undefined && calls.get(call)?.answerer?.kind === 'person' ? [moment] : [];
   });
 
+/** Whether all `stopped` awaited is contexts with no track: `isDrawn` says of each stream. */
+function awaitedUndrawn({ stood }: Moment, isDrawn: RowsShown['isDrawn']): boolean {
+  const contexts = stood.waits.flatMap((wait) => (wait.kind === 'instance' ? [wait.instance] : []));
+  return contexts.length > 0 && contexts.every((context) => !isDrawn(streamOf({ context })));
+}
+
 /**
  * The pieces of a live function's line over the columns `ran` of `stretches` (the banner), the
  * moments `answers` those a person's answer was let through at.
  */
 function livePieces(
   ran: readonly number[],
-  stretches: readonly Stretch[],
+  { stretches, isDrawn }: Pick<RowsRead, 'stretches' | 'isDrawn'>,
   answers: readonly number[],
 ): readonly Piece[] {
   const pieces: Piece[] = [];
@@ -164,9 +180,10 @@ function livePieces(
     const goesOn =
       stopped !== undefined &&
       began !== undefined &&
-      stopped.at === began.at &&
-      !stopped.stood.waits.some(({ kind }) => kind === 'instance') &&
-      !answers.some((answer) => answer > stopped.moment && answer <= began.moment);
+      (awaitedUndrawn(stopped, isDrawn) ||
+        (stopped.at === began.at &&
+          !stopped.stood.waits.some(({ kind }) => kind === 'instance') &&
+          !answers.some((answer) => answer > stopped.moment && answer <= began.moment)));
     if (last !== undefined && goesOn) {
       pieces[pieces.length - 1] = { from: last.from, to: column };
     } else {
@@ -188,7 +205,8 @@ const comingTo = (now: number, marks: readonly Mark[]): number =>
   Math.max(now, ...marks.map(({ column }) => column));
 
 /** The row of a start or of a context's own code. */
-function ownTrack(node: RanNode, { viewed, stretches, now, drawn }: RowsRead): Track {
+function ownTrack(node: RanNode, read: RowsRead): Track {
+  const { viewed, stretches, now, drawn } = read;
   const key = streamOf(node.ran);
   const ran = columnsOf(stretches, key);
   const { state } = node.standing;
@@ -201,7 +219,7 @@ function ownTrack(node: RanNode, { viewed, stretches, now, drawn }: RowsRead): T
     lived: [{ from: ran[0] ?? now, to: isAlive ? now : (ran.at(-1) ?? now) }],
     comingTo: comingTo(now, marks),
     ran: node.isStart
-      ? livePieces(ran, stretches, personAnswers(viewed))
+      ? livePieces(ran, read, personAnswers(viewed))
       : ran.map((column) => ({ from: column, to: column })),
     marks,
   };

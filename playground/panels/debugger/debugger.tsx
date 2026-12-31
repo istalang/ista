@@ -26,6 +26,7 @@ import { standingOf } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { noBuildWords } from '../../view/build/build.ts';
+import { usePathsShown } from '../../view/history/paths-shown.ts';
 import { lookedAt } from '../../view/history/position.ts';
 import { useStackThere } from '../../view/history/stack-there.ts';
 import { stoodThen } from '../../view/history/stood-then.ts';
@@ -107,7 +108,12 @@ function Selected({
     standsNow?.state === 'returned' && standsNow.returned !== undefined
       ? recordedWords(standsNow.returned)
       : undefined;
-  const { stack, none } = useStackThere(session, ran, then && { place: then.place });
+  const { stack, none } = useStackThere(
+    session,
+    ran,
+    then && { place: then.place },
+    usePathsShown(),
+  );
   const nothing = nothingThen(then);
   const frame = shownFrame(stack);
   const { error } = standsNow ?? {};

@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { isOfLibrary } from '../../../foundation/language/names/code-owner.ts';
 import type { BuildMade } from '../../build/program-builds.ts';
+import { ownCodeShown } from '../../protocol/paths-shown.ts';
 import { streamOf } from '../../protocol/ran-by.ts';
 import { fixtureBuild } from '../../testing/fixture.test-kit.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
@@ -64,7 +65,9 @@ async function stacksOf(build: BuildMade, answer?: string) {
     streams.map(async (stream) => {
       const { steps } = await session.done({ kind: 'steps', stream, from: 0, to: 999 });
       const stacks = await Promise.all(
-        steps.map(({ step }) => session.done({ kind: 'variables', stream, at: step })),
+        steps.map(({ step }) =>
+          session.done({ kind: 'variables', paths: ownCodeShown, stream, at: step }),
+        ),
       );
       return { stream, outermost: stacks.map(({ stack }) => stack.at(-1)) };
     }),
@@ -101,7 +104,9 @@ describe('the call stack at a line', () => {
     const { steps } = await session.done({ kind: 'steps', stream, from: 0, to: 9999 });
     const lines = steps.filter(({ kind }) => kind === 'statement');
     const stacks = await Promise.all(
-      lines.map(({ step }) => session.done({ kind: 'variables', stream, at: step })),
+      lines.map(({ step }) =>
+        session.done({ kind: 'variables', paths: ownCodeShown, stream, at: step }),
+      ),
     );
     for (const { stack } of stacks) {
       expect(stack.at(-1)).toMatchObject({ function: main });
@@ -115,7 +120,9 @@ describe('the call stack at a line', () => {
     const job = streamOf({ job: { context: 'order-1', number: 0, attempt: 0 } });
     const ofJob = await session.done({ kind: 'steps', stream: job, from: 0, to: 99 });
     const inBlock = await Promise.all(
-      ofJob.steps.map(({ step }) => session.done({ kind: 'variables', stream: job, at: step })),
+      ofJob.steps.map(({ step }) =>
+        session.done({ kind: 'variables', paths: ownCodeShown, stream: job, at: step }),
+      ),
     );
     expect(inBlock.length).toBeGreaterThan(0);
     // The block, or what it handed on once it returned: the call it made.

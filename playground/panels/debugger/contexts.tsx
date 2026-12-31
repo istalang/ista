@@ -26,6 +26,7 @@ import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import { type BaseSession, isOverThere } from '../../view/base-session.ts';
 import { useClockMenu } from '../../view/pace/clock-menu-open.ts';
 import {
+  hasReturned,
   hideReturnedKey,
   NOT_SAVED,
   nothingShown,
@@ -178,7 +179,7 @@ export function Contexts({
   const [hideReturned] = usePageState(hideReturnedKey, false);
   // A job selected is its context's row: its work is on that context's track.
   const selected = session.selection && trackOf(session.selection);
-  const nodes = ranTree(there, hideReturned, selected);
+  const nodes = ranTree(there, hideReturned ? hasReturned : undefined, selected);
   if (nodes.length === 0) {
     return <Row title={nothingShown(there, none)} tone="mute" />;
   }

@@ -7,11 +7,12 @@
  * Slow: the library is a hundred modules to build, and the session reads the record of every statement of them.
  */
 
-import { isOfLibrary } from '@istalang/ista/playground';
+import { everyPathShown, isOfLibrary, ownCodeShown } from '@istalang/ista/playground';
 import { exampleBuild } from 'ista-playground/web/page-program';
 import { exampleStarted } from 'ista-playground/web/testing/example-started.test-kit';
 import { expect, it } from 'vitest';
 import { placeNear } from '../../../playground/frame/timeline/model/columns.ts';
+import { allShown } from '../../../playground/frame/timeline/model/rows-shown.ts';
 import { timelineOf } from '../../../playground/frame/timeline/model/timeline-model.ts';
 import { ownStarts } from '../../../src/playground/build/own-starts.ts';
 import { linesOf } from '../../../src/playground/history/lines.ts';
@@ -73,7 +74,11 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
 
   // Its places: each the person's own line or a wait, a library's lines only where asked for.
   const heldPlaces = async (libraries: boolean) => {
-    const { stretches } = await done({ kind: 'places', after: -1, libraries });
+    const { stretches } = await done({
+      kind: 'places',
+      after: -1,
+      paths: libraries ? everyPathShown : ownCodeShown,
+    });
     return new Map(stretches.map((stretch) => [stretch.moment, stretch]));
   };
   const own = await heldPlaces(false);
@@ -92,7 +97,7 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
   expect([...all.values()].flatMap(({ places }) => places).length).toBeGreaterThan(1000);
 
   // Every place a step stands on is one a slow drag comes to, stepped over and into from the first.
-  const { layout } = timelineOf(viewed, own, false);
+  const { layout } = timelineOf(viewed, own, allShown);
   const dragged = new Set(
     Array.from({ length: Math.ceil(layout.width) }, (_, left) => {
       const { moment, step } = placeNear(layout, left)?.place ?? {};
@@ -109,7 +114,7 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
         kind: 'stepTo',
         way,
         of: ranOf(stream),
-        libraries: false,
+        paths: ownCodeShown,
         ...(from === undefined ? {} : { from }),
       });
       if (place === undefined || short !== undefined) {

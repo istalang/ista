@@ -65,9 +65,6 @@ export function lookBack(
   session.look(position);
 }
 
-/** The page's own switch for a step into a library's lines, the timeline's and the debugger's. */
-export const intoLibrariesKey = 'into-libraries';
-
 /** The newest place of the run; none with nothing run. */
 export function newestPlace({
   run,

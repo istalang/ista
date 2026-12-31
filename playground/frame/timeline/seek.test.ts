@@ -5,8 +5,10 @@
  */
 
 import {
+  everyPathShown,
   isOfLibrary,
   linesOf,
+  ownCodeShown,
   type Place,
   type Position,
   type Site,
@@ -22,6 +24,7 @@ import { lineStepOf } from '../../view/history/line-stood.ts';
 import type { StepsRead } from '../../view/history/steps-read.ts';
 import type { PlacesHeld } from '../../view/pace/places-asked.ts';
 import { laidOut, placeNear } from './model/columns.ts';
+import { allShown } from './model/rows-shown.ts';
 import { timelineOf } from './model/timeline-model.ts';
 import { placeBy } from './seek.ts';
 
@@ -73,7 +76,11 @@ async function ranToItsEnd() {
   };
   /** The places held as the page holds them, a library's lines among them with `libraries`. */
   const held = async (libraries: boolean): Promise<PlacesHeld> => {
-    const { stretches } = await session.done({ kind: 'places', after: -1, libraries });
+    const { stretches } = await session.done({
+      kind: 'places',
+      after: -1,
+      paths: libraries ? everyPathShown : ownCodeShown,
+    });
     return new Map(stretches.map((stretch) => [stretch.moment, stretch]));
   };
   return { viewed, siteAt, stackAt, held };
@@ -87,7 +94,7 @@ describe('a drag of the line', () => {
     async (libraries) => {
       const { viewed, held } = await ranToItsEnd();
       const places = await held(libraries);
-      const { layout } = timelineOf(viewed, places, false);
+      const { layout } = timelineOf(viewed, places, allShown);
       const met = new Set<string>();
       for (let left = 0; left <= layout.width; left += 1) {
         const near = placeNear(layout, left);
@@ -104,15 +111,15 @@ describe('a drag of the line', () => {
   it('leaves the line where it let go, at the very place it came to', async () => {
     const { viewed, held } = await ranToItsEnd();
     const places = await held(true);
-    const { layout } = timelineOf(viewed, places, false);
+    const { layout } = timelineOf(viewed, places, allShown);
     const run = viewed.run?.run ?? 0;
     for (const { place, left } of layout.places.slice(0, -1)) {
-      const { line } = timelineOf({ ...viewed, position: { ...place, run } }, places, false);
+      const { line } = timelineOf({ ...viewed, position: { ...place, run } }, places, allShown);
       expect({ place: named(place), left: line.left }).toEqual({ place: named(place), left });
       expect(placeNear(layout, left)?.place).toEqual(place);
     }
     // The newest is the present, where the line stands with no place looked at.
-    expect(layout.places.at(-1)?.left).toBe(timelineOf(viewed, places, false).line.left);
+    expect(layout.places.at(-1)?.left).toBe(timelineOf(viewed, places, allShown).line.left);
   });
 });
 
@@ -122,7 +129,7 @@ describe('the right end', () => {
     const places = await held(false);
     for (let heard = 1; heard <= viewed.moments.length; heard += 1) {
       const now = { ...viewed, moments: viewed.moments.slice(0, heard) };
-      const { layout, line } = timelineOf(now, places, false);
+      const { layout, line } = timelineOf(now, places, allShown);
       expect(placeNear(layout, layout.width)).toMatchObject({
         place: { moment: heard - 1 },
         left: line.left,
@@ -154,9 +161,14 @@ describe('the keys', () => {
     const run = viewed.run?.run ?? 0;
     for (const libraries of [false, true]) {
       // biome-ignore lint/performance/noAwaitInLoops: one run is read both ways, one after the other.
-      const { layout } = timelineOf(viewed, await held(libraries), false);
+      const { layout } = timelineOf(viewed, await held(libraries), allShown);
       const walked = (key: 'before' | 'after', from: Position | undefined): Position[] => {
-        const place = placeBy({ ...viewed, position: from }, layout, key, libraries);
+        const place = placeBy(
+          { ...viewed, position: from },
+          layout,
+          key,
+          libraries ? everyPathShown : ownCodeShown,
+        );
         const isEnd = place === undefined || place.moment === viewed.moments.length - 1;
         return isEnd && place?.step === undefined
           ? []
@@ -166,7 +178,7 @@ describe('the keys', () => {
       const sites = await Promise.all(back.map(siteAt));
       expect(sites.some((site) => site !== undefined && isOfLibrary(site.module))).toBe(libraries);
       const first = back.at(-1);
-      expect(placeBy(viewed, layout, 'first', libraries)).toEqual(
+      expect(placeBy(viewed, layout, 'first', libraries ? everyPathShown : ownCodeShown)).toEqual(
         first && {
           moment: first.moment,
           ...(first.step === undefined ? {} : { step: first.step }),

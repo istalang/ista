@@ -58,6 +58,7 @@ import {
   stretchBefore,
 } from '../../history/track-stretches.ts';
 import type { StepAsked, StepWay, StretchPlaces } from '../../protocol/page-commands.ts';
+import type { PathsShown } from '../../protocol/paths-shown.ts';
 import type { Place } from '../../protocol/place.ts';
 import { type JobNamed, type RanBy, ranOf, streamOf, trackOf } from '../../protocol/ran-by.ts';
 
@@ -95,7 +96,7 @@ function ranWhole(way: StepWay, standing: StoodOn, landed: number | undefined): 
 }
 
 /** A line another stream ran, as a step looks for one. */
-interface LineSought extends Pick<StepAsked, 'libraries'> {
+interface LineSought extends Pick<StepAsked, 'paths'> {
   readonly of: (stream: string) => boolean;
   /** The moment it is sought past, or with `back` before. */
   readonly moment: number;
@@ -123,19 +124,19 @@ export class PlacesStepped {
 
   /** Where `asked` stands, by what ran so far; none where nothing that did is it. */
   of(asked: StepAsked): Place | undefined {
-    const { way, of, from, libraries } = asked;
+    const { way, of, from, paths } = asked;
     if (way === 'context') {
-      return this.#lineOf({ of: ofAnotherTrack(of), moment: from?.moment ?? -1, libraries });
+      return this.#lineOf({ of: ofAnotherTrack(of), moment: from?.moment ?? -1, paths });
     }
     const stream = streamOf(this.stoodBy(asked));
     const steps = this.#seams.outline(stream);
     const standing = this.#standing(stream, steps, from);
     if (standing === nowhere && way !== 'back' && 'job' in ranOf(stream)) {
       const began = from ?? this.#seams.moments().find((each) => each.stream === stream);
-      return began && this.#lineOf({ of: onTrack(of), moment: began.moment - 1, libraries });
+      return began && this.#lineOf({ of: onTrack(of), moment: began.moment - 1, paths });
     }
-    const landed = stepLanded(steps, standing, way, libraries);
-    const lines = linesStood(steps, libraries);
+    const landed = stepLanded(steps, standing, way, paths);
+    const lines = linesStood(steps, paths);
     const own = landed === undefined ? undefined : this.#placeAt(stream, lines, landed);
     const beside = this.#beside(asked, { way, stream, standing, landed });
     if (own === undefined || beside === undefined) {
@@ -147,7 +148,7 @@ export class PlacesStepped {
 
   /** The nearest line another stream of the track ran, for the step `own` of one (the banner). */
   #beside(
-    { from, after, libraries }: StepAsked,
+    { from, after, paths }: StepAsked,
     { way, stream, standing, landed }: OwnStep,
   ): Place | undefined {
     if (from === undefined) {
@@ -165,7 +166,7 @@ export class PlacesStepped {
         (enters || !('job' in ranOf(each))) &&
         !this.#isDelegatedIn(each, stream, whole),
       moment: back ? from.moment : Math.max(from.moment, after?.moment ?? -1),
-      libraries,
+      paths,
       back,
       not: standing.line?.site,
     });
@@ -191,7 +192,7 @@ export class PlacesStepped {
   }
 
   /** Every place of the stretches that a moment after the one numbered `after` is of. */
-  all(asked: { readonly after: number; readonly libraries: boolean }): readonly StretchPlaces[] {
+  all(asked: { readonly after: number; readonly paths: PathsShown }): readonly StretchPlaces[] {
     return placesOf(this.#seams.moments(), this.#seams.outline, asked);
   }
 
@@ -240,13 +241,13 @@ export class PlacesStepped {
    * The first line of the next stretch, of the streams `of` says, that ran one past the moment
    * numbered `moment`; with `back`, the last line of the last such stretch before it.
    */
-  #lineOf({ of, moment, libraries, back = false, not }: LineSought): Place | undefined {
+  #lineOf({ of, moment, paths, back = false, not }: LineSought): Place | undefined {
     const stretches = stretchesOf(this.#seams.moments());
     const owned = stepsOwned(stretches);
     const streams = new Map<string, readonly LineOf<StepOutline>[]>();
     const lines = (stretch: Stretch) => {
       const stood =
-        streams.get(stretch.stream) ?? linesStood(this.#seams.outline(stretch.stream), libraries);
+        streams.get(stretch.stream) ?? linesStood(this.#seams.outline(stretch.stream), paths);
       streams.set(stretch.stream, stood);
       const its = among(stood, owned.get(stretch));
       return not === undefined ? its : its.filter(({ site }) => !isSameLine(site, not));

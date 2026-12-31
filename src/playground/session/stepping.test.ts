@@ -4,6 +4,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { everyPathShown, ownCodeShown } from '../protocol/paths-shown.ts';
 import { ranOf } from '../protocol/ran-by.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
@@ -157,9 +158,9 @@ describe('stepping through the std', () => {
     expect([call, inside?.startsWith('kit ')]).toEqual(['3', true]);
     // With them passed no place is of its lines: a drag comes to the program's own alone.
     const placesIn = async (libraries: boolean) =>
-      (await done({ kind: 'places', after: -1, libraries })).stretches.flatMap(
-        ({ places }) => places,
-      ).length;
+      (
+        await done({ kind: 'places', after: -1, paths: libraries ? everyPathShown : ownCodeShown })
+      ).stretches.flatMap(({ places }) => places).length;
     expect(await placesIn(false)).toBeLessThan(8);
     expect(await placesIn(true)).toBeGreaterThan(20);
   });
