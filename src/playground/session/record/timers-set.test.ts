@@ -62,3 +62,35 @@ describe('a timer made on one line and awaited on another', () => {
     expect(wait?.site?.line, 'the line of `await select:`').toBe(awaitedLine);
   });
 });
+
+/** Two timers of one instant, made an hour and two lines apart, and awaited together. */
+const together = program(
+  "from '/std/time' import * as time",
+  'live async fn main() -> Int:',
+  '  const long = time.delay(2h)',
+  '  await time.delay(1h)',
+  '  const short = time.delay(1h)',
+  '  await select:',
+  '    case long: 1',
+  '    case short: 2',
+);
+
+describe('two timers due at one instant', () => {
+  it('are two waits, each with the line that made it and the time it was made', async () => {
+    tested = sessionTest(buildOf(together));
+    const { startMain, ended } = tested;
+    await startMain();
+    const { moments } = await ended();
+    const both = moments.findLast(({ what }) => what.kind === 'awaited')?.stood.waits ?? [];
+    expect(both).toMatchObject([
+      { kind: 'timer', until: startedAt + 2 * hour, set: { site: { line: 3 }, at: startedAt } },
+      {
+        kind: 'timer',
+        until: startedAt + 2 * hour,
+        set: { site: { line: 5 }, at: startedAt + hour },
+      },
+    ]);
+    const ids = both.map((wait) => (wait.kind === 'timer' ? wait.timer : undefined));
+    expect(new Set(ids).size, 'a name of its own each').toBe(2);
+  });
+});
