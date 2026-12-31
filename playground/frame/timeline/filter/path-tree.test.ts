@@ -40,7 +40,7 @@ describe('the tree of a program’s paths', () => {
     expect(topsShown(modules, ownCodeShown)).toEqual(['/pkg']);
   });
 
-  it('lists under an open item what lies under it, modules last', () => {
+  it('lists under an open item what lies under it, by name', () => {
     expect(drawn(ownCodeShown, ['/vendor', '/vendor/orm', '/pkg'])).toEqual([
       'v /pkg: all',
       '  main: all',
@@ -74,20 +74,37 @@ describe('the tree of a program’s paths', () => {
     expect(pressed(all, rowOf(all, '/vendor', opened))).toEqual(ownCodeShown);
   });
 
+  it('stands by its modules alone: with each under an item hidden it is not ticked, with each shown it is', () => {
+    const none = ['/pkg/main', '/pkg/shop/items'].reduce(
+      (paths, module) => withPath(paths, module, false),
+      ownCodeShown,
+    );
+    expect(drawn(none)[0]).toBe('> /pkg: none');
+    expect(topsShown(modules, none)).toEqual([]);
+    const each = ['/vendor/orm/sql', '/vendor/orm/schema'].reduce(
+      (paths, module) => withPath(paths, module, true),
+      none,
+    );
+    expect(drawn(each)).toEqual(['> /pkg: none', '> /std: none', '> /vendor: all']);
+  });
+
   it('names no top item with nothing ticked', () => {
     expect(topsShown(modules, withPath(ownCodeShown, '/pkg', false))).toEqual([]);
   });
 
-  it('reads the modules of the build in use, its packages among them, and has the program’s own root with none', () => {
+  it('reads the modules of the build in use, and has the program’s own root with none', () => {
     const build = {
       taken: {
-        files: [{ path: 'main.ista', module: '/pkg/main' }],
+        files: [
+          { path: 'main.ista', module: '/pkg/main' },
+          { path: 'orm/sql.ista', module: '/vendor/orm/sql' },
+        ],
         interface: {
           packages: { '/pkg': { version: '1.0.0' }, '/vendor/orm': { version: '0.1.0' } },
         },
       },
     } as unknown as EventOf<'build'>;
-    expect(modulesOf(build)).toEqual(['/pkg/main', '/pkg', '/vendor/orm']);
+    expect(modulesOf(build)).toEqual(['/pkg/main', '/vendor/orm/sql']);
     expect(pathRows(modulesOf(undefined), ownCodeShown, []).map(({ path }) => path)).toEqual([
       '/pkg',
     ]);

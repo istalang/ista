@@ -2,8 +2,8 @@
  * The paths a program's code lies at, as the tree a person ticks them in (the canvas, Timeline
  * filter): what the page shows of the session's `PathsShown`.
  *
- * - **The paths are the build's own:** every module the compiler read for the program and each
- *   package it links, by their canonical paths, so the top items are the roots that program's
+ * - **The paths are the build's own:** every module the compiler read for the program, by its
+ *   canonical path, so the top items are the roots that program's
  *   `package.ista` and its mappings give, never a list of the page's. The package's own root is
  *   always one, first, with nothing built yet too.
  * - **An item stands for the modules under it:** ticked where all are shown, partly where some
@@ -20,6 +20,7 @@ import {
   withPath,
 } from '@istalang/ista/playground';
 import { sourcesNamed } from '../../../kit/words/sites.ts';
+import { byName, foldersOf } from '../../code/explorer/file-tree.ts';
 
 /** How an item stands: all under it shown, a part, or none. */
 export type Ticked = 'all' | 'part' | 'none';
@@ -37,27 +38,20 @@ export interface PathRow {
   readonly isOwn: boolean;
 }
 
-const byName = new Intl.Collator('en');
-
 /** The modules the page can name of `build` (kit's `sourcesNamed`: the build in use, else the project as read). */
 export function modulesOf(build: EventOf<'build'> | undefined): readonly string[] {
   const named = sourcesNamed(build).find(({ files }) => files.length > 0);
-  const paths = [
-    ...(named?.files ?? []).map(({ module }) => module),
-    ...Object.keys(named?.packages ?? {}),
-  ];
-  return [...new Set(paths.filter((path) => path.startsWith('/')))];
+  const modules = (named?.files ?? []).map(({ module }) => module);
+  return [...new Set(modules.filter((module) => module.startsWith('/')))];
 }
 
 /** Each path under which one of `modules` lies, the modules themselves among them. */
 const itemsOf = (modules: readonly string[]): readonly string[] => [
   ...new Set(
-    [packageRoot, ...modules].flatMap((module) =>
-      module
-        .split('/')
-        .slice(1)
-        .map((_, at, parts) => `/${parts.slice(0, at + 1).join('/')}`),
-    ),
+    [packageRoot, ...modules].flatMap((module) => [
+      ...foldersOf(module.slice(1)).map((folder) => `/${folder}`),
+      module,
+    ]),
   ),
 ];
 

@@ -13,7 +13,7 @@
  *   moment's column and, inside a stretch, as far along it as its step is.
  * - **A row a start, a context and a lane of a context's jobs** (rows.ts), each with its line.
  * - **Only what the person asked to see** (rows-shown.ts): what a path hides has no row and no
- *   column, here or to come.
+ *   column, here or to come, so every place drawn is one the keys and a drag alike come to.
  * - A pure reading of the view: the component only draws it.
  */
 
@@ -49,7 +49,7 @@ import {
   type StretchesLaid,
 } from './columns.ts';
 import { type ColumnDrawn, lanesUnder, type Mark, rowKey, type Track, tracksOf } from './rows.ts';
-import { rowsShown, type Shows } from './rows-shown.ts';
+import { type RowsShown, rowsShown, type Shows } from './rows-shown.ts';
 
 /** Where the line stands. */
 interface LineAt {
@@ -77,6 +77,8 @@ export interface Timeline {
   /** Where each column and each place of what ran is drawn. */
   readonly layout: StretchesLaid;
   readonly line: LineAt;
+  /** Why it has no track though something ran (`RowsShown.leftOut`). */
+  readonly leftOut: RowsShown['leftOut'];
 }
 
 /** A column's time and what it holds, before it has its place among the columns. */
@@ -212,15 +214,24 @@ function lineOf(
   return { column, left: there ?? (before + after) / 2, stream: rowOf(stream), place };
 }
 
-/** The places of `stretch`: those asked of the session, or until it answers where it was set going and stopped. */
-function placesOf(stretch: Stretch, places: PlacesHeld): readonly PlaceRanked[] {
+/**
+ * The places of `stretch`: those asked of the session, or until it answers where it was set going
+ * and stopped; of the moments among them, those `isStopDrawn` says are places (rows-shown.ts).
+ */
+function placesOf(
+  stretch: Stretch,
+  places: PlacesHeld,
+  isStopDrawn: (moment: number) => boolean,
+): readonly PlaceRanked[] {
   const [first] = momentsOf(stretch);
   const held = first && places.get(first.moment)?.places;
   const going = placeGoing(stretch);
   const last = stretch.stop && stoodAtEnd(stretch);
-  const all =
+  const all: readonly Place[] =
     held ?? [going, last].flatMap((each) => (each === undefined ? [] : [{ moment: each.moment }]));
-  return all.map((place) => ({ place, rank: rankOf(stretch, place) }));
+  return all
+    .filter(({ moment, step }) => step !== undefined || isStopDrawn(moment))
+    .map((place) => ({ place, rank: rankOf(stretch, place) }));
 }
 
 /**
@@ -228,10 +239,14 @@ function placesOf(stretch: Stretch, places: PlacesHeld): readonly PlaceRanked[] 
  * of it the person asked to see (rows-shown.ts), and `scale` how wide its columns are, of 1.
  */
 export function timelineOf(viewed: Viewed, places: PlacesHeld, shows: Shows, scale = 1): Timeline {
-  const shown = rowsShown(viewed, shows);
-  const { nodes, isDrawn } = shown;
+  const shown = rowsShown(viewed, shows, places);
+  const { nodes, isDrawn, leftOut } = shown;
   const year = yearOf(viewed.clock ?? 0);
-  const stretches = stretchesOf(viewed.moments).filter(({ stream }) => isDrawn(stream));
+  const stretches = stretchesOf(viewed.moments).filter(shown.isStretchDrawn);
+  const isPlace = (moment: number) => {
+    const told = viewed.moments[moment];
+    return told === undefined || shown.isStopDrawn(told);
+  };
   const before = past(viewed, stretches, year);
   const ahead = coming(viewed, year).filter(
     ({ ran }) => ran === undefined || isDrawn(streamOf(ran)),
@@ -239,7 +254,7 @@ export function timelineOf(viewed: Viewed, places: PlacesHeld, shows: Shows, sca
   const drawn = [...before, ...ahead].map((each, column) => ({ ...each, column }));
   const now = before.length;
   const laid = laidOut(
-    stretches.map((stretch) => placesOf(stretch, places)),
+    stretches.map((stretch) => placesOf(stretch, places, isPlace)),
     drawn.length - now,
     viewed.moments.length - 1,
     scale,
@@ -254,5 +269,5 @@ export function timelineOf(viewed: Viewed, places: PlacesHeld, shows: Shows, sca
   const placed = labelsPlaced(laid.columns);
   const written = labelsOf(placed.map(({ column }) => times[column] ?? 0));
   const ruler = placed.map((label, at) => ({ ...label, words: written[at] ?? '' }));
-  return { labels: labelsOf(times), ruler, tracks, now, layout, line };
+  return { labels: labelsOf(times), ruler, tracks, now, layout, line, leftOut };
 }

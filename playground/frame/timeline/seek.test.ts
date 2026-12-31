@@ -156,19 +156,15 @@ describe('the columns', () => {
 });
 
 describe('the keys', () => {
-  it('go over every place both ways, but a stop in a library with its lines not asked for', async () => {
+  it('go over every place both ways, none of them a stop in a path not shown', async () => {
     const { viewed, held, siteAt } = await ranToItsEnd();
     const run = viewed.run?.run ?? 0;
     for (const libraries of [false, true]) {
+      const paths = libraries ? everyPathShown : ownCodeShown;
       // biome-ignore lint/performance/noAwaitInLoops: one run is read both ways, one after the other.
-      const { layout } = timelineOf(viewed, await held(libraries), allShown);
+      const { layout } = timelineOf(viewed, await held(libraries), { hideReturned: false, paths });
       const walked = (key: 'before' | 'after', from: Position | undefined): Position[] => {
-        const place = placeBy(
-          { ...viewed, position: from },
-          layout,
-          key,
-          libraries ? everyPathShown : ownCodeShown,
-        );
+        const place = placeBy({ ...viewed, position: from }, layout, key);
         const isEnd = place === undefined || place.moment === viewed.moments.length - 1;
         return isEnd && place?.step === undefined
           ? []
@@ -178,7 +174,7 @@ describe('the keys', () => {
       const sites = await Promise.all(back.map(siteAt));
       expect(sites.some((site) => site !== undefined && isOfLibrary(site.module))).toBe(libraries);
       const first = back.at(-1);
-      expect(placeBy(viewed, layout, 'first', libraries ? everyPathShown : ownCodeShown)).toEqual(
+      expect(placeBy(viewed, layout, 'first')).toEqual(
         first && {
           moment: first.moment,
           ...(first.step === undefined ? {} : { step: first.step }),

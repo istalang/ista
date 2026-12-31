@@ -6,8 +6,9 @@
  *   breaks where it really waited: the run's clock moved, a person answered meanwhile, for whom
  *   the clock stays, or it awaited a context, whose work is on that context's track whatever the
  *   clock did. A context has a piece a stretch: between two it is saved, and rests.
- * - **A wait for what is not drawn is no break** (rows-shown.ts): its work has no track to be on,
- *   so the line goes on over it whatever the clock did, as over a call it made.
+ * - **A wait for what is not drawn is no break** (rows-shown.ts), a start's and a context's
+ *   alike: where all a stop awaited is contexts and jobs with no track, their work has none to be
+ *   on, so the line goes on over it whatever the clock did, as over a call it made.
  * - **A job's work is in a lane under its context** (the canvas, A job's work), drawn as live
  *   code, which it is: one line from the job's beginning to its end, its stops marks on it. The
  *   context's own row keeps its durable stretches and its saves alone. A lane is named by the
@@ -15,6 +16,7 @@
  */
 
 import {
+  type Awaited,
   callAwaited,
   type EventOf,
   type Moment,
@@ -30,7 +32,7 @@ import {
 } from '@istalang/ista/playground';
 import type { RanNode } from '../../../view/ran.ts';
 import { type JobLaid, jobLanes } from './lanes.ts';
-import type { RowsShown } from './rows-shown.ts';
+import { type RowsShown, ranOfJob } from './rows-shown.ts';
 
 /** What a press on a mark does. */
 export type MarkPress =
@@ -151,21 +153,39 @@ const personAnswers = ({ moments, calls }: Pick<Viewed, 'moments' | 'calls'>): r
     return call !== undefined && calls.get(call)?.answerer?.kind === 'person' ? [moment] : [];
   });
 
-/** Whether all `stopped` awaited is contexts with no track: `isDrawn` says of each stream. */
-function awaitedUndrawn({ stood }: Moment, isDrawn: RowsShown['isDrawn']): boolean {
-  const contexts = stood.waits.flatMap((wait) => (wait.kind === 'instance' ? [wait.instance] : []));
-  return contexts.length > 0 && contexts.every((context) => !isDrawn(streamOf({ context })));
+/** The streams whose work `wait` is for: a context's, a job's every attempt; none for a timer or a call. */
+function streamsAwaited(wait: Awaited, { jobs }: Pick<Viewed, 'jobs'>): readonly string[] {
+  if (wait.kind === 'instance') {
+    return [streamOf({ context: wait.instance })];
+  }
+  const { context, number } = (wait.kind === 'job' ? wait.job : undefined) ?? {};
+  return [...jobs.values()]
+    .filter((job) => job.context === context && job.number === number)
+    .map((job) => streamOf(ranOfJob(job)));
+}
+
+/** Whether all `stopped` awaited is contexts and jobs with no track: `isDrawn` says of each stream. */
+function awaitedUndrawn(
+  { stood }: Moment,
+  { viewed, isDrawn }: Pick<RowsRead, 'viewed' | 'isDrawn'>,
+): boolean {
+  const awaited = stood.waits.map((wait) => streamsAwaited(wait, viewed));
+  return (
+    awaited.length > 0 && awaited.every((streams) => streams.length > 0 && !streams.some(isDrawn))
+  );
 }
 
 /**
- * The pieces of a live function's line over the columns `ran` of `stretches` (the banner), the
- * moments `answers` those a person's answer was let through at.
+ * The pieces of a line over the columns `ran` of `stretches` (the banner): a live function's,
+ * the moments `answers` those a person's answer was let through at, or with none given a
+ * context's own, which rests between any two stretches but over a wait for what is not drawn.
  */
-function livePieces(
+function piecesOf(
   ran: readonly number[],
-  { stretches, isDrawn }: Pick<RowsRead, 'stretches' | 'isDrawn'>,
-  answers: readonly number[],
+  read: Pick<RowsRead, 'stretches' | 'isDrawn' | 'viewed'>,
+  answers?: readonly number[],
 ): readonly Piece[] {
+  const { stretches } = read;
   const pieces: Piece[] = [];
   const momentsAt = (column: number) => {
     const stretch = stretches[column];
@@ -178,8 +198,9 @@ function livePieces(
     const goesOn =
       stopped !== undefined &&
       began !== undefined &&
-      (awaitedUndrawn(stopped, isDrawn) ||
-        (stopped.at === began.at &&
+      (awaitedUndrawn(stopped, read) ||
+        (answers !== undefined &&
+          stopped.at === began.at &&
           !stopped.stood.waits.some(({ kind }) => kind === 'instance') &&
           !answers.some((answer) => answer > stopped.moment && answer <= began.moment)));
     if (last !== undefined && goesOn) {
@@ -216,9 +237,7 @@ function ownTrack(node: RanNode, read: RowsRead): Track {
     isSelected: sameRan(node.ran, viewed.selection),
     lived: [{ from: ran[0] ?? now, to: isAlive ? now : (ran.at(-1) ?? now) }],
     comingTo: comingTo(now, marks),
-    ran: node.isStart
-      ? livePieces(ran, read, personAnswers(viewed))
-      : ran.map((column) => ({ from: column, to: column })),
+    ran: piecesOf(ran, read, node.isStart ? personAnswers(viewed) : undefined),
     marks,
   };
 }

@@ -1,15 +1,17 @@
 /**
- * What the timeline draws by the paths asked to be seen, over a real run: a context of a library's
- * function has no row and no column until its path is ticked, the line of what awaited it goes on
- * over the wait, and what is selected is drawn whatever its path.
+ * What the timeline draws by the paths asked to be seen, over real runs: what a hidden path ran
+ * has no row, no lane and no column, on a row of its own or inside a function shown; the line of
+ * what awaited it goes on over the wait; and what is selected is drawn whatever its path.
  */
 
 import {
+  everyPathShown,
+  isPathShown,
+  momentsOf,
   ownCodeShown,
   type PathsShown,
-  stretchesOf,
+  type RanBy,
   type Viewed,
-  withPath,
 } from '@istalang/ista/playground';
 import {
   buildOf,
@@ -18,24 +20,36 @@ import {
   program,
 } from '@istalang/ista/playground/testing/run';
 import { afterEach, describe, expect, it } from 'vitest';
-import { allShown } from './rows-shown.ts';
+import type { PlacesHeld } from '../../../view/pace/places-asked.ts';
 import { timelineOf } from './timeline-model.ts';
 
 const testing = closedAfterEach(afterEach);
 
-/** A library's function that waits twice, the clock moving each time. */
+/** What a library gives: a context's function that waits twice, and live ones that wait three times and once. */
 const slow = program(
   "from '/std/time' import * as time",
   'ista async fn twice() -> Int:',
   '  await time.delay(1h)',
   '  await time.delay(1h)',
   '  1',
+  'live async fn thrice(count: Int) -> Int:',
+  '  await time.delay(1h)',
+  '  await time.delay(1h)',
+  '  await time.delay(1h)',
+  '  count',
+  'live async fn noted(count: Int) -> Int:',
+  '  await time.delay(1h)',
+  '  count + 1',
 );
 
-/** Awaits a context of the library's, then one of its own. */
-const source = program(
+const imports = [
   "from '/std/runtime' import * as runtime",
-  "from '/lib/kit/slow' import twice",
+  "from '/lib/kit/slow' import noted, thrice, twice",
+];
+
+/** Awaits a context of the library's, then one of its own. */
+const awaitsContexts = program(
+  ...imports,
   'ista async fn own(count: Int) -> Int:',
   '  count',
   'live async fn main() -> Int:',
@@ -44,65 +58,116 @@ const source = program(
   '  waited + counted',
 );
 
-async function ran(): Promise<Viewed> {
+/** Calls a function of the library's that waits three times, between two lines of its own. */
+const callsIn = program(
+  ...imports,
+  'live async fn main() -> Int:',
+  '  const one = 1',
+  '  const got = await thrice(one)',
+  '  got + one',
+);
+
+/** A context of its own that delegates a job of the library's, between two lines of its own. */
+const delegates = program(
+  ...imports,
+  'ista async fn order() -> Int:',
+  '  const first = 1',
+  '  const got = await runtime.delegate noted(first)',
+  '  got + 1',
+  'live async fn main() -> Int:',
+  '  const made = await runtime.once("k") order()',
+  '  made',
+);
+
+const libraryShown: PathsShown = { shown: ['/lib', '/pkg'], hidden: [] };
+
+async function ran(source: string) {
   const made = buildOf(source, [], linkedKit({ slow }));
   if (made.kind !== 'built') {
     throw new Error(`The program did not build: ${JSON.stringify(made.diagnostics)}`);
   }
   const session = testing(made);
   await session.startMain();
-  return session.ended();
-}
-
-const drawnBy = (viewed: Viewed, paths: PathsShown) => {
-  const { tracks, layout, now } = timelineOf(viewed, new Map(), { hideReturned: false, paths });
-  return {
-    rows: tracks.map(({ node }) => node.key),
-    past: now,
-    streams: layout.stretches.map(({ stream }) => stream),
-    main: tracks.find(({ node }) => node.isStart)?.ran ?? [],
+  const viewed = await session.ended();
+  /** The timeline as a page that asked for `paths` draws it, `selection` selected. */
+  return async (paths: PathsShown, selection?: RanBy) => {
+    const { stretches } = await session.done({ kind: 'places', after: -1, paths });
+    const places: PlacesHeld = new Map(stretches.map((stretch) => [stretch.moment, stretch]));
+    const looked: Viewed = { ...viewed, selection };
+    const { tracks, layout, now } = timelineOf(looked, places, { hideReturned: false, paths });
+    const hiddenStops = layout.places.filter(({ place: { moment, step } }) => {
+      const site = viewed.moments[moment]?.site;
+      return step === undefined && site !== undefined && !isPathShown(paths, site.module);
+    });
+    return {
+      rows: tracks.map(({ node }) => node.key),
+      columns: now,
+      streams: layout.stretches.map(({ stream }) => stream),
+      /** The columns that began no line shown, by what the session says of each. */
+      idle: layout.stretches.filter(
+        (stretch) => places.get(momentsOf(stretch)[0]?.moment ?? -1)?.ran === false,
+      ).length,
+      hiddenStops: hiddenStops.length,
+      piecesOf: (key: string) => tracks.find(({ node }) => node.key === key)?.ran ?? [],
+    };
   };
-};
+}
 
 describe('the timeline, by the paths shown', () => {
   it('draws everything where every path is shown', async () => {
-    const viewed = await ran();
-    const { tracks, now } = timelineOf(viewed, new Map(), allShown);
-    expect(tracks.map(({ node }) => node.key)).toEqual([
-      'start:main',
-      'context:theirs',
-      'context:ours',
-    ]);
-    expect(now).toBe(stretchesOf(viewed.moments).length);
+    const drawn = await (await ran(awaitsContexts))(everyPathShown);
+    expect(drawn.rows).toEqual(['start:main', 'context:theirs', 'context:ours']);
+    expect(drawn.streams).toContain('context:theirs');
   });
 
-  it('gives what a hidden path ran no row and no column, and closes up what is left', async () => {
-    const viewed = await ran();
-    const all = drawnBy(viewed, withPath(ownCodeShown, '/lib', true));
-    const own = drawnBy(viewed, ownCodeShown);
+  it('gives a context of a hidden path no row and no column, and closes up what is left', async () => {
+    const drawn = await ran(awaitsContexts);
+    const all = await drawn(libraryShown);
+    const own = await drawn(ownCodeShown);
     expect(own.rows).toEqual(['start:main', 'context:ours']);
     expect(own.streams).not.toContain('context:theirs');
     const theirs = all.streams.filter((stream) => stream === 'context:theirs').length;
     expect(theirs).toBeGreaterThan(1);
-    expect(own.past).toBe(all.past - theirs);
-    // Every column left is one some row drew in: none stands empty.
-    expect(own.streams.every((stream) => own.rows.includes(stream))).toBe(true);
+    expect(own.columns).toBe(all.columns - theirs);
   });
 
   it('runs the line of what awaited a hidden context on over the wait, and breaks it at one shown', async () => {
-    const viewed = await ran();
+    const drawn = await ran(awaitsContexts);
     // Shown, each context awaited breaks the line: its work is on its own track.
-    expect(drawnBy(viewed, withPath(ownCodeShown, '/lib', true)).main).toHaveLength(3);
-    const { main } = drawnBy(viewed, ownCodeShown);
-    expect(main).toHaveLength(2);
+    expect((await drawn(libraryShown)).piecesOf('start:main')).toHaveLength(3);
+    const main = (await drawn(ownCodeShown)).piecesOf('start:main');
     // One piece from its beginning to its await of its own context, though two hours went by.
-    expect(main[0]).toEqual({ from: 0, to: 1 });
+    expect(main).toEqual([{ from: 0, to: 1 }, expect.anything()]);
   });
 
-  it('draws what is selected whatever its path', async () => {
-    const viewed = await ran();
-    const selected = drawnBy({ ...viewed, selection: { context: 'theirs' } }, ownCodeShown);
+  it('gives the waits inside a hidden function a line called no column, on the caller’s own row', async () => {
+    const drawn = await ran(callsIn);
+    const all = await drawn(libraryShown);
+    const own = await drawn(ownCodeShown);
+    // Shown: the stretch up to each of the three waits, and the one that returns.
+    expect(all.streams).toEqual(['start:main', 'start:main', 'start:main', 'start:main']);
+    // Hidden: the stretch that called it, and the one that came back to the program's own line.
+    expect(own.streams).toEqual(['start:main', 'start:main']);
+    expect([own.idle, own.hiddenStops]).toEqual([0, 0]);
+  });
+
+  it('gives a job of a hidden path no lane, the line of the context that awaited it going on', async () => {
+    const drawn = await ran(delegates);
+    const all = await drawn(libraryShown);
+    expect(all.rows).toEqual(['start:main', 'context:k', 'lane:k:0']);
+    expect(all.piecesOf('context:k')).toHaveLength(2);
+    const own = await drawn(ownCodeShown);
+    expect(own.rows).toEqual(['start:main', 'context:k']);
+    expect(own.piecesOf('context:k')).toEqual([{ from: 1, to: 2 }]);
+    expect(own.idle).toBe(0);
+  });
+
+  it('draws what is selected whatever its path, all of it', async () => {
+    const drawn = await ran(awaitsContexts);
+    const all = await drawn(libraryShown);
+    const selected = await drawn(ownCodeShown, { context: 'theirs' });
     expect(selected.rows).toContain('context:theirs');
-    expect(selected.streams).toContain('context:theirs');
+    const of = (streams: readonly string[]) => streams.filter((each) => each === 'context:theirs');
+    expect(of(selected.streams)).toEqual(of(all.streams));
   });
 });

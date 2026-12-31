@@ -14,12 +14,13 @@
  */
 
 import { isPaused, isPlaying, runThere } from '@istalang/ista/playground';
-import type { ReactNode } from 'react';
+import { type ReactNode, useContext } from 'react';
 import { Pill, type PillTone } from '../../kit/blocks/badge.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { InBar } from '../../kit/place/in-bar.tsx';
 import { dayAndTime } from '../../kit/words/times.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
+import { PathsShownContext } from '../../view/history/paths-shown.ts';
 import { lookBack, lookedAt, newestPlace } from '../../view/history/position.ts';
 import { Control } from '../../view/pace/controls/control.tsx';
 import { useRunActionsGiven } from '../../view/pace/controls/run-actions.ts';
@@ -32,9 +33,7 @@ import { useFrameOwn } from '../places/frame-own.ts';
 import { ClockMenu } from './clock/clock-menu.tsx';
 import { moveClock } from './clock/clock-moves.ts';
 import { PathsFilter } from './filter/paths-filter.tsx';
-import { usePathsKept } from './filter/paths-kept.ts';
 import type { MarkPress } from './model/rows.ts';
-import { rowsShown } from './model/rows-shown.ts';
 import { isScaleTurns, scaleKey, scaleOf, scaleTurns } from './model/scale.ts';
 import { timelineOf } from './model/timeline-model.ts';
 import { isAtHit, nextWords, paceWords, stoodWords } from './pace-words.ts';
@@ -43,6 +42,15 @@ import { Tracks } from './tracks.tsx';
 
 const NOTHING = 'Nothing has run yet';
 const NO_PATH_SHOWN = 'Everything that ran is in a path not shown';
+const NONE_LEFT = 'Everything that ran has returned and is hidden, or is in a path not shown';
+
+/** What the tracks say with none drawn for a path not shown; none where no path left one out. */
+function pathWords(leftOut: ReturnType<typeof timelineOf>['leftOut']): string | undefined {
+  if (!leftOut.includes('path')) {
+    return undefined;
+  }
+  return leftOut.includes('returned') ? NONE_LEFT : NO_PATH_SHOWN;
+}
 const NO_TIME = '--:--';
 const SCALE = 'Scale';
 /** A step of the scale's slider, in turns (model/columns.ts `scaleOf`). */
@@ -191,7 +199,7 @@ export function Timeline({ session }: { readonly session: BaseSession }): ReactN
   const { now } = session;
   const { code, places } = useFrameOwn();
   const [hideReturned] = usePageState(hideReturnedKey, false);
-  const [paths] = usePathsKept();
+  const paths = useContext(PathsShownContext);
   const [turns] = useKept(scaleKey, isScaleTurns, 0);
   const timeline = timelineOf(now, places, { hideReturned, paths }, scaleOf(turns));
   const replayed = lookedAt(now);
@@ -206,15 +214,11 @@ export function Timeline({ session }: { readonly session: BaseSession }): ReactN
       </InBar>
       <Tracks
         end={runEnd(now)}
-        none={
-          hasRan(now) && rowsShown(now, { hideReturned: false, paths }).nodes.length === 0
-            ? NO_PATH_SHOWN
-            : nothingShown(now, NOTHING)
-        }
+        none={pathWords(timeline.leftOut) ?? nothingShown(now, NOTHING)}
         onPress={(press) => pressed(session, press)}
         onSelect={({ node }) => session.select(node.ran)}
         said={said}
-        seek={seekOver(session, timeline.layout, paths)}
+        seek={seekOver(session, timeline.layout)}
         timeline={timeline}
       />
     </div>

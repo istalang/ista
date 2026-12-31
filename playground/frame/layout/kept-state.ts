@@ -5,8 +5,9 @@
  * at every set. One hook for each such part, so none keeps by a way of its own.
  */
 
+import { useMemo } from 'react';
 import { usePageState } from '../../kit/page-state.ts';
-import { browserStorage, keep, readKept } from './browser-storage.ts';
+import { browserStorage, keep, keptOf, readKept, writtenAt } from './browser-storage.ts';
 
 /**
  * What the browser keeps at `key`, `initial` where it keeps nothing `isKept` knows, and how it is
@@ -19,8 +20,11 @@ export function useKept<Kept>(
 ): readonly [Kept, (next: Kept | ((held: Kept) => Kept)) => void] {
   const [held, setHeld] = usePageState<Kept | undefined>(key, undefined);
   const kept = (): Kept => readKept(browserStorage(), key, isKept) ?? initial;
+  // One value while the browser keeps one text: whoever asks by it asks again only as it changes.
+  const written = writtenAt(browserStorage(), key);
+  const read = useMemo(() => keptOf(written, isKept) ?? initial, [written, isKept, initial]);
   return [
-    held ?? kept(),
+    held ?? read,
     (next) =>
       setHeld((now) => {
         const from = now ?? kept();

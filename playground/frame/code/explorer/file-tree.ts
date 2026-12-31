@@ -45,7 +45,8 @@ interface Listed {
   readonly file: string;
 }
 
-const byName = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+/** The order of names in the page's trees: a number in one by its value, case apart. */
+export const byName = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
 const first = (path: string): string => path.slice(0, path.indexOf('/'));
 
