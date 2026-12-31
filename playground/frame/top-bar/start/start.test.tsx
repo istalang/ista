@@ -42,6 +42,8 @@ const listed = () => screen.queryAllByRole('menuitem').map(({ textContent }) => 
 const dialog = () => screen.queryByRole('dialog');
 const type = (label: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
+/** Enter in the field `label`: what the browser makes of it, its form submitted from there. */
+const enter = (label: RegExp) => fireEvent.submit(screen.getByLabelText(label));
 const press = (name: string) =>
   fireEvent.click(within(dialog() as HTMLElement).getByRole('button', { name }));
 
@@ -139,6 +141,27 @@ describe('the dialog of a function to start', () => {
     await waitFor(() =>
       expect((dialog() as HTMLElement).textContent).toContain('ping takes one argument'),
     );
+  });
+});
+
+describe('the dialog, at Enter in a field', () => {
+  it('starts at Enter in a field as at Start, and shuts', async () => {
+    const script = framed(ready);
+    ask('requestLeave');
+    type(days, '3');
+    type(reason, 'rest');
+    type(by, 'omid');
+    enter(by);
+    expect(script.sentOf('start')).toHaveLength(1);
+    await waitFor(() => expect(dialog()).toBeNull());
+  });
+
+  it('starts nothing at Enter while an input is missing, and stays with which said', () => {
+    const script = framed(ready);
+    ask('requestLeave');
+    enter(by);
+    expect(script.sentOf('start')).toEqual([]);
+    expect((dialog() as HTMLElement).textContent).toContain('An Int, like 3');
   });
 });
 
