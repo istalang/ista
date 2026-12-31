@@ -87,6 +87,10 @@ Step back, play, step over, into and out, in that order wherever they are mounte
 - A live function's line is one, over every await that took no time: it breaks only where the function really waited, the run's clock moved or a person answered meanwhile (the human's ruling: dashes at each await said nothing). A context keeps a piece a stretch, since it is saved between two.
 - A clock button in the toolbar opens a menu: Next due, +1 hour, +1 day, +1 week, Go to a time. They send what the Clock panel sends today; Next due is the move to the first of `timersOf` still ahead (one due and held is no move), no new command.
 - A move cut by a breakpoint ends there, and the page says so (`decisions.md`).
+- **Scale.** Far right of the timeline's buttons, a slider sets how wide the columns are: the width
+  they have by themselves is its middle, halved twice to its left and doubled twice to its right. It
+  is the page's own (`usePageState`); wider than its box, the tracks scroll sideways, and the place
+  looked at stays in sight.
 
 ## Sections, and words removed
 
@@ -102,9 +106,21 @@ Added after wave 8, by the human's word; `research/delegate-tracks.md` has the m
   its attempt, from the job's beginning to its end. No reader finds a job by a function's name.
 - **One identity.** `RanBy` is a start, a context, or a context's job; steps, moments, waits, logs and
   calls all say the same one. A context made inside a job has the delegating context as parent, as today.
-- **Drawn.** A job's stretches stand on its context's row, in the look of live code, between the
-  context's saves. A start that awaits a context is awaiting: its line breaks there, whatever the
-  clock did (this amends "it breaks only where the clock moved or a person answered").
+- **Drawn.** A job is drawn in a lane of its own under its context (indented as a context is under
+  its start), in the look of live code: one line from the job's beginning to its end, its stops marks
+  on it. The context's row keeps its own durable stretches and saves alone. (The human's ruling,
+  looking at the Leave example; it overrules "on its context's row, between the context's saves".)
+- **Lanes are reused.** One rule gives a job its lane: in the order they began, each takes the first
+  lane whose last job was over before it began. Two jobs alive at once are in lanes apart; a job that
+  begins after another ended takes the lane it left, so there are never more lanes than the most jobs
+  alive at once.
+- **A lane's name** is what was delegated, of the job in it where the page looks: the call the job
+  made from its `delegate`'s line, as Calls names it, else that line (`file:line`), which is all a
+  page is told of a library's job or of one that has called nothing yet. A press on it selects that job.
+- **A start's line is unchanged:** one over awaits that took no time, broken where it awaited a
+  context, whatever the clock did (this amends "it breaks only where the clock moved or a person
+  answered"). A piece after an await is code the start really ran, a library's among it (in Leave,
+  `main` going from one `await` to the next on one line: the std's lines of `runtime.once`).
 - **Stacks.** A job's stack ends at its `delegate`, whose site is told; the start's frames serving it
   (`_serve`, `_runJob`) are no part of it.
 - **Stepping.** Next context and Step treat a job as its context's: stepping within `purchase` walks

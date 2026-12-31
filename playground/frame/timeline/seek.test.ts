@@ -21,9 +21,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { lineStepOf } from '../../view/history/line-stood.ts';
 import type { StepsRead } from '../../view/history/steps-read.ts';
 import type { PlacesHeld } from '../../view/pace/places-asked.ts';
-import { laidOut, placeNear } from './columns.ts';
+import { laidOut, placeNear } from './model/columns.ts';
+import { timelineOf } from './model/timeline-model.ts';
 import { placeBy } from './seek.ts';
-import { timelineOf } from './timeline-model.ts';
 
 const testing = closedAfterEach(afterEach);
 
