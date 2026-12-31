@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: playground base
 last_verified: 2026-12-29
-last_updated: 2026-12-30
+last_updated: 2027-01-01
 tags: [playground, design, plug-ins, hosts]
 ---
 
@@ -256,7 +256,7 @@ designer's blocks) and anything else it needs.
   Rejected: the rows of now with a note beside them. They would read as the rows of then to
   anyone who missed the note, on the one panel whose point is what the data was.
 - A panel that throws is replaced by its error in its own place, with a way to load it again.
-- The kit names a context by its function and first input, or the function and a number when
+- The kit names a context by the call it runs (`design-next.md`, A job's work), or the function and a number when
   started by hand.
 
 ### 4.3 Three surfaces of one stand-in

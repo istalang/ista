@@ -3,7 +3,7 @@ description: the final state of the playground page after the "Next changes" des
 status: active
 applies_to: playground
 last_verified: 2026-12-31
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 tags: [playground, design]
 ---
 
@@ -88,9 +88,14 @@ Step back, play, step over, into and out, in that order wherever they are mounte
 - A clock button in the toolbar opens a menu: Next due, +1 hour, +1 day, +1 week, Go to a time. They send what the Clock panel sends today; Next due is the move to the first of `timersOf` still ahead (one due and held is no move), no new command.
 - A move cut by a breakpoint ends there, and the page says so (`decisions.md`).
 - **Scale.** Far right of the timeline's buttons, a slider sets how wide the columns are: the width
-  they have by themselves is its middle, halved twice to its left and doubled twice to its right. It
-  is the page's own (`usePageState`); wider than its box, the tracks scroll sideways, and the place
-  looked at stays in sight.
+  they have by themselves is its middle, halved twice to its left and doubled twice to its right,
+  continuously: the timeline follows it as it is dragged. It is the page's own, kept by the browser
+  across a reload as the page's division is; wider than its box, the tracks scroll sideways, and
+  the place looked at stays in sight. The slider and the buttons are in sight at every width the
+  frame supports: the sentence beside them gives way first.
+- **The ruler writes the times that fit.** Each column's time is as wide as a label; one is written
+  only where it clears the one written before it, the first always, by one rule from the columns'
+  marks. Each says its day only where that differs from the one written before.
 
 ## Sections, and words removed
 
@@ -110,14 +115,22 @@ Added after wave 8, by the human's word; `research/delegate-tracks.md` has the m
   its start), in the look of live code: one line from the job's beginning to its end, its stops marks
   on it. The context's row keeps its own durable stretches and saves alone. (The human's ruling,
   looking at the Leave example; it overrules "on its context's row, between the context's saves".)
-- **Lanes are reused.** One rule gives a job its lane: in the order they began, each takes the first
-  lane whose last job was over before it began. Two jobs alive at once are in lanes apart; a job that
-  begins after another ended takes the lane it left, so there are never more lanes than the most jobs
-  alive at once.
-- **A lane's name** is the function its job runs, of the job in it where the page looks, in a
-  context's words (`test, europe`): the session tells it with the job, by the rule a context's is.
-  Where it was delegated (`file:line`) is the name's title, and the name itself only until the
-  job's record says what it runs. A press on it selects that job.
+- **A lane is one function's** (the human's ruling). One rule gives a job its lane: in the order
+  they began, each takes the first lane of the function it runs whose last job was over before it
+  began. A function has a second lane only while two of its jobs are alive at once, never more
+  lanes than the most of its jobs alive at once; jobs of different functions never share a lane,
+  even one after another. A function's lanes are together, functions in the order each first began.
+- **A lane's name** is the call its job runs, of the job in it where the page looks, in a
+  context's words (`test("europe")`): the session tells it with the job, by the rule a context's
+  is, so within a lane it changes only as what the function was given does. Where it was delegated
+  (`file:line`) is in the name's title, and the name itself only until the job's record says what
+  it runs. A press on it selects that job.
+- **A name is the call it is** (the human's ruling), a context's and a job's by one rule:
+  `test(2.4, "europe")`, the function never cut, every input in order as the page writes a value,
+  in 32 characters between the brackets. An input too long whole is written by the few words the
+  page has for a value in a name (a struct by its first field, `requestLeave(sara)`), `...` where
+  it has none; where not even that fits, one `...` stands for it and all after it. The whole call
+  is the name's title. A block, which nobody calls, is its name alone.
 - **A start's line is unchanged:** one over awaits that took no time, broken where it awaited a
   context, whatever the clock did (this amends "it breaks only where the clock moved or a person
   answered"). A piece after an await is code the start really ran, a library's among it (in Leave,
