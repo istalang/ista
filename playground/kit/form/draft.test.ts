@@ -52,6 +52,23 @@ describe('a draft', () => {
     expect(encodeJson(value)).toBe('123456789012345678901234567890');
   });
 
+  it('takes a Time as the program reads one: ISO 8601, ending in Z or an offset', () => {
+    const time = typed({ type: 'string', format: 'date-time' });
+    const problemOf = (text: string) => filled({ kind: 'text', text }, time).problems.get('');
+    for (const text of ['2026-12-29T10:00:00Z', '2026-12-29T10:00:00.250+03:30']) {
+      expect(problemOf(text)).toBeUndefined();
+    }
+    for (const text of [
+      'December 5, 2026',
+      '2026-12-29',
+      '2026-12-29T10:00:00',
+      '2026-13-29T10:00:00Z',
+      '',
+    ]) {
+      expect(problemOf(text)).toBe('A Time, like 2026-12-29T10:00:00Z');
+    }
+  });
+
   it('says what an empty draft lacks, each beside its field', () => {
     const leave = typed({
       type: 'object',

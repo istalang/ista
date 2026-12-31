@@ -136,6 +136,15 @@ export const under = (path: string, part: string | number): string =>
 const whole = /^-?\d+$/u;
 /** A `Decimal` as `Decimal.parse` reads one (decimal.ista): digits, a `-` and a fraction at most. */
 const decimalDigits = /^-?\d+(?:\.\d+)?$/u;
+/** A `Time` as `Time.parse` reads one (time.ista): ISO 8601, ending in `Z` or an offset, to the second at most. */
+const isoTime =
+  /^(?<local>(?:[+-]\d{6}|\d{4})-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?)(?:Z|[+-]\d{2}:\d{2}(?::\d{2})?)$/u;
+/** Whether `typed` is spelled as a `Time` is, and names a day and an hour there are. */
+function isTime(typed: string): boolean {
+  const { local } = isoTime.exec(typed)?.groups ?? {};
+  // Read as UTC: `Date` takes no offset to the second, and no offset makes a day that is none.
+  return local !== undefined && !Number.isNaN(Date.parse(`${local}Z`));
+}
 // Digits with a point or an exponent, as a Float is written. Never `Number` alone as the test:
 // it reads `0x10`, `0b1` and `Infinity` too.
 const decimal = /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu;
@@ -168,9 +177,7 @@ class Reading {
       case 'string':
         return text;
       case 'time':
-        return Number.isNaN(Date.parse(typed))
-          ? this.#problem(path, 'A Time, like 2026-12-29T10:00:00Z')
-          : typed;
+        return isTime(typed) ? typed : this.#problem(path, 'A Time, like 2026-12-29T10:00:00Z');
       case 'literals':
         return (
           shape.values.find((value) => encodeJson(value) === text) ??
