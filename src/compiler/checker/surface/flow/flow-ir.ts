@@ -328,7 +328,9 @@ export interface StatementStart {
 /**
  * - **`starts` are the statements beginning in it,** in order: a statement of a block, a block's
  *   tail and a lambda's expression body where each stands, a loop's header once per pass, a `for`
- *   also where it stands, before what it runs over. Only a build that records reads them
+ *   also where it stands, before what it runs over, and a `select`'s case that binds, where it
+ *   won: what it binds is written there, on the arm taken, not with the whole `select`, whose
+ *   line a run stood on before any case won. Only a build that records reads them
  *   (lowering/flow/writer.ts). Beside the operations and not one of them: every analysis of a flow
  *   reads its operations by position, and none has anything to read of where a statement begins.
  */
