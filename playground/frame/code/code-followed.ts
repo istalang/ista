@@ -20,7 +20,7 @@ import type { View, Viewed } from '@istalang/ista/playground';
 import { fileShown, moduleShown } from '../../kit/words/sites.ts';
 import { isPlaying } from '../../view/pace/pace.ts';
 import type { CodeLooked } from './code-looked.ts';
-import type { OpenFile, OpenFiles } from './open-files.ts';
+import { filesOf, fileTabIn, type OpenFile, type OpenFiles } from './open-files.ts';
 
 type Line = NonNullable<ReturnType<View['get']>['source']>;
 
@@ -77,7 +77,7 @@ export function codeFollowed(
     const { tabs, shown } = open.get();
     const isLedHere = led !== undefined && led.to === shown;
     if (!focus && file !== shown) {
-      led = { to: file, from: isLedHere ? led?.from : tabs.find((tab) => tab.file === shown) };
+      led = { to: file, from: isLedHere ? led?.from : fileTabIn(tabs, shown) };
     } else if (focus || !isLedHere) {
       led = undefined;
     }
@@ -88,7 +88,7 @@ export function codeFollowed(
   const back = () => {
     const { tabs, shown } = open.get();
     const from = led?.to === shown ? led?.from : undefined;
-    if (from !== undefined && isWanted(from, tabs, view.get())) {
+    if (from !== undefined && isWanted(from, filesOf(tabs), view.get())) {
       open.lead(from.file);
     }
     led = undefined;

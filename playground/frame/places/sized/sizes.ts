@@ -1,5 +1,5 @@
 /**
- * How the page is divided (docs/arch/playground-plugins.md, Places): the width of the side panel,
+ * How the page is divided (docs/arch/playground-plugins.md, Where a panel stands): the width of the side panel,
  * the height of the bottom panel, bar and all, and which side panel is open, if any. A person's
  * choice, kept by the browser; what they never set is the page's own.
  */

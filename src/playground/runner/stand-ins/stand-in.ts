@@ -20,9 +20,7 @@
 import type { ProgramInterface } from '../../../definition/formats/interface.ts';
 import type { HostCall } from '../../../runtime/host/boundary/host-natives.ts';
 import type { CallWords, PanelListed, StandInLoaded } from '../../protocol/runner/runner-told.ts';
-import { panelProblem } from './panel-problem.ts';
-
-const isText = (value: unknown): value is string => typeof value === 'string';
+import { isText, panelsProblem } from './panel-problem.ts';
 
 /** A call of one of a stand-in's own externs, as its hearing is told of it. */
 export interface CallHeard {
@@ -136,12 +134,9 @@ export function standInOf(
   if (connect !== undefined && typeof connect !== 'function') {
     return wrong('has a connect that is no function');
   }
-  if (!Array.isArray(panels)) {
-    return wrong('lists panels that are no list');
-  }
-  const problem = panels.map(panelProblem).find((each) => each !== undefined);
+  const problem = panelsProblem(panels);
   if (problem !== undefined) {
-    return wrong(`lists a panel ${problem}`);
+    return wrong(`lists ${problem}`);
   }
   return {
     part: exported as PlaygroundPart,

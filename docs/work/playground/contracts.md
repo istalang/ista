@@ -303,7 +303,7 @@ type Awaited =
   `design.md` §4.2 is the `session`. `session.send(command)` returns a promise of the answer.
 - A panel listed carries `place` (`PanelPlace`, `src/playground/protocol/runner/panel-place.ts`; protocol
   version 5): `{ at: 'side', icon }`, `{ at: 'side', under }`, `{ at: 'bottom' }` or
-  `{ at: 'main' }`, checked as the list is read (`panelProblem`). The page's own panels declare
+  `{ at: 'main' }`, checked as the list is read (`panelsProblem`). The page's own panels declare
   theirs the same way (`playground/panels/built-in.ts`, `frame/places/own-panels.ts`), their ids
   the package's (`builtInIds`, `framePanelIds`, `src/playground/protocol/runner/built-in-panels.ts`),
   which no plug-in's panel may take. `open(panel, item)` and `under` name a panel by one rule

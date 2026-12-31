@@ -11,6 +11,7 @@ import { builds, ready } from '../../../panels/testing/leave.test-kit.ts';
 import type { EditedSource } from '../../frame.tsx';
 import { button, framed, message } from '../../framed.test-kit.tsx';
 import { editedSource } from '../edited-source.test-kit.ts';
+import { filesOf } from '../open-files.ts';
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -42,8 +43,8 @@ describe('the explorer of an edited project', () => {
     expect(files.get().files).toEqual(['main.ista', 'orders/buy.ista']);
     expect(open.get()).toMatchObject({
       tabs: [
-        { file: 'main.ista', isPreview: false },
-        { file: 'orders/buy.ista', isPreview: false },
+        { kind: 'file', file: 'main.ista', isPreview: false },
+        { kind: 'file', file: 'orders/buy.ista', isPreview: false },
       ],
       shown: 'orders/buy.ista',
     });
@@ -80,7 +81,7 @@ describe('the explorer, over a file or a folder there is', () => {
     named('New name', 'costs');
     expect(files.get().files).toEqual(['main.ista', 'costs.ista']);
     expect(shown()).toBe('costs.ista');
-    expect(open.get().tabs.map(({ file }) => file)).toEqual(['main.ista', 'costs.ista']);
+    expect(filesOf(open.get().tabs).map(({ file }) => file)).toEqual(['main.ista', 'costs.ista']);
   });
 
   it('asks before a folder is deleted with what it holds, and closes their tabs', () => {
@@ -139,6 +140,6 @@ describe('the tabs over the code', () => {
     fireEvent.click(row('prices.ista'));
     const icon = row('prices.ista').querySelector('svg');
     fireEvent.doubleClick(icon as SVGElement);
-    expect(open.get().tabs).toContainEqual({ file: 'prices.ista', isPreview: false });
+    expect(open.get().tabs).toContainEqual({ kind: 'file', file: 'prices.ista', isPreview: false });
   });
 });

@@ -16,8 +16,8 @@ import { fileName, lineWords, moduleShown } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { buildStanding, errorsByFile, errorsOf } from '../../view/build.ts';
 import type { CodeLooked } from './code-looked.ts';
-import type { OpenFiles } from './open-files.ts';
-import { FileTabs } from './tabs.tsx';
+import { type OpenFiles, type OpenPanel, tabInFront } from './open-files.ts';
+import { MainTabs } from './tabs.tsx';
 
 const NO_ERRORS = 'No errors';
 /** While the first build is being made: what the code holds is not known yet. */
@@ -70,17 +70,21 @@ export function CodePane({
   readonly page: PageCode;
   readonly code: CodeLooked;
   /**
-   * The panels open in the main area: their tabs, after the files', and the one in front of the
-   * code, if one is. The code under it stays mounted: an editor is not made anew at each look.
+   * How a panel open in the main area is drawn: its tab among the files', and the panel itself
+   * where its tab is in front; nothing for a panel listed no more, which leaves the code there.
+   * The code under a panel stays mounted: an editor is not made anew at each look.
    */
   readonly panels: {
-    readonly tabs: ReactNode;
-    readonly front: ReactNode;
-    readonly isInFront: boolean;
+    readonly tab: (tab: OpenPanel, isShown: boolean) => ReactNode;
+    readonly drawn: (tab: OpenPanel) => ReactNode | undefined;
   };
 }): ReactNode {
   const { build } = session;
-  const { tabs, shown } = useSyncExternalStore(open.subscribe, open.get);
+  const tabs = useSyncExternalStore(open.subscribe, open.get);
+  const { shown } = tabs;
+  const front = tabInFront(tabs);
+  const panel = front?.kind === 'panel' ? panels.drawn(front) : undefined;
+  const isUnderPanel = panel !== undefined;
   const errors = errorsOf(build);
   const noErrors = buildStanding(build).kind === 'compiling' ? CHECKING : NO_ERRORS;
   const module = moduleShown(shown, session.now);
@@ -88,14 +92,7 @@ export function CodePane({
   return (
     <>
       <div className="flex min-h-9 flex-none items-center border-line border-b bg-pane text-[13px]">
-        <FileTabs
-          errors={errorsByFile(build)}
-          open={open}
-          shown={panels.isInFront ? undefined : shown}
-          tabs={tabs}
-        >
-          {panels.tabs}
-        </FileTabs>
+        <MainTabs errors={errorsByFile(build)} open={open} panelTab={panels.tab} />
         {code.old ? (
           <span className="whitespace-nowrap px-2 text-mute small:hidden">{MOVED}</span>
         ) : null}
@@ -105,8 +102,8 @@ export function CodePane({
           {errors.length === 0 ? noErrors : counted(errors.length, 'error')}
         </output>
       </div>
-      {panels.front}
-      <div className={`flex min-h-0 flex-1 flex-col ${panels.isInFront ? 'hidden' : ''}`}>
+      {panel}
+      <div className={`flex min-h-0 flex-1 flex-col ${isUnderPanel ? 'hidden' : ''}`}>
         {shown === undefined ? null : (
           <Whereabouts
             file={shown}

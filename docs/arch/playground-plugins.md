@@ -170,7 +170,8 @@ A panel says where the page draws it, in the list its host module gives (`place`
 - What a bottom panel wants beside its tab, its own buttons or counts, it draws in `InBar`: the
   frame's bar while it is the tab shown, a row of its own anywhere else.
 - The run's buttons are `RunButtons`, wherever a panel wants them: the frame binds their keys
-  once and gives every mount the same actions (`RunActionsGiven`).
+  once and gives every mount the same actions (`RunActionsGiven`); drawn outside a frame they throw,
+  so a test of a panel that draws them gives the actions itself.
 
 ## What a panel imports
 

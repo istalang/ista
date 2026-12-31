@@ -1,5 +1,5 @@
 /**
- * The panels a page lists (docs/arch/playground-plugins.md, Places): the page's own, then each
+ * The panels a page lists (docs/arch/playground-plugins.md, Where a panel stands): the page's own, then each
  * stand-in's, every one with the place it says it stands at. One list, read the same whoever
  * brought a panel: nothing that draws one asks which it is.
  *

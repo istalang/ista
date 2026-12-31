@@ -1,16 +1,15 @@
 /**
  * One of the run's controls: an icon, and what it does said the same to the eye, as its tooltip,
- * and to a reader, with the key that presses it from anywhere on the page. The key is said here
- * and bound by whoever owns what it does (run-actions.ts): a control may be drawn twice.
+ * and to a reader, with the key that presses it from anywhere on the page
+ * (../../page/tipped-button.tsx). The key is bound by whoever owns what it does (run-actions.ts):
+ * a control may be drawn twice.
  *
  * The icons are the drawing's the human approved (docs/work/playground/plan.md, Stepping): in
  * outline for a step, its dot the line stood on, filled for what the run does.
  */
 
 import type { ReactNode } from 'react';
-import { Button, Tooltip, TooltipTrigger } from 'react-aria-components';
-import { useFramePortal } from '../../page/frame-portal.ts';
-import { keyWords } from '../../page/page-key.ts';
+import { TippedButton } from '../../page/tipped-button.tsx';
 
 const icons = {
   play: { outline: '', fill: 'M6 3.5v13l10-6.5z' },
@@ -81,51 +80,30 @@ export function Control({
   onPress,
 }: ControlProps): ReactNode {
   const { outline, fill } = icons[icon];
-  const said = about === undefined ? title : `${title}: ${about}`;
-  const { placed, portal } = useFramePortal();
   const { box, square, icon: side } = sizes[size];
   const drawn = words === undefined ? look : 'worded';
   return (
-    <TooltipTrigger delay={500}>
-      <Button
-        aria-label={said}
-        className={`flex flex-none cursor-pointer items-center border-0 text-[13px] disabled:cursor-default disabled:bg-transparent disabled:text-line3 ${box} ${drawn === 'worded' ? '' : square} ${looks[drawn]}`}
-        isDisabled={isDisabled}
-        onPress={onPress}
-        ref={placed}
-        {...(keys === undefined ? {} : { 'aria-keyshortcuts': keys })}
-      >
-        <svg
-          aria-hidden="true"
-          className="flex-none"
-          height={side}
-          viewBox="0 0 20 20"
-          width={side}
-        >
-          <path
-            d={outline}
-            fill="none"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="1.7"
-          />
-          <path d={fill} fill="currentColor" />
-        </svg>
-        {words === undefined ? null : (
-          <span className="max-w-[190px] truncate small:max-w-[110px]">{words}</span>
-        )}
-      </Button>
-      <Tooltip
-        className="max-w-[280px] rounded-md border border-line2 bg-raise px-2.5 py-1.5 text-[12.5px] text-text"
-        offset={6}
-        {...portal}
-      >
-        {said}
-        {keys === undefined ? null : (
-          <span className="ml-2 font-mono text-mute">{keyWords(keys)}</span>
-        )}
-      </Tooltip>
-    </TooltipTrigger>
+    <TippedButton
+      className={`flex flex-none cursor-pointer items-center border-0 text-[13px] disabled:cursor-default disabled:bg-transparent disabled:text-line3 ${box} ${drawn === 'worded' ? '' : square} ${looks[drawn]}`}
+      isDisabled={isDisabled}
+      onPress={onPress}
+      said={about === undefined ? title : `${title}: ${about}`}
+      {...(keys === undefined ? {} : { keys })}
+    >
+      <svg aria-hidden="true" className="flex-none" height={side} viewBox="0 0 20 20" width={side}>
+        <path
+          d={outline}
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.7"
+        />
+        <path d={fill} fill="currentColor" />
+      </svg>
+      {words === undefined ? null : (
+        <span className="max-w-[190px] truncate small:max-w-[110px]">{words}</span>
+      )}
+    </TippedButton>
   );
 }

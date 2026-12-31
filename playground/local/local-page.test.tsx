@@ -5,11 +5,13 @@
  */
 
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it } from 'vitest';
 import { scripted } from '../kit/scripted.test-kit.ts';
 import { waiting } from '../panels/testing/leave.test-kit.ts';
 import { LocalPage } from './local-page.tsx';
 
+// Which side panel is open is kept by the browser: each test begins as a first visit does.
+beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 it('is the frame without an editor, the files read through the session', async () => {

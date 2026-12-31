@@ -49,15 +49,16 @@ export function PanelHead({
 }): ReactNode {
   const stands = useContext(PanelStands);
   const isNamed = stands !== undefined && stands !== 'side';
-  const name = isNamed ? '' : title;
   if (isNamed && !moved && ended === undefined && children === undefined) {
     return null;
   }
   return (
-    <div className="flex min-h-9 flex-none items-center gap-2.5 border-line border-b pr-1.5 pl-3.5">
-      <h2 className="m-0 min-w-0 flex-1 truncate font-medium text-[12px] text-mute uppercase tracking-[0.04em]">
-        {name}
-      </h2>
+    <div className="flex min-h-9 flex-none items-center justify-end gap-2.5 border-line border-b pr-1.5 pl-3.5">
+      {isNamed ? null : (
+        <h2 className="m-0 min-w-0 flex-1 truncate font-medium text-[12px] text-mute uppercase tracking-[0.04em]">
+          {title}
+        </h2>
+      )}
       {moved ? <span className="text-[13px] text-mute">{MOVED}</span> : null}
       {ended === undefined ? null : <Badge tone="off">{ended}</Badge>}
       {children === undefined ? null : <div className="flex items-center gap-0.5">{children}</div>}

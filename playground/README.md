@@ -34,7 +34,8 @@ What a playground is: `docs/arch/playground.md`; a plug-in and its panels:
   (`base-session.ts`).
 - `frame/`: the page around a session, `Frame({ view, loadPanel, source })`: header, one message
   (`message/`), the code (`code/`: the files in the explorer, the tabs open, the file shown), the
-  panels (`places/`), the timeline, each as large as the person made it (`layout/`). Its mode is what
+  panels at the places they say (`places/`), the side and bottom panels as large as the person
+  made them (`places/sized/`), the timeline. Its mode is what
   `source` is: the project's files edited (a web page's), or a reader of them (`ista dev`'s).
 - `local/`: the page `ista dev` serves, and how it loads a panel.
 - `build/`: what the build writes for `ista dev`.
@@ -89,7 +90,7 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   the bottom panel's one bar of tabs with what the tab shown puts in it.
 - **The page is divided by hand:** the side panel and the bottom panel by their edges, or by the
   arrow keys on one; a second press gives the page's own size back. The browser keeps the sizes
-  (`frame/places/sized/sizes.ts`), which side panel is open and which sections are folded. Narrow,
+  (`frame/places/sized/sizes.ts`) and which side panel is open. Narrow,
   the side panel is shut until asked for, and under a tablet's width it is a drawer over the code.
 - **The code is always the line stood on,** the present's too, the person's or a library's: a
   library's file is read only and says whose it is (`library orm 0.3.1`), as a row of a save or an

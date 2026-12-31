@@ -13,7 +13,7 @@
  */
 
 import { builtInIds, runThere } from '@istalang/ista/playground';
-import { type ReactNode, useContext } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { Pill, type PillTone, Tick } from '../../kit/blocks/badge.tsx';
 import { usePageState } from '../../kit/page-state.ts';
@@ -29,7 +29,7 @@ import {
 } from '../../view/history/position.ts';
 import { AT_BREAKPOINT, isAtHit } from '../../view/pace/breakpoints.ts';
 import { Control } from '../../view/pace/controls/control.tsx';
-import { RunActionsGiven } from '../../view/pace/controls/run-actions.ts';
+import { useRunActionsGiven } from '../../view/pace/controls/run-actions.ts';
 import { RunButtons } from '../../view/pace/controls/run-buttons.tsx';
 import { isPlaying, PAUSED } from '../../view/pace/pace.ts';
 import { hideReturnedKey, nothingShown } from '../../view/ran.ts';
@@ -142,7 +142,7 @@ function Controls({
   readonly code: CodeLooked;
 }): ReactNode {
   const { now } = session;
-  const actions = useContext(RunActionsGiven);
+  const actions = useRunActionsGiven();
   const replayed = lookedAt(now);
   const mode = modeOf(session, replayed !== undefined);
   const isHeldBack = now.run?.life === 'live' && !isPlaying(now) && replayed === undefined;
@@ -157,9 +157,9 @@ function Controls({
         className="flex min-w-0 flex-wrap items-center gap-[3px]"
         role="group"
       >
-        <RunButtons session={session} size="bar" />
+        <RunButtons size="bar" />
         <Apart />
-        {actions === undefined ? null : <Control {...actions.context} />}
+        <Control {...actions.context} />
         <Apart />
         <Control
           about="the newest place, nothing run"

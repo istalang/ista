@@ -8,7 +8,7 @@
  * once per mount, and a step asked by each would answer over another's.
  */
 
-import { createContext } from 'react';
+import { createContext, useContext } from 'react';
 import { usePageState } from '../../../kit/page-state.ts';
 import { ranWords } from '../../../kit/words/names.ts';
 import { type BaseSession, tell } from '../../base-session.ts';
@@ -128,5 +128,14 @@ export function useRunKeys({ play, steps, context }: RunActions): void {
   useKeyOf(context);
 }
 
-/** The run's buttons as the frame around what is drawn made them; none where a panel is drawn alone. */
+/** The run's buttons as the frame around what is drawn made them. */
 export const RunActionsGiven = createContext<RunActions | undefined>(undefined);
+
+/** The run's buttons of the frame around; a test drawing them with no frame gives them itself. */
+export function useRunActionsGiven(): RunActions {
+  const given = useContext(RunActionsGiven);
+  if (given === undefined) {
+    throw new Error("The run's buttons are drawn outside a frame.");
+  }
+  return given;
+}

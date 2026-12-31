@@ -1,5 +1,5 @@
 /**
- * The one rule of a panel's name (docs/arch/playground-plugins.md, Places), in `open` and in a
+ * The one rule of a panel's name (docs/arch/playground-plugins.md, Where a panel stands), in `open` and in a
  * place's `under` alike: a bare id is the namer's own panel, else one of the page's; another
  * plug-in's panel is named by its whole key (`panelKey`). No id is both: a plug-in's panel may
  * not take an id of the page's (runner/stand-ins/stand-in.ts).

@@ -1,6 +1,6 @@
 /**
  * A panel's own buttons, drawn in the bar of the place it stands in: the bottom panel has one bar,
- * its tabs and then what the open tab does (docs/arch/playground-plugins.md, Places). A panel says
+ * its tabs and then what the open tab does (docs/arch/playground-plugins.md, Where a panel stands). A panel says
  * them inside itself, as any of its parts, and the page puts them in its bar; where it stands in
  * no bar they are a row over the panel.
  *

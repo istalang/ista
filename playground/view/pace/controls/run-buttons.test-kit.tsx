@@ -1,6 +1,6 @@
 /**
- * Pages that draw the run's buttons, for their tests: one that makes them once and draws them in
- * two places, as the frame does, and one that draws them alone.
+ * A page that draws the run's buttons, for their tests: it makes them once and draws them in two
+ * places, as the frame does.
  */
 
 import type { View } from '@istalang/ista/playground';
@@ -24,13 +24,8 @@ export function Twice({ view }: Over): ReactNode {
   useRunKeys(actions);
   return (
     <RunActionsGiven value={actions}>
-      <RunButtons session={session} size="bar" />
-      <RunButtons session={session} size="head" />
+      <RunButtons size="bar" />
+      <RunButtons size="head" />
     </RunActionsGiven>
   );
-}
-
-export function Alone({ view }: Over): ReactNode {
-  usePlayground(view);
-  return <RunButtons session={baseSessionOf(view, undefined, silent)} size="head" />;
 }

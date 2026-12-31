@@ -5,9 +5,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { Button, Tooltip, TooltipTrigger } from 'react-aria-components';
-import { useFramePortal } from '../../../view/page/frame-portal.ts';
-import { keyWords } from '../../../view/page/page-key.ts';
+import { TippedButton } from '../../../view/page/tipped-button.tsx';
 import { Count } from '../panel/panel-drawn.tsx';
 import type { SidePanel } from '../panels-placed.ts';
 import { type PlacesOpen, panelKeys } from '../places-open.ts';
@@ -25,35 +23,20 @@ function IconButton({
   readonly isOpen: boolean;
   readonly onPress: () => void;
 }): ReactNode {
-  const { placed, portal } = useFramePortal();
   const keys = panelKeys[panel.key];
   return (
-    <TooltipTrigger delay={500}>
-      <Button
-        aria-description={panel.kind === 'plugged' ? `From ${panel.from}` : undefined}
-        aria-label={panel.title}
-        aria-pressed={isOpen}
-        className={`relative grid h-[46px] w-full flex-none cursor-pointer place-items-center border-0 bg-transparent hover:text-ink ${isOpen ? 'text-ink shadow-[inset_2px_0_0_var(--color-ice)]' : 'text-mute'}`}
-        onPress={onPress}
-        ref={placed}
-        {...(keys === undefined ? {} : { 'aria-keyshortcuts': keys })}
-      >
-        <PanelIcon name={icon} size={iconSize} />
-        <Count at={{ panel }} on="icon" />
-      </Button>
-      <Tooltip
-        className="rounded-md border border-line2 bg-raise px-2.5 py-1.5 text-[12.5px] text-text"
-        offset={6}
-        placement="right"
-        {...portal}
-      >
-        {panel.title}
-        {panel.kind === 'plugged' ? <span className="ml-2 text-mute">{panel.from}</span> : null}
-        {keys === undefined ? null : (
-          <span className="ml-2 font-mono text-mute">{keyWords(keys)}</span>
-        )}
-      </Tooltip>
-    </TooltipTrigger>
+    <TippedButton
+      className={`relative grid h-[46px] w-full flex-none cursor-pointer place-items-center border-0 bg-transparent hover:text-ink ${isOpen ? 'text-ink shadow-[inset_2px_0_0_var(--color-ice)]' : 'text-mute'}`}
+      isPressed={isOpen}
+      onPress={onPress}
+      placement="right"
+      said={panel.title}
+      {...(panel.kind === 'plugged' ? { from: panel.from } : {})}
+      {...(keys === undefined ? {} : { keys })}
+    >
+      <PanelIcon name={icon} size={iconSize} />
+      <Count at={{ panel }} on="icon" />
+    </TippedButton>
   );
 }
 

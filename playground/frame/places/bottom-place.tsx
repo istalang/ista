@@ -49,7 +49,8 @@ export function BottomPlace({
   }
   return (
     <Sized
-      className="relative flex min-w-0 flex-col border-line2 border-t bg-bg"
+      // On a phone its edge is hidden, so a height dragged on a wide page is not kept there.
+      className="relative flex min-w-0 flex-col border-line2 border-t bg-bg small:h-auto! small:max-h-[60%]"
       label={bottom.title}
       part="bottom"
       unset="h-[226px]"
@@ -69,7 +70,12 @@ export function BottomPlace({
         <div className="contents" ref={setBar} />
       </div>
       <BarGiven value={bar}>
-        <PanelDrawn at={{ panel: bottom }} className="flex-1" key={bottom.key} stands="bottom" />
+        <PanelDrawn
+          at={{ panel: bottom }}
+          className="flex-1 small:h-[132px] small:flex-none"
+          key={bottom.key}
+          stands="bottom"
+        />
       </BarGiven>
     </Sized>
   );

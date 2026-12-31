@@ -16,7 +16,7 @@ import type { ReactNode } from 'react';
 import { Blocks, Empty } from '../../../kit/blocks/layout.tsx';
 import { PageStateScope } from '../../../kit/page-state.ts';
 import { PanelStands } from '../../../kit/place/place-given.ts';
-import { itemName } from '../main/main-tabs.ts';
+import { itemName } from '../../code/open-files.ts';
 import { PanelBoundary, PanelFailure } from './panel-boundary.tsx';
 import { type PanelAt, useStanding } from './panel-standing.tsx';
 

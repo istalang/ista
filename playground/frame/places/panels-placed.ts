@@ -1,6 +1,6 @@
 /**
  * The panels listed, each at the place it says it stands at (docs/arch/playground-plugins.md,
- * Places): the side panels with the sections at their foot, the bottom panel's tabs, and what
+ * Where a panel stands): the side panels with the sections at their foot, the bottom panel's tabs, and what
  * opens as a tab of the main area. A value of the list alone, so where a panel is drawn and
  * where `open` leads are read off one thing.
  *

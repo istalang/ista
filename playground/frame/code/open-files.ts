@@ -1,85 +1,136 @@
 /**
- * The files open over the code, as tabs (docs/work/playground/plan.md § P5h): which there are,
- * in what order, and which one is shown. Of the page alone, and of either shell: what shows a
- * file (the page's editor, the reader of a project's files) follows it.
+ * The tabs of the main area (docs/work/playground/plan.md § P5h, design-next.md § Where a panel
+ * stands): the files open over the code and the panels opened there, one list in the order they
+ * were opened, one of them in front. Of the page alone, and of either shell: what shows a file
+ * (the page's editor, the reader of a project's files) follows it.
  *
+ * - **A union by kind:** a file, or a panel by its key at the item it was opened at, so one panel
+ *   opened at two items is two tabs. One rule opens a tab once and one closes it, whatever it is.
+ * - **The file the editor shows is held beside the tab in front:** under a panel the editor stays
+ *   on its file, and the code following the run goes from file to file there (`lead`) without
+ *   taking the panel a person put in front; a person's look at a file (`look`) brings it in front.
  * - **A file only looked at is a preview,** one tab at most, which the next file looked at takes:
  *   a file pressed once, or gone to with a line of it, so a walk through a library leaves no
  *   trail of tabs. It is kept once it is edited or pressed twice, as VS Code's preview is.
- * - **A tab closed shows the one beside it,** the next or else the one before; the last closed
- *   shows none.
+ * - **A tab closed gives its place to the one beside it,** the next or else the one before,
+ *   whatever that is; the last closed leaves none.
  * - A file is named by its path as the build names it (`orders/buy.ista`, `../library/a.ista`),
  *   or, one no build lists (a std module), by its document's address.
  */
 
 import { stored } from '@istalang/ista/playground';
 
-/** A tab: its file, and whether it is only looked at. */
+/** A file's tab, and whether the file is only looked at. */
 export interface OpenFile {
+  readonly kind: 'file';
   readonly file: string;
   readonly isPreview: boolean;
 }
 
-/** The tabs in their order, and the file shown; none with no tab. */
-interface FilesOpen {
-  readonly tabs: readonly OpenFile[];
+/** A panel's tab: the panel by its key, at the item it was opened at. */
+export interface OpenPanel {
+  readonly kind: 'panel';
+  readonly key: string;
+  readonly item: unknown;
+}
+
+export type OpenTab = OpenFile | OpenPanel;
+
+/** What names an item in a key: its JSON, which is what tells two items apart. */
+export const itemName = (item: unknown): string => (item === undefined ? '' : JSON.stringify(item));
+
+/** What tells a tab from every other. */
+export const tabId = (tab: OpenTab): string =>
+  tab.kind === 'file' ? `file:${tab.file}` : `panel:${tab.key}:${itemName(tab.item)}`;
+
+const fileTab = (file: string, isPreview: boolean): OpenFile => ({ kind: 'file', file, isPreview });
+const isFile = (tab: OpenTab): tab is OpenFile => tab.kind === 'file';
+
+/** The files among `tabs`, in their order. */
+export const filesOf = (tabs: readonly OpenTab[]): readonly OpenFile[] => tabs.filter(isFile);
+
+/** The tab of `file` among `tabs`; none where it is not open. */
+export const fileTabIn = (
+  tabs: readonly OpenTab[],
+  file: string | undefined,
+): OpenFile | undefined => filesOf(tabs).find((tab) => tab.file === file);
+
+/** The tabs in their order, the one in front, and the file the editor shows. */
+interface TabsOpen {
+  readonly tabs: readonly OpenTab[];
+  /** The tab in front, by its id; none with no tab. */
+  readonly front: string | undefined;
+  /** The file the editor shows, in front or under a panel; none with no file open. */
   readonly shown: string | undefined;
-  /**
-   * How many times a person looked at a file (`look`, never `lead`). What is put in front of the
-   * code (a panel's tab) keeps the count it saw, and is behind again once it grew: nothing is
-   * told to step back.
-   */
-  readonly looked: number;
 }
 
-/** The tabs with `file` shown, where it is open, else as the one preview, after `looked` looks. */
-function shownIn({ tabs }: FilesOpen, file: string, looked: number): FilesOpen {
-  if (tabs.some((tab) => tab.file === file)) {
-    return { tabs, shown: file, looked };
+/** The tab in front of `open`; none with no tab. */
+export const tabInFront = ({ tabs, front }: TabsOpen): OpenTab | undefined =>
+  tabs.find((tab) => tabId(tab) === front);
+
+/** `tabs` with `file` open: where it is, else as the one preview. */
+function withFile(tabs: readonly OpenTab[], file: string): readonly OpenTab[] {
+  if (tabs.some((tab) => isFile(tab) && tab.file === file)) {
+    return tabs;
   }
-  const preview: OpenFile = { file, isPreview: true };
-  const at = tabs.findIndex(({ isPreview }) => isPreview);
-  return { tabs: at < 0 ? [...tabs, preview] : tabs.with(at, preview), shown: file, looked };
+  const preview = fileTab(file, true);
+  const at = tabs.findIndex((tab) => isFile(tab) && tab.isPreview);
+  return at < 0 ? [...tabs, preview] : tabs.with(at, preview);
 }
 
-/** The tabs with that of `file`, where it is open, kept. */
-function keptIn({ tabs, ...open }: FilesOpen, file: string): FilesOpen {
+/** `open` with the editor on `file`, in front where a person looked or no panel is. */
+function shownIn(open: TabsOpen, file: string, byPerson: boolean): TabsOpen {
+  const isUnderPanel = !byPerson && tabInFront(open)?.kind === 'panel';
   return {
-    ...open,
-    tabs: tabs.map((tab) => (tab.file === file ? { file, isPreview: false } : tab)),
+    tabs: withFile(open.tabs, file),
+    front: isUnderPanel ? open.front : tabId(fileTab(file, false)),
+    shown: file,
   };
 }
 
-/** The tabs with those `isGone` says closed: what was shown gives way to the nearest left. */
-function closedIn(
-  { tabs, shown, looked }: FilesOpen,
-  isGone: (file: string) => boolean,
-): FilesOpen {
-  const left = tabs.filter(({ file }) => !isGone(file));
-  if (shown === undefined || !isGone(shown)) {
-    return { tabs: left, shown, looked };
-  }
-  const at = tabs.findIndex(({ file }) => file === shown);
-  const beside =
-    tabs.slice(at).find(({ file }) => !isGone(file)) ??
-    tabs.slice(0, at).findLast(({ file }) => !isGone(file));
-  return { tabs: left, shown: beside?.file, looked };
+/** The tab nearest to where `tab` is in `tabs` that `stays`: the next, else the one before. */
+function beside<Tab extends OpenTab>(
+  tabs: readonly OpenTab[],
+  tab: OpenTab | undefined,
+  stays: (each: OpenTab) => each is Tab,
+): Tab | undefined {
+  const at = tab === undefined ? -1 : tabs.indexOf(tab);
+  return at < 0 ? undefined : (tabs.slice(at).find(stays) ?? tabs.slice(0, at).findLast(stays));
 }
 
-/** The files open, held for a page. */
+/** `open` without the tabs `isGone` says closed: what was in front, and the file shown, each give way to the nearest left. */
+function closedIn(open: TabsOpen, isGone: (tab: OpenTab) => boolean): TabsOpen {
+  const { tabs, shown } = open;
+  const stays = (tab: OpenTab): tab is OpenTab => !isGone(tab);
+  const staysFile = (tab: OpenTab): tab is OpenFile => isFile(tab) && !isGone(tab);
+  const front = beside(tabs, tabInFront(open), stays);
+  const file = beside(tabs, fileTabIn(tabs, shown), staysFile);
+  return {
+    tabs: tabs.filter(stays),
+    front: front && tabId(front),
+    // A file that comes in front is the one shown.
+    shown: front?.kind === 'file' ? front.file : file?.file,
+  };
+}
+
+/** The tabs of the main area, held for a page. */
 export interface OpenFiles {
-  readonly get: () => FilesOpen;
+  readonly get: () => TabsOpen;
   readonly subscribe: (changed: () => void) => () => void;
-  /** Shows `file`, a preview unless it is open and kept already: a person's look, or a link's. */
+  /** Shows `file` in front, a preview unless it is open and kept already: a person's look, or a link's. */
   readonly look: (file: string) => void;
   /**
-   * Shows `file` as `look` does, for the code following the run: no look of a person's, so what
-   * one put in front of the code stays there while the program goes from file to file under it.
+   * Has the editor show `file` as `look` does, for the code following the run: a panel a person
+   * put in front stays there while the program goes from file to file under it.
    */
   readonly lead: (file: string) => void;
   /** Keeps the tab of `file`, where it is open. */
   readonly keep: (file: string) => void;
   readonly close: (file: string) => void;
+  /** Shows the panel `key` at `item` in front, its tab opened where it is not. */
+  readonly showPanel: (key: string, item: unknown) => void;
+  /** Closes the tab `id` (`tabId`), whatever it is. */
+  readonly closeTab: (id: string) => void;
   /** Closes the tabs of the files `isGone` says are no more. */
   readonly gone: (isGone: (file: string) => boolean) => void;
   /** The files go by other names now: each tab stays where it is, under what `renamed` gives. */
@@ -88,37 +139,58 @@ export interface OpenFiles {
   readonly only: (file: string) => void;
 }
 
-const alone = (file: string, looked: number): FilesOpen => ({
-  tabs: [{ file, isPreview: false }],
-  shown: file,
-  looked,
-});
+const none: TabsOpen = { tabs: [], front: undefined, shown: undefined };
 
-/** The files open on a page, `first` alone and kept where one is given. */
+const alone = (file: string): TabsOpen => {
+  const tab = fileTab(file, false);
+  return { tabs: [tab], front: tabId(tab), shown: file };
+};
+
+/** `open` with the panel `tab` in front, opened where it was not. */
+function panelShownIn({ tabs, shown }: TabsOpen, tab: OpenPanel): TabsOpen {
+  const id = tabId(tab);
+  return {
+    tabs: tabs.some((each) => tabId(each) === id) ? tabs : [...tabs, tab],
+    front: id,
+    shown,
+  };
+}
+
+/** `open` with each file under the name `renamed` gives it. */
+function renamedIn(open: TabsOpen, renamed: (file: string) => string): TabsOpen {
+  const moved = (tab: OpenTab): OpenTab =>
+    isFile(tab) ? { ...tab, file: renamed(tab.file) } : tab;
+  const front = tabInFront(open);
+  return {
+    tabs: open.tabs.map(moved),
+    front: front && tabId(moved(front)),
+    shown: open.shown === undefined ? undefined : renamed(open.shown),
+  };
+}
+
+/** The tabs of a page's main area, the file `first` alone and kept where one is given. */
 export function openFiles(first?: string): OpenFiles {
-  const { get, set, subscribe } = stored<FilesOpen>(
-    first === undefined ? { tabs: [], shown: undefined, looked: 0 } : alone(first, 0),
-  );
+  const { get, set, subscribe } = stored<TabsOpen>(first === undefined ? none : alone(first));
+  const closeFiles = (isGone: (file: string) => boolean) =>
+    set(closedIn(get(), (tab) => isFile(tab) && isGone(tab.file)));
   return {
     get,
     subscribe,
-    look: (file) => set(shownIn(get(), file, get().looked + 1)),
-    lead: (file) => set(shownIn(get(), file, get().looked)),
+    look: (file) => set(shownIn(get(), file, true)),
+    lead: (file) => set(shownIn(get(), file, false)),
     keep: (file) => {
-      if (get().tabs.some((tab) => tab.file === file && tab.isPreview)) {
-        set(keptIn(get(), file));
+      const { tabs, ...open } = get();
+      if (tabs.some((tab) => isFile(tab) && tab.file === file && tab.isPreview)) {
+        const kept = (tab: OpenTab) =>
+          isFile(tab) && tab.file === file ? fileTab(file, false) : tab;
+        set({ ...open, tabs: tabs.map(kept) });
       }
     },
-    close: (file) => set(closedIn(get(), (each) => each === file)),
-    gone: (isGone) => set(closedIn(get(), isGone)),
-    rename: (renamed) => {
-      const { tabs, shown, looked } = get();
-      set({
-        looked,
-        tabs: tabs.map(({ file, isPreview }) => ({ file: renamed(file), isPreview })),
-        shown: shown === undefined ? undefined : renamed(shown),
-      });
-    },
-    only: (file) => set(alone(file, get().looked + 1)),
+    close: (file) => closeFiles((each) => each === file),
+    showPanel: (key, item) => set(panelShownIn(get(), { kind: 'panel', key, item })),
+    closeTab: (id) => set(closedIn(get(), (tab) => tabId(tab) === id)),
+    gone: closeFiles,
+    rename: (renamed) => set(renamedIn(get(), renamed)),
+    only: (file) => set(alone(file)),
   };
 }

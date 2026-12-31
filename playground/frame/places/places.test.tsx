@@ -114,7 +114,7 @@ describe('a tab of a panel in the main area', () => {
     expect(text('Item')).toBe('item a, drawn');
     act(() => source.open.look('prices.ista'));
     expect(screen.queryByRole('article', { name: 'Item' })).toBeNull();
-    expect(mainTabs()).toEqual(['main.ista', 'prices.ista', 'Item a']);
+    expect(mainTabs()).toEqual(['main.ista', 'Item a', 'prices.ista']);
     fireEvent.click(mainTab('Item a'));
     expect(text('Item')).toBe('item a, drawn');
     // The file shown is looked at again: its tab is pressed, and the code is in front.
@@ -132,6 +132,14 @@ describe('a tab of a panel in the main area', () => {
     expect(text('Item')).toBe('item a, drawn');
     fireEvent.click(button('Close Item a'));
     expect(screen.queryByRole('article', { name: 'Item' })).toBeNull();
+    expect(mainTabs()).toEqual(['main.ista']);
+  });
+
+  it('named by no panel is said, and opens nothing', async () => {
+    const { script } = plugged();
+    await waitFor(() => expect(button('Open a')).toBeDefined());
+    act(() => script.view.open('places/nowhere'));
+    await waitFor(() => expect(message()).toContain('No panel is named “places/nowhere”'));
     expect(mainTabs()).toEqual(['main.ista']);
   });
 

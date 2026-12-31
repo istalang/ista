@@ -9,7 +9,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it } from 'vitest';
 import { scripted } from '../../../kit/scripted.test-kit.ts';
 import { held } from '../../../panels/testing/leave.test-kit.ts';
-import { Alone, Twice } from './run-buttons.test-kit.tsx';
+import { Twice } from './run-buttons.test-kit.tsx';
 
 afterEach(cleanup);
 
@@ -38,13 +38,5 @@ describe("the run's buttons, drawn in two places", () => {
     await waitFor(() => expect(script.sentOf('places').length).toBeGreaterThan(0));
     const asked = script.sentOf('places').map((command) => JSON.stringify(command));
     expect(asked).toEqual([...new Set(asked)]);
-  });
-
-  it('draw alone, with no frame around them', () => {
-    const script = scripted();
-    render(<Alone view={script.view} />);
-    script.tell(...held);
-    fireEvent.click(screen.getByRole('button', { name: over }));
-    expect(script.sentOf('stepTo')).toHaveLength(1);
   });
 });

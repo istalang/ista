@@ -1,5 +1,5 @@
 /**
- * What a place of the page gives the panel drawn in it (docs/arch/playground-plugins.md, Places):
+ * What a place of the page gives the panel drawn in it (docs/arch/playground-plugins.md, Where a panel stands):
  * which place it is, and the bar there, if the place has one. Read by the kit's own blocks (a
  * panel's head, its buttons in the bar), so a panel is written once for wherever it stands.
  */

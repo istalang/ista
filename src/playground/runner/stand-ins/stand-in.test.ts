@@ -98,6 +98,10 @@ describe("a host module's playground export", () => {
       "lists a panel by an id of the page's own, logs",
     ],
     [
+      { id: 'mail', panels: [panel({}), panel({ title: 'Another' })] },
+      'lists two panels by one id, outbox',
+    ],
+    [
       { id: 'mail', panels: [{ id: 'outbox', title: 'Outbox' }] },
       'lists a panel without an id, a title and a page',
     ],

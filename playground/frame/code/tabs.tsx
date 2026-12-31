@@ -1,13 +1,14 @@
 /**
- * The tabs of the main area: the files open over the code (open-files.ts), the one shown marked,
- * one only looked at in italics, and after them whatever else is open there, drawn as the same
- * tab (`Tab`). A press shows a tab, a second keeps it, the middle button or its cross closes it.
+ * The tabs of the main area (open-files.ts) in the order they were opened, the one in front
+ * marked: a file's, one only looked at in italics, or a panel's, which whoever draws panels draws
+ * as the same tab (`Tab`). A press shows a tab, a second keeps it, the middle button or its cross
+ * closes it.
  */
 
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef, useSyncExternalStore } from 'react';
 import { Icon } from '../../kit/blocks/icon.tsx';
 import { fileName } from '../../kit/words/sites.ts';
-import type { OpenFile, OpenFiles } from './open-files.ts';
+import { type OpenFile, type OpenFiles, type OpenPanel, tabId } from './open-files.ts';
 
 const LABEL = 'Open tabs';
 const cross = 'M4.500 4.500l7 7M11.500 4.500l-7 7';
@@ -107,37 +108,36 @@ function FileTab({
   );
 }
 
-export function FileTabs({
+export function MainTabs({
   open,
-  tabs,
-  shown,
   errors,
-  children,
+  panelTab,
 }: {
   readonly open: OpenFiles;
-  readonly tabs: readonly OpenFile[];
-  /** The file shown; none where something else stands in front of the code. */
-  readonly shown: string | undefined;
-  /** What else is open beside the files, as tabs after theirs. */
-  readonly children?: ReactNode;
   /** How many errors the code of each file has. */
   readonly errors: ReadonlyMap<string, number>;
+  /** A panel's tab, keyed, drawn by whoever draws panels. */
+  readonly panelTab: (tab: OpenPanel, isShown: boolean) => ReactNode;
 }): ReactNode {
+  const { tabs, front } = useSyncExternalStore(open.subscribe, open.get);
   return (
     <nav
       aria-label={LABEL}
       className="flex min-w-0 flex-1 self-stretch overflow-x-auto [scrollbar-width:none]"
     >
-      {tabs.map((tab) => (
-        <FileTab
-          hasErrors={errors.has(tab.file)}
-          isShown={tab.file === shown}
-          key={tab.file}
-          open={open}
-          tab={tab}
-        />
-      ))}
-      {children}
+      {tabs.map((tab) =>
+        tab.kind === 'file' ? (
+          <FileTab
+            hasErrors={errors.has(tab.file)}
+            isShown={tabId(tab) === front}
+            key={tabId(tab)}
+            open={open}
+            tab={tab}
+          />
+        ) : (
+          panelTab(tab, tabId(tab) === front)
+        ),
+      )}
     </nav>
   );
 }

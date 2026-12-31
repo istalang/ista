@@ -56,16 +56,17 @@ describe('the code following the page', () => {
     expect(went).toEqual(['a.ista:3', 'a.ista:4']);
   });
 
-  it('shows the file it goes to, a look only where a link led there', () => {
+  it('shows the file it goes to under a panel in front, which only a link takes the front from', () => {
     const { stands, sees, open } = following();
-    const { looked } = open.get();
+    open.showPanel('db', 1);
+    const { front } = open.get();
     stands('a', 3);
-    expect(open.get()).toMatchObject({ shown: 'a.ista', looked });
+    expect(open.get()).toMatchObject({ shown: 'a.ista', front });
     stands();
-    expect(open.get()).toMatchObject({ shown: 'main.ista', looked });
+    expect(open.get()).toMatchObject({ shown: 'main.ista', front });
     sees({ source: { module: 'b', line: 2, column: 1 } });
     stands();
-    expect(open.get()).toMatchObject({ shown: 'b.ista', looked: looked + 1 });
+    expect(open.get()).toMatchObject({ shown: 'b.ista', front: 'file:b.ista' });
   });
 
   it('shows again what it led away from, once the program stands nowhere', () => {

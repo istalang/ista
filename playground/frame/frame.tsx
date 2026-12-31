@@ -44,7 +44,7 @@ import { useMessage, useReachedNote, useSay } from './message/use-message.ts';
 import { framePanels } from './own-panels.ts';
 import { BottomPlace } from './places/bottom-place.tsx';
 import { FrameOwnGiven } from './places/frame-own.ts';
-import { PanelInFront, PanelTabs } from './places/main/panel-tabs.tsx';
+import { mainPanels } from './places/main-panels.tsx';
 import { DockedGiven } from './places/panel/docked.ts';
 import { type PanelModules, usePanelModules } from './places/panel/panel-modules.ts';
 import { type PanelShown, panelsListed } from './places/panels-listed.ts';
@@ -76,13 +76,20 @@ export interface FrameProps {
 
 const TOO_NARROW = 'The playground needs a page at least 360 pixels wide.';
 
-/** Does once what the view was last asked to open: a panel, wherever it stands, or a source line. */
-function useAsks(view: View, { show, leaveDrawer }: PlacesOpen): void {
+/**
+ * Does once what the view was last asked to open: a panel, wherever it stands, or a source line.
+ * A name that is no panel's is said, as a section under no panel is: nothing asked is dropped.
+ */
+function useAsks(view: View, { show, leaveDrawer }: PlacesOpen, say: (note: string) => void): void {
   const { opened, source } = usePlayground(view);
   const done = useRef({ opened, source });
   useEffect(() => {
-    if (opened !== undefined && opened !== done.current.opened) {
-      show(opened.panel, opened.item);
+    if (
+      opened !== undefined &&
+      opened !== done.current.opened &&
+      !show(opened.panel, opened.item)
+    ) {
+      say(`No panel is named “${opened.panel}”.`);
     }
     // The line is in the main area, which a drawer covers.
     if (source !== undefined && source !== done.current.source) {
@@ -215,7 +222,7 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
   const actions = useRunActions(session, places);
   const { message, stayedBehind, askReset } = useMessage(view, session, question);
   useRunKeys(actions);
-  useAsks(view, open);
+  useAsks(view, open, say);
   useStraysSaid(placed.strays, say);
   useReachedNote(now, say);
   const project = (
@@ -259,11 +266,7 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
                   <CodePane
                     code={looked}
                     page={code}
-                    panels={{
-                      tabs: <PanelTabs open={open} panels={placed.main} />,
-                      front: <PanelInFront front={open.front} panels={placed.main} />,
-                      isInFront: open.front !== undefined,
-                    }}
+                    panels={mainPanels(placed.main, code.open)}
                     session={session}
                   />
                 </section>

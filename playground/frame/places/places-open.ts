@@ -1,5 +1,5 @@
 /**
- * What is open at each place of the page (docs/arch/playground-plugins.md, Places), and the one
+ * What is open at each place of the page (docs/arch/playground-plugins.md, Where a panel stands), and the one
  * way a panel is shown wherever it stands: its side panel opened and its section unfolded, its
  * tab of the bottom panel chosen, its tab of the main area opened at the item.
  *
@@ -11,19 +11,11 @@
  */
 
 import { framePanelIds } from '@istalang/ista/playground';
-import { type RefObject, useSyncExternalStore } from 'react';
+import type { RefObject } from 'react';
 import { usePageState } from '../../kit/page-state.ts';
 import { usePageKey } from '../../view/page/page-key.ts';
 import type { OpenFiles } from '../code/open-files.ts';
 import { useWidth } from '../layout/use-width.ts';
-import {
-  type MainTabs,
-  noTabs,
-  type PanelTab,
-  tabClosed,
-  tabInFront,
-  tabShown,
-} from './main/main-tabs.ts';
 import type { PanelShown } from './panels-listed.ts';
 import { type PanelsPlaced, type SidePanel, standingOf } from './panels-placed.ts';
 import { useDivision } from './sized/sizes.ts';
@@ -49,12 +41,8 @@ export interface PlacesOpen {
   /** The tab of the bottom panel chosen; none with no panel there. */
   readonly bottom: PanelShown | undefined;
   readonly chooseBottom: (key: string) => void;
-  /** The panels' tabs of the main area, and the one in front of the code, if one is. */
-  readonly tabs: readonly PanelTab[];
-  readonly front: PanelTab | undefined;
-  readonly closeTab: (id: string) => void;
-  /** Shows the panel `key` wherever it stands, at `item` where it is given one. */
-  readonly show: (key: string, item?: unknown) => void;
+  /** Shows the panel `key` wherever it stands, at `item` where it is given one; false where no panel is keyed so. */
+  readonly show: (key: string, item?: unknown) => boolean;
 }
 
 const none: ReadonlySet<string> = new Set();
@@ -87,19 +75,17 @@ function useSideOpen(sides: readonly SidePanel[], page: RefObject<Element | null
 }
 
 /**
- * What is open of `placed` on the page whose whole width `page` has; `files` are the files open,
- * which a panel's tab stands in front of until one of them is looked at.
+ * What is open of `placed` on the page whose whole width `page` has; `tabs` are the main area's,
+ * where a panel standing there is shown.
  */
 export function usePlacesOpen(
   placed: PanelsPlaced,
   page: RefObject<Element | null>,
-  files: OpenFiles,
+  tabs: OpenFiles,
 ): PlacesOpen {
-  const { looked } = useSyncExternalStore(files.subscribe, files.get);
   const { openSide, ...side } = useSideOpen(placed.sides, page);
   const [folded, setFolded] = usePageState('sections:folded', none);
   const [bottomTab, setBottomTab] = usePageState<string | undefined>('bottom:tab', undefined);
-  const [held, setHeld] = usePageState<MainTabs>('main:tabs', noTabs);
   const fold = (section: string, isFolded: boolean) =>
     setFolded((before) => {
       const next = new Set(before);
@@ -111,19 +97,12 @@ export function usePlacesOpen(
       return next;
     });
   usePageKey(panelKeys[framePanelIds.files], () => side.toggleSide(framePanelIds.files));
-  const listed = {
-    ...held,
-    tabs: held.tabs.filter(({ key }) => standingOf(placed, key)?.at === 'main'),
-  };
   return {
     ...side,
     isFolded: (section) => folded.has(section),
     fold,
     bottom: placed.bottom.find(({ key }) => key === bottomTab) ?? placed.bottom[0],
     chooseBottom: setBottomTab,
-    tabs: listed.tabs,
-    front: tabInFront(listed, looked),
-    closeTab: (id) => setHeld((before) => tabClosed(before, id)),
     show: (key, item) => {
       const standing = standingOf(placed, key);
       if (standing?.at === 'side') {
@@ -134,9 +113,10 @@ export function usePlacesOpen(
       } else if (standing?.at === 'bottom') {
         setBottomTab(key);
       } else if (standing?.at === 'main') {
-        setHeld((before) => tabShown(before, { key, item }, files.get().looked));
+        tabs.showPanel(key, item);
         side.leaveDrawer();
       }
+      return standing !== undefined;
     },
   };
 }
