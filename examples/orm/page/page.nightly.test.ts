@@ -81,6 +81,8 @@ const lineOfPurchase = /purchase\.ista:\d+/u;
 const lineOfShop = /(?:main|migrate|playground|purchase)\.ista:\d+/u;
 const isStatement = /^\S+\s*statement/u;
 
+const databasesHead = /^Databases/u;
+
 const sold = ['Schema', 'customers 1', 'order_lines 2', 'orders 1', 'products 2'];
 
 /** The page on the shop, its build taken and its stand-in loaded, nothing run. */
@@ -92,6 +94,12 @@ async function shopReady(page: Page): Promise<Page> {
   await page.locator('.monaco-editor').first().waitFor({ timeout: patience });
   await runMain(page).and(page.locator(':enabled')).waitFor({ timeout: patience });
   await ready(page);
+  // Its stand-in is listed once the runner loaded the library's host module, which a busy machine
+  // takes longer over than the kit waits for a panel: waited for here, under the files as it opens.
+  await page
+    .getByRole('button', { name: databasesHead })
+    .and(page.locator('[aria-expanded]'))
+    .waitFor({ timeout: patience });
   return page;
 }
 
