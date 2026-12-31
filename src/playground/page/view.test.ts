@@ -5,6 +5,9 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { standingLine } from '../history/looking.ts';
+import { passingKept, protocolVersion } from '../protocol/agreed.ts';
+import type { Hello } from '../protocol/page-events.ts';
+import { EventLog } from '../session/event-log.ts';
 import { sessionTest } from '../session/session.test-kit.ts';
 import { report as heldReport } from '../testing/fixture/host/held-panel.ts';
 import type { MailState } from '../testing/fixture/host/mail.ts';
@@ -39,10 +42,37 @@ describe("a page's view", () => {
     second.close();
   });
 
+  it('that stayed holds the logs one that comes back does, the last of them', () => {
+    const events = new EventLog('s');
+    let stayed = nothingProjected;
+    const stop = events.listen(undefined, (event) => {
+      stayed = projected(stayed, event);
+    });
+    for (let line = 0; line < passingKept + 5; line += 1) {
+      events.emit({
+        kind: 'log',
+        level: 'info',
+        text: String(line),
+        fields: '{}',
+        by: { start: 'main' },
+        at: 0,
+        where: { before: 0 },
+        site: undefined,
+      });
+    }
+    stop();
+    let back = nothingProjected;
+    events.listen(undefined, (event) => {
+      back = projected(back, event);
+    })();
+    expect(stayed.logs).toHaveLength(passingKept);
+    expect(stayed.logs[0]?.text).toBe('5');
+    expect(back.logs).toEqual(stayed.logs);
+  });
+
   it('holds that its session is lost until it is heard from again, and asks its transport to try', () => {
     let lose: () => void = () => undefined;
-    let hear: (event: { kind: 'hello'; session: string; resumed: boolean }) => void = () =>
-      undefined;
+    let hear: (event: Hello) => void = () => undefined;
     let retries = 0;
     const view = viewOf({
       send: () => new Promise(() => undefined),
@@ -55,13 +85,13 @@ describe("a page's view", () => {
       },
       close: () => undefined,
     });
-    hear({ kind: 'hello', session: 'one', resumed: false });
+    hear({ kind: 'hello', protocol: protocolVersion, session: 'one', resumed: false });
     expect(view.get().lost).toBe(false);
     lose();
     expect(view.get()).toMatchObject({ lost: true, session: 'one' });
     view.retry();
     expect(retries).toBe(1);
-    hear({ kind: 'hello', session: 'one', resumed: true });
+    hear({ kind: 'hello', protocol: protocolVersion, session: 'one', resumed: true });
     expect(view.get()).toMatchObject({ lost: false, session: 'one' });
     view.close();
   });
@@ -85,7 +115,12 @@ describe("a page's view", () => {
     const { position: _p, selection: _, opened: __, source: ___, ...whole } = view.get();
     expect(hellos).toEqual([true]);
     expect(resumed).toEqual(whole);
-    const other = projected(whole, { kind: 'hello', session: 'another', resumed: false });
+    const other = projected(whole, {
+      kind: 'hello',
+      protocol: protocolVersion,
+      session: 'another',
+      resumed: false,
+    });
     expect(other).toEqual({ ...nothingProjected, session: 'another' });
   });
 

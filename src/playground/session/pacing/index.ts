@@ -246,7 +246,7 @@ export class Pacing {
     this.#seams.paceChanged();
   }
 
-  /** The session is closed: nothing more is paced, and whatever the pace stayed for is called off. */
+  /** Nothing more is paced: a step under way ends as left, and what the pace stayed for is called off. */
   close(): void {
     this.#stepEnded('left');
     this.#jump.clear();

@@ -12,6 +12,7 @@ import {
   type CommandOf,
   type EventBody,
   type Hello,
+  protocolVersion,
   type SessionEvent,
   type SourceSpan,
   type Transport,
@@ -80,7 +81,13 @@ export function scripted(
   let loseNow: (() => void) | undefined;
   let retries = 0;
   let sessions = 0;
-  const hello = () => heard?.({ kind: 'hello', session: `session-${sessions}`, resumed: false });
+  const hello = () =>
+    heard?.({
+      kind: 'hello',
+      protocol: protocolVersion,
+      session: `session-${sessions}`,
+      resumed: false,
+    });
   const transport: Transport = {
     send: <Kind extends CommandKind>(command: CommandOf<Kind>) => {
       sent.push(command as Command);
@@ -129,7 +136,14 @@ export function scripted(
       }),
     lose: () => act(() => loseNow?.()),
     resume: () =>
-      act(() => heard?.({ kind: 'hello', session: `session-${sessions}`, resumed: true })),
+      act(() =>
+        heard?.({
+          kind: 'hello',
+          protocol: protocolVersion,
+          session: `session-${sessions}`,
+          resumed: true,
+        }),
+      ),
     retries: () => retries,
   };
 }

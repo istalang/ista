@@ -6,21 +6,15 @@
 import type { EventOf, RunEnd } from '../protocol/page-events.ts';
 import type { RunnerLink } from './runner-link.ts';
 
-/** A runner as its session holds it: loaded once, which every start waits for. */
-export interface Runner {
-  readonly link: RunnerLink;
-  readonly loaded: Promise<void>;
-}
-
 /**
  * The run as it stands. Before the first start it has a runner once a build is taken, loaded and
  * showing its stand-ins; an ended one has none, its runner killed as it ended.
  */
 export type Run =
-  | { readonly life: 'none'; readonly runner: Runner | undefined }
+  | { readonly life: 'none'; readonly runner: RunnerLink | undefined }
   | {
       readonly life: 'live';
-      readonly runner: Runner;
+      readonly runner: RunnerLink;
       /** How many starts it took, which names each but `main`. */
       starts: number;
       /** Whether its runner serves the contexts, no start running. */
@@ -29,7 +23,7 @@ export type Run =
   | { readonly life: 'ended'; readonly end: RunEnd };
 
 /** The runner `run` is on, while it has one. */
-export const runnerOf = (run: Run): Runner | undefined =>
+export const runnerOf = (run: Run): RunnerLink | undefined =>
   run.life === 'ended' ? undefined : run.runner;
 
 /** What of a run its state does not say. */
@@ -42,7 +36,7 @@ interface AroundRun extends Pick<EventOf<'run'>, 'run' | 'paused' | 'build'> {
 export function runShown(run: Run, { loaded, ...around }: AroundRun): EventOf<'run'> {
   const { unanswered = [], refusals = [] } = loaded ?? {};
   const isRefused = unanswered.length + refusals.length > 0;
-  const busySince = runnerOf(run)?.link.busySince;
+  const busySince = runnerOf(run)?.busySince;
   return {
     kind: 'run',
     life: run.life,

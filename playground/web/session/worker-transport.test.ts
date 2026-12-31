@@ -44,7 +44,7 @@ it('gives each command its own answer and each stream the session’s events', a
   ]);
   expect(stopped).toEqual({ kind: 'refused', why: 'Nothing runs.' });
   expect(started).toEqual({ kind: 'refused', why: 'No build of the program runs yet.' });
-  expect(events[0]).toEqual({ kind: 'hello', session: 'page', resumed: false });
+  expect(events[0]).toMatchObject({ kind: 'hello', session: 'page', resumed: false });
   expect(events.some((event) => event.kind === 'run')).toBe(true);
 });
 
@@ -59,4 +59,14 @@ it('hears nothing more of a stream it closed', async () => {
   await session.send(session.id, { kind: 'play' });
   await Promise.resolve();
   expect(events).toHaveLength(heard);
+});
+
+it('answers a command still waiting as the page lets go of its session', async () => {
+  const transport = workerTransport({
+    addEventListener: () => undefined,
+    postMessage: () => undefined,
+  });
+  const sent = transport.send({ kind: 'play' });
+  transport.close();
+  expect(await sent).toMatchObject({ kind: 'refused' });
 });

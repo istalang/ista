@@ -12,12 +12,6 @@ tags: [playground, debts]
 
 Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `plan.md` that pays each.
 
-## P1c
-
-- [ ] Merge review: the page's fold appends every `save` and `log` for good and copies a map per `call`/`context` event (`src/playground/page/projection.ts`), where the session's log keeps ten thousand moments: a page that stayed open and one that reconnected show two histories. Cap the fold by the log's own constant.
-- [ ] Merge review, correctness: `httpTransport.send` awaits the session's id, known at the first hello alone, so a command sent before a server was ever reached never answers (`src/playground/page/http-transport.ts`); race it with `lost` and refuse.
-- [ ] Found by P5h: a start pressed while its runner still loads is lost if a build is made meanwhile. `#start` (`src/playground/session/session.ts`) waits on `runner.loaded` with the run's life still `none`, so `made` takes the new build and `#clean` kills that runner, whose `loaded` then never resolves: the start is neither done nor refused, and the page shows nothing. Read from the code; seen once, in `playground/web/files.nightly.test.ts` on a busy machine (Run main pressed within a second of an edit). Fix: a runner killed settles its `loaded` (so the start is refused with its words), or better, a start waiting goes on in the build that took its place. A `sessionTest` that makes a build between the press and `loaded` shows it. The browser test waits for the last build before it presses.
-
 ## P5e
 
 - [ ] Merge re-review, not blocking: capitalising a word is written twice in the panels (`capital`, `playground/panels/debugger/status.ts`; `titled`, `playground/panels/logs/logs.tsx`).
@@ -61,6 +55,7 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - [ ] At 390 px the header is 61 px and the picker's button loses the word "Example", its accessible name with it (P5d QA).
 - [ ] `status.ts` `asks` says "answer the calls" for any async extern, also where host modules answer them all (P5d review).
 - [ ] P5b review, what is left of it after P5h, whose frame reads the code once for the page: `stretchesOf(viewed.moments)` is derived again at every call in several places, `standingMarks` and `lookedMarks` at every render, which `playground/web/editor/editor-marks.ts` makes up for by comparing the marks as JSON (`written`); and `useStepping` asks the stack the debugger asks (`useStoodPlace`, `useStack`). Memoize by the view's own immutable values (`memo`).
+- [ ] P1c's review: a page whose server is of another version, which loading it again did not cure (a page kept by a cache), says "Lost the connection… Trying again", and only a command's refusal says why, which the frame takes none of while it is lost. `Transport`'s `lost` should carry why, `Viewed.lost` hold it and `lostStrip` (`playground/frame/message/strip.ts`) word it: load the page again.
 
 ## P3
 
@@ -76,6 +71,7 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - [ ] P3: the shop's one run takes 11 s where a session and its runner share a thread (`examples/orm/page/shop-example.slow.test.ts`, by `sessionTest` and `pairedRunner`), so the test waits on the view itself, past `until`'s fixed 10 s. Where the time goes is not measured (the statement record of a hundred library modules is the first suspect); in a page's two workers and under `ista dev` the same run ends within seconds.
 - [ ] Merge review, tests: a session's real-time seams are spelled in `dev-playground.ts`, `session-host.ts` and `thread-runner.slow.test.ts`; "wait until the view stands" in `session.test-kit.ts`, `dev.test-kit.ts` and the ORM's nightly test; "an example builds and runs to its end as a page runs it" in the site's `examples.test.ts`, the ORM's `shop-example.slow.test.ts` and `database.nightly.test.ts` (which also reaches `page-program.ts` by path where its siblings use the workspace's name).
 - [ ] P5b stepping, seen once: `playground/local/dev-page.slow.nightly.test.ts`, "keeps every past moment drawn…", waited 30 s for Run main to be enabled right after the page opened (merged branch, a busy machine); 3 of 3 alone and 2 of 2 of the whole file since. Cause unknown: no build was taken in that time.
+- [ ] Found by P1c, failing since P5h: `playground/page.nightly.test.ts`, "lays its panels out by the width of its own box", expects the panels' tabs in a column at 1280 px, where they are now in a row. Say what the layout is since the sizes a person drags, or mend it.
 
 ## P5h
 

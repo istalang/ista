@@ -6,19 +6,28 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { protocolVersion } from '../protocol/agreed.ts';
 import type { Hello } from '../protocol/page-events.ts';
-import { httpTransport } from './http-transport.ts';
+import { type HttpSeams, httpTransport } from './http-transport.ts';
 import { eventLine } from './local-addresses.ts';
 
 const refusal = new Error('The server refused the connection.');
 
-const hello: Hello = { kind: 'hello', session: 'one', resumed: false };
+const hello: Hello = {
+  kind: 'hello',
+  protocol: protocolVersion,
+  session: 'one',
+  resumed: false,
+};
 
 /** A stream of `hello` that then ends, as a server closing one does. */
 const helloThenEnd = (): Response => new Response(eventLine(hello));
 
 /** A transport over a server that answers `answers` in order, then is away, its pauses held. */
-function away(answers: readonly ((() => Response) | undefined)[] = []) {
+function away(
+  answers: readonly ((() => Response) | undefined)[] = [],
+  seams: Pick<HttpSeams, 'reload'> = {},
+) {
   const waits: number[] = [];
   let asked = 0;
   let release: () => void = () => undefined;
@@ -33,6 +42,7 @@ function away(answers: readonly ((() => Response) | undefined)[] = []) {
         waits.push(milliseconds);
         release = resolve;
       }),
+    ...seams,
   });
   let lost = 0;
   const heard: Hello[] = [];
@@ -88,6 +98,26 @@ describe('a transport whose server is away', () => {
     page.transport.close();
   });
 
+  it('refuses a command sent before the server was ever reached, once it knows, and after', async () => {
+    const page = away();
+    const before = page.transport.send({ kind: 'play' });
+    const why = "The playground's server can't be reached.";
+    expect(await before).toEqual({ kind: 'refused', why });
+    expect(await page.transport.send({ kind: 'play' })).toEqual({ kind: 'refused', why });
+    page.transport.close();
+  });
+
+  it('answers a command still waiting for a session as it is closed', async () => {
+    const transport = httpTransport('http://127.0.0.1:1/token/', {
+      fetch: () => new Promise(() => undefined),
+      pause: () => Promise.resolve(),
+    });
+    transport.events(undefined, () => undefined);
+    const sent = transport.send({ kind: 'play' });
+    transport.close();
+    expect(await sent).toMatchObject({ kind: 'refused' });
+  });
+
   it('waits as briefly as at first once the server answered again', async () => {
     const page = away([undefined, undefined, helloThenEnd]);
     await page.settled();
@@ -97,4 +127,30 @@ describe('a transport whose server is away', () => {
     expect(page.waits).toEqual([300, 600, 300]);
     page.transport.close();
   });
+});
+
+it('reads nothing of a server of another version, says why, and goes on when it is of its own', async () => {
+  const other = { ...hello, protocol: protocolVersion + 1 };
+  const reloads: number[] = [];
+  const page = away(
+    [
+      () => new Response(`${JSON.stringify(other)}\n${JSON.stringify({ kind: 'clock' })}\n`),
+      helloThenEnd,
+    ],
+    { reload: (version) => reloads.push(version) },
+  );
+  expect(await page.transport.send({ kind: 'play' })).toEqual({
+    kind: 'refused',
+    why: "The playground's server is of another version than this page: load the page again.",
+  });
+  await page.settled();
+  expect({ heard: page.heard, reloads, lost: page.lost() }).toEqual({
+    heard: [],
+    reloads: [protocolVersion + 1],
+    lost: 1,
+  });
+  page.transport.retry();
+  await page.settled();
+  expect(page.heard).toEqual([hello]);
+  page.transport.close();
 });
