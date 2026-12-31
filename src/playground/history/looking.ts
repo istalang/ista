@@ -8,9 +8,9 @@
  *   goes from the line somebody stands on.
  * - **The present has a line stood on too** (`standingLine`), for every shell's code alike: where
  *   what is selected waits or failed, or with nothing selected whoever stopped last; paused, where
- *   it ran to. While the program plays, what ran lines as it waited (`ran`) stopped nowhere new, and
- *   with nothing selected a library's line is no place to be taken to. What is over and did not fail
- *   stands nowhere, whatever it was last told doing.
+ *   it ran to, over by then or not. While the program plays, what is over and did not fail stands
+ *   nowhere, what ran lines as it waited (`ran`) stopped nowhere new, and with nothing selected a
+ *   library's line is no place to be taken to. Once the run is over only a failure has a line.
  */
 
 import type { Site } from '../../runtime/observer/sites.ts';
