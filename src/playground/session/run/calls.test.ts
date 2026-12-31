@@ -308,6 +308,30 @@ describe('a call that waits', () => {
   });
 });
 
+describe('a time a module answers with', () => {
+  it('is taken however `Time.parse` reads it: an offset to the second, a year of six digits', async () => {
+    const echoing = program(
+      "from '/std/time' import Time",
+      'extern live async fn due(text: String) -> Time',
+      'live async fn main() -> Array<Bool>:',
+      '  const utc = await due("2026-12-29T10:00:00Z")',
+      '  const offset = await due("2026-12-29T10:53:28+00:53:28")',
+      '  const signed = await due("+002026-12-29T10:00:00Z")',
+      '  [offset == utc, signed == utc]',
+    );
+    const module = writtenHost(
+      '/pkg/host/echoing.ts',
+      "export default { '/pkg/main.due(String)': async (text) => text };",
+    );
+    const { startMain, ended, view } = testing(buildOf(echoing, [module]));
+    await startMain();
+    await ended();
+    const main = view.get().starts.get('main');
+    expect(main?.error?.message).toBeUndefined();
+    expect(main?.returned).toEqual({ kind: 'array', items: [true, true], length: 2 });
+  });
+});
+
 describe('a synchronous call nobody implements', () => {
   it('refuses every start, naming it, as soon as the build is loaded', async () => {
     const { send: sent, until, view } = testing(buildOf(fixtureProgram));

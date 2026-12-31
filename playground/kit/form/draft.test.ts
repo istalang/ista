@@ -69,6 +69,18 @@ describe('a draft', () => {
     }
   });
 
+  /** What `Time.parse` (time.ista) answers `Err` to, spelled as a time all the same. */
+  it.each([
+    ['a day its month has not', '2026-02-30T10:00:00Z'],
+    ['an hour past the last', '2026-12-29T24:00:00Z'],
+    ['an offset of a day or more', '2026-12-29T10:00:00+24:00'],
+  ])('says beside the field that %s is no Time, as the program would', (_what, text) => {
+    const time = typed({ type: 'string', format: 'date-time' });
+    expect(filled({ kind: 'text', text }, time).problems.get('')).toBe(
+      'A Time, like 2026-12-29T10:00:00Z',
+    );
+  });
+
   it('says what an empty draft lacks, each beside its field', () => {
     const leave = typed({
       type: 'object',
