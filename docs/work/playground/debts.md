@@ -12,15 +12,6 @@ tags: [playground, debts]
 
 Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `plan.md` that pays each.
 
-## P4b
-
-- [ ] Final QA R5, its second half (P5e reopened): a `Decimal` among a log's fields reads quoted, `total="84.8"`. The fields reach the page as untyped JSON (`log.fields`), where a `Decimal` is its text, so the page cannot tell it from a `String`; the record tells one as `decimal`. The log would tell its fields as recorded values, as a start's result is told (session and runtime, P5a's).
-- [ ] End-to-end QA, outside the criteria: in a real record a library frame whose caller was unwound first is shown alone, the person's frames beneath it gone for that step (`unwound` of `/std/runtime._serve`, then of `_serveInstance`, step 20 of the fixture's `main`: the debugger says "Variables of _serveInstance" and no line). The stack of a step is cut at the first frame that ended (`src/playground/session/record/stream-steps.ts`); either the run tells a callee unwound before its caller, or the page keeps showing the nearest step that has a frame of the person's.
-- [ ] P5c QA, outside its criteria: in a program that opens its `Runtime` itself (`await Runtime.open(runtime.hostStore())`), the lines `main`'s stream runs for its contexts have a stack ending in the library (`block in requestLeave < block in delegate < _runJob < _serveInstance < _serve`), no `main` under it: `_serve`'s parent is `Runtime.open`'s frame, which returned. With the runtime opened for it, `main` is there (`stack-at-lines.test.ts`). The neighbour of the `_serveInstance` debt above.
-- [ ] P5c, the record: what a function's last statement wrote is told with its `return`, which is no stop, so it shows in no replay.
-- [ ] P5b stepping, p4a's (the lead placed it): a value a `case` binds is written beside its `await select`, not beside the `case` (final QA, W9's second half): the record tells what a statement changed on the statement's own line, and a `case` is none. It needs a site for a binding in the record.
-- [ ] P5b review, for the lead to place (the record's contract): the record tells what a statement changed whole, on the statement's own step, also what it wrote many steps later, so the page infers which statements were over by a place from the shape of the steps (`statementsOver`, `playground/frame/code/line-marks.ts`: a frame's next step that is no call). A change told at the step it happened, or a statement's end told, would delete the inference.
-
 ## P5a
 
 - [ ] P5e QA, outside the criteria: a call its stand-in described as `quiet` is still a step of a paused run. The shop paused holds at `connect`: the strip says "Forward lets through the answer to connect for main", the Debugger lists `call connect`, and Calls says "No calls yet". For the lead to rule whether plumbing is stepped through, and if so where it is shown.
@@ -58,6 +49,8 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 
 ## P6
 
+- [ ] P4b, for the lead to place (the record's contract): what a statement gives that is written in blocks is told beside its arm's last line, not beside itself: `const chosen = await select:` writes `chosen` beside the last line of the case that won, and a `match` or an `if` giving a value does alike (`src/runtime/run/compiled/recording/recorded-writes-and-values.test.ts`, "tells what a `case` binds"). The record gives a write to the statement its frame last began, and each block's tail begins one. It needs the write told of the statement it is of.
+- [ ] P4b, what is left of Q3-a: a `variables` answer still reads its stream's whole outline to say which frames are waited for (`StatementRecord.variables`, `framesWaitedFor` over `callsIn`, `src/playground/history/`), tens of thousands of steps for one stack, where the stack itself is now read on from the last. Keep the calls told of a stream while it stands unchanged, and lay the stack's frames over them (`callsIn` builds both anew at each call).
 - [ ] P2b's review: `package.json` says `"sideEffects": false`, and nothing enforces that no module of `src` is imported for its effect. A lint rule against unassigned imports in `src` would (`biome.jsonc`).
 
 ## Closed by the plan's rulings, once approved

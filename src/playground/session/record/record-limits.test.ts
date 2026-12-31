@@ -237,3 +237,42 @@ describe('a moment whose step its stream dropped', () => {
     });
   });
 });
+
+describe('a context a variable holds, once the call that gave it left the stream', () => {
+  // design.md §2.4: a value that is a context is shown as what it refers to, at any place looked at.
+  it('is still named at every moment after, each stack read on from the one before', async () => {
+    const asks = 6;
+    const asking = program(
+      runtimeImport,
+      'extern live async fn ask(n: Int) -> Int',
+      'ista async fn work(n: Int) -> Int: n',
+      'live async fn main() -> Int:',
+      '  const pending = runtime.once("job") work(1)',
+      '  let total = 0',
+      `  for each in 0..${asks}:`,
+      '    const text = "ab".repeat(2)',
+      '    total = total + await ask(each)',
+      '  total',
+    );
+    const stream = 'start:main';
+    const { startMain, leftToPerson, ended, done } = testing(buildOf(asking), { stepsKept: 8 });
+    await startMain();
+    for (let call = 1; call <= asks; call += 1) {
+      // biome-ignore lint/performance/noAwaitInLoops: main asks again once it was answered.
+      await leftToPerson(call);
+      await done({ kind: 'answer', call, outcome: { kind: 'value', json: '1' } });
+    }
+    const { moments, records } = await ended();
+    const waits = moments.filter((each) => each.stream === stream && each.what.kind === 'awaited');
+    expect(waits).toHaveLength(asks);
+    expect(waits[0]?.step).toBeLessThan(records.get(stream)?.first ?? 0);
+    const held = await Promise.all(
+      waits.map(async ({ step }) => {
+        const { stack } = await done({ kind: 'variables', stream, at: step ?? -1 });
+        return named(stack.at(-1)?.variables ?? []).pending;
+      }),
+    );
+    const job = { kind: 'future', of: { kind: 'instance', instance: 'job' } };
+    expect(held).toMatchObject(waits.map(() => job));
+  });
+});
