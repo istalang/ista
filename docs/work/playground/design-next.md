@@ -1,0 +1,88 @@
+---
+description: the final state of the playground page after the "Next changes" design (no right panel; icon bar and side panel; plug-in panels as main-area tabs; one top button; clock on the timeline) — read before building or examining P7a to P8c
+status: active
+applies_to: playground
+last_verified: 2026-12-31
+last_updated: 2026-12-31
+tags: [playground, design]
+---
+
+# The next layout: what is built
+
+The drawing is the reference: `design-next/` (its `README.md` first, then `NextSpec.dc.html`). This file says only what the drawing cannot: the shapes in the code, and what was decided where the drawing is silent. Where a board differs from the built timeline's buttons and tracks, the build is right (the spec's "Leave as built"). Icons stay the product's own.
+
+## The page
+
+Rows: top bar, middle, bottom panel. Middle columns: icon bar (48 px), side panel (272 px, dragged as the explorer is today; closed: gone), main area. No right panel, no `Side = 'code' | 'panels'`.
+
+- **Icon bar:** an icon per side panel that has one: Files, Start, Debugger, Calls, then a plug-in's. One side panel open at a time; pressing the open one's icon closes it. A panel's `PanelReport` count stands on its icon (Calls: the calls to answer). It replaces the files button of the editor's tab row; `Mod+B` opens and closes Files.
+- **Main area:** one row of tabs over one body. A tab is a file or a plug-in's panel (below).
+- **Bottom panel:** one bar: the tabs Timeline and Logs, then the open tab's buttons. Its dragged height is the whole panel's.
+- **Narrow widths:** the drawing has none. The icon bar stays; under 760 px the side panel is a drawer over the main area, as the explorer is today, and the bottom panel keeps its tabs. `Segmented` Code/Panels goes with the right panel.
+
+## Where a panel stands: it says so itself
+
+As an editor's extensions do: a panel's declaration says where it is shown, and the frame has places, not a list of panels it knows. Built-in and plug-in panels are declared the same way and drawn by the same code: drawing a panel never branches on an id. Files and Timeline are the frame's own (the explorer needs the frame's open files, and a panel may not import `frame/`), listed by the same declaration; a key or a button may open a panel by its id (`Mod+B`, Run main).
+
+A declaration is `{ id, title, place }` with what draws it: a plug-in's `page` address (`PanelListed`, written in `PlaygroundPart.panels`), a built-in's module. `place` is a union by kind:
+
+| `place` | What it is | Who uses it now |
+|---|---|---|
+| `{ at: 'side', icon }` | a side panel of its own, with its icon in the bar, after those before it | Files, Start, Debugger, Calls |
+| `{ at: 'side', under: <id of a side panel> }` | a collapsing section at the foot of that side panel, titled by `title` | the database's list, under Files |
+| `{ at: 'bottom' }` | a tab of the bottom panel | Logs (Timeline is the frame's, first) |
+| `{ at: 'main' }` | a tab of the main area, beside the file tabs; listed nowhere, opened by a press somewhere (`open`) | a database |
+
+- `icon` is a name of the page's icon set, not a drawing: the page keeps one look, and a panel's bundle carries no SVG. The names are typed in the package's protocol, where `standInOf` refuses an unknown one; the paths stay in the kit, which has no named set today.
+- **Naming a panel**, in `under` and in `open` alike, resolved by one function: a bare id is the plug-in's own panel, else a built-in; another plug-in's panel is its full key (`panelKey`). A plug-in may not declare an id a built-in has (refused as the stand-in is read). An `under` that names no side panel is said in the page's messages and the panel stands as a side panel of its own.
+- A panel's `report` count stands where the panel does: on its icon, at its section's head, on its tab.
+- **Opening:** `session.open(id)` shows a panel wherever it stands: its side panel shown, its section unfolded, its bottom tab chosen, its main tab opened. `open`'s second argument keeps its one meaning, the panel's item (`open(panel, item?)`, read as `session.item`, as Calls and the contexts tree use it): for a main panel each item is a tab of its own. A tab keeps its item itself (`viewed.opened` holds only the last opening and is dropped at a new run), and its page state is scoped by panel and item. Its title is the panel's `title`, or what the panel's module says of the item (`titleOf(item)`, beside `report`).
+- The main area's tabs are a union by kind: a file, or a panel by its key and item. Nothing a file tab does (the dot, errors, the editor) is asked of a panel tab.
+- A panel's body is drawn by the frame the same way at every place (boundary, `PageStateScope`); `PanelHead` is a panel's own to use and has no `about`.
+- What is not built: a plug-in's own place, menus or commands contributed to the bars, a panel moved by the person from one place to another. The union is where they would be added.
+
+Of the built-ins: To answer is no panel but the first section of Calls (the id `answer` is gone, its openers open Calls); Clock is no panel but the timeline's marks and the clock button's menu (the id `clock` is gone).
+
+## The database plug-in
+
+Two panels, both the plug-in's own:
+
+- **Databases:** `{ at: 'side', under: 'files' }`, a section listing its databases, each with its tables' count ("3 tables", "empty"). Pressing one opens the panel below about it.
+- **A database:** `{ at: 'main' }`, opened with the database's name as its item, which is its tab's title. It opens on Schema, then a tab per table with its rows, inside its own body; pressing a table in the schema opens its rows. Its Statements tab is gone.
+
+`Databases` is `{ main }` today, so the list has one item; `shop` and `audit` are the drawing's sample data, and nothing more is built for several than the list and the item already give.
+
+## A call shown as a line of Logs
+
+No new channel. A stand-in already words each call (`describe`, `CallWords`), and `quiet` already says "Calls leaves it out": one field says where a call is listed, `listed: 'calls' | 'logs' | 'nowhere'` (`calls` the default), in place of `quiet` if pacing's reading of `quiet` means the same (P8c checks; if it does not, pacing keeps a field named for what it means). The order of the one list is a number of the run, given by the session (`RunKept`, one counter) when a call is first asked and when a line is logged, and carried in both events' bodies. Not an event's id: a call is told again, under a new id, each time its standing changes. A call listed in Logs is a line of the one list, in its order among the log lines, with its words' noun as its kind (the database plug-in words a statement by its database's name, as the drawing has it), its result, and its line of code, where a press leads; a failed one is red. A statement gives no `panel` to lead to. Calls does not list it (the one filter in `panels/calls/calls-made.ts` is P8c's line). Logs' filter by kind has it as a kind. A failed one raises Logs' attention (`logsReport`), no panel's. Logs gets the drawing's Clear: it hides the lines up to now in the view; nothing held is deleted.
+
+## One top button, and which build is in use
+
+`Build`, `Run main` or `Stop`, one button in the top bar.
+
+- **Nothing builds by itself**, in the web page and under `ista dev` alike: not an edit, not a file changed on disk, not a breakpoint pressed in the margin. A breakpoint set on edited text lands on the nearest line of the last build, as that file does today when the code has errors. A panel's own hot reload under `ista dev` stays automatic.
+- **A build is made only while no run lives** (while one does, the button is Stop). So no build is ever offered beside a run: the newest good build is what Run main runs. What falls is deleted, not kept beside: the offered strip and badge, Switch and Stay, `stayedBehind`, and `takeBuild` if the example switch needs it no more.
+- **One standing of the texts against the build, three variants, one word each** (the names are P7b's, written into `contracts.md` §3 as its first commit; `stale` and `behind`, which mean "the last build failed" today, are not reused for another meaning):
+  - the texts are the good build's: `Run main`;
+  - the texts differ and are not built: `Build`, the badge "Build N, behind your code";
+  - the last attempt at these texts failed: `Build`, today's strip of errors.
+  It is derived by comparing the texts with the good build's own reading of them, never with the last attempt, so text put back reads as built and a failed attempt's errors go. `ProgramBuilds` answers it with a query that changes nothing. Told per file too: a file tab whose text differs from the build has the drawing's dot ("Changed since the last build").
+- **One `build` command** for both shells.
+- **Errors while the texts are ahead:** the list, the red tabs and the explorer's counts are the last attempt's; the editor's squiggles are live. "No errors" is not said while the texts differ from the build.
+- A program running (an endless loop included): `Stop`, also when the code is edited meanwhile; once stopped, `Build` if the texts differ, else `Run main`.
+- After Stop the panels, Timeline and Logs keep what they last held, marked ended; the next start begins clean.
+- The timeline has no Stop (P7b removes it as it adds the top one, so no merge leaves a loop without one).
+
+## The run buttons, twice
+
+Play, step back, over, into and out are one module in `playground/view/pace/` (a panel may not import `frame/`), taking the session and a size. What they use moves out of `frame/` with them (`page-key`, the frame's portal, `newestPlace`), so `view/` imports nothing of `frame/`. The places they step over (`usePlaces`) move there with them and are asked once per session however many mounts read them. The keys F8 to F11 are bound once by the frame, not by a mounted button. The timeline mounts them; the Debugger's header mounts them smaller.
+
+## Clock, on the timeline
+
+- A waiting timer is a mark on its context's track at its due time (built already); pressing it moves the clock there.
+- A clock button in the toolbar opens a menu: Next due, +1 hour, +1 day, +1 week, Go to a time. They send what the Clock panel sends today; Next due is the move to the first of `timersOf`, no new command.
+- A move cut by a breakpoint ends there, and the page says so (`decisions.md`).
+
+## Sections, and words removed
+
+Start, Debugger and Calls are full-width sections that collapse, no boxes: the kit's `Fold` restyled, with the debugger's `Section` wrapper (its page-state key) moved into the kit; no second component. Start: a section per function, its inputs and Start button inside. Calls: To answer, then Answered, each with its count. `PanelHead` loses `about`; the four explanations the spec lists are deleted, with no other word put in their place.

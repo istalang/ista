@@ -75,6 +75,26 @@ phases:
     title: Files, tabs and sizes
     needs: [p5c, p5d, p5g]
     worktree: own
+  - id: p7a
+    title: The frame without a right panel
+    needs: [p2c]
+    worktree: own
+  - id: p7b
+    title: One top button
+    needs: [p2c]
+    worktree: own
+  - id: p8a
+    title: Start, Debugger and Calls as sections
+    needs: [p7a, p7b]
+    worktree: own
+  - id: p8b
+    title: Clock on the timeline
+    needs: [p7a, p7b]
+    worktree: own
+  - id: p8c
+    title: Databases in the main area, statements in Logs
+    needs: [p7a, p7b]
+    worktree: own
   - id: p6
     title: Debts
-    needs: [p2c]
+    needs: [p7b, p8a, p8b, p8c]

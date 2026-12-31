@@ -199,3 +199,93 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 **Alternatives.** One run of the two files on `main` to prove where they come from (5 minutes of the queue).
 
 **Where.** `docs/work/tracker.md`, B978, B979.
+
+## The final QA's findings: four fixed by their phases now, six rough ones in P6
+
+**Question.** The final QA answered `changes` (`research/exploratory-qa-4.md`): one broken (B1), three wrong (W1 to W3), six rough (R1 to R6). Who pays which, and when?
+
+**Decided.** B1 reopens P5a, W1 to W3 reopen P5b, both at once, each with its reviewer's recheck and no QA of its own (the final QA rechecks by hand). R1 to R6 are six lines in `debts.md` § P6.
+
+**Why.** Your rulings: a fix goes to the phase that wrote it, and P6 starts only once the final QA approves; the QA named B1 to W3 as what its approve needs and offered the rough ones to P6.
+
+**Alternatives.** Everything in P6 (the QA would approve nothing first); a reopening per finding.
+
+**Where.** `debts.md` § P6, the lines beginning "Final QA"; `reports/p5a.md`, `reports/p5b.md`.
+
+## A move of the clock cut by a breakpoint ends there
+
+**Question.** Clock's "+1 week" with a breakpoint hit on the way stops at the hit. Does the rest of the week go on with Play, or is it over? No text said.
+
+**Decided.** It ends there, and the page says that it did. Play runs the program on; it moves no clock.
+
+**Why.** The simple rule with no hidden state: nothing remembers a rest of a move, and Play means one thing everywhere. A person who wants the rest presses the move again.
+
+**Alternatives.** Play finishing the move (a remembered remainder, and Play doing two things).
+
+**Where.** `debts.md` § P6, R5.
+
+## The next layout: five phases in two waves, before the final QA runs again
+
+**Question.** The new design (`design-next/`) arrived during the close. Where does it go?
+
+**Decided.** P7a (the frame) and P7b (the top button) in parallel; then P8a (sections), P8b (clock), P8c (databases and Logs) in parallel. The final QA tests the whole once after them, then P6. Each phase has a reviewer and a QA by hand against the drawing's files.
+
+**Why.** The frame decides where every panel stands, so three phases wait for it; the top button shares no file with it. One final QA, not two.
+
+**Alternatives.** Finishing the task first and a new task for the layout (a merge review and a final QA of a page about to be rebuilt).
+
+**Where.** `plan.md` § The next layout; `design-next.md`.
+
+## Statements reach Logs as calls, not as log lines
+
+**Question.** "Database: statements → lines in Logs". A new way for a stand-in to log, or the calls it words already?
+
+**Decided.** A stand-in's words for a call say where it is listed, Calls or Logs. Logs draws such a call as a line among the log lines.
+
+**Why.** A statement is a call the page already holds; a second record of it would be a copy kept in step.
+
+**Alternatives.** `log` on a stand-in's base, written at each statement.
+
+**Where.** `design-next.md` § A call shown as a line of Logs.
+
+## Narrow widths of the next layout
+
+**Question.** The drawing has no phone or half-screen board.
+
+**Decided.** The icon bar stays at every width; under 760 px the side panel is a drawer over the main area, as the explorer is today; the bottom panel keeps its tabs.
+
+**Why.** It is what the built page does with its explorer, so nothing new to learn or build.
+
+**Alternatives.** The icon bar as a bottom bar on a phone.
+
+**Where.** `design-next.md` § The page.
+
+## The plan review of the next layout: what I ruled
+
+**Question.** The plan's reviewer answered `changes`: the model under the top button was not decided, contracts between phases were unnamed, owners were missing, and no full run followed the two waves.
+
+**Decided.**
+- A build is made only while no run lives, so no build is offered beside a run: Switch, Stay and the offered badge are deleted.
+- A breakpoint pressed in the margin builds nothing; on edited text it lands on the nearest line of the last build.
+- While the texts are ahead of the build, the error list and counts are the last attempt's and "No errors" is not said.
+- Several databases are not built beyond what the list and a tab's subject give; `Databases` is `{ main }`.
+- Logs gets the drawing's Clear, hiding lines in the view only.
+- `test:full` once more after wave 6, and the quality reviewer reads the two waves' diff. A browser test a phase rewrote is run once by its file: one file, not the nightly tier, which your ruling keeps out of the task.
+
+**Why.** Each is the smaller model the drawing allows: one build in use, one rule of where a call is listed, nothing kept beside what replaced it. The page is rebuilt by these waves, so the one full run after them is the one that counts.
+
+**Alternatives.** Keeping the offered build for a build made during a run (two models of which build is in use); several databases from the drawing's sample data.
+
+**Where.** `design-next.md` § One top button, and which build is in use; `plan.md` § The next layout.
+
+## What of an editor's extension points is built now
+
+**Question.** Your ruling: a panel decides where it is shown (its own icon in the side bar, under an existing panel, or opened in the content area), extensible as an editor's is. How much of that model now?
+
+**Decided.** Four places in one union a panel declares (`side` with an icon, `side` under another panel, `bottom`, `main`), `open` with a subject for several tabs of one panel, built-ins declared the same way as plug-ins. An icon is a name of the kit's set. Not built: menus and commands contributed to the bars, a panel dragged to another place.
+
+**Why.** The four places are every place the page has, and the database needs two of them. Menus and moving panels have no user yet; the union is where they would be added.
+
+**Alternatives.** Icons as a plug-in's own SVG (a second look in the bar, and SVG in a bundle); view containers apart from views, as the editor has them (two concepts where `under` gives one).
+
+**Where.** `design-next.md` § Where a panel stands: it says so itself.
