@@ -68,10 +68,14 @@ function useMarks(now: Viewed, ran: readonly RecordedStep[], at: Site | undefine
     () => standingMarks({ starts, contexts, jobs, moments, selection, build, source }, at),
     [starts, contexts, jobs, moments, selection, build, source, at],
   );
-  const { calls, contexts: stood, clock } = runThere(now);
+  const { calls, contexts: stood, jobs: jobsThen, clock } = runThere(now);
   const replayed = useMemo(
-    () => withLink(lookedMarks(ran, at, futureWords({ calls, contexts: stood, clock })), source),
-    [ran, at, calls, stood, clock, source],
+    () =>
+      withLink(
+        lookedMarks(ran, at, futureWords({ calls, contexts: stood, jobs: jobsThen, clock })),
+        source,
+      ),
+    [ran, at, calls, stood, jobsThen, clock, source],
   );
   return lookedAt(now) === undefined ? standing : replayed;
 }

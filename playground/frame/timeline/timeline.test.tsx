@@ -47,6 +47,8 @@ import {
 } from './looking.test-kit.tsx';
 
 const dueAndHeld = /A timer, due and held/u;
+/** How wide the tracks are drawn, past their head. */
+const pixelsWide = /\+ (?<wide>[\d.]+)px/u;
 
 afterEach(cleanup);
 
@@ -77,6 +79,24 @@ describe('the line, as a slider at the present', () => {
       script.view.select({ start: 'requestLeave#1' });
     });
     expect(slider().getAttribute('aria-valuetext')).toContain(said);
+  });
+});
+
+describe("the timeline's scale", () => {
+  it('draws its columns as wide as it says, the line still where the page looks', async () => {
+    looking();
+    await movedBack(1);
+    const wide = () =>
+      Number(
+        pixelsWide.exec(screen.getByRole('group', { name: 'What ran' }).style.width)?.groups?.wide,
+      );
+    const [before, looked] = [wide(), place()];
+    fireEvent.change(screen.getByRole('slider', { name: 'Scale' }), { target: { value: '1' } });
+    expect(wide()).toBeGreaterThan(before);
+    fireEvent.change(screen.getByRole('slider', { name: 'Scale' }), { target: { value: '-1' } });
+    expect(wide()).toBeLessThan(before);
+    // The scale is of how it is drawn alone: the place looked at is the same.
+    expect(place()).toBe(looked);
   });
 });
 

@@ -1,7 +1,7 @@
 /**
  * How the timeline lies, in pixels from the left of its tracks: a column for each stretch of the
  * run and for each thing to come, and in a column every place of its stretch. **One rule for what
- * is drawn and what is dragged** (seek.ts): the line stands at a place where a drag finds it.
+ * is drawn and what is dragged** (../seek.ts): the line stands at a place where a drag finds it.
  *
  * - **The places of a column lie evenly,** the last at the column's mark. By their steps they would
  *   lie on top of each other: a library runs thousands between two lines of the person's.
@@ -10,6 +10,8 @@
  * - **A column is as wide as its places need,** `apart` for each, from the least that holds its time
  *   to `widest`: a stretch of more places than that has pixels (a library's loop, stepped into)
  *   gives a drag no more than one a pixel, and the arrow keys reach the rest.
+ * - **The scale is the page's** (`scaleKey`, the timeline's slider): every column and the gap after
+ *   it as many times wider or narrower, the width they have by themselves its middle.
  */
 
 import type { Place, Stretch } from '@istalang/ista/playground';
@@ -57,18 +59,32 @@ export interface StretchesLaid extends Layout {
   readonly stretches: readonly Stretch[];
 }
 
-/** The columns of a run: a past one by its places, then `coming` of what is to come; `newest` its last moment. */
+/** The page's own scale of the timeline: how many times its columns are doubled, or halved below none. */
+export const scaleKey = 'timeline-scale';
+
+/** How far the scale goes either way of the width a column has by itself, its middle. */
+export const scaleTurns = 2;
+
+/** How wide a column is at `turns` of the scale, of 1. */
+export const scaleOf = (turns: number): number => 2 ** turns;
+
+/**
+ * The columns of a run: a past one by its places, then `coming` of what is to come; `newest` its
+ * last moment, and `scale` how wide they are, of 1.
+ */
 export function laidOut(
   past: readonly (readonly PlaceRanked[])[],
   coming: number,
   newest: number,
+  scale = 1,
 ): Layout {
   const columns: Column[] = [];
   let left = edge;
   for (const places of [...past, ...Array.from({ length: coming }, () => [])]) {
-    const mark = left + Math.min(widest, Math.max(narrowest, (places.length - 1) * apart));
+    const wide = Math.min(widest, Math.max(narrowest, (places.length - 1) * apart));
+    const mark = left + wide * scale;
     columns.push({ left, mark });
-    left = mark + gap;
+    left = mark + gap * scale;
   }
   const present = columns[past.length]?.left ?? left;
   const drawn = past.flatMap((places, column) => {

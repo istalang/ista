@@ -84,8 +84,12 @@ export function awaitedBy(
     case 'job': {
       const call = callOf(by, cause, calls);
       const standIn = call === undefined ? undefined : standInOf(call.key);
+      const context = cause.kind === 'job' ? contextOf(by) : undefined;
       return {
         kind: cause.kind,
+        ...(context === undefined || cause.kind !== 'job'
+          ? {}
+          : { job: { context, number: cause.job } }),
         ...(call === undefined ? {} : { call: call.call }),
         ...(standIn === undefined ? {} : { standIn }),
       };

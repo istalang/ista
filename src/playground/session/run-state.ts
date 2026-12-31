@@ -30,22 +30,21 @@ export const servingName = 'playground';
 
 /**
  * How the failure of the live run `name` ends its run; none where the run goes on. `main`'s ends
- * it as its panic, and so does the one serving the contexts, as the panic of the job that failed
- * it: nothing runs their jobs any more. A panic of no job's is the serving loop's own, the
- * toolchain's bug.
+ * it, and so does that of the run serving the contexts, which nothing runs the jobs of any more.
+ * It is the panic of the job that failed in it, where one did: a job's panic fails the run serving
+ * it, which never called what panicked. Else `main`'s own; in the serving run, whose loop is the
+ * std's, the toolchain's bug.
  */
 export function endedByFailure(
   name: string,
   message: string,
   standing: Pick<StartsAndContexts, 'isMain' | 'jobFailedIn'>,
 ): RunEnd | undefined {
-  if (standing.isMain(name)) {
-    return { how: 'panicked', by: { start: name }, message };
-  }
-  if (name !== servingName) {
+  const isMain = standing.isMain(name);
+  if (!isMain && name !== servingName) {
     return undefined;
   }
-  const by = standing.jobFailedIn(name);
+  const by = standing.jobFailedIn(name) ?? (isMain ? { start: name } : undefined);
   return by === undefined ? { how: 'failed', message } : { how: 'panicked', by, message };
 }
 

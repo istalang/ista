@@ -1,7 +1,7 @@
 /**
- * The timeline's tracks drawn (timeline-model.ts): a row per start and context, its bar over the
- * stretches it lived through, its marks on them, and a line where the page looks: the present,
- * or a place in what already ran. It scrolls in its own box, the names of the tracks and the
+ * The timeline's tracks drawn (model/timeline-model.ts): a row per start and context, and under a
+ * context a lane for its jobs, each with its bar over the stretches it lived through, its marks
+ * on them, and a line where the page looks: the present, or a place in what already ran. It scrolls in its own box, the names of the tracks and the
  * times of the columns staying in sight, and follows the line and the track selected.
  *
  * The line is moved by its handle, on the ruler of times (ruler.tsx).
@@ -11,17 +11,18 @@
  * what is held.
  */
 
-import { type RunEnd, streamOf } from '@istalang/ista/playground';
+import type { RunEnd } from '@istalang/ista/playground';
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Button } from 'react-aria-components';
 import { Glyph } from '../../kit/blocks/badge.tsx';
 import { NOT_SAVED, standingState, standingWords } from '../../view/ran.ts';
 import { useWidth } from '../layout/use-width.ts';
-import type { Column, Layout } from './columns.ts';
 import { inSight, sightOf, useDragging } from './dragging.ts';
+import type { Column, Layout } from './model/columns.ts';
+import type { Mark, MarkPress, Track } from './model/rows.ts';
+import type { Timeline } from './model/timeline-model.ts';
 import { Ruler } from './ruler.tsx';
 import type { Seek } from './seek.ts';
-import type { Mark, MarkPress, Timeline, Track } from './timeline-model.ts';
 
 const indent = 14;
 const rowHeight = 26;
@@ -29,6 +30,14 @@ const rowHeight = 26;
 /** How wide a column's time is written, centred on its mark. */
 const labelWidth = 84;
 const isSaid = (step: number | undefined) => step !== undefined;
+
+/** Where the time of `column` is written: centred on its mark, no wider than to the mark before. */
+function labelPlace(columns: readonly Column[], column: number) {
+  const mark = columns[column]?.mark ?? 0;
+  const before = columns[column - 1]?.mark;
+  const width = Math.min(labelWidth, before === undefined ? labelWidth : mark - before);
+  return { left: mark - width / 2, width };
+}
 
 const marks: Readonly<Record<Mark['kind'], string>> = {
   save: 'size-[11px] rounded-full bg-ice',
@@ -75,6 +84,32 @@ function Ran({
   ));
 }
 
+/** What `track` lived through, a piece each time: a bar of saves, or of live code, which commits nothing, a line. */
+function Lived({
+  track: { node, inScope, lived },
+  now,
+  layout: { columns, present },
+}: {
+  readonly track: Track;
+  readonly now: number;
+  readonly layout: Pick<Layout, 'columns' | 'present'>;
+}): ReactNode {
+  const bar = node.isLive
+    ? `top-3 h-0 border-t ${inScope ? 'border-ice-l' : 'border-line3'}`
+    : `top-2 h-[9px] rounded-[3px] ${inScope ? 'bg-ice-t shadow-[inset_0_0_0_1px_var(--color-ice-l)]' : 'bg-raise shadow-[inset_0_0_0_1px_var(--color-line2)]'}`;
+  return lived.map(({ from, to }) => {
+    const left = columns[from]?.left ?? present;
+    const right = to < now ? (columns[to]?.mark ?? present) : present;
+    return (
+      <span
+        className={`absolute ${bar}`}
+        key={from}
+        style={{ left, width: Math.max(2, right - left) }}
+      />
+    );
+  });
+}
+
 function TrackRow({
   track,
   now,
@@ -99,15 +134,9 @@ function TrackRow({
   const { node, inScope, isSelected } = track;
   const state = standingState(node.standing, end !== undefined);
   const markOf = (column: number) => columns[column]?.mark ?? present;
-  const from = columns[track.from]?.left ?? present;
-  const to = track.to < now ? markOf(track.to) : present;
   const hasComing = track.marks.some(({ column }) => column >= now);
   const comingWidth = hasComing ? markOf(track.comingTo) - present : 0;
   const lit = isSelected ? 'bg-ice-t' : '';
-  // A start commits nothing, so it has no bar of saves: a line.
-  const bar = node.isStart
-    ? `top-3 h-0 border-t ${inScope ? 'border-ice-l' : 'border-line3'}`
-    : `top-2 h-[9px] rounded-[3px] ${inScope ? 'bg-ice-t shadow-[inset_0_0_0_1px_var(--color-ice-l)]' : 'bg-raise shadow-[inset_0_0_0_1px_var(--color-line2)]'}`;
   return (
     <div className="flex" data-selected={isSelected} style={{ height: rowHeight }}>
       <Button
@@ -118,7 +147,7 @@ function TrackRow({
         onPress={onSelect}
       >
         <span className="flex-none" style={{ width: node.depth * indent }} />
-        <Glyph square={node.isStart} state={state} />
+        <Glyph square={node.isLive} state={state} />
         <span className="truncate">{node.words}</span>
         {node.isStart ? (
           <span className="ml-auto whitespace-nowrap text-mute text-xs small:hidden">
@@ -127,7 +156,7 @@ function TrackRow({
         ) : null}
       </Button>
       <div className={`relative min-w-0 flex-1 border-line border-b ${lit}`}>
-        <span className={`absolute ${bar}`} style={{ left: from, width: Math.max(2, to - from) }} />
+        <Lived layout={{ columns, present }} now={now} track={track} />
         <Ran columns={columns} inScope={inScope} ran={track.ran} />
         <span
           className="absolute top-3 border-line3 border-t border-dashed"
@@ -249,10 +278,7 @@ export function Tracks({
                 className="absolute top-1 overflow-hidden whitespace-nowrap text-center text-mute text-xs leading-4"
                 // biome-ignore lint/suspicious/noArrayIndexKey: a column is its place.
                 key={column}
-                style={{
-                  left: (layout.columns[column]?.mark ?? 0) - labelWidth / 2,
-                  width: labelWidth,
-                }}
+                style={labelPlace(layout.columns, column)}
               >
                 {label}
               </span>
@@ -268,9 +294,9 @@ export function Tracks({
           <TrackRow
             end={end}
             isReplay={line.stream !== undefined}
-            key={streamOf(track.node.ran)}
+            key={track.node.key}
             layout={layout}
-            looked={line.stream === streamOf(track.node.ran) ? at : undefined}
+            looked={line.stream === track.node.key ? at : undefined}
             now={now}
             onPress={onPress}
             onSelect={() => onSelect(track)}

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-31
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 tags: [playground, session, runner, host-modules]
 ---
 
@@ -159,8 +159,16 @@ build always records and exports every start and every exportable public constan
   where a crash came into its call or its own code panicked, told before its start; or
   `unsettled`, keeping its waits where its run's end left them open, none where it was let go of
   as the run goes on), and its `delegate`'s line is told with it (`delegatedAt`),
-  the last row of its stack. It is on its context's track (`trackOf`): drawn on that row in the
-  look of live code, named as its context, and stepped as its context's.
+  the last row of its stack. It is on its context's track (`trackOf`): named as its context
+  and stepped as its context's. The timeline draws it in a lane under that context's row
+  (`playground/frame/timeline/model/lanes.ts`), in the look of live code, one line from its beginning to
+  its end: each job takes the first lane whose last job was over before it began, so two alive at
+  once are apart and no more lanes are drawn than jobs were ever alive at once. A lane is named by
+  what its job was delegated, and each row is read off the run in `model/rows.ts` beside it.
+  A job whose own code stands on no line (what it was delegated gave a future back and returned)
+  stands on its `delegate`'s at every moment (`Moments`, `lineWithNone`). What awaits a job says
+  which (`Awaited.job`), so a future of one that made no call is read by how the job stands; and
+  a panic of a job ends the run as that job's (`endedByFailure`), whichever live run served it.
 - **What a run's end leaves open** is told as it ends, standing on what it awaited: a start not
   over is `unsettled` at its wait, keeping its waits as a context left open keeps its own, and a
   crash let through to a call a context's job made failed that context, told before the start
@@ -253,7 +261,9 @@ stands, for what already ran and for what the step lets run alike.
   let through, or as the person does something else to the pace, a pause among it.
 - **A track is stepped as one** (`session/run/places-stepped.ts`): a context's lines and its
   jobs' are walked in the order they ran, from the stream of the place stood on. Over, out and
-  back run whole a job delegated beneath the line stood on; only into enters it. A start has none
+  back run whole a job delegated beneath the line stood on; only into enters it. Over and out
+  enter no job at all: a line awaiting the future of a job delegated lines before is gone over to
+  the next line of the one stepping, where back enters a job that ran between. A start has none
   of the lines of the jobs it serves.
 - **Every place a step can stand on is one place of the run** (`placesOf`,
   `src/playground/history/places.ts`), which the page asks for as the run goes on (`places`) and
@@ -388,7 +398,8 @@ job, by which a job's context learns its parent.
   its stack and values are read where that line began.
 - **The timeline's line is moved over every context's places** (`playground/frame/timeline/seek.ts`),
   dragged by its handle or by the keys of a slider, running nothing. One layout
-  (`playground/frame/timeline/columns.ts`) says where a place is drawn and which one a drag finds, so
+  (`playground/frame/timeline/model/columns.ts`) says where a place is drawn and which one a drag finds, at
+  the scale the page's slider sets (`scaleKey`, the width a column has by itself its middle), so
   the line stands where the drag left it: a stretch's places lie evenly in its column, 10 px apart up
   to 640 px; one with more places than that gives a drag one a pixel, and the keys reach the rest. By
   their steps they lay on top of each other, a library running thousands between two of the person's

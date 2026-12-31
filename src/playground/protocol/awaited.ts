@@ -6,7 +6,7 @@
  */
 
 import type { Site } from '../../runtime/observer/sites.ts';
-import type { RanBy } from './ran-by.ts';
+import type { JobNamed, RanBy } from './ran-by.ts';
 
 /** A union by kind: no field is optional that its kind always has. */
 export type Awaited =
@@ -20,9 +20,16 @@ export type Awaited =
   /**
    * An external call, its own (`call`) or a delegated job's (`job`): `call` where one is open, and
    * the stand-in whose module implements it, the panel it belongs to. A job's result is awaited
-   * before any call of it is open.
+   * before any call of it is open, and of a job that calls nothing: `job` says which, by its
+   * context and number, every attempt of it one job to what awaits it.
    */
-  | { readonly kind: 'call' | 'job'; readonly call?: number; readonly standIn?: string }
+  | { readonly kind: 'call'; readonly call?: number; readonly standIn?: string }
+  | {
+      readonly kind: 'job';
+      readonly job?: Pick<JobNamed, 'context' | 'number'>;
+      readonly call?: number;
+      readonly standIn?: string;
+    }
   | { readonly kind: 'other' };
 
 /** The external call `awaited` is on, where it is on one that is open: its own, or its job's. */

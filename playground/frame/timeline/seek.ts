@@ -3,8 +3,8 @@
  * put where the ruler of times is pressed, or moved by the keys a slider takes. It looks at what
  * already ran and runs nothing.
  *
- * - **It snaps to the place drawn nearest** (columns.ts), every place a step can stand on being one.
- *   Its right end is the newest.
+ * - **It snaps to the place drawn nearest** (model/columns.ts), every place a step can stand on
+ *   being one. Its right end is the newest.
  * - **The keys go a place at a time,** but past where a stretch stopped in a library, unless its
  *   lines are stepped into: a drag comes to every mark there is, going along the run never leads
  *   into code the person asked to be passed.
@@ -21,7 +21,7 @@ import {
 } from '@istalang/ista/playground';
 import type { BaseSession } from '../../view/base-session.ts';
 import { lookBack, newestPlace } from '../../view/history/position.ts';
-import { type Layout, type PlaceDrawn, placeNear, type StretchesLaid } from './columns.ts';
+import { type Layout, type PlaceDrawn, placeNear, type StretchesLaid } from './model/columns.ts';
 
 /** Where a key of a slider moves the line. */
 export type SeekKey = 'before' | 'after' | 'farBefore' | 'farAfter' | 'first' | 'newest';

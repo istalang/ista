@@ -2,7 +2,7 @@
  * The shop's delegated work, as a page tells it (docs/arch/playground.md, Who ran it): `main` runs
  * to the line it awaits its context at and stands there to the answer, and every job the context
  * delegates, the library's connections and transactions under `purchase.ista`'s own lines, is a
- * stream of its own on the context's track, none of it `main`'s.
+ * stream of its own in a lane under the context's row, none of it `main`'s.
  *
  * Here and not beside the timeline's model: only the shop has a library delegating under an
  * author's line, and a `main` whose awaits before its context take no time of the clock.
@@ -14,7 +14,7 @@ import { contextOf, isOfLibrary, ranOf, stretchesOf, trackOf } from '@istalang/i
 import { exampleBuild } from 'ista-playground/web/page-program';
 import { exampleStarted } from 'ista-playground/web/testing/example-started.test-kit';
 import { expect, it } from 'vitest';
-import { timelineOf } from '../../../playground/frame/timeline/timeline-model.ts';
+import { timelineOf } from '../../../playground/frame/timeline/model/timeline-model.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { hosts } from './hosts.ts';
 import { shop } from './shop-example.ts';
@@ -82,18 +82,22 @@ it("tells the shop's jobs on their context's track, `main` awaiting from its lin
   expect(ofMain.steps.length).toBeGreaterThan(0);
   expect(ofPurchase).toEqual([]);
 
-  // On the timeline every stretch of a job is a column of the context's row, none of `main`'s,
-  // whose line goes on over its awaits of the database, which took no time, and breaks at the context.
+  // On the timeline every stretch of a job is in a lane under the context's row, none of that
+  // row's nor of `main`'s, whose line goes on over its awaits of the database, which took no
+  // time, and breaks at the context. The jobs follow each other: they share lanes.
   const { tracks } = timelineOf(viewed, new Map(), false);
-  const row = (name: string) => tracks.find(({ node }) => contextOf(node.ran) === name);
+  const lanes = tracks.filter(({ node }) => node.key.startsWith('lane:purchase:'));
+  const itsRow = tracks.find(({ node }) => node.key === 'context:purchase');
   const started = tracks.find(({ node }) => node.isStart);
   const covers = (track: typeof started, column: number) =>
     track?.ran.some(({ from, to }) => column >= from && column <= to) === true;
   const stretches = stretchesOf(moments);
   const columns = stretches.flatMap((stretch, column) => (isJob(stretch.stream) ? [column] : []));
   expect(columns.length).toBeGreaterThanOrEqual(jobs.size);
-  expect(columns.filter((column) => !covers(row('purchase'), column))).toEqual([]);
-  expect(columns.filter((column) => covers(started, column))).toEqual([]);
+  expect(lanes.length).toBeGreaterThan(0);
+  expect(lanes.length).toBeLessThan(jobs.size);
+  expect(columns.filter((column) => !lanes.some((lane) => covers(lane, column)))).toEqual([]);
+  expect(columns.filter((column) => covers(itsRow, column) || covers(started, column))).toEqual([]);
   expect(started?.ran).toHaveLength(2);
 
   // What a job asked says its context.

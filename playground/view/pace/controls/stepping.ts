@@ -161,15 +161,17 @@ function shortWords(viewed: Viewed, { short, call: held }: Stepped): string | un
 }
 
 /**
- * Whether `place` is how its context stands now, its last, whoever ran since: come to from the
- * present, or from a place after it. The page looks at the present, and says the program is
- * paused: a step never takes it back in time, and one gone to where it waits, having run nothing
- * since the place looked at, stands at the present.
+ * Whether `place` is how its context stands now, the last of its track, whoever ran since: come to
+ * from the present, or from a place after it. The page looks at the present, and says the program
+ * is paused: a step never takes it back in time, and one gone to where it waits, having run
+ * nothing since the place looked at, stands at the present. A job's last place is no present of
+ * its context, which went on: asked of the job alone, every job's end would be one.
  */
-const isStanding = (viewed: Viewed, place: Place): boolean => {
-  const { position } = viewed;
-  const stream = viewed.moments[place.moment]?.stream;
-  const last = stream === undefined ? undefined : lastOf(viewed, ranOf(stream));
+export const isStanding = (viewed: Viewed, place: Place): boolean => {
+  const { position, moments } = viewed;
+  const stream = moments[place.moment]?.stream;
+  const itsOwn = stream === undefined ? undefined : onTrack(ranOf(stream));
+  const last = itsOwn && moments.findLast((each) => itsOwn(each.stream));
   const isLast = place.step === undefined && last?.moment === place.moment;
   return isLast && (position === undefined || isPlaceBefore(place, position));
 };

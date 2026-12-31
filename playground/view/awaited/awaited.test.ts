@@ -39,6 +39,24 @@ describe('a future held in a variable', () => {
     );
   });
 
+  it('says of a job by how the job stands: no answer yet while it runs, answered once it returned', () => {
+    const welcome = { context: 'welcome', number: 0 };
+    const job = (state: 'running' | 'returned') =>
+      ({
+        kind: 'job',
+        ...welcome,
+        attempt: 0,
+        by: 'main',
+        delegatedAt: undefined,
+        state,
+        waits: [],
+      }) as const;
+    const of = { kind: 'job', job: welcome } as const;
+    expect(futureWords(viewedOf([...waiting, job('running')]))(of)).toBe('no answer yet');
+    // It made no call, so no call says it: the job's own end does.
+    expect(futureWords(viewedOf([...waiting, job('returned')]))(of)).toBe('answered');
+  });
+
   it('says when a timer is due', () => {
     // The year of the session's clock goes without saying.
     expect(futureWords(viewedOf(waiting))({ kind: 'timer', timer: 1, until: timerDue })).toBe(
