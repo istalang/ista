@@ -58,19 +58,18 @@ function Ran({
   columns,
   inScope,
 }: {
-  /** The columns it ran in. */
-  readonly ran: readonly number[];
+  readonly ran: Track['ran'];
   readonly columns: readonly Column[];
   readonly inScope: boolean;
 }): ReactNode {
-  return ran.map((column) => (
+  return ran.map(({ from, to }) => (
     <span
       className={`absolute top-[11px] h-[3px] rounded-full ${inScope ? 'bg-ice' : 'bg-line3'}`}
-      data-ran={column}
-      key={column}
+      data-ran={from}
+      key={from}
       style={{
-        left: columns[column]?.left,
-        width: (columns[column]?.mark ?? 0) - (columns[column]?.left ?? 0),
+        left: columns[from]?.left,
+        width: (columns[to]?.mark ?? 0) - (columns[from]?.left ?? 0),
       }}
     />
   ));

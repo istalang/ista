@@ -409,3 +409,25 @@ REVIEW (gima, r61), at 4153f2ef6f, and again at 75116f8a27 (a comment alone):
 > on P5b is left.
 
 QA: skipped by the lead's brief, the final QA rechecks W1 to W3 by hand.
+
+## REOPENED 6: the highlight lost on the timeline, and a live function's line
+
+SHIPPED:
+- **The highlight of the line stood on stays.** Walking into a library's file opened it as a document of
+  the editor's, and a program lists its modules in the order it loaded them, an open document first. A
+  build is told by that list, so the page read the same texts as another program: "Build 1, behind your
+  code", every mark of the run muted as of lines that may have moved, until the next build. The files are
+  now told by path (`readOf`, `src/playground/build/program-builds.ts`).
+- **A live function's line is one** over the awaits that took no time (`livePieces`,
+  `timeline-model.ts`). It breaks where the function really waited: the run's clock moved, or a person
+  answered meanwhile, for whom the clock stays. A context keeps a piece a stretch. `design-next.md` amended.
+
+DEVIATED: none. PLAN IMPACT: `Track.ran` is pieces, `{ from, to }`, no more columns.
+
+CHECKS: in a browser on the ORM's page, held keys, drags, steps, tracks and files at random, with and without
+the libraries: lost within two moves before, never in 149 readings after. Quick tests of the playground
+and `src/playground`, 957 passed, each fix with one red first; typecheck, lint, cohesion.
+
+REVIEW, QA: skipped by the lead's brief (the human's rule for small changes).
+
+RISK: a stand-in's answer a person lets go by hand from its panel counts as no wait, since no time passed.

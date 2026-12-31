@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { projectModule } from '../editor/breakpoints/project-breakpoints.ts';
 import { type Example, hostsOf } from '../examples/examples.ts';
 import { exampleBuild, pageProgram } from './page-program.ts';
-import { programPath } from './workspace-document.ts';
+import { programPath, projectDocument } from './workspace-document.ts';
 
 const built = (build: ReturnType<typeof exampleBuild> | undefined) => {
   if (build?.kind !== 'built') {
@@ -136,6 +136,20 @@ describe("a page's program", () => {
       'extern live fn send',
     );
     expect(() => page.source({ file: 'other.ista', of: 'inUse' })).toThrow('holds no source file');
+  });
+
+  it('reads the same texts once a library’s file is opened as it stands, however a page came to it', () => {
+    const page = pageProgram(shop.text, shop.files);
+    const hosts = hostsOf(shop);
+    const build = built(page.pending(hosts, shop.id)?.());
+    // As the language server takes a document the editor opened (lsp/server.ts).
+    const opened = projectDocument('../mail/send.ista');
+    const { workspace, documents } = page.projects.of(opened);
+    workspace.write(documents.moduleOf(opened), 'extern live fn send(text: String)\n');
+    expect(page.texts(hosts, shop.id).told).toBe(build.told);
+    expect(page.pending(hosts, shop.id)).toBeUndefined();
+    workspace.write(documents.moduleOf(opened), 'extern live fn send(text: String) \n');
+    expect(page.texts(hosts, shop.id).told).not.toBe(build.told);
   });
 
   it('makes no build alike the last, and one again for another example or other files', () => {
