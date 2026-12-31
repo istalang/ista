@@ -1,6 +1,6 @@
 /**
- * The top bar's one button in a real browser (header.tsx): Build, Run main or Stop, whichever the
- * build and the run make it, pressed as a person presses it.
+ * The top bar's one button in a real browser (top-bar/header.tsx): Build, Run main or Stop,
+ * whichever the build and the run make it, pressed as a person presses it.
  */
 
 import type { Locator, Page } from 'playwright';

@@ -6,11 +6,12 @@
  * run stand, and what a press sends.
  */
 
+import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { builds, ended, ready, waiting } from '../panels/testing/leave.test-kit.ts';
-import { editedSource } from './code/edited-source.test-kit.ts';
-import { button, framed, message } from './framed.test-kit.tsx';
+import { builds, ended, ready, waiting } from '../../panels/testing/leave.test-kit.ts';
+import { editedSource } from '../code/edited-source.test-kit.ts';
+import { button, framed, message } from '../framed.test-kit.tsx';
 
 afterEach(cleanup);
 
@@ -21,6 +22,16 @@ const named = (name: string) => screen.queryByRole('button', { name });
 /** The words of the top bar's one button: the one of the three that is there. */
 const topButton = () =>
   ['Build', 'Run main', 'Stop'].filter((name) => named(name) !== null).join(', ');
+
+describe('the brand', () => {
+  it("is the brand's symbol as `npm run brand` writes it, in the link to the site", () => {
+    framed(ready);
+    const image = screen.getByRole('link', { name: 'Ista' }).querySelector('img');
+    const written = image?.getAttribute('src')?.replace('data:image/svg+xml,', '');
+    const source = readFileSync('brand/symbol.svg', 'utf8').trim();
+    expect(decodeURIComponent(written ?? '')).toBe(source);
+  });
+});
 
 describe('the top button', () => {
   it('runs main while the code is the build in use', () => {

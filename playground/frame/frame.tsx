@@ -36,7 +36,6 @@ import type { ProjectFiles } from './code/project-files.ts';
 import { ReadFile } from './code/reading/read-file.tsx';
 import { useReader } from './code/reading/reader.ts';
 import type { ReadSource } from './code/reading/use-source.ts';
-import { Header } from './header.tsx';
 import { type Mode, useTheme } from './layout/layout.ts';
 import { type SourceQuestion, Strip } from './message/message.tsx';
 import { useMessage, useReachedNote, useSay } from './message/use-message.ts';
@@ -53,6 +52,7 @@ import { panelsPlaced } from './places/panels-placed.ts';
 import { type PlacesOpen, usePlacesOpen } from './places/places-open.ts';
 import { IconBar } from './places/side/icon-bar.tsx';
 import { SidePlace } from './places/side/side-place.tsx';
+import { Header } from './top-bar/header.tsx';
 
 /** The code as a page edits it: its project's files, the editor, and what the page asks of it. */
 export interface EditedSource {
