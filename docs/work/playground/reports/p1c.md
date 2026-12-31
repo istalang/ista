@@ -350,3 +350,5 @@ PHASE p1c — done
 SHIPPED: `src/playground/session/app-requests.test.ts` takes `runtimeImport` from the main-programs kit where one test wrote the import out, which `test/run-path.test.ts` refuses. Missed since my checks ran the tests of the folders I touched and not `test/`, which holds the rules over every source.
 CHECKS: `test/run-path.test.ts` and `app-requests.test.ts`, 34 passed; Biome on the file.
 DEVIATED, PLAN IMPACT, DEFERRED, DEBT FILED, RISK: none.
+QA (legi) #235318, verbatim: P1c re-examined: pass, herd verdict p1c approve recorded. 64b1d2615d only takes runtimeImport from the kit, the test is otherwise the same; test/run-path.test.ts and all of src/playground/session pass (208), lint of that folder and the root typecheck clean. I missed this one too: my earlier runs left out test/, where the rules over every source are.
+REVIEW (rose) #235292, verbatim: rose (r20) recorded approve on p1c.
