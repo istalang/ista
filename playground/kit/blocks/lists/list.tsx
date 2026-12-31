@@ -56,13 +56,17 @@ export function Item({
       className={`flex flex-col gap-1.5 border-line border-b px-3 py-[11px] last:border-b-0 ${on ? 'bg-ice-t' : ''}`}
     >
       <div className="flex flex-wrap items-baseline gap-2">
-        {number === undefined ? null : (
-          <span className="font-mono text-[12px] text-mute">{number}</span>
-        )}
-        <span
-          className={`wrap-anywhere min-w-0 flex-1 font-medium text-ink ${mono ? 'font-mono text-[13px]' : ''}`}
-        >
-          {title}
+        {/* As wide as its words ask: a title too long for the badge beside it sends the badge
+            under it, and never is squeezed to a column of a few letters. */}
+        <span className="flex min-w-0 flex-auto items-baseline gap-2">
+          {number === undefined ? null : (
+            <span className="font-mono text-[12px] text-mute">{number}</span>
+          )}
+          <span
+            className={`wrap-anywhere min-w-0 font-medium text-ink ${mono ? 'font-mono text-[13px]' : ''}`}
+          >
+            {title}
+          </span>
         </span>
         {badge}
       </div>
