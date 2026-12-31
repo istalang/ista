@@ -79,7 +79,7 @@ describe('a call into a running context', () => {
 
   it('still open as the session is closed is refused', async () => {
     const slow = program(
-      "from '/std/runtime' import * as runtime",
+      runtimeImport,
       "from '/std/time' import * as time",
       'ista async fn later() -> Int:',
       '  await time.delay(1h)',
