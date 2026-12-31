@@ -33,6 +33,7 @@ import type { StreamState } from '../../record/stream-steps.ts';
 import type { JsonText } from '../json-text.ts';
 import type { RanBy, TimerNamed } from '../ran-by.ts';
 import type { TimeTold } from '../time-told.ts';
+import type { Turn } from './runner-turns.ts';
 
 /**
  * How an external call is answered: with a value, the failure its type expects being one (a
@@ -94,16 +95,14 @@ export type ContextState =
   | { readonly kind: 'ready' | 'waiting' | 'finished' }
   | ({ readonly kind: 'panicked' | 'terminated' } & Failure);
 
-/** What a stand-in's host half asks of the program (`Base.app`), which the session makes. */
+/**
+ * What a stand-in's host half asks of the program (`Base.app`), which the session makes: a turn
+ * of its kind but for what the session alone gives one, a start's name and whether a call makes
+ * its context.
+ */
 type AppRequest =
-  | { readonly kind: 'start'; readonly function: string; readonly arguments: JsonText }
-  | {
-      readonly kind: 'call';
-      readonly id: string;
-      readonly context: string;
-      readonly function: string;
-      readonly arguments: JsonText;
-    };
+  | Omit<Extract<Turn, { kind: 'start' }>, 'name'>
+  | Omit<Extract<Turn, { kind: 'call' }>, 'makes'>;
 
 /** A log record as it crosses: its fields as JSON text. */
 export interface LogTold {
