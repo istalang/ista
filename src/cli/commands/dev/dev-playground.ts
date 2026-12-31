@@ -58,15 +58,35 @@ export interface DevPlayground {
 /** How long after a change the files are read, in milliseconds: a save of several files in one. */
 const settleAfter = 60;
 
-/** `run` called once `settleAfter` passed since the last `touch`, unless stopped by then. */
+/**
+ * How often the files are read with no change told, in milliseconds: the net under the watch. A
+ * system's watch is live some time after it is asked for (its stream starts on a thread of its
+ * own, late on a busy machine), tells nothing of a change made until then, and goes quiet for good
+ * once it fails (watched-folders.ts). A reading asks each file read whether it stands as it was,
+ * and tells nothing where all do, so it costs a look at each, seldom.
+ * Rejected: reading at a page's command alone, which leaves Run offered over code that changed.
+ */
+const readAgainEvery = 2000;
+
+/**
+ * `run` called once `settleAfter` passed since the last `touch`, and every `readAgainEvery` with
+ * none, unless stopped by then.
+ */
 function settled(run: () => void) {
   let timer: NodeJS.Timeout | undefined;
+  const touch = () => {
+    clearTimeout(timer);
+    timer = setTimeout(run, settleAfter);
+  };
+  const again = setInterval(touch, readAgainEvery);
+  // Nothing of a process is kept alive by it.
+  again.unref();
   return {
-    touch: () => {
+    touch,
+    stop: () => {
       clearTimeout(timer);
-      timer = setTimeout(run, settleAfter);
+      clearInterval(again);
     },
-    stop: () => clearTimeout(timer),
   };
 }
 

@@ -9,6 +9,8 @@
  * - **Told of any change, not of which:** what a change means is its reader's to say, by what it
  *   read (project-builds.ts, panels.ts), so nothing here knows a source from a panel.
  * - What an installer or Git writes below the project is no change of it.
+ * - **A change may go untold:** one made before a watch just asked for is live, or after it
+ *   failed. Whoever reads at a change reads now and then with none (dev-playground.ts).
  * - Node's own `watch`: recursive on every platform Node 24 runs on, and the toolchain needs
  *   nothing of a watcher but "something moved here".
  */

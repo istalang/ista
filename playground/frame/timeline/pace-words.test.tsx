@@ -42,13 +42,15 @@ describe('the timeline, once the run is over', () => {
 describe('the line stood on, in words', () => {
   const viewed = () => looking().view.get();
   const ran = { context: 'welcome' } as const;
+  const inEntry = 17;
+  const inAnother = 9;
 
   it('is its line alone in the entry file, and its file too in another of the person', () => {
     const now = viewed();
-    expect(stoodWords(now, ran, { at: site(17), isRead: true })).toBe(
+    expect(stoodWords(now, ran, { at: site(inEntry), isRead: true })).toBe(
       'welcome, ada@example.com, line 17',
     );
-    const elsewhere = { ...site(9), module: '/pkg/hr' };
+    const elsewhere = { ...site(inAnother), module: '/pkg/hr' };
     expect(stoodWords(now, ran, { at: elsewhere, isRead: true })).toBe(
       'welcome, ada@example.com, hr.ista:9',
     );

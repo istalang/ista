@@ -139,22 +139,27 @@ function withCut({ cutMove, clock }: Viewed, words: string): string {
     : `The clock's move to ${dayAndTime(cutMove, yearOf(clock ?? cutMove))} ended at the breakpoint. ${words}`;
 }
 
+/** The place `replayed` in what already ran, on the line `stood` says: whose, its line, what it is. */
+function lookedWords(viewed: Viewed, replayed: Looked, stood: Stood): string {
+  const what = stood.isRead ? placeWords(viewed, replayed) : undefined;
+  const line = stoodWords(viewed, replayed.ran, stood);
+  const there = what === undefined ? line : `${line}, ${what}`;
+  if (!isAtHit(viewed, replayed)) {
+    return there;
+  }
+  // A breakpoint puts the page at its place: said there, where the move ended, and what became
+  // of the run since, which nothing else at that place tells.
+  const since = sinceWords(viewed);
+  return withCut(viewed, since === undefined ? there : `${there}. ${since}`);
+}
+
 /**
  * The timeline's line: where the page stands, on the line `stood` says, in what already ran, or how
  * the run and its pace stand.
  */
 export function paceWords(viewed: Viewed, replayed: Looked | undefined, stood: Stood): string {
   if (replayed !== undefined) {
-    const what = stood.isRead ? placeWords(viewed, replayed) : undefined;
-    const line = stoodWords(viewed, replayed.ran, stood);
-    const there = what === undefined ? line : `${line}, ${what}`;
-    if (!isAtHit(viewed, replayed)) {
-      return there;
-    }
-    // A breakpoint puts the page at its place: said there, where the move ended, and what became
-    // of the run since, which nothing else at that place tells.
-    const since = sinceWords(viewed);
-    return withCut(viewed, since === undefined ? there : `${there}. ${since}`);
+    return lookedWords(viewed, replayed, stood);
   }
   const over = overWords(viewed);
   if (over !== undefined) {

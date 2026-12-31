@@ -56,6 +56,16 @@ describe('Calls', () => {
     expect(text()).toContain(outcome);
   });
 
+  it('goes to the line that made a call, and selects what made it', () => {
+    const { view } = paneled(panel, waiting);
+    fireEvent.click(screen.getByRole('button', { name: 'main.ista:17' }));
+    expect(view.get().source).toMatchObject({ module: '/pkg/main', line: 17 });
+    fireEvent.click(screen.getByRole('button', { name: 'welcome, ada@example.com' }));
+    expect(view.get().selection).toEqual({ context: 'welcome' });
+  });
+});
+
+describe('Calls, by what a stand-in says of a call', () => {
   /** The call the mail stand-in answered, told again with its stand-in's `words` of it. */
   const mailedAs = (words: NonNullable<EventOf<'call'>['words']>): EventOf<'call'> => {
     const mailed = waiting.find(
@@ -81,14 +91,6 @@ describe('Calls', () => {
     expect(text()).not.toContain('No calls yet');
     expect(text()).toContain('None listed here: one statement is a line of Logs');
     expect(report()?.count).toBe(1);
-  });
-
-  it('goes to the line that made a call, and selects what made it', () => {
-    const { view } = paneled(panel, waiting);
-    fireEvent.click(screen.getByRole('button', { name: 'main.ista:17' }));
-    expect(view.get().source).toMatchObject({ module: '/pkg/main', line: 17 });
-    fireEvent.click(screen.getByRole('button', { name: 'welcome, ada@example.com' }));
-    expect(view.get().selection).toEqual({ context: 'welcome' });
   });
 });
 
