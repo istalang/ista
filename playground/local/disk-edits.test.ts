@@ -133,6 +133,27 @@ describe('a file edited on the page', () => {
     expect(unsaved()).toEqual(['main.ista']);
   });
 
+  it('is saved as it last stood where it is saved again before the first save is answered', async () => {
+    // A build holds the server for seconds, so a second press comes before the first's answer.
+    const pressedAgain = edited({ 'main.ista': 'one' });
+    pressedAgain.type('main.ista', 'two');
+    const twice = [pressedAgain.edits.save('main.ista'), pressedAgain.edits.save('main.ista')];
+    expect(await Promise.all(twice)).toEqual([undefined, undefined]);
+    expect(pressedAgain.disk.get('main.ista')).toBe('two');
+    expect(pressedAgain.unsaved()).toEqual([]);
+
+    const typedOn = edited({ 'main.ista': 'one' });
+    typedOn.type('main.ista', 'two');
+    const first = typedOn.edits.save('main.ista');
+    typedOn.type('main.ista', 'three');
+    expect(await Promise.all([first, typedOn.edits.save('main.ista')])).toEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(typedOn.disk.get('main.ista')).toBe('three');
+    expect(typedOn.unsaved()).toEqual([]);
+  });
+
   it('stays unsaved where the server refuses the write, which says why', async () => {
     const { edits, disk, type, unsaved } = edited({ 'main.ista': 'one' });
     type('main.ista', 'two');

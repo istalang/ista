@@ -41,7 +41,7 @@ import {
   firstLineInSight,
   tabsOpen,
 } from '../frame/code/code-driven.test-kit.ts';
-import { jobs, linkedProgram, prices } from '../frame/code/linked-project.test-kit.ts';
+import { jobs, LINKED, linkedProgram, prices } from '../frame/code/linked-project.test-kit.ts';
 import { codeInShellsTests } from '../frame/code-in-shells.test-kit.ts';
 import {
   contextStands,
@@ -260,6 +260,46 @@ function linkedProject(): string {
   });
   return join(root, 'shop');
 }
+
+it('says what is wrong in what is typed as it is typed, and takes no typing in a library’s file', {
+  timeout,
+}, async () => {
+  const cwd = linkedProject();
+  const { page } = await running(undefined, cwd);
+  await typedAtEnd(page, 'fn wrong() -> Int: "no"');
+  // The language server's word on the page's text: the disk holds none of it, nor any build.
+  await codeRegion(page).locator('.squiggly-error').first().waitFor();
+  await expect.poll(() => unsavedMarks(page)).toBe(2);
+
+  const library = join(cwd, '../kit/jobs.ista');
+  await page.getByRole('region', { name: 'Files' }).getByRole('button', { name: LINKED }).click();
+  await fileRow(page, 'jobs.ista').click();
+  await codeRegion(page).getByText('read only').waitFor();
+  await typedAtEnd(page, TYPED);
+  await page.keyboard.press(saveKey);
+  expect(await codeRegion(page).getByText(TYPED).count()).toBe(0);
+  // The project's edited file alone is marked still, and the library's stands as it was.
+  expect(await unsavedMarks(page)).toBe(2);
+  expect(readFileSync(library, 'utf8')).toBe(jobs);
+});
+
+it('hears of a file changed while ista dev was stopped, what was typed here kept', {
+  timeout,
+}, async () => {
+  const { page, dev, rewrite, read, restarted } = await running();
+  await typedAtEnd(page, TYPED);
+  await expect.poll(() => unsavedMarks(page)).toBe(2);
+  await dev.stop();
+  rewrite(logged('while away'));
+  await restarted();
+  await strip(page)
+    .getByText('main.ista changed on the disk while you edited it here.')
+    .waitFor({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Keep mine' }).click();
+  await page.keyboard.press(saveKey);
+  await expect.poll(() => unsavedMarks(page)).toBe(0);
+  expect(read()).toContain(TYPED);
+});
 
 codeInShellsTests(async () => (await running(undefined, linkedProject())).page);
 

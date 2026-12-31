@@ -9,8 +9,8 @@
  *   takes the disk's text, and goes where the disk lost it. An edited one keeps the page's text,
  *   and the person is asked which stands; kept, the page's is an edit of the disk's new text
  *   from then on, so a save writes it over nothing unseen.
- * - **A save is of one file, as it stands when asked:** the server takes it only over the text
- *   the page read (`of`), and whatever was typed while it was written is unsaved after it. The
+ * - **A save is of one file, as it stands at its turn,** a file's saves one after another: the
+ *   server takes it only over the text the page read (`of`), and whatever was typed while it was written is unsaved after it. The
  *   disk read meanwhile holding the very text being written is the save's own doing, no change
  *   of another's to ask about.
  * - **One text is compared, the page's:** a document reads a text its own way (a line's end, a
@@ -66,6 +66,8 @@ export class DiskEdits {
   readonly #theirs = new Map<string, DiskText | undefined>();
   /** The text of each file being written. */
   readonly #saving = new Map<string, string>();
+  /** Each file's last save asked for, over once it was answered. */
+  readonly #turns = new Map<string, Promise<void>>();
   readonly #unsaved: Store<ReadonlySet<string>> = stored<ReadonlySet<string>>(new Set());
   readonly #asked: Store<SourceQuestion | undefined> = stored<SourceQuestion | undefined>(
     undefined,
@@ -167,8 +169,25 @@ export class DiskEdits {
     this.#derive();
   }
 
-  /** Writes the file at `path` as the page has it; why it was not written, where it was not. */
-  async save(path: string): Promise<string | undefined> {
+  /**
+   * Writes the file at `path` as the page has it; why it was not written, where it was not. A
+   * file's saves go one after another, each of the text and the disk's as they stand at its
+   * turn: one sent beside another would name a text of the disk the other is replacing.
+   */
+  save(path: string): Promise<string | undefined> {
+    const turn = (this.#turns.get(path) ?? Promise.resolve()).then(() => this.#write(path));
+    // The next waits for this one however it ends, and hears nothing of how.
+    this.#turns.set(
+      path,
+      turn.then(
+        () => undefined,
+        () => undefined,
+      ),
+    );
+    return turn;
+  }
+
+  async #write(path: string): Promise<string | undefined> {
     const text = this.#texts.held()[path];
     const of = this.#base.get(path);
     if (text === undefined || text === of?.text) {
