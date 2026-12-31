@@ -5,8 +5,8 @@
 
 import type { ReactNode } from 'react';
 import type { useDragging } from './dragging.ts';
+import type { Timeline } from './model/timeline-model.ts';
 import type { Seek, SeekKey } from './seek.ts';
-import type { Timeline } from './timeline-model.ts';
 
 const slides: ReadonlyMap<string, SeekKey> = new Map([
   ['ArrowLeft', 'before'],

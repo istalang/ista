@@ -62,8 +62,8 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   person's: a struct of them alone is its name, `Runtime`. A future says how it stands: `no answer
   yet`, `timer, due Thu 31 Dec, 10:00`, `context leave-sara, no answer yet`.
 - **What ran is named by its function:** `main`; any other start with its number among the starts
-  of that function, `requestLeave 1`; a context by its function and its first input in a few
-  words, `requestLeave, sara`, the name its program gave it beside, muted. A function is named as
+  of that function, `requestLeave 1`; a context by the call it runs, `requestLeave(sara)`
+  (what it was given as values are written, by fewer words where long), the name its program gave it beside, muted. A function is named as
   its author wrote it, a block as `block in main`; a library's frame says whose it is, `library
   orm 0.3.1`, `library std`: a package by the last part of the path the code reaches it by
   (`/lib/orm`), never its manifest's name, which is an address.
@@ -110,7 +110,7 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   counts what the selection leaves out apart.
 - **Start and the header offer `main`** wherever the program has one, locally too; while the
   first build is made the header's Run main is there, disabled.
-- **The header has one button** (`frame/top-action.ts`): Stop while a run lives, Build while the
+- **The header has one button** (`frame/top-bar/top-action.ts`): Stop while a run lives, Build while the
   code is not the build's in use, else Run main. Nothing builds by itself, in either shell.
 - **A time is written and typed in the person's own zone** (`kit/words/times.ts`), never UTC:
   the clock starts at the real time and is read against a person's own watch.

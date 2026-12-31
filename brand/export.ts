@@ -1,5 +1,6 @@
 /**
- * The brand's images, written from their sources (`npm run brand`; commit what it writes). This
+ * The brand's images, written from their sources (`npm run brand`; commit what it writes): PNGs,
+ * copies, and modules for a page with no file of its own to serve. This
  * folder holds every source as an SVG; whoever shows an image reads it where that tool looks, so each
  * image below goes to its reader's folder. The site imports its wordmark from `brand/` itself.
  *
@@ -50,6 +51,31 @@ const images: Readonly<Record<string, Image>> = {
 /** Sources served as they are, from a folder their reader fixes. */
 const copies: Readonly<Record<string, string>> = { 'website/public/favicon.svg': 'symbol' };
 
+/**
+ * Sources a page draws with no file of its own to serve: a module holding the source as a data
+ * URL, by the name it exports. The playground's page is built into the package and shown by shells
+ * that serve what they choose, so its symbol travels in its code.
+ */
+const modules: Readonly<Record<string, { readonly source: string; readonly name: string }>> = {
+  'playground/frame/top-bar/brand-symbol.ts': { source: 'symbol', name: 'brandSymbol' },
+};
+
+const svgUrl = 'data:image/svg+xml,';
+
+/** The module of `source` as a data URL, as the formatter leaves it. */
+const moduleOf = (source: string, name: string): string =>
+  [
+    '/**',
+    ` * The brand's ${source} as a data URL, written from \`brand/${source}.svg\` by \`npm run brand\`: edit`,
+    ' * the source, never this.',
+    ' */',
+    '',
+    `export const ${name} =`,
+    "  // biome-ignore lint/security/noSecrets: a drawing's paths read as one to the lint.",
+    `  '${svgUrl}${encodeURIComponent(sourceOf(source).trim()).replaceAll("'", '%27')}';`,
+    '',
+  ].join('\n');
+
 function sourceOf(name: string): string {
   return readFileSync(join(brand, `${name}.svg`), 'utf8');
 }
@@ -71,6 +97,9 @@ function drawable(name: string): string {
 
 for (const [path, name] of Object.entries(copies)) {
   write(path, sourceOf(name));
+}
+for (const [path, { source, name }] of Object.entries(modules)) {
+  write(path, moduleOf(source, name));
 }
 
 await Promise.all(

@@ -16,7 +16,10 @@
  *   `delegate` goes into the job's lines, and from a job's last back to its context's. Never to
  *   the line stood on: a job that runs what its `delegate`'s own line wrote is no step from it.
  *   Nor, over, out or back, into a job the line gone over delegated, itself or by what it
- *   calls: a line is run whole, its jobs with it, and only a step into enters them.
+ *   calls: a line is run whole, its jobs with it, and only a step into enters them. Nor, over or
+ *   out, into any job at all: a line that awaits the future of a job delegated lines before is
+ *   gone over to the next line of the one stepping (the human's ruling). Back does enter one that
+ *   ran between: it is where the track last stood.
  *   Nor to a line behind the place looked at (`StepAsked.after`): a context stepped from where
  *   it waits goes on by its own wait, whatever its job ran since it stood there.
  * - **The stream stepped in is the one the place stood on is of,** where that is of the track
@@ -77,7 +80,9 @@ interface Steps {
 
 /**
  * What `way` runs whole of its own stream, from `standing` to the step `landed` on: the line
- * stood on and all it calls, or back, the line come to. Into runs nothing whole.
+ * stood on and all it calls, or back, the line come to and the line stood on as far as it had run
+ * by then (stood where it returned, its jobs are behind it as the come-to line's are). Into runs
+ * nothing whole.
  */
 function ranWhole(way: StepWay, standing: StoodOn, landed: number | undefined): Steps | undefined {
   const stood = standing.line?.step ?? 0;
@@ -85,7 +90,7 @@ function ranWhole(way: StepWay, standing: StoodOn, landed: number | undefined): 
     return undefined;
   }
   return way === 'back'
-    ? { from: landed ?? stood, to: stood }
+    ? { from: landed ?? stood, to: Math.max(stood, standing.after + 1) }
     : { from: stood, to: landed ?? Number.POSITIVE_INFINITY };
 }
 
@@ -151,8 +156,14 @@ export class PlacesStepped {
     const back = way === 'back';
     const isBeside = besideOnTrack(ranOf(stream));
     const whole = ranWhole(way, standing, landed);
+    // Forward, only a step into enters a job: over and out come to a line of the one stepping,
+    // or from a job's end to its context's.
+    const enters = back || way === 'into';
     return this.#lineOf({
-      of: (each) => isBeside(each) && !this.#isDelegatedIn(each, stream, whole),
+      of: (each) =>
+        isBeside(each) &&
+        (enters || !('job' in ranOf(each))) &&
+        !this.#isDelegatedIn(each, stream, whole),
       moment: back ? from.moment : Math.max(from.moment, after?.moment ?? -1),
       libraries,
       back,

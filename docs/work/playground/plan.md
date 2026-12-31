@@ -399,6 +399,59 @@ Done when:
   page's text is kept and the page says the disk's changed, offering to load it.
 - Saving builds nothing: building stays the top button's.
 
+## P11 · Start moves to the top button
+
+The designer's page "Run menu" (`design-run/`, its `RunSpec.dc.html` first; `design-next.md`
+§ Start from the top button). Own worktree, beside P10: it touches the top bar, the side bar's
+icons and the Start section, not the source area. Reviewer: yes (a panel removed, a dialog and
+a list added). QA: the final QA's, on the rebuilt pages.
+
+Done when:
+
+- The Start icon and its panel are gone; the icon bar is Files, Debugger, Calls. Nothing of the
+  Start section is left behind unused.
+- An arrow joined to the right of the top button, each with its own border as `run.css` draws
+  them, opens the list of functions that can be started, each with its parameters; `main` is
+  not in it. Escape or a press outside closes it.
+- Pressing a function opens the dialog: its name, one field per parameter with its type (a
+  struct: one per field), Cancel and Start. It is the Start panel's form, the same fields and
+  checks moved, not a second one; a wrong value is marked on its field and the dialog stays
+  open; what was typed is there the next time; no parameters reads "No parameters".
+- The arrow by the button's state: Build, dimmed; Run main, the function starts a new run;
+  Stop, the function joins the running program.
+- The Calls icon is an inbox (what needs the person), from the product's own icon set.
+- At every width the frame supports the button, its arrow, the list and the dialog are in
+  sight and usable.
+
+## P12 · Timeline filter by path
+
+The designer's page "Timeline filter" (`design-filter/`, its `FilterSpec.dc.html` first;
+`design-next.md` § What the timeline shows). Own worktree, beside P10 and P11: it touches the
+timeline's bar, its model and stepping, not the top bar or the source area. Reviewer: yes (one
+rule replaces two, and stepping reads it). QA: the final QA's, on the rebuilt pages.
+
+Done when:
+
+- One button, left of the zoom slider, takes the place of the checkboxes Step into libraries
+  and Hide returned; its dropdown opens upwards, right edges aligned, and closes on Escape or a
+  press outside.
+- The dropdown is one tree of the paths the program uses. Its top items are not a fixed three:
+  they are the roots the project's `package.ista` and its mappings give, as the compiler
+  already reads them (the designer's `/pkg`, `/lib`, `/std` are one project's), all alike: an
+  arrow opens a path, a tick shows or hides it with everything under it, a dash means partly
+  shown and a press on it shows all. At first only the project's own code is ticked and every
+  top item is closed. Hide returned sits below the tree and works as before.
+- The button names the top items shown, also when only a part is; none reads "Nothing".
+- One answer, "is this path shown", decides both what the step buttons enter and what the
+  timeline draws: no step of a hidden path is on the timeline, and Step into, over, out, back
+  and Next context pass over them. A breakpoint in a hidden path still stops.
+- A lane whose function lies in a hidden path is not drawn, so with only the project's own code ticked no
+  other root's call has a lane. Where its caller's lane waited on it there is no gap: the
+  caller's line is continuous, and no column of the timeline is left empty by hidden steps.
+- The choice is kept across a reload, as the zoom is. Nothing of the two checkboxes or of a
+  second "is it a library" rule is left behind.
+- At every width the frame supports the button and its dropdown are in sight and usable.
+
 ## Close
 
 ## P6 · Debts

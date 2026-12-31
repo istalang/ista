@@ -35,7 +35,6 @@ import { CodePane, type EditedCode, type UnsavedFiles } from './code/code-pane.t
 import type { ExplorerEdits } from './code/explorer/editing.ts';
 import { type DeleteAsked, deleteQuestion, fileChanges } from './code/file-changes.ts';
 import type { FilesChanged, FilesHeld } from './code/project-files.ts';
-import { Header } from './header.tsx';
 import { useTheme } from './layout/layout.ts';
 import { type SourceQuestion, Strip } from './message/message.tsx';
 import { useMessage, useReachedNote, useSay } from './message/use-message.ts';
@@ -52,6 +51,7 @@ import { panelsPlaced } from './places/panels-placed.ts';
 import { type PlacesOpen, usePlacesOpen } from './places/places-open.ts';
 import { IconBar } from './places/side/icon-bar.tsx';
 import { SidePlace } from './places/side/side-place.tsx';
+import { Header } from './top-bar/header.tsx';
 
 /** The code as a page edits it: its project's files, the editor, and what the page asks of it. */
 export interface EditedSource {

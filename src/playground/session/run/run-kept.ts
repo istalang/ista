@@ -129,6 +129,8 @@ export class RunKept {
       shown: (of, heard) => this.standing.shown(of, heard),
       passed: (call) => this.calls.passed(call),
       isAtRest: (name) => this.standing.isAtRest(name),
+      lineWithNone: (of) =>
+        'job' in of ? this.calls.delegatedAt(of.job.context, of.job.number) : undefined,
     });
     this.standing = new StartsAndContexts({
       emit,
@@ -144,7 +146,7 @@ export class RunKept {
       names: build?.record,
       size: this.#stepsKept,
       awaited: (of, cause) => this.standing.awaited(of, cause),
-      contextRuns: (name, called, input) => this.standing.contextRuns(name, called, input),
+      runs: (of, called, inputs) => this.standing.runs(of, called, inputs),
     });
     this.places = new PlacesStepped({
       moments: () => this.moments.told,

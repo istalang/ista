@@ -206,14 +206,14 @@ export function bothShellsTests(shell: ShellOpened): void {
   }, async () => {
     const page = await shell.fixture();
     await ranWithReceipt(page);
-    await selected(page, 'welcome, ada@example.com');
+    await selected(page, 'welcome("ada@example.com")');
     const places = await placesBack(page);
     expect(new Set(places.map(({ of }) => of)).size).toBeGreaterThan(2);
     for (const { of, selected: track } of places) {
       expect(track?.startsWith(of), `'${track}' selected in the replay of ${of}`).toBe(true);
     }
     // Another chosen by hand holds where the page stands, and gives way as the place moves.
-    await selected(page, 'welcome, ada@example.com');
+    await selected(page, 'welcome("ada@example.com")');
     expect(await paceLine(page)).toContain('Replaymain');
     await movedOn(page);
     expect(await selectedTrack(page)).toBe(MAIN_RETURNED);
@@ -236,7 +236,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     expect(await marksDrawn(page)).toEqual(expect.arrayContaining([...held]));
 
     // A save pressed in the debugger stands as the replay there, as its mark on the timeline does.
-    await selected(page, 'welcome, ada@example.com');
+    await selected(page, 'welcome("ada@example.com")');
     const debugging = await panel(page, 'Debugger');
     await debugging.getByRole('button', { name: firstSave }).click();
     await debuggerShows(page, replay);
@@ -313,7 +313,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     expect(await paceLine(page)).not.toContain('Playing');
     // At the present a step looks at no other place: the program goes on to where it leads.
     await page.keyboard.press('F10');
-    await contextStands(page, 'welcome, ada@example.com, returned');
+    await contextStands(page, 'welcome("ada@example.com"), returned');
     await contextStands(page, MAIN_RETURNED);
     expect(await selectedTrack(page)).toBe(MAIN_RETURNED);
   });

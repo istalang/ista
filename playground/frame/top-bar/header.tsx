@@ -14,12 +14,13 @@
 
 import { builtInIds } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Badge } from '../kit/blocks/badge.tsx';
-import { Button } from '../kit/blocks/button.tsx';
-import { type BaseSession, saying, tell } from '../view/base-session.ts';
-import { hasRan } from '../view/ran.ts';
-import type { Theme } from './layout/layout.ts';
-import { buildWords } from './message/strip.ts';
+import { Badge } from '../../kit/blocks/badge.tsx';
+import { Button } from '../../kit/blocks/button.tsx';
+import { type BaseSession, saying, tell } from '../../view/base-session.ts';
+import { hasRan } from '../../view/ran.ts';
+import type { Theme } from '../layout/layout.ts';
+import { brandSymbol } from './brand-symbol.ts';
+import { buildWords } from './build-badge.ts';
 import { type TopAction, topAction } from './top-action.ts';
 
 const RUN = 'Run main';
@@ -95,10 +96,7 @@ export function Header({
         className="flex items-center gap-2.5 font-semibold text-[15px] text-ink tracking-[-0.02em] no-underline"
         href="https://istalang.com"
       >
-        <span
-          aria-hidden="true"
-          className="size-5 rounded-md bg-[linear-gradient(135deg,var(--color-amber)_0_50%,var(--color-ice)_50%_100%)]"
-        />
+        <img alt="" className="size-6" height={24} src={brandSymbol} width={24} />
         <span className="small:hidden">{ISTA}</span>
       </a>
       {title}

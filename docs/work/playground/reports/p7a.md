@@ -3,6 +3,16 @@ status: done
 ---
 PHASE P7a — done
 
+REOPENED (the human: the playground's top-left icon is not the brand's), no examiners by his ruling.
+
+SHIPPED:
+- The header's mark is the brand's symbol (`brand/symbol.svg`, the site's favicon), 24 px, in every shell: they all draw the frame's one header. `npm run brand` writes it as a module, `playground/frame/top-bar/brand-symbol.ts` (a data URL; `brand/export.ts` `modules`), since the page is built into the package and each shell serves what it chooses: no file to serve, no copy by hand. `header.test.tsx` holds the header's image to the source (red before).
+- `frame/` was at its ten entries: the top bar's files moved to `frame/top-bar/` (`header.tsx`, its test, `top-action.ts`, the symbol), by `tsm move`, imports and docs with them; the badge's words (`buildWords`), which only the header reads, moved from `message/strip.ts` to `top-bar/build-badge.ts`.
+
+FLOOR: quick tests of `playground/frame` and `brand` (227), both typechecks, biome on `playground` and `brand`, cohesion, citations. The whole `npm run lint` (depcruise with it) was still waiting in the machine's queue at the commit.
+NOT MINE, seen: `npm run knip` reports `Card`, `Table`, `Column` of `playground/kit/blocks/` unused, a hint on `@types/react`, and design-next's two css files.
+NOT DONE: no browser look at the header in a shell.
+
 REOPENED (the fifth exploratory test, and the human's rulings since), at 7ed9216b11. No examiners, by the human's change: the lead settles them.
 
 SHIPPED:

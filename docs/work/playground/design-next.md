@@ -3,7 +3,7 @@ description: the final state of the playground page after the "Next changes" des
 status: active
 applies_to: playground
 last_verified: 2026-12-31
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 tags: [playground, design]
 ---
 
@@ -87,6 +87,18 @@ Step back, play, step over, into and out, in that order wherever they are mounte
 - A live function's line is one, over every await that took no time: it breaks only where the function really waited, the run's clock moved or a person answered meanwhile (the human's ruling: dashes at each await said nothing). A context keeps a piece a stretch, since it is saved between two.
 - A clock button in the toolbar opens a menu: Next due, +1 hour, +1 day, +1 week, Go to a time. They send what the Clock panel sends today; Next due is the move to the first of `timersOf` still ahead (one due and held is no move), no new command.
 - A move cut by a breakpoint ends there, and the page says so (`decisions.md`).
+- **Scale.** Far right of the timeline's buttons, a slider sets how wide the columns are: the width
+  they have by themselves is its middle, halved twice to its left and doubled twice to its right,
+  continuously: the timeline follows it as it is dragged. It is the page's own, kept by the browser
+  across a reload as the page's division is; wider than its box, the tracks scroll sideways, and
+  the place looked at stays in sight. Every control of the bar is in sight at every width
+  the frame supports, by one rule, the bar's own (a panel's bar anywhere, `InBar`): the sentence
+  gives way first, to nothing; what is still short of room goes on in a row below, what says how
+  the timeline is shown (the two ticks and the slider) first and together. Nothing of the bar is
+  scrolled to.
+- **The ruler writes the times that fit.** Each column's time is as wide as a label; one is written
+  only where it clears the one written before it, the first always, by one rule from the columns'
+  marks. Each says its day only where that differs from the one written before.
 
 ## Sections, and words removed
 
@@ -102,9 +114,30 @@ Added after wave 8, by the human's word; `research/delegate-tracks.md` has the m
   its attempt, from the job's beginning to its end. No reader finds a job by a function's name.
 - **One identity.** `RanBy` is a start, a context, or a context's job; steps, moments, waits, logs and
   calls all say the same one. A context made inside a job has the delegating context as parent, as today.
-- **Drawn.** A job's stretches stand on its context's row, in the look of live code, between the
-  context's saves. A start that awaits a context is awaiting: its line breaks there, whatever the
-  clock did (this amends "it breaks only where the clock moved or a person answered").
+- **Drawn.** A job is drawn in a lane of its own under its context (indented as a context is under
+  its start), in the look of live code: one line from the job's beginning to its end, its stops marks
+  on it. The context's row keeps its own durable stretches and saves alone. (The human's ruling,
+  looking at the Leave example; it overrules "on its context's row, between the context's saves".)
+- **A lane is one function's** (the human's ruling). One rule gives a job its lane: in the order
+  they began, each takes the first lane of the function it runs whose last job was over before it
+  began. A function has a second lane only while two of its jobs are alive at once, never more
+  lanes than the most of its jobs alive at once; jobs of different functions never share a lane,
+  even one after another. A function's lanes are together, functions in the order each first began.
+- **A lane's name** is the call its job runs, of the job in it where the page looks, in a
+  context's words (`test("europe")`): the session tells it with the job, by the rule a context's
+  is, so within a lane it changes only as what the function was given does. Where it was delegated
+  (`file:line`) is in the name's title, and the name itself only until the job's record says what
+  it runs. A press on it selects that job.
+- **A name is the call it is** (the human's ruling), a context's and a job's by one rule:
+  `test(2.4, "europe")`, the function never cut, every input in order as the page writes a value,
+  in 32 characters between the brackets. An input too long whole is written by the few words the
+  page has for a value in a name (a struct by its first field, `requestLeave(sara)`), `...` where
+  it has none; where not even that fits, one `...` stands for it and all after it. The whole call
+  is the name's title. A block, which nobody calls, is its name alone.
+- **A start's line is unchanged:** one over awaits that took no time, broken where it awaited a
+  context, whatever the clock did (this amends "it breaks only where the clock moved or a person
+  answered"). A piece after an await is code the start really ran, a library's among it (in Leave,
+  `main` going from one `await` to the next on one line: the std's lines of `runtime.once`).
 - **Stacks.** A job's stack ends at its `delegate`, whose site is told; the start's frames serving it
   (`_serve`, `_runJob`) are no part of it.
 - **Stepping.** Next context and Step treat a job as its context's: stepping within `purchase` walks
@@ -129,3 +162,31 @@ Overrules `design.md`'s "shown read only, with no editor" for `ista dev`, by the
 - **The disk stays the truth.** A watched change to a file not edited in the page replaces its
   text; to an edited one, the page keeps its text and says so, offering the disk's.
 - **Build is apart.** Saving builds nothing; what is built is what is on disk, as before.
+
+## Start from the top button
+
+The designer's page "Run menu" (`design-run/`) overrules § The run buttons and the Start
+section of § Sections: where they differ, that page is right.
+
+- **No Start panel.** Starting a function is the top button's: an arrow joined to it opens the
+  list of functions, a function opens a dialog with the form the Start section had. One form,
+  moved; the list and the dialog are the frame's, fed by what the session says can be started.
+- **`main` is the button itself,** so it is not in the list.
+- **The arrow follows the button's state:** dimmed at Build; a new run at Run main; joining the
+  running program at Stop.
+- **Calls is the person's inbox:** its icon says what needs them, not "calls".
+
+## What the timeline shows
+
+The designer's page "Timeline filter" (`design-filter/`) overrules the checkboxes Step into
+libraries and Hide returned on the timeline's bar: where they differ, that page is right.
+
+- **One rule: a path is shown or hidden.** The person ticks paths in one tree whose roots are those
+  `package.ista` and its mappings give (the compiler's reading, never a list of the page's own),
+  all alike, down to the paths the program uses. Stepping and drawing both ask that one
+  rule; "library" is no longer a kind of its own, only a path not ticked.
+- **Hidden means absent, not blank.** A hidden path's steps take no column, its functions no
+  lane, and a caller's lane runs through where it waited on them.
+- **A breakpoint outranks the filter:** one set in a hidden path still stops there.
+- **Hide returned is apart from the paths,** in the same dropdown.
+- **The choice is the person's,** kept across reloads as the zoom is.

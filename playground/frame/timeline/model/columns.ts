@@ -1,7 +1,7 @@
 /**
  * How the timeline lies, in pixels from the left of its tracks: a column for each stretch of the
  * run and for each thing to come, and in a column every place of its stretch. **One rule for what
- * is drawn and what is dragged** (seek.ts): the line stands at a place where a drag finds it.
+ * is drawn and what is dragged** (../seek.ts): the line stands at a place where a drag finds it.
  *
  * - **The places of a column lie evenly,** the last at the column's mark. By their steps they would
  *   lie on top of each other: a library runs thousands between two lines of the person's.
@@ -10,6 +10,8 @@
  * - **A column is as wide as its places need,** `apart` for each, from the least that holds its time
  *   to `widest`: a stretch of more places than that has pixels (a library's loop, stepped into)
  *   gives a drag no more than one a pixel, and the arrow keys reach the rest.
+ * - **The scale is the page's** (scale.ts, the timeline's slider): every column and the gap after
+ *   it as many times wider or narrower, the width they have by themselves its middle.
  */
 
 import type { Place, Stretch } from '@istalang/ista/playground';
@@ -57,18 +59,49 @@ export interface StretchesLaid extends Layout {
   readonly stretches: readonly Stretch[];
 }
 
-/** The columns of a run: a past one by its places, then `coming` of what is to come; `newest` its last moment. */
+/** How wide a column's time is written on the ruler. */
+export const labelWidth = 84;
+
+/** A column's time as the ruler writes it: from `left`, `labelWidth` wide. */
+export interface LabelPlaced {
+  readonly column: number;
+  readonly left: number;
+}
+
+/**
+ * The columns whose time the ruler writes, of `columns`: each centred on its mark, no further
+ * left than the ruler begins, and only where it clears the one written before it. So a scale that
+ * narrows the columns writes fewer times, never one over another; at their own width every one.
+ */
+export function labelsPlaced(columns: readonly Column[]): readonly LabelPlaced[] {
+  const placed: LabelPlaced[] = [];
+  for (const [column, { mark }] of columns.entries()) {
+    const left = Math.max(0, mark - labelWidth / 2);
+    const before = placed.at(-1);
+    if (before === undefined || left >= before.left + labelWidth) {
+      placed.push({ column, left });
+    }
+  }
+  return placed;
+}
+
+/**
+ * The columns of a run: a past one by its places, then `coming` of what is to come; `newest` its
+ * last moment, and `scale` how wide they are, of 1.
+ */
 export function laidOut(
   past: readonly (readonly PlaceRanked[])[],
   coming: number,
   newest: number,
+  scale = 1,
 ): Layout {
   const columns: Column[] = [];
   let left = edge;
   for (const places of [...past, ...Array.from({ length: coming }, () => [])]) {
-    const mark = left + Math.min(widest, Math.max(narrowest, (places.length - 1) * apart));
+    const wide = Math.min(widest, Math.max(narrowest, (places.length - 1) * apart));
+    const mark = left + wide * scale;
     columns.push({ left, mark });
-    left = mark + gap;
+    left = mark + gap * scale;
   }
   const present = columns[past.length]?.left ?? left;
   const drawn = past.flatMap((places, column) => {

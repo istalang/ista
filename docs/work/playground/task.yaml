@@ -106,3 +106,11 @@ phases:
     title: ista dev edits and saves files
     needs: [p8a, p8b, p8c]
     worktree: own
+  - id: p11
+    title: Start moves to the top button
+    needs: [p8a, p8b, p8c]
+    worktree: own
+  - id: p12
+    title: Timeline filter by path
+    needs: [p9]
+    worktree: own

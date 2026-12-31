@@ -36,8 +36,9 @@ export type RunEnd =
   /** A call was answered with a crash. */
   | { readonly how: 'crashed'; readonly call: number }
   /**
-   * The program panicked, `by` who did: the start of its `main`, or a job no start served, the run
-   * serving it gone with it. Its trace is their own (`Standing.error`).
+   * The program panicked, `by` who did: the start of its `main`, or a job, whose panic failed
+   * the run serving it, `main`'s or the one that serves the contexts with no start. Its trace is
+   * their own (`Standing.error`).
    */
   | { readonly how: 'panicked'; readonly by: RanBy; readonly message: string }
   /** The runner itself failed: a bug of the toolchain's, or of a host module outside any call. */
@@ -201,8 +202,8 @@ export type EventBody =
    * A context, as it stands by its last commit. `parent` is what of the program made it.
    * `startedBy` is who asked the start that made it, where a start of the session's did and no
    * code of the program's: its name is then the session's own for it, no program's. `function`
-   * and `input` are the function of the person's it runs and what that was given first, once its
-   * statement record told them.
+   * and `inputs` are the function of the person's it runs and what that call was given, in
+   * order, once its statement record told them; a block, which nobody calls, has none.
    */
   | ({
       readonly kind: 'context';
@@ -210,19 +211,22 @@ export type EventBody =
       readonly parent: RanBy | undefined;
       readonly startedBy?: StartedBy;
       readonly function?: string;
-      readonly input?: RecordedValue;
+      readonly inputs?: readonly RecordedValue[];
     } & Standing)
   /**
    * An attempt of a job a context delegated, as its live code stands in the start `by` serving it:
    * told as a start is, by where its calls wait and by its end. What it ran is on its context's
    * track (ran-by.ts `trackOf`). Its stack ends at the block it was delegated; `delegatedAt` is
    * the line under that: the `delegate` that asked for it, its author's own line that led there
-   * where a library's did.
+   * where a library's did. `function` is what it runs, said as a context's is and by the same
+   * rule: the function that block is the one call of, else the block; none until its record says.
    */
   | ({
       readonly kind: 'job';
       readonly by: string;
       readonly delegatedAt: Site | undefined;
+      readonly function?: string;
+      readonly inputs?: readonly RecordedValue[];
     } & JobNamed &
       Standing)
   /**

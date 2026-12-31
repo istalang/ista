@@ -116,8 +116,8 @@ describe('the debugger, by its tree', () => {
       expect.arrayContaining([
         'requestLeave 1not savedawaiting',
         'approveTo answer',
-        // A context by its function and first input, the name its program gave it beside.
-        'welcome, ada@example.comwelcomeawaiting',
+        // A context by the call it runs, the name its program gave it beside.
+        'welcome("ada@example.com")welcomeawaiting',
         'timerClock',
       ]),
     );

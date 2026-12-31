@@ -505,3 +505,79 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 **Decided for him (the shape, `design-next.md` § Editing and saving; plan.md § P10).** The web shell's editor in both shells; unsaved edits marked as in VS Code and written on Cmd/Ctrl+S; the server writes only files it listed as the project's own; a disk change to an edited file keeps the page's text and offers the disk's; saving builds nothing; a library's and std's files stay read only. Reviewer and QA both, since it writes his disk.
 
 **Alternatives.** Writing each keystroke to disk (no save key, and half-typed code reaches his other tools). Save that also builds (a second way to build beside the one button).
+
+## Main's segments after an await were correct
+
+**His word.** With Step into libraries on, the segments on main after its await did run code (a library's); they were right. The correction above is withdrawn: P9's reopening changes nothing about a start's line, and keeps job lanes, lane reuse and the slider.
+
+## Step over on an await of a job
+
+**Question.** The final QA: Step over on `await b` (a job's future) lands in the middle of the job; the documented rule allowed it.
+
+**Decided.** Step over lands on the next line of the one stepping, never inside the job: stepping over never enters another's work, as with a call. P9's reopening amends the rule.
+
+## A job's lane is named by the function delegated
+
+**Question.** P9's reopening named the lane of a delegated live function by where it was delegated (`main.ista:13`): the page is told no name for it.
+
+**Decided.** The lane is named by the function the job runs (`test`), as a context is named by its function; the session tells it. Where it was delegated stays reachable from the lane, not its name. P9 reopened once more for it, no examiners.
+
+## Lanes belong to a function (the human's word)
+
+**His word.** A lane is reused only by jobs of the same function, so its name stays; a second lane of a function only while two of its jobs run at once; different functions one after another keep different lanes.
+
+**Decided with it.** The lane is named by the function alone; a job's first input and where it was delegated are said on the job's own stretch. This replaces "function and first input" above.
+
+**Corrected by him.** The lane's name keeps the first input too (function and first input, following the job at the place looked at); it changes only when the input does. Lanes still belong to one function.
+
+## Names written as the call (the human's word)
+
+**His word.** `test(2.4)` instead of "test, 2.4"; a long input is written `...`.
+
+**My reading.** A job and a context are named by one rule, so a context reads `rollout(2.4)` too; all inputs in order, each too long to fit written `...`, the full call in the title.
+
+## A long input in a name
+
+**Question.** With names as calls and long inputs written `...`, the Leave example's two contexts both read `requestLeave(...)`: rows, the selection menu and Next context identical.
+
+**Decided.** An input too long whole is written by the short words the page already has for a value in a name (its first field: `requestLeave(sara)`); `...` only where it has none. **Why:** a name that tells two contexts apart is its whole use. **Alternatives:** `...` for every long input as he said (identical names); the own name beside the row (a second name to read).
+
+## Start moves to the top button; Calls gets an inbox icon (the human's word)
+
+**His word.** The Start panel is removed, replaced by the designer's page "Run menu"; the Calls icon is inbox-like, since it holds whatever needs the person.
+
+**Decided for him.** One new phase, P11, with both (they share the icon bar); the designer's files kept in `design-run/` for the implementer; a reviewer on the phase, QA by the final QA on the rebuilt pages; the inbox icon from the product's own icon set, by his earlier ruling on icons.
+
+## The timeline's filter by path (P12)
+
+**Question.** The human gave the designer's page "Timeline filter" for the timeline's bar: it
+governs both stepping and whether a lane is drawn, and a hidden lane's caller shows no gap.
+How is it built and checked, and what of what the page leaves open?
+
+**Decided.** A phase of its own, P12, in its own worktree beside P10 and P11, with a reviewer
+and the final QA. One "is this path shown" rule replaces "is it a library" for stepping and
+for drawing. A lane is hidden when its function's path is; hidden steps take no column. A
+breakpoint in a hidden path still stops (the page says so). The choice is kept across reloads,
+as the zoom is (the page does not say).
+
+**Why.** It changes what stepping enters, so it is not a small tweak; it touches only the
+timeline, so it runs beside the two phases in flight.
+
+**Alternatives.** A reopening of P9 without examiners (too much behaviour for no review);
+keeping the choice for the session only.
+
+**Where.** `plan.md` § P12, `design-next.md` § What the timeline shows, `design-filter/`.
+
+## A saved file keeps its byte order mark
+
+**Question.** P10's QA found that saving an edited file that began with a byte order mark
+drops the mark; the spec is silent.
+
+**Decided.** The save keeps it: saving changes only what the person edited.
+
+**Why.** A save that silently rewrites bytes the person never touched shows up as a diff they
+did not make.
+
+**Alternatives.** Dropping it (the mark is useless in UTF-8, but that is a formatter's call).
+
+**Where.** P10, the dev server's write.

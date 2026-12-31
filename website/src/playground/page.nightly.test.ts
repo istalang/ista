@@ -61,13 +61,13 @@ async function opened(): Promise<Page> {
 const everyAwait = /^At every await/u;
 const over = /^Step over: /u;
 const toTheEnd = /^To the end: /u;
-const ofRezaTrack = /^requestLeave, reza/u;
+const ofRezaTrack = /^requestLeave\(reza\)/u;
 const ofMainTrack = /^main, /u;
-const ofSaraTrack = /^requestLeave, sara/u;
+const ofSaraTrack = /^requestLeave\(sara\)/u;
 const nextContext = /^Next context: /u;
-const waitsForSara = 'The step stopped: askManager for requestLeave, sara waits for your answer.';
+const waitsForSara = 'The step stopped: askManager for requestLeave(sara) waits for your answer.';
 const clockOf = (page: Page) => page.locator('time').textContent();
-const ofReza = /^requestLeave, reza: .*, saved, /u;
+const ofReza = /^requestLeave\(reza\): .*, saved, /u;
 /** How often Reza's manager is reminded, two days apart. */
 const reminders = 3;
 const geistMonoFirst = /^"?Geist Mono"?,/u;
@@ -180,7 +180,7 @@ it('steps one request on while the other waits for the person, and says who main
   const page = await opened();
   await runMain(page).click();
   await standCounts(page, 'Calls', 2);
-  await selected(page, 'requestLeave, reza');
+  await selected(page, 'requestLeave(reza)');
   await debuggerShows(page, 'Awaiting');
   const day = await clockOf(page);
   // Reza's wait is over once his reminder is due, whoever Sara waits for.
@@ -205,7 +205,7 @@ it('steps one request on while the other waits for the person, and says who main
   expect(await selectedTrack(page)).toMatch(ofMainTrack);
   await paceSays(page, 'Paused');
   // Next context leads to her, where she waits, running nothing.
-  expect(await control(page, nextContext).textContent()).toBe('requestLeave, sara');
+  expect(await control(page, nextContext).textContent()).toBe('requestLeave(sara)');
   await page.keyboard.press('F9');
   await expect.poll(() => selectedTrack(page)).toMatch(ofSaraTrack);
   expect(await clockOf(page)).toBe(stopped);
@@ -224,7 +224,7 @@ it('says at every place looked back at the time it is of, and selects its contex
   await calls.getByRole('textbox').first().fill('mina');
   await calls.getByText('true', { exact: true }).click();
   await calls.getByRole('button', { name: 'Send answer' }).click();
-  await contextStands(page, 'requestLeave, sara, returned');
+  await contextStands(page, 'requestLeave(sara), returned');
   // The clock's menu shuts at each move: it is opened for each day.
   const dayOn = async () => {
     await page.getByRole('button', { name: 'Move the clock' }).click();

@@ -1,8 +1,8 @@
 /**
  * How the page names what ran (playground/README.md, Page rules; the canvas, Words): a start by
  * its function, numbered among the starts of that function where it is not `main`; a context by
- * its function and its first input in a few words, `requestLeave, sara`, where its record told
- * them, with the name its program gave it shown beside, never inside. One a start of the page's
+ * the call it runs, `requestLeave(sara)`, where its record told
+ * it, with the name its program gave it shown beside, never inside. One a start of the page's
  * made (`startedBy`) was named by no program: beside it is its function and its number among
  * those, as a start's. A job a context delegated is named as its context: its work is on that
  * context's track (the canvas, A job's work).
@@ -13,7 +13,7 @@
 import type { EventOf, RanBy, Track } from '@istalang/ista/playground';
 import { functionName, streamOf, trackOf } from '@istalang/ista/playground';
 import { recordedTree } from './recorded.ts';
-import { shortWords } from './written.ts';
+import { shortWords, wordsOf } from './written.ts';
 
 /** What a page holds of who ran things: the starts and the contexts, each by name. */
 export interface Ran {
@@ -47,23 +47,74 @@ function numberAmong<Named extends { readonly name: string; readonly function?: 
   return alike.findIndex(({ name }) => name === one.name) + 1;
 }
 
-/** How long a context's first input is written in its name before it is cut. */
-const shortLength = 24;
+type Runs = Pick<EventOf<'context'>, 'function' | 'inputs'>;
 
-const cut = (words: string): string =>
-  words.length > shortLength ? `${words.slice(0, shortLength)}…` : words;
+/** How long what a call was given is written in its name, between its brackets, in characters. */
+export const givenLength = 32;
+
+const TOO_LONG = '...';
+const BETWEEN = ', ';
+
+/** An input as the page writes a value: whole, and in the few words it has for a name, if any. */
+interface Given {
+  readonly whole: string;
+  readonly short: string | undefined;
+}
 
 /**
- * A context: the function its block calls and that call's first input in a few words, where its
- * event gives them; else the name its program gave it.
+ * `inputs` in no more than `givenLength` characters, each the first of these that fits beside
+ * the rest: whole, as the page writes a value; its few words (`shortWords`: a struct by its first
+ * field, `sara`); `...`, its place kept. Where not even that fits, one `...` stands for it and
+ * all after it: room for that last one is kept as each is written.
  */
-export function contextWords({ name, function: called, input }: EventOf<'context'>): string {
-  if (called === undefined) {
-    return name;
+function givenWords(inputs: readonly Given[]): string {
+  const written: string[] = [];
+  let used = 0;
+  for (const [at, { whole, short }] of inputs.entries()) {
+    const before = written.length === 0 ? 0 : BETWEEN.length;
+    const after = at === inputs.length - 1 ? 0 : BETWEEN.length + TOO_LONG.length;
+    const room = givenLength - used - before - after;
+    const words = [whole, short, TOO_LONG].find(
+      (each) => each !== undefined && each.length <= room,
+    );
+    if (words === undefined) {
+      written.push(TOO_LONG);
+      break;
+    }
+    written.push(words);
+    used += before + words.length;
   }
-  const given = input === undefined ? undefined : shortWords(recordedTree(input));
-  return given === undefined ? functionName(called) : `${functionName(called)}, ${cut(given)}`;
+  return written.join(BETWEEN);
 }
+
+const givenOf = (inputs: Runs['inputs']): readonly Given[] | undefined =>
+  inputs?.map((input) => {
+    const written = recordedTree(input);
+    return { whole: wordsOf(written), short: shortWords(written) };
+  });
+
+/**
+ * What a context or a job runs, as the call it is: `test("2.4", "europe")`, its function never
+ * cut and what it was given in `givenLength` characters at most (`givenWords`). The function
+ * alone where what it was given is not told, a block's most of all; none where its event gives
+ * no function yet.
+ */
+export function runsWords({ function: called, inputs }: Runs): string | undefined {
+  const given = givenOf(inputs);
+  const name = called === undefined ? undefined : functionName(called);
+  return name === undefined || given === undefined ? name : `${name}(${givenWords(given)})`;
+}
+
+/** `runsWords` with every input whole, whatever its length: what a name's title says. */
+export function runsWhole({ function: called, inputs }: Runs): string | undefined {
+  const given = givenOf(inputs)?.map(({ whole }) => whole);
+  const name = called === undefined ? undefined : functionName(called);
+  return name === undefined || given === undefined ? name : `${name}(${given.join(BETWEEN)})`;
+}
+
+/** A context: what it runs (`runsWords`), else the name its program gave it. */
+export const contextWords = (context: EventOf<'context'>): string =>
+  runsWords(context) ?? context.name;
 
 /**
  * The name shown beside a context's words, where they are not that name already: the one its
