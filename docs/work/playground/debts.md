@@ -15,6 +15,7 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 ## P5e
 
 - [ ] P5e (the refactor), for the lead to place: a `Time` that crossed as JSON (a call's arguments and answer, a start's result) still reads as its text, `"2026-12-29T10:00:00.000Z"`: its schema is `{type: "string"}` with nothing saying it is a time, so `playground/kit/words/values.ts` cannot tell it from a `String`. The interface's schema would mark it (`format`), then the reader writes it by `stamp` as the record's reader does.
+- [ ] Seen once by P5e on the merge with P1c, for the lead to place (`ista dev`'s, P2b's before): `src/cli/commands/dev/dev-playground.test.ts` "tells the page of a panel whose file was edited, that panel alone, and bundles it again" timed out at 20 s waiting for the panel told changed, in a run of the playground's whole quick tier on a busy machine; 3 of 3 of the file alone since, about 10 s each. Cause unknown: the edit is heard through the file watcher.
 
 ## P1e
 
