@@ -342,3 +342,15 @@ The three sizes:
 **Alternatives.** A phase of their own (three lines of work each); deleting the css from the task's folder (the phases read it).
 
 **Where.** `plan.md` § P8b, § P8c; `knip.jsonc`.
+
+## A statement's line of Logs: its kind is "statement", not the database's name
+
+**Question.** `design-next.md` gave a statement's line the database's name as its kind; the drawing's Show select needs "Statements", and the only database is named `main`, so a row would read "main select …" beside the context `main`.
+
+**Decided.** The noun stays "statement": the kind column shows it, the select offers its plural. The database's name is not in the row while there is one database. `design-next.md` is amended in P8c.
+
+**Why.** One word in `CallWords` serves the column, the select and Calls' count; "main" twice in a row reads as a mistake.
+
+**Alternatives.** A second word in `CallWords` for the column (a field with one user, for a case of several databases that is not built).
+
+**Where.** `design-next.md` § A call shown as a line of Logs; P8c.
