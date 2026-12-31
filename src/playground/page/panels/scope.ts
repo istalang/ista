@@ -7,8 +7,8 @@
  * own do: a second spelling of the rule (a selection covering itself alone) counted otherwise.
  */
 
-import type { RanBy } from '../protocol/ran-by.ts';
-import { streamOf } from '../protocol/ran-by.ts';
+import type { RanBy } from '../../protocol/ran-by.ts';
+import { streamOf } from '../../protocol/ran-by.ts';
 import type { PageSession, PanelReport } from './panel-session.ts';
 
 export type Scope = (ran: RanBy) => boolean;

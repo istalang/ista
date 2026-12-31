@@ -79,13 +79,7 @@ export {
   type PanelSession,
   pageSessionOf,
   panelSessionOf,
-} from './page/panel-session.ts';
-export {
-  failureOf,
-  type ResultSides,
-  resultSidesOf,
-  successOf,
-} from './page/result-sides.ts';
+} from './page/panels/panel-session.ts';
 export {
   reportOf,
   type Scope,
@@ -93,7 +87,13 @@ export {
   type Selecting,
   scoped,
   scopeOf,
-} from './page/scope.ts';
+} from './page/panels/scope.ts';
+export {
+  failureOf,
+  type ResultSides,
+  resultSidesOf,
+  successOf,
+} from './page/result-sides.ts';
 export { sessionTransport } from './page/session-transport.ts';
 export { listeners, type Store, type Stored, stored } from './page/store.ts';
 export type { Transport } from './page/transport.ts';

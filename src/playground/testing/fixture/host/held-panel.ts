@@ -4,8 +4,8 @@
  */
 
 import { createElement, type ReactElement } from 'react';
-import type { PanelReport, PanelSession } from '../../../page/panel-session.ts';
-import { reportOf, scoped } from '../../../page/scope.ts';
+import type { PanelReport, PanelSession } from '../../../page/panels/panel-session.ts';
+import { reportOf, scoped } from '../../../page/panels/scope.ts';
 import type { MailState } from './mail.ts';
 
 const leftToPerson = ({ calls }: PanelSession<MailState>) =>

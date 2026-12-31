@@ -10,7 +10,7 @@
 
 import type { EventOf, PageSession } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { CallLink, type Linked, RanLink } from './links.tsx';
+import { CallLink, type Linked, RanLink } from '../links.tsx';
 import { Item } from './list.tsx';
 
 type Shown = Pick<Parameters<typeof Item>[0], 'badge' | 'sub' | 'code' | 'problem' | 'actions'>;

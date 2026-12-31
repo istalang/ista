@@ -4,8 +4,8 @@
  */
 
 import { createElement, type ReactElement } from 'react';
-import type { PanelReport, PanelSession } from '../../../page/panel-session.ts';
-import { scoped } from '../../../page/scope.ts';
+import type { PanelReport, PanelSession } from '../../../page/panels/panel-session.ts';
+import { scoped } from '../../../page/panels/scope.ts';
 import type { MailCommand, MailState } from './mail.ts';
 
 /** The panel's tab: how many were sent, how many to another context than the selected one. */

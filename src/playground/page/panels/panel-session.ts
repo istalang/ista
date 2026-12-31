@@ -17,13 +17,13 @@
  *   never spells a wire format.
  */
 
-import { encodeJson } from '../../definition/formats/codec.ts';
-import type { ProgramInterface } from '../../definition/formats/interface.ts';
-import type { Answered } from '../protocol/page-commands.ts';
-import type { EventOf } from '../protocol/page-events.ts';
-import type { RanBy } from '../protocol/ran-by.ts';
-import { type RunThere, runThere } from './held/run-there.ts';
-import type { View, Viewed } from './view.ts';
+import { encodeJson } from '../../../definition/formats/codec.ts';
+import type { ProgramInterface } from '../../../definition/formats/interface.ts';
+import type { Answered } from '../../protocol/page-commands.ts';
+import type { EventOf } from '../../protocol/page-events.ts';
+import type { RanBy } from '../../protocol/ran-by.ts';
+import { type RunThere, runThere } from '../held/run-there.ts';
+import type { View, Viewed } from '../view.ts';
 
 /** What the `session` of any panel of a page holds, whoever brought the panel. */
 export interface PageSession {

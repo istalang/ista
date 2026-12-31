@@ -10,7 +10,7 @@
 import type { EventOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge, type BadgeTone } from '../../kit/blocks/badge.tsx';
-import { CallItem } from '../../kit/blocks/call-item.tsx';
+import { CallItem } from '../../kit/blocks/lists/call-item.tsx';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { type BaseSession, isOverThere } from '../../view/base-session.ts';
 import { callWords } from '../../view/run.ts';

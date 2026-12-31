@@ -15,7 +15,7 @@ import { Button as AriaButton } from 'react-aria-components';
 import { Button } from '../../kit/blocks/button.tsx';
 import { TextInput } from '../../kit/blocks/field.tsx';
 import { Actions } from '../../kit/blocks/layout.tsx';
-import { ScopedList } from '../../kit/blocks/scoped-list.tsx';
+import { ScopedList } from '../../kit/blocks/lists/scoped-list.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { capital } from '../../kit/words/capital.ts';

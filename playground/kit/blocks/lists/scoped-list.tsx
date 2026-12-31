@@ -10,8 +10,8 @@
 
 import type { Scoped } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Empty } from './layout.tsx';
-import { Elsewhere, type Linked } from './links.tsx';
+import { Empty } from '../layout.tsx';
+import { Elsewhere, type Linked } from '../links.tsx';
 
 export function ScopedList<Item>({
   session,

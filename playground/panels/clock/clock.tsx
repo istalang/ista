@@ -18,8 +18,8 @@ import { Button } from '../../kit/blocks/button.tsx';
 import { Labelled, TextInput } from '../../kit/blocks/field.tsx';
 import { Actions, Card, Heading, Text } from '../../kit/blocks/layout.tsx';
 import { RanLink, SiteLink } from '../../kit/blocks/links.tsx';
-import { Item, List } from '../../kit/blocks/list.tsx';
-import { ScopedList } from '../../kit/blocks/scoped-list.tsx';
+import { Item, List } from '../../kit/blocks/lists/list.tsx';
+import { ScopedList } from '../../kit/blocks/lists/scoped-list.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import {

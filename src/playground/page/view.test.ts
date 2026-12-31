@@ -11,7 +11,7 @@ import type { MailState } from '../testing/fixture/host/mail.ts';
 import { report as outboxReport } from '../testing/fixture/host/outbox-panel.ts';
 import { fixtureBuild } from '../testing/fixture.test-kit.ts';
 import { nothingProjected, projected } from './held/projection.ts';
-import { type PanelSession, panelSessionOf } from './panel-session.ts';
+import { type PanelSession, panelSessionOf } from './panels/panel-session.ts';
 import { sessionTransport } from './session-transport.ts';
 import { type Viewed, viewOf } from './view.ts';
 

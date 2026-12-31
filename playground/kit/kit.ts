@@ -34,7 +34,6 @@ export {
   Tick,
 } from './blocks/badge.tsx';
 export { Button, type ButtonTone, LinkButton } from './blocks/button.tsx';
-export { CallItem } from './blocks/call-item.tsx';
 export { Labelled, TextInput } from './blocks/field.tsx';
 export { Fold } from './blocks/fold.tsx';
 export {
@@ -49,9 +48,10 @@ export {
   Text,
 } from './blocks/layout.tsx';
 export { CallLink, Elsewhere, type Linked, RanLink, SiteLink } from './blocks/links.tsx';
-export { type Column, Item, List, Table } from './blocks/list.tsx';
+export { CallItem } from './blocks/lists/call-item.tsx';
+export { type Column, Item, List, Table } from './blocks/lists/list.tsx';
+export { ScopedList } from './blocks/lists/scoped-list.tsx';
 export { Row, type RowTone } from './blocks/row.tsx';
-export { ScopedList } from './blocks/scoped-list.tsx';
 export { type Choice, Segmented } from './blocks/segmented.tsx';
 export {
   type Draft,

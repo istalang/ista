@@ -36,7 +36,7 @@ const playground = fileURLToPath(new URL('../../../playground/', import.meta.url
  * a selection covers, and the names of streams that reads.
  */
 const fixture = 'testing/fixture';
-const imported = ['page/scope.ts', 'protocol/ran-by.ts'];
+const imported = ['page/panels/scope.ts', 'protocol/ran-by.ts'];
 
 const read = (path: string): string => readFileSync(join(playground, path), 'utf8');
 
