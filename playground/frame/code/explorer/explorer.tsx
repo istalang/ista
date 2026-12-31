@@ -1,8 +1,8 @@
 /**
  * The files of the page's project, beside its code (playground/README.md, Page rules): the
  * project's own as a tree, and under it each library it links, folded at first, read only. Where
- * the page edits the project it makes, renames and deletes files here; where it only reads them,
- * the list is the project as the last build read it, whether that build is in use or failed.
+ * which files there are is the page's, it makes, renames and deletes them here; where it is the
+ * disk's, the list is the project as the last build read it, whether that build is in use or failed.
  */
 
 import type { ReactNode } from 'react';
@@ -124,9 +124,12 @@ export function Explorer({
   },
   open,
   shown,
+  unsaved,
   edits,
   onOpened,
 }: {
+  /** The files edited and not saved. */
+  readonly unsaved: ReadonlySet<string>;
   readonly session: BaseSession;
   readonly open: MainOpen;
   readonly shown: string | undefined;
@@ -144,6 +147,7 @@ export function Explorer({
     label,
     shown,
     errors,
+    unsaved,
     unfolded: unfolded.get(label) ?? new Set(),
     onFold: (folder, isUnfolded) => fold(label, folder, isUnfolded),
     onLook: (file) => {

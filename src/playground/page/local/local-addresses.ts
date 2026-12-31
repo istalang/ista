@@ -13,9 +13,9 @@
  *   the page's and the tests' (http-transport.ts), and a line needs no second format.
  */
 
-import type { CommandKind, CommandOf } from '../protocol/page-commands.ts';
-import type { Hello, SessionEvent } from '../protocol/page-events.ts';
-import { pageFiles } from './page-outputs.ts';
+import type { CommandKind, CommandOf } from '../../protocol/page-commands.ts';
+import type { Hello, SessionEvent } from '../../protocol/page-events.ts';
+import { pageFiles } from '../page-outputs.ts';
 
 /** The key of the panel `panel` of the stand-in `standIn`: what a `panel` event and a loader name. */
 export const panelKey = (standIn: string, panel: string): string =>

@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest';
 import { tempProject } from '../../../../test/project.test-kit.ts';
 import { whenTestDone } from '../../../../test/teardowns.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
-import { localAddresses, panelKey } from '../../../playground/page/local-addresses.ts';
+import { localAddresses, panelKey } from '../../../playground/page/local/local-addresses.ts';
 import { shopLinkingKit } from '../../../project/packages/packages.test-kit.ts';
 import { fixtureProject } from './dev.test-kit.ts';
 import { startedFixture, startedProject } from './dev-playground.test-kit.ts';

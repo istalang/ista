@@ -1,7 +1,7 @@
 /**
  * The language server of `ista dev`'s page (language-served.ts), asked as the page's editor asks
- * it: through the page's own link (playground/page/language-link.ts), over a started playground,
- * so the server's routes, the link and the server's projects are one test's.
+ * it: through the page's own link (playground/page/local/language-link.ts), over a started
+ * playground, so the server's routes, the link and the server's projects are one test's.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -11,7 +11,10 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { whenTestDone } from '../../../../test/teardowns.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
-import { type LanguageMessage, languageLink } from '../../../playground/page/language-link.ts';
+import {
+  type LanguageMessage,
+  languageLink,
+} from '../../../playground/page/local/language-link.ts';
 import { main, prices, startedShop } from './shop.test-kit.ts';
 
 /** How long a test waits for a message before it fails, in milliseconds. */

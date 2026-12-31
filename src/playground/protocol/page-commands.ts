@@ -12,6 +12,7 @@
  */
 
 import type { TimerNamed } from './awaited.ts';
+import type { ProjectOnDisk } from './build-shown.ts';
 import type { Place } from './place.ts';
 import type { RanBy } from './ran-by.ts';
 import type { StepsAnswer, VariablesAnswer } from './record/record-protocol.ts';
@@ -81,20 +82,6 @@ export interface SourceSpan {
   readonly start: number;
   readonly end: number;
   readonly token: string;
-}
-
-/** A text of a file on the disk, with the digest that tells it from another text of the file. */
-export interface DiskText {
-  readonly text: string;
-  readonly digest: string;
-}
-
-/** A project's own files as its disk holds them, for a page that edits them. */
-export interface ProjectOnDisk {
-  /** The address of the project's root folder, which its files' documents lie under. */
-  readonly root: string;
-  /** Each file a page may write, by the path a build names it. */
-  readonly files: Readonly<Record<string, DiskText>>;
 }
 
 /** Each command, with what it is answered with when it is done. */

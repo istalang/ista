@@ -4,11 +4,11 @@
  */
 
 import type { View } from '@istalang/ista/playground';
-import type { CodeLooked } from '../frame/code/code-looked.ts';
-import { marksIn } from '../frame/code/line-marks.ts';
-import type { MainOpen } from '../frame/places/main/main-open.ts';
-import { moduleShown } from '../kit/words/sites.ts';
-import type { ShownFile } from './shown-file.ts';
+import type { CodeLooked } from '../../frame/code/code-looked.ts';
+import type { CodeMarks, Marks } from '../../frame/code/line-marks.ts';
+import type { MainOpen } from '../../frame/places/main/main-open.ts';
+import { moduleShown } from '../../kit/words/sites.ts';
+import type { ShownFile } from '../shown-file.ts';
 
 /** What is drawn: whose marks, of which file, and whether of lines that may have moved. */
 interface Drawn {
@@ -59,4 +59,10 @@ export function editorMarks(
       }
     },
   };
+}
+
+/** The marks `code` has for the lines of `module`. */
+export function marksIn({ byModule, rest }: CodeMarks, module: string): Marks {
+  const { marked = new Map(), values = new Map() } = byModule.get(module) ?? {};
+  return { marked, values, ...(rest === undefined ? {} : { rest }) };
 }

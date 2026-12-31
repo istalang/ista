@@ -6,7 +6,7 @@
  */
 
 import type { EventOf } from '../../protocol/page-events.ts';
-import { panelKey } from '../local-addresses.ts';
+import { panelKey } from '../local/local-addresses.ts';
 
 /** The key of the panel `name` names, said by a panel of the stand-in `by`; the page itself with none. */
 export function panelNamed(

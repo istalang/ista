@@ -18,25 +18,24 @@
 
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { diagnose } from '../../../compiler/compile.ts';
-import type { SideProgramRunner } from '../../../definition/run/side-programs.ts';
-import type { ServedProject } from '../../../editor/lsp/locations.ts';
-import { standingView } from '../../../editor/lsp/project-loader.ts';
-import { type ServedProjects, servedProjects } from '../../../editor/lsp/served-projects.ts';
+import { diagnose } from '../../../../compiler/compile.ts';
+import type { SideProgramRunner } from '../../../../definition/run/side-programs.ts';
+import type { ServedProject } from '../../../../editor/lsp/locations.ts';
+import { standingView } from '../../../../editor/lsp/project-loader.ts';
+import { type ServedProjects, servedProjects } from '../../../../editor/lsp/served-projects.ts';
 import {
   type BuildToMake,
   filesOfProgram,
   type NoProgram,
   type ProgramAsked,
   ProgramBuilds,
-  type ProjectRead,
   type TextsRead,
   textsOfProgram,
-} from '../../../playground/build/program-builds.ts';
-import { unbuilt } from '../../../playground/build/workspace-build.ts';
-import type { ProjectFiles } from '../../../project/project-files.ts';
-import { type EntryFile, entryLocation } from '../../compile-entry.ts';
-import { hostAddress, listedHosts } from '../../hosts/program-hosts.ts';
+} from '../../../../playground/build/program-builds.ts';
+import { unbuilt } from '../../../../playground/build/workspace-build.ts';
+import type { ProjectFiles } from '../../../../project/project-files.ts';
+import { type EntryFile, entryLocation } from '../../../compile-entry.ts';
+import { hostAddress, listedHosts } from '../../../hosts/program-hosts.ts';
 
 /** The program a command line named: `entry`, from `cwd`, first found at `located`. */
 export interface ProgramNamed {
@@ -99,8 +98,11 @@ export class ProjectBuilds {
     return textsOfProgram(this.#asked());
   }
 
-  /** The program's source files as the disk stands, a library's and the std's among them. */
-  files(): ProjectRead['files'] {
+  /**
+   * The program's source files as the disk stands, a library's and the std's among them, and the
+   * module it is rooted at.
+   */
+  files(): ReturnType<typeof filesOfProgram> {
     return filesOfProgram(this.#asked());
   }
 

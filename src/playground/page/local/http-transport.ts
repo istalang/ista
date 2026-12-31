@@ -22,14 +22,14 @@
  *   visibility, passed in, so the module names no global and a test drives each.
  */
 
-import { thrownMessage } from '../../foundation/structures/thrown.ts';
-import { protocolVersion } from '../protocol/agreed.ts';
-import type { Answered, CommandKind } from '../protocol/page-commands.ts';
-import { refused } from '../protocol/page-commands.ts';
-import type { Hello, SessionEvent } from '../protocol/page-events.ts';
+import { thrownMessage } from '../../../foundation/structures/thrown.ts';
+import { protocolVersion } from '../../protocol/agreed.ts';
+import type { Answered, CommandKind } from '../../protocol/page-commands.ts';
+import { refused } from '../../protocol/page-commands.ts';
+import type { Hello, SessionEvent } from '../../protocol/page-events.ts';
+import type { SessionLost, Transport } from '../transport.ts';
 import { type Reader, reopeningBy, type StreamSeams, streamed, untilShown } from './line-stream.ts';
 import { localAddresses, type Sent, wrongSessionStatus } from './local-addresses.ts';
-import type { SessionLost, Transport } from './transport.ts';
 
 /** What a transport over HTTP is given of the page it runs in. */
 export interface HttpSeams extends StreamSeams {

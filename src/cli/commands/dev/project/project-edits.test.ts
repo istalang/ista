@@ -1,28 +1,30 @@
 /**
- * The project's own files listed for `ista dev`'s page and written by it (project-edits.ts), over
- * a started playground: the page's commands, the server and the disk, as a person's save crosses
- * them. What is never written is asked for as a hostile page would.
+ * The project's own files listed for `ista dev`'s page and written by it
+ * (project-edits.ts), over a started playground: the page's commands, the server and the
+ * disk, as a person's save crosses them. What is never written is asked for as a hostile page
+ * would.
  */
 
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { tempProject } from '../../../../test/project.test-kit.ts';
-import { longTestTimeout } from '../../../../test/timeouts.ts';
-import { digestOfText } from '../../../playground/build/program-builds.ts';
-import { refusalOf, resultOf } from '../../../playground/protocol/page-commands.ts';
-import { shopLinkingKit } from '../../../project/packages/packages.test-kit.ts';
-import { startedProject } from './dev-playground.test-kit.ts';
-import { main, own, prices, startedShop } from './shop.test-kit.ts';
+import { tempProject } from '../../../../../test/project.test-kit.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
+import { digestOfText } from '../../../../playground/build/program-builds.ts';
+import { refusalOf, resultOf } from '../../../../playground/protocol/page-commands.ts';
+import { shopLinkingKit } from '../../../../project/packages/packages.test-kit.ts';
+import { startedProject } from '../dev-playground.test-kit.ts';
+import { main, own, prices, startedShop } from '../shop.test-kit.ts';
 
 describe("the project's own files, for its page", () => {
   it('lists each with the text the disk holds, a library’s and the std’s left out', {
     timeout: longTestTimeout,
   }, async () => {
     const { shop, listed } = await startedShop();
-    const { root, files } = await listed();
+    const { root, main: begins, files } = await listed();
     expect(root).toBe(pathToFileURL(shop).href);
+    expect(begins).toBe('main.ista');
     // Its manifest and its lock are `.ista` files of its own, as any.
     expect(Object.keys(files)).toEqual(own);
     expect(files).toMatchObject({

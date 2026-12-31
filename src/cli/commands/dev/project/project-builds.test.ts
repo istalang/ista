@@ -1,19 +1,19 @@
 /**
- * The builds `ista dev` makes of a project (project-builds.ts): one per change of what a build is
- * told by, a broken program or manifest told as a failed build, and the sources as the page
- * shows them.
+ * The builds `ista dev` makes of a project (project-builds.ts): one per change of what a
+ * build is told by, a broken program or manifest told as a failed build, and the sources as the
+ * page shows them.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { settledProject, settledUnder, tempProject } from '../../../../test/project.test-kit.ts';
-import { diskFiles, keptDiskFiles } from '../../../project/files/disk-files.ts';
-import { manifest, manifestWith } from '../../../project/packages/package-texts.test-kit.ts';
-import { shopLinkingKit } from '../../../project/packages/packages.test-kit.ts';
-import { testSideRunner } from '../../../runtime/host/side-program.test-kit.ts';
-import { entryLocation } from '../../compile-entry.ts';
-import { fixtureProject } from './dev.test-kit.ts';
+import { settledProject, settledUnder, tempProject } from '../../../../../test/project.test-kit.ts';
+import { diskFiles, keptDiskFiles } from '../../../../project/files/disk-files.ts';
+import { manifest, manifestWith } from '../../../../project/packages/package-texts.test-kit.ts';
+import { shopLinkingKit } from '../../../../project/packages/packages.test-kit.ts';
+import { testSideRunner } from '../../../../runtime/host/side-program.test-kit.ts';
+import { entryLocation } from '../../../compile-entry.ts';
+import { fixtureProject } from '../dev.test-kit.ts';
 import { ProjectBuilds } from './project-builds.ts';
 
 /** The builds of the fixture project's `main`, and a way to rewrite a file of it. */

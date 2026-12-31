@@ -17,8 +17,8 @@
 import { type Commands, linesMoved, type View, type Viewed } from '@istalang/ista/playground';
 import { isAtOrIn, movedPath } from '../../frame/code/project-files.ts';
 import { latestAsked } from '../../kit/session/latest-asked.ts';
-import { builtText } from '../../view/pace/breakpoints.ts';
 import type { ProjectDocuments, ProjectHeld } from '../project-documents.ts';
+import { builtText } from './margin-dots.ts';
 
 const extension = /\.ista$/u;
 

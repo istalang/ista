@@ -8,7 +8,7 @@ import type { View } from '@istalang/ista/playground';
 import { useCallback, useEffect, useRef } from 'react';
 import { useTheme } from '../frame/layout/layout.ts';
 import { useSay } from '../frame/message/use-message.ts';
-import { showEditorTheme } from './editor-theme.ts';
+import { showEditorTheme } from './widget/editor-theme.ts';
 
 /** What holds a page's editor, either shell. */
 export interface EditorHeld {

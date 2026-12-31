@@ -11,8 +11,8 @@
  * - **Another example asks first** when the code was edited: `choose` then only notes what is
  *   asked, and `answer` replaces the project or leaves it. Replacing is the editor's own edit, so
  *   the server gets the example's files as it gets any other, and the build after it is of them.
- * - **The code follows what the page looks at** (../frame/code/code-followed.ts), a library's file
- *   opened read only, the run's marks on the lines shown (editor/editor-marks.ts).
+ * - **The code follows what the page looks at** (../editor/marks/code-followed.ts), a library's
+ *   file opened read only, the run's marks on the lines shown (editor/marks/editor-marks.ts).
  * - **Breakpoints are the session's,** drawn and pressed in the editor
  *   (editor/breakpoints/breakpoints-in-editor.ts); the page keeps them with the code, since a
  *   reload begins another session.
@@ -76,6 +76,8 @@ export interface WebShell {
   readonly open: MainOpen;
   /** Shows the code as the page looks at it: its marks, and the line it stands on. */
   readonly look: (code: CodeLooked) => void;
+  /** A save, of a page that keeps every edit as it is made. */
+  readonly save: () => Promise<undefined>;
   readonly loadPanel: LoadPanel;
   readonly examples: readonly Example[];
   readonly chosen: {
@@ -254,6 +256,11 @@ function codeKept(
   });
   const stopListening = project.onChange(keep);
   return {
+    /** Keeps the code as it stands, which every edit does already: a save has nothing more to do. */
+    save: () => {
+      keep();
+      return Promise.resolve(undefined);
+    },
     /** The project's files as the page changes them, each file's breakpoints going with it. */
     files: {
       ...project,
@@ -312,14 +319,12 @@ export function webShell({
       view.send({ kind: 'breakpoints', at: [], on: true });
       project.replace(heldOf(example));
       editor.forgetOthers();
-      open.only(project.main);
+      open.only(programPath);
       return build();
     },
   });
-  const { files, stop: stopKeeping } = codeKept(storage, left, view, {
-    ...code,
-    example: () => choice.chosen.get().open.id,
-  });
+  const openId = () => choice.chosen.get().open.id;
+  const kept = codeKept(storage, left, view, { ...code, example: openId });
   const { look, stop } = followed(view, code);
   build();
 
@@ -327,14 +332,15 @@ export function webShell({
     view,
     editor: code.place,
     onUnread: unread.listen,
-    files,
+    files: kept.files,
     open,
     look,
+    save: kept.save,
     loadPanel: panelLoader(view, panels),
     examples,
     ...choice,
     dispose: () => {
-      for (const done of [stopKeeping, stop, choice.chosen.clear, view.close]) {
+      for (const done of [kept.stop, stop, choice.chosen.clear, view.close]) {
         done();
       }
       editor.dispose();

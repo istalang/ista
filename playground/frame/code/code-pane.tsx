@@ -1,7 +1,7 @@
 /**
  * The page's code (playground/README.md, Page rules): the files open as tabs, how the code
- * stands beside them, the one shown, and the errors of the code listed under it. Either shell's:
- * what shows a file is the page's own editor or a reader of the project's files.
+ * stands beside them, the one shown in the page's editor, and the errors of the code listed
+ * under it. Either shell's.
  *
  * - **Where a file lies, and whose it is, is said over it** wherever that says more than its tab:
  *   its folders, and the package of a library's, read only. The line stood on is shown wherever
@@ -9,7 +9,7 @@
  * - **An error is read without a pointer:** each is a row, its file and line first, leading there.
  */
 
-import { counted } from '@istalang/ista/playground';
+import { counted, type Stored } from '@istalang/ista/playground';
 import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
 import { libraryOfFile } from '../../kit/words/library-words.ts';
 import { fileName, isBuilt, lineWords, moduleShown } from '../../kit/words/sites.ts';
@@ -38,13 +38,19 @@ function noErrorWords(build: BaseSession['build']): string | undefined {
   return isBuilt(build) ? NO_ERRORS : undefined;
 }
 
+/** The files a page edited and did not save, as they change. */
+export type UnsavedFiles = Stored<ReadonlySet<string>>;
+
 /** A page's code, however its files are held. */
 export interface PageCode {
-  /** What shows the file shown, the code looked at so. */
-  readonly drawn: (code: CodeLooked, session: BaseSession) => ReactNode;
+  /** The editor, showing the file `open` shows. */
+  readonly editor: ReactNode;
   readonly open: MainOpen;
   /** Whether the page edits `file`; what it does not is read only. */
   readonly isEdited: (file: string) => boolean;
+  readonly unsaved: UnsavedFiles;
+  /** Saves `file` as its shell saves; why it was not saved, where it was not. */
+  readonly save: (file: string) => Promise<string | undefined>;
   /** Shows the code as the page looks at it: the run's marks, the line stood on. */
   readonly look: (code: CodeLooked) => void;
 }
@@ -73,7 +79,7 @@ function Whereabouts({
 
 export function CodePane({
   session,
-  page: { drawn, open, isEdited, look },
+  page: { editor, open, isEdited, unsaved, look },
   code,
   panels,
 }: {
@@ -92,6 +98,7 @@ export function CodePane({
 }): ReactNode {
   const { build } = session;
   const tabs = useSyncExternalStore(open.subscribe, open.get);
+  const unsavedNow = useSyncExternalStore(unsaved.subscribe, unsaved.get);
   const { shown } = tabs;
   const front = tabInFront(tabs);
   const isUnderPanel = front?.kind === 'panel';
@@ -106,6 +113,7 @@ export function CodePane({
       <div className="flex min-h-9 flex-none items-center border-line border-b bg-pane text-[13px]">
         <MainTabs
           changed={build?.changed ?? []}
+          unsaved={unsavedNow}
           errors={errorsByFile(build)}
           open={open}
           panelTab={panels.tab}
@@ -128,9 +136,7 @@ export function CodePane({
             library={libraryOfFile(module, build)}
           />
         )}
-        <div className={`min-h-0 flex-1 ${shown === undefined ? 'hidden' : ''}`}>
-          {drawn(code, session)}
-        </div>
+        <div className={`min-h-0 flex-1 ${shown === undefined ? 'hidden' : ''}`}>{editor}</div>
         {shown === undefined ? (
           <div className="grid min-h-0 flex-1 place-content-center gap-1 text-center text-mute">
             <span className="text-text">{NO_FILE}</span>

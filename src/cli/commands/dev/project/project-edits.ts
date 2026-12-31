@@ -19,14 +19,11 @@
 import { lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { isOfLibrary } from '../../../foundation/language/names/code-owner.ts';
-import { digestOfText } from '../../../playground/build/program-builds.ts';
-import type {
-  Commands,
-  DiskText,
-  ProjectOnDisk,
-} from '../../../playground/protocol/page-commands.ts';
-import { orNothing } from '../../../project/errno.ts';
+import { isOfLibrary } from '../../../../foundation/language/names/code-owner.ts';
+import { digestOfText } from '../../../../playground/build/program-builds.ts';
+import type { DiskText, ProjectOnDisk } from '../../../../playground/protocol/build-shown.ts';
+import type { Commands } from '../../../../playground/protocol/page-commands.ts';
+import { orNothing } from '../../../../project/errno.ts';
 import type { ProjectBuilds } from './project-builds.ts';
 
 /** `path` with every link in it followed; undefined where nothing is there. */
@@ -71,7 +68,8 @@ export class ProjectEdits {
   /** The project's own files as the disk holds them now. */
   readonly files = (): ProjectOnDisk => {
     const { root } = this.#builds;
-    for (const { path, module } of this.#builds.files()) {
+    const { files, entry } = this.#builds.files();
+    for (const { path, module } of files) {
       if (!isOfLibrary(module)) {
         this.#listed.set(path, resolve(root, path));
       }
@@ -80,7 +78,11 @@ export class ProjectEdits {
       const text = liesIn(file, root) ? diskText(file) : undefined;
       return text === undefined ? [] : [[path, text] as const];
     });
-    return { root: pathToFileURL(root).href, files: Object.fromEntries(held) };
+    return {
+      root: pathToFileURL(root).href,
+      main: files.find(({ module }) => module === entry)?.path,
+      files: Object.fromEntries(held),
+    };
   };
 
   /** Writes the page's text of a file listed, where the disk still holds the text it is an edit of. */

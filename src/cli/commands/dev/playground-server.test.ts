@@ -1,13 +1,13 @@
 /**
  * `ista dev`'s server (playground-server.ts) with the page's own transport over it
- * (playground/page/http-transport.ts): a page reads and drives a session over HTTP exactly as in
- * its own process, goes on from its last event when its stream is lost, starts over for another
+ * (playground/page/local/http-transport.ts): a page reads and drives a session over HTTP exactly as
+ * in its own process, goes on from its last event when its stream is lost, starts over for another
  * session at the same address, and holds no stream while hidden.
  */
 
 import { describe, expect, it } from 'vitest';
 import { whenTestDone } from '../../../../test/teardowns.ts';
-import { localAddresses, panelKey } from '../../../playground/page/local-addresses.ts';
+import { localAddresses, panelKey } from '../../../playground/page/local/local-addresses.ts';
 import type { Viewed } from '../../../playground/page/view.ts';
 import { protocolVersion } from '../../../playground/protocol/agreed.ts';
 import { int } from '../../../playground/session/record/statement-record.test-kit.ts';

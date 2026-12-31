@@ -7,15 +7,15 @@
  */
 
 import type { View } from '@istalang/ista/playground';
-import { codeFollowed } from '../frame/code/code-followed.ts';
 import type { CodeLooked } from '../frame/code/code-looked.ts';
 import { type MainOpen, mainOpen } from '../frame/places/main/main-open.ts';
-import { editorMarks } from './editor-marks.ts';
 import {
   type ClientTransport,
   type LanguageClient,
   languageClient,
 } from './language/language-client.ts';
+import { codeFollowed } from './marks/code-followed.ts';
+import { editorMarks } from './marks/editor-marks.ts';
 import {
   type ProjectDocuments,
   type ProjectHeld,

@@ -4,10 +4,10 @@
  * local server as JSON (playground-server.ts) where an editor's cross a process's pipes.
  *
  * - **A connection has projects of its own,** over the disk and what its page has open. Never the
- *   builds' workspace (project-builds.ts): what is built is what the disk holds, and a text only
- *   typed is no part of it. Two pages edit apart, as two editors do.
+ *   builds' workspace (project/project-builds.ts): what is built is what the disk holds, and a text
+ *   only typed is no part of it. Two pages edit apart, as two editors do.
  * - **It lives as long as its page reads it,** and keeps nothing after: a page that comes back
- *   opens another and says again what it has open (playground/page/language-link.ts).
+ *   opens another and says again what it has open (playground/page/local/language-link.ts).
  * - **A page cannot end this process:** the protocol's `exit` ends a server's process, and a
  *   client's `processId` has the server end itself once that process is gone. Neither is taken
  *   from a page.

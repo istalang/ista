@@ -1,9 +1,9 @@
 /**
- * `ista dev`'s server (docs/arch/playground.md): a session's page, its events down
- * and its commands up, its editor's language server both ways, the panels' modules and the one
- * stylesheet, on this machine alone. The
- * addresses and what crosses them are the package's (playground/page/local-addresses.ts), which
- * the page's transport reads too; who is answered is guard.ts's.
+ * `ista dev`'s server (docs/arch/playground.md): a session's page, its events down and its commands
+ * up, its editor's language server both ways, the panels' modules and the one stylesheet, on this
+ * machine alone. The addresses and what crosses them are the package's
+ * (playground/page/local/local-addresses.ts), which the page's transport reads too; who is answered
+ * is guard.ts's.
  *
  * - **Node's own server:** seven routes and a folder of files need no framework, and the
  *   toolchain ships to every project that installs it.
@@ -18,7 +18,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { thrownMessage } from '../../../foundation/structures/thrown.ts';
-import type { LanguageOpened } from '../../../playground/page/language-link.ts';
+import type { LanguageOpened } from '../../../playground/page/local/language-link.ts';
 import {
   eventLine,
   languageOfPath,
@@ -27,7 +27,7 @@ import {
   panelOfPath,
   type Sent,
   wrongSessionStatus,
-} from '../../../playground/page/local-addresses.ts';
+} from '../../../playground/page/local/local-addresses.ts';
 import { type PageOutputs, pageFiles } from '../../../playground/page/page-outputs.ts';
 import type { Session } from '../../../playground/session/session.ts';
 import { type Admitted, admitted } from './guard.ts';

@@ -1,8 +1,8 @@
 /**
- * The breakpoints in the margin of the page's editor (../ista-editor.ts), beside the lines of
- * whatever document it shows: a dot on each line that has one, and one offered on the line pointed
- * at. A press beside a line's number, or on it, asks for one; so does the caret's line by a command
- * of the editor's own (F1, "Toggle breakpoint"), for a keyboard.
+ * The breakpoints in the margin of the page's editor (ista-editor.ts), beside the lines
+ * of whatever document it shows: a dot on each line that has one, and one offered on the line
+ * pointed at. A press beside a line's number, or on it, asks for one; so does the caret's line by a
+ * command of the editor's own (F1, "Toggle breakpoint"), for a keyboard.
  */
 
 import { editor as monacoEditor, Range } from 'monaco-editor';

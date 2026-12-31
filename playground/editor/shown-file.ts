@@ -16,16 +16,16 @@ import { thrownMessage } from '@istalang/ista/playground';
 import { type IPosition, editor as monacoEditor, Uri } from 'monaco-editor';
 import type { MainOpen } from '../frame/places/main/main-open.ts';
 import type { DocumentAddresses } from './document-addresses.ts';
-import { type IstaEditor, istaEditor } from './ista-editor.ts';
 import { languageId } from './language/language-id.ts';
 import type { ProjectDocuments } from './project-documents.ts';
+import { type IstaEditor, istaEditor } from './widget/ista-editor.ts';
 
 /** The page's editor following its tabs. */
 export interface ShownFile
   extends Pick<IstaEditor, 'isTypedIn' | 'mark' | 'margin' | 'onShown' | 'shown'> {
   /** Goes to `at` of the file shown; `focus` puts the caret there. */
   readonly goTo: (at: IPosition, focus: boolean) => void;
-  /** Lets go of the documents of files that are not the project's. */
+  /** Lets go of the documents of files that are not the project's: one shown is read again. */
   readonly forgetOthers: () => void;
   readonly dispose: () => void;
 }
@@ -152,13 +152,15 @@ export function shownFile({
     onShown: editor.onShown,
     goTo: (at, focus) => reading.goTo(open.get().shown, at, focus),
     forgetOthers: () => {
-      const { scheme } = Uri.parse(addressOf(project.main));
+      // The root's own address: every file of a project and of what it links has its scheme.
+      const { scheme } = Uri.parse(addressOf(''));
       for (const model of monacoEditor.getModels()) {
         const file = fileOf(model.uri.toString(true));
         if (model.uri.scheme === scheme && project.documentOf(file) !== model) {
           model.dispose();
         }
       }
+      follow();
     },
     dispose: () => {
       for (const stop of stops) {

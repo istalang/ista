@@ -1,8 +1,11 @@
-/** `ista dev`'s addresses and its stream of events (local-addresses.ts), as server and page share them. */
+/**
+ * `ista dev`'s addresses and its stream of events (local-addresses.ts), as server and page
+ * share them.
+ */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { SessionEvent } from '../protocol/page-events.ts';
+import type { SessionEvent } from '../../protocol/page-events.ts';
 import { eventLine, linesRead, localAddresses, panelKey, panelOfPath } from './local-addresses.ts';
 
 const logged = (text: string, id: string): SessionEvent =>

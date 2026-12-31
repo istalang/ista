@@ -1,7 +1,7 @@
 /**
  * The editor's colours: the design's own (`page.css`), read where the editor stands, so the code
  * a person edits and the code the page shows read only are coloured alike
- * (../kit/source/code-tones.ts), in whichever theme the frame is in.
+ * (../../kit/source/code-tones.ts), in whichever theme the frame is in.
  *
  * - **Monaco takes a theme as colours in hex,** and writes its own stylesheet from them, so it
  *   cannot be given the design's variables. They are read as the browser computes them at the
@@ -17,7 +17,7 @@
  */
 
 import { editor } from 'monaco-editor';
-import { type CodeTone, codeTones } from '../kit/source/code-tones.ts';
+import { type CodeTone, codeTones } from '../../kit/source/code-tones.ts';
 
 const themeName = 'ista';
 

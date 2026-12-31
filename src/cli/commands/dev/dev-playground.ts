@@ -8,8 +8,8 @@
  *   told how the program's texts now stand, and each bundled panel a file of which moved is told
  *   changed, which loads that panel again in the pages, whole: a panel keeps no state the session
  *   doesn't.
- * - **The page edits the project's own files** (project-edits.ts): it lists them and writes one,
- *   and a write is a change of the disk like any other, heard by the same watch.
+ * - **The page edits the project's own files** (project/project-edits.ts): it lists them and writes
+ *   one, and a write is a change of the disk like any other, heard by the same watch.
  * - **A change builds nothing.** The first build is made as the playground starts; every later
  *   one is a page's `build` command, of the disk as it then stands. A panel is no part of a
  *   build, so its reload stays automatic.
@@ -27,7 +27,7 @@ import { join } from 'node:path';
 import type { SideProgramRunner } from '../../../definition/run/side-programs.ts';
 import { servedProjects } from '../../../editor/lsp/served-projects.ts';
 import { thrownMessage } from '../../../foundation/structures/thrown.ts';
-import { panelKey } from '../../../playground/page/local-addresses.ts';
+import { panelKey } from '../../../playground/page/local/local-addresses.ts';
 import { type PageOutputs, readPageOutputs } from '../../../playground/page/page-outputs.ts';
 import type { RunnerHandle } from '../../../playground/protocol/runner/runner-channel.ts';
 import { realTime } from '../../../playground/session/runner-link.ts';
@@ -37,8 +37,8 @@ import type { ProjectFiles } from '../../../project/project-files.ts';
 import { languageServed } from './language-served.ts';
 import { Panels } from './panels.ts';
 import { type Listening, playgroundServer, type Served } from './playground-server.ts';
-import { type ProgramNamed, ProjectBuilds } from './project-builds.ts';
-import { ProjectEdits } from './project-edits.ts';
+import { type ProgramNamed, ProjectBuilds } from './project/project-builds.ts';
+import { ProjectEdits } from './project/project-edits.ts';
 import { projectToken } from './token.ts';
 import { WatchedFolders } from './watched-folders.ts';
 

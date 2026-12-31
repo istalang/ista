@@ -39,6 +39,8 @@ export interface ProjectDocuments extends ProjectFiles {
   readonly held: () => ProjectHeld;
   /** Puts `held` in place of every file there is. */
   readonly replace: (held: ProjectHeld) => void;
+  /** The file at `path` holds `text`, made where there is none: the page's doing, no person's edit. */
+  readonly put: (path: string, text: string) => void;
   /** Calls `changed` after each change to a text or to which files there are. */
   readonly onChange: (changed: () => void) => () => void;
   /** Calls `edited` with the path of a file the person edited; a text set whole is the page's. */
@@ -51,19 +53,29 @@ function documentsByPath({ documentOf }: DocumentAddresses) {
   const documents = new Map<string, monacoEditor.ITextModel>();
   const changed = listeners();
   const edited = listeners<[path: string]>();
+  const open = (path: string, text: string) => {
+    const document = monacoEditor.createModel(text, languageId, Uri.parse(documentOf(path)));
+    document.onDidChangeContent(({ isFlush }) => {
+      if (!isFlush) {
+        edited.tell(path);
+      }
+      changed.tell();
+    });
+    documents.set(path, document);
+  };
   return {
     documents,
     changed,
     edited,
-    open: (path: string, text: string) => {
-      const document = monacoEditor.createModel(text, languageId, Uri.parse(documentOf(path)));
-      document.onDidChangeContent(({ isFlush }) => {
-        if (!isFlush) {
-          edited.tell(path);
-        }
-        changed.tell();
-      });
-      documents.set(path, document);
+    open,
+    /** The file at `path` holds `text`: one there already keeps its document, its text all that is another's. */
+    hold: (path: string, text: string) => {
+      const document = documents.get(path);
+      if (document === undefined) {
+        open(path, text);
+      } else if (document.getValue() !== text) {
+        document.setValue(text);
+      }
     },
     close: (path: string) => {
       documents.get(path)?.dispose();
@@ -74,9 +86,9 @@ function documentsByPath({ documentOf }: DocumentAddresses) {
   };
 }
 
-/** Where a project's documents are, and which of its files stays: its program's. */
+/** Where a project's documents are, and which of its files stays: its program's, where it names one. */
 export interface ProjectPlaced {
-  readonly main: string;
+  readonly main: string | undefined;
   readonly addresses: DocumentAddresses;
 }
 
@@ -86,7 +98,7 @@ export function projectDocuments(
   { main, addresses }: ProjectPlaced,
 ): ProjectDocuments {
   registerLanguage();
-  const { documents, changed, edited, open, close, at } = documentsByPath(addresses);
+  const { documents, changed, edited, open, hold, close, at } = documentsByPath(addresses);
   const listed = stored<FilesListed>({ files: [], folders: [] });
   /** The files there are now, with `folders`: the list the explorer reads. */
   const list = (folders: readonly string[]) => {
@@ -109,15 +121,13 @@ export function projectDocuments(
         close(path);
       }
       for (const [path, text] of Object.entries(files)) {
-        // A file there already keeps its document: its text is all that is another's.
-        const document = documents.get(path);
-        if (document === undefined) {
-          open(path, text);
-        } else {
-          document.setValue(text);
-        }
+        hold(path, text);
       }
       list(folders);
+    },
+    put: (path, text) => {
+      hold(path, text);
+      list(listed.get().folders);
     },
     create: (path) => {
       open(path, '');

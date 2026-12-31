@@ -9,6 +9,7 @@ import { expect } from 'vitest';
 import type { LoadPanel } from '../../kit/panel.ts';
 import { scripted } from '../../kit/scripted.test-kit.ts';
 import { waiting } from '../../panels/testing/leave.test-kit.ts';
+import { diskSource } from '../code/edited-source.test-kit.ts';
 import { Frame } from '../frame.tsx';
 import { showSide } from '../framed.test-kit.tsx';
 
@@ -29,7 +30,7 @@ export function looking(
   });
   // As a first visit, then with the debugger beside the code: what a place shows is read off it.
   localStorage.clear();
-  render(<Frame loadPanel={loadPanel} source={{ read: script.read }} view={script.view} />);
+  render(<Frame loadPanel={loadPanel} source={diskSource(script.view)} view={script.view} />);
   script.tell(...waiting);
   showSide('Debugger');
   return script;

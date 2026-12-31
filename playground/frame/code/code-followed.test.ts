@@ -1,12 +1,13 @@
 /**
- * The code following what the page looks at (code-followed.ts): the file of a line gone to or
- * stood on is opened, and where the program stands nowhere the one it led away from comes back.
+ * The code following what the page looks at (../../editor/marks/code-followed.ts): the file of a
+ * line gone to or stood on is opened, and where the program stands nowhere the one it led away from
+ * comes back.
  */
 
 import type { View, Viewed } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
+import { codeFollowed } from '../../editor/marks/code-followed.ts';
 import { mainOpen } from '../places/main/main-open.ts';
-import { codeFollowed } from './code-followed.ts';
 
 const file = (path: string, module: string) => ({ path, module });
 

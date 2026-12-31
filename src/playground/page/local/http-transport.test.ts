@@ -6,11 +6,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { protocolVersion } from '../protocol/agreed.ts';
-import type { Hello } from '../protocol/page-events.ts';
+import { protocolVersion } from '../../protocol/agreed.ts';
+import type { Hello } from '../../protocol/page-events.ts';
+import type { SessionLost } from '../transport.ts';
 import { type HttpSeams, httpTransport } from './http-transport.ts';
 import { eventLine } from './local-addresses.ts';
-import type { SessionLost } from './transport.ts';
 
 const refusal = new Error('The server refused the connection.');
 

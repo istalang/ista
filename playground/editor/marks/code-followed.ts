@@ -1,7 +1,7 @@
 /**
  * The code following what the page looks at (docs/arch/playground-plugins.md, `openSource`), in
  * either shell: a line gone to by a link, and the line the program stands on
- * (code-looked.ts), each opened as its file's tab.
+ * (../../frame/code/code-looked.ts), each opened as its file's tab.
  *
  * - **A line of the project** is gone to as it stands now: the lines of a build older than the
  *   code may have moved, which whoever links one says (kit/words/sites.ts).
@@ -17,9 +17,14 @@
  */
 
 import { isPlaying, type View, type Viewed } from '@istalang/ista/playground';
+import type { CodeLooked } from '../../frame/code/code-looked.ts';
+import {
+  filesOf,
+  fileTabIn,
+  type MainOpen,
+  type OpenFile,
+} from '../../frame/places/main/main-open.ts';
 import { fileShown, moduleShown } from '../../kit/words/sites.ts';
-import { filesOf, fileTabIn, type MainOpen, type OpenFile } from '../places/main/main-open.ts';
-import type { CodeLooked } from './code-looked.ts';
 
 type Line = NonNullable<ReturnType<View['get']>['source']>;
 

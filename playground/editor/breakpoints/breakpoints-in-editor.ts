@@ -13,9 +13,9 @@
 import type { View } from '@istalang/ista/playground';
 import type { MainOpen } from '../../frame/places/main/main-open.ts';
 import { moduleShown } from '../../kit/words/sites.ts';
-import { dotsIn, dotsOver, pressedAt } from '../../view/pace/breakpoints.ts';
 import type { ProjectDocuments } from '../project-documents.ts';
 import type { ShownFile } from '../shown-file.ts';
+import { dotsIn, dotsOver, pressedAt } from './margin-dots.ts';
 import {
   builtTexts,
   type LeftCode,

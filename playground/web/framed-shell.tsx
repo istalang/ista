@@ -34,8 +34,10 @@ export function FramedShell({
       source={{
         editor: <EditorPlace shell={shell} />,
         files: shell.files,
+        changes: shell.files,
         open: shell.open,
         look: shell.look,
+        save: shell.save,
         examples: <ExamplePicker shell={shell} />,
         question: replaceQuestion(asked, shell.answer),
       }}

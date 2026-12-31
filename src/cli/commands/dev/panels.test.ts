@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { settledFile } from '../../../../test/project.test-kit.ts';
-import { panelKey } from '../../../playground/page/local-addresses.ts';
+import { panelKey } from '../../../playground/page/local/local-addresses.ts';
 import { fixtureProject, pageOutputs, pageScript } from './dev.test-kit.ts';
 import { Panels } from './panels.ts';
 

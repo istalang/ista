@@ -159,10 +159,15 @@ type SourceTree = Read['sources'][number];
 const textsOf = (files: Read['files'], sources: readonly SourceTree[]): ProjectRead['files'] =>
   files.map((file, at) => ({ ...file, text: sources[at]?.tree.source.text ?? '' }));
 
-/** The source files of `asked` as its workspace stands, each with its text: nothing is built. */
-export function filesOfProgram(asked: ProgramAsked | NoProgram): ProjectRead['files'] {
+/**
+ * The source files of `asked` as its workspace stands, each with its text, and the module it is
+ * rooted at: nothing is built.
+ */
+export function filesOfProgram(
+  asked: ProgramAsked | NoProgram,
+): Pick<ProjectRead, 'files'> & Partial<Pick<ProjectRead, 'entry'>> {
   const { files, sources } = readOf(asked);
-  return textsOf(files, sources);
+  return { files: textsOf(files, sources), ...('none' in asked ? {} : { entry: asked.entry }) };
 }
 
 export class ProgramBuilds {

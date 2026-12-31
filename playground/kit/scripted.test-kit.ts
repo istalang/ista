@@ -13,10 +13,8 @@ import {
   type EventBody,
   type Hello,
   protocolVersion,
-  resultOf,
   type SessionEvent,
   type SessionLost,
-  type SourceSpan,
   type Transport,
   type View,
   viewOf,
@@ -45,10 +43,6 @@ export interface Scripted {
   readonly retries: () => number;
   /** The commands sent, in order. */
   readonly sent: readonly Command[];
-  /** Reads a file as a page reading the project's files does: by the `source` command. */
-  readonly read: (
-    file: string,
-  ) => Promise<{ readonly text: string; readonly spans: readonly SourceSpan[] }>;
   /** The commands of `kind` sent, in order. */
   readonly sentOf: <Kind extends CommandKind>(kind: Kind) => readonly CommandOf<Kind>[];
 }
@@ -118,10 +112,6 @@ export function scripted(
     view,
     transport,
     sent,
-    read: async (file) => {
-      const source = resultOf(await view.send({ kind: 'source', file }));
-      return source ?? { text: '', spans: [] };
-    },
     sentOf: <Kind extends CommandKind>(kind: Kind) =>
       sent.filter((command): command is Command & CommandOf<Kind> => command.kind === kind),
     tell: (...events) =>

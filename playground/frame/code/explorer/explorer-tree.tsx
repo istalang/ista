@@ -10,6 +10,7 @@
 import { counted } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Tree, TreeItem, TreeItemContent } from 'react-aria-components';
+import { UnsavedDot } from '../unsaved-dot.tsx';
 import type { Naming, TreeEditing } from './editing.ts';
 import { placeOf, type TreeFolder, type TreeNode } from './file-tree.ts';
 import { NameField } from './name-field.tsx';
@@ -22,6 +23,8 @@ export interface FileRows {
   /** The file shown, and how many errors the code of each has. */
   readonly shown: string | undefined;
   readonly errors: ReadonlyMap<string, number>;
+  /** The files edited and not saved. */
+  readonly unsaved: ReadonlySet<string>;
   /** The folders unfolded, by path. */
   readonly unfolded: ReadonlySet<string>;
   readonly onFold: (folder: string, isUnfolded: boolean) => void;
@@ -107,7 +110,7 @@ function newIn(folder: string, editing: TreeEditing | undefined): ReactNode {
 /** What stands in the row of `node`: its name, or the field it is renamed in, its errors, its menu. */
 function Named({
   node,
-  rows: { errors, editing },
+  rows: { errors, unsaved, editing },
 }: {
   readonly node: TreeNode;
   readonly rows: FileRows;
@@ -125,6 +128,7 @@ function Named({
       {count === undefined ? null : (
         <span className="flex-none font-mono text-[11.5px] text-err">{count}</span>
       )}
+      {node.kind === 'file' && unsaved.has(node.file) ? <UnsavedDot className="mx-1" /> : null}
       {editing === undefined ? null : <RowMenu editing={editing} node={node} />}
     </>
   );

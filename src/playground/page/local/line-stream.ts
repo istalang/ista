@@ -1,8 +1,9 @@
 /**
  * A stream of lines of JSON read from `ista dev`'s server by `fetch` (local-addresses.ts), for
- * whatever a page follows there: its session's events (http-transport.ts), its language server's
- * messages (language-link.ts). What both do alike is here: a stream read to its end, let go of
- * while the page is hidden, and opened again after a pause that grows while the server stays away.
+ * whatever a page follows there: its session's events (http-transport.ts), its language
+ * server's messages (language-link.ts). What both do alike is here: a stream read to its end,
+ * let go of while the page is hidden, and opened again after a pause that grows while the server
+ * stays away.
  *
  * The seams are the page's own `fetch`, pause and visibility, passed in, so no module names a
  * global and a test drives each.

@@ -15,7 +15,7 @@ export interface FrameOwn {
   readonly page: PageCode;
   /** The code as the page looks at it. */
   readonly code: CodeLooked;
-  /** What a person changes of the project's files; none where the page only reads them. */
+  /** What a person changes of which files the project has; none where that is not the page's. */
   readonly edits: ExplorerEdits | undefined;
   /** The places of what ran, asked once for the page. */
   readonly places: PlacesHeld;
