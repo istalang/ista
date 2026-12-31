@@ -33,7 +33,7 @@ const dots = () =>
 
 describe('the margin of a file read only', () => {
   it('is of the text shown, where the build its lines are of is older', async () => {
-    // The file shown has lines 1 to 24; the newest build that works lacks the first three.
+    // The file shown has lines 1 to 24; the build in use lacks the first three.
     const [, , , ...later] = Array.from({ length: 24 }, (_, at) => `line ${at + 1}`);
     const built = later.join('\n');
     const { sentOf } = reading(({ kind }) =>

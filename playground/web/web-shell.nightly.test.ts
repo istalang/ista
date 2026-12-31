@@ -33,20 +33,27 @@ async function typed(page: Page, text: string): Promise<void> {
   await page.keyboard.insertText(text);
 }
 
+/** Asks for a build of the code as the page holds it: nothing builds by itself. */
+const build = (page: Page): Promise<void> =>
+  page.getByRole('button', { name: 'Build', exact: true }).click();
+
 /** The answer that opens the example asked for over edited code. */
 const opensAsked = /^Open /u;
 
 it('shows a diagnostic and a completion as a program is edited', { timeout }, async () => {
   const page = await opened();
   await typed(page, 'from "/std/log" import * as log\nfn main() -> Int: "no"\n');
-  // The editor's squiggle is the language server's; the build's list is the session's.
+  // The editor's squiggle is the language server's, live; the build's list is the session's,
+  // of the build asked for.
   await page.locator('.squiggly-error').first().waitFor();
-  await page.getByLabel('Diagnostics').getByText('Expected Int, found String.').waitFor();
+  expect(await page.getByLabel('Diagnostics').getByRole('listitem').count()).toBe(0);
   await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.type('fn other(): log.');
   const suggested = page.locator('.suggest-widget').getByText('info', { exact: true });
   await suggested.waitFor();
   expect(await suggested.count()).toBe(1);
+  await build(page);
+  await page.getByLabel('Diagnostics').getByText('Expected Int, found String.').waitFor();
 });
 
 /** The lines of the program as the editor draws them, from the top, their spaces as typed. */
@@ -89,6 +96,9 @@ it('runs the program and shows its events, its panels the fixture’s', { timeou
 it('runs the program as it was edited', { timeout }, async () => {
   const page = await opened();
   await typed(page, 'live async fn main() -> Int: 41\n');
+  // An edit builds nothing: the build in use is still the first.
+  await page.getByLabel('Build').getByText('build 1 of 1, ahead').waitFor();
+  await build(page);
   await page.getByLabel('Build').getByText('build 2 of 2').waitFor();
   await page.getByRole('button', { name: 'Start main' }).click();
   const finished = page.getByLabel('Starts').getByText('main returned 41');
@@ -132,6 +142,7 @@ it('goes to a source line in the editor: another module’s, edited there, and t
   await code.getByText('postage').waitFor();
   // It is the project's own, edited where it is gone to: the caret is at the line.
   await page.keyboard.type('here');
+  await build(page);
   await page.getByLabel('Diagnostics').getByText(typedOnLineTwo).first().waitFor();
   await page.getByRole('button', { name: 'Go to main.ista:2' }).click();
   await code.getByText('import').waitFor();
@@ -203,6 +214,7 @@ it('asks before edited code is replaced, and keeps the code across a reload', {
   const page = await opened();
   const edited = 'fn main() -> Int: 41\n';
   await typed(page, edited);
+  await build(page);
   await page.getByLabel('Build').getByText('build 2 of 2').waitFor();
   await pickExample(page, 'Notes');
   await page

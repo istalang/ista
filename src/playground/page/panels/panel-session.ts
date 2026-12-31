@@ -48,7 +48,7 @@ export interface PageSession {
    * asks of a host half is answered of now, so it asks nothing it would show as of then.
    */
   readonly looksBack: boolean;
-  /** The builds as the page shows them: the one that runs with its files, a newer one offered, whether it is behind the code. */
+  /** The builds as the page shows them: the one in use with its files, and how the code stands against it. */
   readonly build: Viewed['build'];
   /** The item it was opened at, if another panel opened it at one. */
   readonly item: unknown;

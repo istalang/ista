@@ -11,6 +11,7 @@ import { fileName } from '../../kit/words/sites.ts';
 import { type OpenFile, type OpenFiles, type OpenPanel, tabId } from './open-files.ts';
 
 const LABEL = 'Open tabs';
+const CHANGED = 'Changed since the last build';
 const cross = 'M4.500 4.500l7 7M11.500 4.500l-7 7';
 
 /** A tab of the main area, whatever it shows: what names it, and the cross that closes it. */
@@ -84,11 +85,14 @@ function FileTab({
   tab: { file, isPreview },
   isShown,
   hasErrors,
+  isChanged,
   open,
 }: {
   readonly tab: OpenFile;
   readonly isShown: boolean;
   readonly hasErrors: boolean;
+  /** Its text is another than the build's in use. */
+  readonly isChanged: boolean;
   readonly open: OpenFiles;
 }): ReactNode {
   const name = fileName(file);
@@ -104,6 +108,13 @@ function FileTab({
       tone={hasErrors ? 'text-err' : ''}
     >
       {name}
+      {isChanged ? (
+        <span
+          className="ml-2 inline-block size-2 rounded-full bg-ink align-middle"
+          role="img"
+          title={CHANGED}
+        />
+      ) : null}
     </Tab>
   );
 }
@@ -112,12 +123,15 @@ export function MainTabs({
   open,
   errors,
   panelTab,
+  changed,
 }: {
   readonly open: OpenFiles;
   /** How many errors the code of each file has. */
   readonly errors: ReadonlyMap<string, number>;
   /** A panel's tab, keyed, drawn by whoever draws panels. */
   readonly panelTab: (tab: OpenPanel, isShown: boolean) => ReactNode;
+  /** The files whose text is another than the build's in use. */
+  readonly changed: readonly string[];
 }): ReactNode {
   const { tabs, front } = useSyncExternalStore(open.subscribe, open.get);
   return (
@@ -129,6 +143,7 @@ export function MainTabs({
         tab.kind === 'file' ? (
           <FileTab
             hasErrors={errors.has(tab.file)}
+            isChanged={changed.includes(tab.file)}
             isShown={tabId(tab) === front}
             key={tabId(tab)}
             open={open}

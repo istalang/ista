@@ -35,7 +35,6 @@ const icons = {
     fill: 'M1.7 5.5a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0-3.8 0',
   },
   end: { outline: '', fill: 'M14 4h2v12h-2zM4 4v12l9-6z' },
-  stop: { outline: '', fill: 'M5 5h10v10H5z' },
 } as const;
 
 /** How a control is drawn: the one that plays, one that says words, or an icon alone. */

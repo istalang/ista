@@ -36,8 +36,9 @@ import { recordOf, STEPS_GONE } from '../../view/history/record-of.ts';
 import { AT_BREAKPOINT, isAtHit } from '../../view/pace/breakpoints.ts';
 import { PAUSED } from '../../view/pace/pace.ts';
 import { hasRan, ranTree, type StandingState, standingState, stateWord } from '../../view/ran.ts';
-import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';
+import { BEGINS_CLEAN, callWords, endedWell, endedWords, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
+import { ranMain } from '../shared/main-run.ts';
 
 export interface Status {
   readonly pill?: { readonly words: string; readonly tone: PillTone };
@@ -238,6 +239,10 @@ function standing(viewed: Viewed): Status {
   const waiting = ranTree(viewed).filter((node) => node.standing.state === 'waiting').length;
   if (hasRan(viewed)) {
     return { pill: { words: `${waiting} awaiting`, tone: 'wait' } };
+  }
+  const built = buildStanding(viewed.build);
+  if (built.kind === 'ahead' || built.kind === 'failed') {
+    return { message: `Press Build: build ${built.using} does not include your last edits.` };
   }
   if (viewed.build?.taken?.main === undefined) {
     return { message: 'The build is ready. Start a function of the program in Start.' };

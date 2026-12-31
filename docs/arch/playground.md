@@ -98,15 +98,27 @@ Both are types (`protocol/`), the same in both shells, with what the two sides m
 
 ## Builds
 
-Numbered as made (`session/builds.ts`). One that fails leaves the last good one in use, marked
-stale. A new good one is taken by itself while nothing has run, else offered, to switch to or
-stay; taking it starts clean. One alike the one in use is never offered. Its maker gives
-a build as one to make, known at once where something moved, and a shell makes it inside
-`Session.building`, so a page tells a build under way from none, only when one is. Every shell makes them by one unit (`build/program-builds.ts`): a
+Numbered as made (`session/builds.ts`). **One build is in use, and nothing builds by itself**
+after a shell's first build: not an edit, not a file changed on disk, not a breakpoint pressed.
+A build is the person's `build` command, one for both shells, refused while a run lives, as a
+start is from a build's asking to its end; a good
+one is taken as it is made, a clean state on it, and one that fails leaves the last good one in
+use. One alike the one in use changes nothing. So no build is ever offered beside another.
+
+How the texts stand against the build in use is one derived word (`build.texts`): `built`,
+`ahead` (they differ, no build of them tried) or `failed` (they differ, the last attempt at these
+very texts failed). A shell tells the session what its texts read as at each change
+(`Session.textsRead`, of `textsOfProgram`, which builds and keeps nothing); the comparison is with
+the build in use, never with the last attempt, so text put back reads as built. `build.changed`
+names the files that differ. The diagnostics told are the build's in use while the texts are its
+own, else the last attempt's: an editor's own squiggles are live, a page's lists are a build's.
+
+Its maker gives a build as one to make, known at once where something moved, and a shell makes it
+inside `Session.building`, so a page tells a build under way from none, only when one is. Every shell makes them by one unit (`build/program-builds.ts`): a
 build is told by its sources' digests and its hosts, one alike the last is not made, every module
-of the program is a file of it, and a source is shown by the path the build names. The project as the last build read it (its
-files, its packages, the module it is rooted at) is told apart from the builds, a failed or only
-offered one's too: what a person's files are does not wait for a build to run. A playground's
+of the program is a file of it, and a source is shown by the path a build names, as that build read it. Which build is one rule, the diagnostics' own: the one in use where the texts are its own, else the last attempt, so an error's line is of the text shown. The project as the last build read it (its
+files, its packages, the module it is rooted at) is told apart from the builds, a failed one's
+too: what a person's files are does not wait for a build to run. A playground's
 build always records and exports every start and every exportable public constant.
 
 ## The run
@@ -157,8 +169,8 @@ build always records and exports every start and every exportable public constan
   one search): a stream that waits and ran lines since its last moment, a start serving its
   context's job, is told `ran`, standing as it stood, so those lines are places when they ran.
 - **Start** begins a host's start of a function that runs live, and calls one that runs in a
-  context into a context of its own (`<key>#<n>`), by what the interface says each is. With no
-  run alive it takes the newest build. A person is offered the program's own functions alone
+  context into a context of its own (`<key>#<n>`), by what the interface says each is, in the
+  build in use. A person is offered the program's own functions alone
   (`build/own-starts.ts`).
 - **One rule for locations:** a site is the line that really ran, a library's saying so
   (`Site.whose`), and only what the std does stands at the line that called it. A recording
@@ -245,11 +257,12 @@ code and lists them in the Debugger.
 
 - **They outlive a run:** a clean start, a stop and a new build keep them. A web page keeps them with
   the code across a reload; `ista dev`'s session outlives its page.
-- **A line is of the newest build's text.** As another build is made each goes where its line went, by
+- **A line is of the text of the build in use.** As another build is taken each goes where its line went, by
   the lines the two texts share (`build/lines-moved.ts`): the page's editor and the person's own move
   them alike. A page shows code of another text (an editor's typed since, a project's file while no
   build of it works, one no build has had yet), so every margin draws and sets one through the same reading, from the build's
-  text (`built`) to the one shown. An older build still running stops at the lines as they are in its text.
+  text (`built`) to the one shown. A press builds nothing: on text that went on from the build it
+  lands on the nearest line the build has.
 - **It stands on a line a statement begins on,** the next that is where it was set on another, and is
   that line's first statement: a block written on the line, run for each item, is no stop. Where no
   statement follows it stands on nothing, kept and drawn so.
@@ -420,8 +433,9 @@ behind a server on `127.0.0.1`.
   entry and its manifest asked again each time. A host module's own edit shows at the next clean
   start.
 - **One loop for whatever moved** (`dev-playground.ts`): folders are watched, never files; after a
-  short settle the program is built again and each bundled panel a file of which moved is told
-  changed (`panel`), which loads it again whole.
+  short settle the session is told how the program's texts now stand, with nothing built, and each
+  bundled panel a file of which moved is told changed (`panel`), which loads it again whole. A
+  build is the page's to ask for; a panel is no part of one, so its reload stays automatic.
 - **Panels and the one stylesheet** (`panels.ts`): `docs/arch/playground-plugins.md`.
 - **Trust is `ista run`'s:** only the listed host modules are loaded, in the runner's thread.
 - **Who is answered** (`guard.ts`, `token.ts`): the token is the first part of every address, made

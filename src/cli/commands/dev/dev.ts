@@ -49,7 +49,7 @@ export const defineDevCommand: CommandDefinition = (cli, { environment, exitWith
   withConstantFuel(
     cli
       .command('dev')
-      .description("serve a program's playground on this machine, rebuilt as its files change")
+      .description("serve a program's playground on this machine, built again when its page asks")
       .argument('[entry]', "a program of the package (default: main), or a file's path")
       .option('--port <port>', 'the port to listen at, 0 for any free one', portOf, defaultPort),
   ).action(async (entry: string | undefined, { port, constantFuel }: DevOptions) => {

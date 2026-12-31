@@ -15,7 +15,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { LoadPanel, PanelModule } from '../../kit/panel.ts';
 import type { WebFrameProps } from '../framed-shell.tsx';
 
-const words = { start: 'Start main', stop: 'Stop' } as const;
+const words = { start: 'Start main', stop: 'Stop', build: 'Build' } as const;
 
 /** What a start or a context returned, in brief: a whole number by its digits, else as JSON. */
 function written(value: RecordedValue | undefined): string {
@@ -99,7 +99,9 @@ function standing({ build, run }: Viewed): { readonly build: string; readonly ru
   const end = run?.end;
   return {
     build:
-      build === undefined ? 'none' : `build ${build.taken?.number ?? 'none'} of ${build.latest}`,
+      build === undefined
+        ? 'none'
+        : `build ${build.taken?.number ?? 'none'} of ${build.latest}, ${build.texts}`,
     run: [
       run?.life ?? 'none',
       end?.how,
@@ -130,15 +132,38 @@ const nothingRun = {
   isRead: true,
 } as const;
 
-export function StubFrame({ view, loadPanel, source }: WebFrameProps) {
-  const viewed = useSyncExternalStore(view.subscribe, view.get);
-  const main = viewed.build?.taken?.main;
+/** What a person presses of the whole: start `main`, stop the run, build the code. */
+function Presses({
+  view,
+  main,
+}: Pick<WebFrameProps, 'view'> & { readonly main: string | undefined }) {
   const start = useCallback(() => {
     view.send({ kind: 'start', function: main ?? '', arguments: '[]' });
   }, [view, main]);
   const stop = useCallback(() => {
     view.send({ kind: 'stop' });
   }, [view]);
+  const build = useCallback(() => {
+    view.send({ kind: 'build' });
+  }, [view]);
+  return (
+    <div className="flex gap-2">
+      <button type="button" disabled={main === undefined} onClick={start}>
+        {words.start}
+      </button>
+      <button type="button" onClick={stop}>
+        {words.stop}
+      </button>
+      <button type="button" onClick={build}>
+        {words.build}
+      </button>
+    </div>
+  );
+}
+
+export function StubFrame({ view, loadPanel, source }: WebFrameProps) {
+  const viewed = useSyncExternalStore(view.subscribe, view.get);
+  const main = viewed.build?.taken?.main;
   const stands = standing(viewed);
   useEffect(() => source.look(nothingRun));
   return (
@@ -150,14 +175,7 @@ export function StubFrame({ view, loadPanel, source }: WebFrameProps) {
       <div className="flex flex-col gap-2 overflow-auto">
         {source.examples}
         <Question question={source.question} />
-        <div className="flex gap-2">
-          <button type="button" disabled={main === undefined} onClick={start}>
-            {words.start}
-          </button>
-          <button type="button" onClick={stop}>
-            {words.stop}
-          </button>
-        </div>
+        <Presses main={main} view={view} />
         <output aria-label="Build">{stands.build}</output>
         <output aria-label="Run">{stands.run}</output>
         <Lines

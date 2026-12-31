@@ -387,6 +387,7 @@
         "playground/frame/line-dragged.test-kit.ts",
         "playground/frame/loop-stopped.test-kit.ts",
         "playground/frame/places-walked.test-kit.ts",
+        "playground/frame/top-button.test-kit.ts",
         "playground/web/testing/editor-marked.test-kit.ts",
         "playground/web/testing/example-picked.test-kit.ts",
         "playground/**/*.nightly.test.ts"

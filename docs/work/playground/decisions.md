@@ -289,3 +289,22 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 **Alternatives.** Icons as a plug-in's own SVG (a second look in the bar, and SVG in a bundle); view containers apart from views, as the editor has them (two concepts where `under` gives one).
 
 **Where.** `design-next.md` § Where a panel stands: it says so itself.
+
+## P7b's three readings, and two questions it left
+
+**Question.** P7b's dev read three points the design does not state, and its examiners left two behaviours for you.
+
+**Decided.** All three readings stand:
+- Build after Stop clears the ended run's panels at Build, not at the next start.
+- `start` is refused from a `build` command's taking to its end ("A build is being made: start once it is."), the mirror of a build's refusal during a run.
+- A file made on disk while a program runs is listed only after Stop and Build: the explorer lists the last build's project.
+
+Left as built, for you to overrule:
+- After a failed text is put back and then edited again, the failed attempt's errors (under `ista dev`, its text too) come back, as "the last attempt's".
+- While the texts are failed or ahead of a failed attempt, a run's line is drawn on that attempt's text, flagged as may have moved.
+
+**Why.** Each follows from one build in use and nothing building by itself: a good build is taken at once with a clean state; a build and a run never overlap; what the page lists is what a build read. The two left open are the one rule `Builds.shownOf` (errors and text of the same build), which both examiners approved.
+
+**Alternatives.** Clearing at the next start (the panels would show a run of a build no longer in use); forgetting a failed attempt once its text is put back (a second rule of which errors are shown).
+
+**Where.** `contracts.md` §3 and §7; `reports/p7b.md`.

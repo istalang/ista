@@ -220,7 +220,7 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
   // Asked once for the page: the timeline's tracks and every mount of the run's buttons read it.
   const places = usePlaces(session, libraries);
   const actions = useRunActions(session, places);
-  const { message, stayedBehind, askReset } = useMessage(view, session, question);
+  const { message, askReset } = useMessage(view, session, question);
   useRunKeys(actions);
   useAsks(view, open, say);
   useStraysSaid(placed.strays, say);
@@ -250,7 +250,6 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
                   onReset={askReset}
                   onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
                   session={session}
-                  stayedBehind={stayedBehind}
                   theme={theme}
                   title={title ?? project}
                 />

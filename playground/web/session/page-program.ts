@@ -14,7 +14,10 @@ import {
   type BuildMade,
   type BuildToMake,
   type HostAddress,
+  type ProgramAsked,
   ProgramBuilds,
+  type TextsRead,
+  textsOfProgram,
 } from '@istalang/ista/playground';
 import { stdNatives } from '@istalang/ista/stdlib';
 import { type Example, hostsOf } from '../examples/examples.ts';
@@ -31,6 +34,8 @@ export interface PageProgram {
    * texts, its hosts and its example are those of the build before.
    */
   readonly pending: (hosts: readonly HostAddress[], named?: string) => BuildToMake | undefined;
+  /** Its texts as they stand, as a build of them for `hosts` and `named` would be told; nothing is built. */
+  readonly texts: (hosts: readonly HostAddress[], named?: string) => TextsRead;
   /** A source file of its last build, as a page shows one. */
   readonly source: ProgramBuilds['source'];
 }
@@ -56,18 +61,20 @@ export function pageProgram(text = '', files: Readonly<Record<string, string>> =
     texts.set(projectFile(programPath), program);
   };
   lay(files);
+  const asked = (hosts: readonly HostAddress[], named: string | undefined): ProgramAsked => {
+    const { workspace, documents } = projects.of(programDocument);
+    return {
+      workspace,
+      entry: documents.moduleOf(programDocument),
+      hosts,
+      ...(named !== undefined && { named }),
+    };
+  };
   return {
     projects,
     lay,
-    pending: (hosts, named) => {
-      const { workspace, documents } = projects.of(programDocument);
-      return builds.pending({
-        workspace,
-        entry: documents.moduleOf(programDocument),
-        hosts,
-        ...(named !== undefined && { named }),
-      });
-    },
+    pending: (hosts, named) => builds.pending(asked(hosts, named)),
+    texts: (hosts, named) => textsOfProgram(asked(hosts, named)),
     source: builds.source,
   };
 }

@@ -51,7 +51,7 @@ function framed(loadPanel: LoadPanel, events = waiting) {
 
 const outboxIcon = () => icon('Outbox');
 const text = () => document.body.textContent ?? '';
-const stop = /^Stop: /u;
+const stop = 'Stop';
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
 describe('the icons of the frame', () => {

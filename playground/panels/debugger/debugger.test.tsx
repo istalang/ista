@@ -98,6 +98,11 @@ describe('the debugger, by how the whole stands', () => {
     ['the first build compiling', [builds.compiling], 'Compiling build 1'],
     ['no build that worked', [builds.neverWorked], 'It can run once it is fixed.'],
     ['a build ready', ready, 'Press Run main, then answer the calls that wait for you.'],
+    [
+      'code that went on from the build',
+      [...ready, builds.ahead],
+      'Press Build: build 1 does not include your last edits.',
+    ],
     ['a run waiting', waiting, '2 awaiting'],
     ['an answer held', held, 'Held: one answer.'],
     ['a timer due and held', dueHeld, 'Held: one timer.'],

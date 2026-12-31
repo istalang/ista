@@ -43,7 +43,7 @@ afterEach(cleanup);
 const play = /^Play/u;
 const pause = /^Pause: /u;
 const over = /^Step over/u;
-const stop = /^Stop: /u;
+const stop = 'Stop';
 const heldAnswer = /An answer, held/u;
 const timerToCome = /Timer due .* Move to it/u;
 const requestTrack = /^requestLeave 1, not saved, /u;
@@ -73,11 +73,6 @@ describe('the frame, before a first start', () => {
     cleanup();
     framed(ready, web);
     expect(document.body.textContent).toContain('No errors');
-  });
-
-  it('keeps Run main there, disabled, while no build has worked', () => {
-    framed([builds.neverWorked]);
-    expect(button('Run main')).toHaveProperty('disabled', true);
   });
 
   it('says a pace set before a first start, its own controls waiting for a run', () => {
@@ -121,17 +116,8 @@ describe('the frame, by how the build stands', () => {
   });
 
   it('says the code is behind while the latest build fails, the run going on', () => {
-    framed([...waiting, builds.behind]);
+    framed([...waiting, builds.failed]);
     expect(message()).toContain('The code has one error. You are still using build 1');
-  });
-
-  it('offers the next build, switches to it, or stays and still offers it in the header', () => {
-    const script = framed([...waiting, builds.offered]);
-    expect(message()).toContain('Build 2 is ready. Switching starts clean');
-    fireEvent.click(button('Stay on build 1'));
-    expect(message()).not.toContain('Build 2 is ready');
-    fireEvent.click(button('Switch to build 2'));
-    expect(script.sentOf('takeBuild')).toHaveLength(1);
   });
 });
 
@@ -196,7 +182,7 @@ describe('the frame, by what holds the run up', () => {
 
   it('does not run main again from the header while it runs: Start does, and says it begins clean', () => {
     framed(mainRunning);
-    expect(button('Run main')).toHaveProperty('disabled', true);
+    expect(screen.queryByRole('button', { name: 'Run main' })).toBeNull();
     const start = showSide('Start');
     expect(start.textContent).toContain('It is already running. Running it again begins clean.');
     expect(within(start).getByRole('button', { name: 'Run main' })).toHaveProperty(
@@ -250,7 +236,7 @@ describe('the frame, by what a press does to the run', () => {
     (_how, events) => {
       framed(events);
       expect(button(play)).toHaveProperty('disabled', true);
-      expect(button(stop)).toHaveProperty('disabled', true);
+      expect(screen.queryByRole('button', { name: stop })).toBeNull();
       expect(screen.getByRole('region', { name: 'Timeline' }).textContent).toContain(
         'The next start begins clean.',
       );

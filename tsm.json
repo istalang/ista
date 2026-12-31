@@ -295,9 +295,6 @@
       // The statement record is a part of the session beside run/ (docs/arch/playground.md, Parts),
       // though one run's keeper alone holds it, since it lives and ends with that run.
       "src/playground/session/record/statement-record.ts",
-      // What every shell of a playground builds and shows a program with (`ista dev`, and a
-      // page's worker through the package's entry): its builds as its workspace's texts change.
-      "src/playground/build/program-builds.ts",
       // A session's link to its runner, and the machine's time and timers it watches by: every
       // shell's (`ista dev`, and a page's worker through the package's entry).
       "src/playground/session/runner-link.ts",

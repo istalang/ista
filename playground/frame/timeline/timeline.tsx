@@ -132,7 +132,8 @@ const Apart = (): ReactNode => (
 
 /**
  * What the run is driven by, in the bar of the timeline's place: the run's buttons, the next
- * context by its name, the newest place, stop; then the clock, the pace in a word and in a line.
+ * context by its name, the newest place; then the clock, the pace in a word and in a line. Stopping
+ * the program is the top bar's (../header.tsx): one button for the run as a whole.
  */
 function Controls({
   session,
@@ -167,13 +168,6 @@ function Controls({
           isDisabled={newest === undefined || now.position === undefined}
           onPress={() => session.look(newest)}
           title="To the end"
-        />
-        <Control
-          about="ends the program"
-          icon="stop"
-          isDisabled={now.run?.life !== 'live'}
-          onPress={() => tell(session, { kind: 'stop' })}
-          title="Stop"
         />
       </div>
       <Button

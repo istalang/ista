@@ -42,6 +42,8 @@ export {
   type BuildToMake,
   type ProgramAsked,
   ProgramBuilds,
+  type TextsRead,
+  textsOfProgram,
 } from './build/program-builds.ts';
 export { programName } from './build/program-name.ts';
 export {

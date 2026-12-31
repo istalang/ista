@@ -1,7 +1,6 @@
 /**
  * The run of a session (docs/arch/playground.md, Builds, The run): how it ends, what a start
- * does after it, contexts served once `main` returned, a `connect` that threw, the builds taken
- * and offered, and a stand-in's state and commands.
+ * does after it, contexts served once `main` returned, a `connect` that threw, and a stand-in's state and commands.
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
@@ -258,87 +257,6 @@ describe('a program whose hosts are wrong', () => {
     expect([...standIns.keys()]).toEqual(['same']);
     const refused = await sent({ kind: 'start', function: '/pkg/main.main()', arguments: '[]' });
     expect(refused.kind === 'refused' && refused.why).toContain("another stand-in is 'same'");
-  });
-});
-
-describe('the builds', () => {
-  it('say one is under way while a shell makes it, until the making ends, however it ends', async () => {
-    const { session, view } = testing();
-    const first = Promise.withResolvers<ReturnType<typeof buildOf>>();
-    const making = session.building(() => first.promise);
-    expect(view.get().build).toMatchObject({ making: true, taken: undefined });
-    first.resolve(buildOf(counting(1)));
-    await making;
-    expect(view.get().build).toMatchObject({ making: false, taken: { number: 1 }, latest: 1 });
-    const second = Promise.withResolvers<ReturnType<typeof buildOf>>();
-    const failing = session.building(() => second.promise);
-    expect(view.get().build).toMatchObject({ making: true, taken: { number: 1 } });
-    second.reject(new Error('The disk is gone.'));
-    await expect(failing).rejects.toThrow('The disk is gone.');
-    expect(view.get().build).toMatchObject({ making: false, taken: { number: 1 }, latest: 1 });
-  });
-
-  it('offer no build of the texts and host modules of the one in use', async () => {
-    const { session, startMain, ended, view } = testing();
-    // A build as a shell's maker gives one, with what it tells builds apart by.
-    const ofText = (count: number, told: string) => ({ ...buildOf(counting(count)), told });
-    session.made(ofText(1, 'one'));
-    await startMain();
-    await ended();
-    session.made(ofText(1, 'one'));
-    expect(view.get().build).toMatchObject({ taken: { number: 1 }, offered: undefined });
-    session.made(ofText(2, 'two'));
-    expect(view.get().build).toMatchObject({ taken: { number: 1 }, offered: { number: 3 } });
-  });
-
-  it('take the first good one, offer the next while a run was begun, and switch clean', async () => {
-    const { session, startMain, ended, done, send, until, view } = testing();
-    expect(view.get().build).toBeUndefined();
-    expect(
-      await send({ kind: 'start', function: '/pkg/main.main()', arguments: '[]' }),
-    ).toMatchObject({
-      kind: 'refused',
-    });
-    session.made(buildOf(counting(1)));
-    expect(view.get().build).toMatchObject({
-      taken: { number: 1 },
-      offered: undefined,
-      stale: false,
-    });
-    // Nothing has run: the next good one is taken as it comes.
-    session.made(buildOf(counting(2)));
-    expect(view.get().build).toMatchObject({ taken: { number: 2 }, offered: undefined, latest: 2 });
-    await startMain();
-    expect((await ended()).starts.get('main')?.returned).toEqual(int(2));
-    session.made(buildOf(counting(3)));
-    const offered = view.get();
-    expect(offered.build).toMatchObject({ taken: { number: 2 }, offered: { number: 3 } });
-    expect(offered.run).toMatchObject({ life: 'ended', build: 2 });
-    await done({ kind: 'takeBuild' });
-    const taken = await until('the build to be taken', ({ build }) => build?.taken?.number === 3);
-    expect(taken.build?.offered).toBeUndefined();
-    expect(taken.run).toMatchObject({ life: 'none', build: 3 });
-    expect(taken.starts.size + taken.contexts.size).toBe(0);
-    await startMain();
-    expect((await ended()).starts.get('main')?.returned).toEqual(int(3));
-    expect(await send({ kind: 'takeBuild' })).toMatchObject({ kind: 'refused' });
-  });
-
-  it('keep the last good one when a build fails, marked stale, with the diagnostics', async () => {
-    const { session, startMain, ended, view } = testing(buildOf(counting(1)));
-    session.made(buildOf(program('live async fn main() -> Int: "one"')));
-    const { build } = view.get();
-    expect(build).toMatchObject({
-      taken: { number: 1 },
-      offered: undefined,
-      latest: 2,
-      stale: true,
-    });
-    expect(build?.diagnostics).toMatchObject([
-      { severity: 'error', at: { module: '/pkg/main', line: 1 } },
-    ]);
-    await startMain();
-    expect((await ended()).starts.get('main')?.returned).toEqual(int(1));
   });
 });
 
