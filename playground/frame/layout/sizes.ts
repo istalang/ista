@@ -25,7 +25,8 @@ export const limits: Readonly<Record<Part, { readonly least: number; readonly mo
   timeline: { least: 74, most: 0.55 },
 };
 
-const key = 'ista-playground-division';
+/** Where the browser keeps what a person set. */
+export const divisionKey = 'ista-playground-division';
 
 const isSize = (value: unknown): boolean =>
   value === undefined || (typeof value === 'number' && Number.isFinite(value) && value > 0);
@@ -41,7 +42,7 @@ function isDivision(value: unknown): value is Division {
   );
 }
 
-const kept = (): Division => readKept(browserStorage(), key, isDivision) ?? {};
+const kept = (): Division => readKept(browserStorage(), divisionKey, isDivision) ?? {};
 
 /** The page's division, and how a part of it is set; `undefined` gives one back to the page. */
 export function useDivision(): readonly [
@@ -56,7 +57,7 @@ export function useDivision(): readonly [
       const { [part]: _, ...others } = now;
       const next: Division = value === undefined ? others : { ...others, [part]: value };
       setDivision(next);
-      keep(browserStorage(), key, next);
+      keep(browserStorage(), divisionKey, next);
     },
   ];
 }
