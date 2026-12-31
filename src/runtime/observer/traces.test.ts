@@ -11,7 +11,7 @@ const named = fc
   .map((text) => text.replaceAll('\n', ' ').replaceAll(' (', '(').trim())
   .filter((text) => text !== '');
 
-/** A module, and what a site in it says of whose it is: a linked package's alone says `library`. */
+/** A module, and whose a site in it says it is. */
 const owned = fc.oneof(
   named.map((name) => ({ module: `/pkg/${name}`, whose: 'author' as const })),
   named.map((name) => ({ module: `/std/${name}`, whose: 'std' as const })),

@@ -86,7 +86,7 @@ export interface HostCall {
   readonly authorSite: () => Site | undefined;
   /**
    * The delegated job the calling live code runs, if it runs one (§14): the instance that
-   * delegated it, whose `delegate` a host hears of (`HostReports.delegated`), and its number there.
+   * delegated it, whose `delegate` a host hears of (`RunObserver.delegated`), and its number there.
    * Read from the calls running, so only while the extern runs.
    */
   readonly job: () => JobLink | undefined;

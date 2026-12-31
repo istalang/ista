@@ -15,7 +15,7 @@
  *   leaves once, at the commit that ends the instance: an ended instance still commits, answering
  *   later calls or resuming what its last segment readied (an unpersistable commit ends it with a
  *   call still ready), and telling its end again would report a heard panic as unheard.
- * - **The host hears of each commit** (binding.ts `HostReports.committed`) as it is written,
+ * - **The host hears of each commit** (`RunObserver.committed`) as it is written,
  *   before anything it did leaves it, with where the instance waits now, read off its run.
  * - **An ended instance writes nothing more**: its last commit is what its operator acts on (§12),
  *   and a later segment, a call into it or the job loop's, would put its own start in place of the
