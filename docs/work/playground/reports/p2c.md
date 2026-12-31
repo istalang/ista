@@ -231,7 +231,7 @@ FOR THE LEAD (not paid here, no debt line written):
 
 DEBT FILED: by the reviewer, § P2c: the shop's slow tests at about 33 s each under vitest. (Its second line, the 24 path imports, I took out: the lead's ruling keeps that list in this report, not in `debts.md`.) Deleted from § P2c: all six earlier lines (four paid, two closed with the evidence above).
 
-VERIFIED: build, both typechecks, lint, knip, cohesion, citations clean. Quick tests of `test/`, `src/playground`, `src/cli/commands/dev`, `src/project`, `src/runtime/host`, `src/editor/lsp`, `src/foundation`, `playground`, `website/src`, `examples/orm`: 817 files, 15730 passed. The nightly tier five times in a row: running as this is written; its result follows below.
+VERIFIED: build, both typechecks, lint, knip, cohesion, citations clean. Quick tests of `test/`, `src/playground`, `src/cli/commands/dev`, `src/project`, `src/runtime/host`, `src/editor/lsp`, `src/foundation`, `playground`, `website/src`, `examples/orm`: 817 files, 15730 passed. The nightly tier: see NIGHTLY below.
 
 RISK:
 - `ista-playground`'s `./*.test-kit` export is a pattern, so every kit of the workspace is reachable by name, not a chosen few.
@@ -306,3 +306,13 @@ QA (tore, r31), verbatim:
 > ROOT CAUSES: none.
 
 (QA's point 2 is answered: the list above is regenerated over all of `website/`, 31.)
+
+NIGHTLY (the criterion "the nightly tier passes five times in a row" was dropped by the lead on the human's word, hcom #237392, with every nightly and slow run stopped; what ran before that):
+- **One whole `test:nightly`** (on a tree I was still editing). Quick tier: 840 of 840 files, 15953 tests passed. Slow tier: 3 files failed of 219 (215 passed, 1 never finished), 11 tests failed, 28651 passed.
+- **Its failures rerun once, alone, on the settled tree** (`ISTA_NIGHTLY=1`, slow project):
+  - `src/editor/lsp/files-changed.test.ts`, 6 failed in the run with "shopAndKitTexts is not a function": **not reproduced**, 8 of 8 pass. Mine: the kit it imports was edited while the run was on it.
+  - `src/compiler/compiled-by-use.sweep.test.ts`, 4 failed: **reproduced**, the same 4 (`06-functions/01-function-declarations/invalid-inferred-contexts`, `09-marks/02-mark-parameters/invalid-unmarked-async-heads`, `17-programs-and-the-host/02-extern-declarations/invalid-host-marks`, `18-testing/00-testing/invalid-suite-beside-mistaken-annotation.test`, each "reports a part of what a check does, or builds": the build's diagnostics are no part of the check's). In no file this phase touched; not dug into, the lead takes it.
+  - `src/editor/language-service/completion/places/literal-field.test.ts`, 1 failed: **reproduced** ("in the struct literals of the corpus (piece 48)": `19-standard-library/01-prelude/invalid-type-values.ista@563: 5014`). Likewise not this phase's; the lead takes it.
+  - `test/conformance/combinations/combinations-2.sweep.test.ts`, whose worker the system killed (SIGKILL) in the run: **not reproduced**, 3216 of 3216 pass. Memory, with four more runs beside it.
+- **The build's nightly files** (`*.slow.nightly.test.ts`: the dev page, the ORM's dev playground), alone, four times: 3 files, 28 tests, passed 4 of 4.
+- **The quick nightly files four at once, beside the whole run: no evidence either way.** All four failed, on what four runs share: the ORM's Postgres tests on one server, and browser tests timing out at 35 to 75 s on a machine fully loaded. The same files passed in the whole run's quick tier. Their runs one at a time were stopped before they started.
