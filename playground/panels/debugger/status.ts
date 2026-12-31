@@ -65,15 +65,29 @@ function refused(viewed: Viewed): Status | undefined {
   return { pill: { words: CANNOT_START, tone: 'fail' }, message: refusal.why };
 }
 
+const RAN_TO_FAILURE = 'The program ran on until it failed.';
+
+/** What became of a run a breakpoint had stopped, once it is over. */
+const sinceStopped: Readonly<Record<RunEnd['how'], string>> = {
+  stopped: 'The program was stopped.',
+  finished: 'The program ran on to its end.',
+  crashed: RAN_TO_FAILURE,
+  panicked: RAN_TO_FAILURE,
+  failed: RAN_TO_FAILURE,
+};
+
+function breakpointWords(end: RunEnd | undefined): string {
+  return end === undefined
+    ? 'Nothing passes until you step or play. Play goes on to the next breakpoint.'
+    : `${sinceStopped[end.how]} Play goes on to the next breakpoint it came to.`;
+}
+
 /** The run stopped at the line stood on: said as that, though what follows it there has run. */
 const atBreakpoint = (viewed: Viewed, looked: Looked | undefined): Status | undefined =>
   isAtHit(viewed, looked)
     ? {
         pill: { words: AT_BREAKPOINT, tone: 'you' },
-        message:
-          viewed.run?.life === 'live'
-            ? 'Nothing passes until you step or play. Play goes on to the next breakpoint.'
-            : 'The program ran on to its end. Play goes on to the next breakpoint it came to.',
+        message: breakpointWords(runEnd(viewed)),
       }
     : undefined;
 

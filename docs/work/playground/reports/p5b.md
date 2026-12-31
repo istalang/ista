@@ -377,3 +377,35 @@ run still said to be held in the debugger):
 > old "due" flag. Looking back at an ended run still says how the timer stood then, by reading. Green: quick
 > playground + src/playground + orm playground 861, both typechecks, web end-to-end + site page 26/26. No
 > test added. Not rerun: shop page and local ista dev (both green before this fix). Still owed: the human look.
+
+## The final QA's findings (reopened a fifth time)
+
+SHIPPED (`research/exploratory-qa-4.md` § Wrong):
+- **W1:** the timeline's spoken place says how what is selected stands where it stands on no line:
+  `main, returned`, `main, awaiting, ended`; "before its first line" is said of a place looked back at
+  alone. Where `main` waits, the line it waits on: `standingLine` passed over a stream that ran lines
+  while it waited (`ran`), so the code marked none for it either. It goes by how the last moment left
+  its stream, so a context that returned and was saved stands on no line.
+- **W2:** at a breakpoint of a run that is over, the debugger says what became of it: "The program was
+  stopped.", "ran on to its end.", "ran on until it failed."
+- **W3:** a wait's row keeps the start of its name (six characters, so `timer` is whole) and its times go
+  on to a second line, by the row's own width: whole at 272 px in a wide page and on a page of 900 px.
+
+DEVIATED: none. PLAN IMPACT: `standingLine` is the package's, so every shell's code follows W1's line.
+
+DEBT FILED: P6, the dev server missing a file change under load (found here, not of this change).
+
+RISK: a wait with a long name shows as little as six characters of it where its row is narrow.
+
+CHECKS: the whole quick tier at fd18bd5019, 15,735 passed and one ORM test out of its 20 s under load, which
+passes alone; the playground's and `src/playground`'s at 4153f2ef6f, all but the `ista dev` test filed above,
+which passes alone. W3's browser test at fd18bd5019. The other browser tests were not run here since: the
+reviewer ran the web shell's, 17 of 17, at fd18bd5019, before `standingLine` last changed.
+
+REVIEW (gima, r61), at 4153f2ef6f, and again at 75116f8a27 (a comment alone):
+> VERDICT: approve (recorded). A second witness: check it yourself. PAID: standingLine goes by how a stream
+> was left (stood), not by a list of kinds, so a context that returned and was saved holds no line, and `ran`
+> is passed over by one filter with no special case. The test covers both, selected and not. No debt of mine
+> on P5b is left.
+
+QA: skipped by the lead's brief, the final QA rechecks W1 to W3 by hand.

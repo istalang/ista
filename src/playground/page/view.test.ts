@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { standingLine } from '../history/looking.ts';
 import { passingKept, protocolVersion } from '../protocol/agreed.ts';
 import type { Hello } from '../protocol/page-events.ts';
+import type { RanBy } from '../protocol/ran-by.ts';
 import { EventLog } from '../session/event-log.ts';
 import { sessionTest } from '../session/session.test-kit.ts';
 import { report as heldReport } from '../testing/fixture/host/held-panel.ts';
@@ -187,6 +188,49 @@ describe('the line stood on at the present', () => {
     await view.send({ kind: 'play' });
     await ended();
     expect(lineOf()).toBeUndefined();
+  });
+});
+
+describe('the line stood on by what ran lines while it waited', () => {
+  it('is still where it waits, and none of a context that returned and was saved', () => {
+    const at = (line: number) => ({
+      module: '/pkg/main',
+      function: '/pkg/main.main',
+      line,
+      column: 1,
+      whose: 'author' as const,
+    });
+    const moment = (
+      stream: string,
+      kind: 'awaited' | 'ran' | 'saved',
+      line: number,
+      number: number,
+    ) => ({
+      kind: 'moment' as const,
+      moment: number,
+      stream,
+      step: number,
+      at: 0,
+      site: at(line),
+      what: { kind },
+      stood: { state: 'waiting' as 'waiting' | 'returned', waits: [] },
+    });
+    const run = { life: 'live', paused: false };
+    // `main` awaits on line 22, its context on 30, then `main` runs the call of that context.
+    const moments = [
+      moment('start:main', 'awaited', 22, 0),
+      moment('context:job', 'awaited', 30, 1),
+      moment('start:main', 'ran', 22, 2),
+    ];
+    const lineOf = (selection: RanBy | undefined, told = moments) =>
+      standingLine({ moments: told, run, selection })?.line;
+    expect(lineOf({ start: 'main' })).toBe(22);
+    expect(lineOf({ context: 'job' })).toBe(30);
+    expect(lineOf(undefined), 'whoever stopped last').toBe(30);
+    const saved = moment('context:job', 'saved', 31, 3);
+    const returned = [...moments, { ...saved, stood: { state: 'returned' as const, waits: [] } }];
+    expect(lineOf(undefined, returned), 'whoever still waits').toBe(22);
+    expect(lineOf({ context: 'job' }, returned)).toBeUndefined();
   });
 });
 

@@ -218,10 +218,10 @@ export class Calls {
   withdrawn(call: number): void {
     this.#unhold(call);
     const state = this.#crashedBy === undefined ? 'withdrawn' : 'unanswered';
-    // One never answered stays the person's, as it was left: only one let go of is nobody's.
-    const whose = state === 'withdrawn' ? { toAnswer: false } : {};
+    // Whose it was stays as it was left: its state says it is nobody's from here, and a page
+    // looking at an earlier place, where it was open, still knows whom it waited for.
     this.#change(call, (known) =>
-      known.endedWhere === undefined ? { state, ...whose, endedWhere: this.#whereNow(known) } : {},
+      known.endedWhere === undefined ? { state, endedWhere: this.#whereNow(known) } : {},
     );
   }
 

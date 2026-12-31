@@ -8,8 +8,9 @@
  *   goes from the line somebody stands on.
  * - **The present has a line stood on too** (`standingLine`), for every shell's code alike: where
  *   what is selected waits or failed, or with nothing selected whoever stopped last; paused, where
- *   it ran to. While the program plays with nothing selected a library's line is no place to be
- *   taken to, and what is over and did not fail stands nowhere.
+ *   it ran to, over by then or not. While the program plays, what is over and did not fail stands
+ *   nowhere, what ran lines as it waited (`ran`) stopped nowhere new, and with nothing selected a
+ *   library's line is no place to be taken to. Once the run is over only a failure has a line.
  */
 
 import type { Site } from '../../runtime/observer/sites.ts';
@@ -75,11 +76,12 @@ export function standingLine({
   const selected = selection && streamOf(selection);
   const isPaused = run?.life === 'live' && run.paused;
   const isPlaying = run?.life === 'live' && !run.paused;
+  const told = isPlaying ? moments.filter(({ what }) => what.kind !== 'ran') : moments;
   const passed = new Set<string>();
-  for (const { stream, what, site } of moments.toReversed()) {
+  for (const { stream, what, site, stood } of told.toReversed()) {
     const isLast = !passed.has(stream) && (selected === undefined || stream === selected);
     passed.add(stream);
-    const waits = what.kind === 'awaited' || what.kind === 'saved';
+    const waits = stood.state === 'waiting' || stood.state === 'resting';
     const stands = isPaused || what.kind === 'failed' || (isPlaying && waits);
     const isElsewhere = isPlaying && selected === undefined && site?.whose === 'library';
     if (isLast && stands && !isElsewhere && site !== undefined) {

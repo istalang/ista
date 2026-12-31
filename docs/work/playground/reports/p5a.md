@@ -340,3 +340,29 @@ ADDENDUM (the lead's rulings, #236758):
 - Mine on the merged tree: 1199 tests (src/playground, playground, examples/orm,
   src/cli/commands/dev), typecheck (root, playground, examples), lint, cohesion, citations,
   depcruise.
+
+---
+
+PHASE p5a (reopened for the final QA's B1) — done
+
+SHIPPED: a call the program let go of keeps `toAnswer` as it was left (eb4d641d24): the session
+no longer erases it at withdrawal (`Calls.withdrawn`), so at every earlier place, where it was
+open, To answer lists it; from where it was let go its state, `withdrawn`, says it is nobody's.
+`runThere` needed no rule. Red first: `session/run-rules.test.ts`; `page/held/run-there.test.ts`
+holds the place's side. contracts.md §7.5 and the event's comment say it.
+DEVIATED: none
+PLAN IMPACT: a `withdrawn` call may carry `toAnswer: true`; every reader asks its state too.
+DEFERRED: none
+DEBT FILED: none
+QA: skipped (the final QA rechecks B1 by hand, the lead's brief).
+REVIEW (miza), verbatim:
+- "recheck 18 (eb4d641d24). VERDICT: approve with debt. […] Right fix at the right level: the
+  session no longer erases a fact at withdrawal, a special case goes, and runThere needs no new
+  rule. I read the readers of toAnswer (openCalls, waitsNow, anyForPerson, personAwaited, the
+  fixture panel): each asks the state too, so a withdrawn call is offered to nobody.
+  contexts.tsx callRow does not ask it, but only sees calls still awaited. NIT, not blocking:
+  the edited comment […] was not rewrapped […] Read only, no tests run."
+- "recheck 19 (73f70e5bfc). VERDICT: approve. Comment only, the nit is paid, nothing new. No
+  open P5a debt of mine that I know of. No tests run."
+RISK: not seen in a browser. Floor: quick tier of session, page, protocol, panels, view and
+test/ (817 files passed), typecheck (root, playground), lint.
