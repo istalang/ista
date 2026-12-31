@@ -18,7 +18,7 @@ import { frameOf, ownedParametersOf, type RunTables } from '../../../definition/
 import type { Value } from '../../../definition/values/values.ts';
 import { mayCall } from '../../../foundation/language/call-rule.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { JobLink } from '../../observer/jobs.ts';
+import type { JobRan } from '../../observer/runs.ts';
 import type { Recorder } from '../compiled/recording/recorder.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Instance } from '../instances/instances.ts';
@@ -57,6 +57,8 @@ interface ExecutionSeams {
   readonly recorder: Recorder | undefined;
   /** What its segments did, for an observer; none without one. */
   readonly told: SegmentTold | undefined;
+  /** The call that began `job` ended: its live code is over. */
+  readonly jobEnded: (job: JobRan) => void;
 }
 
 export class Executions {
@@ -111,11 +113,15 @@ export class Executions {
     }
   }
 
-  /** Has the call running now begin `job`, which it and what it calls and awaits then run. */
-  beganJob(job: JobLink): void {
+  /**
+   * Has the call running now begin `job`, which it and what it calls and awaits then run: what it
+   * calls from here on is told the job's stream of the record, where one is kept.
+   */
+  beganJob(job: JobRan): void {
     const running = this.current();
     if (running !== undefined) {
       running.job = job;
+      this.#seams.recorder?.serves(running.object, job);
     }
   }
 
@@ -124,7 +130,7 @@ export class Executions {
    * those running, innermost first, then those awaiting the outermost. Read from the chain when
    * asked, as a trace is (`awaitersOf`), so no call pays for a link to its caller.
    */
-  jobRunning(): JobLink | undefined {
+  jobRunning(): JobRan | undefined {
     const [outermost] = this.#running;
     const awaiting = outermost === undefined ? [] : this.awaitersOf(outermost);
     return [...this.#running.toReversed(), ...awaiting.map(({ execution }) => execution)].find(
@@ -255,6 +261,9 @@ export class Executions {
     } finally {
       this.#running.pop();
       recorder?.settled(execution.object, outer, !execution.parked, returned);
+      if (execution.ended && execution.job !== undefined) {
+        this.#seams.jobEnded(execution.job);
+      }
     }
   }
 

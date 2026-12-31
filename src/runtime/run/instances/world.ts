@@ -11,6 +11,8 @@
 import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Inspection, SpawnOptions } from '../../instance-state.ts';
+import type { JobLink } from '../../observer/jobs.ts';
+import type { JobRan } from '../../observer/runs.ts';
 import type { ContextCall, TestWatch } from '../../natives/instance-capabilities.ts';
 import type { Future } from '../objects/future.ts';
 import type { Run } from '../run.ts';
@@ -50,6 +52,13 @@ export interface World {
    * (§14), so a discarded segment's never does; at once from a live run, which never runs again.
    */
   readonly whenCommitted: (run: Run, effect: () => void) => void;
+  /**
+   * Live code of `server` begins the delegated job `job` (§14): the attempt of it that is, which a
+   * host watching is told (host/live-runs/jobs-served.ts).
+   */
+  readonly jobBegan: (server: Run, job: JobLink) => JobRan;
+  /** The call that began the attempt `job` ended. */
+  readonly jobEnded: (job: JobRan) => void;
   /** What a test asks of the instances beside it (§18); a world running no test has none. */
   readonly testing?: TestingWorld;
 }

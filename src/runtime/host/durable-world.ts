@@ -30,7 +30,8 @@ import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Answer, LogRecord, StartOptions } from '../instance-state.ts';
 import type { ContextCall } from '../natives/instance-capabilities.ts';
-import type { RunNamed } from '../observer/runs.ts';
+import type { JobLink } from '../observer/jobs.ts';
+import type { JobRan, RunNamed } from '../observer/runs.ts';
 import { Instance, instanceEnding } from '../run/instances/instances.ts';
 import type { Spawning, TestingWorld, World } from '../run/instances/world.ts';
 import type { Future } from '../run/objects/future.ts';
@@ -39,6 +40,7 @@ import type { HostBinding } from './binding.ts';
 import { type HostExterns, withHost } from './boundary/host-natives.ts';
 import { WorldTimers } from './driving/world-timers.ts';
 import type { Recordings } from './entries/recordings.ts';
+import { JobsServed } from './live-runs/jobs-served.ts';
 import { CallsInto } from './instances/calls-into.ts';
 import { atCommit, commit } from './instances/commits.ts';
 import { readBackCalls } from './instances/host-answers.ts';
@@ -69,6 +71,8 @@ export interface WorldOptions {
   readonly liveSeeds?: LiveSeeds;
   /** The streams its recording builds' runs tell, where the host watches: its runtime's. */
   readonly recordings?: Recordings | undefined;
+  /** The jobs its live runs serve, each attempt counted across its runtime's worlds. */
+  readonly jobs?: JobsServed;
   /** The host's externs, written against JSON, which it binds its programs' to (§17.2). */
   readonly externs?: HostExterns | undefined;
 }
@@ -103,6 +107,7 @@ export class DurableWorld implements World {
       running,
       liveSeeds = new LiveSeeds(),
       recordings,
+      jobs = new JobsServed(binding.observer),
       externs = {},
     }: WorldOptions = {},
   ) {
@@ -110,7 +115,7 @@ export class DurableWorld implements World {
     this.#shared = { binding, natives: withHost(binding.natives, externs), recordings };
     this.#programs = programs;
     this.#liveSeeds = liveSeeds;
-    this.#live = new LiveRuns(binding.observer);
+    this.#live = new LiveRuns(binding.observer, jobs);
     const began = ({ name, program }: Resident) => this.#runtimes.began(name, program.hash);
     this.residents = new Residents(
       {
@@ -211,6 +216,10 @@ export class DurableWorld implements World {
   };
 
   readonly runOf = (name: string): Run | undefined => this.residents.get(name)?.run;
+
+  readonly jobBegan = (server: Run, job: JobLink): JobRan => this.#live.jobs.began(server, job);
+
+  readonly jobEnded = (job: JobRan): void => this.#live.jobEnded(job);
 
   readonly whenCommitted = (run: Run, effect: () => void): void => {
     const resident = this.#residentOfRun(run);

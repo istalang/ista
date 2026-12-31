@@ -9,7 +9,7 @@
  *   decide as no run on a clock could.
  */
 
-import type { WaitingTimer } from '../../observer/waits.ts';
+import type { TimersFired, WaitingTimer } from '../../observer/waits.ts';
 import type { Run } from '../../run/run.ts';
 import type { Residents } from '../instances/residents.ts';
 import type { LiveRuns } from '../live-runs/index.ts';
@@ -78,17 +78,21 @@ export class WorldTimers {
 
   /**
    * Fires the timers of the run `timer` names alone, those due by its instant, a resident's in a
-   * segment starting now; nothing of a run gone since. Live runs are told apart by name, which is
-   * their host's to keep so.
+   * segment starting now, a job's those of the live run serving it; nothing of a run gone since.
+   * Live runs are told apart by name, which is their host's to keep so.
    */
-  fire({ of, at }: WaitingTimer): void {
-    if (of.kind === 'live') {
-      const run = this.#seams.live.runs.find((each) => each.instance.name === of.name);
-      if (run !== undefined) {
-        this.#seams.live.fireOf(run, at);
-      }
-    } else {
+  fire({ of, at }: TimersFired): void {
+    if (of.kind === 'instance') {
       this.#seams.residents.get(of.name)?.wake(at, this.#seams.now());
+    } else {
+      const { live } = this.#seams;
+      const run =
+        of.kind === 'job'
+          ? live.jobs.servedBy(of)
+          : live.runs.find((each) => each.instance.name === of.name);
+      if (run !== undefined) {
+        live.fireOf(run, at);
+      }
     }
   }
 }

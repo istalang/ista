@@ -1,0 +1,119 @@
+/**
+ * What a host that watches hears of a delegated job (observer/runs.ts `JobRan`): its live code
+ * told apart from the run serving it, in its life, its waits, its logs and its record.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
+import { lines } from '../../compiler/parser/parse.test-kit.ts';
+import { builtAs, recordingBuild } from '../../compiler/recording.test-kit.ts';
+import { hearing } from '../observer/observer.test-kit.ts';
+import type { JobLife } from '../observer/observer.ts';
+import type { RecordEvent } from '../observer/record.ts';
+import { type JobRan, type Ran, ranKey } from '../observer/runs.ts';
+import type { Wait } from '../observer/waits.ts';
+import { keptStreams } from '../run/compiled/recording/recording.test-kit.ts';
+import { byClockAndHost } from './driving/world-driving.ts';
+import { pacedTest } from './entries/paced-run.test-kit.ts';
+
+const source = lines(
+  runtimeImport,
+  "from '/std/log' import * as log",
+  'extern live async fn ask(who: String) -> String',
+  'live async fn asking(who: String) -> String:',
+  '  log.info("asking")',
+  '  const got = await ask(who)',
+  '  got',
+  'ista async fn order(who: String) -> String:',
+  '  await runtime.delegate asking(who)',
+  'live async fn main() -> String:',
+  '  await runtime.once("k") order("x")',
+  'live async fn both() -> String:',
+  '  const first = runtime.once("a") order("a")',
+  '  const second = runtime.once("b") order("b")',
+  '  const got = await first',
+  '  _ = await second',
+  '  got',
+);
+
+const main = { kind: 'live', name: 'main' } as const;
+const job = (instance: string, attempt = 0): JobRan => ({ kind: 'job', instance, job: 0, attempt });
+
+/** What a host hears of the start `start`, run to its end, its `ask` answered as it is asked. */
+async function heardOf(start: string, definition = builtAs(source, {})) {
+  const served: (readonly [JobRan, JobLife])[] = [];
+  const waits: (readonly [Ran, readonly Wait[]])[] = [];
+  const { streams, observer } = keptStreams();
+  const { run, logged: logs } = pacedTest(
+    { definition },
+    {
+      externs: { '/pkg/main.ask(String)': (who: string) => Promise.resolve(`for ${who}`) },
+      observer: hearing({
+        ...observer,
+        served: (ran, life) => served.push([ran, life]),
+        waiting: (of, where) => waits.push([of, where]),
+      }),
+    },
+  );
+  run.start('main', { function: start });
+  await run.drive(byClockAndHost());
+  return { served, waits, logs, streams };
+}
+
+const kinds = (where: readonly Wait[]) => where.map(({ kind }) => kind);
+const calls = (events: readonly RecordEvent[] | undefined) =>
+  (events ?? []).flatMap((event) => (event.kind === 'call' ? [event] : []));
+
+describe('what a host hears of a delegated job', () => {
+  it('is its life in the run serving it: begun there, and over once it replied', async () => {
+    const { served } = await heardOf('/pkg/main.main()');
+    expect(served).toEqual([
+      [job('k'), { kind: 'began', by: main }],
+      [job('k'), { kind: 'ended' }],
+    ]);
+  });
+
+  it("tells where its live code waits as the job's, never the run's own", async () => {
+    const { waits } = await heardOf('/pkg/main.main()');
+    const of = (ran: Ran) =>
+      waits.filter(([by]) => ranKey(by) === ranKey(ran)).map(([, where]) => kinds(where));
+    expect(of(job('k'))).toEqual([['call'], []]);
+    // The run serving it awaits its context and nothing else.
+    expect(of(main).flat()).not.toContain('call');
+    expect(of(main)).toContainEqual(['instance']);
+  });
+
+  it('says of a log its live code wrote that the job did', async () => {
+    const { logs } = await heardOf('/pkg/main.main()');
+    expect(logs.map(({ by, job: wrote, message }) => [by, wrote, message])).toEqual([
+      [main, job('k'), 'asking'],
+    ]);
+  });
+
+  it('tells its code a stream of its own, whose stack ends at what it was delegated', async () => {
+    const definition = recordingBuild(source);
+    const { streams, logs } = await heardOf('/pkg/main.main()', definition);
+    const named = (events: readonly RecordEvent[] | undefined) =>
+      calls(events).map(({ function: called }) => definition.functions[called]?.name);
+    const ofJob = streams.get('k job 0 0');
+    expect(named(ofJob)).toContain('/pkg/main.asking');
+    expect(named(streams.get('main live'))).not.toContain('/pkg/main.asking');
+    // No frame of the loop serving it stands under it.
+    const outermost = calls(ofJob).filter(({ parent }) => parent === undefined);
+    expect(named(outermost)).toEqual(['/pkg/main.order.lambda']);
+    // Its log stands in its own stream, at a count of that stream's events.
+    const statements = (ofJob ?? []).length;
+    expect(logs[0]?.recorded).toBeGreaterThan(0);
+    expect(logs[0]?.recorded).toBeLessThanOrEqual(statements);
+  });
+
+  it('keeps the jobs of two contexts one run serves apart', async () => {
+    const { served, waits } = await heardOf('/pkg/main.both()');
+    const began = served.flatMap(([ran, life]) => (life.kind === 'began' ? [ran.instance] : []));
+    expect(began.toSorted()).toEqual(['a', 'b']);
+    const waited = waits.flatMap(([by, where]) =>
+      by.kind === 'job' && where.length > 0 ? [by.instance] : [],
+    );
+    expect(waited.toSorted()).toEqual(['a', 'b']);
+  });
+});

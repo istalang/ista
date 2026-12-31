@@ -16,19 +16,33 @@
  *   watches, and what live code alone awaits, a host's filling and a call into a context
  *   (`Future.outside`), neither ever in a snapshot.
  *   Anything else is `other`, once per call.
- * - Asked through `Run.waits`, the run's own answer, never read off its parts by a host.
+ * - **A wait is the job's whose live code waits** (`WaitOf.job`): the job its call runs, or a call
+ *   awaiting it does, so a run serving jobs tells its own waits and each
+ *   job's apart (observer/runs.ts `JobRan`).
+ * - Asked through `Run.waits` and `Run.waitsByJob`, the run's own answers, never read off its
+ *   parts by a host.
  */
 
 import { parkOf } from '../../../definition/run/run-frames.ts';
 import { frameOf } from '../../../definition/run/run-tables.ts';
+import type { JobRan } from '../../observer/runs.ts';
 import type { Wait, WaitCause } from '../../observer/waits.ts';
 import { isWritten } from '../compiled/traces/code-owners.ts';
 import type { Execution, Frame } from '../objects/execution.ts';
 import { Future } from '../objects/future.ts';
 import type { Run } from '../run.ts';
 
+/** A wait, and the job whose live code it is; none for one of the run's own code. */
+export interface WaitOf {
+  readonly wait: Wait;
+  readonly job: JobRan | undefined;
+}
+
 /** Where each call of `run` waits that the program's own code led to, in the order they were made. */
-export function waitsOf(run: Run): readonly Wait[] {
+export const waitsOf = (run: Run): readonly Wait[] => waitsWithJobs(run).map(({ wait }) => wait);
+
+/** `waitsOf`, each wait with the job it is of (the banner). */
+export function waitsWithJobs(run: Run): readonly WaitOf[] {
   return run.executions.parked().flatMap((parked) => {
     const causes = causesOf(run, parked);
     const chain = [parked.frame, ...run.executions.awaitersOf(parked)];
@@ -40,7 +54,8 @@ export function waitsOf(run: Run): readonly Wait[] {
     const waypoint = waypointOf(run, parked.frame);
     const frame = run.recorder?.toldFrame(own.execution.object);
     const place = { site, waypoint, ...(frame === undefined ? {} : { frame }) };
-    return causes.map((cause) => ({ ...place, ...cause }));
+    const job = chain.find((each) => each.execution.job !== undefined)?.execution.job;
+    return causes.map((cause) => ({ wait: { ...place, ...cause }, job }));
   });
 }
 

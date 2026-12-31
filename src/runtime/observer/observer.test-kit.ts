@@ -6,6 +6,7 @@ export function hearing(listened: Partial<RunObserver>): RunObserver {
   return {
     committed: () => undefined,
     waiting: () => undefined,
+    served: () => undefined,
     delegated: () => undefined,
     recording: () => undefined,
     ...listened,

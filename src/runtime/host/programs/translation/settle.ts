@@ -182,4 +182,6 @@ export const apartWorld: World = {
   runOf: () => undefined,
   callIn: alone,
   whenCommitted: alone,
+  jobBegan: alone,
+  jobEnded: alone,
 };

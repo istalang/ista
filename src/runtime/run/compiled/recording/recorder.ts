@@ -20,6 +20,10 @@
  * - **The stack may run out in a hook,** or in whoever listens: said again from the hook's call
  *   (`hook`), or the recursion panic would be traced to nothing, a trace reading the program's
  *   frames off the innermost few of the stack.
+ * - **A job's code is told the job's stream** (observer/runs.ts `JobRan`): the call that began a
+ *   delegated job (`serves`) is the run's own, and what it calls from then on is the job's, down
+ *   every call. A frame is told into its own stream, under no caller of another: a job's stack ends
+ *   at the code it was delegated, the loop serving it being no part of it.
  * - **A run nobody listens to has none** (`Run.recorder`), which its callers and the code a recording
  *   build emits ask by `?.`: nothing here checks for a listener. A hook given no frame does nothing:
  *   an extern's whose call was not written, or a call's whose beginning another stream was told.
@@ -27,7 +31,8 @@
 
 import type { RunTables } from '../../../../definition/run/run-tables.ts';
 import { exhaustedHere } from '../../../natives/panic.ts';
-import type { RecordEvent, Shown } from '../../../observer/record.ts';
+import type { Shown } from '../../../observer/record.ts';
+import type { JobRan } from '../../../observer/runs.ts';
 import type { WaitCause } from '../../../observer/waits.ts';
 import { causeOf } from '../../executions/waits.ts';
 import type { Cell } from '../../objects/cell.ts';
@@ -58,6 +63,10 @@ function hook<Given extends unknown[], Answer>(tell: (...given: Given) => Answer
 export class Recorder {
   readonly #to: Recording;
   readonly #showing: Showing;
+  /** The stream of each job the run serves; none where nobody listens to it. */
+  readonly #streamOf: (job: JobRan) => Recording | undefined;
+  /** The stream a value is being shown in: a future's frame is one of that stream alone. */
+  #shownIn: Recording;
   /** What a call's future is of: a future it was given (`start`) or came to await (`awaits`). */
   readonly #derived = new WeakMap<Future, WaitCause>();
   readonly #awaitersOf: (execution: Execution) => readonly Frame[];
@@ -67,25 +76,49 @@ export class Recorder {
   /** The frame whose code said its next call is one its author wrote; none once that call began. */
   #announced: Told;
 
-  /** The recorder of `run`, telling the stream `to`. */
-  constructor(to: Recording, run: Run) {
+  /** The recorder of `run`, telling the stream `to`, and `streamOf` each job it serves. */
+  constructor(to: Recording, run: Run, streamOf: (job: JobRan) => Recording | undefined) {
     this.#to = to;
+    this.#shownIn = to;
+    this.#streamOf = streamOf;
     this.#tables = run.tables;
     this.#showing = {
       types: run.tables.types,
       deref: (reference) => run.places.deref(reference),
       matterOf: (future) => causeOf(run, future) ?? jobOf(future) ?? this.#derived.get(future),
-      frameOf: (execution) => this.toldFrame(execution),
+      frameOf: (execution) => {
+        const frame = this.#to.frameOf(execution);
+        return frame?.toldAt === undefined || frame.stream !== this.#shownIn ? undefined : frame.id;
+      },
     };
     this.#awaitersOf = (execution) => run.executions.awaitersOf(execution);
   }
 
-  /** How many events its stream was told, as a log written now says where it stands. */
+  /**
+   * How many events the stream of the code running now was told, the run's own or a job's, as a
+   * log written now says where it stands.
+   */
   get told(): number {
-    return this.#to.told;
+    return this.#running().told;
   }
 
-  /** The frame, as the stream was told it, of the async call running as `execution`; none untold. */
+  /** The stream the code running now is told into: what the top calls. */
+  #running(): Recording {
+    return this.#top?.serves ?? this.#top?.stream ?? this.#to;
+  }
+
+  /** The call running as `execution` began `job`: what it calls from here on is the job's. */
+  serves(execution: number, job: JobRan): void {
+    const frame = this.#to.frameOf(execution);
+    if (frame !== undefined) {
+      frame.serves = this.#streamOf(job);
+    }
+  }
+
+  /**
+   * The frame, as its stream was told it, of the async call running as `execution`; none untold.
+   * A job's call's is one of the job's stream.
+   */
   toldFrame(execution: number): number | undefined {
     const frame = this.#to.frameOf(execution);
     return frame?.toldAt === undefined ? undefined : frame.id;
@@ -147,14 +180,19 @@ export class Recorder {
     if (frame !== undefined) {
       this.#innermost(frame);
       this.#announced = undefined;
-      this.#tell({ kind: 'statement', frame: frame.id, at });
+      frame.stream.tell({ kind: 'statement', frame: frame.id, at });
     }
   });
 
   /** `frame`'s variable `variable` holds `value`. */
   readonly set = hook((frame: Told, variable: number, value: unknown): void => {
     if (frame !== undefined) {
-      this.#tell({ kind: 'set', frame: frame.id, variable, value: this.shown(value) });
+      frame.stream.tell({
+        kind: 'set',
+        frame: frame.id,
+        variable,
+        value: this.#shown(value, frame.stream),
+      });
     }
   });
 
@@ -251,7 +289,7 @@ export class Recorder {
       within = within.parent;
     }
     if (of !== undefined && within?.lines === false && !within.isAsync) {
-      this.#tell({ kind: 'of', frame: within.id, of });
+      within.stream.tell({ kind: 'of', frame: within.id, of });
     }
   }
 
@@ -275,19 +313,26 @@ export class Recorder {
       }
       this.#derived.set(each.future, of);
       if (frame?.toldAt !== undefined && !frame.ended) {
-        this.#tell({ kind: 'of', frame: frame.id, of });
+        frame.stream.tell({ kind: 'of', frame: frame.id, of });
       }
     }
   }
 
-  /** `value` as the stream shows one. */
+  /** `value` as the run's own stream shows one. */
   shown(value: unknown): Shown {
-    return shownOf(value, this.#showing);
+    return this.#shown(value, this.#to);
   }
 
-  /** `value`, what a start gave, as the stream shows one but at a result's own size. */
+  /** `value`, what a start gave, as its stream shows one but at a result's own size. */
   shownResult(value: unknown): Shown {
+    this.#shownIn = this.#to;
     return shownOf(value, this.#showing, resultLimits);
+  }
+
+  /** `value` as `stream` shows one. */
+  #shown(value: unknown, stream: Recording): Shown {
+    this.#shownIn = stream;
+    return shownOf(value, this.#showing);
   }
 
   /** The instance committed. */
@@ -301,10 +346,6 @@ export class Recorder {
   }
 
   // Frames.
-
-  #tell(event: RecordEvent): number {
-    return this.#to.tell(event);
-  }
 
   /** What `value` is of, where it is a future the run knows the matter of. */
   #matterOf(value: unknown): WaitCause | undefined {
@@ -322,7 +363,7 @@ export class Recorder {
    */
   #begin(called: number, inputs: readonly unknown[], lines: boolean): FrameNote {
     const whose = whoseEntry(this.#tables, called);
-    const frame = this.#to.frame(called, this.#top, { whose, lines });
+    const frame = this.#running().frame(called, this.#top, { whose, lines });
     if (lines || this.#written()) {
       this.#told(frame, inputs);
     }
@@ -341,18 +382,23 @@ export class Recorder {
    * told. One that ended is no caller to hang under: an async call runs on after whoever began it
    * (the serving of a runtime the program opened, begun by an `open` long returned), and whoever
    * keeps the record hangs a frame whose caller ends under the next one alike
-   * (playground/record/calls-held.ts), so a stack is whole down to what was started.
+   * (playground/record/calls-held.ts), so a stack is whole down to what was started. One of
+   * another stream is no caller either (the banner).
    */
   #caller(frame: FrameNote): Told {
     const between: FrameNote[] = [];
     let nearest = frame.parent;
     const isNone = (caller: FrameNote) => caller.toldAt === undefined || caller.ended;
-    for (; nearest !== undefined && isNone(nearest); nearest = nearest.parent) {
+    for (
+      ;
+      nearest !== undefined && nearest.stream === frame.stream && isNone(nearest);
+      nearest = nearest.parent
+    ) {
       if (!nearest.ended) {
         between.push(nearest);
       }
     }
-    if (nearest === undefined) {
+    if (nearest === undefined || nearest.stream !== frame.stream) {
       return undefined;
     }
     for (const late of between.reverse()) {
@@ -363,12 +409,14 @@ export class Recorder {
   }
 
   #toldUnder(frame: FrameNote, caller: Told, inputs?: readonly unknown[]): void {
-    frame.toldAt = this.#tell({
+    frame.toldAt = frame.stream.tell({
       kind: 'call',
       frame: frame.id,
       function: frame.function,
       ...(caller === undefined ? {} : { parent: caller.id }),
-      ...(inputs === undefined ? {} : { inputs: inputs.map((each) => this.shown(each)) }),
+      ...(inputs === undefined
+        ? {}
+        : { inputs: inputs.map((each) => this.#shown(each, frame.stream)) }),
       whose: frame.whose,
     });
   }
@@ -378,7 +426,11 @@ export class Recorder {
     this.#innermost(frame);
     frame.ended = true;
     if (frame.toldAt !== undefined) {
-      this.#tell({ kind: 'return', frame: frame.id, value: this.shown(value) });
+      frame.stream.tell({
+        kind: 'return',
+        frame: frame.id,
+        value: this.#shown(value, frame.stream),
+      });
     }
   }
 
@@ -403,7 +455,7 @@ export class Recorder {
     }
     frame.ended = true;
     if (frame.toldAt !== undefined) {
-      this.#tell({ kind: 'unwound', frame: frame.id });
+      frame.stream.tell({ kind: 'unwound', frame: frame.id });
     }
   }
 }

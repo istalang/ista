@@ -10,7 +10,7 @@ import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import { builtAs, recordingBuild } from '../../compiler/recording.test-kit.ts';
 import { hearing } from '../observer/observer.test-kit.ts';
 import type { Commit, RunObserver } from '../observer/observer.ts';
-import type { RunNamed } from '../observer/runs.ts';
+import type { Ran } from '../observer/runs.ts';
 import type { Wait } from '../observer/waits.ts';
 import { byClockAndHost } from './driving/world-driving.ts';
 import { pacedTest } from './entries/paced-run.test-kit.ts';
@@ -42,7 +42,7 @@ async function heardOf(
   { program = plain, ...listened }: Partial<RunObserver> & { readonly program?: Program } = {},
 ) {
   const commits: Commit[] = [];
-  const waits: (readonly [RunNamed, readonly Wait[]])[] = [];
+  const waits: (readonly [Ran, readonly Wait[]])[] = [];
   const { run } = pacedTest(program, {
     externs: { '/pkg/main.ask(String)': (who: string) => Promise.resolve(`for ${who}`) },
     observer: hearing({

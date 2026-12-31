@@ -50,7 +50,7 @@ import { thrownMessage } from '../../../foundation/structures/thrown.ts';
 import type { Native, NativeContext, Natives } from '../../natives/index.ts';
 import { Panic } from '../../natives/panic.ts';
 import type { HostFilling, WithEffects, WithFutures } from '../../natives/run-capabilities.ts';
-import type { JobLink } from '../../observer/jobs.ts';
+import type { JobRan } from '../../observer/runs.ts';
 import type { RunNamed } from '../../observer/runs.ts';
 import type { Site } from '../../observer/sites.ts';
 import { Refusal } from '../../refusal.ts';
@@ -86,10 +86,11 @@ export interface HostCall {
   readonly authorSite: () => Site | undefined;
   /**
    * The delegated job the calling live code runs, if it runs one (§14): the instance that
-   * delegated it, whose `delegate` a host hears of (`RunObserver.delegated`), and its number there.
+   * delegated it, whose `delegate` a host hears of (`RunObserver.delegated`), its number there, and
+   * which attempt of it this is (`JobRan`).
    * Read from the calls running, so only while the extern runs.
    */
-  readonly job: () => JobLink | undefined;
+  readonly job: () => JobRan | undefined;
   /**
    * The id, in the calling run, of the future the call fills, by which a wait on it names this
    * call (observer/waits.ts `Wait`); none for a call that gives no future.

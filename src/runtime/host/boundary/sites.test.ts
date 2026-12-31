@@ -111,7 +111,7 @@ describe("where the program's code stood", () => {
       site: { function: '/lib/kit/api.sent.lambda', ...kit(7, 26) },
       // Nothing of the author's led to it in the run serving the job: the `delegate`'s says it.
       authorSite: undefined,
-      job: { instance: 'k', job: 0 },
+      job: { kind: 'job', instance: 'k', job: 0, attempt: 0 },
     });
     expect(delegations).toEqual([
       {

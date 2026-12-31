@@ -41,7 +41,7 @@ import { CallRefused } from './executions/refused-calls.ts';
 import { Settler, type Settling } from './executions/settling.ts';
 import { Timers } from './executions/timers.ts';
 import { Transients } from './executions/transients.ts';
-import { waitsOf } from './executions/waits.ts';
+import { type WaitOf, waitsOf, waitsWithJobs } from './executions/waits.ts';
 import { bindNatives, boundPerInstance, type RunSeams, type SignatureTypeOf } from './externs.ts';
 import { disposerOf } from './holders/disposal.ts';
 import { Lifetimes } from './holders/lifetimes/index.ts';
@@ -136,7 +136,10 @@ export class Run {
       (callback, value) => this.callValue(callback, [value]),
       this.lifetimes,
     );
-    this.recorder = seams.recording === undefined ? undefined : new Recorder(seams.recording, this);
+    this.recorder =
+      seams.recording === undefined
+        ? undefined
+        : new Recorder(seams.recording, this, (job) => seams.jobRecording?.(job));
     this.told = segmentTold(this, seams.observer);
     this.invocations = new Invocations(this.instance, this.lifetimes, this.told);
     this.endWatches = new EndWatches({
@@ -156,6 +159,7 @@ export class Run {
       guarded: (run) => this.#guard.guarded(run),
       recorder: this.recorder,
       told: this.told,
+      jobEnded: (job) => this.world.jobEnded(job),
     });
     this.#natives = bindNatives(this, seams);
     this.notAtBuild = (index) => {
@@ -269,6 +273,11 @@ export class Run {
   /** Where each of its calls waits that the program's own code led to (executions/waits.ts). */
   waits(): readonly Wait[] {
     return waitsOf(this);
+  }
+
+  /** `waits`, each with the delegated job whose live code it is, if it is one's. */
+  waitsWithJobs(): readonly WaitOf[] {
+    return waitsWithJobs(this);
   }
 
   /** Settles every timer due at `now` or before, the earliest instant's together first. */

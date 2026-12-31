@@ -43,6 +43,10 @@ export function runSeams(
     traced: binding.traced,
     ...(isApart
       ? {}
-      : { observer: binding.observer, recording: recordings?.of(made.instance.named, tables) }),
+      : {
+          observer: binding.observer,
+          recording: recordings?.of(made.instance.named, tables),
+          jobRecording: (job) => recordings?.of(job, tables),
+        }),
   };
 }

@@ -6,7 +6,8 @@
  * it after it had nothing ready, never as a drive a host cut short goes on.
  *
  * Where a live run's calls wait is told its host after each step that changed it (observer/observer.ts
- * `RunObserver.waiting`): it commits nothing, so no commit tells it.
+ * `RunObserver.waiting`): it commits nothing, so no commit tells it. Those of a job it serves are
+ * told as the job's, apart from its own (jobs-served.ts).
  *
  * A live run's panic is thrown out of the step driving it, and remembered by what was thrown
  * (`failedBy`), so a world of several starts ends the one that failed (entries/paced-run.ts).
@@ -14,21 +15,32 @@
  */
 
 import type { RunObserver } from '../../observer/observer.ts';
+import { type JobRan, type Ran, ranKey } from '../../observer/runs.ts';
 import type { Wait } from '../../observer/waits.ts';
 import { letGoOfHost } from '../../run/holders/disposal.ts';
 import type { Run } from '../../run/run.ts';
 import type { CallingProgram } from '../instances/resident.ts';
+import type { JobsServed } from './jobs-served.ts';
 
 export class LiveRuns {
   readonly #running = new Map<Run, CallingProgram>();
   readonly #failed = new WeakMap<object, Run>();
-  /** Where each run's calls waited as its host was last told, as text, to tell of a change alone. */
-  readonly #told = new WeakMap<Run, string>();
+  /**
+   * Where the calls of each run, and of each job one serves, waited as its host was last told, as
+   * text, to tell of a change alone.
+   */
+  readonly #told = new Map<string, string>();
   readonly #observer: RunObserver | undefined;
+  /** The jobs its runs serve: its runtime's. */
+  readonly jobs: JobsServed;
 
-  /** Live runs, where each one's calls wait told `observer`, if the host has one, as it changes. */
-  constructor(observer: RunObserver | undefined) {
+  /**
+   * Live runs serving `jobs`, where each one's calls wait told `observer`, if the host has one, as
+   * it changes.
+   */
+  constructor(observer: RunObserver | undefined, jobs: JobsServed) {
     this.#observer = observer;
+    this.jobs = jobs;
   }
 
   /** Has `run` run the program and options `start` says, until it ends. */
@@ -42,7 +54,17 @@ export class LiveRuns {
       letGoOfHost(run);
     } finally {
       this.#running.delete(run);
+      this.#told.delete(ranKey(run.instance.named));
+      for (const { job } of this.jobs.of(run)) {
+        this.jobEnded(job);
+      }
     }
+  }
+
+  /** The attempt `job` of a delegated job is over. */
+  jobEnded(job: JobRan): void {
+    this.#told.delete(ranKey(job));
+    this.jobs.ended(job);
   }
 
   /** How `run` started, while it runs; undefined for any other run. */
@@ -90,11 +112,19 @@ export class LiveRuns {
     if (this.#observer === undefined || !this.#running.has(run)) {
       return;
     }
-    const waits = run.waits();
-    const text = waitsText(waits);
-    if (text !== (this.#told.get(run) ?? '[]')) {
-      this.#told.set(run, text);
-      this.#observer.waiting(run.instance.named, waits);
+    const waits = run.waitsWithJobs();
+    const serving: readonly Ran[] = [run.instance.named, ...this.jobs.of(run).map(({ job }) => job)];
+    for (const ran of serving) {
+      const key = ranKey(ran);
+      const job = ran.kind === 'job' ? key : undefined;
+      const own = waits.flatMap((each) =>
+        (each.job === undefined ? undefined : ranKey(each.job)) === job ? [each.wait] : [],
+      );
+      const text = waitsText(own);
+      if (text !== (this.#told.get(key) ?? '[]')) {
+        this.#told.set(key, text);
+        this.#observer.waiting(ran, own);
+      }
     }
   }
 

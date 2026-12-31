@@ -43,6 +43,7 @@ import type { RunObserver } from '../observer/observer.ts';
 import { Refusal } from '../refusal.ts';
 import { capabilitiesOf } from './capabilities.ts';
 import type { Recorder } from './compiled/recording/recorder.ts';
+import type { JobRan } from '../observer/runs.ts';
 import type { Recording } from './compiled/recording/recording.ts';
 import { CallRefused } from './executions/refused-calls.ts';
 import type { HolderTestMode } from './holders/lifetimes/index.ts';
@@ -73,6 +74,8 @@ export interface RunSeams {
   readonly traced?: (() => void) | undefined;
   /** The stream a recording build's run tells its record into, where somebody listens to it. */
   readonly recording?: Recording | undefined;
+  /** The stream of a job the run serves (observer/runs.ts `JobRan`), where somebody listens to it. */
+  readonly jobRecording?: ((job: JobRan) => Recording | undefined) | undefined;
   /** What a test asks of its holders (`HolderTestMode`); nothing, outside a test. */
   readonly holderTestMode?: HolderTestMode | undefined;
 }

@@ -9,7 +9,7 @@ import type { TypeId } from '../../definition/table-ids.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { LogRecord } from '../instance-state.ts';
-import type { JobLink } from '../observer/jobs.ts';
+import type { JobRan } from '../observer/runs.ts';
 import type { Panic } from './panic.ts';
 
 /** The futures the runtime makes for an extern returning one (§17.2). */
@@ -83,8 +83,8 @@ interface NativeEffects {
    * takes, so a segment run again keys its calls alike; none in a live run, which nothing runs again.
    */
   readonly key: () => string | undefined;
-  /** The delegated job the calling live code makes it for, if it runs one (§14, `JobLink`). */
-  readonly job: () => JobLink | undefined;
+  /** The delegated job the calling live code makes it for, if it runs one (§14, `JobRan`). */
+  readonly job: () => JobRan | undefined;
 }
 
 /**

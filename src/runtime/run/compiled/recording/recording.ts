@@ -7,6 +7,10 @@
  * Each run of the instance writes into its stream (../../../host/entries/recordings.ts) through a
  * `Recorder` of its own (recorder.ts). Only this module reads or writes a stream's state: a
  * recorder asks by verbs.
+ *
+ * A live run serving a delegated job tells what the job runs into the job's stream, another of
+ * these (recorder.ts `serves`), so a frame says which stream it is of (`FrameNote.stream`); the
+ * run's async calls are all found in its own stream (`frameOf`), whichever each is told into.
  */
 
 import type { CodeOwner } from '../../../../foundation/language/names/code-owner.ts';
@@ -14,6 +18,13 @@ import type { RecordEvent } from '../../../observer/record.ts';
 
 /** A call running, as the stream knows it. */
 export interface FrameNote {
+  /** The stream it is told into, where its `id` counts. */
+  readonly stream: Recording;
+  /**
+   * The stream what it calls is told into, where that is another than its own: a job's, of the
+   * call that began the job.
+   */
+  serves: Recording | undefined;
   readonly id: number;
   readonly function: number;
   readonly parent: FrameNote | undefined;
@@ -78,6 +89,8 @@ export class Recording {
   ): FrameNote {
     this.#frames += 1;
     return {
+      stream: this,
+      serves: undefined,
       id: this.#frames - 1,
       function: called,
       parent,
