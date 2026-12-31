@@ -11,9 +11,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { built } from '../../../test/built-modules.test-kit.ts';
+import { realTime } from '../session/real-time.ts';
 import { int } from '../session/record/statement-record.test-kit.ts';
 import { sessionTest } from '../session/session.test-kit.ts';
-import { buildOf, fixtureBuild, program, writtenHost } from '../testing/fixture.test-kit.ts';
+import { fixtureBuild, writtenHost } from '../testing/fixture.test-kit.ts';
+import { buildOf, program } from '../testing/program-build.test-kit.ts';
 
 // The thread's entry imports the toolchain as Node loads it, so the build's, never the sources',
 // whose `.ista` texts only vitest reads.
@@ -29,15 +31,6 @@ function testing(...given: Parameters<typeof sessionTest>) {
 }
 
 afterEach(() => tested?.close());
-
-/** The watching of a real session: real timers and the machine's time. */
-const watching = {
-  every: (milliseconds: number, tick: () => void) => {
-    const timer = setInterval(tick, milliseconds);
-    return () => clearInterval(timer);
-  },
-  realNow: () => Date.now(),
-};
 
 describe('a runner in a thread', () => {
   it("loads the host modules anew at each clean start, so a stand-in's state starts clean", async () => {
@@ -119,7 +112,7 @@ describe('a runner in a thread', () => {
   it('is reported busy in an endless loop, killed by a stop, and starts again clean', async () => {
     const { startMain, done, ended, until } = testing(buildOf(looping), {
       runners: threadRunner,
-      ...watching,
+      ...realTime,
     });
     const before = Date.now();
     await startMain();
@@ -144,7 +137,7 @@ describe('a runner in a thread', () => {
   it("tells an endless loop's record a few times a second, read past the stop as it last stood", async () => {
     const { startMain, done, ended, until, view } = testing(buildOf(looping), {
       runners: threadRunner,
-      ...watching,
+      ...realTime,
     });
     const stream = 'start:main';
     const spans = new Set<number>();

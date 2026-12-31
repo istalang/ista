@@ -22,7 +22,14 @@
  */
 
 import { serveLanguage } from '@istalang/ista/language-server';
-import { type EventOf, runnerAt, Session, type Shell, type Told } from '@istalang/ista/playground';
+import {
+  type EventOf,
+  realTime,
+  runnerAt,
+  Session,
+  type Shell,
+  type Told,
+} from '@istalang/ista/playground';
 import {
   BrowserMessageReader,
   BrowserMessageWriter,
@@ -95,11 +102,7 @@ function openedSession({ language, examples, example }: SessionOpening, hosting:
   const session: Session = new Session({
     id: crypto.randomUUID(),
     runners: () => workerRunner(hosting.runner()),
-    every: (milliseconds, tick) => {
-      const ticking = setInterval(tick, milliseconds);
-      return () => clearInterval(ticking);
-    },
-    realNow: () => Date.now(),
+    ...realTime,
     shell,
   });
   session.listen(undefined, (event) => {
