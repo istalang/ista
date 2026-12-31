@@ -1,6 +1,6 @@
 /**
  * The files of the project a page edits, each a document of the editor's:
- * a Monaco model at its address (../session/workspace-document.ts), which the language client
+ * a Monaco model at its address (document-addresses.ts), which the language client
  * tells the server of as it is made, edited and let go of. So the models are the project, and a
  * file made, renamed or deleted reaches the server and the build as an edit does.
  *
@@ -15,14 +15,14 @@
 
 import { listeners, stored } from '@istalang/ista/playground';
 import { editor as monacoEditor, Uri } from 'monaco-editor';
-import { foldersOf } from '../../frame/code/explorer/file-tree.ts';
+import { foldersOf } from '../frame/code/explorer/file-tree.ts';
 import {
   type FilesListed,
   isAtOrIn,
   movedPath,
   type ProjectFiles,
-} from '../../frame/code/project-files.ts';
-import { programPath, projectDocument } from '../session/workspace-document.ts';
+} from '../frame/code/project-files.ts';
+import type { DocumentAddresses } from './document-addresses.ts';
 import { languageId, registerLanguage } from './language/language-id.ts';
 
 /** A project as it is kept and as an example gives it: each file's text, and its empty folders. */
@@ -47,7 +47,7 @@ export interface ProjectDocuments extends ProjectFiles {
 }
 
 /** The document of each file, by its path: made, let go of, and heard as either its text or the person changes it. */
-function documentsByPath() {
+function documentsByPath({ documentOf }: DocumentAddresses) {
   const documents = new Map<string, monacoEditor.ITextModel>();
   const changed = listeners();
   const edited = listeners<[path: string]>();
@@ -56,7 +56,7 @@ function documentsByPath() {
     changed,
     edited,
     open: (path: string, text: string) => {
-      const document = monacoEditor.createModel(text, languageId, Uri.parse(projectDocument(path)));
+      const document = monacoEditor.createModel(text, languageId, Uri.parse(documentOf(path)));
       document.onDidChangeContent(({ isFlush }) => {
         if (!isFlush) {
           edited.tell(path);
@@ -74,10 +74,19 @@ function documentsByPath() {
   };
 }
 
-/** The documents of the project `held`. */
-export function projectDocuments(held: ProjectHeld): ProjectDocuments {
+/** Where a project's documents are, and which of its files stays: its program's. */
+export interface ProjectPlaced {
+  readonly main: string;
+  readonly addresses: DocumentAddresses;
+}
+
+/** The documents of the project `held`, placed as `placed` says. */
+export function projectDocuments(
+  held: ProjectHeld,
+  { main, addresses }: ProjectPlaced,
+): ProjectDocuments {
   registerLanguage();
-  const { documents, changed, edited, open, close, at } = documentsByPath();
+  const { documents, changed, edited, open, close, at } = documentsByPath(addresses);
   const listed = stored<FilesListed>({ files: [], folders: [] });
   /** The files there are now, with `folders`: the list the explorer reads. */
   const list = (folders: readonly string[]) => {
@@ -87,7 +96,7 @@ export function projectDocuments(held: ProjectHeld): ProjectDocuments {
   const project: ProjectDocuments = {
     get: listed.get,
     subscribe: listed.subscribe,
-    main: programPath,
+    main,
     documentOf: (path) => documents.get(path),
     held: () => ({
       files: Object.fromEntries(

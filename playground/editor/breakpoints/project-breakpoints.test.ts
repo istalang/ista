@@ -6,7 +6,7 @@
 
 import { type Stored, stored, type View, type Viewed } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
-import type { FilesListed } from '../../../frame/code/project-files.ts';
+import type { FilesListed } from '../../frame/code/project-files.ts';
 import type { ProjectDocuments } from '../project-documents.ts';
 import { projectBreakpoints } from './project-breakpoints.ts';
 
@@ -36,7 +36,7 @@ function left(texts: Record<string, string>) {
     documentOf: (file: string) => ({ getValue: () => files[file] ?? '' }),
   } as unknown as ProjectDocuments;
   const held = projectBreakpoints(view, project, {
-    left: { example: 'a', files: { ...files }, folders: [], breakpoints },
+    left: { files: { ...files }, folders: [], breakpoints },
     shown: () => undefined,
     isRead: () => undefined,
   });

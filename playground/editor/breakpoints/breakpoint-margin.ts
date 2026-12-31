@@ -6,7 +6,7 @@
  */
 
 import { editor as monacoEditor, Range } from 'monaco-editor';
-import { type BreakpointDot, DOT_OFFERED, dotClasses } from '../../../kit/source/breakpoint-dot.ts';
+import { type BreakpointDot, DOT_OFFERED, dotClasses } from '../../kit/source/breakpoint-dot.ts';
 
 /** Where in the editor a press is on a line's margin: beside its number, or on it. */
 const margins: ReadonlySet<monacoEditor.MouseTargetType> = new Set([

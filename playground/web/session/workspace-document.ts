@@ -4,6 +4,8 @@
  * by their paths from the root; those of a package it links lie outside it (`../library/`).
  */
 
+import { type DocumentAddresses, documentAddresses } from '../../editor/document-addresses.ts';
+
 /** The project's root. */
 export const workspaceRoot = '/play';
 
@@ -17,29 +19,11 @@ const base = `file://${inProject}`;
 /** Where a file lies, given by its path from the project's root: `../library/a.ista`. */
 export const projectFile = (path: string): string => new URL(path, base).pathname;
 
-/**
- * A file as a document, as the editor and the language server name it; one named by a document's
- * address already (a std module's) by that.
- */
-export const projectDocument = (file: string): string => new URL(file, base).href;
+/** The project's files as the editor's and the language server's documents. */
+export const projectAddresses: DocumentAddresses = documentAddresses(`file://${workspaceRoot}`);
 
 /** The program's document. */
-export const programDocument = projectDocument(programPath);
-
-const scheme = 'file://';
-
-/**
- * The file of the document at `address`, as a build names it by its path from the root; the
- * address itself where it is no file (a std module's). The root lies in the disk's own, so what
- * lies outside it is one folder up.
- */
-export function fileOfDocument(address: string): string {
-  if (!address.startsWith(scheme)) {
-    return address;
-  }
-  const path = address.slice(scheme.length);
-  return path.startsWith(inProject) ? path.slice(inProject.length) : `..${path}`;
-}
+export const programDocument = projectAddresses.documentOf(programPath);
 
 /** Whether the file at `path` is one of the project's own, not of a package it links. */
 export const isInProject = (path: string): boolean => projectFile(path).startsWith(inProject);

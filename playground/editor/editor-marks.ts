@@ -4,10 +4,10 @@
  */
 
 import type { View } from '@istalang/ista/playground';
-import type { CodeLooked } from '../../frame/code/code-looked.ts';
-import { marksIn } from '../../frame/code/line-marks.ts';
-import type { MainOpen } from '../../frame/places/main/main-open.ts';
-import { moduleShown } from '../../kit/words/sites.ts';
+import type { CodeLooked } from '../frame/code/code-looked.ts';
+import { marksIn } from '../frame/code/line-marks.ts';
+import type { MainOpen } from '../frame/places/main/main-open.ts';
+import { moduleShown } from '../kit/words/sites.ts';
 import type { ShownFile } from './shown-file.ts';
 
 /** What is drawn: whose marks, of which file, and whether of lines that may have moved. */

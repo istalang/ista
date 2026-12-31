@@ -7,8 +7,8 @@
  */
 
 import { type ReactNode, useSyncExternalStore } from 'react';
+import { EditorPlace } from '../editor/editor-place.tsx';
 import type { EditedSource, FrameProps } from '../frame/frame.tsx';
-import { EditorPlace } from './editor/editor-place.tsx';
 import { ExamplePicker } from './examples/example-picker.tsx';
 import { replaceQuestion } from './examples/replace-question.ts';
 import type { WebShell } from './web-shell.ts';

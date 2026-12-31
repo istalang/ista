@@ -14,12 +14,11 @@
  *   lines as they stand; deleted, it has none.
  */
 
-import { linesMoved, type View, type Viewed } from '@istalang/ista/playground';
-import { isAtOrIn, movedPath } from '../../../frame/code/project-files.ts';
-import { latestAsked } from '../../../kit/session/latest-asked.ts';
-import { builtText } from '../../../view/pace/breakpoints.ts';
-import type { KeptCode } from '../../examples/kept-code.ts';
-import type { ProjectDocuments } from '../project-documents.ts';
+import { type Commands, linesMoved, type View, type Viewed } from '@istalang/ista/playground';
+import { isAtOrIn, movedPath } from '../../frame/code/project-files.ts';
+import { latestAsked } from '../../kit/session/latest-asked.ts';
+import { builtText } from '../../view/pace/breakpoints.ts';
+import type { ProjectDocuments, ProjectHeld } from '../project-documents.ts';
 
 const extension = /\.ista$/u;
 
@@ -27,6 +26,14 @@ const extension = /\.ista$/u;
 export const projectModule = (path: string): string => `/pkg/${path.replace(extension, '')}`;
 
 type Breakpoints = Viewed['breakpoints'];
+
+/** The breakpoints, as a session is given them: a project's file's by the lines of its text kept. */
+export type BreakpointsKept = Required<Omit<Commands['breakpoints']['command'], 'texts'>>;
+
+/** A project as a page was left with it before a reload: its files, and where its runs stopped. */
+export interface LeftCode extends ProjectHeld {
+  readonly breakpoints?: BreakpointsKept;
+}
 
 /** The breakpoints as they were read, each file's by the lines of the built text beside them. */
 interface Read {
@@ -51,7 +58,7 @@ export async function builtTexts(
 
 /** The texts of `project`'s files that `at` names lines of, by module. */
 const textsOf = (
-  at: Breakpoints['at'] | NonNullable<KeptCode['breakpoints']>['at'],
+  at: Breakpoints['at'] | BreakpointsKept['at'],
   files: Readonly<Record<string, string>>,
 ): Readonly<Record<string, string>> => {
   const named = new Set(at.map(({ module }) => module));
@@ -63,7 +70,7 @@ const textsOf = (
 };
 
 /** The breakpoints a page was left with, as they are read before its session holds them. */
-function leftRead(left: KeptCode | undefined): Read {
+function leftRead(left: LeftCode | undefined): Read {
   const { at, on } = left?.breakpoints ?? { at: [], on: true };
   return {
     breakpoints: { at: at.map((each) => ({ ...each, stands: true })), on },
@@ -72,7 +79,7 @@ function leftRead(left: KeptCode | undefined): Read {
 }
 
 /** Gives `view`'s session what the page was left with, of the texts it was left with; once it holds them. */
-async function restoredIn(view: View, left: KeptCode | undefined): Promise<void> {
+async function restoredIn(view: View, left: LeftCode | undefined): Promise<void> {
   if (left?.breakpoints !== undefined) {
     const { breakpoints, files } = left;
     await view.send({ kind: 'breakpoints', ...breakpoints, texts: textsOf(breakpoints.at, files) });
@@ -82,7 +89,7 @@ async function restoredIn(view: View, left: KeptCode | undefined): Promise<void>
 /** What `view`'s session holds, read again as often as `reads` is called; `isRead` once it is. */
 function reading(
   view: View,
-  left: KeptCode | undefined,
+  left: LeftCode | undefined,
   { shown, isRead }: { readonly shown: () => string | undefined; readonly isRead: () => void },
 ) {
   const begun = latestAsked();
@@ -123,7 +130,7 @@ function reading(
 function kept(
   { breakpoints: { at, on }, built }: Read,
   project: ProjectDocuments,
-): NonNullable<KeptCode['breakpoints']> {
+): BreakpointsKept {
   const files = new Map(project.get().files.map((file) => [projectModule(file), file]));
   const lineNow = new Map<string, (line: number) => number>();
   for (const [module, file] of files) {
@@ -153,7 +160,7 @@ export function projectBreakpoints(
     ...seams
   }: {
     /** The project as it was left before a reload; none where it opens anew. */
-    readonly left: KeptCode | undefined;
+    readonly left: LeftCode | undefined;
     readonly shown: () => string | undefined;
     readonly isRead: () => void;
   },
@@ -170,7 +177,7 @@ export function projectBreakpoints(
   /** Sets, in place of those of `files`, those `instead`, whose lines are of `texts`. */
   const replaced = (
     files: ReadonlyMap<string, string>,
-    instead: NonNullable<KeptCode['breakpoints']>['at'] = [],
+    instead: BreakpointsKept['at'] = [],
     texts: Readonly<Record<string, string>> = {},
   ) => {
     const { at: before, on } = held();

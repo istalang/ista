@@ -84,7 +84,7 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   `ista dev`'s page writes no file.
 - **A breakpoint is its file's:** drawn on its line as the file's own text goes on, kept by the
   browser with the files, set again under a file's new name and gone with a deleted one
-  (`web/editor/breakpoints/project-breakpoints.ts`).
+  (`editor/breakpoints/project-breakpoints.ts`).
 - **The page has places, and a panel says which it stands at** (`frame/places/`,
   `docs/arch/playground-plugins.md`, "Where a panel stands"): the icons of the side panels, the
   side panel open with its sections, the main area's tabs of files and panels over the code, and
@@ -186,7 +186,7 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   the project is a file of the build, one alike the last is not made, and a source is served by
   the path the build names it.
 - **The editor is the one writer of the files.** Every file of the project is a document of the
-  editor's from the start (`web/editor/project-documents.ts`), so making, renaming and deleting one
+  editor's from the start (`editor/project-documents.ts`), so making, renaming and deleting one
   reach the language server as an edit does, on one ordered channel. A build, made only when the
   person asks for one, is asked for by how many changes were sent and waits until the server heard
   as many: no document's own version tells of another's. A moment after each change the session is
@@ -194,9 +194,9 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   the next build lists.
 - **The browser keeps the edited files** (`web/examples/kept-code.ts`), empty folders with them, as
   each change is made.
-- **Monaco with its own language-server client** (`web/editor/`), coloured by the server's
+- **Monaco with its own language-server client** (`editor/`), coloured by the server's
   semantic tokens in the design's colours, read where the editor stands in the frame, so it
-  follows the frame's theme; Monaco's own worker is an entry (`web/editor/editor.worker.ts`).
+  follows the frame's theme; Monaco's own worker is an entry (`editor/editor.worker.ts`).
 - **The frame is given** (`frame`): a page's is `Frame`; the shell's own browser tests give a
   stub, and `web/framed.nightly.test.ts` tests the two together.
 - The workspace's `exports` (`package.json`) are what a page outside it imports; it stays private,

@@ -27,51 +27,17 @@ import { protocolVersion } from '../protocol/agreed.ts';
 import type { Answered, CommandKind } from '../protocol/page-commands.ts';
 import { refused } from '../protocol/page-commands.ts';
 import type { Hello, SessionEvent } from '../protocol/page-events.ts';
-import { eventsRead, localAddresses, type Sent, wrongSessionStatus } from './local-addresses.ts';
+import { type Reader, reopeningBy, type StreamSeams, streamed, untilShown } from './line-stream.ts';
+import { localAddresses, type Sent, wrongSessionStatus } from './local-addresses.ts';
 import type { SessionLost, Transport } from './transport.ts';
 
 /** What a transport over HTTP is given of the page it runs in. */
-export interface HttpSeams {
-  readonly fetch: (address: string, request?: RequestInit) => Promise<Response>;
-  /** Settles after `milliseconds`. */
-  readonly pause: (milliseconds: number) => Promise<void>;
-  /** Whether the page is shown now, and a call at each change of it; a page never hidden gives none. */
-  readonly shown?: {
-    readonly now: () => boolean;
-    /** Calls `changed` whenever it may have changed; what stops it. */
-    readonly watch: (changed: () => void) => () => void;
-  };
+export interface HttpSeams extends StreamSeams {
   /** Loads the page again, once for each `version`: its server speaks that one, and not the page's. */
   readonly reload?: (version: number) => void;
 }
 
-/** How long a lost stream waits before it is opened again, in milliseconds: at first, and at most. */
-const reopenAfter = 300;
-const reopenAtMost = 5000;
-
 type Heard = (event: Hello | SessionEvent) => void;
-
-/** Hears an event of a stream; whether it takes the next. */
-type Reader = (event: Hello | SessionEvent) => boolean;
-
-/** Reads the stream of events `response` holds to its end, or until `heard` takes no more. */
-async function read(response: Response, heard: Reader): Promise<void> {
-  const reader = response.ok ? response.body?.getReader() : undefined;
-  const decoder = new TextDecoder();
-  let unread = '';
-  // biome-ignore lint/performance/noAwaitInLoops: a stream is read one chunk after another.
-  for (let chunk = await reader?.read(); chunk?.done === false; chunk = await reader?.read()) {
-    const { events, rest } = eventsRead(unread + decoder.decode(chunk.value, { stream: true }));
-    unread = rest;
-    for (const event of events) {
-      if (!heard(event)) {
-        // biome-ignore lint/performance/noAwaitInLoops: the stream is let go of, and no more read.
-        await reader?.cancel();
-        return;
-      }
-    }
-  }
-}
 
 /** Posts `sent` to the server's `address`; its answer, a refusal where it gave none. */
 async function posted<Kind extends CommandKind>(
@@ -91,71 +57,6 @@ async function posted<Kind extends CommandKind>(
   } catch (error) {
     return refused(`The playground's server didn't answer: ${thrownMessage(error)}`);
   }
-}
-
-/** Settles once the page `shown` tells of is shown, or `closed` aborts, whichever is first. */
-const untilShown = (shown: NonNullable<HttpSeams['shown']>, closed: AbortSignal): Promise<void> =>
-  new Promise((resolve) => {
-    const done = () => {
-      stop();
-      resolve();
-    };
-    const stop = shown.watch(() => {
-      if (shown.now()) {
-        done();
-      }
-    });
-    closed.addEventListener('abort', done, { once: true });
-  });
-
-/**
- * Tells `heard` the stream of events at `address`, to its end or until the page is hidden or
- * `closed` aborts; whether it was lost, by neither of the two.
- */
-async function streamed(
-  { fetch, shown }: Pick<HttpSeams, 'fetch' | 'shown'>,
-  address: string,
-  closed: AbortSignal,
-  heard: Reader,
-): Promise<boolean> {
-  const hidden = new AbortController();
-  const stopWatching = shown?.watch(() => {
-    if (!shown.now()) {
-      hidden.abort();
-    }
-  });
-  const signal = AbortSignal.any([closed, hidden.signal]);
-  // A stream lost is opened again: what it was lost to is nothing a page shows.
-  await fetch(address, { signal })
-    .then((response) => read(response, heard))
-    .catch(() => undefined);
-  stopWatching?.();
-  return !signal.aborted;
-}
-
-/**
- * When a lost stream is opened again: after a pause that doubles with each loss in a row, up to
- * `reopenAtMost`, and is as brief as at first once the server was reached.
- */
-function reopeningBy(pause: HttpSeams['pause']) {
-  let losses = 0;
-  let endPause: () => void = () => undefined;
-  return {
-    /** Settles when the next stream is due. */
-    due: (): Promise<void> => {
-      const wait = Math.min(reopenAfter * 2 ** losses, reopenAtMost);
-      losses += 1;
-      return new Promise((resolve) => {
-        endPause = resolve;
-        pause(wait).then(resolve, resolve);
-      });
-    },
-    reached: (): void => {
-      losses = 0;
-    },
-    /** Makes the next stream due now. */
-    now: (): void => endPause(),
-  };
 }
 
 const otherVersion =
@@ -205,7 +106,7 @@ export function httpTransport(base: string, seams: HttpSeams): Transport {
     let last = after;
     /** Why the stream being read will have been lost, if it is. */
     let why: SessionLost = 'unreachable';
-    const told: Reader = (event) => {
+    const told: Reader<Hello | SessionEvent> = (event) => {
       if (closed.aborted) {
         return false;
       }

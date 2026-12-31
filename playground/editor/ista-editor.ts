@@ -11,9 +11,9 @@
  * - **Monaco's own worker is an entry of this bundle** (editor.worker.ts), named here so a bundler
  *   finds it.
  * - **Its type is the page's** (`codeType`), measured again once the page's faces are fetched
- *   (../../frame/browser/fonts.ts), or the caret would stand by the fallback's widths.
+ *   (../frame/browser/fonts.ts), or the caret would stand by the fallback's widths.
  * - **The run's marks are decorations** (`mark`): whole lines by the classes the source read
- *   only is drawn by (../../kit/source/source-view.tsx), and what a line changed after its end.
+ *   only is drawn by (../kit/source/source-view.tsx), and what a line changed after its end.
  *   Of the document shown alone, and gone with it.
  * - **Its margin takes breakpoints** (breakpoints/breakpoint-margin.ts).
  * - **What a line's comment is, which brackets pair and where a line indents** are the
@@ -24,7 +24,7 @@
 
 import { languageConfiguration } from '@istalang/ista/language-configuration';
 import { type IPosition, languages, editor as monacoEditor, Range } from 'monaco-editor';
-import { keptInSight } from '../../kit/source/kept-in-sight.ts';
+import { keptInSight } from '../kit/source/kept-in-sight.ts';
 import {
   drawnAs,
   type LineMark,
@@ -32,13 +32,13 @@ import {
   STRONG_NUMBER,
   strong,
   VALUE_MARK,
-} from '../../kit/source/line-mark.ts';
+} from '../kit/source/line-mark.ts';
 import { type BreakpointMargin, breakpointMargin } from './breakpoints/breakpoint-margin.ts';
 import { languageId } from './language/language-id.ts';
 import { CODE_LABEL, tabPassesUntilEdited } from './tab-key.ts';
 
 /**
- * The type code is set in, as the page's read-only source is (../../kit/source/source-view.tsx):
+ * The type code is set in, as the page's read-only source is (../kit/source/source-view.tsx):
  * the design's mono family by its variable, since Monaco writes the family into its own styles,
  * and a line height below 8 is Monaco's multiple of the size.
  */

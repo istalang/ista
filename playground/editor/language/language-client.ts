@@ -11,8 +11,8 @@
  * - **The client lower-cases a document's address** as it syncs one, and in no request, so a file
  *   with a capital in its name would be two documents to the server: it is told the address the
  *   document has.
- * - **What was synced is counted** (`changes`), as a build waits for the server to have as many
- *   (../../session/changes-synced.ts).
+ * - **What was synced is counted** (`changes`), as a build of a page's own texts waits for the
+ *   server to have as many (../../web/session/changes-synced.ts).
  * - Not mended: a hover's "Go to" links run a command, which the client shows as plain text.
  */
 
@@ -21,7 +21,8 @@ import { Pending } from '@istalang/ista/playground';
 import { editor, lsp, Uri } from 'monaco-editor';
 import { languageId } from './language-id.ts';
 
-type ClientTransport = ConstructorParameters<typeof lsp.MonacoLspClient>[0];
+/** What Monaco's client speaks to its server over. */
+export type ClientTransport = ConstructorParameters<typeof lsp.MonacoLspClient>[0];
 type Message = Parameters<ClientTransport['send']>[0];
 
 /** The text of the document at an address, where the page has one of no std module's. */
@@ -137,17 +138,23 @@ export interface LanguageClient {
   readonly changes: () => Promise<number>;
 }
 
-/** Starts Monaco's language client on the server behind `port`. */
-export function languageClient(port: MessagePort, textAt: TextAt): LanguageClient {
+/**
+ * A transport to the server behind `port`. The client's transport reads and writes a worker's
+ * messages, which a port's are too; its type names `Worker`, of which it uses `postMessage` and
+ * the message listeners alone.
+ */
+export function portTransport(port: MessagePort): ClientTransport {
   port.start();
+  return lsp.createTransportToWorker(port as unknown as Worker);
+}
+
+/** Starts Monaco's language client on the server `transport` leads to. */
+export function languageClient(transport: ClientTransport, textAt: TextAt): LanguageClient {
   let count = 0;
   let begun: () => void = () => undefined;
   const isStarted = new Promise<void>((resolve) => {
     begun = resolve;
   });
-  // The client's transport reads and writes a worker's messages, which a port's are too; its
-  // type names `Worker`, of which it uses `postMessage` and the message listeners alone.
-  const transport = lsp.createTransportToWorker(port as unknown as Worker);
   const synced = () => {
     count += 1;
     // It opens every document there is in one go: whoever waits reads the count after them all.

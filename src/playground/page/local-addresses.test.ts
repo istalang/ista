@@ -3,7 +3,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { SessionEvent } from '../protocol/page-events.ts';
-import { eventLine, eventsRead, localAddresses, panelKey, panelOfPath } from './local-addresses.ts';
+import { eventLine, linesRead, localAddresses, panelKey, panelOfPath } from './local-addresses.ts';
 
 const logged = (text: string, id: string): SessionEvent =>
   ({ kind: 'clock', now: text.length, id }) as SessionEvent;
@@ -50,7 +50,7 @@ describe('the stream of events', () => {
           for (const cut of [...cuts, stream.length]) {
             const chunk = stream.slice(from, from + cut);
             from += chunk.length;
-            const { events: whole, rest } = eventsRead(unread + chunk);
+            const { lines: whole, rest } = linesRead(unread + chunk);
             read.push(...whole);
             unread = rest;
           }

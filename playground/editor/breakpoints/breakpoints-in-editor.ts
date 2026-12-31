@@ -4,25 +4,29 @@
  *
  * - **The session's lines are of the text of the build in use** and the file's text goes on ahead of it,
  *   so each is drawn where its line is now, by the lines the two texts share, and a press is told
- *   as the line it is in the build (../../../view/pace/breakpoints.ts). Nothing is kept beside the
+ *   as the line it is in the build (../../view/pace/breakpoints.ts). Nothing is kept beside the
  *   two texts, so a dot can't drift from what the session holds.
  * - **A press builds nothing,** as nothing but the person's Build does: on text that went on from
  *   the build, the line is the nearest the build has.
  */
 
 import type { View } from '@istalang/ista/playground';
-import type { MainOpen } from '../../../frame/places/main/main-open.ts';
-import { moduleShown } from '../../../kit/words/sites.ts';
-import { dotsIn, dotsOver, pressedAt } from '../../../view/pace/breakpoints.ts';
-import type { KeptCode } from '../../examples/kept-code.ts';
+import type { MainOpen } from '../../frame/places/main/main-open.ts';
+import { moduleShown } from '../../kit/words/sites.ts';
+import { dotsIn, dotsOver, pressedAt } from '../../view/pace/breakpoints.ts';
 import type { ProjectDocuments } from '../project-documents.ts';
 import type { ShownFile } from '../shown-file.ts';
-import { builtTexts, projectBreakpoints, projectModule } from './project-breakpoints.ts';
+import {
+  builtTexts,
+  type LeftCode,
+  projectBreakpoints,
+  projectModule,
+} from './project-breakpoints.ts';
 
 interface Seams {
   readonly project: ProjectDocuments;
   /** The project as it was left before a reload; none where it opens anew. */
-  readonly left: KeptCode | undefined;
+  readonly left: LeftCode | undefined;
   readonly open: MainOpen;
   readonly editor: ShownFile;
   /** What `kept` gives may be another now. */

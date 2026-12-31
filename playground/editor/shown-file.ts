@@ -1,5 +1,5 @@
 /**
- * The file the page's editor shows: the one the tabs show (../../frame/places/main/main-open.ts),
+ * The file the page's editor shows: the one the tabs show (../frame/places/main/main-open.ts),
  * as its document. The tabs say which, and the editor follows; a definition gone to in another file
  * looks at that file's tab, as a press on it does.
  *
@@ -14,8 +14,8 @@
 
 import { thrownMessage } from '@istalang/ista/playground';
 import { type IPosition, editor as monacoEditor, Uri } from 'monaco-editor';
-import type { MainOpen } from '../../frame/places/main/main-open.ts';
-import { fileOfDocument, isInProject, projectDocument } from '../session/workspace-document.ts';
+import type { MainOpen } from '../frame/places/main/main-open.ts';
+import type { DocumentAddresses } from './document-addresses.ts';
 import { type IstaEditor, istaEditor } from './ista-editor.ts';
 import { languageId } from './language/language-id.ts';
 import type { ProjectDocuments } from './project-documents.ts';
@@ -35,6 +35,12 @@ export interface ShownFrom {
   readonly place: HTMLElement;
   readonly project: ProjectDocuments;
   readonly open: MainOpen;
+  readonly addresses: DocumentAddresses;
+  /**
+   * Whether `file` is one of the project's own, which the page holds the text of while there is
+   * one: with no document it was renamed or deleted, and the build's text of it is old.
+   */
+  readonly isOwn: (file: string) => boolean;
   /** The text of the document at an address that is not the project's. */
   readonly textAt: (address: string) => string | undefined;
   /**
@@ -53,7 +59,8 @@ export interface ShownFrom {
 function filesRead(
   read: ShownFrom['read'],
   seams: Pick<IstaEditor, 'goTo'> &
-    Pick<ShownFrom, 'unread'> & {
+    Pick<ShownFrom, 'unread'> &
+    Pick<DocumentAddresses, 'documentOf'> & {
       readonly isShown: (file: string) => boolean;
       readonly isRead: () => void;
     },
@@ -74,7 +81,7 @@ function filesRead(
       if (text === undefined) {
         return;
       }
-      const at = Uri.parse(projectDocument(file));
+      const at = Uri.parse(seams.documentOf(file));
       if (monacoEditor.getModel(at) === null) {
         monacoEditor.createModel(text, languageId, at);
       }
@@ -96,11 +103,20 @@ function filesRead(
 }
 
 /** An editor showing the file `open` shows. */
-export function shownFile({ place, project, open, textAt, read, unread }: ShownFrom): ShownFile {
-  const editor = istaEditor(place, (address) => open.look(fileOfDocument(address)));
+export function shownFile({
+  place,
+  project,
+  open,
+  addresses: { documentOf: addressOf, fileOf },
+  isOwn,
+  textAt,
+  read,
+  unread,
+}: ShownFrom): ShownFile {
+  const editor = istaEditor(place, (address) => open.look(fileOf(address)));
   /** The document of `file`, one that is not the project's made of its text as it is first shown. */
   const documentOf = (file: string) => {
-    const address = projectDocument(file);
+    const address = addressOf(file);
     const at = Uri.parse(address);
     const own = project.documentOf(file) ?? monacoEditor.getModel(at);
     const text = own === null ? textAt(address) : undefined;
@@ -110,14 +126,14 @@ export function shownFile({ place, project, open, textAt, read, unread }: ShownF
     isShown: (file) => open.get().shown === file,
     isRead: () => follow(),
     unread,
+    documentOf: addressOf,
     goTo: editor.goTo,
   });
   const follow = () => {
     const { shown } = open.get();
     const document = shown === undefined ? undefined : documentOf(shown);
     editor.show(document, shown !== undefined && project.documentOf(shown) !== undefined);
-    // One of the project's own with no document was renamed or deleted: the build's text of it is old.
-    if (shown !== undefined && document === undefined && !isInProject(shown)) {
+    if (shown !== undefined && document === undefined && !isOwn(shown)) {
       reading.bring(shown);
     }
   };
@@ -136,9 +152,9 @@ export function shownFile({ place, project, open, textAt, read, unread }: ShownF
     onShown: editor.onShown,
     goTo: (at, focus) => reading.goTo(open.get().shown, at, focus),
     forgetOthers: () => {
-      const { scheme } = Uri.parse(projectDocument(project.main));
+      const { scheme } = Uri.parse(addressOf(project.main));
       for (const model of monacoEditor.getModels()) {
-        const file = fileOfDocument(model.uri.toString(true));
+        const file = fileOf(model.uri.toString(true));
         if (model.uri.scheme === scheme && project.documentOf(file) !== model) {
           model.dispose();
         }
