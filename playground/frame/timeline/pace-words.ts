@@ -8,13 +8,16 @@ import {
   type EventOf,
   isSamePlace,
   type RanBy,
+  runThere,
   sameRan,
   type Viewed,
 } from '@istalang/ista/playground';
 import { ranWords } from '../../kit/words/names.ts';
 import { stoodLineWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
+import { futureWords } from '../../view/awaited/awaited.ts';
 import { openCalls } from '../../view/calls.ts';
+import { momentWords } from '../../view/history/moment-words.ts';
 import type { Looked } from '../../view/history/position.ts';
 import { canChoosePause } from '../../view/pace/pace.ts';
 import { ranTree, standingWords } from '../../view/ran.ts';
@@ -114,6 +117,19 @@ export function stoodWords(viewed: Viewed, ran: RanBy, { at, isRead }: Stood): s
 }
 
 /**
+ * What the place `looked` is, after its line: a stop by what it was (`awaiting approve`), a step by
+ * its number, never of how many (one undone or dropped is no other's). Neighbouring places often
+ * stand on one line, and with nothing else said a key pressed there would seem to do nothing.
+ */
+function placeWords(viewed: Viewed, { place, moment, step }: Looked): string | undefined {
+  if (place.step === undefined) {
+    const words = momentWords(moment, futureWords(runThere(viewed)));
+    return `${words.charAt(0).toLowerCase()}${words.slice(1)}`;
+  }
+  return step === undefined ? undefined : `step ${step + 1}`;
+}
+
+/**
  * A move of the clock the breakpoint stood at ended, said first: the rest of it is dropped, and
  * Play moves no clock, so nothing else would tell why the clock is short of where it was sent.
  */
@@ -129,7 +145,9 @@ function withCut({ cutMove, clock }: Viewed, words: string): string {
  */
 export function paceWords(viewed: Viewed, replayed: Looked | undefined, stood: Stood): string {
   if (replayed !== undefined) {
-    const there = stoodWords(viewed, replayed.ran, stood);
+    const what = stood.isRead ? placeWords(viewed, replayed) : undefined;
+    const line = stoodWords(viewed, replayed.ran, stood);
+    const there = what === undefined ? line : `${line}, ${what}`;
     if (!isAtHit(viewed, replayed)) {
       return there;
     }

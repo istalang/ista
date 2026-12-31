@@ -54,3 +54,16 @@ describe('the line stood on, in words', () => {
     );
   });
 });
+
+describe('neighbouring places on one line', () => {
+  it('are told apart: a stop by what it was, a step by its number', async () => {
+    const script = looking();
+    const run = script.view.get().run?.run ?? -1;
+    script.view.look({ run, moment: 1 });
+    await waitFor(() =>
+      expect(timeline()).toContain('welcome, ada@example.com, before its first line, began'),
+    );
+    script.view.look({ run, moment: 1, step: 0 });
+    await waitFor(() => expect(timeline()).toContain(', step 1'));
+  });
+});
