@@ -2,6 +2,15 @@
  * A page's transport to a session in a worker (docs/arch/playground.md, Protocols): commands
  * and events as the worker's messages (session-messages.ts), the third transport beside the
  * in-process one and `ista dev`'s HTTP.
+ *
+ * - **What the worker says is handed on in one go** (`later`), each message in its order, answers
+ *   among the events: a worker posts an event a message, a page draws itself again at each task
+ *   that changed its view, and a clock moved over sixty timers was a thousand drawings, the page
+ *   frozen for half a minute. Gathered, a burst is one change to draw. An answer waits its turn with
+ *   the events said before it, so what asked sees the view they made.
+ * - Rejected: gathering in the view (`viewOf`), which every transport shares: `ista dev`'s
+ *   already hears a chunk of events in one task, and a page in the session's own process hears
+ *   each as it is told, which its tests read at once.
  */
 
 import {
@@ -22,8 +31,16 @@ export interface SessionPort {
   ) => void;
 }
 
-/** A transport to the session the worker behind `port` holds. */
-export function workerTransport(port: SessionPort): Transport {
+/** Runs `work` in a task of its own, after the messages that have already come. */
+const inItsOwnTask = (work: () => void): void => {
+  setTimeout(work, 0);
+};
+
+/** A transport to the session the worker behind `port` holds; `later` runs what hands its messages on. */
+export function workerTransport(
+  port: SessionPort,
+  later: (work: () => void) => void = inItsOwnTask,
+): Transport {
   const answers = new Pending<number, Answered>();
   const streams = new Map<
     number,
@@ -31,12 +48,22 @@ export function workerTransport(port: SessionPort): Transport {
   >();
   let sent = 0;
   let opened = 0;
+  let gathered: FromSession[] = [];
+  const handOn = () => {
+    const said = gathered;
+    gathered = [];
+    for (const each of said) {
+      if (each.kind === 'answer') {
+        answers.settle(each.id, each.answer);
+      } else {
+        streams.get(each.stream)?.(each.event);
+      }
+    }
+  };
   port.addEventListener('message', ({ data }) => {
-    const said = data as FromSession;
-    if (said.kind === 'answer') {
-      answers.settle(said.id, said.answer);
-    } else {
-      streams.get(said.stream)?.(said.event);
+    gathered.push(data as FromSession);
+    if (gathered.length === 1) {
+      later(handOn);
     }
   });
   return {
