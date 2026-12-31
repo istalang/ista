@@ -2,7 +2,7 @@
  * What is awaited, said one way: what a start or a context waits on (`WaitShown`), what a
  * moment of it awaited or was answered by (page-events.ts), and what a future held in a variable
  * is of (record-protocol.ts), so a page shows them alike and goes from any to the same context,
- * call or panel.
+ * call or panel. Types, but for the one reading of the call something awaited is on.
  */
 
 import type { Site } from '../../runtime/observer/sites.ts';
@@ -23,6 +23,10 @@ export type Awaited =
    */
   | { readonly kind: 'call' | 'job'; readonly call?: number; readonly standIn?: string }
   | { readonly kind: 'other' };
+
+/** The external call `awaited` is on, where it is on one that is open: its own, or its job's. */
+export const callAwaited = (awaited: Awaited): number | undefined =>
+  awaited.kind === 'call' || awaited.kind === 'job' ? awaited.call : undefined;
 
 /** When and at which statement a timer was made. */
 export interface TimerSet {

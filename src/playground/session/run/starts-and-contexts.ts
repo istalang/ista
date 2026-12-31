@@ -33,8 +33,12 @@
 
 import type { Shown } from '../../../runtime/observer/record.ts';
 import type { WaitCause } from '../../../runtime/observer/waits.ts';
-import { callAwaited } from '../../history/person-awaited.ts';
-import type { Awaited, TimerSet, WaitShown } from '../../protocol/awaited.ts';
+import {
+  type Awaited,
+  callAwaited,
+  type TimerSet,
+  type WaitShown,
+} from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing } from '../../protocol/page-events.ts';
 import type { RanBy, StartedBy, TimerNamed } from '../../protocol/ran-by.ts';
 import type { RecordedValue } from '../../protocol/record/record-protocol.ts';

@@ -6,7 +6,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
-import { callAwaited } from '../../history/person-awaited.ts';
+import { callAwaited } from '../../protocol/awaited.ts';
 import {
   buildOf,
   fixtureBuild,

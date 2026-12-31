@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
-import { callAwaited } from '../../history/person-awaited.ts';
+import { callAwaited } from '../../protocol/awaited.ts';
 import type { RecordedStep } from '../../protocol/record/record-protocol.ts';
 import { buildOf, program } from '../../testing/fixture.test-kit.ts';
 import { savedBy, type sessionTest } from '../session.test-kit.ts';

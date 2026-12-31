@@ -6,8 +6,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
-import { callAwaited } from '../../history/person-awaited.ts';
-import type { Awaited } from '../../protocol/awaited.ts';
+import { type Awaited, callAwaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { buildOf, fixtureBuild, program } from '../../testing/fixture.test-kit.ts';
 import { int } from '../record/statement-record.test-kit.ts';

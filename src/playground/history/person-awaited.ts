@@ -8,7 +8,7 @@
  *   step of somebody who waits for its answer.
  */
 
-import type { Awaited } from '../protocol/awaited.ts';
+import { type Awaited, callAwaited } from '../protocol/awaited.ts';
 import type { EventOf } from '../protocol/page-events.ts';
 import { type RanBy, streamOf } from '../protocol/ran-by.ts';
 
@@ -21,10 +21,6 @@ interface Waiting {
   /** The hosts whose stand-in says it waits for the person: a call of theirs is the person's. */
   readonly asking: readonly string[];
 }
-
-/** The external call `awaited` is on, where it is on one that is open: its own, or its job's. */
-export const callAwaited = (awaited: Awaited): number | undefined =>
-  awaited.kind === 'call' || awaited.kind === 'job' ? awaited.call : undefined;
 
 /** The first of the person's calls that `awaited`, what a context reached by `within` waits for, leads to. */
 function callIn(awaited: Awaited, waiting: Waiting, within: readonly string[]): Call | undefined {

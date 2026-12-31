@@ -51,7 +51,7 @@ export {
   linesOf,
 } from './history/lines.ts';
 export { type Position, standingLine } from './history/looking.ts';
-export { callAwaited, personAwaited } from './history/person-awaited.ts';
+export { personAwaited } from './history/person-awaited.ts';
 export { placeGoing, stoodAtEnd } from './history/places.ts';
 export {
   type Moment,
@@ -106,7 +106,7 @@ export {
   viewOf,
 } from './page/view.ts';
 export { protocolVersion } from './protocol/agreed.ts';
-export type { Awaited, WaitShown } from './protocol/awaited.ts';
+export { type Awaited, callAwaited, type WaitShown } from './protocol/awaited.ts';
 export type { BuildShown, ProjectShown } from './protocol/build-shown.ts';
 export type { JsonText } from './protocol/json-text.ts';
 export type {

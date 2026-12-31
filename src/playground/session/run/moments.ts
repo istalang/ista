@@ -28,10 +28,12 @@
  *   standing of its own: the last moment of a change and its save as the session keeps the
  *   stream by that change (`Stood.as`), its waits read as the moment is told; one before them
  *   running, or returned until the call after it, since the change went on at once.
+ * - **And says nothing `stood` says:** what it awaits, what it returned and why it failed are
+ *   the standing's alone, so no reader has two answers to compare. How it ended is the standing
+ *   too (`endOf`), never passed beside it.
  */
 
-import { callAwaited } from '../../history/person-awaited.ts';
-import type { Awaited, WaitShown } from '../../protocol/awaited.ts';
+import { type Awaited, callAwaited, type WaitShown } from '../../protocol/awaited.ts';
 import type { EventOf, MomentWhat, Standing } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf, type TimerNamed } from '../../protocol/ran-by.ts';
 import type { RecordedValue } from '../../protocol/record/record-protocol.ts';

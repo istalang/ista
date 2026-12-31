@@ -5,7 +5,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { callAwaited } from '../../history/person-awaited.ts';
+import { callAwaited } from '../../protocol/awaited.ts';
 import { buildOf, fixtureBuild, program, writtenHost } from '../../testing/fixture.test-kit.ts';
 import { int } from '../record/statement-record.test-kit.ts';
 import { sessionTest, startedAt } from '../session.test-kit.ts';
