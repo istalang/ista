@@ -165,6 +165,7 @@ const delegating = program(
   'live async fn other() -> Int:',
   '  await ask("And you?")',
   'live async fn quick() -> Int: 7',
+  'live async fn beside() -> Int: await runtime.once("k") order()',
 );
 
 /** Starts `other`, which waits on a person, and `quick`, which returns at once: their names. */
@@ -224,6 +225,24 @@ describe("a crash answered into a context's delegated job", () => {
     expect(calls.get(2)).toMatchObject({ state: 'unanswered' });
     expect(starts.get(quick)).toMatchObject({ state: 'returned', returned: int(7) });
     expect(told(moments, `start:${quick}`)).toEqual(['began', ['returned', int(7)]]);
+  });
+
+  it('fails the context once, nothing told of it after, where another start awaits it too', async () => {
+    const { done, startMain, leftToPerson, until, ended } = testing(buildOf(delegating));
+    await startMain();
+    await leftToPerson(1);
+    await done({ kind: 'start', function: '/pkg/main.beside()', arguments: '[]' });
+    await until('both starts to await the context', (viewed) =>
+      viewed.moments.some(
+        ({ stream, what }) =>
+          stream !== 'start:main' && stream.startsWith('start:') && what.kind === 'awaited',
+      ),
+    );
+    await done({ kind: 'answer', call: 1, outcome: { kind: 'crash', message: 'Gone.' } });
+    const { moments, contexts } = await ended();
+    expect(contexts.get('k')).toMatchObject({ state: 'failed', error: { message: 'Gone.' } });
+    const ofContext = told(moments, 'context:k');
+    expect(ofContext.slice(ofContext.indexOf('failed') - 1)).toEqual(['answered', 'failed']);
   });
 });
 
