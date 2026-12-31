@@ -64,3 +64,4 @@ A second witness: check each against the code before paying it. The first two ar
 - [ ] Final QA 5, R3: stopped at a breakpoint, the timeline has no word that the program is over.
 - [ ] Final QA 5, R5: the shop's first comment points to a "Database panel" that is gone.
 - [ ] After the Debugger's top block was removed (P8a reopened): the timeline's end word says why a run ended in failure (a crash's or panic's message, a lost runner's reason) and tells a stopped run from a finished one ("The program is over." for both today); pays Final QA 5's R3 too. P6.
+- [ ] After P5b reopened: `npx knip` fails on the task branch, `Piece` (`playground/frame/timeline/timeline-model.ts`) is exported and read by no other file. P6.
