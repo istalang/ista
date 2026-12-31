@@ -581,3 +581,19 @@ did not make.
 **Alternatives.** Dropping it (the mark is useless in UTF-8, but that is a formatter's call).
 
 **Where.** P10, the dev server's write.
+
+## What the final QA left on P10 and P11
+
+**Question.** The final QA approved both and left: a refused save's message stays after the
+file is written; a tab can carry two dots that look alike (unsaved, changed since the last
+build); Enter in the start dialog does nothing.
+
+**Decided.** All three fixed by the phases that made them, reopened, no examiners: the message
+goes once the file is written; unsaved keeps the filled dot (as VS Code), changed since the
+build gets a mark that cannot be taken for it; Enter in the dialog starts, as its Start button.
+
+**Why.** Each is small and each misleads; debts are paid by who made them.
+
+**Alternatives.** Filing them as tracker lines.
+
+**Where.** P10 and P11 reopened; `research/exploratory-qa-10.md`.

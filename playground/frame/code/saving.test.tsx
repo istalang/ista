@@ -8,7 +8,7 @@
 import { stored } from '@istalang/ista/playground';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { waiting } from '../../panels/testing/leave.test-kit.ts';
+import { builds, ready, waiting } from '../../panels/testing/leave.test-kit.ts';
 import type { EditedSource } from '../frame.tsx';
 import { framed, message } from '../framed.test-kit.tsx';
 import { diskSource, editedSource } from './edited-source.test-kit.ts';
@@ -17,6 +17,7 @@ beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 const UNSAVED = 'Unsaved';
+const CHANGED = 'Changed since the last build';
 
 /** Presses the platform's save key on the page; whether the browser was left its own doing of it. */
 const savePressed = (): boolean => fireEvent.keyDown(document.body, { key: 's', ctrlKey: true });
@@ -25,6 +26,8 @@ const savePressed = (): boolean => fireEvent.keyDown(document.body, { key: 's', 
 function saving(source: (given: Partial<EditedSource>) => EditedSource, why?: string) {
   const saved: string[] = [];
   const given = source({
+    // A save is refused only of a file that had something to write.
+    ...(why !== undefined && { unsaved: stored<ReadonlySet<string>>(new Set(['main.ista'])) }),
     save: (file) => {
       saved.push(file);
       return Promise.resolve(why);
@@ -57,6 +60,47 @@ describe.each(Object.entries(shells))('the save key in %s', (_, source) => {
     saving(source, 'main.ista changed on the disk since the page read it: nothing was written.');
     savePressed();
     await waitFor(() => expect(message()).toContain('nothing was written'));
+  });
+});
+
+describe('why a file was not saved', () => {
+  const refusal = 'main.ista changed on the disk since the page read it: nothing was written.';
+
+  /** A page whose file is unsaved and whose save answers `answers`, one a press. */
+  function refusedThen(...answers: readonly (string | undefined)[]) {
+    const unsaved = stored<ReadonlySet<string>>(new Set(['main.ista']));
+    const left = [...answers];
+    framed(waiting, diskSource(undefined, { unsaved, save: () => Promise.resolve(left.shift()) }));
+    return unsaved;
+  }
+
+  it('is said no more once a later save wrote the file, typed in again or not', async () => {
+    refusedThen(refusal, undefined);
+    savePressed();
+    await waitFor(() => expect(message()).toContain('nothing was written'));
+    // Written, and still unsaved by what was typed meanwhile.
+    savePressed();
+    await waitFor(() => expect(message()).not.toContain('nothing was written'));
+  });
+
+  it('is said no more once the file is unsaved no longer: the disk’s text loaded', async () => {
+    const unsaved = refusedThen(refusal);
+    savePressed();
+    await waitFor(() => expect(message()).toContain('nothing was written'));
+    act(() => unsaved.set(new Set()));
+    expect(message()).not.toContain('nothing was written');
+  });
+});
+
+describe('a file changed since the last build', () => {
+  it('has a mark of its own on its tab, none an unsaved file’s dot is taken for', () => {
+    const unsaved = stored<ReadonlySet<string>>(new Set(['main.ista']));
+    framed([...ready, builds.ahead], editedSource(['main.ista'], { unsaved }));
+    const tabs = within(screen.getByRole('navigation', { name: 'Open tabs' }));
+    const [dot, changed] = [tabs.getByTitle(UNSAVED), tabs.getByTitle(CHANGED)];
+    expect(changed.dataset.mark).toBe('changed');
+    expect(dot.dataset.mark).toBe('unsaved');
+    expect(changed.className).not.toBe(dot.className);
   });
 });
 

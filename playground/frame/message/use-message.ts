@@ -40,20 +40,34 @@ function messageOf(
 /** The page-state key of what a press did, said in a note over the page. */
 const noteKey = 'note';
 
-/** What a press did, and where the page was as it was said. */
+/**
+ * What a press did, and where the page was as it was said. A note of one thing that may change
+ * with no step of the run (a file that was not saved) names it, and stands only while that does.
+ */
 interface Note {
   readonly words: string;
   readonly at: string;
+  readonly of?: string;
 }
 
 /** Where the page is: a note is of one place of one run of one program, and gone with the next. */
 const whereOf = ({ session, run, build, position }: Viewed): string =>
   JSON.stringify([session, run?.run, build?.taken?.number, position]);
 
-/** Says a note of the page as it stands then, which a step may have moved since it was drawn. */
-export function useSay(view: View): (words: string) => void {
+/**
+ * Says a note of the page as it stands then, which a step may have moved since it was drawn; `of`
+ * names what it is about, where it is gone once that stands no more (`useMessage`, `useUnsay`).
+ */
+export function useSay(view: View): (words: string, of?: string) => void {
   const [, setNote] = usePageState<Note | undefined>(noteKey, undefined);
-  return (words) => setNote({ words, at: whereOf(view.get()) });
+  return (words, of) =>
+    setNote({ words, at: whereOf(view.get()), ...(of !== undefined && { of }) });
+}
+
+/** Takes back the note about `of`, where that is the one said: what it said is so no longer. */
+export function useUnsay(): (of: string) => void {
+  const [, setNote] = usePageState<Note | undefined>(noteKey, undefined);
+  return (of) => setNote((held) => (held?.of === of ? undefined : held));
 }
 
 /**
@@ -76,18 +90,23 @@ export function useReachedNote(
   });
 }
 
-/** The one message of the page, with what each of its actions does. */
+/**
+ * The one message of the page, with what each of its actions does; `stands` says whether what a
+ * note names itself about still does.
+ */
 export function useMessage(
   view: View,
   session: BaseSession,
   question: SourceQuestion | undefined,
+  stands: (of: string) => boolean,
 ): {
   readonly message: Message | undefined;
   readonly askReset: () => void;
 } {
   const { now } = session;
   const [noted, setNote] = usePageState<Note | undefined>(noteKey, undefined);
-  const note = noted?.at === whereOf(now) ? noted.words : undefined;
+  const isStanding = noted?.at === whereOf(now) && (noted.of === undefined || stands(noted.of));
+  const note = isStanding ? noted?.words : undefined;
   const [resetAsked, setResetAsked] = usePageState('reset-asked', false);
   const strip = stripOf(now, { resetAsked, note });
   const does = {
