@@ -57,12 +57,9 @@ import { fieldsLogged } from './log-fields.ts';
 import { functionName, statementSite } from './named.ts';
 import { frameRead, outlined, stepRead } from './shown-steps.ts';
 import { type Reading, readValue } from './shown-values.ts';
-import { TimersSet } from './timers-set.ts';
 
 export interface RecordSeams {
   readonly emit: (event: EventOf<'record'>) => void;
-  /** The clock. */
-  readonly now: () => number;
   /** The names of the build the run is of; none before a build, when nothing records. */
   readonly names: RecordNames | undefined;
   /** How many steps of each stream are kept. */
@@ -91,8 +88,6 @@ export interface StoodAt {
 export class StatementRecord {
   readonly #seams: RecordSeams;
   readonly #streams = new Map<string, Kept>();
-  /** Where and when each timer was made. */
-  readonly timersSet = new TimersSet();
 
   constructor(seams: RecordSeams) {
     this.#seams = seams;
@@ -101,13 +96,9 @@ export class StatementRecord {
   /** Keeps `events`, the next of `of`'s stream, and tells the steps it holds now. */
   heard(of: RanBy, events: readonly RecordEvent[]): void {
     const kept = this.#kept(of);
-    const { names, now } = this.#seams;
     for (const event of events) {
       kept.stream.heard(event);
       this.#names(kept, event);
-      if (names !== undefined) {
-        this.timersSet.heard(of, event, { stream: kept.stream, names, now: now() });
-      }
     }
     this.#told(kept);
   }

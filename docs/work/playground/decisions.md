@@ -342,3 +342,41 @@ The three sizes:
 **Alternatives.** A phase of their own (three lines of work each); deleting the css from the task's folder (the phases read it).
 
 **Where.** `plan.md` § P8b, § P8c; `knip.jsonc`.
+
+## A statement's line of Logs: its kind is "statement", not the database's name
+
+**Question.** `design-next.md` gave a statement's line the database's name as its kind; the drawing's Show select needs "Statements", and the only database is named `main`, so a row would read "main select …" beside the context `main`.
+
+**Decided.** The noun stays "statement": the kind column shows it, the select offers its plural. The database's name is not in the row while there is one database. `design-next.md` is amended in P8c.
+
+**Why.** One word in `CallWords` serves the column, the select and Calls' count; "main" twice in a row reads as a mistake.
+
+**Alternatives.** A second word in `CallWords` for the column (a field with one user, for a case of several databases that is not built).
+
+**Where.** `design-next.md` § A call shown as a line of Logs; P8c.
+
+## What only the Clock panel read is deleted with it
+
+**Question.** Deleting the Clock panel leaves its feed without a reader: the timers set (`TimerSet`, the `timerSet` seam of the run, `timersSet` of the record), the clock's `started` event, the text input's keys. Some of it is in files the table gives P8c.
+
+**Decided.** P8b deletes all of it, touching only those lines in P8c's files.
+
+**Why.** A replaced path goes with what replaced it; the new drawing has no line per timer. Left in, the record would keep and send what nothing shows.
+
+**Alternatives.** Keeping the feed for a later timers view (speculative, and recorded on every run meanwhile); leaving the deletion to P6.
+
+**Where.** P8b; `contracts.md`.
+
+## Three additions to where a panel stands, from the database's panels
+
+**Question.** P8c's QA found three points of the drawing the place contract could not give: the open database marked in its list (and no file marked meanwhile), the database's icon in its tab, and the list always opening a database on Schema.
+
+**Decided.** All three built in P8c: a panel's session tells which main panel and item is in front, and the explorer marks no file while a panel's tab is in front; `{ at: 'main' }` takes an optional `icon`, a name of the kit's set; the tab chosen is led by the opening, as Calls is.
+
+A statement's parameter values are shown nowhere now, as the drawing shows none. Left so, for you to overrule.
+
+**Why.** Each is drawn, and each is a thing any plug-in with a list and a main panel needs, not the database alone.
+
+**Alternatives.** Debt lines for P6 (the contract would change after its last examiner); the database reading the frame's tabs itself (a plug-in reaching into the page).
+
+**Where.** `design-next.md` § Where a panel stands; `docs/arch/playground-plugins.md`; P8c.

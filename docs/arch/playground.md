@@ -200,7 +200,9 @@ states for the whole program.
   passed fire in order, or are held when paused; one let through late fires at the present. While
   playing, the clock on its way stays up to a second for each call a module may be answering
   (`answersWithin`), since the program may set an earlier timer once answered; no longer, since
-  the timer ahead may be that call's deadline. A module slower than that answers late.
+  the timer ahead may be that call's deadline. A module slower than that answers late. A
+  breakpoint come to on the way ends the move there, told with the stop (`hit.cutMove`): Play runs
+  the program on and moves no clock, so the rest is the person's to ask again.
 - **The timers that wait are read off what stands awaited** (`timersWaiting`,
   `history/waits-stood.ts`), by the session's pace and by a page alike, at the present as looking back (`timersOf`,
   `page/held/timers-due.ts`), so no event tells them: every timer

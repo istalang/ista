@@ -41,12 +41,7 @@
 import type { Shown } from '../../../runtime/observer/record.ts';
 import type { WaitCause } from '../../../runtime/observer/waits.ts';
 import { type Awaiting, waitStoodOn } from '../../history/waits-stood.ts';
-import {
-  type Awaited,
-  callAwaited,
-  type TimerSet,
-  type WaitShown,
-} from '../../protocol/awaited.ts';
+import { type Awaited, callAwaited, type WaitShown } from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing } from '../../protocol/page-events.ts';
 import { type RanBy, type StartedBy, sameRan, streamOf } from '../../protocol/ran-by.ts';
 import type { RecordedValue } from '../../protocol/record/record-protocol.ts';
@@ -75,8 +70,6 @@ interface Seams {
   readonly standInOf: (key: string) => string | undefined;
   /** `value`, which the runs of `of` showed, as a page reads it (the record's `shown`). */
   readonly shown: (of: RanBy, value: Shown | undefined) => RecordedValue | undefined;
-  /** Where and when the timer `timer` of `of` was made, where its record told. */
-  readonly timerSet: (of: RanBy, timer: number) => TimerSet | undefined;
   /** The function a call of the function numbered `started` calls, by name. */
   readonly functionCalled: (started: number) => string;
 }
@@ -414,14 +407,12 @@ export class StartsAndContexts {
 
   /** The wait `heard` of `by`, as a page is told it. */
   shown(by: RanBy, { wait, since }: WaitHeard): WaitShown {
-    const set = wait.kind === 'timer' ? this.#seams.timerSet(by, wait.future) : undefined;
     return {
       ...this.awaited(by, wait),
       since,
       site: wait.site,
       waypoint: wait.waypoint,
       ...(wait.frame === undefined ? {} : { frame: wait.frame }),
-      ...(set === undefined ? {} : { set }),
     };
   }
 }

@@ -7,7 +7,7 @@
  * - **The timers that wait** are those some start or context awaits, each by its own name, two of
  *   one instant being two: one its code holds and awaits no more (a `select`'s that lost) is
  *   none, and letting it through would be a step spent on nothing. Read off the standing waits,
- *   so the pace, the Clock at the present and the Clock looking back count the same ones.
+ *   so the pace and a timer's mark, at the present and looking back, count the same ones.
  */
 
 import type { Awaited } from '../protocol/awaited.ts';

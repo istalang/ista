@@ -8,7 +8,7 @@ import { protocolVersion, standInStatesKept } from '../protocol/agreed.ts';
 import type { EventBody, Hello, SessionEvent } from '../protocol/page-events.ts';
 import { EventLog } from './event-log.ts';
 
-const clock = (now: number): EventBody => ({ kind: 'clock', now, started: 0 });
+const clock = (now: number): EventBody => ({ kind: 'clock', now });
 
 const log = (text: string): EventBody => ({
   kind: 'log',

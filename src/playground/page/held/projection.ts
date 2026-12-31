@@ -22,10 +22,10 @@ interface RunHeld {
   readonly hit: EventOf<'hit'>['place'];
   /** Whether a breakpoint may have been passed unseen (`hit`). */
   readonly missedHits: boolean;
+  /** Where a move of the clock was going as the breakpoint stood at ended it (`hit`). */
+  readonly cutMove: number | undefined;
   readonly next: EventOf<'next'> | undefined;
   readonly clock: number | undefined;
-  /** Where the run's clean start set the clock. */
-  readonly clockStarted: number | undefined;
   /** The starts, by name, in the order first heard. */
   readonly starts: ReadonlyMap<string, EventOf<'start'>>;
   /** The contexts, by name, in the order first heard: a start may bear a context's name. */
@@ -66,9 +66,9 @@ export interface Projected extends RunHeld {
 const noRun: RunHeld = {
   hit: undefined,
   missedHits: false,
+  cutMove: undefined,
   next: undefined,
   clock: undefined,
-  clockStarted: undefined,
   starts: new Map(),
   contexts: new Map(),
   moments: [],
@@ -130,11 +130,11 @@ function folded(held: Projected, event: SessionEvent): Projected {
     case 'breakpoints':
       return { ...held, breakpoints: { at: event.at, on: event.on } };
     case 'hit':
-      return { ...held, hit: event.place, missedHits: event.missed };
+      return { ...held, hit: event.place, missedHits: event.missed, cutMove: event.cutMove };
     case 'next':
       return { ...held, next: event };
     case 'clock':
-      return { ...held, clock: event.now, clockStarted: event.started };
+      return { ...held, clock: event.now };
     case 'start':
       return { ...held, starts: withEntry(held.starts, event.name, event) };
     case 'context':

@@ -15,7 +15,6 @@ export const builtInIds = {
   logs: 'logs',
   calls: 'calls',
   answer: 'answer',
-  clock: 'clock',
 } as const;
 
 export type BuiltInId = keyof typeof builtInIds;

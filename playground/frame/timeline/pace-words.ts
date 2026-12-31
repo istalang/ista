@@ -10,6 +10,7 @@ import { siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { openCalls } from '../../view/calls.ts';
 import type { Looked } from '../../view/history/position.ts';
+import { isAtHit } from '../../view/pace/breakpoints.ts';
 import { canPace } from '../../view/pace/pace.ts';
 import { ranTree, standingWords } from '../../view/ran.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, runEnd } from '../../view/run.ts';
@@ -96,12 +97,24 @@ export function stoodWords(viewed: Viewed, ran: RanBy, { at, isRead }: Stood): s
 }
 
 /**
+ * A move of the clock the breakpoint stood at ended, said first: the rest of it is dropped, and
+ * Play moves no clock, so nothing else would tell why the clock is short of where it was sent.
+ */
+function withCut({ cutMove, clock }: Viewed, words: string): string {
+  return cutMove === undefined
+    ? words
+    : `The clock's move to ${dayAndTime(cutMove, yearOf(clock ?? cutMove))} ended at the breakpoint. ${words}`;
+}
+
+/**
  * The timeline's line: where the page stands, on the line `stood` says, in what already ran, or how
  * the run and its pace stand.
  */
 export function paceWords(viewed: Viewed, replayed: Looked | undefined, stood: Stood): string {
   if (replayed !== undefined) {
-    return stoodWords(viewed, replayed.ran, stood);
+    const there = stoodWords(viewed, replayed.ran, stood);
+    // A breakpoint puts the page at its place: said there, where the move ended.
+    return isAtHit(viewed, replayed) ? withCut(viewed, there) : there;
   }
   const over = overWords(viewed);
   if (over !== undefined) {
@@ -116,7 +129,9 @@ export function paceWords(viewed: Viewed, replayed: Looked | undefined, stood: S
     return 'Time stands still while a line runs.';
   }
   const { selection, run } = viewed;
-  return run.paused && selection !== undefined && stood.at !== undefined
-    ? `${stoodWords(viewed, selection, stood)}. ${liveWords(viewed)}`
-    : liveWords(viewed);
+  const live =
+    run.paused && selection !== undefined && stood.at !== undefined
+      ? `${stoodWords(viewed, selection, stood)}. ${liveWords(viewed)}`
+      : liveWords(viewed);
+  return withCut(viewed, live);
 }

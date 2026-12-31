@@ -20,6 +20,7 @@ export function TippedButton({
   className,
   isDisabled = false,
   isPressed,
+  isExpanded,
   onPress,
   children,
 }: {
@@ -34,6 +35,8 @@ export function TippedButton({
   readonly isDisabled?: boolean;
   /** Whether it is on, for one that turns something on and off. */
   readonly isPressed?: boolean;
+  /** Whether what it opens over the page is open, for one that opens something. */
+  readonly isExpanded?: boolean;
   readonly onPress: () => void;
   readonly children: ReactNode;
 }): ReactNode {
@@ -48,6 +51,7 @@ export function TippedButton({
         ref={placed}
         {...(from === undefined ? {} : { 'aria-description': `From ${from}` })}
         {...(isPressed === undefined ? {} : { 'aria-pressed': isPressed })}
+        {...(isExpanded === undefined ? {} : { 'aria-expanded': isExpanded })}
         {...(keys === undefined ? {} : { 'aria-keyshortcuts': keys })}
       >
         {children}

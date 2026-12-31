@@ -44,13 +44,13 @@ describe('the breakpoints listed', () => {
 it('says under the list where one may have been passed', () => {
   const { tell } = paneled({ default: Debugger }, [...waiting, held]);
   expect(text()).not.toContain('may have been passed');
-  tell({ kind: 'hit', place: undefined, hits: 0, missed: true });
+  tell({ kind: 'hit', place: undefined, hits: 0, missed: true, cutMove: undefined });
   expect(text()).toContain('a breakpoint may have been passed');
 });
 
 it('stands where a breakpoint stopped the run, saying so', () => {
   const { tell, view } = paneled({ default: Debugger }, waiting);
-  tell({ kind: 'hit', place: { moment: 1 }, hits: 1, missed: false });
+  tell({ kind: 'hit', place: { moment: 1 }, hits: 1, missed: false, cutMove: undefined });
   expect(view.get().position).toMatchObject({ moment: 1 });
   expect(screen.getByRole('status').textContent).toBe('At a breakpoint');
   act(() => view.look({ run: 1, moment: 0 }));
@@ -66,7 +66,7 @@ describe('a run that ended since a breakpoint stopped it', () => {
     const { tell, view } = paneled({ default: Debugger }, waiting);
     const place = { moment: 1 };
     act(() => {
-      tell({ kind: 'hit', place, hits: 1, missed: false });
+      tell({ kind: 'hit', place, hits: 1, missed: false, cutMove: undefined });
       view.look({ run: view.get().run?.run ?? 0, ...place });
     });
     expect(text()).toContain('Nothing passes until you step or play.');

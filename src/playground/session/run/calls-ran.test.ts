@@ -349,7 +349,7 @@ const reminding = program(
   '  const b = runtime.once("b") work("b")',
   '  await a + await b',
 );
-const lines = { delay: 8, select: 9 };
+const lines = { select: 9 };
 
 describe('a job run again, its first call let go', () => {
   it('asks its call anew where it then stood, after the first was let go', async () => {
@@ -375,7 +375,7 @@ describe('a job run again, its first call let go', () => {
 });
 
 describe('a wait on a timer', () => {
-  it('says where its timer was set, which is not where it waits', async () => {
+  it('says where it waits, in the moment it was told at too', async () => {
     const { startMain, leftToPerson, until } = testing(buildOf(reminding));
     await startMain();
     await leftToPerson(2);
@@ -384,7 +384,6 @@ describe('a wait on a timer', () => {
     );
     const [timer] = contexts.get('a')?.waits ?? [];
     expect(timer).toMatchObject({ kind: 'timer', site: { line: lines.select } });
-    expect(timer?.set?.site).toMatchObject({ line: lines.delay });
     const awaited = moments.find(
       ({ stream, what }) => stream === 'context:a' && what.kind === 'awaited',
     );
