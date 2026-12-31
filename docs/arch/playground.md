@@ -129,8 +129,9 @@ build always records and exports every start and every exportable public constan
 - **A clean start** is a new runner: stand-ins anew, the record emptied, the clock back to the real
   time; pause or play and what the person typed are kept. A start after a run ended, `main` while
   one lives, a build taken and trying again are clean; any other start joins the run.
-- **A run ends** when it is stopped, when a call is answered with a crash, when `main` panics,
-  when its runner fails, or by itself once everything started is over and nothing of a stand-in's
+- **A run ends** when it is stopped, when a call is answered with a crash, when the program
+  panics (`RunEnd`'s `panicked`, `by` who did, a `RanBy`: `main`'s start, or a job no start
+  serves), when its runner fails, or by itself once everything started is over and nothing of a stand-in's
   holds it open. An ended run is kept, read only, until the next clean start.
 - **Only a person begins a live run anew** by starting `main`. A stand-in's start of it is refused
   then: it is made anew with the run, so one that starts `main` as it connects would never end.
@@ -139,7 +140,9 @@ build always records and exports every start and every exportable public constan
   start (`startedBy`, a person or a stand-in), and its name is the session's key, so a page names
   it by its function and its number.
 - **Contexts go on after the starts return:** the runner is asked to serve them. A context that
-  panics is failed, with its error; the run goes on unless `main` panics with it.
+  panics is failed, with its error; the run goes on unless `main` panics with it. The run serving
+  them is no start of the session's: a job's panic ends it as a start's does (`PacedTold.ended`,
+  by the name the session gave it), and the run with it, as that job's panic.
 - **What is kept of it** (`session/run/`): every external call (open; answered, held; done; never
   answered, once its run crashed or ended) with who made it, its line and who answered; each start
   and context with its state and waits; the logs. A wait carries no time, so it is stamped when

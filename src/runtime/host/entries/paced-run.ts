@@ -13,6 +13,8 @@
  *   live run's panic ends it failed, the others going on. What no start threw fails the drive.
  * - **Contexts outlive the starts** only while something serves them (`serve`): with no live code
  *   of the program's holding a runtime open, their timers wait and their jobs are not run (§17.1).
+ *   The live run serving them is a start in all but its body: a job's panic ends it failed, told by
+ *   the name its host gave it, and nothing serves the contexts until the host asks again.
  * - The names of a paced run's starts are its host's to keep apart: a timer is fired by its run's.
  * - Rejected: pacing through the clock and wrapped externs alone, with a world per start. Every
  *   timer due at the released time fires at once, across instances, and a second start runs the
@@ -29,12 +31,12 @@ import { type Admit, type Driven, runUntil } from '../driving/world-driving.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import type { WorldProgram } from '../programs/program.ts';
 import { called, type HostContextCall, servingJobs } from './activation.ts';
-import { endOf, type Started, type StartRequest, starting } from './live-start.ts';
+import { endOf, failedEnd, type Started, type StartRequest, starting } from './live-start.ts';
 
 /** What a paced run tells its host, beside what its world reports (../binding.ts). */
 export interface PacedTold {
   /**
-   * A start ended, by its name; `returned` is what it gave as its run's record shows a value, at a result's own size, none
+   * A start ended, by its name, or the run serving the contexts, which only fails; `returned` is what it gave as its run's record shows a value, at a result's own size, none
    * where it gave nothing or its run tells no record.
    */
   readonly ended: (start: string, end: LiveEnd, returned: Shown | undefined) => void;
@@ -55,6 +57,8 @@ export class PacedRun {
   readonly #program: WorldProgram;
   readonly #told: PacedTold;
   readonly #going = new Set<Going>();
+  /** The run serving the contexts' jobs, by the name its host gave it; none before `serve`, or once it failed. */
+  #serving: { readonly name: string; readonly run: Run } | undefined;
 
   /** A paced run of `program` in `world`, which it alone drives. */
   constructor(world: DurableWorld, program: WorldProgram, told: PacedTold) {
@@ -93,9 +97,17 @@ export class PacedRun {
    * jobs served by a live run named `name`; what stops it.
    */
   serve(name: string): () => void {
-    const stopServing = servingJobs(this.#world, this.#program, name);
-    if (stopServing !== undefined) {
-      return stopServing;
+    const serving = servingJobs(this.#world, this.#program, name);
+    if (serving !== undefined) {
+      const served = { name, run: serving.run };
+      this.#serving = served;
+      return () => {
+        // One that failed ended as it did.
+        if (this.#serving === served) {
+          this.#serving = undefined;
+          serving.stop();
+        }
+      };
     }
     // A program that delegates nothing has no loop to serve, and its contexts' timers still need a runtime open.
     const runtime = this.#world.openServing(this.#program);
@@ -136,11 +148,7 @@ export class PacedRun {
           },
         });
       } catch (error) {
-        const failed = this.#startOf(this.#world.failedLive(error));
-        if (failed === undefined) {
-          throw error;
-        }
-        this.#end(failed, failed.steps.throw(error));
+        this.#failed(this.#world.failedLive(error), error);
       }
       for (const each of [...this.#going]) {
         if (each.given.settled) {
@@ -177,6 +185,20 @@ export class PacedRun {
   #end(start: Going, step: IteratorResult<Future, LiveEnd>): void {
     this.#going.delete(start);
     this.#tellEnd(start.name, start.run, endOf(step, 'A start yields its future once.'));
+  }
+
+  /** `error` left a step of the live run `run`, which ends failed: a start, or the run serving the contexts. */
+  #failed(run: Run | undefined, error: unknown): void {
+    const start = this.#startOf(run);
+    const serving = this.#serving;
+    if (start !== undefined) {
+      this.#end(start, start.steps.throw(error));
+    } else if (run !== undefined && run === serving?.run) {
+      this.#serving = undefined;
+      this.#tellEnd(serving.name, run, failedEnd(this.#world, run, error));
+    } else {
+      throw error;
+    }
   }
 
   #tellEnd(name: string, run: Run, end: LiveEnd): void {

@@ -35,8 +35,11 @@ export type RunEnd =
   | { readonly how: 'finished' }
   /** A call was answered with a crash. */
   | { readonly how: 'crashed'; readonly call: number }
-  /** A start panicked: its trace is that start's (`Standing.error`). */
-  | { readonly how: 'panicked'; readonly start: string; readonly message: string }
+  /**
+   * The program panicked, `by` who did: the start of its `main`, or a job no start served, the run
+   * serving it gone with it. Its trace is their own (`Standing.error`).
+   */
+  | { readonly how: 'panicked'; readonly by: RanBy; readonly message: string }
   /** The runner itself failed: a bug of the toolchain's, or of a host module outside any call. */
   | { readonly how: 'failed'; readonly message: string };
 

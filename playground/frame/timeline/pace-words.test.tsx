@@ -5,14 +5,34 @@
  * run told from a finished one, and what follows every end.
  */
 
+import type { EventBody } from '@istalang/ista/playground';
 import { cleanup, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ended } from '../../panels/testing/leave.test-kit.ts';
-import { site } from '../../panels/testing/leave-history.test-kit.ts';
+import { ended, over, waiting } from '../../panels/testing/leave.test-kit.ts';
+import { site, traceAt } from '../../panels/testing/leave-history.test-kit.ts';
 import { looking, timeline } from './looking.test-kit.tsx';
 import { stoodWords } from './pace-words.ts';
 
 afterEach(cleanup);
+
+const welcomeJob = { context: 'welcome', number: 0, attempt: 0 };
+/** The line of the job's `delegate`, and the one that panicked in what it ran. */
+const jobLines = { delegate: 21, panicked: 30 };
+
+/** A job of `welcome` that panicked with no start serving it: the run is over as its panic. */
+const jobPanicked: readonly EventBody[] = [
+  ...waiting,
+  {
+    kind: 'job',
+    ...welcomeJob,
+    by: 'playground',
+    delegatedAt: site(jobLines.delegate),
+    state: 'failed',
+    waits: [],
+    error: { message: 'no such address', trace: traceAt('send', jobLines.panicked) },
+  },
+  over({ how: 'panicked', by: { job: welcomeJob }, message: 'no such address' }),
+];
 
 describe('the timeline, once the run is over', () => {
   it.each([
@@ -20,6 +40,11 @@ describe('the timeline, once the run is over', () => {
     ['finished', ended.finished, 'The program is over.'],
     ['a call crashed', ended.crashed, 'approve crashed: the office is closed.'],
     ['a start panicked', ended.panicked, 'requestLeave 1 panicked: index 4 is out of range.'],
+    [
+      'a job no start serves panicked',
+      jobPanicked,
+      'send panicked, called by welcome, ada@example.com: no such address.',
+    ],
     ['the runner failed', ended.failed, 'The runner failed: the runner was lost.'],
   ])('says why: %s', async (_how, events, why) => {
     const script = looking();

@@ -145,7 +145,7 @@ describe('a run', () => {
     const { startMain, ended } = testing(buildOf(program('live async fn main(): panic("no")')));
     await startMain();
     const { run } = await ended();
-    expect(run?.end).toMatchObject({ how: 'panicked', start: 'main', message: 'no' });
+    expect(run?.end).toMatchObject({ how: 'panicked', by: { start: 'main' }, message: 'no' });
   });
 
   it('takes a second start beside the first, and begins clean when main is started again', async () => {

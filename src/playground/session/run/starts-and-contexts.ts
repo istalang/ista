@@ -135,6 +135,14 @@ export class StartsAndContexts {
     return known?.kind === 'start' && known.isMain;
   };
 
+  /** The job that failed of those the live run named `by` served; none where none did. */
+  jobFailedIn(by: string): RanBy | undefined {
+    const failed = [...this.#streams.values()].find(
+      (kept) => kept.kind === 'job' && kept.by === by && kept.state === 'failed',
+    );
+    return failed && ranBy(failed);
+  }
+
   /** Every start, context and job with what it waits for now. */
   get awaiting(): readonly Awaiting[] {
     return [...this.#streams.values()].map((kept) => {

@@ -230,7 +230,10 @@ export type Told =
    * last told: they told more than is kept before they could be told (runner/told-record.ts).
    */
   | { readonly kind: 'recordStands'; readonly of: RanBy; readonly state: StreamState }
-  /** A start ended; the run goes on. */
+  /**
+   * A start ended; the run goes on. The run serving the contexts (`Turn`'s `serve`) is told by
+   * its name as it fails, which a job's panic alone does.
+   */
   | { readonly kind: 'ended'; readonly start: string; readonly end: StartEnd }
   /** A call into a context ended (`call`), by its id. */
   | {

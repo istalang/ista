@@ -380,7 +380,8 @@ snapshot another program runs is `translated` into its terms.
   its own): every start of a run in one world, so two starts reaching one context share it, driven
   by an `Admit` of its host's choosing: each host answer held until admitted (`serve`, `call`), a
   context's due timers read and fired one by one (`host/driving/world-timers.ts`), and each start's end told
-  as it settles, a panic ending only the start whose run threw (`LiveRuns.failedBy`).
+  as it settles, a panic ending only the start whose run threw (`LiveRuns.failedBy`). The run
+  serving its contexts (`serve`) ends the same way, told by its name, where a job it serves panics.
   `live-start.ts` is one start's steps; a deployed program's `start` is the paced run of one start.
 - **The observer** (`runtime/observer/`): a host that watches its runs gives `HostBinding.observer`, a
   `RunObserver`; every host has `HostReports`, `logs` and `panicked`, beside it. The folder holds all a

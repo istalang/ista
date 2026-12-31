@@ -265,7 +265,8 @@ export const held: readonly EventBody[] = [
   { kind: 'next', step: { kind: 'answer', call: 1 }, held: [1] },
 ];
 
-const over = (end: NonNullable<EventOf<'run'>['end']>): EventOf<'run'> => ({
+/** The run under way, over as `end` says. */
+export const over = (end: NonNullable<EventOf<'run'>['end']>): EventOf<'run'> => ({
   ...live(false),
   life: 'ended',
   end,
@@ -380,7 +381,7 @@ export const ended = {
     neverAnswered,
     over({
       how: 'panicked',
-      start: request.start,
+      by: { start: request.start },
       message: 'index 4 is out of range',
     }),
   ],

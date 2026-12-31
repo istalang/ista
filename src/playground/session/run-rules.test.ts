@@ -173,7 +173,7 @@ describe('a context that panics', () => {
     const { startMain, ended } = testing(buildOf(awaited));
     await startMain();
     const { run, contexts, starts } = await ended();
-    expect(run?.end).toMatchObject({ how: 'panicked', start: 'main' });
+    expect(run?.end).toMatchObject({ how: 'panicked', by: { start: 'main' } });
     expect(contexts.get('bad')).toMatchObject({ state: 'failed', error: { message: 'broken' } });
     expect(starts.get('main')?.state).toBe('failed');
   });

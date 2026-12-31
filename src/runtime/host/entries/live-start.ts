@@ -104,12 +104,17 @@ function* body(
     const encoded = json === undefined ? undefined : { outcome: json, text: encodeJson(json) };
     return { kind: 'finished', value: kept, encoded };
   } catch (error) {
-    const failure = run.traces.failureOf(error);
-    endFailed(world, run, failure);
-    return { kind: 'failed', failure };
+    return failedEnd(world, run, error);
   } finally {
     world.endLive(run);
   }
+}
+
+/** Ends the live run `run`, which `error` failed: the end it is, its trace read before the run is gone. */
+export function failedEnd(world: DurableWorld, run: Run, error: unknown): LiveEnd {
+  const failure = run.traces.failureOf(error);
+  endFailed(world, run, failure);
+  return { kind: 'failed', failure };
 }
 
 /** A start of simple code, run now: its root call returns its outcome at once. */

@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { ownerOf } from '../../history/stretches.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
-import { streamOf } from '../../protocol/ran-by.ts';
+import { ranOf, streamOf } from '../../protocol/ran-by.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach, int } from '../record/statement-record.test-kit.ts';
 
@@ -174,7 +174,7 @@ describe('a job whose own code panics', () => {
     const { startMain, ended } = testing(buildOf(panicking));
     await startMain();
     const { moments, jobs, run } = await ended();
-    expect(run?.end).toMatchObject({ how: 'panicked', message: 'boom' });
+    expect(run?.end).toEqual({ how: 'panicked', by: { start: 'main' }, message: 'boom' });
     expect(kinds(moments, job)).toEqual(['began', 'awaited', 'answered', 'failed']);
     const failed = moments.findLast(({ stream }) => stream === job);
     expect(failed?.site).toMatchObject({ line: lines.panics });
@@ -185,10 +185,12 @@ describe('a job whose own code panics', () => {
   it('fails alike in a context started by hand, which no start of the session serves', async () => {
     const { done, ended } = testing(buildOf(panicking));
     await done({ kind: 'start', function: '/pkg/main.order()', arguments: '[]' });
-    const { moments, jobs } = await ended();
+    const { moments, jobs, run } = await ended();
     const [[stream, ofHand] = []] = [...jobs];
     expect(kinds(moments, stream ?? '')).toEqual(['began', 'awaited', 'answered', 'failed']);
     expect(ofHand).toMatchObject({ state: 'failed', waits: [] });
+    // The run serving it is gone with it: the program's panic, said of the job, no failure of the runner's.
+    expect(run?.end).toEqual({ how: 'panicked', by: ranOf(stream ?? ''), message: 'boom' });
   });
   /** Live code whose callee panics before any wait, as a start and as a context's job. */
   const atOnce = program(
