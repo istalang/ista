@@ -15,24 +15,29 @@ import { Sized } from '../sized/sized.tsx';
 
 const LEAVE = 'Close the side panel';
 
+type SectionsOpen = 'isFolded' | 'fold' | 'asked' | 'sighted';
+
 /**
- * A section at a side panel's foot. Opened, it is brought into what is seen of the sections: they
- * scroll as one, so one opened below another's long rows would stay out of sight.
+ * A section at a side panel's foot. Asked for, it is brought into what is seen of the sections:
+ * they scroll as one, so one opened below another's long rows would stay out of sight.
  */
 function Section({
   section,
   open,
 }: {
   readonly section: PanelShown;
-  readonly open: Pick<PlacesOpen, 'isFolded' | 'fold'>;
+  readonly open: Pick<PlacesOpen, SectionsOpen>;
 }): ReactNode {
   const isOpen = !open.isFolded(section.key);
   const drawn = useRef<HTMLDivElement>(null);
+  const { asked, sighted } = open;
+  const isAsked = asked === section.key;
   useEffect(() => {
-    if (isOpen) {
+    if (isAsked) {
       drawn.current?.scrollIntoView({ block: 'nearest' });
+      sighted();
     }
-  }, [isOpen]);
+  }, [isAsked, sighted]);
   return (
     <div ref={drawn}>
       <Fold
@@ -54,7 +59,7 @@ function Shown({
   open,
 }: {
   readonly side: SidePanel;
-  readonly open: Pick<PlacesOpen, 'isFolded' | 'fold'>;
+  readonly open: Pick<PlacesOpen, SectionsOpen>;
 }): ReactNode {
   return (
     <>
@@ -75,7 +80,7 @@ export function SidePlace({
   open,
 }: {
   readonly side: SidePanel;
-  readonly open: Pick<PlacesOpen, 'isDrawer' | 'leaveDrawer' | 'isFolded' | 'fold'>;
+  readonly open: Pick<PlacesOpen, 'isDrawer' | 'leaveDrawer' | SectionsOpen>;
 }): ReactNode {
   const shown = <Shown open={open} side={side} />;
   if (open.isDrawer) {

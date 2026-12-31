@@ -6,7 +6,7 @@
  */
 
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ready, waiting } from '../../panels/testing/leave.test-kit.ts';
 import { editedSource } from '../code/edited-source.test-kit.ts';
 import {
@@ -152,6 +152,25 @@ describe('a tab of a panel in the main area', () => {
     await waitFor(() => expect(text('Below')).toBe('below, drawn'));
     act(() => script.view.open('places/under'));
     expect(openPanels()).toContain('Under files');
+  });
+});
+
+describe('a section asked for', () => {
+  it('is brought in sight when it is asked for, not when it is drawn', async () => {
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+    // The main area's tab in front is scrolled to as well: only a section's own are counted.
+    const sighted = () =>
+      scrolled.mock.contexts.filter(
+        (drawn) => (drawn as Element).firstElementChild?.tagName === 'SECTION',
+      ).length;
+    const { script } = plugged();
+    await waitFor(() => expect(openPanels()).toContain('Under files'));
+    expect(sighted()).toBe(0);
+    // Unfolded already: asked for again, it is brought in sight again.
+    act(() => script.view.open('places/under'));
+    act(() => script.view.open('places/under'));
+    expect(sighted()).toBe(2);
+    scrolled.mockRestore();
   });
 });
 

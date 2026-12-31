@@ -11,7 +11,7 @@
  */
 
 import { framePanelIds } from '@istalang/ista/playground';
-import type { RefObject } from 'react';
+import { type RefObject, useState } from 'react';
 import { usePageState } from '../../kit/page-state.ts';
 import { usePageKey } from '../../view/page/page-key.ts';
 import type { OpenFiles } from '../code/open-files.ts';
@@ -38,6 +38,12 @@ export interface PlacesOpen {
   readonly leaveDrawer: () => void;
   readonly isFolded: (section: string) => boolean;
   readonly fold: (section: string, isFolded: boolean) => void;
+  /**
+   * The section last asked for, by `show` or by its head, until whoever draws it brought it in
+   * sight (`sighted`): asked for is not "drawn unfolded", which every section of a panel opened is.
+   */
+  readonly asked: string | undefined;
+  readonly sighted: () => void;
   /** The tab of the bottom panel chosen; none with no panel there. */
   readonly bottom: PanelShown | undefined;
   readonly chooseBottom: (key: string) => void;
@@ -86,7 +92,9 @@ export function usePlacesOpen(
   const { openSide, ...side } = useSideOpen(placed.sides, page);
   const [folded, setFolded] = usePageState('sections:folded', none);
   const [bottomTab, setBottomTab] = usePageState<string | undefined>('bottom:tab', undefined);
-  const fold = (section: string, isFolded: boolean) =>
+  const [asked, setAsked] = useState<string>();
+  const fold = (section: string, isFolded: boolean) => {
+    setAsked(isFolded ? undefined : section);
     setFolded((before) => {
       const next = new Set(before);
       if (isFolded) {
@@ -96,11 +104,14 @@ export function usePlacesOpen(
       }
       return next;
     });
+  };
   usePageKey(panelKeys[framePanelIds.files], () => side.toggleSide(framePanelIds.files));
   return {
     ...side,
     isFolded: (section) => folded.has(section),
     fold,
+    asked,
+    sighted: () => setAsked(undefined),
     bottom: placed.bottom.find(({ key }) => key === bottomTab) ?? placed.bottom[0],
     chooseBottom: setBottomTab,
     show: (key, item) => {
