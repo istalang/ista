@@ -9,7 +9,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { settledProject, settledUnder, tempProject } from '../../../../test/project.test-kit.ts';
 import { diskFiles, keptDiskFiles } from '../../../project/files/disk-files.ts';
-import { shopLinkingKit } from '../../../project/packages/packages.test-kit.ts';
+import {
+  manifest,
+  manifestWith,
+  shopLinkingKit,
+} from '../../../project/packages/packages.test-kit.ts';
 import { testSideRunner } from '../../../runtime/host/side-program.test-kit.ts';
 import { entryLocation } from '../../compile-entry.ts';
 import { fixtureProject } from './dev.test-kit.ts';
@@ -81,6 +85,36 @@ describe("a project's builds", () => {
     const build = builds.pending()?.();
     expect(build?.diagnostics).toEqual([]);
     expect(build?.project?.files.map(({ module }) => module)).toContain('/lib/kit/jobs');
+  });
+
+  it("find a host in a linked library again once the library's broken manifest is mended", () => {
+    const kitManifest = manifest('example.com/acme/kit', '1.0.0');
+    const root = settledProject({
+      ...shopLinkingKit(doubling),
+      'shop/package.ista': manifestWith(
+        'example.com/acme/shop',
+        '1.0.0',
+        '  links:',
+        '    "/lib/kit": Source.Path(dir: "../kit")',
+        '  programs:',
+        '    "main": Program:',
+        '      main: "/pkg/main"',
+        '      hosts: ["/lib/kit/host.js"]',
+      ),
+      'kit/host.js': 'export {}\n',
+    });
+    const { builds } = buildsAt(join(root, 'shop'));
+    expect(builds.pending()?.()).toMatchObject({
+      kind: 'built',
+      hosts: [{ host: '/lib/kit/host.js' }],
+    });
+    settledUnder(root, 'kit/package.ista', 'const package = 1\n');
+    expect(builds.pending()?.()?.kind).toBe('failed');
+    settledUnder(root, 'kit/package.ista', kitManifest);
+    expect(builds.pending()?.()).toMatchObject({
+      kind: 'built',
+      hosts: [{ host: '/lib/kit/host.js' }],
+    });
   });
 
   it('are made again once a file changed on disk, and not while every file stands', () => {

@@ -19,7 +19,7 @@ import { pathToFileURL } from 'node:url';
 import { diagnose } from '../../../compiler/compile.ts';
 import type { SideProgramRunner } from '../../../definition/run/side-programs.ts';
 import { fileOfUri, type ServedProject } from '../../../editor/lsp/locations.ts';
-import { editorView } from '../../../editor/lsp/project-loader.ts';
+import { standingView } from '../../../editor/lsp/project-loader.ts';
 import { type ServedProjects, servedProjects } from '../../../editor/lsp/served-projects.ts';
 import { type BuildToMake, ProgramBuilds } from '../../../playground/build/program-builds.ts';
 import { unbuilt } from '../../../playground/build/workspace-build.ts';
@@ -88,8 +88,9 @@ export class ProjectBuilds {
     this.#located = location.kind === 'located' ? location : this.#located;
     const { root, listed } = this.#located;
     const project = this.#project();
-    // The project's place as its served workspace lays it out (editor/lsp/project-loader.ts).
-    const { packages } = editorView(root, project.workspace.openTexts, reading);
+    // The project's place as its served workspace lays it out, asked whether it stands as the
+    // load of this pass will ask (editor/lsp/project-loader.ts).
+    const { packages } = standingView(root, project.workspace.openTexts, reading);
     const hosts = listedHosts(listed?.hosts ?? [], { root, cwd: root, packages }, this.#files);
     const unfit = hosts.flatMap((host) => ('unfit' in host ? [host.host] : []));
     return this.#builds.pending({

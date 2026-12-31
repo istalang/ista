@@ -17,7 +17,7 @@
  *   longer stands (`standingView`): every file and folder the layout asked of
  *   (project/project-files.ts `readings`), each package's list of files among them, so a module
  *   added to a linked library is found. Only a load asks that: placing a document reads the
- *   layout the last load left, at no cost in files.
+ *   layout the last load left, reading of the files the root's manifest and lockfile alone.
  *
  * A program says whether it is current the same way: by a reading of every file its load asked
  * of, found or not, and by its layout's. So files made, changed or deleted outside the editor
@@ -61,6 +61,10 @@ const views = new WeakMap<OpenTexts, Map<string, WeakMap<PackageLayout, EditorVi
  * documents are placed first, as they alone can change which packages there are; the packages
  * those files lay out (`layoutOf`) then place every document.
  * A manifest's constants' calls run on `sideRunner`, a server's one.
+ *
+ * Its layout is the one the last load left, which the files may have moved under since: only
+ * for placing the documents of the program last loaded. Whoever asks ahead of a load, or with
+ * none, takes `standingView`.
  */
 export function editorView(
   root: string,
