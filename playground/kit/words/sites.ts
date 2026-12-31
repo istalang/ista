@@ -10,15 +10,25 @@ export function mayHaveMoved({ build }: Pick<Viewed, 'build'>): boolean {
   return build?.taken !== undefined && build.texts !== 'built';
 }
 
+type Build = NonNullable<Viewed['build']>;
+type Files = NonNullable<BuildShown['files']>;
+type Packages = NonNullable<Build['project']>['packages'];
+
 /**
- * The files the page can name: those of the build in use, whose lines what runs names, then the
- * project's as it was last read, which are all there is before any build works.
+ * Where the page can name files, in the order it looks: the build in use, whose lines what runs
+ * names, then the project as it was last read, which is all there is before any build works. Each
+ * with the packages its files are of.
  */
-function filesNamed({
-  build,
-}: Pick<Viewed, 'build'>): readonly { readonly path: string; readonly module: string }[] {
-  return [...(build?.taken?.files ?? []), ...(build?.project?.files ?? [])];
-}
+export const sourcesNamed = (
+  build: Pick<Build, 'taken' | 'project'> | undefined,
+): readonly { readonly files: Files; readonly packages: Packages | undefined }[] => [
+  { files: build?.taken?.files ?? [], packages: build?.taken?.interface.packages },
+  { files: build?.project?.files ?? [], packages: build?.project?.packages },
+];
+
+/** The files the page can name (`sourcesNamed`). */
+const filesNamed = ({ build }: Pick<Viewed, 'build'>): Files =>
+  sourcesNamed(build).flatMap(({ files }) => files);
 
 /** The module of the file at `path`, where the page can name it. */
 export const moduleShown = (

@@ -247,7 +247,9 @@ stands, for what already ran and for what the step lets run alike.
   of the place looked at, whoever is selected, so each press goes on from where the last one came
   to. A wait resumed on the line
   it stood on, to wait again, shows nothing new and is passed; so is a library's own work, unless
-  its lines are stepped into.
+  its lines are stepped into. It never goes back in time: where nothing of another's ran
+  later and the one gone to is where it waits, a place before the one looked at, the page looks at
+  the present with that context selected.
 - **The page stands where the answer says** (`playground/view/pace/controls/stepping.ts`),
   that context selected. A step stopped short leaves it at the present, saying why in a note over the
   page, which moves nothing under it and is gone once the page is of another place, run or build.

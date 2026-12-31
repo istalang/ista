@@ -131,7 +131,7 @@ export type {
   Stepped,
   StretchPlaces,
 } from './protocol/page-commands.ts';
-export { refusalOf, resultOf } from './protocol/page-commands.ts';
+export { breakpointKey, refusalOf, resultOf } from './protocol/page-commands.ts';
 export type {
   Answerer,
   EventBody,

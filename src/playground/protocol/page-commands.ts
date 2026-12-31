@@ -35,6 +35,10 @@ export interface Breakpoint {
   readonly on: boolean;
 }
 
+/** What a breakpoint is told apart by: its file and line, one a line. */
+export const breakpointKey = ({ module, line }: Pick<Breakpoint, 'module' | 'line'>): string =>
+  `${module}:${line}`;
+
 /** The texts lines are given of, by module, where no build has them yet: a line says nothing alone. */
 interface LinesOf {
   readonly texts?: Readonly<Record<string, string>>;

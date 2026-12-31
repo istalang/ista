@@ -4,6 +4,7 @@
  * while there is none. Said under them once: what a run stopped at a line has done already.
  */
 
+import { breakpointKey } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { Tick } from '../../kit/blocks/badge.tsx';
@@ -47,7 +48,7 @@ export function Breakpoints({ session }: { readonly session: BaseSession }): Rea
           return (
             <li
               className="flex min-h-7 items-center gap-2 pr-3 pl-[42px] text-[13px]"
-              key={`${each.module}:${each.line}`}
+              key={breakpointKey(each)}
             >
               <Button
                 aria-label={`Stop at ${words}`}
