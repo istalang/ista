@@ -333,7 +333,8 @@ schema the program declares as a diagram.
   (`Base.hears`), wrapping none, and reads the database through the driver the program writes through. Tables and columns come from the dialect's catalog and the declared schema from the
   program's `Schema` constants, both read in the build's interface, so the part names no table and no database.
 - **Two host files:** `host/sqlite/playground.ts` on a file in the folder the playground gives it (`Base.scratch`),
-  empty at every clean start and removed when `ista dev` ends, so the library names no path of the machine's;
+  empty at every clean start and removed when `ista dev` ends, so the library names no path of the machine's, and in
+  memory where the program runs with no playground (`ista run playground`), which gives no folder;
   `host/sqlite-wasm/playground.ts` on SQLite's WebAssembly build in memory, for a page. The second holds every
   connection in one thread, so it waits for no lock: a read while a transaction is open is refused and made again after.
 - **`shop/playground.ista`** is the shop's program for it (`programs: "playground"`): its `main` applies the

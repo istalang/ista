@@ -194,11 +194,11 @@ export interface RecordingCall {
 export function recordingCall(name = 'main'): RecordingCall {
   const resolved: unknown[] = [];
   const cancels: (() => void)[] = [];
-  let isOwn = true;
+  let isOpen = true;
   const take = (value: unknown) => {
-    const took = isOwn;
+    const took = isOpen;
     if (took) {
-      isOwn = false;
+      isOpen = false;
       resolved.push(value);
     }
     return took;
@@ -225,7 +225,7 @@ export function recordingCall(name = 'main'): RecordingCall {
     },
     resolved,
     cancel: () => {
-      isOwn = false;
+      isOpen = false;
       for (const cancel of cancels.splice(0)) {
         cancel();
       }
