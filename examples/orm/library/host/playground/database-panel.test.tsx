@@ -215,6 +215,8 @@ describe("the Database panel's schema", () => {
     // A new run drops the opening: nothing led the page here since.
     expect(shows(undefined)).toBe('notes 2');
     expect(shows({})).toBe('Schema');
+    // The table was let go of at that opening: the next run, dropping it, brings none back.
+    expect(shows(undefined)).toBe('Schema');
   });
 
   it("shows a table's rows where its box is pressed", () => {
