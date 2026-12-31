@@ -396,3 +396,19 @@ A statement's parameter values are shown nowhere now, as the drawing shows none.
 **Alternatives.** A section "In flight" in Calls; Pause shown only while a run lives (the choice for the next run would have no place).
 
 **Where.** `reports/p8a.md`; `panels/debugger`.
+
+## What P8c left: shown no more, and its open debts
+
+**Question.** P8c reported what the drawing no longer shows, and debts its examiners left to rule.
+
+**Decided.**
+- Not shown any more, as drawn: a statement's parameters and duration, Logs' level filter, "who ran it". Left so, for you to overrule.
+- Logs' site column is 160 px, wider than drawn, so the shop's sites are not cut: stands.
+- A call whose stand-in says it failed reads as failed in Calls too, not as answered: P6 pays it.
+- Opening a library's file from a row of the Debugger turns the build into "behind your code" (two browser tests of the ORM page fail on it): a defect a person meets in the shop, so P6 finds its cause before the task closes; it is not taken to the tracker.
+
+**Why.** `failed` is one meaning; read by Logs alone, Calls would tell the opposite of the same call. A build said to be behind when nothing was edited misleads on the page's main button.
+
+**Alternatives.** `failed` kept for Logs only; the library-file defect filed in the tracker as older than the task (it is older than P8c, not than the task).
+
+**Where.** `debts.md` § P8c; P6.
