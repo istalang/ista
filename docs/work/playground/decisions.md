@@ -642,3 +642,18 @@ once inside.
 Autopilot to the end of the task, but **no merge into main until he is back**: everything up
 to and including the merge review, then stop before `herd task done` and report. While he is
 away no page is rebuilt for his look; rebuilds are only what QA needs.
+
+## What P12's fix changed beyond the QA's findings
+
+**Question.** The dev fixing the final QA's findings on the filter (a hidden wait drawn then closed; a column lost on a long record) reported three changes of behaviour it chose on the way. Keep them?
+
+**Decided.** Kept, all three:
+- How a row ended (returned, failed, unsettled) is drawn even where it ended in hidden code.
+- The latest moment is not drawn only for being the latest: a program waiting inside hidden code shows its last shown stretch, not that wait.
+- A block that only starts a context or a job (`once("k") f()`) does not count as a line of the person's, so a library context gets a row only where it ran a shown line or its function is shown.
+
+**Why.** The first keeps a panic inside a library visible. The second is the flicker's cause itself: with the exception kept, every library wait shows while it is the newest. The third follows "hidden means absent": otherwise every library context would get a row.
+
+**Alternatives.** Draw the newest moment always (the flicker stays); hide ends in hidden code (a failure leaves no mark).
+
+**Where it shows.** The timeline with only `/pkg` ticked; protocol version 9 (`moment` carries `ranIn`). The review of this fix is the merge review's and the final QA's: the phase's reviewer was not asked again.
