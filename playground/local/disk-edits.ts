@@ -119,10 +119,13 @@ export class DiskEdits {
     }
   }
 
-  /** The question of `path`, whose text on the disk is `text` now, and its two answers. */
+  /**
+   * The question of `path`, whose text on the disk is `text` now, and its two answers. An answer
+   * reads the disk's text as it stands when pressed: the disk may change again while it is asked.
+   */
   #questionOf(path: string, text: DiskText | undefined): SourceQuestion {
-    const answered = (answer: () => void) => () => {
-      answer();
+    const answered = (answer: (theirs: DiskText | undefined) => void) => () => {
+      answer(this.#theirs.get(path));
       this.#derive();
     };
     return {
@@ -131,9 +134,13 @@ export class DiskEdits {
         {
           title: text === undefined ? 'Discard my edits' : 'Load the disk’s',
           tone: 'fail',
-          press: answered(() => this.#take(path, text)),
+          press: answered((theirs) => this.#take(path, theirs)),
         },
-        { title: 'Keep mine', tone: 'plain', press: answered(() => this.#rebase(path, text)) },
+        {
+          title: 'Keep mine',
+          tone: 'plain',
+          press: answered((theirs) => this.#rebase(path, theirs)),
+        },
       ],
     };
   }

@@ -50,6 +50,14 @@ describe('a local load of a panel', () => {
     expect(sheets()).toEqual([`${base}page.css?attempt=1`]);
   });
 
+  it('leaves every other stylesheet of the page in place: the editor’s is no part of the one', async () => {
+    const { loadPanel, sheets } = loading();
+    document.head.insertAdjacentHTML('afterbegin', '<link rel="stylesheet" href="./editor.css">');
+    await loadPanel('mail/outbox', 0);
+    await loadPanel('mail/held', 0);
+    expect(sheets()).toEqual(['./editor.css', `${base}page.css?attempt=2`]);
+  });
+
   it('asks for a stylesheet of its own number at every load', async () => {
     const { loadPanel, sheets } = loading();
     await loadPanel('mail/outbox', 0);

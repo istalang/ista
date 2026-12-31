@@ -205,6 +205,24 @@ describe('a file the disk changes', () => {
     expect(unsaved()).toEqual([]);
   });
 
+  it('answers a question by the disk as it stands when answered, changed again meanwhile', async () => {
+    const loaded = edited({ 'main.ista': 'one' });
+    loaded.type('main.ista', 'mine');
+    loaded.written('main.ista', 'two');
+    loaded.written('main.ista', 'three');
+    loaded.answer('Load the disk’s');
+    expect(loaded.page.get('main.ista')).toBe('three');
+    expect(loaded.unsaved()).toEqual([]);
+
+    const kept = edited({ 'main.ista': 'one' });
+    kept.type('main.ista', 'mine');
+    kept.written('main.ista', 'two');
+    kept.written('main.ista', 'three');
+    kept.answer('Keep mine');
+    expect(await kept.edits.save('main.ista')).toBeUndefined();
+    expect(kept.disk.get('main.ista')).toBe('mine');
+  });
+
   it('asks of an edited file it deleted, which kept is made again by a save', async () => {
     const { edits, page, disk, type, written, answer } = edited({ 'main.ista': 'one' });
     type('main.ista', 'mine');
