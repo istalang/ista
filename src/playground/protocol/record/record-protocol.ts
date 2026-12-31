@@ -50,6 +50,8 @@ export type RecordedValue =
   | { readonly kind: 'int'; readonly text: string }
   /** A `Decimal`, by its literal's digits. */
   | { readonly kind: 'decimal'; readonly text: string }
+  /** A `Time`, by its milliseconds: a person reads a date, never the std's struct of them. */
+  | { readonly kind: 'time'; readonly at: number }
   /** An optional left empty: the `none` of a union of types. */
   | { readonly kind: 'none' }
   /** A whole number past the record's size: its sign, and how many digits, to within one. */

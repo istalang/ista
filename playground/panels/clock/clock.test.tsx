@@ -23,6 +23,10 @@ const type = (label: RegExp, value: string) =>
 const lineOfWait = { function: '/pkg/main.welcome', module: '/pkg/main', line: 18, column: 3 };
 const amount = /amount/u;
 const monthDayAndTime = /date and time/u;
+/** The timers the last `timer` event of `events` told. */
+const timersOf = (events: typeof waiting) =>
+  events.flatMap((event) => (event.kind === 'timer' ? [event.timers] : [])).at(-1) ?? [];
+
 const second = 1000;
 const secondsShort = 2;
 const minute = 60_000;
@@ -92,6 +96,14 @@ describe('Clock, by its timers', () => {
     expect(report()?.count).toBe(1);
   });
 
+  it('after the run ended is read only, and says which timer never went off', () => {
+    paneled(panel, ended.crashed);
+    expect(text()).toContain('Never went off');
+    expect(screen.queryByRole('button', { name: 'Move' })).toBeNull();
+  });
+});
+
+describe('Clock, by whether a timer is due', () => {
   it('says how far a timer seconds ahead is, as it offers to move to it', () => {
     // Paused two seconds short of the timer: not due, by its words and by its button alike.
     const short = { kind: 'clock', now: timerDue - secondsShort * second, started: dawn } as const;
@@ -102,15 +114,14 @@ describe('Clock, by its timers', () => {
   });
 
   it('says a timer is due now at its time, and no longer offers to move to it', () => {
-    paneled(panel, [...waiting, { kind: 'clock', now: timerDue, started: dawn }]);
+    const [timer] = timersOf(waiting);
+    paneled(panel, [
+      ...waiting,
+      { kind: 'clock', now: timerDue, started: dawn },
+      { kind: 'timer', timers: timer === undefined ? [] : [{ ...timer, due: true }] },
+    ]);
     expect(text()).toContain('Due now');
     expect(screen.queryByRole('button', { name: 'Move to it' })).toBeNull();
-  });
-
-  it('after the run ended is read only, and says which timer never went off', () => {
-    paneled(panel, ended.crashed);
-    expect(text()).toContain('Never went off');
-    expect(screen.queryByRole('button', { name: 'Move' })).toBeNull();
   });
 });
 

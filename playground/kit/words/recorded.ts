@@ -68,26 +68,12 @@ export const futurePlainly: FutureWords = (of) => {
 };
 
 type Kinded = Extract<RecordedValue, { readonly kind: string }>;
-
-const TIME = 'Time';
 type Tree = (value: RecordedValue) => Written;
 
 const isOwn = ({ name }: RecordedField): boolean => !name.startsWith('_');
 
 const named = (fields: readonly RecordedField[], tree: Tree): WrittenPart[] =>
   fields.filter(isOwn).map(({ name, value }) => ({ label: name, value: tree(value) }));
-
-/**
- * The time a `Time` holds: the std's struct of its milliseconds (time.ista), which a person reads
- * as a date. Told by its name and its one field, the record naming a type by its own name alone.
- */
-function timeOf({ type, fields }: Kinded & { kind: 'struct' }): number | undefined {
-  const [only, ...others] = fields;
-  const held = only?.name === 'value' && others.length === 0 ? only.value : undefined;
-  return type === TIME && typeof held === 'object' && held?.kind === 'int'
-    ? Number(held.text)
-    : undefined;
-}
 
 const kinds: {
   readonly [Kind in Kinded['kind']]: (
@@ -99,6 +85,7 @@ const kinds: {
   float: ({ special }) => plain(special),
   int: ({ text: digits }) => number(digits),
   decimal: ({ text: digits }) => number(digits),
+  time: ({ at }) => plain(stamp(at)),
   none: () => plain(NONE),
   cutInt: ({ negative, digits }) => plain(`${negative ? '-' : ''}… (${digits} digits)`),
   cutText: ({ start, length }) => ({
@@ -115,12 +102,7 @@ const kinds: {
       size > entries.length,
     ),
   tuple: ({ items }, tree) => tuple(items.map(tree)),
-  struct: (value, tree) => {
-    const { type, fields } = value;
-    const time = timeOf(value);
-    if (time !== undefined) {
-      return plain(stamp(time));
-    }
+  struct: ({ type, fields }, tree) => {
     const own = named(fields, tree);
     return own.length === 0 && fields.length > 0 ? plain(type) : struct(type, own);
   },

@@ -29,7 +29,6 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 ## P5e
 
 - [ ] P5e (the refactor), for the lead to place: a `Time` that crossed as JSON (a call's arguments and answer, a start's result) still reads as its text, `"2026-12-29T10:00:00.000Z"`: its schema is `{type: "string"}` with nothing saying it is a time, so `playground/kit/words/values.ts` cannot tell it from a `String`. The interface's schema would mark it (`format`), then the reader writes it by `stamp` as the record's reader does.
-- [ ] P5e (the refactor), for the lead to place: the record names a type by its own name alone (`src/playground/session/record/shown-values.ts`, `typeName`), so `playground/kit/words/recorded.ts` tells the std's `Time` by the name `Time` and its one whole-number field `value`: a program's own `struct Time: value: Int` reads as a date too. A qualified name in the record deletes the guess.
 
 ## P2b
 

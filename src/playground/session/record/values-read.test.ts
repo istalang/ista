@@ -28,6 +28,34 @@ const deciding = program(
   '  0',
 );
 
+const moment = 1_798_538_400_000;
+
+/** `main` holding a `Time` in `at`, of the type the first line gives the name. */
+const timed = (first: string) =>
+  program(first, 'live async fn main() -> Int:', `  const at = Time{value: ${moment}}`, '  0');
+
+/** What `main` of `source` left in `at`. */
+async function atOf(source: ReturnType<typeof program>) {
+  const session = testing(buildOf(source));
+  await session.startMain();
+  await session.until('main to return', ({ starts }) => starts.get('main')?.state === 'returned');
+  const { steps } = await session.done({ kind: 'steps', stream: 'start:main', from: 0, to: 99 });
+  return named(steps.flatMap((step) => (step.kind === 'statement' ? step.changed : []))).at;
+}
+
+describe('a time of the record', () => {
+  it("is the std's `Time` by its milliseconds", async () => {
+    expect(await atOf(timed("from '/std/time' import Time"))).toEqual({ kind: 'time', at: moment });
+  });
+
+  it("is no struct of a program's own that is named alike", async () => {
+    expect(await atOf(timed('struct Time { value: Int }'))).toMatchObject({
+      kind: 'struct',
+      type: 'Time',
+    });
+  });
+});
+
 describe('a value of the record', () => {
   it('has its fields as declared, a Decimal as its digits and a shared struct by its name', async () => {
     const session = testing(buildOf(deciding));

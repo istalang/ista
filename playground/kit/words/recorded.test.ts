@@ -18,14 +18,8 @@ const leave: RecordedValue = {
   ],
 };
 
-/** A `Time` as the record tells one: the std's struct of its milliseconds. */
-const time: RecordedValue = {
-  kind: 'struct',
-  type: 'Time',
-  fields: [
-    { name: 'value', value: { kind: 'int', text: String(Date.parse('2026-12-29T10:00Z')) } },
-  ],
-};
+/** A `Time` as the record tells one. */
+const time: RecordedValue = { kind: 'time', at: Date.parse('2026-12-29T10:00Z') };
 
 describe('a recorded value', () => {
   it.each<[string, RecordedValue, string]>([

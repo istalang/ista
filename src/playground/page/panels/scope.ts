@@ -43,14 +43,17 @@ export interface Scoped<Item> {
 }
 
 /**
- * `items` as `selecting`'s selection splits them, each by what ran it; one that nothing ran (a
- * stand-in's own) is outside any selection.
+ * `items` as `selecting`'s selection splits them, each by what ran it: with nothing selected, all
+ * of them; one that nothing ran (a stand-in's own) is outside any selection made.
  */
 export function scoped<Item>(
   selecting: Selecting,
   items: readonly Item[],
   by: (item: Item) => RanBy | undefined,
 ): Scoped<Item> {
+  if (selecting.selection === undefined) {
+    return { inside: items, elsewhere: 0 };
+  }
   const scope = scopeOf(selecting);
   const inside = items.filter((item) => {
     const ran = by(item);

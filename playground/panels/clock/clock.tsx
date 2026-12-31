@@ -186,15 +186,14 @@ function TimerRow({
   const { wait } = timer;
   const made = wait && (wait.set ?? { at: wait.since, site: wait.site });
   const set = made === undefined ? '' : `set ${dayAndTime(made.at, year)}`;
-  // Whether it is still ahead is read once: its words and the way to move to it never disagree.
-  const ahead = timer.at - now;
-  const isAhead = ahead > 0;
-  const until = isAhead ? aheadWords(ahead) : DUE_NOW;
+  // Whether it is due is the timer's own word (`due`): the words, the badge and the way to move
+  // to it never disagree.
+  const until = timer.due ? DUE_NOW : aheadWords(timer.at - now);
   const { of, at } = timer;
   return (
     <Item
       actions={
-        canMove && isAhead ? (
+        canMove && !timer.due ? (
           <Button onPress={() => tell(session, { kind: 'clock', move: { timer: { of, at } } })}>
             {MOVE_TO_IT}
           </Button>
