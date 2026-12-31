@@ -27,3 +27,9 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - [ ] Close re-read: the last moment of a stream three times (`stepping.ts` `lastOf`, `session/run/places-stepped.ts`, `view/history/stood-then.ts`): one `lastOf(moments, stream)` in `history/`.
 - [ ] Close re-read: `Calls.#byJobs` mirrors `#madeBy` (`session/run/calls.ts`), read once: derive it.
 - [ ] Close re-read, to confirm then pay or drop: `wholeRecord` (`view/history/steps-read.ts`) caches what `askedOnce` caches beneath it; a module's built text asked twice (`web/editor/breakpoints/project-breakpoints.ts` `builtTexts`, `frame/code/reading/use-margin.ts`); the build-in-use-then-project lookup twice (`kit/words/sites.ts` `filesNamed`, `kit/words/library-words.ts` `libraryOfFile`); 760 px and 1100 px each in more than one TS file (`frame/layout/layout.ts`, `frame/code/explorer/explorer-open.ts`).
+- [ ] Final QA (`research/exploratory-qa-4.md` § Rough), R1: the first breakpoint pressed in a library's file, in the web, shows nothing for about 4 s, then its dot.
+- [ ] Final QA, R2: the three edges tell a value that is not their size until dragged (Files says 140 and is 220 wide), and no greatest one.
+- [ ] Final QA, R3: the words for where one stands name a library's file and not one of the person's ("main, line 29" is `purchase.ista:29`).
+- [ ] Final QA, R4: looking back at a run that played, Clock says "Due, held" of the second of two timers of one instant; nothing was held.
+- [ ] Final QA, R5: a move of the clock cut by a breakpoint ends there (`decisions.md`), and the page says so; today the rest is dropped with no word.
+- [ ] Final QA, R6: neighbouring places can look the same but for the step's number (`main`, line 22, places 32 to 34 of Leave after an answer), so a key pressed there seems to do nothing.

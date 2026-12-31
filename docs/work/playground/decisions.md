@@ -199,3 +199,27 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 **Alternatives.** One run of the two files on `main` to prove where they come from (5 minutes of the queue).
 
 **Where.** `docs/work/tracker.md`, B978, B979.
+
+## The final QA's findings: four fixed by their phases now, six rough ones in P6
+
+**Question.** The final QA answered `changes` (`research/exploratory-qa-4.md`): one broken (B1), three wrong (W1 to W3), six rough (R1 to R6). Who pays which, and when?
+
+**Decided.** B1 reopens P5a, W1 to W3 reopen P5b, both at once, each with its reviewer's recheck and no QA of its own (the final QA rechecks by hand). R1 to R6 are six lines in `debts.md` § P6.
+
+**Why.** Your rulings: a fix goes to the phase that wrote it, and P6 starts only once the final QA approves; the QA named B1 to W3 as what its approve needs and offered the rough ones to P6.
+
+**Alternatives.** Everything in P6 (the QA would approve nothing first); a reopening per finding.
+
+**Where.** `debts.md` § P6, the lines beginning "Final QA"; `reports/p5a.md`, `reports/p5b.md`.
+
+## A move of the clock cut by a breakpoint ends there
+
+**Question.** Clock's "+1 week" with a breakpoint hit on the way stops at the hit. Does the rest of the week go on with Play, or is it over? No text said.
+
+**Decided.** It ends there, and the page says that it did. Play runs the program on; it moves no clock.
+
+**Why.** The simple rule with no hidden state: nothing remembers a rest of a move, and Play means one thing everywhere. A person who wants the rest presses the move again.
+
+**Alternatives.** Play finishing the move (a remembered remainder, and Play doing two things).
+
+**Where.** `debts.md` § P6, R5.
