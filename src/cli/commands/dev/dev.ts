@@ -12,6 +12,8 @@
  * - **A program with errors is no reason to stop:** its diagnostics are the page's to show, and
  *   the next change builds again. Only an entry that names no program, or a port in use, stops
  *   it before it serves: exit code 2.
+ * - **What a stand-in keeps on disk goes with it:** its runners' stand-ins are given a folder of
+ *   this run's (scratch.ts), removed when it ends.
  * - **Only the listed host modules are loaded,** as `ista run` loads them, in the
  *   runner's thread, never in this process.
  */
@@ -57,17 +59,19 @@ export const defineDevCommand: CommandDefinition = (cli, { environment, exitWith
       exitWith(located.exit);
       return;
     }
-    const [{ startedPlayground }, { threadRunner }] = await Promise.all([
+    const [{ startedPlayground }, { threadRunner }, { scratchFolder }] = await Promise.all([
       import('./dev-playground.ts'),
       import('../../../playground/runner/thread-runner.ts'),
+      import('./scratch.ts'),
     ]);
+    const scratch = scratchFolder();
     try {
       const { address } = await startedPlayground({
         program: { cwd: environment.cwd, entry, located },
         files: keptDiskFiles,
         sideRunner,
         port,
-        runners: threadRunner,
+        runners: () => threadRunner(scratch),
         page: toolchainFile(join('dist', 'playground-page')),
         tokens: join(homedir(), '.ista', 'dev'),
         failed: (message) => environment.writeError(`ista: ${message}\n`),

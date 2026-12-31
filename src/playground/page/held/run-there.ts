@@ -16,7 +16,7 @@
  *   before the moment that owns it, in the stretch that came to it.
  * - **A call that was answered later was open,** left for the person if the person answered it;
  *   one whose answer passed later was held.
- * - **The timers waiting** are those the streams waiting there await, each run's earliest, due
+ * - **The timers waiting** are those the streams there await (../../history/waits-stood.ts), due
  *   where the clock there had reached it.
  * - **A stand-in** is as it last told of itself by the place, of what the page holds. It tells
  *   first as it is loaded, before any moment, so one with nothing by the place is one whose
@@ -29,7 +29,7 @@
 
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { Position } from '../../history/looking.ts';
-import type { Awaited, WaitShown } from '../../protocol/awaited.ts';
+import { timersWaiting } from '../../history/waits-stood.ts';
 import type { EventOf, Standing } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';
 import type { Projected } from './projection.ts';
@@ -88,10 +88,10 @@ function stoodAt(held: Projected, place: Place): RunThere {
     clock,
     starts,
     contexts,
-    timers: timersOf(clock, [
+    timers: timersWaiting([
       ...[...starts].map(([name, { waits }]) => ({ of: { start: name }, waits })),
       ...[...contexts].map(([name, { waits }]) => ({ of: { context: name }, waits })),
-    ]),
+    ]).map((timer) => ({ ...timer, due: timer.at <= clock })),
     calls: new Map(
       [...held.calls]
         .filter(([, call]) => had(call.askedWhere))
@@ -157,19 +157,4 @@ function standingThere<Told extends Standing>(
     }
   }
   return there;
-}
-
-type Timer = Projected['timers'][number];
-
-/** The timers the streams `waiting` there await, each run's earliest, in firing order. */
-function timersOf(
-  clock: number,
-  waiting: readonly { readonly of: RanBy; readonly waits: readonly (WaitShown | Awaited)[] }[],
-): readonly Timer[] {
-  return waiting
-    .flatMap(({ of, waits }) => {
-      const due = waits.flatMap((wait) => (wait.kind === 'timer' ? [wait.until] : []));
-      return due.length === 0 ? [] : [Math.min(...due)].map((at) => ({ of, at, due: at <= clock }));
-    })
-    .sort((first, second) => first.at - second.at);
 }

@@ -21,7 +21,13 @@ export {
   within,
 } from '../definition/formats/schemas/interface-shape.ts';
 export { functionName, modulePath } from '../definition/keys/spelled-names.ts';
-export { variantTagKey } from '../foundation/language/well-known/variants.ts';
+export {
+  failureOf,
+  isSuccess,
+  type ResultValue,
+  successOf,
+  variantTagKey,
+} from '../foundation/language/well-known/variants.ts';
 export { Pending } from '../foundation/structures/collections/pending.ts';
 export { thrownMessage } from '../foundation/structures/thrown.ts';
 export { counted, countedInWords, things } from '../foundation/text/counted.ts';
@@ -57,6 +63,7 @@ export {
   type Moment,
   momentsOf,
   nextOfAnother,
+  ownerOf,
   type Steps,
   type Stretch,
   stepsLeadingTo,
@@ -64,6 +71,7 @@ export {
   stretchesOf,
   stretchOf,
 } from './history/stretches.ts';
+export { timersWaiting, waitStoodOn } from './history/waits-stood.ts';
 export { nothingProjected, type Projected, projected } from './page/held/projection.ts';
 export { type RunThere, runThere, viewedThere } from './page/held/run-there.ts';
 export { type HttpSeams, httpTransport } from './page/http-transport.ts';
@@ -75,6 +83,7 @@ export {
   writtenPageOutputs,
 } from './page/page-outputs.ts';
 export {
+  isLive,
   type PageSession,
   type PanelReport,
   type PanelSession,
@@ -89,12 +98,7 @@ export {
   scoped,
   scopeOf,
 } from './page/panels/scope.ts';
-export {
-  failureOf,
-  type ResultSides,
-  resultSidesOf,
-  successOf,
-} from './page/result-sides.ts';
+export { type ResultSides, resultSidesOf } from './page/result-sides.ts';
 export { sessionTransport } from './page/session-transport.ts';
 export { listeners, type Store, type Stored, stored } from './page/store.ts';
 export type { SessionLost, Transport } from './page/transport.ts';
@@ -138,6 +142,7 @@ export {
   sameRan,
   streamOf,
   type TimerNamed,
+  type TimerWaiting,
   type Where,
 } from './protocol/ran-by.ts';
 export type {
@@ -159,7 +164,12 @@ export type {
 export type { Ask } from './protocol/runner/runner-turns.ts';
 export { runner } from './runner/runner.ts';
 export { type RunnerPlace, runnerAt } from './runner/runner-handle.ts';
-export type { Base, PlaygroundPart } from './runner/stand-in.ts';
+export type {
+  Base,
+  CallHeard,
+  Hearing,
+  PlaygroundPart,
+} from './runner/stand-ins/stand-in.ts';
 export type { Shell } from './session/commands/shell-commands.ts';
 export type { Watching } from './session/runner-link.ts';
 export { Session, type SessionSeams } from './session/session.ts';

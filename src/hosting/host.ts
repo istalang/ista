@@ -34,6 +34,15 @@ import { stdNatives } from '../stdlib/natives.ts';
 import { turns } from './turns.ts';
 import { type Wakes, wakes } from './wakes.ts';
 
+// A `Result` as a host module gives one: the entry a host takes the runtime from is where its
+// externs take the values they answer with.
+export {
+  failureOf,
+  isSuccess,
+  type ResultValue,
+  successOf,
+} from '../foundation/language/well-known/variants.ts';
+
 type Panic = Extract<InstanceState, { kind: 'panicked' }>;
 
 /** What a host hears of its instances; each is optional. */

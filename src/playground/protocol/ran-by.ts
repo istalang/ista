@@ -33,10 +33,18 @@ export function ranOf(stream: string): RanBy {
   return stream.slice(0, colon) === 'start' ? { start: name } : { context: name };
 }
 
-/** A timer by whose it is and when it is due: a run's earliest. */
+/** An instant some timer of a run is due at: what fires, every timer of that run due by then together. */
 export interface TimerNamed {
   readonly of: RanBy;
   readonly at: number;
+}
+
+/**
+ * A timer something awaits, by the future it fills in its run (awaited.ts `Awaited.timer`): what
+ * is shown, two of one instant being two.
+ */
+export interface TimerWaiting extends TimerNamed {
+  readonly timer: number;
 }
 
 /**

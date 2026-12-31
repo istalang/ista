@@ -86,7 +86,7 @@ never says which.
 | `returned { id, end }` | how a call into a context the session made ended |
 | `recorded { of, events }` | the statement record (§4): what the runs of `of` (a ref) told since it was last told, the runtime's events as they are, always before anything else told after them |
 | `recordStands { of, state }` | a stream of the record as it stands, whole, in place of the events since it was last told: its runs told more than is kept before they could be told (§4) |
-| `quiet { after, timers, running }` | nothing is ready; `after` is the last ask applied |
+| `quiet { after, running }` | nothing is ready; `after` is the last ask applied. The timers that wait are not told: the session reads them off what stands awaited (§7.2) |
 
 - An outcome is a value, the expected failure (a value of the call's `Err`), or a crash.
 - **A failure is declared once:** `Failure { message, trace: TraceLine[] }` (`runner-told.ts`), the
@@ -150,7 +150,7 @@ transport that could not reach one and a page alike.
 | `start`, `context` | two kinds, never one: name and how it stands (`Standing`, §7.2). A start says its `function` (its start key) and `isMain`, whether it is the start of the program's `main`: its `name` is the session's own spelling, which tells it from another and says nothing more, so no reader compares or parses one. A context says its `parent` (a ref), `startedBy` where a start of the session's made it, and the `function` it runs with its first `input` once its record told them: the function a block of one call calls, with what that call gave it; any other block by its own name, with no input. No `wait` event: a wait is told with what waits |
 | `moment` | what happened in a stream, in the run's one order (§7.1) |
 | `call` | state (open; held; done; withdrawn; unanswered), key, arguments, outcome, asked, answered, answerer (kind and words), `by` (a ref), its lines (`site`, `authorSite`, §7.3) and where it happened (§7.5) |
-| `clock`, `timer` | the time, and where the run's clean start set it; each run awaiting a timer `{ of, at }` (a ref and its earliest instant), due or not: only timers something awaits |
+| `clock`, `timer` | the time, and where the run's clean start set it; every timer something awaits `{ of, timer, at }` (a ref, the timer's own name as its wait's `Awaited.timer`, its instant), due or not, in firing order: two of one instant are two |
 | `log` | level, text, fields (JSON), `recorded?` (what the call of `/std/log` that logged them was given, a `RecordedValue`, a struct or a map, where the record holds it: `fields` is what was logged, and of these a page takes only that a text of it is a `Decimal` or a time, where its own JSON is that text), `by` (a ref, or `{ standIn }` for a stand-in's own words: a start it asked for refused), line, `where` (§7.5) |
 | `standIn` | id, package and version, panels, published state, needs the person, failed with its error, `where` |
 | `record` | a stream's span of step numbers, `first` the oldest kept and `last` the newest, those between with holes where steps were dropped, so never a count (§4); `authorsFrom`, the number from which every step of the person's own code is kept (0 with none dropped), which is what says "earlier steps are no longer kept" of a stretch beginning before it; `othersFrom`, the same of every other step, a library's and the std's, so a step not kept below either was dropped, where one above `last` is not recorded yet |
@@ -377,17 +377,18 @@ where, and derives a place looked at from it.
   }
 
 type MomentWhat =
-  | { kind: 'began' | 'awaited' | 'returned' | 'failed' | 'unsettled' | 'ran' }
+  | { kind: 'began' | 'awaited' | 'failed' | 'unsettled' | 'ran' }
+  | { kind: 'returned'; value?: RecordedValue }
   | { kind: 'called'; function: string }
   | { kind: 'answered'; on: Awaited; outcome?: Outcome }
   | { kind: 'saved'; awaited?: Awaited; outcome?: Outcome };
 ```
 
 - **A moment says a thing once:** `what` says what happened, `stood` how the stream stood from
-  it. What an `awaited` awaits is `stood.waits`, why a `failed` did `stood.error`, and what a
-  `returned` gave `stood.returned`, where the return left the stream standing returned: a call
-  that returned into a context still waiting leaves it `waiting`, and its value is its caller's
-  to show (the `call` command's answer, the awaiting stream's record).
+  it. What an `awaited` awaits is `stood.waits`, and why a `failed` did `stood.error`. What a
+  call returned is what happened, so the `returned` moment's own (`value`): its stream stands
+  `returned` with it only where it came to rest, and a call that returned into a context still
+  waiting leaves it `waiting` (`decisions.md`, "A `returned` moment keeps its value").
 - **The kinds:** `began`, a start begun or a context made, by a host's call too; `called`, a call
   into a context that already stood began running in it, `function` as its record names it
   (`/pkg/main.twice`), never a start key; `awaited`, it stopped, one moment a stop, awaiting
@@ -395,7 +396,13 @@ type MomentWhat =
   `saved`, a context's commit, with what the stretch saved had awaited where an answer began it;
   `returned`, a call of it returned; `failed`, by a panic or a crash answered into it, never also
   a `saved`; `unsettled`, a start ended with what it began still open; `ran`, its stream ran
-  steps for another's sake, which are no stretch of its own (declared; told by `plan.md` § P5a).
+  steps for another's sake, which are no stretch of its own.
+- **Every step has an owner as the runner goes quiet:** a start's stream runs lines while the
+  start awaits (it serves its contexts' jobs). A stream that waits and ran lines since its last
+  moment is told `ran` there, on the line it stopped on, its `step` the last it ran, standing as
+  it stood: those lines are places at the time they ran, never its next stop's. One whose
+  stretch runs on, or that is over, is told none. One that ends at its wait (a crash let
+  through, its run's end) is told what it ran since first, so its end stands at that step.
 - **`stood`:** the last moment of a change and its `saved` carry the standing the session keeps by
   that change (state, `returned`, `error`, and the waits as a `start` or `context` event tells
   them); a moment before them in the same change is `running`, or `returned` with its value until
@@ -455,7 +462,10 @@ type RunEnd =
 - **What a run's end leaves open:** a start not over is `unsettled`, standing on what it awaited,
   its `unsettled` moment at that wait (the wait's site, the step of the stream's last moment);
   one on no wait was running. A crash let through to a call a context's job made fails that
-  context, `answered` by the crash then `failed`. A context is never `unsettled`: it is the
+  context, `answered` by the crash then `failed`, and is told in the order it happened across
+  streams: that context first, then the start that awaited it, `answered` by the context and
+  `failed`. It failed once: what another start's serving of its job has it commit before the
+  run ends tells nothing. A context is never `unsettled`: it is the
   store's, and stands by its last commit. A call open then is `unanswered`: it keeps `asked` and
   has no `answered`.
 - **A start, with no run alive,** takes the newest build (as `takeBuild` then `start`). The clock
@@ -471,7 +481,9 @@ type RunEnd =
   (`src/playground/build/own-starts.ts`), those declared in the root package, private ones left
   out.
 - **What a stand-in's `describe` gives** (`CallWords`): `title`, `result`, `answeredBy`; `quiet`,
-  its own plumbing, which Calls leaves out of its list and count; `noun`, what Calls counts a
+  its own plumbing, which Calls leaves out of its list and count, and which is no stop: its
+  answer passes by itself, paused too, and `next` neither names nor holds it. Where the run
+  stands at a breakpoint it waits, and passes as the person goes on; `noun`, what Calls counts a
   group of such calls in; `panel`, the id of its panel that shows the call, which Calls leads to.
 - **A build under way:** `ProgramBuilds.pending` gives a build as one to make (`BuildToMake`),
   undefined where nothing moved, and a shell makes it inside `Session.building(make)`, which says
@@ -554,8 +566,10 @@ The session holds no position: replay is the page's (design §2.4).
 - **One position for the page:** `{ run, moment, step? }` (`Position`,
   `page/held/run-there.ts`), or the present. `step` is a step of that moment's stream within the
   stretch the moment ends or stands in; none looks at the moment itself.
-- **A step's place** is derived from the moments: step `s` of a stream belongs to the first of
-  that stream's moments whose `step` is at least `s`. The timeline's line moves over the places of
+- **A step's place** is derived from the moments: step `s` of a stream belongs to the stop of the
+  stretch that ran it, the first of that stream's at or after `s` (`ownerOf`,
+  `src/playground/history/stretches.ts`, the one search). A step past its stream's last stop has
+  no owner yet: it is of the present. The timeline's line moves over the places of
   a stretch, then crosses to the next or the previous stretch, whatever stream it is of; that
   something began is no place. One derivation (`src/playground/history/`), for the session's steps
   and the page.
@@ -628,7 +642,8 @@ they stood at `viewed.position`. At the present it is `viewed` itself. Memoized 
   where the person answered it or it was never answered; one answered whose answer passed later
   is `held`. A call `unanswered` as its run ended keeps `toAnswer`: it was the person's, which To
   answer still lists; only one the program let go of is nobody's.
-- **Timers:** what the streams waiting there await, each run's earliest, `due` by the clock there.
+- **Timers:** what the streams there await, each by its own name, `due` by the clock there: the
+  one rule of them (`timersWaiting`, `src/playground/history/waits-stood.ts`), the session's too.
 - **A stand-in:** the last event it told by the place, of those held. It tells first as it is
   loaded, so one with none by the place had its telling of then let go of: it is absent from
   `standIns`, and its panel's session says `isStateLost` (`state` none), never an empty state.

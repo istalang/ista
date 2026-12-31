@@ -16,6 +16,10 @@ const testing = closedAfterEach();
 const line8 = /^8/u;
 const line13 = /^13/u;
 
+/** Whether `main` was told the lines it ran for a context's job while it awaits the context. */
+const ranForAnother = ({ moments }: Viewed) =>
+  moments.some(({ stream, what }) => stream === 'start:main' && what.kind === 'ran');
+
 const isSavedBy = ({ moments }: Viewed, name: string) =>
   moments.some((moment) => moment?.stream === name && moment.what.kind === 'saved');
 
@@ -142,10 +146,12 @@ describe('stepping where the record ends', () => {
     const tested = session(testing, two);
     await tested.startMain();
     await tested.leftToPerson(1);
-    const { moments, clock = 0 } = await tested.until('all three to wait', (viewed) =>
-      ['start:main', 'context:sara', 'context:reza'].every((name) =>
-        viewed.moments.some(({ stream, what }) => stream === name && what.kind === 'awaited'),
-      ),
+    const { moments, clock = 0 } = await tested.until(
+      'all three to wait, what main ran for them told',
+      (viewed) =>
+        ['start:main', 'context:sara', 'context:reza'].every((name) =>
+          viewed.moments.some(({ stream, what }) => stream === name && what.kind === 'awaited'),
+        ) && ranForAnother(viewed),
     );
     const newest = (stream: string): Place => ({
       moment: moments.findLastIndex((moment) => moment.stream === stream),
@@ -188,10 +194,12 @@ describe('stepping where the record ends', () => {
     const { step, startMain, leftToPerson, until, view } = session(testing, reminded);
     await startMain();
     await leftToPerson(1);
-    const { moments, clock } = await until('both to wait', (viewed) =>
-      ['start:main', 'context:k'].every((name) =>
-        viewed.moments.some(({ stream, what }) => stream === name && what.kind === 'awaited'),
-      ),
+    const { moments, clock } = await until(
+      'both to wait, what main ran for the other told',
+      (viewed) =>
+        ['start:main', 'context:k'].every((name) =>
+          viewed.moments.some(({ stream, what }) => stream === name && what.kind === 'awaited'),
+        ) && ranForAnother(viewed),
     );
     const from = { moment: moments.findLastIndex((moment) => moment?.stream === 'start:main') };
     expect(await step('over', main, from)).toEqual({ place: from, short: 'person', call: 1 });

@@ -28,15 +28,22 @@
  *   standing of its own: the last moment of a change and its save as the session keeps the
  *   stream by that change (`Stood.as`), its waits read as the moment is told; one before them
  *   running, or returned until the call after it, since the change went on at once.
- * - **And says nothing `stood` says:** what it awaits, what it returned and why it failed are
- *   the standing's alone, so no reader has two answers to compare. How it ended is the standing
- *   too (`endOf`), never passed beside it.
+ * - **And says nothing `stood` says:** what it awaits and why it failed are the standing's alone,
+ *   so no reader has two answers to compare. What a call returned is what happened, the moment's
+ *   own: its stream stands by it only where it came to rest.
+ * - **Every step has an owner as the runner goes quiet:** a stream that waits and ran lines since
+ *   its last moment (a start serving its context's job) is told `ran` there, standing as it
+ *   stood, so those lines are places at the time they ran and never its next stop's, days later.
+ *   One whose stretch runs on, or that is over, is told none: its own stop owns what it runs.
+ * - **How a stream ended is one fact** (`Stood.end`): what ended it and the wait it ended at,
+ *   which is where it is told to have, never at its record's last step, which may be another's
+ *   work in its stream.
  */
 
+import { waitStoodOn } from '../../history/waits-stood.ts';
 import { type Awaited, callAwaited, type WaitShown } from '../../protocol/awaited.ts';
 import type { EventOf, MomentWhat, Standing } from '../../protocol/page-events.ts';
-import { type RanBy, streamOf, type TimerNamed } from '../../protocol/ran-by.ts';
-import type { RecordedValue } from '../../protocol/record/record-protocol.ts';
+import { type RanBy, ranOf, streamOf, type TimerNamed } from '../../protocol/ran-by.ts';
 import type { Outcome, WaitTold } from '../../protocol/runner/runner-told.ts';
 import type { StoodAt } from '../record/statement-record.ts';
 
@@ -50,19 +57,14 @@ export interface WaitHeard {
 }
 
 /**
- * What ran in a stream: it began, a call into it began, or a call of it returned `value`, as its
+ * What ran in a stream: it began, a call into it began, or a call of it returned its value, as its
  * record shows one; none where its run tells no record.
  */
 export type Ran =
-  | Extract<MomentWhat, { readonly kind: 'called' }>
-  | { readonly kind: 'began' }
-  | { readonly kind: 'returned'; readonly value: RecordedValue | undefined };
+  | Extract<MomentWhat, { readonly kind: 'called' | 'returned' }>
+  | { readonly kind: 'began' };
 
 type Answered = Extract<MomentWhat, { readonly kind: 'answered' }>;
-
-/** What ran or was answered, as its moment says it: what a call returned is said by how it stood. */
-const whatOf = (what: Ran | Answered): MomentWhat =>
-  what.kind === 'returned' ? { kind: 'returned' } : what;
 
 /** How a stream came to stand as it does. */
 export interface Stood {
@@ -77,10 +79,10 @@ export interface Stood {
   /** Whether any of `waits` is one it did not stand on before. */
   readonly awaitsMore: boolean;
   /**
-   * The wait it ended at, where its end came as it waited (a crash let through, its run's end):
-   * told there, not at its record's last step, which may be another's work in its stream.
+   * How it ended, where it did by no return, and the wait it ended at, where its end came as it
+   * waited (a crash let through, its run's end); none while it goes on.
    */
-  readonly endedAt?: WaitHeard;
+  readonly end?: { readonly what: 'failed' | 'unsettled'; readonly at?: WaitTold };
   /** Whether it stands so by a commit of its own. */
   readonly saved: boolean;
   /** How the session keeps it standing by this, beside its waits. */
@@ -90,15 +92,13 @@ export interface Stood {
 /** How a start or a context stands, but for where it waits. */
 export type StoodAs = Pick<Standing, 'state' | 'returned' | 'error'>;
 
-/** How a stream standing as `as` ended, where it did by no return. */
-const endOf = ({ state }: StoodAs): 'failed' | 'unsettled' | undefined =>
-  state === 'failed' || state === 'unsettled' ? state : undefined;
-
 interface MomentSeams {
   readonly emit: (event: EventOf<'moment'>) => void;
   readonly now: () => number;
   /** Where the stream of `of` stands in its statement record, a moment standing there. */
   readonly momentAt: (of: RanBy) => StoodAt;
+  /** The last step of the stream of `of` now, asked with no moment standing there. */
+  readonly stepNow: (of: RanBy) => number | undefined;
   /** What `of` awaits by `wait`, as known now. */
   readonly awaited: (of: RanBy, wait: WaitTold) => Awaited;
   /** The wait `heard` of `of` as a page is told it, as known now. */
@@ -137,13 +137,16 @@ interface Stream {
   firedThrough: number | undefined;
   /** The save of the stretch running, told once it ends (the banner). */
   saved: MomentWhat | undefined;
+  /** Where it waits: the line it stopped on and how it was left standing, which a `ran` of it keeps. */
+  waiting: { readonly site: StoodAt['site']; readonly left: () => Standing } | undefined;
 }
 
 export class Moments {
   readonly #seams: MomentSeams;
   readonly #streams = new Map<string, Stream>();
   #happened: Happened[] = [];
-  readonly #told: EventOf<'moment'>[] = [];
+  /** Never changed once handed out: a list of them is the key of what is derived from it. */
+  #told: readonly EventOf<'moment'>[] = [];
 
   constructor(seams: MomentSeams) {
     this.#seams = seams;
@@ -163,12 +166,16 @@ export class Moments {
   /** The stream of `of` stands as `stood` says: the moments that took it there happened now. */
   stood(of: RanBy, stood: Stood): void {
     const stream = this.#stream(of);
+    if (stood.end?.at !== undefined) {
+      // Ended at its wait, not at its last step: what it ran since is told first, and owned.
+      this.#ranIn(of, stream);
+    }
     const before = { step: stream.step, site: undefined };
     const now = this.#seams.momentAt(of);
     const firstReturn = stood.ran.findIndex(({ kind }) => kind === 'returned');
     const lead = firstReturn < 0 ? stood.ran : stood.ran.slice(0, firstReturn);
     const rest = stood.ran.slice(lead.length);
-    const end = endOf(stood.as);
+    const { end } = stood;
     const answered = this.#answered(of, stood.gone, end === undefined);
     const left = (): Standing => ({
       ...stood.as,
@@ -189,7 +196,7 @@ export class Moments {
     for (const [index, { what, at }] of went.entries()) {
       // With no stop told, the last of them is the change's last: the stream stands as left.
       const isLast = !stops && index === went.length - 1;
-      this.#happens(of, at, () => whatOf(what), isLast ? left : () => goingOn(what));
+      this.#happens(of, at, () => what, isLast ? left : () => goingOn(what));
     }
     const saved = stood.saved ? savedAfter(answered[0]) : undefined;
     this.#stopped(of, now, stood, { stops, saved, left });
@@ -203,23 +210,25 @@ export class Moments {
   #stopped(
     of: RanBy,
     now: StoodAt,
-    { waits, endedAt, runs, as }: Stood,
+    { waits, end, runs }: Stood,
     { stops, saved, left }: Stopping,
   ): void {
     const stream = this.#stream(of);
-    const at = { ...now, site: waits[0]?.wait.site ?? now.site };
-    const end = endOf(as);
+    const stoodOn = waitStoodOn(waits.map(({ wait }) => wait));
+    const at = { ...now, site: stoodOn?.site ?? now.site };
     if (end !== undefined) {
-      const ended = endedAt === undefined ? now : { step: stream.step, site: endedAt.wait.site };
-      this.#happens(of, ended, () => ({ kind: end }), left);
+      const ended = end.at === undefined ? now : { step: stream.step, site: end.at.site };
+      this.#happens(of, ended, () => ({ kind: end.what }), left);
     } else if (stops) {
       this.#happens(of, at, () => ({ kind: 'awaited' }), left);
     }
     stream.runs = runs;
     stream.step = now.step;
+    const waitsOn = end === undefined && !runs && waits.length > 0;
+    stream.waiting = waitsOn ? { site: at.site, left } : undefined;
     const what = saved ?? stream.saved;
     stream.saved = stream.runs ? what : undefined;
-    if (what !== undefined && !stream.runs && end !== 'failed') {
+    if (what !== undefined && !stream.runs && end?.what !== 'failed') {
       this.#happens(of, at, () => what, left);
     }
   }
@@ -229,20 +238,38 @@ export class Moments {
     return this.#told;
   }
 
-  /** Tells every moment that happened since this was last asked, in order. */
+  /** The stream of `of` ran lines since its last moment, where it waits and did (the banner). */
+  #ranIn(of: RanBy, stream: Stream): void {
+    const { waiting } = stream;
+    if (waiting !== undefined && (this.#seams.stepNow(of) ?? -1) > (stream.step ?? -1)) {
+      // It stands where it stopped: what it ran since is another's work, no line of its own.
+      const { step } = this.#seams.momentAt(of);
+      this.#happens(of, { step, site: waiting.site }, () => ({ kind: 'ran' }), waiting.left);
+      stream.step = step;
+    }
+  }
+
+  /**
+   * Tells every moment that happened since this was last asked, in order: asked as the runner
+   * goes quiet, so what ran by then with no stop of its own is told first.
+   */
   tell(): void {
+    for (const [name, stream] of this.#streams) {
+      this.#ranIn(ranOf(name), stream);
+    }
     const happened = this.#happened;
+    if (happened.length === 0) {
+      return;
+    }
     this.#happened = [];
-    for (const { what, stood, ...moment } of happened) {
-      const told = {
-        kind: 'moment',
-        moment: this.#told.length,
-        ...moment,
-        what: what(),
-        stood: stood(),
-      } as const;
-      this.#told.push(told);
-      this.#seams.emit(told);
+    const from = this.#told.length;
+    const told = happened.map(
+      ({ what, stood, ...moment }, at) =>
+        ({ kind: 'moment', moment: from + at, ...moment, what: what(), stood: stood() }) as const,
+    );
+    this.#told = [...this.#told, ...told];
+    for (const moment of told) {
+      this.#seams.emit(moment);
     }
   }
 
@@ -253,6 +280,7 @@ export class Moments {
       step: undefined,
       firedThrough: undefined,
       saved: undefined,
+      waiting: undefined,
     };
     this.#streams.set(name, stream);
     return stream;

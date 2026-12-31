@@ -279,7 +279,7 @@ export function Clock({ session }: { readonly session: BaseSession }): ReactNode
                 <TimerRow
                   canMove={!(ended || past)}
                   ended={ended}
-                  key={`${streamOf(timer.of)}:${timer.at}`}
+                  key={`${streamOf(timer.of)}:${timer.timer}`}
                   now={now ?? 0}
                   session={session}
                   timer={timer}

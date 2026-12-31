@@ -4,6 +4,7 @@
  * the panel's bundle holds no driver: a page loads it in a browser, under `ista dev` too.
  */
 
+import type { DbError } from '../database.ts';
 import type { Driver } from '../driver.ts';
 import type { TableDeclared } from './discovered.ts';
 
@@ -54,16 +55,8 @@ export interface RowsPage {
   readonly total: number;
 }
 
-/** A statement's refusal as the library gives it (sql/errors.ista `DbError`), as far as it is worded. */
-export interface Refusal {
-  readonly _type: string;
-  readonly message?: string;
-  readonly kind?: string;
-  readonly name?: string;
-}
-
-/** A refusal in words: its kind, and what the database said of it. */
-export function refusalWords({ _type, message, kind, name }: Refusal): string {
+/** What the database refused a statement with, in words: its variant, and what the database said of it. */
+export function dbErrorWords({ _type, message, kind, name }: DbError): string {
   const more =
     message ?? [kind, name].filter((part) => part !== undefined && part !== '').join(' ');
   return more === '' ? _type : `${_type}: ${more}`;

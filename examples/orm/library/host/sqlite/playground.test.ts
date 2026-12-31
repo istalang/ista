@@ -1,62 +1,67 @@
 /**
  * The host module `ista dev` runs a program with (playground.ts), loaded as a runner loads it: the library's externs
- * on a scratch file, its tables published, and the same file empty again whenever the module is loaded anew, which is
- * a clean start.
+ * on a file in the folder its base gives, its tables published, and nothing of its own on the machine; in memory
+ * where nothing gives one. That the
+ * folder is empty at every clean start and removed after is the playground's (the package's thread runner).
  */
 
-import { recordingBase, recordingCall } from '@istalang/ista/playground/testing';
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { recordingCall } from '@istalang/ista/playground/testing';
 import { expect, it, vi } from 'vitest';
-import { manifestOf } from '../playground/database.test-kit.ts';
+import { databasePath } from '../../library.test-kit.ts';
+import { connectedTo, externNamed, manifestOf } from '../playground/database.test-kit.ts';
 import type { DatabaseState } from '../playground/shown.ts';
 
-/** The module loaded anew, as a new runner loads it, connected to a recording base. */
+/** The module loaded anew, as a new runner loads it. */
 async function loaded() {
   vi.resetModules();
-  const { default: externs, playground } = await import('./playground.ts');
-  const recording = recordingBase({ manifest: manifestOf() });
-  playground.connect?.(recording.base);
-  const extern = (name: string) =>
-    Object.entries(externs).find(([key]) => key.includes(`.${name}(`))?.[1] as unknown as (
-      ...given: unknown[]
-    ) => unknown;
+  return await import('./playground.ts');
+}
+
+/** A session's handle on `extern`'s database, as the program gets one. */
+async function sessionOf(extern: ReturnType<typeof externNamed>) {
   const asked = recordingCall();
   await extern('connect')('main', asked.call);
   const [session] = asked.resolved as readonly { readonly value: string }[];
-  const execute = (sql: string) => extern('execute')(session?.value, sql, [], recordingCall().call);
-  /** Waits for the part to publish the tables as `totals` says: `notes 1`. */
-  const shows = (...totals: readonly string[]) =>
-    vi.waitFor(() => {
-      const { tables } = (recording.published.at(-1) ?? {
-        tables: undefined,
-      }) as Partial<DatabaseState>;
-      const shown = tables?.map(({ name, total }) => `${name} ${total}`);
-      if (shown?.join() !== totals.join()) {
-        throw new Error(`The tables published are ${String(shown)}, never ${String(totals)}.`);
-      }
-    });
-  return { execute, playground, shows };
+  return session?.value;
 }
 
-it('runs the program on a scratch file that every load of the module empties', async () => {
-  const first = await loaded();
-  expect(first.playground).toMatchObject({ id: 'database', panels: [{ id: 'database' }] });
-  expect(await first.execute('create table notes (id integer primary key)')).toMatchObject({
+it('keeps the database in the folder its base gives, and publishes its tables', async () => {
+  const scratch = dirname(databasePath());
+  const { default: externs, playground } = await loaded();
+  expect(playground).toMatchObject({ id: 'database', panels: [{ id: 'database' }] });
+  const { recording, extern } = connectedTo(
+    { externs, playground },
+    { manifest: manifestOf(), scratch },
+  );
+  const session = await sessionOf(extern);
+  const execute = (sql: string) => extern('execute')(session, sql, [], recordingCall().call);
+  expect(await execute('create table notes (id integer primary key)')).toMatchObject({
     _type: 'Ok',
   });
-  expect(await first.execute('insert into notes default values')).toMatchObject({
+  expect(await execute('insert into notes default values')).toMatchObject({
     _type: 'Ok',
     value: { changed: 1 },
   });
-  await first.shows('notes 1');
-  const again = await loaded();
-  await again.shows();
-  // The table is gone with the file: the statement that made it runs again, and the table is empty.
-  expect(await again.execute('create table notes (id integer primary key)')).toMatchObject({
+  await vi.waitFor(() => {
+    const { tables } = (recording.published.at(-1) ?? {}) as Partial<DatabaseState>;
+    expect(tables?.map(({ name, total }) => `${name} ${total}`)).toEqual(['notes 1']);
+  });
+  expect(existsSync(join(scratch, 'main.db'))).toBe(true);
+});
+
+// The stand-in headless (docs/arch/playground-plugins.md, "Three surfaces of one stand-in"): `ista run playground`.
+it('answers a program run with no playground, which never connects it', async () => {
+  const { default: externs } = await loaded();
+  const extern = externNamed(externs);
+  const session = await sessionOf(extern);
+  const execute = (sql: string) => extern('execute')(session, sql, [], recordingCall().call);
+  expect(await execute('create table notes (id integer primary key)')).toMatchObject({
     _type: 'Ok',
   });
-  expect(await again.execute('select id from notes')).toMatchObject({
+  expect(await execute('insert into notes default values')).toMatchObject({
     _type: 'Ok',
-    value: { rows: [] },
+    value: { changed: 1 },
   });
-  await again.shows('notes 0');
 });

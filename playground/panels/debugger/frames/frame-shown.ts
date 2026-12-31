@@ -6,20 +6,18 @@
  * window while the wait stands, and the frame does not (docs/arch/playground.md, The record).
  */
 
-import type { FrameShown, Standing } from '@istalang/ista/playground';
+import { type FrameShown, type Standing, waitStoodOn } from '@istalang/ista/playground';
 import type { StackPlace, StackShown } from './stack-there.ts';
 
 /**
  * Where the stack of what stands as `standing` is read: the frame it failed in, where its error
- * names one, else the frame of its first wait that names one, else the last step `last` its
- * record holds.
+ * names one, else the frame of the wait it stands on, else the last step `last` its record holds.
  */
 export function standingPlace(
   standing: Pick<Standing, 'waits' | 'error'> | undefined,
   last: number | undefined,
 ): StackPlace | undefined {
-  const frame =
-    standing?.error?.frame ?? standing?.waits.find((wait) => wait.frame !== undefined)?.frame;
+  const frame = standing?.error?.frame ?? waitStoodOn(standing?.waits ?? [])?.frame;
   if (frame !== undefined) {
     return { frame };
   }

@@ -63,11 +63,12 @@ export async function attempted<Result>(
     if (refusal === undefined) {
       throw error;
     }
-    throw new DriverError(failureOf(refusal, lost), { cause: error });
+    throw new DriverError(failureRead(refusal, lost), { cause: error });
   }
 }
 
-function failureOf(
+/** The failure a refusal is, a refusal of no kind known being `lost`. */
+function failureRead(
   { kind, message, constraint = 'other', name = '' }: Refusal,
   lost: Lost,
 ): Failure {

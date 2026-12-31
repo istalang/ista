@@ -391,6 +391,7 @@ describe('a call into a context that waits', () => {
       kind: 'called',
       function: '/pkg/main.twice',
     });
+    expect(of(moments, 'context:a')[4]?.what).toEqual({ kind: 'returned', value: int(10) });
     expect(of(moments, 'context:a')[4]?.stood.state).toBe('waiting');
     // The wait it stood on is answered after, and its first call returns its own value.
     await done({ kind: 'play' });

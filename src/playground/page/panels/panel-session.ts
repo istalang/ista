@@ -82,6 +82,13 @@ export interface PanelSession<State = unknown> extends PageSession {
 }
 
 /**
+ * Whether a run is there to ask: a stand-in's commands, a start's answer and a step are refused
+ * before one began and once it ended.
+ */
+export const isLive = ({ run }: Pick<PageSession, 'run'>): boolean =>
+  run.life === 'playing' || run.life === 'paused';
+
+/**
  * A live run's pace as a panel reads it. The run's event keeps the pace apart from its life,
  * since the pace is the person's and outlives a run; a panel asks only how the run stands.
  */

@@ -261,7 +261,10 @@ describe('the debugger, by what holds a context up', () => {
   it('says a wait is due by its own timer, never by another run`s at the same instant', () => {
     paneled(panel, [
       ...waiting,
-      { kind: 'timer', timers: [{ of: { start: 'requestLeave#1' }, at: timerDue, due: true }] },
+      {
+        kind: 'timer',
+        timers: [{ of: { start: 'requestLeave#1' }, timer: 1, at: timerDue, due: true }],
+      },
     ]);
     expect(text()).not.toContain('Due, held');
   });

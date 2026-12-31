@@ -19,7 +19,9 @@ import {
   type Column,
   Empty,
   ErrorBox,
+  isLive,
   Row,
+  resultOf,
   Segmented,
   stamp,
   Table,
@@ -89,8 +91,7 @@ const columnsOf = ({ columns }: TableListed): readonly Column[] =>
  * Whether another page can be asked for: the run still answers (a part's commands are refused once it ended), and
  * the page looks at now. A page asked while looking back would be the database's of now, shown as of then.
  */
-const canAskPage = ({ run, looksBack }: Session) =>
-  (run.life === 'playing' || run.life === 'paused') && !looksBack;
+const canAskPage = (session: Session) => isLive(session) && !session.looksBack;
 
 /** Why only the first page is shown, where no other can be asked for. */
 const firstPageWords = ({ looksBack }: Session) =>
@@ -106,14 +107,10 @@ function usePage(session: Session, table: TableListed, page: number): RowsPage |
       ? {
           // Asked again as the table changes under it.
           key: `${table.name} ${page} ${table.total}`,
-          ask: async () => {
-            const answer = await session.send({
-              kind: 'rows',
-              table: table.name,
-              page,
-            } satisfies RowsAsked);
-            return answer.kind === 'done' ? (answer.result as RowsPage) : undefined;
-          },
+          ask: async () =>
+            resultOf(
+              await session.send({ kind: 'rows', table: table.name, page } satisfies RowsAsked),
+            ) as RowsPage | undefined,
         }
       : undefined,
   );
