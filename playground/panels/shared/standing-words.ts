@@ -5,6 +5,7 @@
  */
 
 import type { EventOf } from '@istalang/ista/playground';
+import { hasFailed } from '../../view/calls.ts';
 
 type Call = EventOf<'call'>;
 
@@ -13,7 +14,12 @@ export type Unanswered = 'crashed' | 'withdrawn' | 'held' | 'never' | 'open';
 
 export type CallStanding =
   | { readonly how: Unanswered; readonly words: string }
-  | { readonly how: 'answered'; readonly by: NonNullable<Call['answerer']> };
+  /** `failed` where its stand-in says it did, in its own terms, though the program was given a value. */
+  | {
+      readonly how: 'answered';
+      readonly by: NonNullable<Call['answerer']>;
+      readonly failed: boolean;
+    };
 
 const unansweredWords: Readonly<Record<Unanswered, string>> = {
   crashed: 'Crashed',
@@ -36,5 +42,5 @@ export function callStanding(call: Call, ended: boolean): CallStanding {
   if (call.state === 'unanswered' || call.answerer === undefined) {
     return said(ended || call.state === 'unanswered' ? 'never' : 'open');
   }
-  return { how: 'answered', by: call.answerer };
+  return { how: 'answered', by: call.answerer, failed: hasFailed(call) };
 }

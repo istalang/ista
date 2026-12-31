@@ -6,11 +6,12 @@
  * - **The icon counts what is left for the person** (calls-made.ts), not every call made: it
  *   asks for attention while one can be answered.
  * - **A call answered leads to the panel its stand-in shows it in,** where the stand-in named one.
+ * - **Listing none, it says where the calls are** that are lines of Logs (a database's statements).
  * - **Opened at a call, the section holding it then is unfolded** (the kit's `useLedInto`).
  */
 
 import type { EventOf, Viewed } from '@istalang/ista/playground';
-import { panelKey, things } from '@istalang/ista/playground';
+import { countedInWords, panelKey, things } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button } from '../../kit/blocks/button.tsx';
 import { Section } from '../../kit/blocks/fold/fold.tsx';
@@ -23,7 +24,7 @@ import type { BaseSession } from '../../view/base-session.ts';
 import { openCalls } from '../../view/calls.ts';
 import { PlacePanel } from '../shared/place-panel.tsx';
 import { CallRow } from './call-row.tsx';
-import { callsAnswered, callsMade } from './calls-made.ts';
+import { callsAnswered, callsInLogs, callsMade } from './calls-made.ts';
 import { ToAnswer } from './to-answer.tsx';
 
 type Call = EventOf<'call'>;
@@ -52,6 +53,12 @@ function actionOf(call: Call, session: BaseSession): ReactNode {
   );
 }
 
+/** What Answered says with no call to list: none made, or where those made are listed. */
+const noneWords = ({ count, noun }: ReturnType<typeof callsInLogs>): string =>
+  count === 0
+    ? 'No calls yet'
+    : `None listed here: ${countedInWords(count, noun)} ${count === 1 ? 'is a line' : 'are lines'} of Logs`;
+
 export function Calls({ session }: { readonly session: BaseSession }): ReactNode {
   const { there } = session;
   const made = callsMade(there);
@@ -76,7 +83,7 @@ export function Calls({ session }: { readonly session: BaseSession }): ReactNode
       </Section>
       <Section count={answered.length} name={ANSWERED} title="Answered">
         {answered.length === 0 ? (
-          <Row title="No calls yet" tone="mute" />
+          <Row fit="wholeTitle" title={noneWords(callsInLogs(there))} tone="mute" />
         ) : (
           <List inset={true}>
             {answered.map((call) => (

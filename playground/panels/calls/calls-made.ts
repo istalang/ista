@@ -24,6 +24,19 @@ export function callsMade(viewed: Viewed): {
   return { inside: inside.toReversed(), elsewhere };
 }
 
+/**
+ * How many calls the selection covers are lines of Logs, and what their stand-ins call one of them
+ * where they agree: said where Calls lists none, so a run of statements does not read as a run that
+ * called nothing.
+ */
+export function callsInLogs(viewed: Viewed): { readonly count: number; readonly noun: string } {
+  const logged = [...viewed.calls.values()].filter(({ words }) => listedOf(words) === 'logs');
+  const { inside } = scoped(viewed, logged, ({ by }) => by);
+  const nouns = new Set(inside.map(({ words }) => words?.noun));
+  const [noun] = nouns;
+  return { count: inside.length, noun: (nouns.size === 1 ? noun : undefined) ?? 'call' };
+}
+
 /** Of the calls made, those listed as answered: every one but what is left for the person. */
 export const callsAnswered = (made: readonly Call[]): readonly Call[] =>
   made.filter((call) => !isLeftOpen(call));
