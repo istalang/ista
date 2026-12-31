@@ -408,6 +408,8 @@ where, and derives a place looked at from it.
     /** The clock's time as it happened. */
     readonly at: number;
     readonly site: Site | undefined;
+    /** The modules its stream began a line of in the steps it is the first told at. */
+    readonly ranIn: readonly string[];
     readonly what: MomentWhat;
     /** How its stream stood from it, until its next moment. */
     readonly stood: Standing;
@@ -617,9 +619,12 @@ The session holds no position: replay is the page's (design §2.4).
   its calls not yet returned. The line moved never shows one line twice running: that line is no
   place of its own just before the moment, and one run over and over is one place.
 - **The lines of a path are places only where it is ticked in the timeline's filter** (§7.3,
-  `PathsShown`), for the steps and the line alike. A stretch that began no line shown and stopped
-  in a hidden path has no column, and a stop in a hidden path is no place: neither the line's keys
-  nor a drag come to it. A row or a mark goes to its place whatever it says, and every place
+  `PathsShown`), for the steps and the line alike. What a stretch began a line of is told with its moments
+  (`ranIn`), never asked later: one that began no line shown and awaited in a hidden path has no
+  column, a context or a job has a row or a lane where its function is shown or it began a line
+  shown, and a wait in a hidden path is no place: neither the line's keys nor a drag come to it.
+  From a place in a hidden path (a breakpoint there) every step goes to the next line shown, and
+  back to the one before. A row or a mark goes to its place whatever it says, and every place
   shows the line it really stands on.
 - The clock shown is the position's moment's `at`; times are written in the person's own zone.
 

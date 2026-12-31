@@ -251,8 +251,9 @@ describe('the line moved, over a run that waited in a library', () => {
     const script = looking();
     script.tell(...waitingInLibrary.slice(waiting.length));
     await movedBack(1);
-    // The library's save and its await passed over, the answer before them stood on.
-    expect(place()).toBe('5');
+    // The stretch that began no line shown and awaited in the library has no column, its answer
+    // none either: the stop before it is stood on.
+    expect(place()).toBe('3');
   });
 });
 
@@ -349,6 +350,7 @@ describe('the timeline, by what happened', () => {
     script.tell(
       {
         kind: 'moment',
+        ranIn: [],
         moment: 5,
         stream: 'context:welcome',
         step: welcomeStop,
@@ -359,6 +361,7 @@ describe('the timeline, by what happened', () => {
       },
       {
         kind: 'moment',
+        ranIn: [],
         moment: 6,
         stream: 'context:welcome',
         step: welcomeStop + 1,

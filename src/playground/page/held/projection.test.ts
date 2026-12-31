@@ -11,6 +11,7 @@ import { nothingProjected, projected } from './projection.ts';
 
 const moment = (number: number, at: number): EventOf<'moment'> => ({
   kind: 'moment',
+  ranIn: [],
   moment: number,
   stream: 'start:main',
   step: undefined,

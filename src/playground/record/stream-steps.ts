@@ -385,6 +385,11 @@ export class StreamSteps {
     }
   }
 
+  /** Every frame running now, with the function it is a call of. */
+  running(): readonly Pick<FrameHeld, 'frame' | 'function'>[] {
+    return [...this.#now().values()];
+  }
+
   /** How the calls stand now, every step held applied: its asker's own. */
   #now(): Frames {
     const frames = copied(this.#before);

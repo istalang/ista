@@ -239,7 +239,7 @@ function placesOf(
  * of it the person asked to see (rows-shown.ts), and `scale` how wide its columns are, of 1.
  */
 export function timelineOf(viewed: Viewed, places: PlacesHeld, shows: Shows, scale = 1): Timeline {
-  const shown = rowsShown(viewed, shows, places);
+  const shown = rowsShown(viewed, shows);
   const { nodes, isDrawn, leftOut } = shown;
   const year = yearOf(viewed.clock ?? 0);
   const stretches = stretchesOf(viewed.moments).filter(shown.isStretchDrawn);
