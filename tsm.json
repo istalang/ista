@@ -636,8 +636,9 @@
       // Each sub-folder is one depcruise layer (typeModelLayers, inference, traits).
       "src/compiler/checker/types=13",
       // One folder per phase, beside the coordinator: its entry, a compile by what a program uses,
-      // and the diagnostics both give.
-      "src/compiler=12",
+      // the diagnostics both give, and the interface written of a described compile, above every
+      // phase as the coordinator is.
+      "src/compiler=13",
       // The top-level folders are toolchain features (AGENTS.md); live/ can't fold into codegen/
       // (the two import each other) or into runtime/ (the runtime may not import the std); packages/
       // is the package manager's pure core, which project/ may not hold (it does I/O, proposal 18);

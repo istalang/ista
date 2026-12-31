@@ -13,8 +13,8 @@
 
 import { shapeOf, type Typed } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
-import { echoing } from '../../../src/cli/echoing.test-kit.ts';
 import { admitted } from '../../../src/cli/json-schema-arbitrary.test-kit.ts';
+import { echoing } from '../../../src/compiler/program-interface/echoing.test-kit.ts';
 import fc from '../../../test/fast-check.ts';
 import { draftOf, filled } from './draft.ts';
 

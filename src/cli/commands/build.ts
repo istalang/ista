@@ -37,9 +37,9 @@ import { dirname, relative, resolve } from 'node:path';
 import { builtModule, type Standalone } from '../../codegen/build/built-module.ts';
 import { releaseModule } from '../../codegen/build/release-module.ts';
 import type { BuildRequest } from '../../compiler/compile.ts';
+import { programInterface } from '../../compiler/program-interface/program-interface.ts';
 import { interfaceFormat } from '../../definition/formats/interface.ts';
 import { rootCopy } from '../../foundation/language/names/package-paths.ts';
-import { programInterface } from '../../playground/build/program-interface.ts';
 import type { ProjectFiles } from '../../project/project-files.ts';
 import { toolchainFile } from '../../project/toolchain/toolchain-files.ts';
 import {
