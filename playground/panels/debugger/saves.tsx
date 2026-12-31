@@ -21,7 +21,7 @@ import {
 import type { ReactNode } from 'react';
 import { Row } from '../../kit/blocks/row.tsx';
 import { libraryWords } from '../../kit/words/library-words.ts';
-import { siteWords } from '../../kit/words/sites.ts';
+import { siteWords, stoodLineWords } from '../../kit/words/sites.ts';
 import { clockTime, dayAndTime, dayOf, monthDayAndTime, yearOf } from '../../kit/words/times.ts';
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import type { BaseSession } from '../../view/base-session.ts';
@@ -80,7 +80,9 @@ export function Stops({
         .filter((words) => words !== undefined)
         .join(', ');
       const line =
-        library === undefined && stood.site !== undefined ? `line ${stood.site.line}` : undefined;
+        library === undefined && stood.site !== undefined
+          ? stoodLineWords(stood.site, session.build)
+          : undefined;
       return (
         <Row
           end={whenWords(shown.at, now.clock ?? shown.at)}

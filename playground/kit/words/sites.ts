@@ -61,5 +61,13 @@ export function siteWords(site: Site, build: BuildShown | undefined): string {
   return lineWords(fileOf(site.module, build) ?? site.module, site.line);
 }
 
+/**
+ * The line `site` as the words of where something stands say it: `line 9` in the program's entry
+ * file, the one a person reads with no file said; its file too in any other, the person's or a
+ * library's, where `line 29` alone would read as the entry's.
+ */
+export const stoodLineWords = (site: Site, build: Pick<Build, 'taken' | 'project'> | undefined) =>
+  site.module === build?.project?.entry ? `line ${site.line}` : siteWords(site, build?.taken);
+
 /** The line `line` of the file at `path`, as a link names it: the file by its name alone. */
 export const lineWords = (path: string, line: number): string => `${fileName(path)}:${line}`;

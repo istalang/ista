@@ -12,7 +12,7 @@ import {
   type Viewed,
 } from '@istalang/ista/playground';
 import { ranWords } from '../../kit/words/names.ts';
-import { siteWords } from '../../kit/words/sites.ts';
+import { stoodLineWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { openCalls } from '../../view/calls.ts';
 import type { Looked } from '../../view/history/position.ts';
@@ -96,7 +96,7 @@ function standsWords(viewed: Viewed, ran: RanBy): string {
 }
 
 /**
- * The line of what `ran` ran the page stands on: `requestLeave, reza, line 9`; who alone while its
+ * The line of what `ran` ran the page stands on (`stoodLineWords`): `requestLeave, reza, line 9`; who alone while its
  * line is still read. With no line, a place looked back at is one before the first, and the present
  * is said by how `ran` stands: over, or running.
  */
@@ -110,7 +110,7 @@ export function stoodWords(viewed: Viewed, ran: RanBy, { at, isRead }: Stood): s
       ? standsWords(viewed, ran)
       : `${who}, before its first line`;
   }
-  return `${who}, ${at.whose === 'library' ? siteWords(at, viewed.build?.taken) : `line ${at.line}`}`;
+  return `${who}, ${stoodLineWords(at, viewed.build)}`;
 }
 
 /**

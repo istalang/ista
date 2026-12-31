@@ -8,7 +8,9 @@
 import { cleanup, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ended } from '../../panels/testing/leave.test-kit.ts';
+import { site } from '../../panels/testing/leave-history.test-kit.ts';
 import { looking, timeline } from './looking.test-kit.tsx';
+import { stoodWords } from './pace-words.ts';
 
 afterEach(cleanup);
 
@@ -34,5 +36,21 @@ describe('the timeline, once the run is over', () => {
     expect(timeline()).not.toContain('since');
     script.tell(...ended.stopped);
     await waitFor(() => expect(timeline()).toContain('The program was stopped since.'));
+  });
+});
+
+describe('the line stood on, in words', () => {
+  const viewed = () => looking().view.get();
+  const ran = { context: 'welcome' } as const;
+
+  it('is its line alone in the entry file, and its file too in another of the person', () => {
+    const now = viewed();
+    expect(stoodWords(now, ran, { at: site(17), isRead: true })).toBe(
+      'welcome, ada@example.com, line 17',
+    );
+    const elsewhere = { ...site(9), module: '/pkg/hr' };
+    expect(stoodWords(now, ran, { at: elsewhere, isRead: true })).toBe(
+      'welcome, ada@example.com, hr.ista:9',
+    );
   });
 });
