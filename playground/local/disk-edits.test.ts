@@ -244,6 +244,23 @@ describe('a file the disk changes', () => {
     expect(kept.disk.get('main.ista')).toBe('mine');
   });
 
+  it('keeps a byte order mark the disk’s text began with, at every save', async () => {
+    const { edits, disk, type, written, unsaved } = edited({ 'main.ista': '\uFEFFone\n' });
+    type('main.ista', 'two\n');
+    expect(await edits.save('main.ista')).toBeUndefined();
+    expect(disk.get('main.ista')).toBe('\uFEFFtwo\n');
+    written('main.ista', '\uFEFFtwo\n');
+    expect(unsaved()).toEqual([]);
+    type('main.ista', 'three\n');
+    expect(await edits.save('main.ista')).toBeUndefined();
+    expect(disk.get('main.ista')).toBe('\uFEFFthree\n');
+    // Taken away on the disk, it is not put back.
+    written('main.ista', 'four\n');
+    type('main.ista', 'five\n');
+    await edits.save('main.ista');
+    expect(disk.get('main.ista')).toBe('five\n');
+  });
+
   it('asks of an edited file it deleted, which kept is made again by a save', async () => {
     const { edits, page, disk, type, written, answer } = edited({ 'main.ista': 'one' });
     type('main.ista', 'mine');

@@ -16,6 +16,8 @@
  * - **One text is compared, the page's:** a document reads a text its own way (a line's end, a
  *   byte order mark), so what a file is an edit of is the disk's text as the page holds it once
  *   put, beside the disk's own digest, never the disk's raw text.
+ * - **A save keeps the byte order mark the disk's text began with:** the page's text never holds
+ *   one, and the file differs from it only where the person edited.
  * - No editor is named: the texts are given (`EditedTexts`), the editor's documents on the page,
  *   a map in a test.
  */
@@ -53,6 +55,9 @@ const conflictWords = (path: string, theirs: DiskText | undefined): string =>
     ? `${path} is no longer a file of the project on the disk, and you edited it here.`
     : `${path} changed on the disk while you edited it here.`;
 
+/** The mark a file may begin with, which no document holds. */
+const byteOrderMark = '\uFEFF';
+
 const sameText = (one: DiskText | undefined, other: DiskText | undefined): boolean =>
   one?.digest === other?.digest;
 
@@ -64,7 +69,9 @@ export class DiskEdits {
   readonly #base = new Map<string, DiskText | undefined>();
   /** The disk's text of each file it changed while the page's was edited: not yet answered. */
   readonly #theirs = new Map<string, DiskText | undefined>();
-  /** The text of each file being written. */
+  /** The files whose text on the disk begins with a byte order mark. */
+  readonly #marked = new Set<string>();
+  /** The text of each file being written, as the disk will hold it. */
   readonly #saving = new Map<string, string>();
   /** Each file's last save asked for, over once it was answered. */
   readonly #turns = new Map<string, Promise<void>>();
@@ -93,6 +100,7 @@ export class DiskEdits {
   /** The disk's `text` of `path` stands on the page from now on. */
   #take(path: string, text: DiskText | undefined): void {
     this.#theirs.delete(path);
+    this.#noteMark(path, text);
     if (text === undefined) {
       this.#base.delete(path);
       this.#texts.drop(path);
@@ -104,7 +112,17 @@ export class DiskEdits {
   /** The page's text of `path` is an edit of the disk's `text` from now on, whatever it was one of. */
   #rebase(path: string, text: DiskText | undefined): void {
     this.#theirs.delete(path);
+    this.#noteMark(path, text);
     this.#base.set(path, text);
+  }
+
+  /** Whether the disk's `text` of `path` begins with a byte order mark, kept for its saves. */
+  #noteMark(path: string, text: DiskText | undefined): void {
+    if (text?.text.startsWith(byteOrderMark) === true) {
+      this.#marked.add(path);
+    } else {
+      this.#marked.delete(path);
+    }
   }
 
   #derive(): void {
@@ -193,14 +211,17 @@ export class DiskEdits {
     if (text === undefined || text === of?.text) {
       return undefined;
     }
-    this.#saving.set(path, text);
-    const answer = await this.#send({ kind: 'save', file: path, text, of: of?.digest });
+    const written = this.#marked.has(path) ? byteOrderMark + text : text;
+    this.#saving.set(path, written);
+    const answer = await this.#send({ kind: 'save', file: path, text: written, of: of?.digest });
     this.#saving.delete(path);
     const saved = resultOf(answer);
     if (saved === undefined) {
       return refusalOf(answer) ?? 'The playground was restarted: nothing was written.';
     }
-    this.#rebase(path, { text, digest: saved.digest });
+    // The page's text, of the disk's as written: the mark it may begin with stays noted.
+    this.#theirs.delete(path);
+    this.#base.set(path, { text, digest: saved.digest });
     this.#derive();
     return undefined;
   }
