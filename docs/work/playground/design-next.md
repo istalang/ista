@@ -22,9 +22,9 @@ Rows: top bar, middle, bottom panel. Middle columns: icon bar (48 px), side pane
 
 ## Where a panel stands: it says so itself
 
-As an editor's extensions do: a panel's declaration says where it is shown, and the frame has places, not a list of panels it knows. Built-in and plug-in panels are declared the same way and drawn by the same code; the frame names no built-in.
+As an editor's extensions do: a panel's declaration says where it is shown, and the frame has places, not a list of panels it knows. Built-in and plug-in panels are declared the same way and drawn by the same code: drawing a panel never branches on an id. Files and Timeline are the frame's own (the explorer needs the frame's open files, and a panel may not import `frame/`), listed by the same declaration; a key or a button may open a panel by its id (`Mod+B`, Run main).
 
-A declaration is `{ id, title, page, place }` (`PanelListed`; a plug-in writes it in `PlaygroundPart.panels`). `place` is a union by kind:
+A declaration is `{ id, title, place }` with what draws it: a plug-in's `page` address (`PanelListed`, written in `PlaygroundPart.panels`), a built-in's module. `place` is a union by kind:
 
 | `place` | What it is | Who uses it now |
 |---|---|---|
@@ -33,11 +33,11 @@ A declaration is `{ id, title, page, place }` (`PanelListed`; a plug-in writes i
 | `{ at: 'bottom' }` | a tab of the bottom panel | Logs (Timeline is the frame's, first) |
 | `{ at: 'main' }` | a tab of the main area, beside the file tabs; listed nowhere, opened by a press somewhere (`open`) | a database |
 
-- `icon` is a name of the kit's icon set, not a drawing: the page keeps one look, and a panel's bundle carries no SVG.
-- `under` names a side panel by its id, a built-in's or another plug-in's; an id that is not there is said in the page's messages and the panel stands as a side panel of its own.
+- `icon` is a name of the page's icon set, not a drawing: the page keeps one look, and a panel's bundle carries no SVG. The names are typed in the package's protocol, where `standInOf` refuses an unknown one; the paths stay in the kit, which has no named set today.
+- **Naming a panel**, in `under` and in `open` alike, resolved by one function: a bare id is the plug-in's own panel, else a built-in; another plug-in's panel is its full key (`panelKey`). A plug-in may not declare an id a built-in has (refused as the stand-in is read). An `under` that names no side panel is said in the page's messages and the panel stands as a side panel of its own.
 - A panel's `report` count stands where the panel does: on its icon, at its section's head, on its tab.
-- **Opening:** `session.open(id)` shows a panel wherever it stands: its side panel shown, its section unfolded, its bottom tab chosen, its main tab opened. A main panel may be opened about something: `session.open(id, { subject, title })` gives one tab per `subject` (a text), titled `title`, and the panel reads its `subject` from its session. Without one, a main panel has one tab, titled by its `title`.
-- The main area's tabs are a union by kind: a file, or a panel by its key and subject. Nothing a file tab does (the dot, errors, the editor) is asked of a panel tab.
+- **Opening:** `session.open(id)` shows a panel wherever it stands: its side panel shown, its section unfolded, its bottom tab chosen, its main tab opened. `open`'s second argument keeps its one meaning, the panel's item (`open(panel, item?)`, read as `session.item`, as Calls and the contexts tree use it): for a main panel each item is a tab of its own. A tab keeps its item itself (`viewed.opened` holds only the last opening and is dropped at a new run), and its page state is scoped by panel and item. Its title is the panel's `title`, or what the panel's module says of the item (`titleOf(item)`, beside `report`).
+- The main area's tabs are a union by kind: a file, or a panel by its key and item. Nothing a file tab does (the dot, errors, the editor) is asked of a panel tab.
 - A panel's body is drawn by the frame the same way at every place (boundary, `PageStateScope`); `PanelHead` is a panel's own to use and has no `about`.
 - What is not built: a plug-in's own place, menus or commands contributed to the bars, a panel moved by the person from one place to another. The union is where they would be added.
 
@@ -48,13 +48,13 @@ Of the built-ins: To answer is no panel but the first section of Calls (the id `
 Two panels, both the plug-in's own:
 
 - **Databases:** `{ at: 'side', under: 'files' }`, a section listing its databases, each with its tables' count ("3 tables", "empty"). Pressing one opens the panel below about it.
-- **A database:** `{ at: 'main' }`, opened with the database's name as `subject` and `title`. It opens on Schema, then a tab per table with its rows, inside its own body; pressing a table in the schema opens its rows. Its Statements tab is gone.
+- **A database:** `{ at: 'main' }`, opened with the database's name as its item, which is its tab's title. It opens on Schema, then a tab per table with its rows, inside its own body; pressing a table in the schema opens its rows. Its Statements tab is gone.
 
-`Databases` is `{ main }` today, so the list has one item; `shop` and `audit` are the drawing's sample data, and nothing more is built for several than the list and the subject already give.
+`Databases` is `{ main }` today, so the list has one item; `shop` and `audit` are the drawing's sample data, and nothing more is built for several than the list and the item already give.
 
 ## A call shown as a line of Logs
 
-No new channel. A stand-in already words each call (`describe`, `CallWords`), and `quiet` already says "Calls leaves it out": one field says where a call is listed, `listed: 'calls' | 'logs' | 'nowhere'` (`calls` the default), in place of `quiet` if pacing's reading of `quiet` means the same (P8c checks; if it does not, pacing keeps a field named for what it means). The order of the one list is a number of the run, given by the session (`RunKept`, one counter) when a call is first asked and when a line is logged, and carried in both events' bodies. Not an event's id: a call is told again, under a new id, each time its standing changes. A call listed in Logs is a line of the one list, in its order among the log lines, with its noun as its kind, its stand-in's title (the database), its result, and its line of code; a failed one is red. Calls does not list it (the one filter in `panels/calls/calls-made.ts` is P8c's line). Logs' filter by kind has it as a kind. A failed one raises Logs' attention (`logsReport`), no panel's. Logs gets the drawing's Clear: it hides the lines up to now in the view; nothing held is deleted.
+No new channel. A stand-in already words each call (`describe`, `CallWords`), and `quiet` already says "Calls leaves it out": one field says where a call is listed, `listed: 'calls' | 'logs' | 'nowhere'` (`calls` the default), in place of `quiet` if pacing's reading of `quiet` means the same (P8c checks; if it does not, pacing keeps a field named for what it means). The order of the one list is a number of the run, given by the session (`RunKept`, one counter) when a call is first asked and when a line is logged, and carried in both events' bodies. Not an event's id: a call is told again, under a new id, each time its standing changes. A call listed in Logs is a line of the one list, in its order among the log lines, with its words' noun as its kind (the database plug-in words a statement by its database's name, as the drawing has it), its result, and its line of code, where a press leads; a failed one is red. A statement gives no `panel` to lead to. Calls does not list it (the one filter in `panels/calls/calls-made.ts` is P8c's line). Logs' filter by kind has it as a kind. A failed one raises Logs' attention (`logsReport`), no panel's. Logs gets the drawing's Clear: it hides the lines up to now in the view; nothing held is deleted.
 
 ## One top button, and which build is in use
 

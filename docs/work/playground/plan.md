@@ -304,7 +304,7 @@ After wave 6 the lead runs `test:full` once more and the quality reviewer reads 
 ## P7a · The frame without a right panel
 
 - **Scope:** `design-next.md` § The page, § Where a panel stands: it says so itself (the whole
-  contract: every `place`, `open` with a subject, built-ins declared as plug-ins are), § The run buttons,
+  contract: every `place`, `open` with an item, built-ins declared as plug-ins are), § The run buttons,
   twice (the module and its keys; the Debugger's mount is P8a's). The bottom panel's one bar with
   Timeline and Logs. `about` gone from `PanelHead` and its callers, `trust` and `PLAYS` deleted. The dock and `Side` deleted, with every test of them rewritten to the new
   places. The database panel, as it is, declared `{ at: 'main' }` and opened from a stand-in section
@@ -315,7 +315,7 @@ After wave 6 the lead runs `test:full` once more and the quality reviewer reads 
 **Done when** at 1440, 1100, 800 and 390 px the page has the drawing's regions and sizes
 (`next.css`: 48, 272, the bars' heights), no panel is reachable only through a right panel, every
 `session.open` caller lands on its panel's new place, no module names the dock or a side, and a test
-plug-in with one panel at each `place` (its own icon, under Files, bottom, main with two subjects)
+plug-in with one panel at each `place` (its own icon, under Files, bottom, main with two items)
 is drawn at each with no line of the frame naming it.
 
 ## P7b · One top button
