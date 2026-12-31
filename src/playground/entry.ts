@@ -81,6 +81,7 @@ export {
   writtenPageOutputs,
 } from './page/page-outputs.ts';
 export {
+  isLive,
   type PageSession,
   type PanelReport,
   type PanelSession,
@@ -160,7 +161,12 @@ export type {
 export type { Ask } from './protocol/runner/runner-turns.ts';
 export { runner } from './runner/runner.ts';
 export { type RunnerPlace, runnerAt } from './runner/runner-handle.ts';
-export type { Base, PlaygroundPart } from './runner/stand-in.ts';
+export type {
+  Base,
+  CallHeard,
+  Hearing,
+  PlaygroundPart,
+} from './runner/stand-ins/stand-in.ts';
 export type { Shell } from './session/commands/shell-commands.ts';
 export type { Watching } from './session/runner-link.ts';
 export { Session, type SessionSeams } from './session/session.ts';

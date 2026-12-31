@@ -6,16 +6,16 @@
  * would.
  *
  * It gives what a runner's base gives by the runner's own units: the hearing and the latest-only
- * reading (runner/heard-externs.ts), and the rule of what can be held (`holdRefusal`). So a host
- * half is heard, published and refused here as it is in a run, and only the telling differs.
+ * reading (runner/stand-ins/heard-externs.ts), and the rule of what can be held (`holdRefusal`). So
+ * a host half is heard, published and refused here as it is in a run, and only the telling differs.
  */
 
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { HostCall, HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 import { mountedExterns } from '../../runtime/host/boundary/mounted-externs.ts';
 import type { CallWords } from '../protocol/runner/runner-told.ts';
-import { heardExterns, latestOnly } from '../runner/heard-externs.ts';
-import { type Base, type Hearing, holdRefusal } from '../runner/stand-in.ts';
+import { heardExterns, latestOnly } from '../runner/stand-ins/heard-externs.ts';
+import { type Base, type Hearing, holdRefusal } from '../runner/stand-ins/stand-in.ts';
 import { forPage } from '../runner/told.ts';
 
 /** What a host half asked of the program. */

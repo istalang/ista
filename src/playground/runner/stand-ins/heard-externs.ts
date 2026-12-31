@@ -13,7 +13,7 @@
  *   A test's base has no such watch, and the two would hear by two rules.
  */
 
-import type { HostCall, HostExterns } from '../../runtime/host/boundary/host-natives.ts';
+import type { HostCall, HostExterns } from '../../../runtime/host/boundary/host-natives.ts';
 import type { Hearing } from './stand-in.ts';
 
 /** `externs`, each telling the hearing `hearingOf` gives for its key, as it is asked and as it gave. */

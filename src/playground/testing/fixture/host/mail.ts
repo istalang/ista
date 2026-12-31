@@ -9,7 +9,7 @@
 
 import { successOf } from '../../../../foundation/language/well-known/variants.ts';
 import type { HostCall } from '../../../../runtime/host/boundary/host-natives.ts';
-import type { Base, PlaygroundPart } from '../../../runner/stand-in.ts';
+import type { Base, PlaygroundPart } from '../../../runner/stand-ins/stand-in.ts';
 
 export interface Mail {
   readonly to: string;

@@ -9,13 +9,15 @@
  *   told to the session, which makes it as it makes a page's, so there is one order of turns.
  */
 
-import { encodeJson } from '../../definition/formats/codec.ts';
-import type { ProgramInterface } from '../../definition/formats/interface.ts';
-import { Pending } from '../../foundation/structures/collections/pending.ts';
-import { thrownMessage } from '../../foundation/structures/thrown.ts';
-import type { HostAddress, HostsTogether } from '../../runtime/host/boundary/host-modules.ts';
-import type { Answer } from '../../runtime/instance-state.ts';
-import type { StandInLoaded, Told } from '../protocol/runner/runner-told.ts';
+import { encodeJson } from '../../../definition/formats/codec.ts';
+import type { ProgramInterface } from '../../../definition/formats/interface.ts';
+import { Pending } from '../../../foundation/structures/collections/pending.ts';
+import { thrownMessage } from '../../../foundation/structures/thrown.ts';
+import type { HostAddress, HostsTogether } from '../../../runtime/host/boundary/host-modules.ts';
+import type { Answer } from '../../../runtime/instance-state.ts';
+import type { StandInLoaded, Told } from '../../protocol/runner/runner-told.ts';
+import { forPage } from '../told.ts';
+import type { WatchedExterns } from '../watched-externs.ts';
 import { latestOnly } from './heard-externs.ts';
 import {
   type Base,
@@ -24,8 +26,6 @@ import {
   type PlaygroundPart,
   standInOf,
 } from './stand-in.ts';
-import { forPage } from './told.ts';
-import type { WatchedExterns } from './watched-externs.ts';
 
 type CommandAnswer = Extract<Told, { kind: 'commanded' }>['answer'];
 

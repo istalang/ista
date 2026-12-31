@@ -17,7 +17,7 @@ is decided by nothing but the host modules its program lists; no manifest settin
 the session, the runner and the page fit around it: `docs/arch/playground.md`.
 
 This is a public contract: its types are `PlaygroundPart` and `Base`
-(`src/playground/runner/stand-in.ts`), `PageSession`, `PanelSession` and `PanelReport`
+(`src/playground/runner/stand-ins/stand-in.ts`), `PageSession`, `PanelSession` and `PanelReport`
 (`src/playground/page/panels/panel-session.ts`) and `PanelModule` (`playground/kit/panel.ts`). The repo's
 real plug-in is the ORM's (`examples/orm/library/host/playground/`); the fixture every test of the
 base shares is `src/playground/testing/fixture/`.
@@ -52,7 +52,11 @@ export const playground = {
   and displays; one with no panels shows only in the calls it answers. Several panels share the
   one host half and its published state.
 - A panel's `page` is its module's address, relative to the host module's and resolved against it
-  (`standInOf`), so whoever shows it needs no path of the project's.
+  (`standInOf`), so whoever shows it needs no path of the project's. A part made by a module
+  shared between host files takes the page from each host file: a path is written in the file it
+  is relative to.
+- An extern that returns a `Result` gives one built by `successOf` or `failureOf`
+  (`@istalang/ista/host`), and reads one with `isSuccess`: no module spells a variant's name.
 - The package and version a panel is "from" are those of its host file, read by the base.
 - A part that is no part, two stand-ins of one id and a `connect` that throws each **refuse every
   start**, worded with the host; trying again is a new runner.
@@ -66,18 +70,30 @@ export const playground = {
 | Member | Meaning |
 | --- | --- |
 | `publish(state)` | its observable state, for its panels |
+| `publishes(read)` | gives a function that publishes what `read` gives, awaited, each time it is called: one reading at a time, the last asking always read; `undefined` leaves what was published |
+| `hears({ asked, settled })` | tells of every call of its own externs: as it is asked, and what its module gave with the milliseconds it took |
 | `commands(handler)` | what a person asks of it in a panel; the handler's result, awaited, is the command's answer |
 | `hold(call)` | leaves an asynchronous call pending until the person answers it: the extern returns what this gives |
 | `describe(call, { title, result, answeredBy, quiet, noun, panel })` | how one of its calls reads, in its own words: `quiet` keeps its plumbing out of Calls, `noun` names such a call ("statement"), `panel` is the panel of its own that Calls leads to |
 | `needsPerson(open)` | something of its own waits for the person, so play holds the clock |
 | `app.start`, `app.call` | start a function by its key; call into a running context, its result awaited |
 | `manifest` | the build's interface |
+| `scratch` | gives a folder of its own to keep files in; undefined where there is no disk, as in a page |
+
+- **What every stand-in needs is the base's.** A host half wraps none of its externs to hear them
+  (`hears`), keeps no order of its own readings (`publishes`), and names no path of the machine's
+  (`scratch`). The folder is empty at each clean start and removed by whoever runs the
+  playground: a thread's runner removes its own as it ends, and `ista dev` the folder they are
+  all in as it exits.
+- A call is heard by the key the program holds its extern by, around the module's own function: what
+  it returned, a promise's value once it has one. One that threw is the runtime's to tell.
 
 - Every external call and its result is recorded by the base whatever module implements it;
   `describe` only adds words.
 - What a stand-in publishes or answers a command with reaches a panel as plain JSON: a whole
   number as a number, never a bigint.
-- Only a call of its own that gives a future can be held; `hold` throws for another. An
+- Only a call of its own that gives a future can be held; `hold` throws for another, by one rule
+  for a runner's base and a test's (`holdRefusal`). An
   asynchronous extern no module implements is held by the base, for the person; a synchronous
   one refuses every start.
 - A held call is answered with a value, with the failure its type expects where it returns a
@@ -99,6 +115,15 @@ the page reads and does, the frame's own included:
 | Member | Meaning |
 | --- | --- |
 | `manifest` | the build's interface |
+| `scratch` | gives a folder of its own to keep files in; undefined where there is no disk, as in a page |
+
+- **What every stand-in needs is the base's.** A host half wraps none of its externs to hear them
+  (`hears`), keeps no order of its own readings (`publishes`), and names no path of the machine's
+  (`scratch`). The folder is empty at each clean start and removed by whoever runs the
+  playground: a thread's runner removes its own as it ends, and `ista dev` the folder they are
+  all in as it exits.
+- A call is heard by the key the program holds its extern by, around the module's own function: what
+  it returned, a promise's value once it has one. One that threw is the runtime's to tell.
 | `run` | none, playing, paused or ended, and its build |
 | `selection`, `select` | the start or context selected |
 | `starts`, `contexts`, `build` | as the page's view holds them: each start and context with its state and waits; the build that runs with its files, a newer one offered |
@@ -154,7 +179,8 @@ module importing nothing of the host half, so the panel's bundle holds no driver
 - A test of an Ista program uses the stand-in headless: the host module, `connect` never called.
 - A test of the plug-in uses `@istalang/ista/playground/testing`, with no page and no run:
   `recordingBase` records what a host half published, held, described and asked of the program,
-  and sends it commands; `recordingCall` is a call an extern is handed; `recordingSession` gives a
+  and sends it commands; its `externs` are the module's as a base binds them, heard and held by
+  the runner's own rules, and `recordingCall` is a call one is handed; `recordingSession` gives a
   panel and its `report` what they read and records what the panel did.
 - The real backend implements the same external calls and has no playground part.
 

@@ -11,7 +11,7 @@ import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import { hostsTogether } from '../../runtime/host/boundary/host-modules.ts';
 import type { HostCall, HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 import { pacedTest } from '../../runtime/host/entries/paced-run.test-kit.ts';
-import type { PlaygroundPart } from '../runner/stand-in.ts';
+import type { PlaygroundPart } from '../runner/stand-ins/stand-in.ts';
 import { report as heldReport } from './fixture/host/held-panel.ts';
 import type { MailState } from './fixture/host/mail.ts';
 import { report as outboxReport } from './fixture/host/outbox-panel.ts';

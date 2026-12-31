@@ -17,9 +17,9 @@
  *   does today.
  */
 
-import type { ProgramInterface } from '../../definition/formats/interface.ts';
-import type { HostCall } from '../../runtime/host/boundary/host-natives.ts';
-import type { CallWords, PanelListed, StandInLoaded } from '../protocol/runner/runner-told.ts';
+import type { ProgramInterface } from '../../../definition/formats/interface.ts';
+import type { HostCall } from '../../../runtime/host/boundary/host-natives.ts';
+import type { CallWords, PanelListed, StandInLoaded } from '../../protocol/runner/runner-told.ts';
 
 /** A call of one of a stand-in's own externs, as its hearing is told of it. */
 export interface CallHeard {
@@ -30,7 +30,7 @@ export interface CallHeard {
   readonly call: HostCall;
 }
 
-/** What a stand-in hears of its own externs (runner/heard-externs.ts). */
+/** What a stand-in hears of its own externs (runner/stand-ins/heard-externs.ts). */
 export interface Hearing {
   /** An extern is asked, before its module runs it. */
   readonly asked?: (heard: CallHeard) => void;
@@ -44,8 +44,8 @@ export interface Base {
   readonly publish: (state: unknown) => void;
   /**
    * Publishes what `read` gives, awaited, whenever the function this gives is called: one reading
-   * at a time, the last asking always read (runner/heard-externs.ts `latestOnly`). For a state
-   * read from outside the module, where `publish` alone would let an older reading land last.
+   * at a time, the last asking always read (runner/stand-ins/heard-externs.ts `latestOnly`). For a
+   * state read from outside the module, where `publish` alone would let an older reading land last.
    */
   readonly publishes: (read: () => unknown) => () => void;
   /** Tells `hearing` of every call of the module's own externs, in place of what was heard before. */
