@@ -3,7 +3,7 @@ description: how a playground's session, runner and page fit — where each runs
 owner: tech-lead
 status: active
 applies_to: ista
-last_verified: 2026-12-30
+last_verified: 2026-12-31
 last_updated: 2026-12-31
 tags: [playground, session, runner, host-modules]
 ---
@@ -87,7 +87,12 @@ Both are types (`protocol/`), the same in both shells, with what the two sides m
   (`lost`) and goes on trying by itself; the view holds it (`Viewed.lost`) and the frame says it.
   No command waits on a session that is gone, or was never reached: it is refused.
 - A place in the code is a `SourceLine`; what is awaited has one shape (`Awaited`), a wait's and
-  a recorded future's alike.
+  a recorded future's alike: a union by kind, a timer with the id of the future it fills in its
+  run, so two of one instant are two. What fires is an instant (`TimerNamed`), never one timer.
+- **A fact is said once on the wire:** a failure is `Failure` (its trace read into lines by the
+  runner), a start says `isMain` (its name is the session's own spelling, which no reader
+  parses), and a moment says what happened while its `stood` says how the stream stood from it:
+  what it awaits, what it returned, why it failed. A page holds a run's moments with no hole.
 
 ## Builds
 
@@ -136,7 +141,7 @@ build always records and exports every start and every exportable public constan
   over is `unsettled` at its wait, keeping its waits as a context left open keeps its own, and a
   crash let through to a call a context's job made failed that context.
 - **Moments** (`session/run/moments.ts`) are the run's one history, over every start and context:
-  began, called, awaited, answered, saved, returned, failed, unsettled, each numbered in one
+  began, called, awaited, answered, saved, returned, failed, unsettled, ran, each numbered in one
   order with its stream's step and the clock's time as it happened. Read off what each change of
   a stream tells (a commit's calls, a start's end, its waits gone and standing), told as the
   runner goes quiet, once, and kept whole for the run's life. A context's own commits are its

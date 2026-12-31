@@ -3,22 +3,24 @@ description: what two or more phases of the playground task share — the two pr
 owner: toolchain
 status: active
 applies_to: playground base
-last_verified: 2026-12-30
-last_updated: 2026-12-30
+last_verified: 2026-12-31
+last_updated: 2026-12-31
 tags: [playground, contracts, plan]
 ---
 
 # Playground: shared contracts
 
-Meaning is fixed here; the owning phase writes the TypeScript, in the named module, and every
-other phase imports it from there. Until the owner merges, a consumer stubs the shape below. A
-change is asked of the lead. Source of each shape: `reports/p0.md` and the spike named.
+What crosses between the parts of a playground, as it is now: the TypeScript is in the module
+named, and this says what it means. The session's types and the reasons for them are
+`design-session.md`. A change is asked of the lead. §1, §5 and §6 still name the phase that built
+each surface (`plan-built.md`).
 
 ## 1. Folders and shared files
 
 | Surface | Owner | Others |
 | --- | --- | --- |
-| `src/playground/protocol/` (both protocols, as types only, the answers of `steps` and `variables` included) | P1c | import |
+| `src/playground/protocol/` (both protocols, the answers of `steps` and `variables` included: types, but for how an answer is read and a refusal written, and what both sides agree on, `agreed.ts`); it imports nothing of `history/`, `session/` or `page/` | P1c | import |
+| `src/playground/record/`: the ring a stream's statement record is kept in, on both sides of the runner (§4) | P4b | the session and the runner |
 | `src/playground/session/` | P1c | P4b adds `session/record/` |
 | `src/playground/runner/`: the runner, and its worker-thread host (a Node-only module) | P1c | P2b imports the thread's; P2c writes the web worker's only |
 | `src/playground/page/`: the `Transport` type, the one projection of events into what `session` shows, the in-process transport | P1c | P2a binds it to React; P2b's test client and the lead's end-to-end use it |
@@ -46,59 +48,67 @@ change is asked of the lead. Source of each shape: `reports/p0.md` and the spike
   `biome.jsonc` with that reason, and nothing inside the package imports through one.
 - Owners are stated here only; `plan.md` cites them.
 
-## 2. Session ↔ runner (owner P1c; spike 1, `research/spike-patches/spike-1-protocol.ts.txt`)
+## 2. Session ↔ runner (`src/playground/protocol/runner/`)
 
 Program values cross as canonical JSON text, and a time as a number of milliseconds, in both
-protocols: the runner alone converts from and to the runtime's. The session asks, numbered; the
-runner tells.
+protocols: the runner alone converts from and to the runtime's, a failure's trace text into its
+lines too. The statement record is the one exception (§4). The session asks, numbered; the runner
+tells.
 
 **Who ran something is a tagged ref,** `RanBy = { start: name } | { context: name }`, in both
 protocols, wherever a call, a log, a timer, a context's parent or the page's selection names one:
 a start and a context may bear one name (`main` calling into a context `main`), so a bare name
 never says which.
 
-| Ask | Meaning |
+| Ask (`Turn`, `Ask`) | Meaning |
 | --- | --- |
-| `load { program, hosts, now, stepsKept }` | the built module and each host module's address; how many steps of a stream of the record the session keeps, which the runner keeps too (§4); answered by `loaded` |
+| `load { program, interface, hosts, now, stepsKept }` | the built module and each host module's address; how many steps of a stream of the record the session keeps, which the runner keeps too (§4); answered by `loaded` |
 | `start { name, function, arguments }` | start `main` or a start, under a name |
-| `call { id, context, function, arguments }` | call into a running context |
+| `call { id, context, function, arguments, makes? }` | call into a running context, or into one the call makes |
 | `settle { call, outcome }` | **the only way an answer reaches the program**, a module's or a person's |
-| `fire { timer { of, at }, now }` | let the timers of one start or context, of one instant, through |
+| `fire { timer { of, at }, now }` | let the timers of one start or context due by one instant through: an instant fires, never one timer of several of it, or a `select` would decide as no clock could |
 | `time { now }` | move the clock |
-| `serve` | keep contexts running with no live code of the program's |
+| `serve { name }` | keep contexts running with no live code of the program's |
 | `command { standIn, command, id }` | a panel's command; answered by `commanded { id, result }` |
 | `ping` | answered `pong` at once; no answer means the thread is busy |
 
 | Told | Meaning |
 | --- | --- |
-| `loaded { standIns, unanswered, refusals }` | panels and summaries; sync externs nobody implements; `connect`s that threw |
+| `loaded { standIns, implementers, unanswered, refusals }` | panels and summaries; sync externs nobody implements; `connect`s that threw |
 | `published`, `needsPerson`, `commanded` | a stand-in's state, its wait for the person, a command's answer |
+| `requested { standIn, request }` | a stand-in's host half asks a start or a call of the program: a `Turn` of that kind but for what the session alone gives one (`AppRequest`, derived from `Turn`) |
 | `called { call, key, arguments, by, job, site, waits, fills }` | an external call; `by` is who made it (the context whose job it is, where a job made it), and the line of a job's is its `delegate`'s (§5); `fills { in, future }` is the future it fills, by the run it was made in (a ref) and the future's id there, which a wait on it and the record name it by |
 | `described { call, words }`, `held { call }`, `withdrawn { call }` | a stand-in's words; a call left for the person; a call nobody waits for any more |
 | `answered { call, outcome }` | a module's result, **not yet let through**: the session settles it |
-| `committed { instance, parent, own, state, waits }` | a context's commit, `parent` a ref; `own: false` is bookkeeping |
-| `waiting { start, waits }` | where a start's calls wait: kind, until, line (a context's are in its commits); a wait on a call carries its `future`, and any wait the `frame` of the author's call it stands in, in its run's record (§4) |
-| `logged`, `ended { start, end }` | logs, each `by` a ref; a start's result (a context's panic is its commit) |
+| `committed { instance, parent, own, state, waits, calls, open }` | a context's commit, `parent` a ref; `own: false` is bookkeeping; `calls` each call into it that began (by its function) or returned (with its value) in the segment, `open` how many still run; `state` `panicked` or `terminated` is a `Failure` |
+| `waiting { start, waits }` | where a start's calls wait (a context's are in its commits): a `WaitTold`, the runtime's `Wait` with a timer's time a number. A wait on a timer or a call carries its `future`, and any wait the `frame` of the call it stands in, in its run's record (§4) |
+| `logged`, `ended { start, end }` | logs, each `by` a ref; how a start ended: `finished` with its value, `failed` (a `Failure`), `unsettled` (a context's panic is its commit) |
+| `returned { id, end }` | how a call into a context the session made ended |
 | `recorded { of, events }` | the statement record (§4): what the runs of `of` (a ref) told since it was last told, the runtime's events as they are, always before anything else told after them |
 | `recordStands { of, state }` | a stream of the record as it stands, whole, in place of the events since it was last told: its runs told more than is kept before they could be told (§4) |
 | `quiet { after, timers, running }` | nothing is ready; `after` is the last ask applied |
 
 - An outcome is a value, the expected failure (a value of the call's `Err`), or a crash.
+- **A failure is declared once:** `Failure { message, trace: TraceLine[] }` (`runner-told.ts`), the
+  lines innermost first, each a frame with its `Site` or text; empty for a failure no code ran to
+  (a start or a call refused). The runner reads the trace's text; nothing after it does.
 - "Nothing else can happen" is: `quiet.after` is the last ask sent, no call open, no stand-in
   needing the person. Only then may play move the clock.
-- A runner is `{ send, receive, kill }`: P1c's over a worker thread, P2c's over a web worker. Host modules reach it as addresses (a `blob:` address does not load in a thread).
+- A runner is `{ send, receive, kill }`: one over a worker thread, one over a web worker. Host modules reach it as addresses (a `blob:` address does not load in a thread).
 
-## 3. Page ↔ session (owner P1c; transports P2b and P2c; spike 2)
+## 3. Page ↔ session (`src/playground/protocol/page-commands.ts`, `page-events.ts`, `awaited.ts`, `ran-by.ts`)
 
 - First message `hello { protocol, session, resumed }`. `resumed: false` drops what the page holds;
-  a `protocol` other than the page's `protocolVersion` is not read: the page loads again, once.
+  a `protocol` other than the page's `protocolVersion` (`protocol/agreed.ts`, 2) is not read: the
+  page loads again, once. The version goes up at each change a page or a session of the version
+  before would misread.
 - Events are numbered `<session>:<n>`; a stream is reopened with `after`. A command carries the
   session; a wrong one is refused (409 locally).
 - `Transport` is `{ send(command): Promise<answer>, events(after, heard), close() }`. Three
-  exist: in-process (P1c), HTTP (P2b: 127.0.0.1, the token first in the path, events as a
-  stream, commands as posts), a worker's messages (P2c).
+  exist: in-process, HTTP (127.0.0.1, the token first in the path, events as a stream, commands
+  as posts), a worker's messages.
 - The projection, `viewOf(transport)`, is the only code that turns events into the `session` of
-  `design.md` §4.2 and the frame's view. P2a's `usePlayground(view)` binds a view to React and
+  `design.md` §4.2 and the frame's view. `usePlayground(view)` binds a view to React and
   adds nothing: a page's entry makes the view and closes it, never a component, since making one
   opens the event stream.
 - A transport that can lose its session (HTTP's; never a session in the page's own process or
@@ -114,37 +124,69 @@ never says which.
 
 | Command | Meaning |
 | --- | --- |
-| `start`, `call` | as the runner's, by name |
+| `start`, `call` | as the runner's, by name; `start` is answered `{ ran: RanBy }`, what it began: `{ start }` for live code, `{ context }` for a function that runs in a context (§7.2) |
+| `breakpoint`, `breakpoints`, `built` | §7.6 |
 | `answer { call, outcome }` | a person's answer to a held call |
-| `play`, `pause`, `step` | pacing; `step` while playing pauses first, and lets exactly one through |
-| `stepTo { way, of, from?, libraries }` | a debugger's step (P5b reopened): `way` is `back`, `over`, `into`, `out` within the stream of `of`, or `context`, the next line another runs (a library's counts only with `libraries`: a wait resumed on its line to wait again is passed over); `from` a `Place { moment, step? }`, `libraries` whether an into stops at a library's lines. It pauses the program. Answered `{ place, short?, call? }`: at once where what already ran holds the place, else once the run came to it, paused there. `short` says why it came to none, `place` then the newest of `of`: `person` (what it steps waits for the person: by its own waits where nothing else among them can come, through the contexts it awaits for any call open for the person, even beside a timer; `call` names that call), `nothing` (nothing is left to let through), `left` (the person did something else to the pace). `context`, where `of` is held back so by another's call, stands where that one waits, nothing run. `back` from the first line is refused |
+| `play { from? }`, `pause`, `step` | pacing; `step` while playing pauses first, and lets exactly one through; `play` from a place looked at goes to the next hit after it (§7.6) |
+| `stepTo { way, of, from?, libraries }` | a debugger's step: `way` is `back`, `over`, `into`, `out` within the stream of `of`, or `context`, the next line another runs (a library's counts only with `libraries`: a wait resumed on its line to wait again is passed over); `from` a `Place { moment, step? }`, `libraries` whether an into stops at a library's lines. It pauses the program. Answered `{ place, short?, call? }`: at once where what already ran holds the place, else once the run came to it, paused there. `short` says why it came to none, `place` then the newest of `of`: `person` (what it steps waits for the person: by its own waits where nothing else among them can come, through the contexts it awaits for any call open for the person, even beside a timer; `call` names that call), `nothing` (nothing is left to let through), `left` (the person did something else to the pace). `context`, where `of` is held back so by another's call, stands where that one waits, nothing run. `back` from the first line is refused |
 | `places { after, libraries }` | every place there is to look at (§7.3): `{ stretches }`, each `{ moment, places, ran }`, `moment` the first of its stretch, `places` in order, `ran` whether it began a line; those of the stretches that a moment after the one numbered `after` is of, all with −1. A library's lines only with `libraries` |
 | `clock { by \| to \| timer }` | move the clock by hand |
-| `build { version }`, `example { id }` | web only: build the program as of that version of its texts (how many changes the page made to them, P5h); switch to an example's text and host modules, a clean start |
+| `build { version }`, `example { id }` | web only: build the program as of that version of its texts (how many changes the page made to them); switch to an example's text and host modules, a clean start |
 | `source { file }` | local only: answered with the text and its highlighted spans |
 | `stop`, `takeBuild`, `tryAgain` | kill the runner; switch to the offered build; a new runner after a refused start |
 | `standIn { id, command }` | to a host half; answered |
-| `steps { stream, from, to }`, `variables { stream, at }` | the record (§4), a stream named by `streamOf(ran)` (`start:<name>`, `context:<name>`); `steps` answers the steps numbered `from` to `to`, both among them, that are kept, each with its number and each statement with what it changed: the numbers have holes where steps were dropped (§4), so a step is found by its `step`, never by its place in the answer, and what dropped steps changed under a statement kept is told once per variable, as it last stood; `variables` takes `at`, a step, or `frame`, a running frame: the stack at that step, innermost first, library frames included, as the step begins: what its own line writes is there from the next one on, or the stack of that frame as it stands now, which is kept whatever steps were dropped; a frame some line waits for says `isWaitedFor` (P5b), which a step out goes to; refused for a step not kept or a frame that runs no more. Names are resolved and a value is a `RecordedValue` (`protocol/record/record-protocol.ts`): a whole number as its digits, a struct's fields by name, a future as `{ id, of }` |
+| `steps { stream, from, to }`, `variables { stream, at }` | the record (§4), a stream named by `streamOf(ran)` (`start:<name>`, `context:<name>`); `steps` answers the steps numbered `from` to `to`, both among them, that are kept, each with its number and each statement with what it changed: the numbers have holes where steps were dropped (§4), so a step is found by its `step`, never by its place in the answer, and what dropped steps changed under a statement kept is told once per variable, as it last stood; `variables` takes `at`, a step, or `frame`, a running frame: the stack at that step, innermost first, library frames included, as the step begins: what its own line writes is there from the next one on, or the stack of that frame as it stands now, which is kept whatever steps were dropped; a frame some line waits for says `isWaitedFor`, which a step out goes to; refused for a step not kept or a frame that runs no more. Names are resolved and a value is a `RecordedValue` (`protocol/record/record-protocol.ts`): a whole number as its digits, a struct's fields by name, a future as `{ id, of }` |
+
+
+An answer is `Answered<Kind>`: `done` with its result, or `refused` with why. How one is read
+(`resultOf`, `refusalOf`) and a refusal written (`refused`) are beside the type, for a session, a
+transport that could not reach one and a page alike.
 
 | Event | Carries |
 | --- | --- |
-| `build` | number, diagnostics, interface, offered or taken, stale; its files; `project`: the entry, files and packages as last read, whatever came of the build |
-| `run` | none, playing, paused or ended (how), build, busy since |
+| `build` | number, diagnostics, interface, offered or taken, stale, `making` (a shell is making one); its files; `project`: the entry, files and packages as last read, whatever came of the build |
+| `run` | none, playing, paused or ended (how: `RunEnd`), build, busy since |
 | `next` | what one step would let through, and the held queue |
-| `start`, `context` | two kinds, never one: name, state, result or error, and **its waits** (kind, since, until, line, the panel each belongs to, and the `frame` of its stream's record it stands in, which `variables` reads the stack of); a start's function, a context's parent (a ref). A context says the `function` it runs and its first `input` once its record told them: the function a block of one call calls, with what that call gave it; any other block by its own name, with no input. No `wait` event: a wait is told with what waits |
-| `save` | a context's own commit: context, time, line |
-| `call` | state (open; answered, held; done), key, arguments, answer, asked, answered, answerer (kind and words), `by` (a ref), line |
-| `clock`, `timer` | the time; each timer `{ of, at }` (a ref and its instant), due or not |
-| `log` | level, text, fields, `by` (a ref, or `{ standIn }` for a stand-in's own words: a start it asked for refused), line |
-| `standIn` | id, package and version, panels, published state, needs the person, failed with its error |
+| `start`, `context` | two kinds, never one: name and how it stands (`Standing`, §7.2). A start says its `function` (its start key) and `isMain`, whether it is the start of the program's `main`: its `name` is the session's own spelling, which tells it from another and says nothing more, so no reader compares or parses one. A context says its `parent` (a ref), `startedBy` where a start of the session's made it, and the `function` it runs with its first `input` once its record told them: the function a block of one call calls, with what that call gave it; any other block by its own name, with no input. No `wait` event: a wait is told with what waits |
+| `moment` | what happened in a stream, in the run's one order (§7.1) |
+| `call` | state (open; held; done; withdrawn; unanswered), key, arguments, outcome, asked, answered, answerer (kind and words), `by` (a ref), its lines (`site`, `authorSite`, §7.3) and where it happened (§7.5) |
+| `clock`, `timer` | the time, and where the run's clean start set it; each run awaiting a timer `{ of, at }` (a ref and its earliest instant), due or not: only timers something awaits |
+| `log` | level, text, fields, `by` (a ref, or `{ standIn }` for a stand-in's own words: a start it asked for refused), line, `where` (§7.5) |
+| `standIn` | id, package and version, panels, published state, needs the person, failed with its error, `where` |
 | `record` | a stream's span of step numbers, `first` the oldest kept and `last` the newest, those between with holes where steps were dropped, so never a count (§4); `authorsFrom`, the number from which every step of the person's own code is kept (0 with none dropped), which is what says "earlier steps are no longer kept" of a stretch beginning before it; `othersFrom`, the same of every other step, a library's and the std's, so a step not kept below either was dropped, where one above `last` is not recorded yet |
+| `breakpoints`, `hit` | §7.6 |
+| `panel` | a panel's file changed: the frame loads it with the next attempt |
 
-What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer \| instance \| call \| job \| other, until?, instance?, call?, standIn? }`. A wait (`WaitShown`) is one with `since`, its line, waypoint and `frame`; what a recorded future is `of` is one too, so a page shows both by one renderer. `SessionSeams.stepsKept` says how many steps of the person's frames a session keeps of each stream, and as many of the others'; unless said, 10,000 of the person's and 25,000 of the others' (`session/run/run-kept.ts` says what a window costs); a session keeps its own record, with no seam to read one by.
+**What is awaited** is a union by kind (`Awaited`, `protocol/awaited.ts`), so no field is optional
+that its kind always has:
 
+```ts
+type Awaited =
+  | { kind: 'timer'; timer: number; until: number }
+  | { kind: 'instance'; instance: string }
+  | { kind: 'call' | 'job'; call?: number; standIn?: string }
+  | { kind: 'other' };
+```
+
+- **A timer has an identity,** `timer`: the id of the future it fills in the run that made it, as
+  an external call's is. Two timers of one instant are two; where one was made
+  (`WaitShown.set`) is kept by it. What fires stays an instant, `TimerNamed { of, at }`.
+- `call` and `job` are two kinds of one shape: a job's result is awaited before any call of it
+  is open, and a page says which. The call one is on is read by `callAwaited`.
+- A wait (`WaitShown`) is one with `since`, its line, waypoint, the `frame` it stands in and, of
+  a timer, where it was made (`set`); what a recorded future is `of` is one too, so a page shows
+  both by one renderer.
+- **How an event is held** is agreed beside the shapes (`protocol/agreed.ts`): the last
+  `passingKept` (10,000) log lines, each told from another by its event's `id`, and the last
+  `standInStatesKept` (32) states of a stand-in, by the session's log and the page's projection
+  alike. Every moment of a run is held, with no hole, a moment's place its number.
+- `SessionSeams.stepsKept` says how many steps of the person's frames a session keeps of each
+  stream, and as many of the others'; unless said, 10,000 of the person's and 25,000 of the
+  others' (`session/run/run-kept.ts` says what a window costs).
 - Each entry of `BuildShown.files` carries `module`, the module's id as a `Site` names it, beside
   its path: the page reads a site's source through it and spells no module id itself.
 
-## 4. The statement record (owner P4a for the events, P4b for the stream; spike 5)
+## 4. The statement record
 
 - One stream per (instance, durable or live), in two windows of one size: the last steps of the
   person's frames (a call's `whose` is `author`), and the last of every other's, so a library's
@@ -154,7 +196,7 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
   dropped step did (stack, variables) is folded into the step kept before it, or into the state
   before them all, so a step kept still gives its stack and values, and a dropped start never
   loses the present.
-- Events, as P4a built them (`src/runtime/observer/record.ts` is the exact shape):
+- Events (`src/runtime/observer/record.ts` is the exact shape):
   - `call { frame, function, parent?, inputs?, whose }`: frames numbered per stream, the stack
     the chain of `parent`; `whose` the function called is, `author`, `library` or
     `std`: by its module, or for an extern by the module declaring it (§7.1a); `inputs` absent on a frame of the
@@ -162,11 +204,11 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
   - `statement { frame, at }`: `at` an instruction of the frame's function; its line from the
     Definition's spans.
   - `set { frame, variable, value }`: the variable by position in the entry's `variables`, after
-    the statement that wrote it. P4b folds what a statement changed.
+    the statement that wrote it. The stream folds what a statement changed.
   - `return { frame, value }`; `unwound { frame }` (stopped, or left by a panic).
   - `restored { kept }`: only the stream's first `kept` events stand.
   - `of { frame, of }`: code in a frame whose statements are untold (the std's) made a future; `of` is the runtime's `WaitCause`
-    (`run/executions/waits.ts`, the one a wait's reading uses): `timer { until }`,
+    (`runtime/observer/waits.ts`, the one a wait's reading uses): `timer { until, future }`,
     `instance { instance }`, `call { extern, future }`, the future's id in its run, which the
     host's extern is given too (`HostCall.future`). A future carrying `frame` leads to its cause
     through this event, so no reader knows a std function by name. An async call of the std's given
@@ -180,14 +222,13 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
   `{ integer, negative, digits }`; what a start gave at ten times those sizes; a handle to an instance as `{ instance, type, name }`.
 - The seam: `HostBinding.observer?: RunObserver` (`src/runtime/observer/observer.ts`), whose
   `recording(of: RunNamed)` gives who listens to a stream, asked once. A runtime keeps the streams,
-  each with its counters and frames, across its worlds; a new runtime begins afresh. P4b owns the windows and
-  the fold (`src/playground/protocol/record/stream-steps.ts`): the last steps of a stream, with
-  the calls' state before them.
+  each with its counters and frames, across its worlds; a new runtime begins afresh. The windows and
+  the fold are `StreamSteps` (`src/playground/record/stream-steps.ts`): the last steps of a stream,
+  with the calls' state before them.
 - Definition, recording builds only: a `statement` instruction, `variables` on recorded entries
   (names in `ProgramDebug.functions[].variables`), and `written: true` on a call its author
   wrote, so the frames of operators, conversions and loop cursors are left out. Recorded is an
-  entry written from a body in the program's own packages, marked `written` (in place of P1b's
-  `authored`; Library lines): the person's code and a library's alike, which of the two its
+  entry written from a body in the program's own packages, marked `written`: the person's code and a library's alike, which of the two its
   module says, so a constant's initializer and a context constant's
   accessor are not told. Definition v34, run tables v13, each marked `recording` in such a
   build. Those entries stay unoptimized because the build records, not because they have names.
@@ -199,14 +240,21 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
   second, its first stretch at once, and before anything else the runner tells. What gathers
   meanwhile is bounded: past `stepsKept` events they are let go and the stream is told as it
   stands (`recordStands`, `StreamSteps.state`), which the runner keeps beside for that
-  (`protocol/record/stream-steps.ts`, kept on both sides). So an endless loop, which never hears its
+  (`record/stream-steps.ts`, kept on both sides). Its `StreamState` is the one shape of the record
+  that crosses whole, by structured clone alone: never JSON, never to a page. So an endless loop, which never hears its
   session, posts a bounded size at a bounded rate, a stop is answered, and a page gets a `record`
   event a few times a second; what a killed runner had not told yet is lost.
-- Settled by P4b: a stream's state is its record's, which a host binds (the seam above); a
+- A stream's state is its record's, which a host binds (the seam above); a
   future `of` a call is tied to the session's `called { call }` by the run and the future's id
   (`fills`, §2); a wait is tied to its stack by the frame it names (`Wait.frame`), never by a step, which leaves the window while the wait stands.
 - A plain build's emitted code is what it was. Its encoded Definition and its run tables are new
   format versions (the optional fields' absent marks, the mark `written`), so its hash is new too.
+
+- **A step as a page reads it** is a `RecordedStep` (`protocol/record/record-protocol.ts`): a
+  `call`, a `statement` with what it changed, a `return`, an `unwound`. A statement's step carries
+  `over?: number`, the step that ended it (the next of its frame that is no call, the frame's
+  return or its unwinding; none while it is open): what it changed shows from there on. Declared;
+  told once the record says it (`plan.md` § P4b).
 
 ## 5. Toolchain entries (spikes 1, 3, 4)
 
@@ -295,15 +343,13 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
     first script; P2a's `index.html` carries none. The local `loadPanel` is P2a's: import the
     panel's address, swap the stylesheet link to the next attempt, wait for its load, resolve.
 
-## 7. Moments and the position looked at (owner P5a; consumer P5b)
 
-Why: the page was told the present alone (a standing, its waits, a save with no step), so the
-timeline lost what passed and nothing placed a step in time (`research/exploratory-qa-1.md`,
-root cause 1). One history, told by the session, read by every panel.
+## 7. A run's history and the place looked at
 
-### 7.1 The `moment` event (`src/playground/protocol/page-events.ts`)
+One history, told by the session and read by every panel: the page is told what happened and
+where, and derives a place looked at from it.
 
-It replaces the `save` event: a save is a moment.
+### 7.1 The `moment` event
 
 ```ts
 | {
@@ -318,45 +364,48 @@ It replaces the `save` event: a save is a moment.
     readonly at: number;
     readonly site: Site | undefined;
     readonly what: MomentWhat;
-    /** How its stream stood from it, until its next moment (§7.6). */
+    /** How its stream stood from it, until its next moment. */
     readonly stood: Standing;
   }
 
-export type MomentWhat =
-  /** The stream began running: a start begun, a context made, by a host's call too. */
-  | { readonly kind: 'began' }
-  /** A call into a context that already stood began running in it: the function, as its record names it. */
-  | { readonly kind: 'called'; readonly function: string }
-  /** It stopped, awaiting these: one moment a stop, several where it chooses (`select`). */
-  | { readonly kind: 'awaited'; readonly on: readonly Awaited[] }
-  /** What it awaited was answered, and it runs on. */
-  | { readonly kind: 'answered'; readonly on: Awaited; readonly outcome?: Outcome }
-  /** A context's commit: what it had awaited, where the stretch saved began by an answer. */
-  | { readonly kind: 'saved'; readonly awaited: Awaited | undefined; readonly outcome?: Outcome }
-  /** A call of it returned `value`, as its record shows one; none where its run tells no record. */
-  | { readonly kind: 'returned'; readonly value: RecordedValue | undefined }
-  /** The stretch failed: a panic, or a crash answered into it. Never also a `saved`. */
-  | { readonly kind: 'failed'; readonly message: string }
-  /** A start ended with what it began still open: neither returned nor failed. */
-  | { readonly kind: 'unsettled' };
+type MomentWhat =
+  | { kind: 'began' | 'awaited' | 'returned' | 'failed' | 'unsettled' | 'ran' }
+  | { kind: 'called'; function: string }
+  | { kind: 'answered'; on: Awaited; outcome?: Outcome }
+  | { kind: 'saved'; awaited?: Awaited; outcome?: Outcome };
 ```
 
-- **Told as the runner goes quiet,** and as a run ends: what a turn did is known whole only
-  then (a wait heard first as `other` gets its cause, a stretch that failed is restored). `at`
-  and `step` stay those of when it happened, never of when it was told.
+- **A moment says a thing once:** `what` says what happened, `stood` how the stream stood from
+  it. What an `awaited` awaits is `stood.waits`, why a `failed` did `stood.error`, and what a
+  `returned` gave `stood.returned`, where the return left the stream standing returned: a call
+  that returned into a context still waiting leaves it `waiting`, and its value is its caller's
+  to show (the `call` command's answer, the awaiting stream's record).
+- **The kinds:** `began`, a start begun or a context made, by a host's call too; `called`, a call
+  into a context that already stood began running in it, `function` as its record names it
+  (`/pkg/main.twice`), never a start key; `awaited`, it stopped, one moment a stop, awaiting
+  several where it chooses (`select`); `answered`, what it awaited was answered and it runs on;
+  `saved`, a context's commit, with what the stretch saved had awaited where an answer began it;
+  `returned`, a call of it returned; `failed`, by a panic or a crash answered into it, never also
+  a `saved`; `unsettled`, a start ended with what it began still open; `ran`, its stream ran
+  steps for another's sake, which are no stretch of its own (declared; told by `plan.md` § P5a).
+- **`stood`:** the last moment of a change and its `saved` carry the standing the session keeps by
+  that change (state, `returned`, `error`, and the waits as a `start` or `context` event tells
+  them); a moment before them in the same change is `running`, or `returned` with its value until
+  the call after it. So how a start or a context stands is derived once, by the session.
+- **Told as the runner stays quiet,** and as a run ends: what a turn did is known whole only
+  then (a wait heard first as `other` gets its cause, a stretch that failed is restored). A quiet
+  that sets it going again (the session asking it to serve the contexts) tells none, so a wait on
+  a job is told with the call that job made. `at` and `step` stay those of when it happened.
 - **In a stream's change, in this order:** `began` or `called`, each `answered`, then its end
   (`returned`, `failed`, `unsettled`) or `awaited`, then `saved`. `answered` and `called` stand
   at the step of the stream's moment before them.
-- **What ran is the runtime's to tell** (P5f): a context's commit says each call into it that
-  began, by its function, and each that returned, with its value, and how many still run
-  (runtime `Commit.calls`, `Commit.open`); a
-  start's end says what it gave. Nothing is read off the statement record, so a return whose
-  step the record dropped keeps its value, and a call the program makes into a context is
-  `called` as one a page makes is. `called.function` is the function as the record names it
-  (`/pkg/main.twice`, as a context's `function`), never a start key.
+- **What ran is the runtime's to tell:** a context's commit says each call into it that began and
+  each that returned, and how many still run (`committed`, §2); a start's end says what it gave.
+  Nothing is read off the statement record, so a return whose step the record dropped keeps its
+  value.
 - **A save is told after the end of the stretch it saved:** the runtime often commits once more
   before a call's return is told (the std's own await under it), and the save is told behind
-  that return.
+  that return. A save with no wait has its commit's line as `site`.
 - **Immutable and whole:** a moment is told once, in order, and never changes; the session keeps
   every moment of a run until the next clean start, whatever steps a record drops. A `run` event
   with a new number drops them on the page.
@@ -365,12 +414,67 @@ export type MomentWhat =
   Nothing takes time inside a stretch, so its steps are at its ending moment's time.
 - **A failed stretch that runs again** (§4) tells `failed`, then `answered` again from the save
   it went back to: the history keeps the failure, the record drops its steps.
-- **A save with no wait** has its commit's line as `site`.
 
-### 7.1a Whose line a site is (Library lines; owner P4a, consumer P5b)
+### 7.2 How a start or a context stands
+
+```ts
+interface Standing {
+  state: 'running' | 'waiting' | 'resting' | 'returned' | 'unsettled' | 'failed';
+  waits: readonly WaitShown[];
+  returned?: RecordedValue;
+  error?: Failure & { frame?: number };
+}
+
+type RunEnd =
+  | { how: 'stopped' } | { how: 'finished' }
+  | { how: 'crashed'; call: number }
+  | { how: 'panicked'; start: string; message: string }
+  | { how: 'failed'; message: string };
+```
+
+- `waiting` always has a wait. `resting` is a context alive with no wait and no return known,
+  until a call comes. `returned` is a start or a context whose function returned: a context
+  called again stands `returned` with what the last call gave, and one whose commit says a call
+  into it is still open, waiting on nothing told, is `running`.
+- **What it returned has one shape,** a `RecordedValue`, for a start, a context at rest and one
+  that ended alike (a `call` command still answers `json`).
+- **A run that panicked names its start and message;** its trace is that start's
+  (`Standing.error`).
+- **A crash fails what it came into where that waited:** the context at its wait on the job, the
+  start that served it at its wait on that context. The `failed` moment's `site` is that wait's
+  line, and `Standing.error.frame` its frame, as `WaitShown.frame` is a wait's: a page reads a
+  failed standing's stack in that frame, else at its record's last step.
+- **What a run's end leaves open:** a start not over is `unsettled`, standing on what it awaited,
+  its `unsettled` moment at that wait (the wait's site, the step of the stream's last moment);
+  one on no wait was running. A crash let through to a call a context's job made fails that
+  context, `answered` by the crash then `failed`. A context is never `unsettled`: it is the
+  store's, and stands by its last commit. A call open then is `unanswered`: it keeps `asked` and
+  has no `answered`.
+- **A start, with no run alive,** takes the newest build (as `takeBuild` then `start`). The clock
+  of a run is set to the real time as the first start of a clean state comes; one a person moved
+  before that stays (`clock.started`).
+- **`start` of a function that runs in a context** (`mark: 'ista'` in the interface) is the
+  session calling it into a context of its own, with no parent: it stands among the contexts,
+  never the starts, saying who asked for it (`startedBy: 'person' | { standIn }`; none for one the
+  program made, whatever its `parent`). Its inputs are checked first; one that fails before its
+  first save is told `failed`. Its `name` is the session's own and never shown: a person reads
+  its function and its number among those so started (`contextOwnName`).
+- **The functions a person is offered** are the program's own: `ownStarts(interface)`
+  (`src/playground/build/own-starts.ts`), those declared in the root package, private ones left
+  out.
+- **What a stand-in's `describe` gives** (`CallWords`): `title`, `result`, `answeredBy`; `quiet`,
+  its own plumbing, which Calls leaves out of its list and count; `noun`, what Calls counts a
+  group of such calls in; `panel`, the id of its panel that shows the call, which Calls leads to.
+- **A build under way:** `ProgramBuilds.pending` gives a build as one to make (`BuildToMake`),
+  undefined where nothing moved, and a shell makes it inside `Session.building(make)`, which says
+  `making` until the making ends, however it ends. A `BuildMade` carries `told`, what its maker
+  tells builds apart by; one whose `told` is that of the build in use is counted and never
+  offered.
+
+### 7.3 Whose line a site is
 
 One rule for every `Site` the page is given: a moment's, a wait's, a log's, a call's, a
-`timer.set`'s, a statement step's and a frame's.
+`TimerSet`'s, a statement step's and a frame's.
 
 ```ts
 export interface Site {
@@ -387,8 +491,7 @@ export interface Site {
   person's or a library's. Only the std's code stands at the line that called it. So a wait, a
   save or a log made inside a library stands on the library's line, `whose: 'library'`.
 - **`whose` is the module's:** read off `module` in the one place a site is built
-  (`runtime/observer/sites.ts`, `ownerOf`), so a trace's text read back says
-  the same.
+  (`runtime/observer/sites.ts`, `ownerOf`), so a trace's text read back says the same.
 - **Only a line somebody wrote:** a site is never in code lowering built (an extern's wrapper),
   nor a wait's frame; `HostCall.site()`, `LogRecord.site`, `Delegation.site` and `Wait.site`
   follow the same rule, so an extern a library calls is told at the library's line.
@@ -396,11 +499,10 @@ export interface Site {
   `site`): the person's own line that led to it. It is `site` again where the person's code made
   the call, else the nearest line of theirs up its stack; a call a delegated job made takes the
   `delegate`'s, up the stack of the context that delegated it. Undefined where no code of theirs
-  is up its stack, and in a release build. The runtime says
-  the same: `HostCall.authorSite()`, `Delegation.authorSite`.
+  is up its stack, and in a release build. The runtime says the same: `HostCall.authorSite()`,
+  `Delegation.authorSite`.
   - Why: a library makes all its calls at one line of its own, so a list of them by `site` says
-    nothing. A row of calls shows and links `authorSite ?? site`, by the kit's one `CallLink`
-    (Calls, To answer, the Database panel).
+    nothing. A row of calls shows and links `authorSite ?? site`, by the kit's one `CallLink`.
   - Always told, never left out where it equals `site`: absent then has one meaning, no line of
     the person's, and no reader compares two sites.
   - Up its stack as a trace reads one: of a library's future made on one line and awaited on
@@ -412,76 +514,38 @@ export interface Site {
   any other, its site saying so. The std tells no statement.
 - **A frame** (`FrameShown`), a call step (`RecordedStep`) and the runtime's `call` event say
   `whose: 'author' | 'library' | 'std'` (`CodeOwner`, `foundation/language/names/code-owner.ts`),
-  as a site does. `site` is the line a frame stands on, a library's too, its
-  variables told as the person's are; none for a frame whose lines are never told (the std's, an
-  extern's, a struct's computing its defaults) and for one with no line in the record yet, or any
-  more. So `whose` says whether a frame can be stood on, `site` where it stands.
+  as a site does. `site` is the line a frame stands on, a library's too, its variables told as
+  the person's are; none for a frame whose lines are never told (the std's, an extern's, a
+  struct's computing its defaults) and for one with no line in the record yet, or any more. So
+  `whose` says whether a frame can be stood on, `site` where it stands.
 - **A wait's `frame`** (`WaitShown.frame`) is the frame it really stands in, a library's where
   the wait was made there.
+- **Where a timer was made is on the wait** (`WaitShown.set?: TimerSet`): when the record heard
+  it made and the line that made it, seldom the line that waits for it, so a moment's `stood`
+  holds it for a timer long gone off. One derivation, in the session's record
+  (`session/record/timers-set.ts`), by the timer's id; absent where the record told nothing.
 - **A build's files** (`BuildShown.files`) list a library's among the person's, each
   `whose: 'library'`, in both modes; `source` reads one as any other, and nothing edits it.
-- **A wait on a timer carries `future`,** the id of the future it fills in its run, as a call's does: two
-  timers of one instant are two. The runtime tells it; the page's `Awaited` takes it from P5f on.
 - **A log record says `by: RunNamed`** (`LogRecord.by`), and `recorded`, a count alone: the stream is `by`'s.
 - **A wait no written code led to** (the runtime's own job loop) is left out. One a library's
   function makes is told though the person's code is nowhere in its context: `once("job")` may
   run a library's function alone, and that context is named by it (`function`, `input`).
+- **A message names a function as its author wrote it** where it is written: the runtime's
+  messages of a host's extern (`The host's askManager rejected: x`) and the session's `<host> gave
+  what doesn't fit askManager: …`, through `functionName`
+  (`src/definition/keys/spelled-names.ts`). A failure's `message` is shown as told: it carries no
+  field for its function, and the page reads none out of its text.
+- **A named type's schema lists its type arguments:** `types.read|write[<key>].typeArguments`, the
+  schema of each, in order; absent where it has none. `shapeOf` gives them on a `struct` and an
+  `enum` shape, and `typeWords` writes `Result<String, String>`. No reader parses a type's key.
 
-### 7.2 Standings and calls
-
-- `Standing.state` becomes `'running' | 'waiting' | 'resting' | 'returned' | 'unsettled' |
-  'failed'`. `resting` is a context alive with no wait and no return known, until a call comes;
-  `returned` is a start or a context whose function returned (it replaces `finished`);
-  `unsettled` is a start that ended with what it began still open. `waiting` always has a wait.
-- **What it returned has one shape** (P5f): `returned: RecordedValue`, for a start, a context at
-  rest and one that ended alike, a value as the record shows one; `Standing.result` is gone (a
-  `call` command still answers `json`). A context called again stands `returned` with what the
-  last call gave; one whose commit says a call into it is still open (runtime `Commit.open`),
-  waiting on nothing told, is `running`.
-- **A crash fails what it came into where that waited** (the final QA's B6): the context at its
-  wait on the job, the start that served it at its wait on that context. The `failed` moment's
-  `site` is that wait's line, and `Standing.error.frame` its frame, as `WaitShown.frame` is a
-  wait's: a page reads a failed standing's stack in that frame, else at its record's last step.
-- **What a run's end leaves open:** a start not over is `unsettled`, with an `unsettled` moment;
-  a crash let through to a call a context's job made fails that context, `answered` by the crash
-  then `failed`.
-- A `call` event's `state` gains `'unanswered'`: open when the run ended, by a crash or a stop.
-  It keeps `asked` and has no `answered`.
-- A `timer` event lists only timers something awaits.
-- `start`, with no run alive, takes the newest build (as `takeBuild` then `start`).
-- **`start` of a function that runs in a context** (`mark: 'ista'` in the interface) is the
-  session calling it into a context of its own, named `<key>#<n>` as a start is, with no
-  parent: it stands among the contexts, never the starts. Its inputs are checked first; one
-  that fails before its first save is told `failed`.
-- **The functions a person is offered** are the program's own: `ownStarts(interface)`
-  (`src/playground/build/own-starts.ts`, exported by `@istalang/ista/playground`), the one home:
-  those declared in the root package, private ones left out.
-
-Additive, made by P5e (approved amendments):
-
-- `CallWords` (what a stand-in's `describe` gives) gains `quiet?: true`, the stand-in's own
-  plumbing, which Calls leaves out of its list and count; `noun?: string`, what Calls counts a
-  group of such calls in; `panel?: string`, the id of the stand-in's panel that shows the call,
-  which Calls leads to, opened at the call's number.
-- A `build` event gains `making: boolean`: a shell is making a build. `ProgramBuilds.pending`
-  gives a build as one to make (`BuildToMake`), undefined where nothing moved, and a shell makes
-  it inside `Session.building(make)`, which says it is under way until the making ends, however
-  it ends. A `BuildMade` carries `told`, what its maker tells builds apart by; one whose `told`
-  is that of the build in use is counted and never offered.
-- A wait on a timer says where the timer was made (`WaitShown.set?: TimerSet`, §7.8): when the
-  record heard it made and the line of the person's code that made it. One derivation, in the
-  session's record (`session/record/timers-set.ts`); absent where the record told nothing.
-- A `clock` event gains `started: number`, the time the run's clock began at.
-- A `Standing`'s `error.trace` is `readonly TraceLine[]`, the runtime's trace text read once in
-  the session (`runtime/observer/traces.ts`): a frame with its `Site`, or text.
-
-### 7.3 The position (page only, owner P5b)
+### 7.4 The position (page only)
 
 The session holds no position: replay is the page's (design §2.4).
 
-- **One position for the page:** `{ moment, step }`, or the present. `step` is a step of that
-  moment's stream within the stretch the moment ends or stands in; none looks at the moment
-  itself.
+- **One position for the page:** `{ run, moment, step? }` (`Position`,
+  `page/held/run-there.ts`), or the present. `step` is a step of that moment's stream within the
+  stretch the moment ends or stands in; none looks at the moment itself.
 - **A step's place** is derived from the moments: step `s` of a stream belongs to the first of
   that stream's moments whose `step` is at least `s`. The timeline's line moves over the places of
   a stretch, then crosses to the next or the previous stretch, whatever stream it is of; that
@@ -496,23 +560,23 @@ The session holds no position: replay is the page's (design §2.4).
   it selected. Paused at the present with nothing ever selected, whoever ran last is.
 - **Selecting a context** changes which stream's stack and variables are read, at that stream's
   last moment at or before the position; it never moves the position.
-- **The position selects its context** (the human, P5b reopened): wherever it moves, by a step,
-  the line, a mark or a save, the context it is in is the one selected. One selected by hand holds until
-  it next moves; at the present, what was last selected by hand is.
+- **The position selects its context:** wherever it moves, by a step, the line, a mark or a save,
+  the context it is in is the one selected. One selected by hand holds until it next moves; at
+  the present, what was last selected by hand is.
 - **A save or any mark pressed** sets the position to that moment.
-- **A moment stands on the line its site names** (as built): its stack is read at the step that
-  line began, its calls not yet returned. The line moved never shows one line twice running: that line
-  is no place of its own just before the moment, and one run over and over is one place.
-- **A library's lines are places only while "Step into libraries" is ticked** (§7.1a), for the steps
+- **A moment stands on the line its site names:** its stack is read at the step that line began,
+  its calls not yet returned. The line moved never shows one line twice running: that line is no
+  place of its own just before the moment, and one run over and over is one place.
+- **A library's lines are places only while "Step into libraries" is ticked** (§7.3), for the steps
   and the line alike. The line's keys pass over a stop in a library otherwise, and a drag comes to
-  it, as to every mark drawn. A row or a mark goes to
-  its place whatever it says, and every place shows the line it really stands on.
+  it, as to every mark drawn. A row or a mark goes to its place whatever it says, and every place
+  shows the line it really stands on.
 - The clock shown is the position's moment's `at`; times are written in the person's own zone.
 
-### 7.4 The run as of a place (owner P5a reopened; consumer P5e)
+### 7.5 The run as of a place
 
-One place is looked at, and the whole page is of it. The session still holds no place: it says
-where each thing happened, and the page derives the rest once.
+One place is looked at, and the whole page is of it. The session holds no place: it says where
+each thing happened, and the page derives the rest once.
 
 **Where something happened** (`Where`, `src/playground/protocol/ran-by.ts`):
 
@@ -530,38 +594,32 @@ interface Where {
 - No `ran`: an answer let through, a delegated job's live code (its log, its call's end), a
   stand-in's publishing, a stream with no record.
 
-**Events that say it** (`page-events.ts`):
-
 | Event | Field | Says |
 |---|---|---|
 | `log` | `where` | where it was written; a context's, told at its commit, by what its run said of its record then (runtime `LogRecord.recorded`) |
-| `call` | `askedWhere` | where it was asked; a delegated job's, where its `delegate` stood, so it is there from the wait on that job |
+| `call` | `askedWhere` | where it was asked; a delegated job's first call, where its `delegate` stood, so it is there from the wait on that job; a later call of the same job, where the run stands as it is made |
 | `call` | `answeredWhere?` | where its module or the person answered it |
 | `call` | `endedWhere?` | where it stopped being open or held: its answer passed to the program, the program let go of it, the run ended |
 | `standIn` | `where` | where it published `state` |
 
-The `Where`s order; the times beside them (`at`, `asked`, `answered`) are shown, never ordered
-by: a delegated job's call was really made (`asked`) after the place it is asked at.
+The `Where`s order; the times beside them (`at`, `asked`, `answered`) are the clock's, shown and
+never ordered by: a delegated job's call was really made (`asked`) after the place it is asked at.
 
-A stand-in's last `standInStatesKept` (32) events are held, by the session's log and the page's
-projection (`Projected.standInsBefore`, the earlier ones beside `standIns`).
-
-**The derivation** (`runThere(viewed)`, `src/playground/page/held/run-there.ts`, exported from
-`@istalang/ista/playground`): `RunThere` is `clock`, `timers`, `starts`, `contexts`, `calls`,
-`logs`, `standIns`, typed as `Projected`'s, as they stood at `viewed.position`. At the present it
-is `viewed` itself. Memoized on `viewed`.
+**The derivation** (`runThere(viewed)`, `src/playground/page/held/run-there.ts`): `RunThere` is
+`clock`, `timers`, `starts`, `contexts`, `calls`, `logs`, `standIns`, typed as `Projected`'s, as
+they stood at `viewed.position`. At the present it is `viewed` itself. Memoized on `viewed`.
 
 - **Had happened by `{ moment: m, step: s }`:** what the place's own stream did (`ran.stream` is
   `moments[m].stream`), where `ran.step <= s`, `s` the moment's own step with none looked at;
   anything else where `before <= m`. So at a line, what that line did is not there yet, as its
   variables are not: a log shows from the next line.
 - **A start or a context** is there from its first moment, standing as its last moment by the
-  place says it left it (`moment.stood`, §7.6): the session's telling, whole, nothing of a
-  standing worked out by the page. In its own stretch looked at by a step, `running`.
+  place says it left it (`moment.stood`): the session's telling, whole, nothing of a standing
+  worked out by the page. In its own stretch looked at by a step, `running`.
 - **A call** is there once asked; one answered later is `open`, with no outcome, `toAnswer`
   where the person answered it or it was never answered; one answered whose answer passed later
-  is `held`. A call `unanswered` as its run ended keeps `toAnswer` (P5e reopened): it was the
-  person's, which To answer still lists; only one the program let go of is nobody's.
+  is `held`. A call `unanswered` as its run ended keeps `toAnswer`: it was the person's, which To
+  answer still lists; only one the program let go of is nobody's.
 - **Timers:** what the streams waiting there await, each run's earliest, `due` by the clock there.
 - **A stand-in:** the last event it told by the place, of those held. It tells first as it is
   loaded, so one with none by the place had its telling of then let go of: it is absent from
@@ -572,90 +630,20 @@ is `viewed` itself. Memoized on `viewed`.
 **A panel's session** (`panel-session.ts`): `PageSession.starts`, `contexts` and
 `PanelSession.state`, `calls` are read from `runThere`, so a plug-in's panel follows the place
 with no code of its own. What it does (`start`, `call`, `send`) is done now.
+`PageSession.looksBack` says the page looks at a place gone by: what a panel reads is of then,
+and anything it asks of its host half is answered of now, so it asks nothing it would show as of
+then (the Database panel asks for no other page, and says so).
 
-`PageSession.looksBack` (P5e reopened) says the page looks at a place gone by: what a panel
-reads is of then, and anything it asks of its host half is answered of now, so it asks nothing it
-would show as of then (the Database panel asks for no other page, and says so).
+**The frame's own panels** read `BaseSession.there`: the whole view with `runThere` over it
+(`viewedThere`, beside `runThere`), so the logs, calls, timers, clock, starts and contexts are of
+the place, the Debugger's tree of contexts too. `BaseSession.now` is the view at the present: the
+frame around the panels reads it (the timeline and the header draw the whole run), and so does
+what is done now. There is no third name. The run was not over at a place gone by (`isOverThere`,
+`playground/view/base-session.ts`; a panel's head says the end by `endedThere`): a call open
+there reads as open, a timer as waiting. Whether a call can be answered is asked of the present
+alone (`waitsNow`, `playground/view/calls.ts`), by To answer, its tab and Calls alike.
 
-**The frame's own panels** (P5e reopened) read `BaseSession.there`: the whole view with
-`runThere` over it (`viewedThere`, beside `runThere`), so the logs, calls, timers, clock, starts
-and contexts are of the place, the Debugger's tree of contexts too. `BaseSession.now` is the view
-at the present: the frame around the panels reads it (the timeline and the header draw the whole
-run), and so does what is done now. There is no third name. The run was not over at a place gone
-by (`isOverThere`, `playground/view/base-session.ts`; a panel's head says the end by `endedThere`): a call open there reads as open, a timer
-as waiting. Whether a call can be answered is asked of the present alone (`waitsNow`,
-`playground/view/calls.ts`), by To answer, its tab and Calls alike.
-
-### 7.5 What the final QA changed (P5a reopened; `research/exploratory-qa-2.md` B4, B10, W3, W7)
-
-- **`start` is answered `{ ran: RanBy }`,** what it began: `{ start }` for live code, `{ context }`
-  for an `ista` function (was `{ name }`, which the page read as a start). The Start panel selects
-  it as given.
-- **A context a start of the session's made** says who asked that start (`startedBy`, §7.6). Its
-  `name` is the session's key (`<start key>#<n>`), never shown: beside its words
-  (`requestLeave, sara`) is its function and its number among those so started, `requestLeave 1`
-  (`contextOwnName(context, { contexts })`).
-- **The clock of a run** is set to the real time as the first start of a clean state comes; one a
-  person moved before that stays. `clock.started` follows.
-- **A start left `unsettled` on no wait** was running as its run ended: "running, ended", where
-  one with a wait is "awaiting, ended" (`standingWords`).
-
-### 7.6 P5a's debts paid (P5a reopened again; consumers P5b, P5e)
-
-- **A `moment` says how its stream stood from it:** `stood: Standing`, until the stream's next
-  moment. The last moment of a change and its `saved` carry the standing the session keeps by
-  that change (state, `returned`, `error`, and the waits as a `start` or `context` event tells
-  them: `since`, `site`, `waypoint`, `frame`, the call and stand-in each is on, read as the moment
-  is told); a moment before them in the same change is `running`, or `returned` with its value
-  until the call after it. So how a start or a context stands is derived once, by the session
-  (`session/run/starts-and-contexts.ts`), and `runThere` reads it. `what` still says what
-  happened; `awaited.on`, `returned.value` and `failed.message` say again what `stood` holds.
-- **`runThere`'s shape is unchanged** (`RunThere`), and so is every panel's reading of it. What
-  changed in what it gives: a standing looked back at holds all a `start` or `context` event does
-  (a wait's `frame` and `waypoint`, a failure's trace), a context stands `resting` where it did,
-  and one whose commit left a call of it open stands `running` after a `returned` moment.
-- **`Position`** (`{ run, moment, step? }`) is defined beside `runThere`
-  (`page/held/run-there.ts`), which takes it; `@istalang/ista/playground` exports it as before.
-- **`context.startedBy?: StartedBy`** (`'person' | { standIn }`, `protocol/ran-by.ts`): who asked
-  the start that made it, where a start of the session's did. None for one the program made,
-  whatever its `parent`. `parent` alone no longer says a person began it.
-- **A call's `asked` and `answered`** are the clock's time, to show; `askedWhere`,
-  `answeredWhere` and `endedWhere` order it (the event's doc says so).
-- **Already paid by P5f:** what a stream returned has one shape (`Standing.returned`, a `returned`
-  moment's `value`, both a `RecordedValue`), told by the context's commit (runtime
-  `Commit.calls`); the own-call tracker (`session/record/own-calls.ts`) is gone.
-
-### 7.7 Names a person reads (P5c reopened; `debts.md`, the reviewer's fourth recheck)
-
-- **A named type's schema lists its type arguments:** `types.read|write[<key>].typeArguments`, the
-  schema of each, in order; absent where it has none. `shapeOf` gives them on a `struct` and an
-  `enum` shape (`typeArguments: JsonValue[]`), and `typeWords` writes `Result<String, String>`,
-  `Box<Leave>`. No reader parses a type's key for them, and no panel puts a `Result`'s sides back.
-- **A message names a function as its author wrote it** where it is written: the runtime's five
-  messages of a host's extern (`The host's askManager rejected: x`) and the session's `<host> gave
-  what doesn't fit askManager: …`, through `functionName` (`src/definition/keys/spelled-names.ts`,
-  the reader the page had, exported from `@istalang/ista/playground`). A failure's `message` is
-  shown as told: it carries no field for its function, and the page reads none out of its text.
-  The module is not in the message; the trace under it has it.
-
-### 7.8 The third QA's findings (P5a reopened; `research/exploratory-qa-3.md` B2, B3, W2, W3, R4)
-
-- **A start its run's end left open stands on what it awaited** (B2): `unsettled` keeps its
-  `waits` (was `[]`), as a context left open keeps its own, and its `unsettled` moment is at
-  that wait, with the wait's site and the step of the stream's last moment, never at its record's
-  last step, which may be a job's. A context is not told `unsettled`: it is the store's, and
-  stands by its last commit. The page words both alike ("awaiting, ended").
-- **A job's call asked anew** (B3): `askedWhere` is where the `delegate` stood for the job's
-  first call alone; a later call of the same job is asked where the run stands as it is made.
-- **Moments are told once the runner stays quiet** (W2): a quiet that sets it going again (the
-  session asking it to serve the contexts) tells none, so a wait on a job is told with the call
-  that job made, for a context started by hand too.
-- **Where a timer was made is on the wait** (W3): `WaitShown.set?: TimerSet`
-  (`protocol/awaited.ts`), so a moment's `stood` holds it for a timer long gone off. The `timer`
-  event's `set` is gone: the Clock reads the wait's (`timer.wait.set`).
-- **To answer with no call open at the place** (R4) says "No call waits for an answer here."
-
-### 7.9 Breakpoints (P5g)
+### 7.6 Breakpoints
 
 - **Command `breakpoint { module, line, change: 'toggle' | 'switch' }`** changes one line's: set or
   taken away, turned on or off. **Command `breakpoints { on, at? }`** says whether the run stops at
