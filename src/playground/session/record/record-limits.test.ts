@@ -145,10 +145,11 @@ describe('a variable holding a timer', () => {
       frame: wait?.frame ?? -1,
     });
     expect(JSON.parse(JSON.stringify(stack))).toEqual(stack);
-    expect(typeof wait?.until).toBe('number');
+    const due = wait?.kind === 'timer' ? wait.until : undefined;
+    expect(typeof due).toBe('number');
     expect(named(stack[0]?.variables ?? []).pause).toMatchObject({
       kind: 'future',
-      of: { kind: 'timer', until: wait?.until },
+      of: { kind: 'timer', until: due },
     });
   });
 });

@@ -119,23 +119,18 @@ function emptyWhy({ there }: BaseSession, mine: number): string {
   return hasRan(there) ? 'The code has not called log yet.' : 'Nothing has run yet.';
 }
 
-/** The lines drawn, `first` the place of the first among those matching. */
 function Lines({
   session,
   lines,
-  first,
 }: {
   readonly session: BaseSession;
   readonly lines: readonly Line[];
-  readonly first: number;
 }): ReactNode {
   const year = yearOf(session.there.clock ?? 0);
-  // A line's place among the lines kept is its identity: they only ever grow at the end.
-  const placed = lines.map((line, at) => ({ line, place: first + at }));
   return (
     <ul className="-mx-3.5 m-0 list-none p-0">
-      {placed.map(({ line, place }) => (
-        <LogRow key={place} line={line} session={session} year={year} />
+      {lines.map((line) => (
+        <LogRow key={line.id} line={line} session={session} year={year} />
       ))}
     </ul>
   );
@@ -189,9 +184,7 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
         list={{ inside: drawn, elsewhere }}
         session={session}
       >
-        {(lines) => (
-          <Lines first={matching.length - lines.length} lines={lines} session={session} />
-        )}
+        {(lines) => <Lines lines={lines} session={session} />}
       </ScopedList>
     </PlacePanel>
   );

@@ -41,7 +41,7 @@ describe('a future held in a variable', () => {
 
   it('says when a timer is due', () => {
     // The year of the session's clock goes without saying.
-    expect(futureWords(viewedOf(waiting))({ kind: 'timer', until: timerDue })).toBe(
+    expect(futureWords(viewedOf(waiting))({ kind: 'timer', timer: 1, until: timerDue })).toBe(
       `timer, due ${dayAndTime(timerDue, yearOf(timerDue))}`,
     );
   });

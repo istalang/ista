@@ -8,7 +8,7 @@
  *   step of somebody who waits for its answer.
  */
 
-import type { Awaited } from '../protocol/awaited.ts';
+import { type Awaited, callAwaited } from '../protocol/awaited.ts';
 import type { EventOf } from '../protocol/page-events.ts';
 import { type RanBy, streamOf } from '../protocol/ran-by.ts';
 
@@ -24,10 +24,11 @@ interface Waiting {
 
 /** The first of the person's calls that `awaited`, what a context reached by `within` waits for, leads to. */
 function callIn(awaited: Awaited, waiting: Waiting, within: readonly string[]): Call | undefined {
-  if (awaited.instance !== undefined) {
+  if (awaited.kind === 'instance') {
     return callBeneath({ context: awaited.instance }, waiting, within);
   }
-  const call = awaited.call === undefined ? undefined : waiting.calls.get(awaited.call);
+  const open = callAwaited(awaited);
+  const call = open === undefined ? undefined : waiting.calls.get(open);
   const isPersons =
     call?.toAnswer === true || (call?.host !== undefined && waiting.asking.includes(call.host));
   return call?.state === 'open' && isPersons ? call : undefined;

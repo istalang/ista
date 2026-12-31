@@ -179,6 +179,7 @@ const welcome = (more: Partial<EventOf<'context'>> = {}): EventOf<'context'> => 
   waits: [
     {
       kind: 'timer',
+      timer: 1,
       since: dawn,
       until: timerDue,
       site: site(18),
@@ -193,6 +194,7 @@ const requested = (more: Partial<EventOf<'start'>> = {}): EventOf<'start'> => ({
   kind: 'start',
   name: request.start,
   function: keys.requestLeave,
+  isMain: false,
   state: 'waiting',
   waits: [
     {
@@ -321,7 +323,7 @@ export const contextReturned: readonly EventBody[] = [
 /** The program's `main` under way, beside the rest. */
 export const mainRunning: readonly EventBody[] = [
   ...waiting,
-  { kind: 'start', name: 'main', function: keys.main, state: 'waiting', waits: [] },
+  { kind: 'start', name: 'main', function: keys.main, isMain: true, state: 'waiting', waits: [] },
 ];
 
 /** A call nothing answers whose type is no `Result`: left for the person, with no failure to expect. */
@@ -385,7 +387,6 @@ export const ended = {
       how: 'panicked',
       start: request.start,
       message: 'index 4 is out of range',
-      trace: 'at /pkg/main.requestLeave (/pkg/main:13:3)',
     }),
   ],
   failed: [...waiting, neverAnswered, over({ how: 'failed', message: 'the runner was lost' })],

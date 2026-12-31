@@ -18,7 +18,6 @@
 
 import type { LogLevel } from '../../runtime/instance-state.ts';
 import type { Site } from '../../runtime/observer/sites.ts';
-import type { TraceLine } from '../../runtime/observer/traces.ts';
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
 import type { Awaited, WaitShown } from './awaited.ts';
 import type { BuildShown, ProjectShown } from './build-shown.ts';
@@ -26,7 +25,7 @@ import type { JsonText } from './json-text.ts';
 import type { Breakpoint, Place } from './page-commands.ts';
 import type { RanBy, StartedBy, TimerNamed, Where } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
-import type { CallWords, Outcome, PanelListed } from './runner/runner-told.ts';
+import type { CallWords, Failure, Outcome, PanelListed } from './runner/runner-told.ts';
 
 /** How a run ended. */
 export type RunEnd =
@@ -35,12 +34,8 @@ export type RunEnd =
   | { readonly how: 'finished' }
   /** A call was answered with a crash. */
   | { readonly how: 'crashed'; readonly call: number }
-  | {
-      readonly how: 'panicked';
-      readonly start: string;
-      readonly message: string;
-      readonly trace: string;
-    }
+  /** A start panicked: its trace is that start's (`Standing.error`). */
+  | { readonly how: 'panicked'; readonly start: string; readonly message: string }
   /** The runner itself failed: a bug of the toolchain's, or of a host module outside any call. */
   | { readonly how: 'failed'; readonly message: string };
 
@@ -69,39 +64,39 @@ export interface Standing {
   readonly waits: readonly WaitShown[];
   readonly returned?: RecordedValue;
   /**
-   * Why it failed, and the lines of its trace, innermost first, each a source line where it names
-   * one. `frame` is the frame it failed in, as a wait names its own (`WaitShown.frame`), where a
-   * failure came into it as it waited: its stack is that frame's, not its record's last step's.
+   * Why it failed. `frame` is the frame it failed in, as a wait names its own (`WaitShown.frame`),
+   * where a failure came into it as it waited: its stack is that frame's, not its record's last
+   * step's.
    */
-  readonly error?: {
-    readonly message: string;
-    readonly trace: readonly TraceLine[];
-    readonly frame?: number;
-  };
+  readonly error?: Failure & { readonly frame?: number };
 }
 
 /**
  * What happened at a moment of a run (the `moment` event). A stretch is derived, never told: a
  * stream runs from a `began`, `called` or `answered` to its next `awaited`, `returned`, `failed`
  * or `unsettled`, and a `saved` follows the end of the stretch it saved.
+ *
+ * It says nothing the moment's `stood` says: what an `awaited` awaits is `stood.waits`, why a
+ * `failed` did `stood.error`, and what a `returned` gave `stood.returned` where the return left
+ * its stream standing returned: one into a context that still waits leaves it `waiting`, and
+ * its value is its caller's to show.
  */
 export type MomentWhat =
-  /** The stream began running: a start begun, a context made. */
-  | { readonly kind: 'began' }
+  /**
+   * - `began`: the stream began running, a start begun or a context made.
+   * - `awaited`: it stopped, awaiting all it stands on: one moment per stop, a `select` awaiting several.
+   * - `returned`: a call of it returned.
+   * - `failed`: the stretch failed, by a panic or a crash answered into it. Never also a `saved`.
+   * - `unsettled`: a start ended unsettled (`Standing`).
+   * - `ran`: its stream ran steps for another's sake, which are no stretch of its own.
+   */
+  | { readonly kind: 'began' | 'awaited' | 'returned' | 'failed' | 'unsettled' | 'ran' }
   /** A call into a context that already stood began running in it: the function called, as its record names it. */
   | { readonly kind: 'called'; readonly function: string }
-  /** It stopped, awaiting all of `on`: one moment per stop, a `select` awaiting several. */
-  | { readonly kind: 'awaited'; readonly on: readonly Awaited[] }
   /** What it awaited was answered, and it runs on. */
   | { readonly kind: 'answered'; readonly on: Awaited; readonly outcome?: Outcome }
   /** A context's commit: what the stretch saved had awaited, where an answer began it. */
-  | { readonly kind: 'saved'; readonly awaited: Awaited | undefined; readonly outcome?: Outcome }
-  /** A call of it returned `value`, as its record shows one; none where its run tells no record. */
-  | { readonly kind: 'returned'; readonly value: RecordedValue | undefined }
-  /** The stretch failed: a panic, or a crash answered into it. Never also a `saved`. */
-  | { readonly kind: 'failed'; readonly message: string }
-  /** A start ended unsettled (`Standing`). */
-  | { readonly kind: 'unsettled' };
+  | { readonly kind: 'saved'; readonly awaited?: Awaited; readonly outcome?: Outcome };
 
 /** The event of kind `Kind`. */
 export type EventOf<Kind extends EventBody['kind']> = Extract<EventBody, { readonly kind: Kind }>;
@@ -173,9 +168,12 @@ export type EventBody =
   /** A start, as it stands: live code its session started, which commits nothing. */
   | ({
       readonly kind: 'start';
+      /** The session's own spelling, which tells it from another and says nothing more. */
       readonly name: string;
       /** Its start key. */
       readonly function: string;
+      /** Whether it is the start of the program's `main`, the one a run begins with. */
+      readonly isMain: boolean;
     } & Standing)
   /**
    * A context, as it stands by its last commit. `parent` is what of the program made it.

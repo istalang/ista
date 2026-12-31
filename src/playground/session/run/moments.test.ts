@@ -6,7 +6,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
-import type { Awaited } from '../../protocol/awaited.ts';
+import { type Awaited, callAwaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { buildOf, fixtureBuild, program } from '../../testing/fixture.test-kit.ts';
 import { int } from '../record/statement-record.test-kit.ts';
@@ -26,16 +26,16 @@ afterEach(() => tested?.close());
 const hour = 3_600_000;
 
 /** A moment in brief: whose it is, what happened, and what it awaited or was answered by. */
-function brief({ stream, what }: Moment): string {
-  const awaited = on(what)
-    .map(({ kind, instance, call }) => instance ?? call ?? kind)
+function brief(moment: Moment): string {
+  const awaited = on(moment)
+    .map((each) => (each.kind === 'instance' ? each.instance : (callAwaited(each) ?? each.kind)))
     .join('+');
-  return [stream, what.kind, ...(awaited === '' ? [] : [awaited])].join(' ');
+  return [moment.stream, moment.what.kind, ...(awaited === '' ? [] : [awaited])].join(' ');
 }
 
-function on(what: Moment['what']): readonly Awaited[] {
+function on({ what, stood }: Moment): readonly Awaited[] {
   if (what.kind === 'awaited') {
-    return what.on;
+    return stood.waits;
   }
   return what.kind === 'answered' ? [what.on] : [];
 }
@@ -46,7 +46,7 @@ const of = (moments: readonly Moment[], stream: string) =>
 const ends = new Set<Moment['what']['kind']>(['returned', 'failed', 'unsettled']);
 
 /** The rules `now` breaks standing after `before` in its stream, each in a word. */
-function brokenBy({ stream, step, what }: Moment, before: Moment | undefined): string[] {
+function brokenBy({ stream, step, what, stood }: Moment, before: Moment | undefined): string[] {
   const isStart = stream.startsWith('start:');
   const after = before?.what.kind;
   const rules: readonly (readonly [string, boolean])[] = [
@@ -56,7 +56,7 @@ function brokenBy({ stream, step, what }: Moment, before: Moment | undefined): s
       'an answer and a call stand where the moment before did',
       (what.kind !== 'answered' && what.kind !== 'called') || step === before?.step,
     ],
-    ['awaits something', what.kind !== 'awaited' || what.on.length > 0],
+    ['awaits something', what.kind !== 'awaited' || stood.waits.length > 0],
     ['a context alone saves', what.kind !== 'saved' || !isStart],
     [
       'a save follows a wait or a return',
@@ -141,7 +141,8 @@ describe('the moments of a run', () => {
       expect(returned?.step).toBeGreaterThan(answered?.step ?? Number.NaN);
     }
     expect(moments.at(-1)).toMatchObject({
-      what: { kind: 'returned', value: { kind: 'int', text: '6' } },
+      what: { kind: 'returned' },
+      stood: { returned: { kind: 'int', text: '6' } },
       site: { line: 9 },
     });
     expect(of(moments, 'context:a')[1]).toMatchObject({ site: { line: 4 } });
@@ -231,7 +232,7 @@ describe('a stretch that failed', () => {
       'context:bad answered timer',
       'context:bad failed',
     ]);
-    expect(of(moments, 'context:bad').at(-1)?.what).toMatchObject({ message: 'no such order' });
+    expect(of(moments, 'context:bad').at(-1)?.stood.error?.message).toBe('no such order');
     expect(of(moments, 'start:main').map(brief)).toEqual([
       'start:main began',
       'start:main awaited bad',
@@ -340,7 +341,7 @@ describe('a call into a context at rest', () => {
     expect(flaws(moments)).toEqual([]);
     // A save with no wait has its commit's line all the same.
     for (const saved of of(moments, 'context:a').filter(({ what }) => what.kind === 'saved')) {
-      expect(saved.what).toMatchObject({ awaited: undefined });
+      expect(saved.what).toEqual({ kind: 'saved' });
       expect(saved.site?.line).toBeGreaterThan(0);
     }
   });
@@ -390,7 +391,7 @@ describe('a call into a context that waits', () => {
       kind: 'called',
       function: '/pkg/main.twice',
     });
-    expect(of(moments, 'context:a')[4]?.what).toMatchObject({ value: { kind: 'int', text: '10' } });
+    expect(of(moments, 'context:a')[4]?.stood.state).toBe('waiting');
     // The wait it stood on is answered after, and its first call returns its own value.
     await done({ kind: 'play' });
     const over = await ended();

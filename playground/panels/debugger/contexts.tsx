@@ -5,6 +5,7 @@
  */
 
 import {
+  callAwaited,
   type EventOf,
   type RanBy,
   sameRan,
@@ -15,6 +16,7 @@ import type { ReactNode } from 'react';
 import { Glyph } from '../../kit/blocks/badge.tsx';
 import { Row, type RowTone } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
+import { awaitedPlainly } from '../../kit/words/recorded.ts';
 import { clockTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import { type BaseSession, isOverThere } from '../../view/base-session.ts';
@@ -72,17 +74,18 @@ function callRow(session: BaseSession, call: EventOf<'call'>): Omit<WaitRow, 'ti
 
 /** Where a wait's row leads, and what stands at its end. */
 function waitEnd(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitRow, 'title'> {
-  const call = wait.call === undefined ? undefined : session.there.calls.get(wait.call);
+  const open = callAwaited(wait);
+  const call = open === undefined ? undefined : session.there.calls.get(open);
   if (wait.kind === 'timer') {
     return timerRow(session, ran, wait);
   }
   if (call !== undefined) {
     return callRow(session, call);
   }
-  const { instance } = wait;
-  if (instance === undefined) {
+  if (wait.kind !== 'instance') {
     return { end: '', endTone: 'mute', onPress: undefined };
   }
+  const { instance } = wait;
   return {
     end: 'context',
     endTone: 'wait',
@@ -99,7 +102,7 @@ function sinceWords(wait: WaitShown, now: number): string {
   const year = yearOf(now);
   const since =
     dayOf(wait.since) === dayOf(now) ? clockTime(wait.since) : dayAndTime(wait.since, year);
-  return `since ${since}${wait.until === undefined ? '' : `, until ${dayAndTime(wait.until, year)}`}`;
+  return `since ${since}${wait.kind === 'timer' ? `, until ${dayAndTime(wait.until, year)}` : ''}`;
 }
 
 /** What `node` waits for, a row each, leading to where it is answered. */
@@ -118,7 +121,7 @@ function Waits({
         end={row.end}
         endTone={row.endTone}
         glyph={<Glyph state="wait" />}
-        key={`${wait.kind}:${wait.since}:${wait.call ?? wait.until ?? wait.instance ?? ''}`}
+        key={`${wait.since}:${awaitedPlainly(wait)}:${wait.kind === 'timer' ? wait.timer : ''}`}
         mono={true}
         onPress={row.onPress}
         fit="cutTitle"

@@ -29,12 +29,13 @@
 import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import type { BuildMade } from '../build/program-builds.ts';
 import type { Answered, CommandKind, CommandOf } from '../protocol/page-commands.ts';
+import { refused } from '../protocol/page-commands.ts';
 import type { EventBody, Hello, RunEnd, SessionEvent } from '../protocol/page-events.ts';
 import type { StartedBy } from '../protocol/ran-by.ts';
 import type { RunnerHandle } from '../protocol/runner/runner-channel.ts';
 import { Breakpoints, breakpointCommands } from './breakpoints/breakpoints.ts';
 import { type BuildHeld, Builds, startKind } from './builds.ts';
-import { done, refused } from './commands/command-answers.ts';
+import { done } from './commands/command-answers.ts';
 import { recordCommands } from './commands/record-commands.ts';
 import { type Shell, shellCommands } from './commands/shell-commands.ts';
 import { EventLog } from './event-log.ts';
@@ -254,9 +255,8 @@ export class Session {
       // or another start of `main` began the run first. It is decided again.
       return this.#start(asked, by);
     }
-    const { refusal } = this.#kept;
-    if (refusal !== undefined) {
-      return refused(`Nothing was started. ${refusal}`);
+    if (this.#kept.refusal !== undefined) {
+      return refused(`Nothing was started. ${this.#kept.refusal}`);
     }
     return this.#begin(runner, kind, asked, by);
   }
@@ -280,7 +280,7 @@ export class Session {
       this.#contextCalls.make(runner, call, by, this.#kept.standing);
     } else {
       live.isServing = false;
-      this.#kept.standing.started(name, function_);
+      this.#kept.standing.started(name, function_, isMain);
       runner.turn({ kind: 'start', name, function: function_, arguments: passed });
     }
     this.#tellRun();
@@ -355,8 +355,8 @@ export class Session {
         return;
       default:
         this.#kept.heard(told);
-        if (told.kind === 'ended' && told.start === 'main' && told.end.kind === 'failed') {
-          this.#mainFailed(told.end);
+        if (told.kind === 'ended' && told.end.kind === 'failed') {
+          this.#startFailed(told.start, told.end.message);
         }
         this.#pacing.pace();
     }
@@ -370,10 +370,11 @@ export class Session {
     }
   }
 
-  /** `main` failed: the run ends as its panic, unless a crash let through is what failed it. */
-  #mainFailed({ message, trace }: { readonly message: string; readonly trace: string }): void {
-    if (this.#run.life === 'live' && this.#kept.calls.crashedBy === undefined) {
-      this.#ended({ how: 'panicked', start: 'main', message, trace });
+  /** A start failed: `main`'s ends the run as its panic, unless a crash let through is what failed it. */
+  #startFailed(start: string, message: string): void {
+    const { standing, calls } = this.#kept;
+    if (standing.isMain(start) && this.#run.life === 'live' && calls.crashedBy === undefined) {
+      this.#ended({ how: 'panicked', start, message });
     }
   }
 
@@ -420,9 +421,8 @@ export class Session {
   }
 
   #tellRun(): void {
-    const around = { run: this.#number, build: this.#builds.taken?.number };
-    const { paused } = this.#pacing;
-    this.#tell(runShown(this.#run, { ...around, paused, loaded: this.#kept.loaded }));
+    const of = { run: this.#number, build: this.#builds.taken?.number, loaded: this.#kept.loaded };
+    this.#tell(runShown(this.#run, { ...of, paused: this.#pacing.paused }));
   }
 
   readonly #tell = (event: EventBody): void => this.#log.emit(event);

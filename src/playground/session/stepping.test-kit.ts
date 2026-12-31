@@ -6,8 +6,7 @@
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import { lineStoodOn, linesOf } from '../history/lines.ts';
-import type { StepWay } from '../history/stepping.ts';
-import type { Place, Stepped } from '../protocol/page-commands.ts';
+import type { Place, Stepped, StepWay } from '../protocol/page-commands.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
 import { buildOf, linkedKit, program } from '../testing/fixture.test-kit.ts';
 import type { closedAfterEach } from './record/statement-record.test-kit.ts';

@@ -4,7 +4,7 @@
  * `welcome` (testing/fixture/main.ista), and the stack at the last of them.
  */
 
-import type { StretchPlaces } from '../history/places.ts';
+import type { StretchPlaces } from '../protocol/page-commands.ts';
 import type { StepsAnswer, VariablesAnswer } from '../protocol/record/record-protocol.ts';
 
 const main = '/pkg/main';

@@ -44,7 +44,7 @@ const placeOf = ({ moment, step }: Place): Place =>
 
 /** The last moment of `of`, by its number; none with nothing told of it. */
 const lastOf = ({ moments }: Pick<Viewed, 'moments'>, of: RanBy) =>
-  moments.findLast((moment) => moment?.stream === streamOf(of));
+  moments.findLast((moment) => moment.stream === streamOf(of));
 
 /** Where a step of `viewed`'s page goes from: the context selected, where it stood by then. */
 function steppedFrom(viewed: Viewed): SteppedFrom | undefined {
@@ -111,7 +111,7 @@ function leads(
   const isAtNewest = from?.step === undefined && from?.moment === lastOf(viewed, of)?.moment;
   const state = standing && standingState(standing, viewed.run?.life !== 'live');
   const goesOn = !isAtNewest || state === 'running' || state === 'waiting';
-  const first = viewed.moments.find((moment) => moment?.stream === streamOf(of));
+  const first = viewed.moments.find((moment) => moment.stream === streamOf(of));
   return {
     back: from !== undefined && (from.step !== undefined || from.moment !== first?.moment),
     over: goesOn,

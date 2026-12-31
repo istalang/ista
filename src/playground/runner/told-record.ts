@@ -25,8 +25,8 @@
 import type { RunObserver } from '../../runtime/observer/observer.ts';
 import type { RecordEvent } from '../../runtime/observer/record.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
-import { type StepsKept, StreamSteps } from '../protocol/record/stream-steps.ts';
 import type { Told } from '../protocol/runner/runner-told.ts';
+import { type StepsKept, StreamSteps } from '../record/stream-steps.ts';
 import { ranBy } from './told.ts';
 
 /** How many events of one stream are gathered before its telling is considered. */

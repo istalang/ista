@@ -12,7 +12,7 @@ describe('what is awaited', () => {
     script.tell(...waiting);
     const words = awaitedWords(script.view.get());
     expect(words({ kind: 'call', call: 1 })).toBe('approve');
-    expect(words({ kind: 'timer', until: timerDue })).toBe('timer');
+    expect(words({ kind: 'timer', timer: 1, until: timerDue })).toBe('timer');
     expect(words({ kind: 'instance', instance: 'welcome' })).toBe('welcome');
   });
 });

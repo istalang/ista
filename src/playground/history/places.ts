@@ -11,7 +11,7 @@
  */
 
 import { lastIndexAtMost } from '../../foundation/structures/collections/sorted.ts';
-import type { Place } from '../protocol/page-commands.ts';
+import type { StretchPlaces } from '../protocol/page-commands.ts';
 import { type CallsTold, callsIn } from './calls-told.ts';
 import { isSameLine, type LineOf, linesOf, type StepOutline } from './lines.ts';
 import { waitedBy } from './stepping.ts';
@@ -23,14 +23,6 @@ import {
   stepsOwned,
   stretchesOf,
 } from './stretches.ts';
-
-/** The places of the stretch whose first moment is `moment`, in order. */
-export interface StretchPlaces {
-  readonly moment: number;
-  readonly places: readonly Place[];
-  /** Whether it began a line, a library's only where its places are asked for too. */
-  readonly ran: boolean;
-}
 
 /** The last moment of `stretch`: where it is stood at, its save where it saved. */
 export const stoodAtEnd = (stretch: Stretch): Moment | undefined => momentsOf(stretch).at(-1);

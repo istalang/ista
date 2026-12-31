@@ -9,6 +9,9 @@
  *   `time.delay`'s native, a second way to know where code runs.
  * - **The first making stands:** a stretch that failed and runs again makes its timers again, at
  *   the same lines, and what a person saw of the first is not moved.
+ * - **A timer is the future it fills in its run,** by that future's id, as a wait on it names it
+ *   (`Awaited.timer`): two made for one instant are two, each with its own line. Rejected: the
+ *   instant it is due, which is what fires and no timer's own.
  * - A build that records nothing tells none: a timer is then shown by its wait.
  */
 
@@ -16,8 +19,8 @@ import type { RecordEvent } from '../../../runtime/observer/record.ts';
 import type { RecordNames } from '../../build/record-names.ts';
 import type { TimerSet } from '../../protocol/awaited.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
-import type { StreamSteps } from '../../protocol/record/stream-steps.ts';
 import { timeTold } from '../../protocol/time-told.ts';
+import type { StreamSteps } from '../../record/stream-steps.ts';
 import { statementSite } from './named.ts';
 
 export class TimersSet {
@@ -37,7 +40,7 @@ export class TimersSet {
       return;
     }
     const cause = timeTold(event.of);
-    const key = cause.kind === 'timer' ? keyOf(of, cause.until) : undefined;
+    const key = cause.kind === 'timer' ? keyOf(of, cause.future) : undefined;
     if (key === undefined || this.#set.has(key)) {
       return;
     }
@@ -49,10 +52,10 @@ export class TimersSet {
     });
   }
 
-  /** Where and when the timer of `of` due at `at` was made, where the record told. */
-  of(of: RanBy, at: number): TimerSet | undefined {
-    return this.#set.get(keyOf(of, at));
+  /** Where and when the timer `timer` of `of` was made, where the record told. */
+  of(of: RanBy, timer: number): TimerSet | undefined {
+    return this.#set.get(keyOf(of, timer));
   }
 }
 
-const keyOf = (of: RanBy, at: number) => `${streamOf(of)} ${at}`;
+const keyOf = (of: RanBy, timer: number) => `${streamOf(of)} ${timer}`;

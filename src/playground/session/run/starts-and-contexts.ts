@@ -32,13 +32,23 @@
  */
 
 import type { Shown } from '../../../runtime/observer/record.ts';
-import { traceLines } from '../../../runtime/observer/traces.ts';
 import type { WaitCause } from '../../../runtime/observer/waits.ts';
-import type { Awaited, TimerSet, WaitShown } from '../../protocol/awaited.ts';
+import {
+  type Awaited,
+  callAwaited,
+  type TimerSet,
+  type WaitShown,
+} from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing } from '../../protocol/page-events.ts';
 import type { RanBy, StartedBy, TimerNamed } from '../../protocol/ran-by.ts';
 import type { RecordedValue } from '../../protocol/record/record-protocol.ts';
-import type { ContextState, StartEnd, Told, WaitTold } from '../../protocol/runner/runner-told.ts';
+import type {
+  ContextState,
+  Failure,
+  StartEnd,
+  Told,
+  WaitTold,
+} from '../../protocol/runner/runner-told.ts';
 import type { TimeTold } from '../../protocol/time-told.ts';
 import type { Calls, Crashed } from './calls.ts';
 import type { Moments, Ran, Stood, StoodAs, WaitHeard } from './moments.ts';
@@ -54,8 +64,8 @@ interface Seams {
   readonly standInOf: (key: string) => string | undefined;
   /** `value`, which the runs of `of` showed, as a page reads it (the record's `shown`). */
   readonly shown: (of: RanBy, value: Shown | undefined) => RecordedValue | undefined;
-  /** Where and when the timer of `of` due at `at` was made, where its record told. */
-  readonly timerSet: (of: RanBy, at: number) => TimerSet | undefined;
+  /** Where and when the timer `timer` of `of` was made, where its record told. */
+  readonly timerSet: (of: RanBy, timer: number) => TimerSet | undefined;
   /** The function a call of the function numbered `started` calls, by name. */
   readonly functionCalled: (started: number) => string;
 }
@@ -115,6 +125,9 @@ export class StartsAndContexts {
     return 'context' in of ? this.isAtRest(of.context) : start !== undefined && isOver(start);
   }
 
+  /** Whether the start `name` is the one of the program's `main`. */
+  readonly isMain = (name: string): boolean => this.#starts.get(name)?.isMain === true;
+
   /** Whether something of the run `timer` is of awaits a timer due by then. */
   awaitsTimer({ of, at }: TimerNamed): boolean {
     const known = 'start' in of ? this.#starts.get(of.start) : this.#contexts.get(of.context);
@@ -127,10 +140,9 @@ export class StartsAndContexts {
     return (known?.heard ?? []).map(({ wait }) => this.awaited(of, wait));
   }
 
-  started(name: string, function_: string): void {
-    this.#set({ kind: 'start', name, function: function_, state: 'running', heard: [] });
-    const stood: Stood = { ...begun, runs: true, as: { state: 'running' } };
-    this.#seams.moments.stood({ start: name }, stood);
+  started(name: string, called: string, isMain: boolean): void {
+    this.#set({ kind: 'start', name, function: called, isMain, state: 'running', heard: [] });
+    this.#seams.moments.stood({ start: name }, { ...begun, runs: true, as: { state: 'running' } });
   }
 
   /** A start `by` asked is to make the context `name`: said of it once it is known. */
@@ -155,7 +167,7 @@ export class StartsAndContexts {
     this.#set({ ...standing, ...as, heard });
     this.#seams.moments.stood(by, {
       ...moved(known.heard, heard),
-      ...startEndStood(end, returned),
+      ran: end.kind === 'finished' ? [{ kind: 'returned', value: returned }] : [],
       ...(endedAt === undefined ? {} : { endedAt }),
       runs: false,
       saved: false,
@@ -170,8 +182,7 @@ export class StartsAndContexts {
     }
     const as = { state: 'failed', error: { message, trace: [] } } as const;
     this.#set({ kind: 'context', name, parent: undefined, ...as, heard: [] });
-    const end = { kind: 'failed', message } as const;
-    this.#seams.moments.stood({ context: name }, { ...begun, end, as });
+    this.#seams.moments.stood({ context: name }, { ...begun, as });
   }
 
   /** A context committed: where it stands and waits, and the moments that took it there. */
@@ -200,9 +211,6 @@ export class StartsAndContexts {
       ran,
       runs: standing.state === 'running',
       ...moved(known?.heard ?? [], heard),
-      ...(standing.state === 'failed'
-        ? { end: { kind: 'failed', message: standing.error?.message ?? '' } }
-        : {}),
       saved: own,
       as: standing,
     });
@@ -222,12 +230,10 @@ export class StartsAndContexts {
       const { returned: _, ...standing } = known;
       const as = failedIn({ state: 'failed', error: { message, trace: [] } }, failedAt);
       this.#set({ ...standing, ...as, heard: [] });
-      const end = { kind: 'failed', message } as const;
       this.#seams.moments.stood(crashed.by, {
         ran: [],
         runs: false,
         ...moved(known.heard, []),
-        end,
         ...(failedAt === undefined ? {} : { endedAt: failedAt }),
         saved: false,
         as,
@@ -300,7 +306,7 @@ export class StartsAndContexts {
   ): WaitHeard | undefined {
     const context = 'context' in made ? made.context : undefined;
     return (
-      heard.find(({ wait }) => this.awaited(by, wait).call === call) ??
+      heard.find(({ wait }) => callAwaited(this.awaited(by, wait)) === call) ??
       heard.find(({ wait }) => wait.kind === 'instance' && wait.instance === context) ??
       heard.find(({ wait }) => wait.frame !== undefined)
     );
@@ -329,7 +335,7 @@ export class StartsAndContexts {
     const { calls, standInOf } = this.#seams;
     switch (cause.kind) {
       case 'timer':
-        return { kind: 'timer', until: cause.until };
+        return { kind: 'timer', timer: cause.future, until: cause.until };
       case 'instance':
         return { kind: 'instance', instance: cause.instance };
       case 'call':
@@ -350,7 +356,7 @@ export class StartsAndContexts {
 
   /** The wait `heard` of `by`, as a page is told it. */
   shown(by: RanBy, { wait, since }: WaitHeard): WaitShown {
-    const set = wait.kind === 'timer' ? this.#seams.timerSet(by, wait.until) : undefined;
+    const set = wait.kind === 'timer' ? this.#seams.timerSet(by, wait.future) : undefined;
     return {
       ...this.awaited(by, wait),
       since,
@@ -362,16 +368,9 @@ export class StartsAndContexts {
   }
 }
 
-/** A failure as a page shows it: its trace read once, here, into the lines it names. */
-const failed = ({
-  message,
-  trace,
-}: {
-  readonly message: string;
-  readonly trace: string;
-}): StoodAs => ({
+const failed = ({ message, trace }: Failure): StoodAs => ({
   state: 'failed',
-  error: { message, trace: traceLines(trace) },
+  error: { message, trace },
 });
 
 /** `ended`, a failure naming the frame of the wait it came in at, where it did at one. */
@@ -391,21 +390,6 @@ const moved = (before: readonly WaitHeard[], now: readonly WaitHeard[]): Moved =
 
 /** A stream that began, standing on no wait before or now. */
 const begun = { ran: [{ kind: 'began' }], runs: false, ...moved([], []), saved: false } as const;
-
-/** How a start's end reads as what ended its last stretch: a return of `returned`, or its end. */
-function startEndStood(
-  end: StartEnd,
-  returned: RecordedValue | undefined,
-): Pick<Stood, 'ran' | 'end'> {
-  switch (end.kind) {
-    case 'failed':
-      return { ran: [], end: { kind: 'failed', message: end.message } };
-    case 'unsettled':
-      return { ran: [], end: { kind: 'unsettled' } };
-    default:
-      return { ran: [{ kind: 'returned', value: returned }] };
-  }
-}
 
 function startEnded(end: StartEnd, returned: RecordedValue | undefined): StoodAs {
   switch (end.kind) {

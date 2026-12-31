@@ -3,7 +3,7 @@
  * every kind the record shows, written as Ista writes it, with what the record left out said.
  */
 
-import type { RecordedValue } from '@istalang/ista/playground';
+import { callAwaited, type RecordedValue } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import { recordedTree, recordedWords } from './recorded.ts';
 import { dayAndTime } from './times.ts';
@@ -110,7 +110,7 @@ describe('a recorded value', () => {
     ['a future of nothing known', { kind: 'future', id: 1, of: undefined }, 'a future'],
     [
       'a future of a timer, by when it is due',
-      { kind: 'future', id: 1, of: { kind: 'timer', until: Date.UTC(2026, 11, 31, 10) } },
+      { kind: 'future', id: 1, of: { kind: 'timer', timer: 1, until: Date.UTC(2026, 11, 31, 10) } },
       `timer, due ${dayAndTime(Date.UTC(2026, 11, 31, 10))}`,
     ],
     [
@@ -133,7 +133,7 @@ describe('a recorded value', () => {
       items: [{ kind: 'future', id: 1, of: { kind: 'call', call: 7 } }],
       length: 1,
     };
-    expect(recordedWords(held, (of) => `the call numbered ${of?.call}`)).toBe(
+    expect(recordedWords(held, (of) => `the call numbered ${of && callAwaited(of)}`)).toBe(
       '[the call numbered 7]',
     );
   });

@@ -8,28 +8,32 @@
 import { functionName, type Moment, momentsOf, type Stretch } from '@istalang/ista/playground';
 import type { AwaitedWords } from '../../kit/words/recorded.ts';
 
-const said: {
-  readonly [Kind in Moment['what']['kind']]: (
-    what: Moment['what'] & { kind: Kind },
-    awaited: AwaitedWords,
-  ) => string;
-} = {
-  began: () => 'Began',
-  called: ({ function: called }) => `Called ${functionName(called)}`,
-  awaited: ({ on }, awaited) => `Awaiting ${on.map(awaited).join(', ')}`,
-  answered: ({ on }, awaited) => `Answered: ${awaited(on)}`,
-  saved: () => 'Saved',
-  returned: () => 'Returned',
-  failed: ({ message }) => `Failed: ${message}`,
-  unsettled: () => 'Ended',
-};
+type Kind = Moment['what']['kind'];
 
-/** What `moment` was, in a few words. */
-function momentWords({ what }: Moment, awaited: AwaitedWords): string {
-  return (said[what.kind] as (what: Moment['what'], awaited: AwaitedWords) => string)(
-    what,
-    awaited,
-  );
+/** The moments their kind alone says. */
+const plain: Readonly<Record<Exclude<Kind, 'called' | 'awaited' | 'answered' | 'failed'>, string>> =
+  {
+    began: 'Began',
+    saved: 'Saved',
+    returned: 'Returned',
+    unsettled: 'Ended',
+    ran: 'Ran',
+  };
+
+/** What `moment` was, in a few words: what it awaited and why it failed are how it stood. */
+function momentWords({ what, stood }: Moment, awaited: AwaitedWords): string {
+  switch (what.kind) {
+    case 'called':
+      return `Called ${functionName(what.function)}`;
+    case 'awaited':
+      return `Awaiting ${stood.waits.map(awaited).join(', ')}`;
+    case 'answered':
+      return `Answered: ${awaited(what.on)}`;
+    case 'failed':
+      return `Failed: ${stood.error?.message ?? ''}`;
+    default:
+      return plain[what.kind];
+  }
 }
 
 /** What the stretch `stretch` came to: how it stopped, else the last that happened in it. */

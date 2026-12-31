@@ -52,7 +52,7 @@ export {
 } from './history/lines.ts';
 export { type Position, standingLine } from './history/looking.ts';
 export { personAwaited } from './history/person-awaited.ts';
-export { placeGoing, type StretchPlaces, stoodAtEnd } from './history/places.ts';
+export { placeGoing, stoodAtEnd } from './history/places.ts';
 export {
   type Moment,
   momentsOf,
@@ -106,7 +106,7 @@ export {
   viewOf,
 } from './page/view.ts';
 export { protocolVersion } from './protocol/agreed.ts';
-export type { Awaited, WaitShown } from './protocol/awaited.ts';
+export { type Awaited, callAwaited, type WaitShown } from './protocol/awaited.ts';
 export type { BuildShown, ProjectShown } from './protocol/build-shown.ts';
 export type { JsonText } from './protocol/json-text.ts';
 export type {
@@ -119,6 +119,7 @@ export type {
   SourceSpan,
   StepAsked,
   Stepped,
+  StretchPlaces,
 } from './protocol/page-commands.ts';
 export { refusalOf, resultOf } from './protocol/page-commands.ts';
 export type {
@@ -148,7 +149,13 @@ export type {
   VariablesAnswer,
 } from './protocol/record/record-protocol.ts';
 export type { Channel, RunnerHandle } from './protocol/runner/runner-channel.ts';
-export type { CallWords, Outcome, PanelListed, Told } from './protocol/runner/runner-told.ts';
+export type {
+  CallWords,
+  Failure,
+  Outcome,
+  PanelListed,
+  Told,
+} from './protocol/runner/runner-told.ts';
 export type { Ask } from './protocol/runner/runner-turns.ts';
 export { runner } from './runner/runner.ts';
 export { type RunnerPlace, runnerAt } from './runner/runner-handle.ts';

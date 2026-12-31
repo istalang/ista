@@ -7,6 +7,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
+import { callAwaited } from '../protocol/awaited.ts';
 import { buildOf, fixtureBuild, program, writtenHost } from '../testing/fixture.test-kit.ts';
 import { int } from './record/statement-record.test-kit.ts';
 import { savedBy, sessionTest, startedAt } from './session.test-kit.ts';
@@ -208,7 +209,7 @@ describe('a call answered with a crash', () => {
     expect(before.starts.get('main')?.waits).toMatchObject([{ kind: 'instance' }]);
     const waits = await until(
       'the welcome to wait on its call',
-      ({ contexts }) => contexts.get('welcome')?.waits[0]?.call === 1,
+      ({ contexts }) => contexts.get('welcome')?.waits.map(callAwaited)[0] === 1,
     );
     // The wait belongs to the panel of the module that implements the call.
     expect(waits.contexts.get('welcome')?.waits).toMatchObject([{ call: 1, standIn: 'mail' }]);

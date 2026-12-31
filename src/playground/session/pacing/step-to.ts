@@ -6,8 +6,9 @@
  */
 
 import type { Answered, Place, StepAsked } from '../../protocol/page-commands.ts';
+import { refused } from '../../protocol/page-commands.ts';
 import { sameRan, streamOf } from '../../protocol/ran-by.ts';
-import { done, refused } from '../commands/command-answers.ts';
+import { done } from '../commands/command-answers.ts';
 import type { Pacing } from './index.ts';
 
 /** Where the step `asked` stands, in the run `pacing` paces. */

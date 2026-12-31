@@ -6,6 +6,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { callAwaited } from '../../protocol/awaited.ts';
 import {
   buildOf,
   fixtureBuild,
@@ -166,7 +167,7 @@ describe('an external call', () => {
     });
     const onIt = await until(
       'main to wait on it',
-      (viewed) => viewed.starts.get('main')?.waits[0]?.call === 1,
+      (viewed) => viewed.starts.get('main')?.waits.map(callAwaited)[0] === 1,
     );
     expect(onIt.starts.get('main')?.waits).toMatchObject([{ kind: 'call', call: 1 }]);
     await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '42' } });

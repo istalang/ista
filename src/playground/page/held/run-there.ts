@@ -133,7 +133,7 @@ function callThere(call: Call, had: (where: Where) => boolean): Call {
 /** The last moment of each stream by `place`: a step looked at is before its moment. */
 function lastBy(moments: readonly Moment[], { moment, step }: Place): ReadonlyMap<string, Moment> {
   const by = step === undefined ? moment.moment + 1 : moment.moment;
-  return new Map(moments.slice(0, by).flatMap((each) => (each ? [[each.stream, each]] : [])));
+  return new Map(moments.slice(0, by).map((each) => [each.stream, each]));
 }
 
 const running: Standing = { state: 'running', waits: [] };
@@ -168,9 +168,7 @@ function timersOf(
 ): readonly Timer[] {
   return waiting
     .flatMap(({ of, waits }) => {
-      const due = waits.flatMap(({ kind, until }) =>
-        kind === 'timer' && until !== undefined ? [until] : [],
-      );
+      const due = waits.flatMap((wait) => (wait.kind === 'timer' ? [wait.until] : []));
       return due.length === 0 ? [] : [Math.min(...due)].map((at) => ({ of, at, due: at <= clock }));
     })
     .sort((first, second) => first.at - second.at);

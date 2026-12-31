@@ -5,6 +5,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { callAwaited } from '../../protocol/awaited.ts';
 import { buildOf, fixtureBuild, program, writtenHost } from '../../testing/fixture.test-kit.ts';
 import { int } from '../record/statement-record.test-kit.ts';
 import { sessionTest, startedAt } from '../session.test-kit.ts';
@@ -215,7 +216,7 @@ describe('the clock moved by hand while a module answers a call', () => {
     await until('the first timer', ({ timers }) => timers[0]?.at === startedAt + 2 * day);
     await done({ kind: 'clock', move: { by: 7 * day } });
     await until('the first letter', ({ starts }) =>
-      (starts.get('main')?.waits ?? []).some(({ call }) => call === 2),
+      (starts.get('main')?.waits ?? []).some((wait) => callAwaited(wait) === 2),
     );
     return session;
   }

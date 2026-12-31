@@ -4,11 +4,12 @@
  * they show only while nothing is selected.
  */
 
-import type { EventOf, PanelReport, Viewed } from '@istalang/ista/playground';
+import type { PanelReport, Viewed } from '@istalang/ista/playground';
 import { reportOf, type Scoped, scoped } from '@istalang/ista/playground';
 import type { BaseSession } from '../../view/base-session.ts';
 
-export type Line = EventOf<'log'>;
+/** A line logged, with the id of the event that told it. */
+export type Line = Viewed['logs'][number];
 
 export function linesLogged(viewed: Viewed): Scoped<Line> {
   // A stand-in's own lines are of no context: listed with nothing selected, and never counted

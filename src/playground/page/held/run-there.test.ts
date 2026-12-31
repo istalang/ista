@@ -5,6 +5,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { callAwaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { sessionTest, startedAt } from '../../session/session.test-kit.ts';
 import { buildOf, program } from '../../testing/fixture.test-kit.ts';
@@ -165,6 +166,7 @@ describe('a run looked back at, from what a page holds', () => {
   it('has a start and a context standing as their last moment by the place left them, whole', () => {
     const wait = {
       kind: 'timer',
+      timer: 4,
       until: 9,
       since: 1,
       site: undefined,
@@ -177,10 +179,15 @@ describe('a run looked back at, from what a page holds', () => {
       { ...moment(0), stood: waited },
       { ...moment(1), stream: 'context:job', stood: rested },
       // A save says how its stream stands as any moment does.
-      { ...moment(2), what: { kind: 'saved', awaited: undefined }, stood: waited } as const,
+      { ...moment(2), what: { kind: 'saved' }, stood: waited } as const,
       moment(3),
     ];
-    const named = { kind: 'start', name: 'main', function: '/pkg/main.main()' } as const;
+    const named = {
+      kind: 'start',
+      name: 'main',
+      function: '/pkg/main.main()',
+      isMain: true,
+    } as const;
     const job = { kind: 'context', name: 'job', parent: undefined } as const;
     const more = {
       moments,
@@ -303,9 +310,10 @@ describe('every moment of a run, in order', () => {
     const absent = places.flatMap(({ contexts, calls }, moment) =>
       [...contexts.values()].flatMap(({ name, waits }) =>
         waits
-          .filter(({ call }) => call !== undefined && calls.get(call)?.state !== 'open')
+          .map(callAwaited)
+          .filter((call) => call !== undefined && calls.get(call)?.state !== 'open')
           .map(
-            ({ call }) =>
+            (call) =>
               `moment ${moment}: ${name} awaits call ${call}, ${calls.get(call ?? 0)?.state ?? 'not there'}`,
           ),
       ),

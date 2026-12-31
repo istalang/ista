@@ -308,7 +308,7 @@ describe('the timeline, by what happened', () => {
         step: welcomeStop,
         at: (last?.at ?? 0) + 1,
         site: undefined,
-        what: { kind: 'answered', on: { kind: 'timer' } },
+        what: { kind: 'answered', on: { kind: 'timer', timer: 1, until: 0 } },
         stood: { state: 'running', waits: [] },
       },
       {
@@ -318,7 +318,7 @@ describe('the timeline, by what happened', () => {
         step: welcomeStop + 1,
         at: (last?.at ?? 0) + 1,
         site: undefined,
-        what: { kind: 'returned', value: null },
+        what: { kind: 'returned' },
         stood: { state: 'returned', waits: [] },
       },
     );

@@ -17,11 +17,11 @@ import {
 type What = Moment['what'];
 
 const began: What = { kind: 'began' };
-const awaited: What = { kind: 'awaited', on: [{ kind: 'timer', until: 1 }] };
-const answered: What = { kind: 'answered', on: { kind: 'timer' } };
-const saved: What = { kind: 'saved', awaited: undefined };
-const returned: What = { kind: 'returned', value: undefined };
-const failed: What = { kind: 'failed', message: 'no' };
+const awaited: What = { kind: 'awaited' };
+const answered: What = { kind: 'answered', on: { kind: 'timer', timer: 1, until: 1 } };
+const saved: What = { kind: 'saved' };
+const returned: What = { kind: 'returned' };
+const failed: What = { kind: 'failed' };
 
 /** `told` as moments numbered in order: each a stream, what happened and the stream's step then. */
 const history = (
@@ -74,16 +74,6 @@ describe('the stretches of a run', () => {
   it('holds what still runs as a stretch with no stop', () => {
     const [running] = stretchesOf(history(['start', began]));
     expect(running?.stop).toBeUndefined();
-  });
-
-  it('skips a moment not heard yet', () => {
-    const [first, , third] = run;
-    const holed: Moment[] = [];
-    if (first !== undefined && third !== undefined) {
-      holed[first.moment] = first;
-      holed[third.moment] = third;
-    }
-    expect(stretchesOf(holed).map(brief)).toEqual(['start: began', 'context: awaited']);
   });
 
   it('puts every moment in one stretch, each stream in its own, whatever is told', () => {

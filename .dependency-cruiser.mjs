@@ -246,6 +246,14 @@ export default {
       to: { path: '^src/runtime/', pathNot: '^src/runtime/observer/' },
     },
     {
+      // What a session, its runner and its pages say to each other is read by all of them, so it
+      // is beneath what each derives or keeps (docs/arch/playground.md, The two protocols).
+      name: 'playground-protocol-reaches-up',
+      severity: 'error',
+      from: { path: '^src/playground/protocol/' },
+      to: { path: '^src/playground/(history|session|page)/' },
+    },
+    {
       // A Definition is compiled in process only by the runtime: its host deploys and test runner,
       // and the build's side programs (runtime/host/side-program.ts), so there is no second way to
       // run code at build time.

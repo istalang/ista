@@ -5,7 +5,8 @@
  */
 
 import type { Answered, CommandOf, Commands } from '../../protocol/page-commands.ts';
-import { done, refused } from './command-answers.ts';
+import { refused } from '../../protocol/page-commands.ts';
+import { done } from './command-answers.ts';
 
 type ShellKind = 'build' | 'example' | 'source';
 

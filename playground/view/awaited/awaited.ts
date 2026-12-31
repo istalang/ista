@@ -3,7 +3,7 @@
  * Words): how what it is of stands at the place looked at, `no answer yet`, `timer, due Thu 31 Dec, 10:00`.
  */
 
-import type { EventOf, Viewed } from '@istalang/ista/playground';
+import { callAwaited, type EventOf, type Viewed } from '@istalang/ista/playground';
 import {
   type FutureWords,
   futurePlainly,
@@ -26,10 +26,11 @@ export const futureWords =
     if (of?.kind === 'timer') {
       return timerWords(of.until, clock === undefined ? undefined : yearOf(clock));
     }
-    if (of?.call !== undefined) {
-      return calls.get(of.call)?.state === 'done' ? ANSWERED : NO_ANSWER;
+    const call = of === undefined ? undefined : callAwaited(of);
+    if (call !== undefined) {
+      return calls.get(call)?.state === 'done' ? ANSWERED : NO_ANSWER;
     }
-    if (of?.instance !== undefined) {
+    if (of?.kind === 'instance') {
       return `context ${of.instance}, ${contextStanding(contexts.get(of.instance))}`;
     }
     return futurePlainly(of);

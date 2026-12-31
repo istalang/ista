@@ -5,7 +5,7 @@
 
 import type { EventBody, EventOf } from '@istalang/ista/playground';
 import { builds, waiting } from './leave.test-kit.ts';
-import { dawn, site, stoodAfter, timerDue, welcomeStop } from './leave-history.test-kit.ts';
+import { dawn, site, stoodOn, timerDue, welcomeStop } from './leave-history.test-kit.ts';
 
 type Moment = EventOf<'moment'>;
 
@@ -36,12 +36,11 @@ const moment = (number: number, more: Pick<Moment, 'what' | 'site' | 'step'>): M
   moment: number,
   stream: 'context:welcome',
   at: dawn,
-  stood: stoodAfter(more.what.kind === 'answered' ? more.what : awaitedTimer, more.site),
+  stood: stoodOn(more.what.kind === 'answered' ? [] : [timer], more.site),
   ...more,
 });
 
-const timer = { kind: 'timer', until: timerDue } as const;
-const awaitedTimer = { kind: 'awaited', on: [timer] } as const;
+const timer = { kind: 'timer', timer: 1, until: timerDue } as const;
 const welcomeLine = 18;
 
 /** The build with the library's file among its own, before anything ran. */
@@ -73,7 +72,7 @@ export const waitingInLibrary: readonly EventBody[] = [
     step: welcomeStop,
   }),
   moment(awaitedInLibrary, {
-    what: awaitedTimer,
+    what: { kind: 'awaited' },
     site: library,
     step: welcomeStop + 2,
   }),
