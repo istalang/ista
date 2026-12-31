@@ -58,9 +58,9 @@ import {
   stretchBefore,
 } from '../../history/track-stretches.ts';
 import type { StepAsked, StepWay, StretchPlaces } from '../../protocol/page-commands.ts';
-import type { PathsShown } from '../../protocol/paths-shown.ts';
-import type { Place } from '../../protocol/place.ts';
 import { type JobNamed, type RanBy, ranOf, streamOf, trackOf } from '../../protocol/ran-by.ts';
+import type { PathsShown } from '../../protocol/seen/paths-shown.ts';
+import type { Place } from '../../protocol/seen/place.ts';
 
 interface Seams {
   /** Every moment told of the run, by its number. */

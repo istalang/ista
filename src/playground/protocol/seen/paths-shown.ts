@@ -17,9 +17,9 @@
  * question, and a list of the modules shown, which a new module of a path shown is not in.
  */
 
-import { modulePath } from '../../definition/keys/spelled-names.ts';
-import { packageRoot } from '../../foundation/language/names/path-segments.ts';
-import { compareOrdered } from '../../foundation/language/values/order.ts';
+import { modulePath } from '../../../definition/keys/spelled-names.ts';
+import { packageRoot } from '../../../foundation/language/names/path-segments.ts';
+import { compareOrdered } from '../../../foundation/language/values/order.ts';
 
 /** The paths said to be shown and those said to be hidden, each with everything under it. */
 export interface PathsShown {

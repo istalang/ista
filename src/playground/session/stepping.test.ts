@@ -5,13 +5,13 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { linesOf } from '../history/lines.ts';
+import { ranOf, streamOf } from '../protocol/ran-by.ts';
 import {
   everyPathShown,
   ownCodeShown,
   type PathsShown,
   withPath,
-} from '../protocol/paths-shown.ts';
-import { ranOf, streamOf } from '../protocol/ran-by.ts';
+} from '../protocol/seen/paths-shown.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { a, main, session, times } from './stepping.test-kit.ts';

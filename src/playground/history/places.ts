@@ -13,7 +13,7 @@
 
 import { lastIndexAtMost } from '../../foundation/structures/collections/sorted.ts';
 import type { StretchPlaces } from '../protocol/page-commands.ts';
-import type { PathsShown } from '../protocol/paths-shown.ts';
+import type { PathsShown } from '../protocol/seen/paths-shown.ts';
 import { type CallsTold, callsIn } from './calls-told.ts';
 import { isSameLine, type LineOf, linesStood, type StepOutline } from './lines.ts';
 import { waitedBy } from './stepping.ts';

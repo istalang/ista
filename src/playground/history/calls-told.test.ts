@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { ownCodeShown } from '../protocol/paths-shown.ts';
+import { ownCodeShown } from '../protocol/seen/paths-shown.ts';
 import { callsIn, type FrameOf } from './calls-told.ts';
 import type { StepOutline } from './lines.ts';
 import { framesWaitedFor, waitedBy } from './stepping.ts';

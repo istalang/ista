@@ -156,24 +156,6 @@ export type {
   Standing,
 } from './protocol/page-events.ts';
 export {
-  everyPathShown,
-  isFunctionShown,
-  isPathShown,
-  isPathsShown,
-  isUnderPath,
-  ownCodeShown,
-  type PathsShown,
-  withPath,
-} from './protocol/paths-shown.ts';
-export {
-  barePlace,
-  isPlaceBefore,
-  isSamePlace,
-  type Place,
-  placeAt,
-  type Where,
-} from './protocol/place.ts';
-export {
   contextOf,
   type JobNamed,
   type RanBy,
@@ -204,6 +186,24 @@ export type {
   Told,
 } from './protocol/runner/runner-told.ts';
 export type { Ask } from './protocol/runner/runner-turns.ts';
+export {
+  everyPathShown,
+  isFunctionShown,
+  isPathShown,
+  isPathsShown,
+  isUnderPath,
+  ownCodeShown,
+  type PathsShown,
+  withPath,
+} from './protocol/seen/paths-shown.ts';
+export {
+  barePlace,
+  isPlaceBefore,
+  isSamePlace,
+  type Place,
+  placeAt,
+  type Where,
+} from './protocol/seen/place.ts';
 export type { JsonText } from './protocol/values/json-text.ts';
 export { runner } from './runner/runner.ts';
 export { type RunnerPlace, runnerAt } from './runner/runner-handle.ts';

@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { functionName } from '../../../definition/keys/spelled-names.ts';
 import { isOfLibrary } from '../../../foundation/language/names/code-owner.ts';
-import { ownCodeShown } from '../../protocol/paths-shown.ts';
+import { ownCodeShown } from '../../protocol/seen/paths-shown.ts';
 import { buildOf, linkedKit, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach, int, named } from './statement-record.test-kit.ts';
 

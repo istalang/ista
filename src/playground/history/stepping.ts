@@ -3,9 +3,9 @@
  * the one home of the rule, for what already ran and for what a step lets run alike.
  *
  * - **Over, back and out go by the frame stood in and its callers,** so what a line calls is run
- *   whole. From a frame of code shown (protocol/paths-shown.ts) a caller not shown is passed: a block of
- *   the person's that a library called is left for the line of theirs that called the library.
- *   From a frame not shown, every caller counts.
+ *   whole. From a frame of code shown (protocol/seen/paths-shown.ts) a caller not shown is passed:
+ *   a block of the person's that a library called is left for the line of theirs that called the
+ *   library. From a frame not shown, every caller counts.
  * - **Callers are read off the calls told,** never off the stack alone, which loses the callers of
  *   what a function handed on once that function returned. A frame that ended before the one it
  *   called is no caller to go out to: it gave another's future back without waiting for it, as the
@@ -24,7 +24,7 @@
  */
 
 import type { StepWay } from '../protocol/page-commands.ts';
-import { isFunctionShown, type PathsShown } from '../protocol/paths-shown.ts';
+import { isFunctionShown, type PathsShown } from '../protocol/seen/paths-shown.ts';
 import { type CallsTold, callsIn, type FrameOf } from './calls-told.ts';
 import { isSameLine, type LineOf, linesOf, linesStood, type StepOutline } from './lines.ts';
 

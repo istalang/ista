@@ -6,9 +6,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import type { Viewed } from '../page/view.ts';
-import { ownCodeShown } from '../protocol/paths-shown.ts';
-import type { Place } from '../protocol/place.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
+import { ownCodeShown } from '../protocol/seen/paths-shown.ts';
+import type { Place } from '../protocol/seen/place.ts';
 import { writtenHost } from '../testing/fixture.test-kit.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';

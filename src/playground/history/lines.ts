@@ -9,12 +9,12 @@
  *   a library).
  * - **Where a call ended, the line that made it is stood on,** the call out of the way: a step
  *   out of a function lands there.
- * - **Which lines a step may stand on is asked of the paths shown** (protocol/paths-shown.ts), or of
- *   nothing where every line is one: stood in code not shown, a step goes on through it.
+ * - **Which lines a step may stand on is asked of the paths shown** (protocol/seen/paths-shown.ts),
+ *   or of nothing where every line is one: stood in code not shown, a step goes on through it.
  */
 
 import type { Site } from '../../runtime/observer/sites.ts';
-import { isPathShown, type PathsShown } from '../protocol/paths-shown.ts';
+import { isPathShown, type PathsShown } from '../protocol/seen/paths-shown.ts';
 import { callsIn } from './calls-told.ts';
 
 /** A step of a record, as far as where it stands goes: a `RecordedStep` is one, its values left out. */

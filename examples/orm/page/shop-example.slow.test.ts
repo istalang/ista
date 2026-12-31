@@ -16,8 +16,8 @@ import { allShown } from '../../../playground/frame/timeline/model/rows-shown.ts
 import { timelineOf } from '../../../playground/frame/timeline/model/timeline-model.ts';
 import { ownStarts } from '../../../src/playground/build/own-starts.ts';
 import { linesOf } from '../../../src/playground/history/lines.ts';
-import type { Place } from '../../../src/playground/protocol/place.ts';
 import { ranOf } from '../../../src/playground/protocol/ran-by.ts';
+import type { Place } from '../../../src/playground/protocol/seen/place.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import type { DatabaseState } from '../library/host/playground/shown.ts';
 import { hosts } from './hosts.ts';

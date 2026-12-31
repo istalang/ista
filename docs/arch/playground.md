@@ -270,7 +270,7 @@ stands, for what already ran and for what the step lets run alike.
   the next line of the one stepping, where back enters a job that ran between. A start has none
   of the lines of the jobs it serves.
 - **One answer, "is this path shown", decides what a step enters and what the timeline draws**
-  (`PathsShown`, `src/playground/protocol/paths-shown.ts`): the paths a person ticked, as prefixes
+  (`PathsShown`, `src/playground/protocol/seen/paths-shown.ts`): the paths a person ticked, as prefixes
   of module paths, the nearest said deciding, and at first the program's own (`/pkg`) alone. The
   page keeps it (the browser, as the zoom) and sends it with `stepTo`, `places` and `variables`;
   the session holds none. The lines of a hidden path are no places (`linesStood`,

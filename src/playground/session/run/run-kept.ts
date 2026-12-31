@@ -21,10 +21,10 @@ import { type InputChecks, inputChecksOf } from '../../build/input-check.ts';
 import { personAwaited } from '../../history/person-awaited.ts';
 import type { TimerNamed } from '../../protocol/awaited.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
-import type { Where } from '../../protocol/place.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
 import type { StandInLoaded, Told } from '../../protocol/runner/runner-told.ts';
 import type { Turn } from '../../protocol/runner/runner-turns.ts';
+import type { Where } from '../../protocol/seen/place.ts';
 import type { StepsKept } from '../../record/stream-steps.ts';
 import type { BuildHeld } from '../builds.ts';
 import { StatementRecord } from '../record/statement-record.ts';
@@ -332,7 +332,7 @@ export class RunKept {
   }
 
   /**
-   * Where in the run what happens now does (protocol/place.ts `Where`): before the next moment
+   * Where in the run what happens now does (protocol/seen/place.ts `Where`): before the next moment
    * to happen, and at the step `step` of the stream of `by` where its code did it.
    */
   #where(step?: number, by?: RanBy): Where {

@@ -4,9 +4,9 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { everyPathShown, ownCodeShown } from '../protocol/paths-shown.ts';
-import type { Place } from '../protocol/place.ts';
 import { ranOf } from '../protocol/ran-by.ts';
+import { everyPathShown, ownCodeShown } from '../protocol/seen/paths-shown.ts';
+import type { Place } from '../protocol/seen/place.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { a, main, session } from './stepping.test-kit.ts';

@@ -22,10 +22,10 @@ import type { BuildDiagnostic } from '../build/workspace-build.ts';
 import type { Awaited, TimerNamed, WaitShown } from './awaited.ts';
 import type { BuildShown, ProjectShown } from './build-shown.ts';
 import type { Breakpoint } from './page-commands.ts';
-import type { Place, Where } from './place.ts';
 import type { JobNamed, RanBy, StartedBy } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
 import type { CallWords, Failure, Outcome, PanelListed } from './runner/runner-told.ts';
+import type { Place, Where } from './seen/place.ts';
 import type { JsonText } from './values/json-text.ts';
 
 /** How a run ended. */

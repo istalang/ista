@@ -6,9 +6,6 @@
  */
 
 import { ownCodeShown, type PathsShown } from '@istalang/ista/playground';
-import { createContext, useContext } from 'react';
+import { createContext } from 'react';
 
 export const PathsShownContext = createContext<PathsShown>(ownCodeShown);
-
-/** The paths shown where this is drawn. */
-export const usePathsShown = (): PathsShown => useContext(PathsShownContext);

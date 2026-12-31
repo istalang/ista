@@ -17,7 +17,7 @@
 import type { Site } from '../../../runtime/observer/sites.ts';
 import { linesOf } from '../../history/lines.ts';
 import { momentsOf, ownerOf, stretchesOf } from '../../history/stretches.ts';
-import type { Place } from '../../protocol/place.ts';
+import type { Place } from '../../protocol/seen/place.ts';
 import type { RunKept } from '../run/run-kept.ts';
 
 /** What a build is stopped at. */

@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { built } from '../../../test/built-modules.test-kit.ts';
-import { ownCodeShown } from '../protocol/paths-shown.ts';
+import { ownCodeShown } from '../protocol/seen/paths-shown.ts';
 import { int } from '../session/record/statement-record.test-kit.ts';
 import { realTime } from '../session/runner-link.ts';
 import { sessionTest } from '../session/session.test-kit.ts';

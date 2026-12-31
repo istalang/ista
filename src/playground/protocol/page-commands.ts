@@ -13,11 +13,11 @@
 
 import type { TimerNamed } from './awaited.ts';
 import type { ProjectOnDisk } from './build-shown.ts';
-import type { PathsShown } from './paths-shown.ts';
-import type { Place } from './place.ts';
 import type { RanBy } from './ran-by.ts';
 import type { StepsAnswer, VariablesAnswer } from './record/record-protocol.ts';
 import type { Outcome } from './runner/runner-told.ts';
+import type { PathsShown } from './seen/paths-shown.ts';
+import type { Place } from './seen/place.ts';
 import type { JsonText } from './values/json-text.ts';
 
 /** The places of the stretch whose first moment is `moment`, in order. */

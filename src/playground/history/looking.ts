@@ -14,8 +14,8 @@
 
 import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
 import type { Site } from '../../runtime/observer/sites.ts';
-import type { Place } from '../protocol/place.ts';
 import { type RanBy, ranOf, streamOf } from '../protocol/ran-by.ts';
+import type { Place } from '../protocol/seen/place.ts';
 import { isPaused, isPlaying } from './pace.ts';
 import type { Moment } from './stretches.ts';
 

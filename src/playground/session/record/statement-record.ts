@@ -48,13 +48,13 @@ import type { StepOutline } from '../../history/lines.ts';
 import { framesWaitedFor } from '../../history/stepping.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
-import type { PathsShown } from '../../protocol/paths-shown.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
 import type {
   RecordedValue,
   StepsAnswer,
   VariablesAnswer,
 } from '../../protocol/record/record-protocol.ts';
+import type { PathsShown } from '../../protocol/seen/paths-shown.ts';
 import type { TimeTold } from '../../protocol/values/time-told.ts';
 import type { FrameHeld } from '../../record/calls-held.ts';
 import { type StepsKept, type StreamState, StreamSteps } from '../../record/stream-steps.ts';

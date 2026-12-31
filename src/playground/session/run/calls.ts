@@ -16,7 +16,7 @@
  *   `delegate` that asked for the job. The author's line that led to it is read the same way: a
  *   job's own code is often a library's alone, and the line of theirs that had it delegated is up
  *   the stack of the `delegate`.
- * - **Where in the run it was asked, and ended** (protocol/place.ts `Where`): at the step the
+ * - **Where in the run it was asked, and ended** (protocol/seen/place.ts `Where`): at the step the
  *   stream of who made it stood at as the runner told of it, which it tells at once. An answer is
  *   let through with nothing running.
  */
@@ -26,10 +26,10 @@ import type { Delegation } from '../../../runtime/observer/jobs.ts';
 import type { Site } from '../../../runtime/observer/sites.ts';
 import type { InputChecks } from '../../build/input-check.ts';
 import type { Answerer, EventOf } from '../../protocol/page-events.ts';
-import type { Where } from '../../protocol/place.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
 import { listedOf } from '../../protocol/runner/call-listed.ts';
 import type { CallWords, Outcome, Told } from '../../protocol/runner/runner-told.ts';
+import type { Where } from '../../protocol/seen/place.ts';
 
 type CallShown = EventOf<'call'>;
 type Called = Extract<Told, { kind: 'called' }>;

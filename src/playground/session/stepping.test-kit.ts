@@ -8,9 +8,9 @@ import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import { lineStoodOn, linesOf } from '../history/lines.ts';
 import type { Stepped, StepWay } from '../protocol/page-commands.ts';
-import { everyPathShown, ownCodeShown } from '../protocol/paths-shown.ts';
-import type { Place } from '../protocol/place.ts';
 import { type RanBy, streamOf } from '../protocol/ran-by.ts';
+import { everyPathShown, ownCodeShown } from '../protocol/seen/paths-shown.ts';
+import type { Place } from '../protocol/seen/place.ts';
 import { buildOf, linkedKit, program } from '../testing/program-build.test-kit.ts';
 import type { closedAfterEach } from './record/statement-record.test-kit.ts';
 
