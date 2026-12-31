@@ -113,3 +113,14 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
   through a run asks first; the design's type was my mistake.
 - **Alternatives:** accept the loss, since no panel shows the value today.
 - **Shows in:** `debts.md § P5a`, P5a's report.
+
+## P5b reaches six places outside its list
+
+- **Question:** P5b's dev asked to touch: `useAsked`'s one caller in the ORM panel (P3's), the
+  interface schema's mark of a `Time` (`format: date-time`, as `Decimal` has its own), the two
+  transports (`lost` says why), a line each in the Start and To-answer panels, and to leave two lines
+  in Logs to P4b and one in `history/looking.ts` to P5a.
+- **Decided:** yes to all; the owners of the lines left to them were told.
+- **Why:** each is needed by a debt line that is P5b's, and none is a file another phase of wave 3
+  is rewriting.
+- **Alternatives:** P3 changing its own line after P5b merges (a tree that doesn't compile between).
