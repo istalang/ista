@@ -139,7 +139,7 @@ export class Pacing {
     // What a breakpoint stopped, nobody paused: the next run plays.
     const wasStopped = this.#pace === 'stopped';
     this.#pace = this.paused && !wasStopped ? 'paused' : 'playing';
-    this.#hit = { ...this.#hit, place: undefined, missed: false };
+    this.#hit = { place: undefined, hits: this.#hit.hits, missed: false };
     if (wasStopped) {
       this.#seams.paceChanged();
     }
@@ -212,16 +212,20 @@ export class Pacing {
 
   /** The run stands at the breakpoint at `place`: nothing passes until the person has it go on. */
   standAt(place: Place, pace: 'stopped' | 'paused'): void {
+    // A move by hand under way ends here (`pause`), and is told with the stop: no rest of it is kept.
+    const cutMove = this.#target;
     this.pause();
     this.#pace = pace;
     // Before the run is told paused, or over: whoever hears it stopped knows where.
-    this.#stands({ place, hits: this.#hit.hits + 1 });
+    this.#stands({ place, hits: this.#hit.hits + 1, ...(cutMove !== undefined && { cutMove }) });
     this.#seams.paceChanged();
   }
 
   /** Something passes: the run stands at no breakpoint any more. */
   #goOn(): void {
     if (this.#hit.place !== undefined) {
+      const { cutMove: _, ...stood } = this.#hit;
+      this.#hit = stood;
       this.#stands({ place: undefined });
     }
   }

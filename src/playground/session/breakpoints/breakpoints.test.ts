@@ -63,6 +63,24 @@ describe('a run with breakpoints', () => {
     expect(tested.view.get().run?.end).toEqual({ how: 'finished' });
   });
 
+  it('ends a move of the clock by hand that it cuts, told with where the move was going', async () => {
+    const hour = 3_600_000;
+    const week = 7 * 24 * hour;
+    // Playing never jumps by itself here: the clock goes on by the hand's move alone.
+    const tested = stepped(testing, undefined, { lingers: week });
+    await stopAt(tested, [13]);
+    await tested.startMain();
+    const started = tested.view.get().clock ?? 0;
+    await tested.done({ kind: 'clock', move: { by: week } });
+    const place = await hitOf(tested, () => true);
+    expect(tested.view.get()).toMatchObject({ clock: started + hour, cutMove: started + week });
+    await tested.done({ kind: 'play', ...(place === undefined ? {} : { from: place }) });
+    const on = await tested.until('the run to go on', ({ hit }) => hit !== place);
+    // The rest of the week is no one's: Play runs the program on and moves no clock.
+    expect(on).toMatchObject({ clock: started + hour });
+    expect(on.cutMove).toBeUndefined();
+  });
+
   it('stops twice in one stretch, and in a function a line calls', async () => {
     const tested = stepped(testing);
     await stopAt(tested, [5, 16]);

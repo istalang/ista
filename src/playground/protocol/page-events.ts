@@ -170,6 +170,11 @@ export type EventBody =
        * somewhere: a line stopped at may have been passed in what was dropped.
        */
       readonly missed: boolean;
+      /**
+       * Where a move of the clock by hand was on its way to as this stop ended it: the rest of
+       * the move is dropped, and nothing takes it up again. None where it cut no move.
+       */
+      readonly cutMove?: number;
     }
   /** What one step would let through, and the answers held, in the order they will pass. */
   | {
