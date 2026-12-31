@@ -71,20 +71,19 @@ export function CodePane({
   readonly code: CodeLooked;
   /**
    * How a panel open in the main area is drawn: its tab among the files', and the panel itself
-   * where its tab is in front; nothing for a panel listed no more, which leaves the code there.
+   * where its tab is in front.
    * The code under a panel stays mounted: an editor is not made anew at each look.
    */
   readonly panels: {
     readonly tab: (tab: OpenPanel, isShown: boolean) => ReactNode;
-    readonly drawn: (tab: OpenPanel) => ReactNode | undefined;
+    readonly drawn: (tab: OpenPanel) => ReactNode;
   };
 }): ReactNode {
   const { build } = session;
   const tabs = useSyncExternalStore(open.subscribe, open.get);
   const { shown } = tabs;
   const front = tabInFront(tabs);
-  const panel = front?.kind === 'panel' ? panels.drawn(front) : undefined;
-  const isUnderPanel = panel !== undefined;
+  const isUnderPanel = front?.kind === 'panel';
   const errors = errorsOf(build);
   const noErrors = buildStanding(build).kind === 'compiling' ? CHECKING : NO_ERRORS;
   const module = moduleShown(shown, session.now);
@@ -102,7 +101,7 @@ export function CodePane({
           {errors.length === 0 ? noErrors : counted(errors.length, 'error')}
         </output>
       </div>
-      {panel}
+      {front?.kind === 'panel' ? panels.drawn(front) : null}
       <div className={`flex min-h-0 flex-1 flex-col ${isUnderPanel ? 'hidden' : ''}`}>
         {shown === undefined ? null : (
           <Whereabouts

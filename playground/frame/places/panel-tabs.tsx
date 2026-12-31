@@ -9,13 +9,8 @@ import { type OpenFiles, type OpenPanel, tabId } from '../code/open-files.ts';
 import { Tab } from '../code/tabs.tsx';
 import { Count, PanelDrawn } from './panel/panel-drawn.tsx';
 import { type PanelAt, useStanding } from './panel/panel-standing.tsx';
-import type { PanelShown } from './panels-listed.ts';
 
-/** The panel a tab is of, at its item; none once the panel is listed no more. */
-const atOf = (panels: readonly PanelShown[], { key, item }: OpenPanel): PanelAt | undefined => {
-  const panel = panels.find((each) => each.key === key);
-  return panel && { panel, item: { of: item } };
-};
+const GONE = 'This panel is not here any more.';
 
 function PanelTabDrawn({
   at,
@@ -37,30 +32,44 @@ function PanelTabDrawn({
   );
 }
 
-/** The tab of a panel of the main area; nothing once the panel is listed no more. */
+/**
+ * The tab of a panel of the main area. One whose panel is listed no more (`at` none) keeps its
+ * tab, named by its key, so a person closes it: a tab is never there undrawn.
+ */
 export function PanelTab({
-  panels,
+  at,
   tab,
   isShown,
   open,
 }: {
-  readonly panels: readonly PanelShown[];
+  readonly at: PanelAt | undefined;
   readonly tab: OpenPanel;
   readonly isShown: boolean;
   readonly open: OpenFiles;
 }): ReactNode {
-  const at = atOf(panels, tab);
-  return at === undefined ? null : (
-    <PanelTabDrawn
-      at={at}
+  const onClose = () => open.closeTab(tabId(tab));
+  const onShow = () => open.showPanel(tab.key, tab.item);
+  return at === undefined ? (
+    <Tab
+      hint={GONE}
       isShown={isShown}
-      onClose={() => open.closeTab(tabId(tab))}
-      onShow={() => open.showPanel(tab.key, tab.item)}
-    />
+      name={tab.key}
+      onClose={onClose}
+      onShow={onShow}
+      tone="text-mute"
+    >
+      {tab.key}
+    </Tab>
+  ) : (
+    <PanelTabDrawn at={at} isShown={isShown} onClose={onClose} onShow={onShow} />
   );
 }
 
-/** The panel of a tab in front of the code. */
-export function PanelInMain({ at }: { readonly at: PanelAt }): ReactNode {
-  return <PanelDrawn at={at} className="flex-1 bg-pane" stands="main" />;
+/** The panel of a tab in front of the code, or that it is listed no more. */
+export function PanelInMain({ at }: { readonly at: PanelAt | undefined }): ReactNode {
+  return at === undefined ? (
+    <p className="m-0 grid min-h-0 flex-1 place-content-center bg-pane text-mute">{GONE}</p>
+  ) : (
+    <PanelDrawn at={at} className="flex-1 bg-pane" stands="main" />
+  );
 }
