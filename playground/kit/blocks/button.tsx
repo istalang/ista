@@ -39,6 +39,7 @@ export function Button({
   tone = 'plain',
   part,
   onPress,
+  isSubmit = false,
   isDisabled = false,
   label,
   children,
@@ -48,6 +49,8 @@ export function Button({
   readonly part?: ButtonPart;
   /** What a press does; none where it opens what it is the trigger of, which the press is then. */
   readonly onPress?: () => void;
+  /** Whether it sends the form it stands in, as Enter in a field of it does. */
+  readonly isSubmit?: boolean;
   readonly isDisabled?: boolean;
   /** Its name where its content is no text. */
   readonly label?: string;
@@ -57,6 +60,7 @@ export function Button({
     <AriaButton
       className={`${shape} ${tones[tone]} ${stands[part ?? 'alone']}`}
       isDisabled={isDisabled}
+      type={isSubmit ? 'submit' : 'button'}
       {...(onPress === undefined ? {} : { onPress })}
       {...(label === undefined ? {} : { 'aria-label': label })}
     >

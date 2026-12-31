@@ -5,6 +5,8 @@
  *
  * - **What is typed is the page's own, by `name`:** a panel is unmounted whenever another takes
  *   its place, and a half typed value must still be there after a look at the logs.
+ * - **Enter in a field sends it as its button does:** a form of the browser's, its button the one
+ *   that submits, so the keyboard's way and the press are one path. Disabled, neither sends.
  * - **Nothing is handed over while a field lacks something:** the first press says what, each
  *   beside its field, and nothing more until it is typed.
  * - **Whoever takes the values may refuse them,** now or once a session answered: its words are
@@ -15,7 +17,7 @@
 import type { JsonValue } from '@istalang/ista/interface';
 import type { Typed } from '@istalang/ista/playground';
 import { thrownMessage } from '@istalang/ista/playground';
-import type { ReactNode } from 'react';
+import type { ReactNode, SyntheticEvent } from 'react';
 import { Button, type ButtonTone } from '../blocks/button.tsx';
 import { Actions, Text } from '../blocks/layout.tsx';
 import { usePageState } from '../page-state.ts';
@@ -91,13 +93,21 @@ export function Form({
       .then((refused) => setTyping((held) => ({ ...held, tried: false, refused })))
       .catch((error: unknown) => setTyping((held) => ({ ...held, refused: thrownMessage(error) })));
   };
+  const sent = (event: SyntheticEvent) => {
+    event.preventDefault();
+    // A dialog's form is drawn elsewhere on the page: it is no part of a form around its control.
+    event.stopPropagation();
+    if (!isDisabled) {
+      send();
+    }
+  };
   const own = (
-    <Button isDisabled={isDisabled} onPress={send} tone={tone}>
+    <Button isDisabled={isDisabled} isSubmit={true} tone={tone}>
       {submit}
     </Button>
   );
   return (
-    <div className="flex flex-col gap-3">
+    <form className="flex flex-col gap-3" noValidate={true} onSubmit={sent}>
       {fields.length === 0 && empty !== undefined ? <Text muted={true}>{empty}</Text> : null}
       {read.map(({ name: field, typed, draft, problems }) => (
         <ValueFields
@@ -135,6 +145,6 @@ export function Form({
           </>
         )}
       </Actions>
-    </div>
+    </form>
   );
 }
