@@ -36,6 +36,7 @@
 
 import { isOfLibrary, isOfStd } from '../../../foundation/language/names/code-owner.ts';
 import { LastKept } from '../../../foundation/structures/collections/last-kept.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { RecordEvent, Shown } from '../../../runtime/observer/record.ts';
 import type { Site } from '../../../runtime/observer/sites.ts';
 import type { WaitCause } from '../../../runtime/observer/waits.ts';
@@ -71,6 +72,9 @@ export interface RecordSeams {
   readonly contextRuns: (name: string, function_: string, input: RecordedValue | undefined) => void;
 }
 
+/** What stands for a stream not heard of: it has no step. */
+const notHeld = {};
+
 interface Kept {
   readonly of: RanBy;
   readonly stream: StreamSteps;
@@ -101,6 +105,8 @@ function siteShown(stack: readonly FrameHeld[], names: RecordNames): Site | unde
 export class StatementRecord {
   readonly #seams: RecordSeams;
   readonly #streams = new Map<string, Kept>();
+  /** By how a stream stands (`StreamSteps.standing`), its outline. */
+  readonly #outlines = new WeakMap<object, readonly StepOutline[]>();
 
   constructor(seams: RecordSeams) {
     this.#seams = seams;
@@ -262,8 +268,18 @@ export class StatementRecord {
     };
   }
 
-  /** The steps held of the stream `stream` from `from` on, their values left out: what a step goes by. */
-  outline(stream: string, from = 0): readonly StepOutline[] {
+  /**
+   * The steps held of the stream `stream`, their values left out: what a step goes by. The same
+   * list while the stream stands as it does, so what is read of it is read once (history/calls-told.ts).
+   */
+  outline(stream: string): readonly StepOutline[] {
+    return memo(this.#outlines, this.#streams.get(stream)?.stream.standing ?? notHeld, () =>
+      this.outlineFrom(stream, 0),
+    );
+  }
+
+  /** Those from the step `from` on, read anew: for a stream followed as it is told. */
+  outlineFrom(stream: string, from: number): readonly StepOutline[] {
     const { names } = this.#seams;
     const { stream: kept } = this.#streams.get(stream) ?? {};
     return (kept?.read(from, kept.span.last) ?? []).map((read) => outlined(read, names));

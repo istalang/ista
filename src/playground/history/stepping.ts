@@ -38,8 +38,8 @@ export interface StoodOn {
 }
 
 /** Whether `caller` is a frame a step from `own` goes on in: the person's, or a library's from a library's. */
-const counts = (own: number, caller: number, { functions }: CallsTold): boolean =>
-  !isOfLibrary(functions.get(caller) ?? '') || isOfLibrary(functions.get(own) ?? '');
+const counts = (own: number, caller: number, { functionOf }: CallsTold): boolean =>
+  !isOfLibrary(functionOf(caller) ?? '') || isOfLibrary(functionOf(own) ?? '');
 
 /** The frame waiting for `own` and what it waits for, the last to end between them; none where none does. */
 export function waitedBy(
@@ -115,9 +115,9 @@ export function stepLanded(
   }
   const waited = waitedBy(own, calls);
   // Where nobody waits for it, what it handed on is all that goes on: no call to run whole.
-  const handedOn = (waited === undefined ? [...calls.parents] : [])
-    .filter(([frame, parent]) => parent === own && calls.endOf(frame) > calls.endOf(own))
-    .map(([frame]) => frame);
+  const handedOn = (waited === undefined ? calls.calledIn(own) : []).filter(
+    (frame) => calls.endOf(frame) > calls.endOf(own),
+  );
   const isOwn = new Set([own, ...callers, ...handedOn]);
   const over = () => next.find((line) => isOwn.has(line.frame) && !isStoodOn(standing, line))?.step;
   if (way === 'over') {

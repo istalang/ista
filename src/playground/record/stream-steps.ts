@@ -114,6 +114,8 @@ export class StreamSteps {
   #before: Frames = new Map();
   /** The step last asked the calls at, and the calls as it began: where the next read goes on from. */
   #stood: { readonly step: Step; readonly frames: Frames } | undefined;
+  /** What the stream is told by while nothing more is told of it (`standing`). */
+  #standing: object | undefined;
   readonly #causes: FutureCauses;
   readonly #isLibrary: IsLibrary;
 
@@ -142,6 +144,15 @@ export class StreamSteps {
   }
 
   /**
+   * The stream as it stands, as a key: the same object until it is told more, so what is derived of
+   * its steps is kept by it (foundation/structures/memo) and let go of with it.
+   */
+  get standing(): object {
+    this.#standing ??= {};
+    return this.#standing;
+  }
+
+  /**
    * The number of the newest step held that was told among the stream's first `events` events:
    * where the stream stood then (runtime `LogRecord.recorded`); none where it holds no such step.
    */
@@ -167,6 +178,7 @@ export class StreamSteps {
 
   /** Stands as `state` says, a stream of its size's: whatever it held is dropped. */
   stands(state: StreamState): void {
+    this.#standing = undefined;
     const { authors, others, next, told, before, authorsFrom, othersFrom, causes } = state;
     this.#authors.hold({ steps: authors.map(copiedStep), from: authorsFrom });
     this.#others.hold({ steps: others.map(copiedStep), from: othersFrom });
@@ -228,6 +240,7 @@ export class StreamSteps {
 
   /** Keeps `told`, the stream's next. */
   heard(told: RecordEvent): void {
+    this.#standing = undefined;
     const at = this.#told;
     this.#told += 1;
     if (told.kind === 'restored') {

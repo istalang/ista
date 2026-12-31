@@ -539,7 +539,6 @@ export interface Site {
   readonly module: string;
   readonly line: number;
   readonly column: number;
-  
 }
 ```
 

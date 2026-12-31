@@ -122,7 +122,7 @@ export class Hits {
   #places(stream: string, from: number, stopsAt: StopsAt): readonly Place[] {
     const { record, moments } = this.#kept;
     const { told } = moments;
-    return linesOf(record.outline(stream, from))
+    return linesOf(record.outlineFrom(stream, from))
       .filter(({ site }) => stopsAt.line(site))
       .flatMap(({ step }) => {
         const owner = ownerOf(told, stream, step);
