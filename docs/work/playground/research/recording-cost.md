@@ -38,3 +38,18 @@ compiled program 10.5 / 13.1; `recording/recorder.ts` and `recording.ts` 9.9 / 4
 
 Not measured: a browser web worker; a plain build inside a worker thread (the worker ratio is
 against a main-thread baseline); why the worker beats the in-process fold.
+
+## At the close (2026-12-31), every phase merged, against main 0960a86ece
+
+A plain build with no observer, instructions per unit, medians of 7 (P4a's scripts and method, the trees copied by `git archive`, run from `src/`; a control is main against its own copy).
+
+| unit | main | branch | difference | control | limit |
+|---|---|---|---|---|---|
+| native call, session 1 | 4955 | 4932 | −0.46% | −1.84% | +0.3% |
+| native call, session 2 | 4973 | 4948 | −0.50% | −0.21% | +0.3% |
+| native call, session 3 | 4985 | 4961 | −0.49% | −0.70% | +0.3% |
+| await on a timer, session 1 | 646,753 | 650,657 | +0.60% | −0.10% | +0.7% |
+| await on a timer, session 2 | 648,288 | 650,232 | +0.30% | −0.18% | +0.7% |
+| plain async await | 183,840 | 184,276 | +0.24% | +0.08% | +0.7% |
+
+All inside their limits. The native call's control is noisier than its limit; the branch read below main in all three sessions. A commit's cost was not measured (its control differs by more than any limit, `decisions.md`).
