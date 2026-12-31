@@ -82,3 +82,13 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
   spread between sessions, and a bisect would hold every phase of wave 1.
 - **Alternatives:** the bisect; holding P4a at 0.3%.
 - **Shows in:** `plan.md § P4a`, P4a's report.
+
+## Only a person begins a live run anew
+
+- **Question:** a stand-in that starts `main` as it connects restarted the run for ever once a person
+  pressed `main` (over a thousand runs in three seconds, found by P1c's QA). What should happen?
+- **Decided:** a stand-in's start of `main` in a live run is refused and told in its log; only a
+  person's press begins a run anew (the dev's choice, kept).
+- **Why:** a clean start is a person's act on the page; a plug-in doing it can loop, and has no reason to.
+- **Alternatives:** let it, guarded by a count; let it once per connect.
+- **Shows in:** `startKind` (`src/playground/session/builds.ts`), `docs/arch/playground.md`.
