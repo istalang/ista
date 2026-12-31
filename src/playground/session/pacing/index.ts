@@ -69,6 +69,11 @@ interface Step {
   readonly isThere: () => boolean;
   /** Whether it can come there by nothing but the person's doing. */
   readonly hangs: () => boolean;
+  /**
+   * Its end, said as it ends: where it stands is the step's to say, a breakpoint among it, and
+   * nothing passes between its end and that (awaited, the pace would go on first).
+   */
+  readonly ends: (end: StepEnd) => void;
 }
 
 /** How a step came to its end: there, or short of it. */
@@ -97,7 +102,7 @@ export class Pacing {
   /** The stays of the clock on its way, each for a call a module may be answering. */
   readonly #answers: Stays<number>;
   /** The step being run, and who waits for its end. */
-  #stepping: (Step & { readonly ended: (end: StepEnd) => void }) | undefined;
+  #stepping: Step | undefined;
 
   constructor(seams: PacingSeams) {
     this.#seams = seams;
@@ -195,9 +200,8 @@ export class Pacing {
   /** What ran was told: where it came to a breakpoint, the run or the step under way stops. */
   cameTo(): void {
     const place = this.hits.next();
-    const { missed } = this.hits;
-    if (missed && !this.#hit.missed) {
-      this.#stands({ missed });
+    if (this.hits.missed && !this.#hit.missed) {
+      this.#stands({ missed: true });
     }
     if (place === undefined) {
       return;
@@ -275,18 +279,17 @@ export class Pacing {
     return undefined;
   }
 
-  /** A paused program plays until `step` is there, and is paused there; how it ended. */
-  stepUntil(step: Step): Promise<StepEnd> {
+  /** A paused program plays until `step` is there, and is paused there, told as `step.ends`. */
+  stepUntil(step: Step): void {
     if (this.#seams.link() === undefined) {
-      return Promise.resolve('nothing');
+      step.ends('nothing');
+      return;
     }
-    return new Promise((resolve) => {
-      this.#stepping = { ...step, ended: resolve };
-      this.#goOn();
-      this.#pace = 'playing';
-      this.#seams.paceChanged();
-      this.pace();
-    });
+    this.#stepping = step;
+    this.#goOn();
+    this.#pace = 'playing';
+    this.#seams.paceChanged();
+    this.pace();
   }
 
   /** The step being run ends as `end` says, the program paused; nothing where none is. */
@@ -296,7 +299,7 @@ export class Pacing {
       this.#stepping = undefined;
       this.#pace = 'paused';
       this.#seams.paceChanged();
-      stepping.ended(end);
+      stepping.ends(end);
     }
   }
 

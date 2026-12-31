@@ -39,12 +39,16 @@ function looped(passes: number): Pick<RunKept, 'record' | 'moments'> {
   return { record, moments: { told } } as unknown as RunKept;
 }
 
-it('gives each pass after the one before it, and none after the last', () => {
+it('gives each pass after the one before it, no later than a place given, and none after the last', () => {
   const hits = new Hits(looped(3), () => everywhere);
   expect(hits.next()).toEqual({ moment: 0, step: 0 });
   expect(hits.next()).toBeUndefined();
   expect(hits.after({ moment: 0, step: 0 })).toEqual({ moment: 1, step: 1 });
-  expect(hits.after({ moment: 0, step: 0 }, { moment: 1, step: 1 })).toBeUndefined();
+  expect(hits.after({ moment: 0, step: 0 }, { moment: 1, step: 1 })).toEqual({
+    moment: 1,
+    step: 1,
+  });
+  expect(hits.after({ moment: 1, step: 1 }, { moment: 1, step: 1 })).toBeUndefined();
   expect(hits.after({ moment: 2, step: 2 })).toBeUndefined();
 });
 

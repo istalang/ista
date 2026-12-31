@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { buildOf, program, writtenHost } from '../../testing/fixture.test-kit.ts';
 import { int } from '../record/statement-record.test-kit.ts';
 import { sessionTest } from '../session.test-kit.ts';
+import { session as stepped } from '../stepping.test-kit.ts';
 
 let tested: ReturnType<typeof sessionTest> | undefined;
 
@@ -100,4 +101,37 @@ describe("a stand-in's own plumbing, a call it described as quiet", () => {
       expect(asked.hit).toBeUndefined();
     },
   );
+
+  it('stays behind a breakpoint a step lands on, as behind one play stopped at', async () => {
+    const { done, startMain, until, callIs, step, lineAt, view } = stepped(
+      testing,
+      program(
+        "from '/std/time' import * as time",
+        'extern live async fn connect() -> Int',
+        'extern live async fn ask(question: String) -> Int',
+        'live async fn main() -> Int:',
+        '  await time.delay(1h)',
+        '  const one = 1',
+        '  const connection = await connect()',
+        '  one + connection + await ask("How many?")',
+      ),
+      {},
+      [database()],
+    );
+    const lineAfterWait = 6;
+    await done({
+      kind: 'breakpoints',
+      at: [{ module: '/pkg/main', line: lineAfterWait, on: true }],
+      on: true,
+    });
+    await done({ kind: 'pause' });
+    await startMain();
+    await until('main to wait', ({ next }) => next?.step?.kind === 'timer');
+    const from = { moment: view.get().moments.length - 1 };
+    const { place } = await step('over', { start: 'main' }, from);
+    expect(await lineAt(place)).toBe(String(lineAfterWait));
+    const held = await callIs(1, 'held');
+    expect(held.hit).toEqual(place);
+    expect(held.run).toMatchObject({ life: 'live', paused: true });
+  });
 });

@@ -194,6 +194,9 @@ states for the whole program.
 - **A stand-in's own plumbing is no stop:** the answer of a call it described as quiet passes by
   itself, paused too, and no step is told or spent at it. Where the run stands at a breakpoint
   nothing passes, so it waits there and passes as the person goes on, by a step or by play.
+- **A run stands at a breakpoint however it came to it:** stopped there by play, or by a step
+  that passes it or lands on its line, whose end and whose standing are one act
+  (`session/pacing/step-to.ts`), so nothing passes in between.
 
 ## Stepping
 

@@ -15,7 +15,6 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 ## P5a
 
 - [ ] P5a recheck 12 (3c663299bb), derive never mirror, not blocking: the `timer` event is now all derived from what the page already holds, the waits of its starts and contexts and the clock (`timersWaiting`, `src/playground/history/waits-stood.ts`), and `runThere` derives it so for a place in the past. The session still tells it, the projection still stores it, and `timersOf` (`playground/view/timers.ts`) then finds by name the very wait each timer was read off. The page deriving it at the present too, each with its wait, would delete the event, the held field and that search. To check first: the event stands as the runner last went quiet, where the waits move at once.
-- [ ] P5a recheck 13 (2b3b1ab038), by reading, not reproduced, narrow: a step under way that comes to a breakpoint on its way ends in `Pacing.cameTo`, but stands at it only once `stepTo` goes on (`landed`, `session/pacing/step-to.ts`), after `Session.#quiet` has paced again. Plumbing already held at that quiet passes in between, `#hit.place` not being set yet. Ending a step and standing at its breakpoint in one go leaves no gap.
 
 ## P5b
 

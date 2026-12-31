@@ -77,15 +77,15 @@ export class Hits {
     );
   }
 
-  /** The first after `from` in what ran, from its start with none; before `before` where one is given. */
-  after(from: Place | undefined, before?: Place): Place | undefined {
+  /** The first after `from` in what ran, from its start with none; no later than `to` where one is given. */
+  after(from: Place | undefined, to?: Place): Place | undefined {
     const order = this.#ordering();
     const start = from && order(from);
     const first = this.#first(
       () => -1,
       (hit) => start === undefined || isBefore(start, hit),
     );
-    return first !== undefined && (before === undefined || isBefore(first, order(before)))
+    return first !== undefined && (to === undefined || !isBefore(order(to), first))
       ? first.place
       : undefined;
   }
