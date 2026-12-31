@@ -6,7 +6,7 @@
  * - **The icon counts what is left for the person** (calls-made.ts), not every call made: it
  *   asks for attention while one can be answered.
  * - **A call answered leads to the panel its stand-in shows it in,** where the stand-in named one.
- * - **Opened at a call, the section holding it is unfolded** (the kit's `Section`, `led`).
+ * - **Opened at a call, the section holding it then is unfolded** (the kit's `useLedInto`).
  */
 
 import type { EventOf, Viewed } from '@istalang/ista/playground';
@@ -14,6 +14,7 @@ import { panelKey, things } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button } from '../../kit/blocks/button.tsx';
 import { Section } from '../../kit/blocks/fold/fold.tsx';
+import { useLedInto } from '../../kit/blocks/fold/led-into.ts';
 import { Aside } from '../../kit/blocks/layout.tsx';
 import { Elsewhere } from '../../kit/blocks/links.tsx';
 import { List } from '../../kit/blocks/lists/list.tsx';
@@ -26,6 +27,10 @@ import { callsAnswered, callsMade } from './calls-made.ts';
 import { ToAnswer } from './to-answer.tsx';
 
 type Call = EventOf<'call'>;
+
+// The sections, by the names the page keeps their folding under.
+const TO_ANSWER = 'calls:toAnswer';
+const ANSWERED = 'calls:answered';
 
 /** The panel of its stand-in's that shows `call`, where the stand-in named one: its key and title. */
 function shownIn(
@@ -52,20 +57,24 @@ export function Calls({ session }: { readonly session: BaseSession }): ReactNode
   const made = callsMade(there);
   const open = openCalls(there).inside;
   const answered = callsAnswered(made.inside);
+  const holds = (calls: readonly Call[]) => calls.some(({ call }) => call === session.item);
   // Led by the opening itself, not the call it names: opened again at the same call, a section
   // folded since is unfolded again.
-  const ledIn = (calls: readonly Call[]) =>
-    calls.some(({ call }) => call === session.item) ? session.now.opened : undefined;
+  useLedInto(
+    'calls',
+    session.item === undefined ? undefined : session.now.opened,
+    (holds(open) && TO_ANSWER) || (holds(answered) && ANSWERED) || undefined,
+  );
   return (
     <PlacePanel of="sections" session={session} title="Calls">
-      <Section count={open.length} led={ledIn(open)} name="calls:toAnswer" title="To answer">
+      <Section count={open.length} name={TO_ANSWER} title="To answer">
         {open.length === 0 ? (
           <Row title="Nothing to answer" tone="mute" />
         ) : (
           <ToAnswer open={open} session={session} />
         )}
       </Section>
-      <Section count={answered.length} led={ledIn(answered)} name="calls:answered" title="Answered">
+      <Section count={answered.length} name={ANSWERED} title="Answered">
         {answered.length === 0 ? (
           <Row title="No calls yet" tone="mute" />
         ) : (

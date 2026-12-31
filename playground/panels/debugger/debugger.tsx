@@ -44,10 +44,15 @@ import { useNow } from './use-now.ts';
 const PAUSED = 'Nothing passes until you step or play.';
 
 function Pause({ session }: { readonly session: BaseSession }): ReactNode {
-  const { run } = session.now;
+  const { run, breakpoints } = session.now;
+  const paces = run !== undefined && canPace(session.now);
+  // Nothing to pause at once the run is over and no breakpoint is set: no head over nothing.
+  if (!paces && breakpoints.at.length === 0) {
+    return null;
+  }
   return (
     <Section name="debugger:pause" title="Pause">
-      {run === undefined || !canPace(session.now) ? null : (
+      {run === undefined || !paces ? null : (
         <>
           <Row
             glyph={<Tick on={run.paused} />}

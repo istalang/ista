@@ -70,6 +70,23 @@ describe('the debugger, before a first start', () => {
   });
 });
 
+describe('the debugger, by its head', () => {
+  it('holds the run’s buttons, in the order of a debugger’s, before its sections', () => {
+    paneled(panel, waiting);
+    const names = screen
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? button.textContent ?? '');
+    const first = names.slice(0, names.indexOf('▾Contexts'));
+    expect(first.map((name) => name.split(':')[0])).toEqual([
+      'Pause',
+      'Step back',
+      'Step over',
+      'Step into',
+      'Step out',
+    ]);
+  });
+});
+
 describe('the debugger, by how the whole stands', () => {
   it.each([
     ['the first build compiling', [builds.compiling], 'Compiling build 1'],

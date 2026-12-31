@@ -87,6 +87,22 @@ describe('Calls, by what is folded', () => {
     act(() => view.open('calls', 1));
     expect(head('To answer').textContent).toBe('▾To answer1');
   });
+
+  it('keeps Answered folded when a call opened in To answer is answered', () => {
+    const { view, tell } = paneled(panel, waiting);
+    fireEvent.click(head('Answered'));
+    act(() => view.open('calls', 1));
+    tell(...held);
+    expect(head('Answered').textContent).toBe('▸Answered2');
+  });
+
+  it('keeps To answer folded when the call it was opened at is answered', () => {
+    const { view, tell } = paneled(panel, waiting);
+    act(() => view.open('calls', 1));
+    fireEvent.click(head('To answer'));
+    tell(...held);
+    expect(head('To answer').textContent).toBe('▸To answer0');
+  });
 });
 
 /** A call the mail stand-in answered, as it described it. */

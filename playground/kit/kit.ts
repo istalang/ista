@@ -39,6 +39,7 @@ export {
 export { Button, type ButtonTone, LinkButton } from './blocks/button.tsx';
 export { Labelled, TextInput } from './blocks/field.tsx';
 export { Fold, Inset, Section } from './blocks/fold/fold.tsx';
+export { useLedInto } from './blocks/fold/led-into.ts';
 export {
   Actions,
   Aside,
