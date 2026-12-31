@@ -20,6 +20,10 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - [ ] P5e review, for the lead: `functionName(start.key)` in `playground/panels/start/start.tsx` reads off a key what the interface now says as `start.name` (P5a).
 - [ ] P3, for the lead to place: the fixture's two panels count what is outside the selection by `sameRan` (`src/playground/testing/fixture/host/held-panel.ts`, `outbox-panel.ts`), where the built-in panels and the ORM's count by the kit's `scopeOf` (a context a start began is inside it); the fixture is in the package, which cannot import the kit from the workspace, so the rule has two spellings until `scope.ts` has its home in the package.
 
+## P1e
+
+- [ ] P1e QA, for the lead to rule: a panel's bundle that succeeded keeps no reading of what rolldown looked for and didn't find (`src/cli/commands/dev/panels.ts`), so a file made where an import would now resolve first (`part.ts` beside `part/index.ts`) leaves the old bundle served until a file it read changes. A failed bundle is tried again at any change; rolldown tells nobody what it missed, so paying this is a resolver of our own noting each candidate, or a rebundle at every change.
+
 ## P5f
 
 - [ ] Merge review: `src/playground/protocol/stream-steps.ts` is a stateful ring importing a runtime value, in the folder `contracts.md` §1 calls types only, and its mutable internals (`Step`, `Frames`' maps) are the wire shape of `recordStands.state`, which survives structured clone alone; give the ring a shared home outside `protocol/` and a stated wire shape.
