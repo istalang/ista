@@ -13,7 +13,7 @@
 
 import type { CodeOwner } from '../../foundation/language/names/code-owner.ts';
 import type { Site } from '../../runtime/observer/sites.ts';
-import { callsIn, leadingTo } from './calls-told.ts';
+import { callsIn } from './calls-told.ts';
 
 /** A step of a record, as far as where it stands goes: a `RecordedStep` is one, its values left out. */
 export type StepOutline = { readonly step: number; readonly frame: number } & (
@@ -58,7 +58,7 @@ export function lineStoodOn<Step extends StepOutline>(
   }
   const calls = callsIn(steps);
   // One that ended before waits for nothing, so its line is none to stand on (stepping.ts).
-  const waiting = leadingTo(last.frame, calls).filter(
+  const waiting = [...calls.callersOf(last.frame)].filter(
     (frame) => calls.endOf(frame) === Number.POSITIVE_INFINITY,
   );
   const stood = waiting.find((caller) => lines.some(({ frame }) => frame === caller));

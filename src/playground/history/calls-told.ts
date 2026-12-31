@@ -4,6 +4,7 @@
  */
 
 import type { CodeOwner } from '../../foundation/language/names/code-owner.ts';
+import { callersOf } from '../record/callers.ts';
 import type { StepOutline } from './lines.ts';
 
 /** A frame of a stack, innermost first, with whose the function called is. */
@@ -17,6 +18,8 @@ export interface CallsTold {
   /** The frame each frame was called in. */
   readonly parents: ReadonlyMap<number, number | undefined>;
   readonly whose: ReadonlyMap<number, CodeOwner>;
+  /** The frames that led to `frame`, the nearest first. */
+  readonly callersOf: (frame: number) => Iterable<number>;
   /** The step each frame ended at; after every step for one that has not. */
   readonly endOf: (frame: number) => number;
 }
@@ -29,21 +32,14 @@ export function callsIn(steps: readonly StepOutline[], stack: readonly FrameOf[]
       kind === 'return' || kind === 'unwound' ? [[frame, step]] : [],
     ),
   );
+  const parents = new Map<number, number | undefined>([
+    ...stack.map(({ frame }, at) => [frame, stack[at + 1]?.frame] as const),
+    ...calls.map(({ frame, parent }) => [frame, parent] as const),
+  ]);
   return {
-    parents: new Map<number, number | undefined>([
-      ...stack.map(({ frame }, at) => [frame, stack[at + 1]?.frame] as const),
-      ...calls.map(({ frame, parent }) => [frame, parent] as const),
-    ]),
+    parents,
     whose: new Map([...stack, ...calls].map(({ frame, whose }) => [frame, whose])),
+    callersOf: (frame) => callersOf(frame, (at) => parents.get(at)),
     endOf: (frame) => ends.get(frame) ?? Number.POSITIVE_INFINITY,
   };
-}
-
-/** The frames that led to `own`, the nearest first. */
-export function leadingTo(own: number, { parents }: CallsTold): readonly number[] {
-  const above: number[] = [];
-  for (let at = parents.get(own); at !== undefined; at = parents.get(at)) {
-    above.push(at);
-  }
-  return above;
 }
