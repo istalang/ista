@@ -8,8 +8,6 @@
 import { type BuiltInId, builtInIds, type PanelPlace } from '@istalang/ista/playground';
 import type { PanelModule } from '../kit/panel.ts';
 import type { BaseSession } from '../view/base-session.ts';
-import { answerReport } from './answer/answer-report.ts';
-import { ToAnswer } from './answer/to-answer.tsx';
 import { Calls } from './calls/calls.tsx';
 import { callsReport } from './calls/calls-made.ts';
 import { Clock } from './clock/clock.tsx';
@@ -38,11 +36,6 @@ const panels = {
     title: 'Calls',
     place: { at: 'side', icon: 'calls' },
     panel: { default: Calls, report: callsReport },
-  },
-  answer: {
-    title: 'To answer',
-    place: { at: 'side', under: builtInIds.calls },
-    panel: { default: ToAnswer, report: answerReport },
   },
   clock: {
     title: 'Clock',

@@ -45,7 +45,6 @@ function Section({
         count={<Count at={{ panel: section }} />}
         isOpen={isOpen}
         onToggle={() => open.fold(section.key, isOpen)}
-        strong={true}
         title={section.title}
       >
         <PanelDrawn at={{ panel: section }} className="flex-none" stands="section" />

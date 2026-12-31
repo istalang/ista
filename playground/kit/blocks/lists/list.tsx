@@ -5,9 +5,19 @@
 
 import type { ReactNode } from 'react';
 
-/** The rows of a card, a rule between each. */
-export function List({ children }: { readonly children: ReactNode }): ReactNode {
-  return <ul className="m-0 list-none p-0">{children}</ul>;
+// Under a section's head a row begins where the head's title does, past its mark.
+const INSET = '[&>li]:pr-3.5 [&>li]:pl-[26px]';
+
+/** The rows of a card or of a section (`inset`), a rule between each. */
+export function List({
+  children,
+  inset = false,
+}: {
+  readonly children: ReactNode;
+  /** The rows stand under a section's head (blocks/fold.tsx), in a box of none. */
+  readonly inset?: boolean;
+}): ReactNode {
+  return <ul className={`m-0 list-none p-0 ${inset ? INSET : ''}`}>{children}</ul>;
 }
 
 export function Item({
@@ -21,6 +31,7 @@ export function Item({
   actions,
   links,
   on = false,
+  children,
 }: {
   readonly number?: string;
   readonly title: string;
@@ -36,6 +47,8 @@ export function Item({
   readonly links?: ReactNode;
   /** The row another panel opened this one at. */
   readonly on?: boolean;
+  /** What is filled in of it, under its lines: the form answering a call. */
+  readonly children?: ReactNode;
 }): ReactNode {
   return (
     <li
@@ -69,6 +82,7 @@ export function Item({
           {links}
         </div>
       )}
+      {children}
     </li>
   );
 }

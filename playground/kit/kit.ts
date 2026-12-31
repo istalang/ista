@@ -38,9 +38,10 @@ export {
 } from './blocks/badge.tsx';
 export { Button, type ButtonTone, LinkButton } from './blocks/button.tsx';
 export { Labelled, TextInput } from './blocks/field.tsx';
-export { Fold } from './blocks/fold.tsx';
+export { Fold, Section } from './blocks/fold.tsx';
 export {
   Actions,
+  Aside,
   Blocks,
   Card,
   Empty,

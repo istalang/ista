@@ -17,6 +17,7 @@ import { Frame } from '../frame.tsx';
 import { Selecting } from '../places/outbox.test-kit.tsx';
 import {
   contextLit,
+  control,
   FIRST,
   line,
   lit,
@@ -86,7 +87,7 @@ describe('the position looked at', () => {
     script.tell(...ready);
     expect(screen.queryByRole('slider')).toBeNull();
     for (const name of [...stepNames, toTheEnd]) {
-      expect(screen.getByRole('button', { name })).toHaveProperty('disabled', true);
+      expect(control(name)).toHaveProperty('disabled', true);
     }
   });
 
@@ -154,7 +155,7 @@ describe('the position looked at, by what the page shows of it', () => {
   it('is the present again at Play, which plays', async () => {
     const script = looking();
     await movedBack(1);
-    fireEvent.click(await screen.findByRole('button', { name: play }));
+    fireEvent.click(await waitFor(() => control(play)));
     expect(timeline()).not.toContain('Replay');
     expect(script.sentOf('play')).toHaveLength(1);
   });
@@ -190,7 +191,7 @@ describe('the context selected, as the place looked at moves', () => {
     act(() => script.view.select({ start: 'requestLeave#1' }));
     await movedBack(1);
     expect(lit()).toMatch(contextLit);
-    fireEvent.click(await screen.findByRole('button', { name: play }));
+    fireEvent.click(await waitFor(() => control(play)));
     expect(lit()).toMatch(startLit);
   });
 });

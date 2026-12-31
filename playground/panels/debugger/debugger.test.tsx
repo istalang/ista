@@ -63,33 +63,10 @@ describe('the debugger, before a first start', () => {
     expect(screen.queryByRole('button', { name: everyAwait })).toBeNull();
   });
 
-  it('says to answer only where a call can be left for the person', () => {
-    const [build, ...rest] = ready;
+  it('says nothing of what to press: the tree alone says nothing has run', () => {
     paneled(panel, ready);
-    expect(text()).toContain('Press Run main, then answer the calls that wait for you.');
-    cleanup();
-    if (build?.kind !== 'build' || build.taken === undefined) {
-      throw new Error('The ready fixture begins with its build.');
-    }
-    const { taken } = build;
-    // A host module answers every call: none is left, though the program makes some that wait.
-    const answered = ready.map((event) =>
-      event.kind === 'run' ? { ...event, leftToPerson: [] } : event,
-    );
-    paneled(panel, answered);
-    expect(text()).toContain('Press Run main. Pause first to step through it one timer at a time.');
-    expect(text()).not.toContain('answer the calls');
-    cleanup();
-    // Its stand-in leaves the next to the person.
-    paneled(
-      panel,
-      answered.map((event) => (event.kind === 'standIn' ? { ...event, needsPerson: true } : event)),
-    );
-    expect(text()).toContain('then answer the calls that wait for you.');
-    cleanup();
-    // With no `main` there is nothing Run main runs.
-    paneled(panel, [{ ...build, taken: { ...taken, main: undefined } }, ...rest]);
-    expect(text()).toContain('Start a function of the program in Start.');
+    expect(text()).toContain('Nothing has run yet');
+    expect(text()).not.toContain('Press');
   });
 });
 
@@ -97,7 +74,6 @@ describe('the debugger, by how the whole stands', () => {
   it.each([
     ['the first build compiling', [builds.compiling], 'Compiling build 1'],
     ['no build that worked', [builds.neverWorked], 'It can run once it is fixed.'],
-    ['a build ready', ready, 'Press Run main, then answer the calls that wait for you.'],
     [
       'code that went on from the build',
       [...ready, builds.ahead],
@@ -156,7 +132,7 @@ describe('the debugger, by its tree', () => {
     press(welcomeRow);
     expect(view.get().selection).toEqual({ context: 'welcome' });
     press(approveWait);
-    expect(view.get().opened).toEqual({ panel: 'answer', item: 1 });
+    expect(view.get().opened).toEqual({ panel: 'calls', item: 1 });
     press(timerWait);
     expect(view.get().opened?.panel).toBe('clock');
   });
@@ -179,9 +155,9 @@ describe('the debugger, by its tree', () => {
   });
 
   it('switches the pace, and has no switch once the run is over', () => {
-    const { sent, tell } = paneled(panel, waiting);
+    const { sentOf, tell } = paneled(panel, waiting);
     press(everyAwait);
-    expect(sent).toEqual([{ kind: 'pause' }]);
+    expect(sentOf('pause')).toEqual([{ kind: 'pause' }]);
     tell(...ended.stopped);
     expect(screen.queryByRole('button', { name: everyAwait })).toBeNull();
   });

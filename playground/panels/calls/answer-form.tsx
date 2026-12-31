@@ -1,5 +1,6 @@
 /**
- * The form answering one held call (docs/arch/playground-plugins.md), in the three ways there
+ * The form answering one held call (docs/arch/playground-plugins.md), under the call's own lines
+ * in To answer, in the three ways there
  * are: with a value of the type it returns, with the failure that type expects (a `Result`'s
  * `Err`, which the program can handle), or with a crash, as if the service broke.
  *
@@ -21,20 +22,19 @@ import {
   successOf,
 } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Button, type ButtonTone } from '../../kit/blocks/button.tsx';
-import { Card, Text } from '../../kit/blocks/layout.tsx';
+import type { ButtonTone } from '../../kit/blocks/button.tsx';
+import { Text } from '../../kit/blocks/layout.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { Form } from '../../kit/form/form.tsx';
 import { usePageState } from '../../kit/page-state.ts';
-import { typeWords } from '../../kit/schema/type-words.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { callWords } from '../../view/run.ts';
 
 type Way = 'answer' | 'fail' | 'crash';
 
 interface WayShown {
   readonly title: string;
-  readonly about: (returns: string) => string;
+  /** What the way does to the program, where its name and its field do not say. */
+  readonly about?: string;
   /** The name of what is typed in. */
   readonly label: string;
   readonly send: string;
@@ -44,21 +44,20 @@ interface WayShown {
 const ways: Readonly<Record<Way, WayShown>> = {
   answer: {
     title: 'Answer',
-    about: (returns) => `Returns ${returns}`,
     label: 'value',
     send: 'Send answer',
     tone: 'you',
   },
   fail: {
     title: 'Fail as expected',
-    about: () => 'The program receives an Err it can handle.',
+    about: 'The program receives an Err it can handle.',
     label: 'error',
     send: 'Send the failure',
     tone: 'you',
   },
   crash: {
     title: 'Crash',
-    about: () => 'As if the service broke. The run ends. Contexts keep their last save.',
+    about: 'As if the service broke. The run ends. Contexts keep their last save.',
     label: 'message',
     send: 'Crash the call',
     tone: 'fail',
@@ -99,65 +98,43 @@ function outcomeOf(
   return { kind: 'value', json: encodeJson(whole) };
 }
 
-const LEAVE = 'Leave it waiting';
-
 export function AnswerForm({
   session,
   call,
   extern,
-  onClose,
 }: {
   readonly session: BaseSession;
   readonly call: EventOf<'call'>;
   readonly extern: InterfaceExtern | undefined;
-  readonly onClose: () => void;
 }): ReactNode {
   const described = session.manifest;
   const [way, setWay] = usePageState<Way>(`answer:${call.call}`, 'answer');
   const typedBy = typedWays(extern, described);
   const isResult = typedBy.fail !== undefined;
   const shown = ways[way];
-  const returns =
-    extern === undefined
-      ? 'a value'
-      : typeWords({ schema: extern.result.schema, types: described?.types.read ?? {} });
 
   const send = async ([value]: readonly JsonValue[]) => {
     const outcome = outcomeOf(way, isResult, value);
-    const answer = await session.command({ kind: 'answer', call: call.call, outcome });
-    const refusal = refusalOf(answer);
-    if (refusal === undefined) {
-      onClose();
-    }
-    return refusal;
+    return refusalOf(await session.command({ kind: 'answer', call: call.call, outcome }));
   };
 
   return (
-    <Card you={true}>
-      <div className="flex flex-col gap-3 p-[13px]">
-        <div>
-          <h4 className="m-0 font-semibold text-[13.5px] text-ink">{`Answer ${callWords(call)}`}</h4>
-          <Text muted={true}>{shown.about(returns)}</Text>
-        </div>
-        <Segmented
-          choices={(Object.keys(typedBy) as Way[]).map((id) => ({ id, title: ways[id].title }))}
-          chosen={way}
-          label="How to answer"
-          onChoose={setWay}
-        />
-        <Form
-          fields={[{ name: shown.label, typed: typedBy[way] ?? text }]}
-          key={way}
-          name={`answer:${call.call}:${way}`}
-          onSubmit={send}
-          submit={shown.send}
-          tone={shown.tone}
-        >
-          <Button onPress={onClose} tone="ghost">
-            {LEAVE}
-          </Button>
-        </Form>
-      </div>
-    </Card>
+    <div className="flex flex-col gap-2 pt-1">
+      <Segmented
+        choices={(Object.keys(typedBy) as Way[]).map((id) => ({ id, title: ways[id].title }))}
+        chosen={way}
+        label="How to answer"
+        onChoose={setWay}
+      />
+      {shown.about === undefined ? null : <Text muted={true}>{shown.about}</Text>}
+      <Form
+        fields={[{ name: shown.label, typed: typedBy[way] ?? text }]}
+        key={way}
+        name={`answer:${call.call}:${way}`}
+        onSubmit={send}
+        submit={shown.send}
+        tone={shown.tone}
+      />
+    </div>
   );
 }

@@ -94,9 +94,11 @@ describe('Calls, at the place looked at', () => {
     expect(open.text).toContain('Nobody yet');
     expect(open.text).not.toContain('Never answered');
     expect(open.count).toBe(1);
+    // Answered since: listed with who answered, and no longer counted as left for the person.
     const now = shown('calls', undefined);
     expect(now.text).toContain('You');
-    expect(now.count).toBe(asked);
+    expect(now.text).toContain(`Answered${asked}`);
+    expect(now.count).toBe(0);
   });
 });
 
@@ -114,20 +116,16 @@ describe('the Debugger, at the place looked at', () => {
 });
 
 describe('a call open at the place looked at and answered since', () => {
-  it('is answered nowhere: Calls leads to no form, To answer draws none, its tab asks for nothing', async () => {
+  it('is answered nowhere: Calls draws no form of it, and its icon asks for nothing', async () => {
     const { shown, first } = await walked(ranOn);
-    const place = { moment: first(asker, 'awaited') };
-    const calls = shown('calls', place);
-    expect(calls.text).toContain('Nobody yet');
-    expect(calls.buttons).not.toContain('Open in To answer');
-    const then = shown('answer', place);
+    const then = shown('calls', { moment: first(asker, 'awaited') });
+    expect(then.text).toContain('Nobody yet');
     expect(then.count).toBe(1);
-    expect(then.buttons).not.toContain('Answer');
+    expect(then.buttons).not.toContain('Send answer');
     expect(then.report?.attention).toBe(false);
-    // The mail waits now: it is answered at the present, from either panel.
-    expect(shown('calls', undefined).buttons).toContain('Open in To answer');
-    const now = shown('answer', undefined);
-    expect(now.buttons).toContain('Answer');
+    // The mail waits now: it is answered at the present.
+    const now = shown('calls', undefined);
+    expect(now.buttons).toContain('Send answer');
     expect(now.report?.attention).toBe(true);
   });
 });
@@ -150,19 +148,18 @@ describe('Clock, at the place looked at', () => {
 describe('To answer, at the place looked at', () => {
   it('lists the call open then with no form, and its answer only after it was given', async () => {
     const { shown, lineOf, first, reminder } = await walked();
-    const open = shown('answer', { moment: first(reminder, 'returned') });
+    const open = shown('calls', { moment: first(reminder, 'returned') });
     expect(open.count).toBe(1);
     expect(open.text).toContain('Nobody yet');
-    expect(open.text).not.toContain('Answered');
-    expect(open.buttons).not.toContain('Answer');
+    expect(open.text).toContain('Answered0');
+    expect(open.buttons).not.toContain('Send answer');
 
-    const answered = shown('answer', await lineOf(asker, lines.mailing));
+    const answered = shown('calls', await lineOf(asker, lines.mailing));
     expect(answered.count).toBe(0);
-    expect(answered.text).toContain('Answered');
     expect(answered.text).toContain('(3)  →  2');
     expect(answered.text).toContain('You');
 
-    const now = shown('answer', undefined);
+    const now = shown('calls', undefined);
     expect(now.count).toBe(0);
     expect(now.text).toContain('(3)  →  2');
   });

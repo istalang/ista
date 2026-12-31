@@ -1,7 +1,7 @@
 /**
  * Start (playground/README.md, Page rules): the functions of the program a person may
- * call, its own alone (`ownStarts`), each with a form for its inputs. `main` is one of them
- * wherever the program has one.
+ * call, its own alone (`ownStarts`), each a section with a form for its inputs. `main` is one of
+ * them wherever the program has one, the first, and the one open at first.
  *
  * - **The session decides whether it starts:** a refusal is said under the form, and says what
  *   refused it; nothing is started then.
@@ -11,10 +11,10 @@
 import type { InterfaceStart, JsonValue, ProgramInterface } from '@istalang/ista/interface';
 import { ownStarts, refusalOf, resultOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Fold } from '../../kit/blocks/fold.tsx';
-import { Card, Empty, Panel, Text } from '../../kit/blocks/layout.tsx';
+import { Section } from '../../kit/blocks/fold.tsx';
+import { Aside, Panel, Text } from '../../kit/blocks/layout.tsx';
+import { Row } from '../../kit/blocks/row.tsx';
 import { Form } from '../../kit/form/form.tsx';
-import { usePageState } from '../../kit/page-state.ts';
 import { typeWords } from '../../kit/schema/type-words.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { BEGINS_CLEAN, isEnded } from '../../view/run.ts';
@@ -29,6 +29,8 @@ function signature(
   const each = parameters.map(({ name, schema }) => `${name}: ${typeWords({ schema, types })}`);
   return `(${each.join(', ')})`;
 }
+
+const RUNS = 'It is already running. Running it again begins clean.';
 
 function StartForm({
   session,
@@ -52,18 +54,15 @@ function StartForm({
     return refusalOf(answer);
   };
   return (
-    <div className="px-[13px] pt-1 pb-[13px]">
+    // Set in as a section's rows are: under its head's title.
+    <div className="pt-2.5 pr-3.5 pb-3 pl-[26px]">
       <Form
-        empty={
-          isMain && mainRuns(now)
-            ? 'It is already running. Running it again begins clean.'
-            : 'It takes no inputs.'
-        }
+        {...(isMain && mainRuns(now) ? { empty: RUNS } : {})}
         fields={start.parameters.map(({ name, schema }) => ({ name, typed: { schema, types } }))}
         isDisabled={startRefusal(now) !== undefined}
         name={`start:${start.key}`}
         onSubmit={begin}
-        submit={isMain ? 'Run main' : `Start ${start.name}`}
+        submit={`Start ${start.name}`}
       />
     </div>
   );
@@ -78,33 +77,33 @@ const mainFirst = <Start extends { readonly key: string }>(
   ...starts.filter(({ key }) => key !== main),
 ];
 
+const NO_BUILD = 'Waiting for a build that works';
+
 export function Start({ session }: { readonly session: BaseSession }): ReactNode {
   const { now } = session;
   const build = session.build?.taken;
-  const [open, setOpen] = usePageState<string | undefined>('start:open', build?.main);
   const top = startRefusal(now)?.until ?? (isEnded(now) ? BEGINS_CLEAN : undefined);
   return (
-    <Panel title="Start">
-      {top === undefined ? null : <Text muted={true}>{top}</Text>}
+    <Panel of="sections" title="Start">
+      {top === undefined ? null : (
+        <Aside>
+          <Text muted={true}>{top}</Text>
+        </Aside>
+      )}
       {build === undefined ? (
-        <Empty
-          title="Waiting for a build that works"
-          why="This panel fills in when the build is ready."
-        />
+        <Row title={NO_BUILD} tone="mute" />
       ) : (
-        <Card>
-          {mainFirst(ownStarts(build.interface), build.main).map((start) => (
-            <Fold
-              detail={signature(start, build.interface.types.read)}
-              isOpen={open === start.key}
-              key={start.key}
-              onToggle={() => setOpen(open === start.key ? undefined : start.key)}
-              title={start.name}
-            >
-              <StartForm isMain={start.key === build.main} session={session} start={start} />
-            </Fold>
-          ))}
-        </Card>
+        mainFirst(ownStarts(build.interface), build.main).map((start) => (
+          <Section
+            detail={signature(start, build.interface.types.read)}
+            key={start.key}
+            name={`start:${start.key}`}
+            startsFolded={start.key !== build.main}
+            title={start.name}
+          >
+            <StartForm isMain={start.key === build.main} session={session} start={start} />
+          </Section>
+        ))
       )}
     </Panel>
   );

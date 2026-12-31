@@ -62,9 +62,9 @@ describe('Start, by what the program declares', () => {
 });
 
 describe('Start, by what is started', () => {
-  it('runs main, which takes no inputs', () => {
+  it('starts main, which takes no inputs', () => {
     const { sentOf } = paneled(panel, ready);
-    press('Run main');
+    press('Start main');
     expect(sentOf('start')).toEqual([{ kind: 'start', function: keys.main, arguments: '[]' }]);
   });
 
@@ -104,7 +104,7 @@ describe('Start, by what is started', () => {
 
   it('says a refusal beside what was started', async () => {
     paneled(panel, ready, { answered: () => ({ refused: 'main takes one argument' }) });
-    press('Run main');
+    press('Start main');
     await expect.poll(text).toContain('main takes one argument');
   });
 });

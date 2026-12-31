@@ -1,8 +1,9 @@
 /**
  * @vitest-environment happy-dom
  *
- * Calls over a scripted session: every call under the module that answers it, with what was
- * asked, what came back and who answered, in each state of the run.
+ * Calls over a scripted session: the calls answered, with what was asked, what came back and who
+ * answered, in each state of the run, and what its two sections count. To answer is
+ * to-answer.test.tsx's.
  */
 
 import type { EventOf } from '@istalang/ista/playground';
@@ -19,6 +20,9 @@ afterEach(cleanup);
 const panel = { default: Calls, report: callsReport };
 const text = () => document.body.textContent ?? '';
 const oneMore = /1 more calls? in other contexts/u;
+/** A section's head: a button reading its mark, its title, its count. */
+const head = (title: string) =>
+  screen.getByRole('button', { name: (name) => name.startsWith(title) });
 
 describe('Calls', () => {
   it('has none before anything ran', () => {
@@ -27,27 +31,20 @@ describe('Calls', () => {
     expect(report()?.count).toBe(0);
   });
 
-  it('groups the calls by the module that answers them, a package by its name', () => {
+  it('lists what was answered apart from what waits for the person, each counted', () => {
     const { report } = paneled(panel, waiting);
-    expect(text().indexOf('acme-mail 1.2.0')).toBeGreaterThan(-1);
-    expect(text().indexOf('pkg/hr')).toBeGreaterThan(text().indexOf('acme-mail 1.2.0'));
     expect(text()).toContain('("ada@example.com", "Welcome")  →  ()');
     expect(text()).toContain('Stand-in: mail');
-    expect(report()).toEqual({ count: 2, elsewhere: 0, attention: false });
+    expect(head('To answer').textContent).toBe('▾To answer1');
+    expect(head('Answered').textContent).toBe('▾Answered1');
+    expect(report()).toEqual({ count: 1, elsewhere: 0, attention: true });
   });
 
-  it('counts under a start what its contexts called too, and under a context only its own', () => {
-    const { report, view } = paneled(panel, waiting);
-    view.select({ start: 'requestLeave#1' });
-    expect(report()).toEqual({ count: 2, elsewhere: 0, attention: false });
-    view.select({ context: 'welcome' });
-    expect(report()).toEqual({ count: 1, elsewhere: 1, attention: false });
-  });
-
-  it('leads from a call nothing answers to where it is answered', () => {
-    const { view } = paneled(panel, waiting);
-    fireEvent.click(screen.getByRole('button', { name: 'Open in To answer' }));
-    expect(view.get().opened).toEqual({ panel: 'answer', item: 1 });
+  it('folds a section, which keeps its count', () => {
+    paneled(panel, waiting);
+    fireEvent.click(head('Answered'));
+    expect(head('Answered').textContent).toBe('▸Answered1');
+    expect(text()).not.toContain('Stand-in: mail');
   });
 
   it('says an answer is held while paused', () => {
@@ -64,7 +61,6 @@ describe('Calls', () => {
     paneled(panel, ended[how]);
     expect(text()).toContain(who);
     expect(text()).toContain(outcome);
-    expect(screen.queryByRole('button', { name: 'Open in To answer' })).toBeNull();
   });
 
   it('goes to the line that made a call, and selects what made it', () => {
@@ -109,9 +105,8 @@ const inLibrary = {
   whose: 'library',
 } as const;
 
-/** Calls past the ones the leave program made (leave.test-kit.ts). */
+/** A call past the ones the leave program made (leave.test-kit.ts). */
 const another = 7;
-const oneMoreStill = 8;
 
 describe('Calls, made inside a library', () => {
   const made = described(another, {});
@@ -136,9 +131,9 @@ describe('Calls, made inside a library', () => {
 describe('Calls, as a stand-in described them', () => {
   const delivery = { title: 'deliver "Welcome"', result: '1 note sent', noun: 'parcel' };
 
-  it('leaves its plumbing out of the list and of the count', () => {
-    const { report } = paneled(panel, [...waiting, described(another, { quiet: true })]);
-    expect(report()?.count).toBe(2);
+  it('leaves its plumbing out of the list and of its count', () => {
+    paneled(panel, [...waiting, described(another, { quiet: true })]);
+    expect(head('Answered').textContent).toBe('▾Answered1');
     expect(text()).not.toContain('deliver');
   });
 
@@ -149,14 +144,6 @@ describe('Calls, as a stand-in described them', () => {
     expect(text()).not.toContain('\\"Welcome\\"');
   });
 
-  it('counts a group in its stand-in noun only where every call of it has that noun', () => {
-    paneled(panel, [...waiting, described(another, delivery)]);
-    expect(text()).toContain('2 calls');
-    cleanup();
-    paneled(panel, [described(another, delivery), described(oneMoreStill, delivery)]);
-    expect(text()).toContain('2 parcels');
-  });
-
   it('leads to the panel of its stand-in that shows the call', () => {
     const { view } = paneled(panel, [
       ...waiting,
@@ -164,19 +151,6 @@ describe('Calls, as a stand-in described them', () => {
     ]);
     fireEvent.click(screen.getByRole('button', { name: 'See in Outbox' }));
     expect(view.get().opened).toEqual({ panel: 'mail/outbox', item: another });
-  });
-
-  it('names a module of no package by its path, without a bundle scheme', () => {
-    paneled(panel, [
-      ...waiting,
-      {
-        ...described(another, {}),
-        host: 'site:/hosts/mail.ts',
-        answerer: { kind: 'service', host: 'site:/hosts/mail.ts' },
-      },
-    ]);
-    expect(text()).toContain('hosts/mail.ts');
-    expect(text()).not.toContain('site:');
   });
 });
 

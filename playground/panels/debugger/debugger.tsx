@@ -10,14 +10,16 @@
  * - **What is selected is read as it stood at the position;** with nothing selected, what the
  *   position is in.
  * - **Sections fold, and stay folded:** which is the page's own state.
+ * - **Its head holds the run's buttons,** the timeline's, smaller: the run is stepped from where
+ *   its values are read.
  */
 
 import type { RanBy } from '@istalang/ista/playground';
 import { functionName } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Pill, Tick } from '../../kit/blocks/badge.tsx';
-import { Fold } from '../../kit/blocks/fold.tsx';
-import { Text } from '../../kit/blocks/layout.tsx';
+import { Section } from '../../kit/blocks/fold.tsx';
+import { Panel, Text } from '../../kit/blocks/layout.tsx';
 import { Row } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { standingOf } from '../../kit/words/names.ts';
@@ -28,6 +30,7 @@ import { intoLibrariesKey, lookedAt } from '../../view/history/position.ts';
 import { useStackThere } from '../../view/history/stack-there.ts';
 import { stoodThen } from '../../view/history/stood-then.ts';
 import { playOn } from '../../view/pace/breakpoints.ts';
+import { RunButtons } from '../../view/pace/controls/run-buttons.tsx';
 import { canPace } from '../../view/pace/pace.ts';
 import { Breakpoints } from './breakpoints.tsx';
 import { Contexts } from './contexts.tsx';
@@ -38,34 +41,12 @@ import { Stops } from './saves.tsx';
 import { statusOf } from './status.ts';
 import { useNow } from './use-now.ts';
 
-function Section({
-  name,
-  title,
-  children,
-}: {
-  /** What its folding is kept by. */
-  readonly name: string;
-  readonly title: string;
-  readonly children: ReactNode;
-}): ReactNode {
-  const [isFolded, setFolded] = usePageState(`debugger:folded:${name}`, false);
-  return (
-    <Fold isOpen={!isFolded} onToggle={() => setFolded(!isFolded)} strong={true} title={title}>
-      {children}
-    </Fold>
-  );
-}
-
-const PACE = {
-  paused: 'Nothing passes until you step or play.',
-  playing:
-    'Answers pass as they come. The clock moves to the next timer when nothing waits for you.',
-} as const;
+const PAUSED = 'Nothing passes until you step or play.';
 
 function Pause({ session }: { readonly session: BaseSession }): ReactNode {
   const { run } = session.now;
   return (
-    <Section name="pause" title="Pause">
+    <Section name="debugger:pause" title="Pause">
       {run === undefined || !canPace(session.now) ? null : (
         <>
           <Row
@@ -74,12 +55,7 @@ function Pause({ session }: { readonly session: BaseSession }): ReactNode {
             title="At every await"
             value="in the whole program"
           />
-          <Row
-            depth={1}
-            fit="wholeTitle"
-            title={run.paused ? PACE.paused : PACE.playing}
-            tone="mute"
-          />
+          {run.paused ? <Row depth={1} fit="wholeTitle" title={PAUSED} tone="mute" /> : null}
         </>
       )}
       <Breakpoints session={session} />
@@ -138,17 +114,17 @@ function Selected({
   return (
     <>
       {error === undefined ? null : (
-        <Section name="error" title="Why it failed">
+        <Section name="debugger:error" title="Why it failed">
           <Failure error={error} session={session} />
         </Section>
       )}
       {returned === undefined ? null : (
-        <Section name="returned" title="What it returned">
+        <Section name="debugger:returned" title="What it returned">
           <Row mono={true} title="returned:" tone="wait" value={returned} />
         </Section>
       )}
       <Section
-        name="variables"
+        name="debugger:variables"
         title={frame === undefined ? 'Variables' : `Variables of ${functionName(frame.function)}`}
       >
         {nothing === undefined ? (
@@ -157,14 +133,14 @@ function Selected({
           <Row title={nothing} tone="mute" />
         )}
       </Section>
-      <Section name="stack" title="Call stack">
+      <Section name="debugger:stack" title="Call stack">
         {nothing === undefined ? (
           <CallStack none={none} session={session} stack={stack} />
         ) : (
           <Row title={nothing} tone="mute" />
         )}
       </Section>
-      <Section name="stops" title={'start' in ran ? AWAITS : SAVES}>
+      <Section name="debugger:stops" title={'start' in ran ? AWAITS : SAVES}>
         <Stops ran={ran} session={session} />
       </Section>
     </>
@@ -183,18 +159,18 @@ export function Debugger({ session }: { readonly session: BaseSession }): ReactN
   });
   const ran = session.selection ?? looked?.ran;
   return (
-    <div className="min-h-0 flex-1 overflow-auto">
+    <Panel buttons={<RunButtons size="head" />} of="sections" title="Debugger">
       <div className="flex flex-col items-center gap-2 px-3.5 py-3 text-center empty:hidden">
         {status.pill === undefined ? null : (
           <Pill tone={status.pill.tone}>{status.pill.words}</Pill>
         )}
         {status.message === undefined ? null : <Text>{status.message}</Text>}
       </div>
-      <Section name="contexts" title="Contexts">
+      <Section name="debugger:contexts" title="Contexts">
         <Contexts none={noneWords(session)} session={session} />
       </Section>
       {ran === undefined ? null : <Selected ran={ran} session={session} />}
       <Pause session={session} />
-    </div>
+    </Panel>
   );
 }

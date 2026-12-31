@@ -14,7 +14,6 @@ export const builtInIds = {
   debugger: 'debugger',
   logs: 'logs',
   calls: 'calls',
-  answer: 'answer',
   clock: 'clock',
 } as const;
 

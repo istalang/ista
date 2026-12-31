@@ -1,7 +1,6 @@
 /**
  * A call as a row (the canvas, PanelCalls): what was asked, what came back, when, and who
- * answered. The one row for Calls and for what To answer keeps of the calls the person answered,
- * so a call reads the same wherever it is listed.
+ * answered: a row of Calls' Answered, whoever answered it.
  *
  * Who answered is a badge whose shape says it before its colour: the person filled, a stand-in
  * dashed, a real service outlined.
@@ -14,9 +13,9 @@ import { CallItem } from '../../kit/blocks/lists/call-item.tsx';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { type BaseSession, isOverThere } from '../../view/base-session.ts';
 import { callWords } from '../../view/run.ts';
+import { callStanding, type Unanswered } from '../shared/standing-words.ts';
 import { askedWords } from './call-values.ts';
 import { outcomeWords } from './outcome-words.ts';
-import { callStanding, type Unanswered } from './standing-words.ts';
 
 type Call = EventOf<'call'>;
 

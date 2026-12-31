@@ -125,7 +125,7 @@ describe('the frame, by how the run stands', () => {
   it('says what the run waits for, and counts it where its panel stands with the panel unmounted', () => {
     framed(waiting);
     expect(openPanels()).toEqual(['Files', 'Timeline']);
-    expect(icon('Calls').textContent).toBe('2');
+    expect(icon('Calls').textContent).toBe('1');
     expect(bottomTab('Logs').textContent).toBe('Logs2');
     showSide('Calls');
     expect(sectionHead('To answer').textContent).toContain('To answer1');
@@ -137,9 +137,9 @@ describe('the frame, by how the run stands', () => {
   it('counts what the selection covers, and marks what it leaves out', () => {
     const script = framed(waiting);
     act(() => script.view.select({ context: 'welcome' }));
-    expect(icon('Calls').textContent).toBe('1');
+    expect(icon('Calls').textContent).toBe('•');
     showSide('Calls');
-    expect(sectionHead('To answer').textContent).toContain('To answer•');
+    expect(sectionHead('To answer').textContent).toContain('To answer0');
   });
 
   it('paused, says what is next, and a step goes from the context that ran last', () => {
@@ -185,7 +185,7 @@ describe('the frame, by what holds the run up', () => {
     expect(screen.queryByRole('button', { name: 'Run main' })).toBeNull();
     const start = showSide('Start');
     expect(start.textContent).toContain('It is already running. Running it again begins clean.');
-    expect(within(start).getByRole('button', { name: 'Run main' })).toHaveProperty(
+    expect(within(start).getByRole('button', { name: 'Start main' })).toHaveProperty(
       'disabled',
       false,
     );
@@ -346,15 +346,10 @@ describe('the frame, by what is selected and open', () => {
 describe('the frame, by what its panels ask', () => {
   it('opens the panel another asks for wherever it stands, and none for a line gone to', () => {
     const script = framed(waiting);
-    act(() => script.view.open('answer', 1));
-    // A section under Calls: its side panel is opened, the section unfolded.
-    expect(openPanels()).toEqual(['Calls', 'To answer', 'Timeline']);
-    fireEvent.click(sectionHead('To answer'));
+    act(() => script.view.open('calls', 1));
     expect(openPanels()).toEqual(['Calls', 'Timeline']);
-    act(() => script.view.open('answer', 1));
-    expect(openPanels()).toEqual(['Calls', 'To answer', 'Timeline']);
     act(() => script.view.open('logs'));
-    expect(openPanels()).toEqual(['Calls', 'To answer', 'Logs']);
+    expect(openPanels()).toEqual(['Calls', 'Logs']);
     act(() =>
       script.view.openSource({
         module: '/pkg/main',
@@ -362,7 +357,7 @@ describe('the frame, by what its panels ask', () => {
         column: 3,
       }),
     );
-    expect(openPanels()).toEqual(['Calls', 'To answer', 'Logs']);
+    expect(openPanels()).toEqual(['Calls', 'Logs']);
   });
 
   it('switches the theme', () => {

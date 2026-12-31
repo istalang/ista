@@ -54,7 +54,7 @@ export const mainTabs = (): readonly (string | null)[] =>
     .filter((each) => !each.getAttribute('aria-label')?.startsWith('Close '))
     .map(({ textContent }) => textContent);
 
-/** The head of the section `title` at the foot of the side panel open: its title and its count. */
+/** The head of the section `title` of the side panel open, its own or at its foot: its title and its count. */
 export function sectionHead(title: string): HTMLElement {
   const [head] = screen
     .getAllByRole('button', { name: (name) => name.startsWith(title) })

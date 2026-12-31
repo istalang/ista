@@ -1,8 +1,9 @@
 /**
  * @vitest-environment happy-dom
  *
- * To answer over a scripted session: the calls left for the person in each state of the run, and
- * the three ways to answer one.
+ * To answer, the first section of Calls, over a scripted session: the calls left for the person
+ * in each state of the run, what the panel's icon counts of them, and the three ways to answer
+ * one.
  */
 
 import { failureOf, successOf } from '@istalang/ista/playground';
@@ -10,12 +11,12 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ended, held, mailLeft, ready, waiting } from '../testing/leave.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
-import { answerReport } from './answer-report.ts';
-import { ToAnswer } from './to-answer.tsx';
+import { Calls } from './calls.tsx';
+import { callsReport } from './calls-made.ts';
 
 afterEach(cleanup);
 
-const panel = { default: ToAnswer, report: answerReport };
+const panel = { default: Calls, report: callsReport };
 const text = () => document.body.textContent;
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
@@ -33,15 +34,6 @@ describe('To answer, by how the run stands', () => {
     expect(report()).toEqual({ count: 0, elsewhere: 0, attention: false });
   });
 
-  it('says no call waits where the run had made none yet, never that another answers them', () => {
-    paneled(
-      panel,
-      waiting.filter(({ kind }) => kind !== 'call'),
-    );
-    expect(text()).toContain('No call waits for an answer here.');
-    expect(text()).not.toContain('stand-in');
-  });
-
   it('lists a call nothing answers, as Ista writes what it passed, and asks for attention', () => {
     const { report } = paneled(panel, waiting);
     expect(text()).toContain('approve');
@@ -51,9 +43,10 @@ describe('To answer, by how the run stands', () => {
 
   it('marks the call another panel opened it at', () => {
     const { view } = paneled(panel, waiting);
-    expect(screen.getByRole('listitem').getAttribute('aria-current')).toBeNull();
-    act(() => view.open('answer', 1));
-    expect(screen.getByRole('listitem').getAttribute('aria-current')).toBe('true');
+    const first = () => screen.getAllByRole('listitem')[0]?.getAttribute('aria-current');
+    expect(first()).toBeNull();
+    act(() => view.open('calls', 1));
+    expect(first()).toBe('true');
   });
 
   it('no longer lists a call whose answer is held', () => {
@@ -65,7 +58,7 @@ describe('To answer, by how the run stands', () => {
   it('after the run ended still lists what was never answered, read only, without asking for attention', () => {
     const { report } = paneled(panel, ended.panicked);
     expect(text()).toContain('Never answered');
-    expect(screen.queryByRole('button', { name: 'Answer' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send answer' })).toBeNull();
     expect(report()).toEqual({ count: 1, elsewhere: 0, attention: false });
   });
 
@@ -77,15 +70,14 @@ describe('To answer, by how the run stands', () => {
 });
 
 describe('To answer, by the way a call is answered', () => {
-  it('says what the call returns as Ista writes it, a Result with both its sides', () => {
+  it('has the form of a call alone at once, with no word of what its field already says', () => {
     paneled(panel, waiting);
-    press('Answer');
-    expect(text()).toContain('Returns Result<String, String>');
+    expect(screen.getByRole('button', { name: 'Send answer' })).toBeTruthy();
+    expect(text()).not.toContain('Returns');
   });
 
   it('answers with a value of the type the call returns', () => {
     const { sentOf } = paneled(panel, waiting);
-    press('Answer');
     type(valueField, 'granted');
     press('Send answer');
     expect(sentOf('answer')).toEqual([
@@ -99,7 +91,6 @@ describe('To answer, by the way a call is answered', () => {
 
   it('fails as the program expects, with the error its result holds', () => {
     const { sentOf } = paneled(panel, waiting);
-    press('Answer');
     choose('Fail as expected');
     type(errorField, 'too long');
     press('Send the failure');
@@ -114,7 +105,6 @@ describe('To answer, by the way a call is answered', () => {
 
   it('crashes the call with a message', () => {
     const { sentOf } = paneled(panel, waiting);
-    press('Answer');
     choose('Crash');
     type(messageField, 'the office is closed');
     fireEvent.click(
@@ -126,14 +116,17 @@ describe('To answer, by the way a call is answered', () => {
     ]);
   });
 
-  it('leaves it waiting, and keeps what was typed for the next look', () => {
-    const { sent } = paneled(panel, waiting);
-    press('Answer');
+  it('answers one call at a time, the oldest first, and keeps what was typed of another', () => {
+    const { sentOf } = paneled(panel, mailLeft);
     type(valueField, 'half');
-    press('Leave it waiting');
-    expect(sent).toEqual([]);
+    press('Answer');
+    expect(screen.getAllByRole('radio').map(({ textContent }) => textContent)).toEqual([
+      'Answer',
+      'Crash',
+    ]);
     press('Answer');
     expect(screen.getByLabelText(valueField)).toHaveProperty('value', 'half');
+    expect(sentOf('answer')).toEqual([]);
   });
 });
 
@@ -141,7 +134,6 @@ describe('To answer, by the type a call returns', () => {
   it('offers no expected failure where the call returns no Result, and answers with its value', () => {
     const { sentOf, view } = paneled(panel, mailLeft);
     act(() => view.select({ context: 'welcome' }));
-    press('Answer');
     expect(screen.getAllByRole('radio').map(({ textContent }) => textContent)).toEqual([
       'Answer',
       'Crash',

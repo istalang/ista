@@ -4,7 +4,7 @@
  * the names they say.
  */
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { expect } from 'vitest';
 import type { LoadPanel } from '../../kit/panel.ts';
 import { scripted } from '../../kit/scripted.test-kit.ts';
@@ -58,8 +58,14 @@ export const FIRST = '2:1';
 export const minutesOn = 5;
 export const OF_CONTEXT = 'welcome, ada@example.com, line ';
 export const savedMark = /^welcome.*: Awaiting timer, saved/u;
-export const press = (name: string | RegExp) =>
-  fireEvent.click(screen.getByRole('button', { name }));
+/**
+ * A button by its name: the timeline's own where it has one so named, since the Debugger's head
+ * draws the run's buttons too.
+ */
+export const control = (name: string | RegExp): HTMLElement =>
+  within(screen.getByRole('group', { name: 'Run control' })).queryByRole('button', { name }) ??
+  screen.getByRole('button', { name });
+export const press = (name: string | RegExp) => fireEvent.click(control(name));
 export const timeline = () => screen.getByRole('region', { name: 'Timeline' }).textContent ?? '';
 export const marksOf = (mark: string) =>
   [...document.querySelectorAll(`[data-mark="${mark}"]`)].map((marked) =>
