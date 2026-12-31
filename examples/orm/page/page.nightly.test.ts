@@ -83,8 +83,10 @@ const isStatement = /^\S+\s*statement/u;
 const sold = ['Schema', 'customers 1', 'order_lines 2', 'orders 1', 'products 2'];
 
 /** The page on the shop, its build taken and its stand-in loaded, nothing run. */
-async function opened(): Promise<Page> {
-  const page = await openedPage('orm/index.html', config);
+const opened = async () => shopReady(await openedPage('orm/index.html', config));
+
+/** `page` once the shop's build is taken and its stand-in loaded. */
+async function shopReady(page: Page): Promise<Page> {
   await page.setViewportSize(wide);
   await page.locator('.monaco-editor').first().waitFor({ timeout: patience });
   await runMain(page).and(page.locator(':enabled')).waitFor({ timeout: patience });
@@ -152,6 +154,47 @@ it('shows the shop on a database in the page: listed under the files, its schema
   await ranToTheEnd(page);
   await expect.poll(() => tabsListed(database)).toEqual(sold);
   await database.getByText('Rows 1 to 1 of 1').waitFor();
+});
+
+/** Where the program applies its migrations, in the module Vite serves its text as (`?raw`, a string's escapes). */
+const migrating = / {2}if await apply\(.*?panic\(`\$\{why\}\.`\)\\n/u;
+
+const programServed = /\/shop\/playground\.ista/u;
+
+/** The shop with its migrations left out, so the first statement of its purchase names a table there is none of. */
+async function openedUnmigrated(): Promise<Page> {
+  const page = await openedPage('orm/index.html', config);
+  await page.route(programServed, async (route) => {
+    const response = await route.fetch();
+    const served = await response.text();
+    const body = served.replace(migrating, '');
+    if (body === served) {
+      throw new Error('The program applies its migrations in other words: none were left out.');
+    }
+    await route.fulfill({ response, body });
+  });
+  await page.reload();
+  return shopReady(page);
+}
+
+const behind = (row: Locator) => row.evaluate((drawn) => getComputedStyle(drawn).backgroundColor);
+
+it('shows a statement the database refused as a red line of Logs, and as no call', {
+  timeout: longTestTimeout,
+}, async () => {
+  const page = await openedUnmigrated();
+  await ranToTheEnd(page);
+  const logs = await panel(page, 'Logs');
+  const refused = logs.getByRole('button', { name: 'no such table: _orm_done' });
+  await refused.waitFor();
+  expect(await refused.textContent()).toMatch(lineOfPurchase);
+  // Red as a row (the drawing's `.lr.bad`), told from the panel's own ground, with the pointer elsewhere.
+  await page.mouse.move(0, 0);
+  expect(await behind(refused), 'the row is tinted, not its words alone').not.toBe(
+    'rgba(0, 0, 0, 0)',
+  );
+  const calls = await panel(page, 'Calls');
+  expect(await calls.getByText('_orm_done').count(), 'no statement is a call listed').toBe(0);
 });
 
 /** Whether the code pane says the file it shows is the library's. */

@@ -69,14 +69,37 @@ function showsOf(lines: readonly LineShown[]): readonly Choice<Show>[] {
   ];
 }
 
+/**
+ * A row's colours by its tone. Its background is said here alone, a pressed row's too (`press`): a second
+ * background on the element would be decided by the stylesheet's order, and a tint lost to it.
+ */
+const untinted = { row: 'bg-transparent', press: 'hover:bg-card' };
 const tones: Readonly<
-  Record<LineShown['tone'], { readonly row: string; readonly kind: string; readonly gave: string }>
+  Record<
+    LineShown['tone'],
+    { readonly row: string; readonly press: string; readonly kind: string; readonly gave: string }
+  >
 > = {
-  quiet: { row: 'text-mute', kind: 'text-mute', gave: 'text-mute' },
-  plain: { row: 'text-ink', kind: 'text-ice', gave: 'text-mute' },
-  warned: { row: 'bg-amber-t text-ink', kind: 'text-amber', gave: 'text-mute' },
-  called: { row: 'text-ink', kind: 'text-amber', gave: 'text-mute' },
-  bad: { row: 'bg-err-t text-ink', kind: 'text-err', gave: 'text-err' },
+  quiet: {
+    row: `${untinted.row} text-mute`,
+    press: untinted.press,
+    kind: 'text-mute',
+    gave: 'text-mute',
+  },
+  plain: {
+    row: `${untinted.row} text-ink`,
+    press: untinted.press,
+    kind: 'text-ice',
+    gave: 'text-mute',
+  },
+  warned: { row: 'bg-amber-t text-ink', press: '', kind: 'text-amber', gave: 'text-mute' },
+  called: {
+    row: `${untinted.row} text-ink`,
+    press: untinted.press,
+    kind: 'text-amber',
+    gave: 'text-mute',
+  },
+  bad: { row: 'bg-err-t text-ink', press: '', kind: 'text-err', gave: 'text-err' },
 };
 
 /**
@@ -134,7 +157,7 @@ function LogRow({
   ) : (
     <li>
       <AriaButton
-        className={`${row} cursor-pointer bg-transparent hover:bg-card`}
+        className={`${row} cursor-pointer ${tone.press}`}
         onPress={() => session.openSource(site)}
       >
         {body}
