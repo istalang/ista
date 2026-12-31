@@ -131,7 +131,7 @@ const Apart = (): ReactNode => (
 /**
  * What the run is driven by, in the bar of the timeline's place: the run's buttons, the next
  * context by its name, the newest place; then the clock, the pace in a word and in a line. Stopping
- * the program is the top bar's (../header.tsx): one button for the run as a whole.
+ * the program is the top bar's (../top-bar/header.tsx): one button for the run as a whole.
  */
 function Controls({
   session,
