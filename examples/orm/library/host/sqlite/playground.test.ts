@@ -57,7 +57,17 @@ it('refuses to connect to a base that gives no folder, as a page gives none', as
   );
 });
 
-it('says what it lacks where a program run with no playground asks for its database', async () => {
+// The stand-in headless (docs/arch/playground-plugins.md, "Three surfaces of one stand-in"): `ista run playground`.
+it('answers a program run with no playground, which never connects it', async () => {
   const { default: externs } = await loaded();
-  await expect(sessionOf(externNamed(externs))).rejects.toThrow('run the program with `ista dev`');
+  const extern = externNamed(externs);
+  const session = await sessionOf(extern);
+  const execute = (sql: string) => extern('execute')(session, sql, [], recordingCall().call);
+  expect(await execute('create table notes (id integer primary key)')).toMatchObject({
+    _type: 'Ok',
+  });
+  expect(await execute('insert into notes default values')).toMatchObject({
+    _type: 'Ok',
+    value: { changed: 1 },
+  });
 });
