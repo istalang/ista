@@ -191,7 +191,7 @@ describe('the line stood on at the present', () => {
 });
 
 describe('the line stood on by what ran lines while it waited', () => {
-  it('is still where it waits, for what is selected alone', () => {
+  it('is still where it waits, and none of a context that returned and was saved', () => {
     const at = (line: number) => ({
       module: '/pkg/main',
       function: '/pkg/main.main',
@@ -199,7 +199,12 @@ describe('the line stood on by what ran lines while it waited', () => {
       column: 1,
       whose: 'author' as const,
     });
-    const moment = (stream: string, kind: 'awaited' | 'ran', line: number, number: number) => ({
+    const moment = (
+      stream: string,
+      kind: 'awaited' | 'ran' | 'saved',
+      line: number,
+      number: number,
+    ) => ({
       kind: 'moment' as const,
       moment: number,
       stream,
@@ -207,7 +212,7 @@ describe('the line stood on by what ran lines while it waited', () => {
       at: 0,
       site: at(line),
       what: { kind },
-      stood: { state: 'waiting' as const, waits: [] },
+      stood: { state: 'waiting' as 'waiting' | 'returned', waits: [] },
     });
     const run = { life: 'live', paused: false };
     // `main` awaits on line 22, its context on 30, then `main` runs the call of that context.
@@ -216,11 +221,15 @@ describe('the line stood on by what ran lines while it waited', () => {
       moment('context:job', 'awaited', 30, 1),
       moment('start:main', 'ran', 22, 2),
     ];
-    const lineOf = (selection: RanBy | undefined) =>
-      standingLine({ moments, run, selection })?.line;
+    const lineOf = (selection: RanBy | undefined, told = moments) =>
+      standingLine({ moments: told, run, selection })?.line;
     expect(lineOf({ start: 'main' })).toBe(22);
     expect(lineOf({ context: 'job' })).toBe(30);
     expect(lineOf(undefined), 'whoever stopped last').toBe(30);
+    const saved = moment('context:job', 'saved', 31, 3);
+    const returned = [...moments, { ...saved, stood: { state: 'returned' as const, waits: [] } }];
+    expect(lineOf(undefined, returned), 'whoever still waits').toBe(22);
+    expect(lineOf({ context: 'job' }, returned)).toBeUndefined();
   });
 });
 

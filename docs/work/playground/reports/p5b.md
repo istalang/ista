@@ -384,7 +384,8 @@ SHIPPED (`research/exploratory-qa-4.md` § Wrong):
 - **W1:** the timeline's spoken place says how what is selected stands where it stands on no line:
   `main, returned`, `main, awaiting, ended`; "before its first line" is said of a place looked back at
   alone. Where `main` waits, the line it waits on: `standingLine` passed over a stream that ran lines
-  while it waited (`ran`), so the code marked none for it either.
+  while it waited (`ran`), so the code marked none for it either. It goes by how the last moment left
+  its stream, so a context that returned and was saved stands on no line.
 - **W2:** at a breakpoint of a run that is over, the debugger says what became of it: "The program was
   stopped.", "ran on to its end.", "ran on until it failed."
 - **W3:** a wait's row keeps the start of its name (six characters, so `timer` is whole) and its times go
