@@ -31,7 +31,7 @@ import { useStackThere } from '../../view/history/stack-there.ts';
 import { stoodThen } from '../../view/history/stood-then.ts';
 import { playOn } from '../../view/pace/breakpoints.ts';
 import { RunButtons } from '../../view/pace/controls/run-buttons.tsx';
-import { canPace } from '../../view/pace/pace.ts';
+import { canChoosePause } from '../../view/pace/pace.ts';
 import { Breakpoints } from './breakpoints.tsx';
 import { Contexts } from './contexts.tsx';
 import { Failure } from './failure.tsx';
@@ -44,23 +44,24 @@ import { useNow } from './use-now.ts';
 const PAUSED = 'Nothing passes until you step or play.';
 
 function Pause({ session }: { readonly session: BaseSession }): ReactNode {
-  const { run, breakpoints } = session.now;
-  const paces = run !== undefined && canPace(session.now);
-  // Nothing to pause at once the run is over and no breakpoint is set: no head over nothing.
-  if (!paces && breakpoints.at.length === 0) {
-    return null;
-  }
+  const { run } = session.now;
+  const isOver = run?.life === 'ended';
+  // Over, the choice is the next run's: nothing is looked at again and nothing plays on, so the
+  // pace alone is told.
+  const play = () => (isOver ? tell(session, { kind: 'play' }) : playOn(session));
   return (
     <Section name="debugger:pause" title="Pause">
-      {run === undefined || !paces ? null : (
+      {run === undefined || !canChoosePause(session.now) ? null : (
         <>
           <Row
             glyph={<Tick on={run.paused} />}
-            onPress={() => (run.paused ? playOn(session) : tell(session, { kind: 'pause' }))}
+            onPress={() => (run.paused ? play() : tell(session, { kind: 'pause' }))}
             title="At every await"
             value="in the whole program"
           />
-          {run.paused ? <Row depth={1} fit="wholeTitle" title={PAUSED} tone="mute" /> : null}
+          {run.paused && !isOver ? (
+            <Row depth={1} fit="wholeTitle" title={PAUSED} tone="mute" />
+          ) : null}
         </>
       )}
       <Breakpoints session={session} />

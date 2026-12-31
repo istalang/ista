@@ -171,19 +171,16 @@ describe('the debugger, by its tree', () => {
     expect(text()).toContain('welcomeawaiting, ended');
   });
 
-  it('switches the pace, and has no switch once the run is over', () => {
+  it('switches the pace, and once the run is over too, for the next run', () => {
     const { sentOf, tell } = paneled(panel, waiting);
     press(everyAwait);
     expect(sentOf('pause')).toEqual([{ kind: 'pause' }]);
     tell(...ended.stopped);
-    expect(screen.queryByRole('button', { name: everyAwait })).toBeNull();
-    // With no breakpoint set either, the section has nothing, so it has no head.
-    expect(screen.queryByRole('button', { name: pauseHead })).toBeNull();
+    press(everyAwait);
+    expect(sentOf('pause')).toHaveLength(2);
+    expect(text()).not.toContain('Nothing passes until you step or play.');
   });
 });
-
-/** The Pause section's head, by its name. */
-const pauseHead = (name: string) => name.startsWith('Pause');
 
 describe('the debugger, by what is selected', () => {
   it('shows its line, its values as Ista writes them, its call stack and its saves', async () => {
