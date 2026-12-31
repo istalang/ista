@@ -15,6 +15,7 @@
 
 import { type FSWatcher, watch } from 'node:fs';
 import { dirname, relative, sep } from 'node:path';
+import { isSystemError } from '../../../project/errno.ts';
 import { diskFiles } from '../../../project/files/disk-files.ts';
 
 /** Folders below a project whose changes are none of its sources'. */
@@ -65,10 +66,27 @@ export class WatchedFolders {
     }
     for (const folder of folders) {
       if (!this.#outside.has(folder)) {
-        const watcher = watch(folder, () => this.#changed());
-        watcher.on('error', () => undefined);
-        this.#outside.set(folder, watcher);
+        // A folder that may be passed but not listed (one above a project with no manifest,
+        // where its root was looked for) refuses a watch: quiet, as one that fails later.
+        const watcher = this.#watched(folder);
+        if (watcher !== undefined) {
+          this.#outside.set(folder, watcher);
+        }
       }
+    }
+  }
+
+  /** A watch of `folder`, quiet once it fails; none where the system refuses one. */
+  #watched(folder: string): FSWatcher | undefined {
+    try {
+      const watcher = watch(folder, () => this.#changed());
+      watcher.on('error', () => undefined);
+      return watcher;
+    } catch (error) {
+      if (isSystemError(error)) {
+        return undefined;
+      }
+      throw error;
     }
   }
 
