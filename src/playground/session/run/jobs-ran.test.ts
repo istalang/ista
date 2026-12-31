@@ -181,4 +181,13 @@ describe('a job whose own code panics', () => {
     // Its timer went off: it waits on nothing any more.
     expect(jobs.get(job)).toMatchObject({ state: 'failed', error: { message: 'boom' }, waits: [] });
   });
+
+  it('fails alike in a context started by hand, which no start of the session serves', async () => {
+    const { done, ended } = testing(buildOf(panicking));
+    await done({ kind: 'start', function: '/pkg/main.order()', arguments: '[]' });
+    const { moments, jobs } = await ended();
+    const [[stream, ofHand] = []] = [...jobs];
+    expect(kinds(moments, stream ?? '')).toEqual(['began', 'awaited', 'answered', 'failed']);
+    expect(ofHand).toMatchObject({ state: 'failed', waits: [] });
+  });
 });

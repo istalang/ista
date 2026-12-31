@@ -11,6 +11,7 @@
  *   where they stand, which reads a stack each time.
  */
 
+import type { RunFailure } from '../../foundation/language/failures/run-failure.ts';
 import type { InstanceState } from '../instance-state.ts';
 import type { CallRan } from './calls-ran.ts';
 import type { Delegation } from './jobs.ts';
@@ -31,7 +32,7 @@ export interface RunObserver {
   readonly waiting: (ran: Ran, waits: readonly Wait[]) => void;
   /**
    * A delegated job's live code began in the run `by`, or is over there: it `returned` what it was
-   * delegated for, `panicked`, its own code's panic ending the run serving it, told before that
+   * delegated for, `failed`, its own code's panic ending the run serving it, told before that
    * run's end, or was `stopped`, let go of unanswered or its run ended. One over is told no more;
    * run again, it is another attempt.
    */
@@ -55,7 +56,7 @@ export type JobLife =
   | { readonly kind: 'ended'; readonly how: JobEnd };
 
 /** How a job's live code ended (`RunObserver.served`). */
-export type JobEnd = 'returned' | 'stopped' | 'panicked';
+export type JobEnd = 'returned' | 'stopped' | { readonly failed: RunFailure };
 
 /** A commit of an instance (§14), as an observer hears of it. */
 export interface Commit {

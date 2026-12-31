@@ -7,16 +7,23 @@
 import { decodeJson, encodeJson } from '../../definition/formats/codec.ts';
 import type { LiveEnd } from '../../definition/run/live-ends.ts';
 import { failureMessage } from '../../foundation/language/failures/failure-messages.ts';
+import type { RunFailure } from '../../foundation/language/failures/run-failure.ts';
 import type { HostCall } from '../../runtime/host/boundary/host-natives.ts';
 import type { Answer, LogRecord } from '../../runtime/instance-state.ts';
-import type { Commit } from '../../runtime/observer/observer.ts';
+import type { Commit, JobLife } from '../../runtime/observer/observer.ts';
 import type { Shown } from '../../runtime/observer/record.ts';
 import type { JobRan, Ran, RunNamed } from '../../runtime/observer/runs.ts';
 import { traceLines } from '../../runtime/observer/traces.ts';
 import type { TimersFired } from '../../runtime/observer/waits.ts';
 import type { TimerNamed } from '../protocol/awaited.ts';
 import type { JobNamed, RanBy } from '../protocol/ran-by.ts';
-import type { ContextState, LogTold, StartEnd, Told } from '../protocol/runner/runner-told.ts';
+import type {
+  ContextState,
+  Failure,
+  LogTold,
+  StartEnd,
+  Told,
+} from '../protocol/runner/runner-told.ts';
 
 /**
  * `value` as a page reads it: plain JSON, a whole number a number. A stand-in holds the program's
@@ -82,17 +89,28 @@ export const timerFired = ({ of, at }: TimerNamed): TimersFired => ({
   at: BigInt(at),
 });
 
+/** How a run failed, as told: its message and its trace's lines. */
+const failureTold = (failure: RunFailure): Failure => ({
+  message: failureMessage(failure),
+  trace: traceLines(failure.trace),
+});
+
+/** A job's life in the run serving it, as told (runtime `JobLife`). */
+export function jobLife(life: JobLife): Extract<Told, { kind: 'served' }>['life'] {
+  if (life.kind === 'began') {
+    return { kind: 'began', by: life.by.name };
+  }
+  const { how } = life;
+  return { kind: 'ended', how: how instanceof Object ? { failed: failureTold(how.failed) } : how };
+}
+
 /** How a start ended, as told: what it gave is `returned`, as its record shows a value. */
 export function startEnd(end: LiveEnd, returned: Shown | undefined): StartEnd {
   switch (end.kind) {
     case 'finished':
       return { kind: 'finished', value: returned };
     case 'failed':
-      return {
-        kind: 'failed',
-        message: failureMessage(end.failure),
-        trace: traceLines(end.failure.trace),
-      };
+      return { kind: 'failed', ...failureTold(end.failure) };
     default:
       return end;
   }

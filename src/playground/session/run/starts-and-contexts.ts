@@ -101,8 +101,6 @@ export class StartsAndContexts {
   readonly #running = new Map<string, Pick<EventOf<'context'>, 'function' | 'input'>>();
   /** Who asked the start that makes each context a start of the session's makes. */
   readonly #startedBy = new Map<string, StartedBy>();
-  /** The job whose own code panicked, until the start serving it fails by it. */
-  #panicked: RanBy | undefined;
 
   constructor(seams: Seams) {
     this.#seams = seams;
@@ -171,10 +169,8 @@ export class StartsAndContexts {
     }
     const returned = end.kind === 'finished' ? this.#seams.shown(by, end.value) : undefined;
     const crashed = end.kind === 'failed' ? this.#seams.calls.crashed : undefined;
-    // In the order it happened: what the crash came into failed before the start awaiting it,
-    // and so did a job whose own code panicked.
+    // In the order it happened: what the crash came into failed before the start awaiting it.
     this.#crashedInto(crashed);
-    this.#failedWith(name, end);
     // What ended with its work open stands on what it awaited (the banner).
     const heard = end.kind === 'unsettled' ? known.heard : [];
     this.#end(by, known, startEnded(end, returned), {
@@ -185,19 +181,6 @@ export class StartsAndContexts {
       heard,
       ran: end.kind === 'finished' ? [returnedWith(returned)] : [],
     });
-  }
-
-  /** The job whose code's panic fails the start `name` failed by it, as `end` says. */
-  #failedWith(name: string, end: StartEnd): void {
-    const by = this.#panicked;
-    const known = by && this.#of(by);
-    if (by === undefined || known?.kind !== 'job' || known.by !== name || end.kind !== 'failed') {
-      return;
-    }
-    this.#panicked = undefined;
-    if (!isOver(known)) {
-      this.#end(by, known, startEnded(end, undefined), {});
-    }
   }
 
   /** `known`, which `by` names, ended standing as `as`: the one way a stream ends (the banner). */
@@ -323,12 +306,11 @@ export class StartsAndContexts {
       this.#crashedInto(crashed);
     } else if (life.how === 'returned') {
       this.#end(by, known, { state: 'returned' }, { ran: [returnedWith(undefined)] });
-    } else if (life.how === 'panicked') {
-      // Why is its start's to say, as it fails next (`ended`).
-      this.#panicked = by;
-    } else {
+    } else if (life.how === 'stopped') {
       // Let go of as its run goes on: no wait of it stands any more, a timer least of all.
       this.#stopped(by, known, []);
+    } else {
+      this.#end(by, known, startEnded({ kind: 'failed', ...life.how.failed }, undefined), {});
     }
   }
 

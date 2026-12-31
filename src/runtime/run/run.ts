@@ -156,7 +156,7 @@ export class Run {
       guarded: (run) => this.#guard.guarded(run),
       recorder: this.recorder,
       told: this.told,
-      jobEnded: (job, how) => this.world.jobEnded(job, how),
+      jobs: { ended: this.world.jobEnded, failureOf: (panic) => this.traces.failureOf(panic) },
     });
     this.#natives = bindNatives(this, seams);
     this.notAtBuild = (index) => {

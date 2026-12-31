@@ -47,7 +47,16 @@ import { heldClock } from './held-clock.ts';
 import { type ConnectedStandIns, connectedStandIns } from './stand-ins/connected-stand-ins.ts';
 import { heardExterns } from './stand-ins/heard-externs.ts';
 import type { Hearing } from './stand-ins/stand-in.ts';
-import { callEnd, contextState, jobNamed, logTold, ranBy, startEnd, timerFired } from './told.ts';
+import {
+  callEnd,
+  contextState,
+  jobLife,
+  jobNamed,
+  logTold,
+  ranBy,
+  startEnd,
+  timerFired,
+} from './told.ts';
 import { type ToldRecord, toldRecord } from './told-record.ts';
 import { type WatchedExterns, watchedExterns } from './watched-externs.ts';
 
@@ -219,12 +228,7 @@ class RunnerLoop {
             }),
           waiting: (ran, waits) =>
             send({ kind: 'waiting', of: ranBy(ran), waits: waits.map((wait) => timeTold(wait)) }),
-          served: (job, life) =>
-            send({
-              kind: 'served',
-              job: jobNamed(job),
-              life: life.kind === 'began' ? { kind: 'began', by: life.by.name } : life,
-            }),
+          served: (job, life) => send({ kind: 'served', job: jobNamed(job), life: jobLife(life) }),
           delegated: (delegation) => send({ kind: 'delegated', ...delegation }),
           recording: told.recording,
         },
