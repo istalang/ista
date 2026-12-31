@@ -175,7 +175,7 @@ A QA run started by mistake (r44, beri: `herd qa` in place of `herd recheck --ro
 REOPENED 3 (wave 4: plan.md § P2c, the tests) — done
 
 SHIPPED:
-- **Kits by name.** `@istalang/ista/playground/testing/run` (`src/playground/testing/run-kits.test-kit.ts`), a second entry beside the plug-in author's `/playground/testing`, which is unchanged: `sessionTest`, `pairedRunner`, `closedAfterEach`, `nameOf`, `buildOf`, `program`, `linkedKit`, `stood`. Its closure stays inside `src/` and imports no test runner (`closedAfterEach(afterEach)` takes the hook). The UI workspace's kits leave by `ista-playground`'s `*.test-kit` exports. The site, the ORM and the workspace's own tests import by name. Cross-package kit imports by path: 60 before, 24 left, listed below. Two of the kits left are the playground's: `run-walked.test-kit.ts` and `dev.test-kit.ts`, both of which import the root's `test/` (a temporary project on disk, the built CLI as a process), so neither can leave by an entry whose closure stays in `src/`.
+- **Kits by name.** `@istalang/ista/playground/testing/run` (`src/playground/testing/run-kits.test-kit.ts`), a second entry beside the plug-in author's `/playground/testing`, which is unchanged: `sessionTest`, `pairedRunner`, `closedAfterEach`, `nameOf`, `buildOf`, `program`, `linkedKit`, `stood`. Its closure stays inside `src/` and imports no test runner (`closedAfterEach(afterEach)` takes the hook). The UI workspace's kits leave by `ista-playground`'s `*.test-kit` exports. The site, the ORM and the workspace's own tests import by name. Cross-package kit imports by path: 67 before, 31 left, listed below. Two of the kits left are the playground's: `run-walked.test-kit.ts` and `dev.test-kit.ts`, both of which import the root's `test/` (a temporary project on disk, the built CLI as a process), so neither can leave by an entry whose closure stays in `src/`.
 - **Once each.** The real-time seams: `realTime` (`src/playground/session/runner-link.ts`, exported by `/playground`), used by `ista dev`, the page's worker and the thread runner's test. The wait: `stood` (`src/playground/testing/stood.ts`), which `sessionTest`'s and `pageAt`'s `until` now are; the ORM's dev test and both shop tests lost their own. An example run as a page runs it: `exampleStarted` (`playground/web/testing/example-started.test-kit.ts`), used by the site's `examples.test.ts` and the ORM's two shop tests.
 - **The shop's 11 s: one cause, paid in the product.** Measured by CPU profile: the program is imported from a `data:` URL holding its whole text (the shop's is over a megabyte), and an engine names every stack frame by its module's address, so each stack read (one per recorded call) built and parsed megabytes. `textModuleAddress` now names the text by a `sourceURL` of its hash. The shop's run outside vitest's stack hook: 7.1 s before, 0.5 s after.
 - **The layout browser test** (failing since P5h) rewritten to the rule as it is since sizes are dragged.
@@ -187,7 +187,7 @@ CLOSED WITH EVIDENCE (no cause found, not reproduced):
 - The wait for Run main after the dev page opens (30 s limit): 100 of 100 with all 12 cores busy; `ista dev` up in median 3.7 s (max 8.2 s), the page opened in at most 0.42 s, Run main enabled at most 101 ms after.
 - A trace's line terminators: already read back (P4a; the frame's pattern is dot-all and a trace splits on `\n` alone); `src/runtime/observer/traces.test.ts` passes with every random case.
 
-DEVIATED: the criterion "no test imports a kit of another package by path" is met for the playground's kits that can ship, not for all: the lead ruled (hcom #237086) no new published entry for a kit that is not the playground's own, a test moved beside its kit where that is its home, and what fits neither left by path and listed here for one tracker line. The 24 below are that list.
+DEVIATED: the criterion "no test imports a kit of another package by path" is met for the playground's kits that can ship, not for all: the lead ruled (hcom #237086) no new published entry for a kit that is not the playground's own, a test moved beside its kit where that is its home, and what fits neither left by path and listed here for one tracker line. The 31 below are that list.
 
 PLAN IMPACT:
 - `closedAfterEach` takes the test's `afterEach`. `buildOf`, `program`, `linkedKit` live in `program-build.test-kit.ts`; `manifest`, `manifestWith`, `gitLink`, `lockTextOf`, `pathLockedOf` in `package-texts.test-kit.ts`.
@@ -221,6 +221,13 @@ FOR THE LEAD (not paid here, no debt line written):
   - `playground/panels/at-the-place.test.tsx`: `src/playground/page/held/run-walked.test-kit.ts`
   - `test/examples/orm-migrate.slow.test.ts`: `examples/orm/library/library.test-kit.ts`
   - `test/examples/orm-shop.slow.test.ts`: `examples/orm/library/library.test-kit.ts`
+  - `website/programs/how-to.slow.test.ts`: `test/built-modules.test-kit.ts`
+  - `website/programs/how-to.slow.test.ts`: `test/project.test-kit.ts`
+  - `website/programs/programs.slow.test.ts`: `test/built-modules.test-kit.ts`
+  - `website/programs/programs.slow.test.ts`: `test/project.test-kit.ts`
+  - `website/programs/shop/shop.slow.test.ts`: `test/project.test-kit.ts`
+  - `website/programs/shop/shop.test-kit.ts`: `test/built-modules.test-kit.ts`
+  - `website/programs/timer/timer.slow.test.ts`: `test/built-modules.test-kit.ts`
 
 DEBT FILED: by the reviewer, § P2c: the shop's slow tests at about 33 s each under vitest. (Its second line, the 24 path imports, I took out: the lead's ruling keeps that list in this report, not in `debts.md`.) Deleted from § P2c: all six earlier lines (four paid, two closed with the evidence above).
 
@@ -229,3 +236,73 @@ VERIFIED: build, both typechecks, lint, knip, cohesion, citations clean. Quick t
 RISK:
 - `ista-playground`'s `./*.test-kit` export is a pattern, so every kit of the workspace is reachable by name, not a chosen few.
 - The `sourceURL` name is a 32-bit hash of the text: two different programs on one stack with one hash would read each other's frames. Module identity is still the whole text.
+
+REVIEW (masu, r27), first verdict on wave 4, verbatim:
+
+> REVIEW: phase P2c, sixth recheck (e0545ec6d8 .. c6279912c1, wave 4)
+> VERDICT: changes required (small)
+> 
+> A second witness, not an instruction: validate each point and decide yourself.
+> 
+> The structure is right: `realTime`, `stood` and `exampleStarted` are each one home and delete their copies, `/playground/testing/run` stays apart from the plug-in author's entry, and the shop's cost was fixed at its cause (`textModuleAddress`), not by a longer wait.
+> 
+> MUST FIX
+> 1. Conformance: `plan.md` § P2c is done when "no test imports a kit of another package by path, and the nightly tier passes five times in a row". Neither stands yet: 24 path imports are left by your own list, and the report ends at "running as this is written". The report still says "DEVIATED: none", and "none is a playground kit that could ship" is not so by the list: `run-walked.test-kit.ts` and `dev.test-kit.ts` are playground kits (whether `dev.test-kit.ts`, which starts processes, should ship is a fair question).
+>    direction: say it under DEVIATED and have the lead narrow the criterion or have the rest paid; write the five nightly results in the report.
+> 2. Dead workaround carried into a shipped kit: `linkedKit` (`src/playground/testing/program-build.test-kit.ts`) writes a comment naming the modules into each manifest, because "the loader keeps a linked package's files for as long as its root's manifest reads the same (debts.md, P4a)". `debts.md` holds no such line any more, and the cause looks fixed by 9e0e0f8679 (`readings`), which came after the workaround (f6a262a5a8). I ran two kits with different modules under one identical manifest in one process with the comment stripped: both build with no diagnostics. That is one case, not the suite: remove it and run `library-lines.test.ts` and the stepping tests.
+>    then `linkedKit` and `shopLinkingKit` (`src/project/packages/packages.test-kit.ts`) spell the same shop-links-kit manifest and lockfile twice; with the comment gone, one can be built from the other, beside the package texts.
+> 
+> DEBT, filed in docs/work/playground/debts.md § P2c (uncommitted in your worktree: commit it)
+> 1. The shop's slow tests at about 33 s each under vitest. The report left it "no debt line written", while the old line was deleted.
+> 2. The 24 path imports, for the lead to rule.
+> 
+> NITS, no action required
+> - `sourceURL` uses the 32-bit `hashText`. You named the risk; the effect is limited to two programs on one stack.
+> - `./*.test-kit` exports every kit of the workspace. Fine while it is private.
+> 
+> ARCHITECTURE DOC: accurate; `docs/reuse` has its lines.
+> 
+> ROOT CAUSES
+> - What remains was reported to the lead and removed from the tracker in the same pass. A message is read once; the open part of a half-paid debt belongs in `debts.md`.
+> - A workaround citing a debt has nothing that removes it when the debt is paid. Whoever deletes a debt line should search the sources for its citation.
+
+REVIEW (masu, r27), after the fixes, verbatim:
+
+> REVIEW: phase P2c, seventh recheck (dca7d57ac0). VERDICT: approve with debt. A second witness: validate and decide yourself.
+> MUST 1: resolved. I read both rulings (komu #237086, #237213): the narrowed criterion and the list kept in the report are the lead ruling, now under DEVIATED, so removing my second debt line is right.
+> MUST 2: resolved. The manifest comment is gone, and shopAndKitTexts is the one home for the texts linkedKit and shopLinkingKit lay. I ran library-lines, stepping, stepping-on and project-builds: 38 of 38 pass.
+> STILL OPEN, not a finding: my approval covers the code, not the five nightly runs, whose results I have not seen. The done-when holds only once they are in reports/p2c.md; a failure there is a fix and a recheck, as ruled.
+> DEBT: the shop slow tests under vitest, as filed.
+> ROOT CAUSES: none new.
+
+QA (tore, r31), verbatim:
+
+> P2c wave 4 re-examined at dca7d57ac0: approve, for the code. The five nightly passes are NOT confirmed.
+> 
+> VIOLATIONS: none in the code.
+> 
+> OPEN, for you
+> 1. "The nightly tier passes five times in a row" (plan.md § P2c) is not shown yet: no result in reports/p2c.md, and test:nightly was still running when I checked. I did not wait, per komu #237213. The phase meets its done-when only once those results are in; a failure is a fix and a recheck.
+> 2. The list of kits still imported by path is short by 7, so the lead's tracker line would be too. I count 31 imports, not 24. Missing, all under website/programs/:
+>    - how-to.slow.test.ts: test/built-modules.test-kit.ts, test/project.test-kit.ts
+>    - programs.slow.test.ts: test/built-modules.test-kit.ts, test/project.test-kit.ts
+>    - shop/shop.slow.test.ts: test/project.test-kit.ts
+>    - shop/shop.test-kit.ts: test/built-modules.test-kit.ts
+>    - timer/timer.slow.test.ts: test/built-modules.test-kit.ts
+>    All are the root's test/ kits, so they fall under the ruling I read (komu #237086): not a violation, only a wrong list.
+> 
+> RAN, all pass
+> - quick: 1086 tests (src/playground, ista dev, foundation/language, host boundary, observer, packages, playground, the site's playground)
+> - 78 tests with the browser ones of playground/web, playground/page and website/src/playground
+> - slow: exports, page-outputs, thread-runner (37)
+> - Biome on the 75 changed TypeScript files; the playground and site-playground typechecks
+> By hand:
+> - textModuleAddress: frames read `text-module-<hash>.js:<line>` with the right lines in Node and in a Chromium module worker
+> - @istalang/ista/playground/testing/run, imported from dist in plain Node: a program runs to its end and its log names its source line
+> 
+> NOT RUN: the ORM's slow and nightly tests, dev-page.slow.nightly, the site build, the full suite. I did not re-measure the shop's times or repeat the 100-run evidence for the two closed lines.
+> 
+> TESTS ADDED: none; the existing ones cover the change.
+> ROOT CAUSES: none.
+
+(QA's point 2 is answered: the list above is regenerated over all of `website/`, 31.)
