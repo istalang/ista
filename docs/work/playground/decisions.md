@@ -527,3 +527,5 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 **His word.** A lane is reused only by jobs of the same function, so its name stays; a second lane of a function only while two of its jobs run at once; different functions one after another keep different lanes.
 
 **Decided with it.** The lane is named by the function alone; a job's first input and where it was delegated are said on the job's own stretch. This replaces "function and first input" above.
+
+**Corrected by him.** The lane's name keeps the first input too (function and first input, following the job at the place looked at); it changes only when the input does. Lanes still belong to one function.
