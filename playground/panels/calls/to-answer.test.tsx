@@ -133,7 +133,7 @@ describe('To answer, by the way a call is answered', () => {
 describe('To answer, of a call its stand-in titled', () => {
   it('says what was passed beside the title: it is what the person answers', () => {
     const titled = mailLeft.map((event) =>
-      event.kind === 'call' && event.call === 3
+      event.kind === 'call' && event.toAnswer
         ? { ...event, words: { title: 'Mail to ada@example.com' } }
         : event,
     );
