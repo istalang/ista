@@ -36,6 +36,19 @@ import { endedWords, isEnded } from './run.ts';
 export interface FrameGiven {
   /** Says one line to the person, in the frame's strip: what a press did, or why it did nothing. */
   readonly say: (note: string) => void;
+  /**
+   * The lines of a run that Clear hid in Logs, and what hides them. The page's own, yet given
+   * here and not kept by the panel: its tab counts what is left with the panel away, and a
+   * `report` reads its session alone.
+   */
+  readonly logsCleared: LogsCleared | undefined;
+  readonly clearLogs: (cleared: LogsCleared) => void;
+}
+
+/** The lines of the run numbered `run` ordered up to `upTo`. */
+export interface LogsCleared {
+  readonly run: number;
+  readonly upTo: number;
 }
 
 export interface BaseSession extends PageSession, FrameGiven {
@@ -56,7 +69,7 @@ export interface BaseSession extends PageSession, FrameGiven {
 export function baseSessionOf(
   view: View,
   panel: string | undefined,
-  { say }: FrameGiven,
+  { say, logsCleared, clearLogs }: FrameGiven,
   front?: OpenedPanel,
 ): BaseSession {
   return {
@@ -66,6 +79,8 @@ export function baseSessionOf(
     command: view.send,
     look: view.look,
     say,
+    logsCleared,
+    clearLogs,
   };
 }
 

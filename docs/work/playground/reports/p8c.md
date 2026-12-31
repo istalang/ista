@@ -46,3 +46,28 @@ RISK:
 - Browser tests run once by file: `page.nightly.test.ts` cases "shows the shop on a database…" and "refused…" pass (before the last two `useChosenUntil` commits); `dev-playground.slow.nightly.test.ts` passes at 473cb8f259. The other two cases of `page.nightly.test.ts` fail as on the base (debt above). `database.nightly.test.ts` (Postgres) had one expectation reworded and was never run.
 - `useChosenUntil` forgets an ended choice in an effect: a panel not drawn during the opening that ended it would bring the choice back once no lead stands.
 - The full floor (build, typechecks, lint, depcruise, cohesion, citations, knip, 1016 quick tests of playground, src/playground and the ORM host) last ran whole before the last two commits; after them the touched folders only.
+
+---
+
+REOPENED (the human's ruling over the drawing, and the fifth exploratory test's R4) — done
+
+SHIPPED:
+- Logs lists every context's lines at the same time, whatever is selected. A column after the kind names what ran each line (`ranWords`; empty of a stand-in's own words), and the filter's text finds a line by it. With a context selected, the lines outside it are dimmed (`opacity-50`), none hidden. Logs says nothing of "this context" and counts no lines elsewhere.
+- After Clear, Logs' tab counts what is left (R4). Clear's bound moved from the panel's own page state to the session of the frame's own panels (`FrameGiven.logsCleared`, `clearLogs`, made once by `useFrameGiven`, `playground/frame/places/panel/frame-given.ts`): a `report` reads its session alone.
+- `playground/local/dev-page.slow.nightly.test.ts` waits for "Nothing has run yet." where it waited for the old "Nothing logged".
+- design-next.md § A call shown as a line of Logs amended.
+
+DEVIATED: none. Chosen where the ruling left it open: how the selected context's lines are told apart (the others dimmed), and where the column stands (after the kind, 120 px; under the words on a phone).
+
+PLAN IMPACT: a test building a `BaseSession` by hand gives `logsCleared` and `clearLogs` too (`nothingGiven`, `playground/panels/testing/given.test-kit.ts`).
+
+DEBT FILED: none
+
+QA: none started, by the lead's word (#240473).
+REVIEW: none started, by the lead's word (#240473).
+
+CHECKS: typecheck of the root and `playground`, `biome ci playground`, depcruise, cohesion, citations, knip; 954 quick tests of `playground` (with `src/playground`'s) pass. `dev-page.slow.nightly.test.ts` run once: 22 pass.
+
+RISK:
+- Browser tests that read Logs' rows by their whole text (`examples/orm/page/page.nightly.test.ts`, the shop's `dev-playground.slow.nightly.test.ts`, the site's) were not run: a row now holds its context's name too.
+- The reopened worktree's own install lacked the packages the task added (`monaco-editor`, `playwright`, `pathe`): `npm run own-install` copies the main checkout's. I ran `npm install` after it.

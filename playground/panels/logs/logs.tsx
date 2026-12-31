@@ -5,8 +5,10 @@
  *
  * - **Its filter stands in the bar of its place** (`InBar`): a text sought in what a row says,
  *   what is shown (everything, the logs, or a kind of call), and Clear.
+ * - **Every context's lines are listed, each naming its own in a column;** with one selected, the
+ *   lines of the others are dimmed, none hidden (lines-logged.ts).
  * - **Clear hides, it deletes nothing:** the lines up to the last one of the run are left out of
- *   this page's list, by the run's order, so they come back with nothing and a new run starts whole.
+ *   this page's list and of its tab's count, by the run's order, so a new run starts whole.
  * - **No virtual list:** the session keeps a bounded number of events, and the panel draws the
  *   latest `shownAtOnce` of what matches, with a way to the earlier ones. A virtualizer
  *   (react-aria's `Virtualizer`) was weighed and left: it measures a scrolling box, which the
@@ -22,7 +24,6 @@ import { TextInput } from '../../kit/blocks/fields/field.tsx';
 import { Picked } from '../../kit/blocks/fields/picked.tsx';
 import { Icon } from '../../kit/blocks/icon.tsx';
 import { Actions } from '../../kit/blocks/layout.tsx';
-import { Elsewhere } from '../../kit/blocks/links.tsx';
 import type { Choice } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { InBar } from '../../kit/place/in-bar.tsx';
@@ -34,7 +35,7 @@ import { TippedButton } from '../../view/page/tipped-button.tsx';
 import { hasRan } from '../../view/ran.ts';
 import { PlacePanel } from '../shared/place-panel.tsx';
 import { type Among, type LineShown, LOGGED, lineShown, soughtIn } from './line-shown.ts';
-import { linesLogged } from './lines-logged.ts';
+import { linesLogged, outsideOf } from './lines-logged.ts';
 
 const shownAtOnce = 500;
 
@@ -50,12 +51,6 @@ interface Filter {
 }
 
 const fresh: Filter = { show: 'all', text: '', drawn: shownAtOnce };
-
-/** The lines of a run hidden by Clear: those ordered up to `upTo`. */
-interface Cleared {
-  readonly run: number;
-  readonly upTo: number;
-}
 
 /** What the filter offers: everything, the logs, and each kind of call listed, by its plural. */
 function showsOf(lines: readonly LineShown[]): readonly Choice<Show>[] {
@@ -103,31 +98,40 @@ const tones: Readonly<
 };
 
 /**
- * The drawing's columns (next.css `.lr`), its last 160 px where it draws 130: a line of a file with a longer name
+ * The drawing's columns (next.css `.lr`), with one it does not draw, what ran the line, after its
+ * kind; its last 160 px where it draws 130: a line of a file with a longer name
  * (`playground.ista:18`) keeps its number, which is what the column is read for.
  */
 const columns =
-  'grid w-full grid-cols-[76px_74px_minmax(0,1fr)_200px_160px] gap-x-3 border-0 px-4 py-[3px] text-left font-mono text-[12.5px] leading-normal small:grid-cols-[44px_64px_minmax(0,1fr)] small:px-2.5';
+  'grid w-full grid-cols-[76px_74px_120px_minmax(0,1fr)_200px_160px] gap-x-3 border-0 px-4 py-[3px] text-left font-mono text-[12.5px] leading-normal small:grid-cols-[44px_64px_minmax(0,1fr)] small:px-2.5';
+/** A line of another context than the one selected: told apart, never hidden. */
+const OUTSIDE = 'opacity-50';
 /** Under the words on a phone, where the row has no room for them beside. */
 const below = 'small:col-start-3';
 
 function LogRow({
   session,
   shown,
+  isOutside,
 }: {
   readonly session: BaseSession;
   readonly shown: LineShown;
+  /** Whether it is outside what is selected. */
+  readonly isOutside: boolean;
 }): ReactNode {
   const { there } = session;
   const { site, standIn } = shown;
   const tone = tones[shown.tone];
-  const row = `${columns} ${tone.row}`;
+  const row = `${columns} ${tone.row} ${isOutside ? OUTSIDE : ''}`;
   const body = (
     <>
       <span className="text-mute" title={dayAndTime(shown.at)}>
         {clockTime(shown.at)}
       </span>
       <span className={`truncate ${tone.kind}`}>{shown.kind}</span>
+      <span className={`truncate text-mute ${below}`} title={shown.ran}>
+        {shown.ran}
+      </span>
       <span className="truncate" title={shown.text}>
         {shown.text}
       </span>
@@ -146,7 +150,7 @@ function LogRow({
         </span>
       )}
       {shown.fields === '' ? null : (
-        <span className="wrap-anywhere col-start-3 whitespace-pre-wrap text-text">
+        <span className="wrap-anywhere col-start-4 whitespace-pre-wrap text-text small:col-start-3">
           {shown.fields}
         </span>
       )}
@@ -166,12 +170,9 @@ function LogRow({
   );
 }
 
-/** Why no line is drawn: `listed` are the lines of the selection, `left` those of them Clear left. */
-function emptyWhy({ there, selection }: BaseSession, listed: number, left: number): string {
-  if (listed === 0 && selection !== undefined) {
-    return 'This context has not logged anything.';
-  }
-  if (listed === 0) {
+/** Why no line is drawn: `all` are the run's lines, `left` those of them Clear left. */
+function emptyWhy({ there }: BaseSession, all: number, left: number): string {
+  if (all === 0) {
     return hasRan(there) ? 'No logs yet' : 'Nothing has run yet.';
   }
   return left === 0 ? 'Cleared. What comes next is listed here.' : 'No line matches this filter.';
@@ -230,28 +231,28 @@ function LogsBar({
 export function Logs({ session }: { readonly session: BaseSession }): ReactNode {
   const { there } = session;
   const run = there.run?.run;
-  const { inside, elsewhere } = linesLogged(session);
+  const lines = linesLogged(session);
+  const isOutside = outsideOf(session);
   const [filter, setFilter] = usePageState<Filter>('logs:filter', fresh);
-  const [cleared, setCleared] = usePageState<Cleared | undefined>('logs:cleared', undefined);
-  const upTo = cleared !== undefined && cleared.run === run ? cleared.upTo : 0;
   const sought = filter.text.toLowerCase();
-  const listed = inside.map(lineShown);
-  // In the run's order, so what Clear left is the lines from the first past its bound.
-  const from = inside.findIndex(({ order }) => order > upTo);
-  const left = from < 0 ? [] : listed.slice(from);
-  const shows = showsOf(listed);
+  // The kinds offered are the run's, so one chosen stays while Clear hides its lines.
+  const shows = showsOf(lines.all.map((line) => lineShown(line, there)));
   // A kind chosen that this run lists none of shows everything, as the box then says.
   const show = shows.some(({ id }) => id === filter.show) ? filter.show : ALL;
-  const matching = left.filter(
-    (shown) => (show === ALL || shown.among === show) && soughtIn(shown).includes(sought),
-  );
+  const matching = lines.left
+    .map((line) => ({ line, shown: lineShown(line, there) }))
+    .filter(
+      ({ shown }) => (show === ALL || shown.among === show) && soughtIn(shown).includes(sought),
+    );
   const drawn = matching.slice(-filter.drawn);
-  const last = inside.at(-1)?.order ?? 0;
+  const last = lines.all.at(-1)?.order ?? 0;
   return (
     <>
       <LogsBar
         clear={
-          run === undefined || left.length === 0 ? undefined : () => setCleared({ run, upTo: last })
+          run === undefined || lines.left.length === 0
+            ? undefined
+            : () => session.clearLogs({ run, upTo: last })
         }
         filter={filter}
         setFilter={setFilter}
@@ -274,19 +275,19 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
           ) : null}
           {drawn.length === 0 ? (
             <div className="px-4 py-2 text-[13px] text-mute">
-              {emptyWhy(session, inside.length, left.length)}
+              {emptyWhy(session, lines.all.length, lines.left.length)}
             </div>
           ) : (
             <ul className="m-0 list-none p-0">
-              {drawn.map((shown) => (
-                <LogRow key={shown.key} session={session} shown={shown} />
+              {drawn.map(({ line, shown }) => (
+                <LogRow
+                  isOutside={isOutside(line)}
+                  key={shown.key}
+                  session={session}
+                  shown={shown}
+                />
               ))}
             </ul>
-          )}
-          {elsewhere === 0 ? null : (
-            <div className="px-4 py-1">
-              <Elsewhere count={elsewhere} session={session} what={things(elsewhere, 'line')} />
-            </div>
           )}
         </div>
       </PlacePanel>

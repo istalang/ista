@@ -11,11 +11,12 @@ import { usePlaces } from '../places-asked.ts';
 import { RunActionsGiven, useRunActions, useRunKeys } from './run-actions.ts';
 import { RunButtons } from './run-buttons.tsx';
 
+/** What a frame gives, for buttons that read none of it. */
+const silent = { say: () => undefined, logsCleared: undefined, clearLogs: () => undefined };
+
 interface Over {
   readonly view: View;
 }
-
-const silent = { say: () => undefined };
 
 export function Twice({ view }: Over): ReactNode {
   usePlayground(view);

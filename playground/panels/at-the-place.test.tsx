@@ -22,12 +22,12 @@ import {
 import { baseSessionOf } from '../view/base-session.ts';
 import { builtIns } from './built-in.ts';
 import { Alone } from './testing/alone.test-kit.tsx';
+import { nothingGiven } from './testing/given.test-kit.ts';
 
 type Walked = Awaited<ReturnType<typeof ran>>;
 type Run = () => Promise<Walked>;
 type Place = Parameters<Walked['lookAt']>[0];
 
-const given = { say: () => undefined };
 const tag = /<[^>]*>/gu;
 const button = /<button\b[^>]*>(?<words>.*?)<\/button>/gu;
 
@@ -51,15 +51,15 @@ async function walked(running: Run = ran) {
       throw new Error(`No panel ${id}.`);
     }
     const markup = renderToStaticMarkup(
-      createElement(Alone, { panel, id: builtInIds[id], view: run.view, ...given }),
+      createElement(Alone, { panel, id: builtInIds[id], view: run.view, say: nothingGiven.say }),
     );
     return {
       text: markup.replaceAll(tag, ''),
       buttons: [...markup.matchAll(button)].map(({ groups }) =>
         (groups?.words ?? '').replaceAll(tag, ''),
       ),
-      report: panel.report?.(baseSessionOf(run.view, builtInIds[id], given)),
-      count: panel.report?.(baseSessionOf(run.view, builtInIds[id], given)).count,
+      report: panel.report?.(baseSessionOf(run.view, builtInIds[id], nothingGiven)),
+      count: panel.report?.(baseSessionOf(run.view, builtInIds[id], nothingGiven)).count,
     };
   };
   return { ...run, shown };
