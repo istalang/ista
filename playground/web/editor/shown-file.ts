@@ -7,14 +7,14 @@
  * - **Any other is read only:** a library's, its text the one its example gives, which is what is
  *   built, and any the page holds no text of, a std module's: read of the session as it is first
  *   shown, unless the language client made its document first (language/language-client.ts).
- *   Until it is read the editor is empty, and what was gone to in it is gone to then. A library's is the language server's document too, so it is
- *   coloured and hovered as the project's are; it is let go of as another example's files take its
- *   place.
+ *   Until it is read the editor is empty, and what was gone to in it is gone to then. A library's
+ *   is the language server's document too, so it is coloured and hovered as the project's are; it
+ *   is let go of as another example's files take its place.
  */
 
 import { type IPosition, editor as monacoEditor, Uri } from 'monaco-editor';
 import type { MainOpen } from '../../frame/places/main/main-open.ts';
-import { fileOfDocument, projectDocument } from '../session/workspace-document.ts';
+import { fileOfDocument, isInProject, projectDocument } from '../session/workspace-document.ts';
 import { type IstaEditor, istaEditor } from './ista-editor.ts';
 import { languageId } from './language/language-id.ts';
 import type { ProjectDocuments } from './project-documents.ts';
@@ -104,7 +104,8 @@ export function shownFile({ place, project, open, textAt, read }: ShownFrom): Sh
     const { shown } = open.get();
     const document = shown === undefined ? undefined : documentOf(shown);
     editor.show(document, shown !== undefined && project.documentOf(shown) !== undefined);
-    if (shown !== undefined && document === undefined) {
+    // One of the project's own with no document was renamed or deleted: the build's text of it is old.
+    if (shown !== undefined && document === undefined && !isInProject(shown)) {
       reading.bring(shown);
     }
   };

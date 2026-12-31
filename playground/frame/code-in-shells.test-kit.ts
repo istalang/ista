@@ -99,8 +99,11 @@ export function codeInShellsTests(linked: () => Promise<Page>): void {
     await runMain(page).click();
     await contextStands(page, 'main, not saved, awaiting');
     await selected(page, 'main');
-    const within = timeline(page).getByRole('button', { name: 'Step into libraries' });
-    await within.click();
+    const placesHeld = async () => Number(await lineHandle(page).getAttribute('aria-valuemax'));
+    const own = await placesHeld();
+    await timeline(page).getByRole('button', { name: 'Step into libraries' }).click();
+    // The std's lines are places once the session said them.
+    await expect.poll(placesHeld).toBeGreaterThan(own);
     await lineHandle(page).focus();
     await page.keyboard.press('Home');
     // `main`, then the library's `work`, then the std's `time.delay` it calls.
