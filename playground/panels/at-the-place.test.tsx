@@ -13,6 +13,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
+  approving,
   asker,
   lines,
   main,
@@ -118,7 +119,7 @@ describe('the Debugger, at the place looked at', () => {
 describe('a call open at the place looked at and answered since', () => {
   it('is answered nowhere: Calls draws no form of it, and its icon asks for nothing', async () => {
     const { shown, first } = await walked(ranOn);
-    const then = shown('calls', { moment: first(asker, 'awaited') });
+    const then = shown('calls', { moment: first(approving, 'awaited') });
     expect(then.text).toContain('Nobody yet');
     expect(then.count).toBe(1);
     expect(then.buttons).not.toContain('Send answer');

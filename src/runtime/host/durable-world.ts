@@ -30,8 +30,7 @@ import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Answer, LogRecord, StartOptions } from '../instance-state.ts';
 import type { ContextCall } from '../natives/instance-capabilities.ts';
-import type { JobLink } from '../observer/jobs.ts';
-import type { JobRan, RunNamed } from '../observer/runs.ts';
+import type { RunNamed } from '../observer/runs.ts';
 import { Instance, instanceEnding } from '../run/instances/instances.ts';
 import type { Spawning, TestingWorld, World } from '../run/instances/world.ts';
 import type { Future } from '../run/objects/future.ts';
@@ -40,7 +39,6 @@ import type { HostBinding } from './binding.ts';
 import { type HostExterns, withHost } from './boundary/host-natives.ts';
 import { WorldTimers } from './driving/world-timers.ts';
 import type { Recordings } from './entries/recordings.ts';
-import { JobsServed } from './live-runs/jobs-served.ts';
 import { CallsInto } from './instances/calls-into.ts';
 import { atCommit, commit } from './instances/commits.ts';
 import { readBackCalls } from './instances/host-answers.ts';
@@ -49,6 +47,7 @@ import { firstArrived, type Resident } from './instances/resident.ts';
 import { Residents } from './instances/residents.ts';
 import { restore } from './instances/snapshot/restore.ts';
 import { LiveRuns } from './live-runs/index.ts';
+import { JobsServed } from './live-runs/jobs-served.ts';
 import { LiveSeeds } from './live-runs/live-seeds.ts';
 import { OpenRuntimes } from './live-runs/open-runtimes.ts';
 import type { KnownPrograms, ReadSnapshot } from './programs/known-programs.ts';
@@ -217,9 +216,8 @@ export class DurableWorld implements World {
 
   readonly runOf = (name: string): Run | undefined => this.residents.get(name)?.run;
 
-  readonly jobBegan = (server: Run, job: JobLink): JobRan => this.#live.jobs.began(server, job);
-
-  readonly jobEnded = (job: JobRan): void => this.#live.jobEnded(job);
+  readonly jobBegan: World['jobBegan'] = (server, job) => this.#live.jobs.began(server, job);
+  readonly jobEnded: World['jobEnded'] = (job, how) => this.#live.jobEnded(job, how);
 
   readonly whenCommitted = (run: Run, effect: () => void): void => {
     const resident = this.#residentOfRun(run);

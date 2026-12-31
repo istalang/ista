@@ -338,25 +338,30 @@ describe('every moment of a run, in order', () => {
     expect(set.map(({ stood }) => stood)).toEqual(set.map(() => ({ state: 'running', waits: [] })));
   });
 
-  it('has each call a context stands awaiting there, not passed yet: a question is seen before its answer', async () => {
+  it('has each call awaited there, not passed yet to the code that made it: a question is seen before its answer', async () => {
     const { places } = await walked();
     // Open, or answered and held where its module answered before the runner went quiet.
     const awaitable = new Set(['open', 'held']);
-    const absent = places.flatMap(({ contexts, calls }, moment) =>
-      [...contexts.values()].flatMap(({ name, waits }) =>
+    // A context awaits its job's call through the job, which the answer passes to first.
+    const isThere = (kind: string, state: string | undefined) =>
+      kind === 'job' ? state !== undefined : awaitable.has(state ?? '');
+    const absent = places.flatMap(({ contexts, jobs, calls }, moment) =>
+      [...contexts.values(), ...jobs.values()].flatMap(({ kind: whose, waits }) =>
         waits
-          .map(callAwaited)
-          .filter((call) => call !== undefined && !awaitable.has(calls.get(call)?.state ?? ''))
+          .filter((wait) => {
+            const call = callAwaited(wait);
+            return call !== undefined && !isThere(wait.kind, calls.get(call)?.state);
+          })
           .map(
-            (call) =>
-              `moment ${moment}: ${name} awaits call ${call}, ${calls.get(call ?? 0)?.state ?? 'not there'}`,
+            (wait) =>
+              `moment ${moment}: a ${whose} awaits call ${callAwaited(wait)}, ${calls.get(callAwaited(wait) ?? 0)?.state ?? 'not there'}`,
           ),
       ),
     );
     expect(absent).toEqual([]);
-    const open = [1, 2].map((call) =>
-      places.some(({ calls }) => calls.get(call)?.state === 'open'),
-    );
-    expect(open).toEqual([true, true]);
+    // The person's is seen open; the mail's, which its module answers at once, held at least.
+    const seen = (call: number, states: readonly string[]) =>
+      places.some(({ calls }) => states.includes(calls.get(call)?.state ?? ''));
+    expect([seen(1, ['open']), seen(2, [...awaitable])]).toEqual([true, true]);
   });
 });

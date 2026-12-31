@@ -18,8 +18,9 @@
  *   held, the one thing a person stopping a loop came to read.
  * - **A stream's first stretch is told at once,** so what a context runs, said by its first calls
  *   (session/record/statement-record.ts), is heard as events however the run goes on.
- * - **A stream is a start's or a context's:** a live run's is its start's, an instance's durable
- *   runs' its context's (runtime/observer/record.ts).
+ * - **A stream is a start's, a context's or a job's:** a live run's own is its start's, an
+ *   instance's durable runs' its context's, and what a job's live code runs the job's
+ *   (runtime/observer/runs.ts).
  */
 
 import type { RunObserver } from '../../runtime/observer/observer.ts';

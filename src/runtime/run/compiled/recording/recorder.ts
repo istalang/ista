@@ -46,6 +46,9 @@ import { resultLimits, type Showing, shownOf } from './shown.ts';
 
 type Told = FrameNote | undefined;
 
+/** The stream a job's frames are told in; none where it is not recorded. */
+type StreamOfJob = (job: JobRan) => Recording | undefined;
+
 /**
  * `tell`, as code of the program calls it: the host's stack running out beneath it, in telling or
  * in whoever listens, is said from its call, where a trace finds the program's frames.
@@ -64,7 +67,7 @@ export class Recorder {
   readonly #to: Recording;
   readonly #showing: Showing;
   /** The stream of each job the run serves; none where nobody listens to it. */
-  readonly #streamOf: (job: JobRan) => Recording | undefined;
+  readonly #streamOf: StreamOfJob;
   /** The stream a value is being shown in: a future's frame is one of that stream alone. */
   #shownIn: Recording;
   /** What a call's future is of: a future it was given (`start`) or came to await (`awaits`). */
@@ -76,8 +79,8 @@ export class Recorder {
   /** The frame whose code said its next call is one its author wrote; none once that call began. */
   #announced: Told;
 
-  /** The recorder of `run`, telling the stream `to`, and `streamOf` each job it serves. */
-  constructor(to: Recording, run: Run, streamOf: (job: JobRan) => Recording | undefined) {
+  /** The recorder of `run`, telling the stream `to`, and `streamOf` each job it serves, if any. */
+  constructor(to: Recording, run: Run, streamOf: StreamOfJob = () => undefined) {
     this.#to = to;
     this.#shownIn = to;
     this.#streamOf = streamOf;
@@ -252,9 +255,9 @@ export class Recorder {
     }
     // Whatever it called and never returned from is gone, and so is it unless it parked. One with
     // no frame (the language's own) ran what it called under `outer`.
-    this.#unwind(this.#top, frame ?? outer);
+    unwind(this.#top, frame ?? outer);
     if (frame !== undefined && ended) {
-      this.#unwound(frame);
+      unwound(frame);
       this.#to.ended(execution);
     }
     this.#top = outer;
@@ -267,7 +270,7 @@ export class Recorder {
 
   /** Code the run ran under `outer` is over: what it never returned from is gone. */
   backTo(outer: Told): void {
-    this.#unwind(this.#top, outer);
+    unwind(this.#top, outer);
     this.#top = outer;
   }
 
@@ -437,26 +440,27 @@ export class Recorder {
   /** `frame`'s code runs, so it is the top: what stands above it was left by a panic. */
   #innermost(frame: FrameNote): void {
     if (this.#top !== frame) {
-      this.#unwind(this.#top, frame);
+      unwind(this.#top, frame);
       this.#top = frame;
     }
   }
+}
 
-  /** Ends every frame from `from` up to `until`, itself left alone, as left with no return. */
-  #unwind(from: Told, until: Told): void {
-    for (let each = from; each !== undefined && each !== until; each = each.parent) {
-      this.#unwound(each);
-    }
+/** Ends every frame from `from` up to `until`, itself left alone, as left with no return. */
+function unwind(from: Told, until: Told): void {
+  for (let each = from; each !== undefined && each !== until; each = each.parent) {
+    unwound(each);
   }
+}
 
-  #unwound(frame: FrameNote): void {
-    if (frame.ended) {
-      return;
-    }
-    frame.ended = true;
-    if (frame.toldAt !== undefined) {
-      frame.stream.tell({ kind: 'unwound', frame: frame.id });
-    }
+/** Ends `frame` as left with no return, told where it was told at all. */
+function unwound(frame: FrameNote): void {
+  if (frame.ended) {
+    return;
+  }
+  frame.ended = true;
+  if (frame.toldAt !== undefined) {
+    frame.stream.tell({ kind: 'unwound', frame: frame.id });
   }
 }
 

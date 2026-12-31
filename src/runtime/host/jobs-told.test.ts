@@ -69,7 +69,7 @@ describe('what a host hears of a delegated job', () => {
     const { served } = await heardOf('/pkg/main.main()');
     expect(served).toEqual([
       [job('k'), { kind: 'began', by: main }],
-      [job('k'), { kind: 'ended' }],
+      [job('k'), { kind: 'ended', how: 'returned' }],
     ]);
   });
 

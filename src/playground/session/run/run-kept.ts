@@ -48,6 +48,7 @@ export type ToldOfRun = Extract<
       | 'delegated'
       | 'committed'
       | 'waiting'
+      | 'served'
       | 'logged'
       | 'recorded'
       | 'recordStands'
@@ -122,7 +123,6 @@ export class RunKept {
       emit,
       now,
       momentAt: (of) => this.record.momentAt(of),
-      stepNow: (of) => this.record.stepNow(of),
       awaited: (of, wait) => this.standing.awaited(of, wait),
       shown: (of, heard) => this.standing.shown(of, heard),
       passed: (call) => this.calls.passed(call),
@@ -148,6 +148,7 @@ export class RunKept {
       moments: () => this.moments.told,
       outline: (stream) => this.record.outline(stream),
       stackAt: (stream, step) => this.record.framesAt(stream, step),
+      delegatedAfter: ({ context, number }) => this.calls.delegatedAfter(context, number),
     });
   }
 
@@ -267,7 +268,10 @@ export class RunKept {
         this.standing.committed(told);
         return;
       case 'waiting':
-        this.standing.waiting(told.start, told.waits);
+        this.standing.waiting(told.of, told.waits);
+        return;
+      case 'served':
+        this.standing.served(told.job, told.life);
         return;
       case 'logged':
         this.#logged(told.records);

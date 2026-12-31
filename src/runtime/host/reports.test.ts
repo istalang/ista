@@ -35,6 +35,7 @@ const source = lines(
 type Program = Parameters<typeof pacedTest>[0];
 const plain: Program = { definition: builtAs(source, {}) };
 const main = { kind: 'live', name: 'main' } as const;
+const job = { kind: 'job', instance: 'k', job: 0, attempt: 0 } as const;
 
 /** What a host hears of the start `start` of the program, run to its end. */
 async function heardOf(
@@ -97,6 +98,9 @@ describe('what a host hears of a run', () => {
     expect(waits.map(([run, where]) => [run, where.map(placed)])).toEqual([
       [main, [['other', '/pkg/main:9:15', undefined]]],
       [main, [['instance', '/pkg/main:9:15', undefined]]],
+      // The context's job, whose block gave back the call's future and returned: it waits at no line.
+      [job, [['call', undefined, undefined]]],
+      [job, []],
       [main, [['timer', '/pkg/main:10:3', undefined]]],
       // It returned: nothing of it waits any more.
       [main, []],

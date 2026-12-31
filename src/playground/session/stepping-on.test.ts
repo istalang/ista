@@ -17,9 +17,9 @@ const testing = closedAfterEach(afterEach);
 const line8 = /^8/u;
 const line13 = /^13/u;
 
-/** Whether `main` was told the lines it ran for a context's job while it awaits the context. */
-const ranForAnother = ({ moments }: Viewed) =>
-  moments.some(({ stream, what }) => stream === 'start:main' && what.kind === 'ran');
+/** Whether a context's job was told awaiting the call its live code made. */
+const jobAwaits = ({ moments }: Viewed) =>
+  moments.some(({ stream, what }) => stream.startsWith('job:') && what.kind === 'awaited');
 
 const isSavedBy = ({ moments }: Viewed, name: string) =>
   moments.some((moment) => moment?.stream === name && moment.what.kind === 'saved');
@@ -148,11 +148,11 @@ describe('stepping where the record ends', () => {
     await tested.startMain();
     await tested.leftToPerson(1);
     const { moments, clock = 0 } = await tested.until(
-      'all three to wait, what main ran for them told',
+      'all three to wait, and the job that asks',
       (viewed) =>
         ['start:main', 'context:sara', 'context:reza'].every((name) =>
           viewed.moments.some(({ stream, what }) => stream === name && what.kind === 'awaited'),
-        ) && ranForAnother(viewed),
+        ) && jobAwaits(viewed),
     );
     const newest = (stream: string): Place => ({
       moment: moments.findLastIndex((moment) => moment.stream === stream),
@@ -192,26 +192,37 @@ describe('stepping where the record ends', () => {
       'live async fn main() -> Int:',
       '  await runtime.once("k") asked()',
     );
-    const { step, startMain, leftToPerson, until, view } = session(testing, reminded);
+    const { step, done, startMain, leftToPerson, until, view } = session(testing, reminded);
     await startMain();
     await leftToPerson(1);
     const { moments, clock } = await until(
-      'both to wait, what main ran for the other told',
+      'both to wait, and the job that asks',
       (viewed) =>
         ['start:main', 'context:k'].every((name) =>
           viewed.moments.some(({ stream, what }) => stream === name && what.kind === 'awaited'),
-        ) && ranForAnother(viewed),
+        ) && jobAwaits(viewed),
     );
     const from = { moment: moments.findLastIndex((moment) => moment?.stream === 'start:main') };
     expect(await step('over', main, from)).toEqual({ place: from, short: 'person', call: 1 });
     const { place } = await step('context', main, {
       moment: view.get().moments.length - 1,
     });
-    expect(view.get().moments[place?.moment ?? -1]?.stream).toBe('context:k');
+    // Who asks is the context's job, where its live code awaits the call.
+    expect(view.get().moments[place?.moment ?? -1]?.stream).toBe('job:0:0:k');
     expect(view.get().clock).toBe(clock);
-    // Its own wait goes on by its timer.
-    const own = await step('over', order, place);
+    // The context's own wait goes on by its timer, whatever its job ran since it stood there:
+    // stepped as a page steps it from the place looked at, the job's.
+    const stood = { moment: moments.findLastIndex((moment) => moment?.stream === 'context:k') };
+    const own = await done({
+      kind: 'stepTo',
+      way: 'over',
+      of: order,
+      libraries: false,
+      from: stood,
+      ...(place === undefined ? {} : { after: place }),
+    });
     expect(own.short).toBeUndefined();
+    expect(view.get().moments[own.place?.moment ?? -1]?.stream).toBe('context:k');
     expect(view.get().clock).toBeGreaterThan(clock ?? 0);
   });
 

@@ -125,18 +125,16 @@ class WatchedCalls {
   /** Tells the call made, and gives its number. */
   #called(key: string, waits: boolean, passed: readonly unknown[], call: HostCall): number {
     this.#made += 1;
-    const job = call.job();
     this.#tell({
       kind: 'called',
       call: this.#made,
       key,
       arguments: encodeJson(passed),
-      by: callerOf(call, job),
-      job,
+      by: callerOf(call),
       site: call.site(),
       authorSite: call.authorSite(),
       waits,
-      fills: call.future === undefined ? undefined : { in: callerOf(call), future: call.future },
+      fills: call.future,
     });
     return this.#made;
   }

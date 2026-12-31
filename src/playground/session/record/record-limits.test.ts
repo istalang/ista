@@ -51,9 +51,8 @@ describe('a wait whose stream passed its size', () => {
     });
     expect(stack[0]).toMatchObject({ function: '/pkg/main.work', site: { line: 7 } });
     expect(named(stack[0]?.variables ?? [])).toMatchObject({ n: int(20), total: int(190) });
-    // Main's wait too, whose own steps its stream dropped while it served the context's job.
+    // Main's wait too, in the frame it names.
     const [mains] = viewed.starts.get('main')?.waits ?? [];
-    expect(viewed.records.get('start:main')?.authorsFrom).toBeGreaterThan(0);
     const main = await done({ kind: 'variables', stream: 'start:main', frame: mains?.frame ?? -1 });
     expect(main.stack[0]).toMatchObject({ function: '/pkg/main.main', site: { line: 10 } });
   });

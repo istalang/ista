@@ -11,9 +11,10 @@
 import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Inspection, SpawnOptions } from '../../instance-state.ts';
-import type { JobLink } from '../../observer/jobs.ts';
-import type { JobRan } from '../../observer/runs.ts';
 import type { ContextCall, TestWatch } from '../../natives/instance-capabilities.ts';
+import type { JobLink } from '../../observer/jobs.ts';
+import type { JobEnd } from '../../observer/observer.ts';
+import type { JobRan } from '../../observer/runs.ts';
 import type { Future } from '../objects/future.ts';
 import type { Run } from '../run.ts';
 
@@ -57,8 +58,8 @@ export interface World {
    * host watching is told (host/live-runs/jobs-served.ts).
    */
   readonly jobBegan: (server: Run, job: JobLink) => JobRan;
-  /** The call that began the attempt `job` ended. */
-  readonly jobEnded: (job: JobRan) => void;
+  /** The call that began the attempt `job` ended, as `how` says. */
+  readonly jobEnded: (job: JobRan, how: JobEnd) => void;
   /** What a test asks of the instances beside it (§18); a world running no test has none. */
   readonly testing?: TestingWorld;
 }

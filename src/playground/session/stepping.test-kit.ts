@@ -7,7 +7,7 @@ import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import { lineStoodOn, linesOf } from '../history/lines.ts';
 import type { Place, Stepped, StepWay } from '../protocol/page-commands.ts';
-import type { RanBy } from '../protocol/ran-by.ts';
+import { type RanBy, streamOf } from '../protocol/ran-by.ts';
 import { buildOf, linkedKit, program } from '../testing/program-build.test-kit.ts';
 import type { closedAfterEach } from './record/statement-record.test-kit.ts';
 
@@ -99,7 +99,7 @@ export function session(
     done({ kind: 'stepTo', way, of, libraries, ...(from === undefined ? {} : { from }) });
   /** The place of the first statement `of` ran on `line`, the person's own. */
   const at = async (of: RanBy, line: number, library = false): Promise<Place> => {
-    const stream = 'start' in of ? `start:${of.start}` : `context:${of.context}`;
+    const stream = streamOf(of);
     const { steps } = await done({ kind: 'steps', stream, from: 0, to: 9999 });
     const found = linesOf(steps).find(
       ({ site }) => site.line === line && (site.whose === 'library') === library,

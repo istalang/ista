@@ -73,12 +73,20 @@ function gathering() {
 type Gathering = ReturnType<typeof gathering>;
 
 /** What the marks of a program as it stands are read off: named, so whoever keeps them knows what they go stale by. */
-type Standing = Pick<Viewed, 'starts' | 'contexts' | 'moments' | 'selection' | 'build' | 'source'>;
+type Standing = Pick<
+  Viewed,
+  'starts' | 'contexts' | 'jobs' | 'moments' | 'selection' | 'build' | 'source'
+>;
 
 /** Where what is in scope awaits, and where what of it failed did. */
 function markStanding(viewed: Standing, { of }: Gathering) {
   const scope = scopeOf(viewed);
-  const inScope = ranTree(viewed).filter(({ ran }) => scope(ran));
+  // A context's jobs stand with it: where one awaits is a line of its context's work.
+  const all = [
+    ...ranTree(viewed),
+    ...[...viewed.jobs.values()].map((job) => ({ ran: { job }, standing: job })),
+  ];
+  const inScope = all.filter(({ ran }) => scope(ran));
   for (const { site } of inScope.flatMap(({ standing }) => standing.waits)) {
     if (site !== undefined) {
       of(site.module).marked.set(site.line, 'at');

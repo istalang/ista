@@ -40,10 +40,10 @@ import type {
   ValueChanges,
 } from '../natives/index.ts';
 import type { RunObserver } from '../observer/observer.ts';
+import type { JobRan } from '../observer/runs.ts';
 import { Refusal } from '../refusal.ts';
 import { capabilitiesOf } from './capabilities.ts';
 import type { Recorder } from './compiled/recording/recorder.ts';
-import type { JobRan } from '../observer/runs.ts';
 import type { Recording } from './compiled/recording/recording.ts';
 import { CallRefused } from './executions/refused-calls.ts';
 import type { HolderTestMode } from './holders/lifetimes/index.ts';

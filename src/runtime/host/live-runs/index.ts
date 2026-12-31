@@ -14,7 +14,7 @@
  * Rejected: wrapping what is thrown with its run, which every driver of a world would unwrap.
  */
 
-import type { RunObserver } from '../../observer/observer.ts';
+import type { JobEnd, RunObserver } from '../../observer/observer.ts';
 import { type JobRan, type Ran, ranKey } from '../../observer/runs.ts';
 import type { Wait } from '../../observer/waits.ts';
 import { letGoOfHost } from '../../run/holders/disposal.ts';
@@ -56,15 +56,15 @@ export class LiveRuns {
       this.#running.delete(run);
       this.#told.delete(ranKey(run.instance.named));
       for (const { job } of this.jobs.of(run)) {
-        this.jobEnded(job);
+        this.jobEnded(job, 'stopped');
       }
     }
   }
 
-  /** The attempt `job` of a delegated job is over. */
-  jobEnded(job: JobRan): void {
+  /** The attempt `job` of a delegated job is over, ended as `how` says. */
+  jobEnded(job: JobRan, how: JobEnd): void {
     this.#told.delete(ranKey(job));
-    this.jobs.ended(job);
+    this.jobs.ended(job, how);
   }
 
   /** How `run` started, while it runs; undefined for any other run. */
@@ -113,7 +113,10 @@ export class LiveRuns {
       return;
     }
     const waits = run.waitsWithJobs();
-    const serving: readonly Ran[] = [run.instance.named, ...this.jobs.of(run).map(({ job }) => job)];
+    const serving: readonly Ran[] = [
+      run.instance.named,
+      ...this.jobs.of(run).map(({ job }) => job),
+    ];
     for (const ran of serving) {
       const key = ranKey(ran);
       const job = ran.kind === 'job' ? key : undefined;

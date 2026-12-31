@@ -15,6 +15,7 @@
 import { withLast } from '../../../foundation/structures/collections/last-kept.ts';
 import { passingKept, standInStatesKept } from '../../protocol/agreed.ts';
 import type { EventOf, Hello, SessionEvent } from '../../protocol/page-events.ts';
+import { streamOf } from '../../protocol/ran-by.ts';
 
 /** What a run told, dropped with it. */
 interface RunHeld {
@@ -30,6 +31,8 @@ interface RunHeld {
   readonly starts: ReadonlyMap<string, EventOf<'start'>>;
   /** The contexts, by name, in the order first heard: a start may bear a context's name. */
   readonly contexts: ReadonlyMap<string, EventOf<'context'>>;
+  /** Each attempt of a job a context delegated, by its stream's name, in the order first heard. */
+  readonly jobs: ReadonlyMap<string, EventOf<'job'>>;
   /** The run's moments, in their order: every one, by its number, with no hole. */
   readonly moments: readonly EventOf<'moment'>[];
   /** The external calls, by number. */
@@ -71,6 +74,7 @@ const noRun: RunHeld = {
   clock: undefined,
   starts: new Map(),
   contexts: new Map(),
+  jobs: new Map(),
   moments: [],
   calls: new Map(),
   logs: [],
@@ -139,6 +143,8 @@ function folded(held: Projected, event: SessionEvent): Projected {
       return { ...held, starts: withEntry(held.starts, event.name, event) };
     case 'context':
       return { ...held, contexts: withEntry(held.contexts, event.name, event) };
+    case 'job':
+      return { ...held, jobs: withEntry(held.jobs, streamOf({ job: event }), event) };
     case 'moment':
       return { ...held, moments: withMoment(held.moments, event) };
     case 'call':

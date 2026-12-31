@@ -50,8 +50,7 @@ import { thrownMessage } from '../../../foundation/structures/thrown.ts';
 import type { Native, NativeContext, Natives } from '../../natives/index.ts';
 import { Panic } from '../../natives/panic.ts';
 import type { HostFilling, WithEffects, WithFutures } from '../../natives/run-capabilities.ts';
-import type { JobRan } from '../../observer/runs.ts';
-import type { RunNamed } from '../../observer/runs.ts';
+import type { JobRan, RunNamed } from '../../observer/runs.ts';
 import type { Site } from '../../observer/sites.ts';
 import { Refusal } from '../../refusal.ts';
 

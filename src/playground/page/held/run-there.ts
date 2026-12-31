@@ -16,6 +16,9 @@
  *   before the moment that owns it, in the stretch that came to it.
  * - **A call that was answered later was open,** left for the person if the person answered it;
  *   one whose answer passed later was held.
+ * - **A wait names no call asked later:** a context awaits its job from the `delegate`, before the
+ *   job's live code made its call, and a moment's standing is read as the session knew it when it
+ *   told the moment, the call known by then. There it awaits the job, no call of it yet.
  * - **The timers waiting** are read off the waits of what stood there, as at the present (timers-due.ts).
  * - **A stand-in** is as it last told of itself by the place, of what the page holds. It tells
  *   first as it is loaded, before any moment, so one with nothing by the place is one whose
@@ -29,6 +32,7 @@
 
 import { memo, SequenceMemo, weakly } from '../../../foundation/structures/memo/index.ts';
 import type { Position } from '../../history/looking.ts';
+import type { WaitShown } from '../../protocol/awaited.ts';
 import type { EventOf, Standing } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';
 import type { Projected } from './projection.ts';
@@ -39,7 +43,7 @@ type Call = EventOf<'call'>;
 /** What of a run is read as it stood at a place. */
 export type RunThere = Pick<
   Projected,
-  'clock' | 'starts' | 'contexts' | 'calls' | 'logs' | 'standIns'
+  'clock' | 'starts' | 'contexts' | 'jobs' | 'calls' | 'logs' | 'standIns'
 >;
 
 /** What a page holds, with the place it looks at; none for the present. */
@@ -50,7 +54,7 @@ export interface Looking extends Projected {
 /** What of the holding the derivation reads. */
 type Read = Pick<
   Projected,
-  'moments' | 'starts' | 'contexts' | 'calls' | 'logs' | 'standIns' | 'standInsBefore'
+  'moments' | 'starts' | 'contexts' | 'jobs' | 'calls' | 'logs' | 'standIns' | 'standInsBefore'
 >;
 
 /** A place looked at, by its moment. */
@@ -67,6 +71,7 @@ const partsOf = (held: Read, position: Position): readonly object[] => [
   held.moments,
   held.starts,
   held.contexts,
+  held.jobs,
   held.calls,
   held.logs,
   held.standIns,
@@ -100,18 +105,22 @@ export function viewedThere<Held extends Looking>(viewed: Held): Held {
 function stoodAt(held: Read, place: Place): RunThere {
   const had = happenedBy(place);
   const last = lastBy(held.moments, place);
-  const starts = standingThere(held.starts, ({ name }) => ({ start: name }), last, place);
-  const contexts = standingThere(held.contexts, ({ name }) => ({ context: name }), last, place);
+  const calls = new Map(
+    [...held.calls]
+      .filter(([, call]) => had(call.askedWhere))
+      .map(([number, call]) => [number, callThere(call, had)]),
+  );
+  const there = { last, place, isAsked: (call: number) => calls.has(call) };
+  const starts = standingThere(held.starts, ({ name }) => ({ start: name }), there);
+  const contexts = standingThere(held.contexts, ({ name }) => ({ context: name }), there);
+  const jobs = standingThere(held.jobs, (job) => ({ job }), there);
   const clock = place.moment.at;
   return {
     clock,
     starts,
     contexts,
-    calls: new Map(
-      [...held.calls]
-        .filter(([, call]) => had(call.askedWhere))
-        .map(([number, call]) => [number, callThere(call, had)]),
-    ),
+    jobs,
+    calls,
     logs: held.logs.filter(({ where }) => had(where)),
     standIns: new Map(
       [...held.standIns].flatMap(([id, latest]) => {
@@ -153,12 +162,32 @@ function lastBy(moments: readonly Moment[], { moment, step }: Place): ReadonlyMa
 
 const running: Standing = { state: 'running', waits: [] };
 
-/** Each of `told` that was there by `place`, as it stood (the banner), in the order held. */
+/** A place, with what is read of it for every standing there. */
+interface There {
+  readonly place: Place;
+  /** The last moment of each stream by the place. */
+  readonly last: ReadonlyMap<string, Moment>;
+  /** Whether the call numbered so had been asked by the place. */
+  readonly isAsked: (call: number) => boolean;
+}
+
+/** `wait`, naming its call only where that was asked there (the banner). */
+function waitThere(wait: WaitShown, isAsked: There['isAsked']): WaitShown {
+  if ((wait.kind !== 'call' && wait.kind !== 'job') || wait.call === undefined) {
+    return wait;
+  }
+  if (isAsked(wait.call)) {
+    return wait;
+  }
+  const { call: _, standIn: __, ...awaited } = wait;
+  return awaited;
+}
+
+/** Each of `told` that was there by the place of `there`, as it stood (the banner), in the order held. */
 function standingThere<Told extends Standing>(
   told: ReadonlyMap<string, Told>,
   ranOf: (told: Told) => RanBy,
-  last: ReadonlyMap<string, Moment>,
-  { moment, step }: Place,
+  { last, place: { moment, step }, isAsked }: There,
 ): ReadonlyMap<string, Told> {
   const there = new Map<string, Told>();
   for (const [name, known] of told) {
@@ -167,8 +196,12 @@ function standingThere<Told extends Standing>(
       step !== undefined && moment.stream === stream ? running : last.get(stream)?.stood;
     if (stood !== undefined) {
       const { state: _, waits: __, returned: ___, error: ____, ...named } = known;
+      const then: Standing = {
+        ...stood,
+        waits: stood.waits.map((wait) => waitThere(wait, isAsked)),
+      };
       // What is left of `Told` is what names it, which no standing changes.
-      there.set(name, { ...named, ...stood } as Told);
+      there.set(name, { ...named, ...then } as Told);
     }
   }
   return there;

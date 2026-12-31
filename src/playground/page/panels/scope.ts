@@ -1,6 +1,7 @@
 /**
  * What a selection covers (playground/README.md, Page rules): the start or context selected and
- * every context it started, however far down. With nothing selected, everything.
+ * every context it started, however far down, each with the jobs it delegated; a job selected is
+ * its context selected. With nothing selected, everything.
  *
  * One reading for every panel and for the tabs' counts, so a panel never shows what its tab did
  * not count. In the package, where the fixture's panels and a plug-in's reach it as the frame's
@@ -8,7 +9,7 @@
  */
 
 import type { RanBy } from '../../protocol/ran-by.ts';
-import { streamOf } from '../../protocol/ran-by.ts';
+import { streamOf, trackOf } from '../../protocol/ran-by.ts';
 import type { PageSession, PanelReport } from './panel-session.ts';
 
 export type Scope = (ran: RanBy) => boolean;
@@ -20,20 +21,21 @@ export function scopeOf({ selection, contexts }: Selecting): Scope {
   if (selection === undefined) {
     return () => true;
   }
-  // A stream is one per start or context, so its name tells two of them apart.
-  const covered = new Set([streamOf(selection)]);
+  /** The stream of the start or context whose track `ran` is on, which tells two of them apart. */
+  const track = (ran: RanBy) => streamOf(trackOf(ran));
+  const covered = new Set([track(selection)]);
   // A child may be heard of before its parent: go round until nothing more is covered.
   for (let grew = true; grew; ) {
     grew = false;
     for (const { name, parent } of contexts.values()) {
       const own = streamOf({ context: name });
-      if (!covered.has(own) && parent !== undefined && covered.has(streamOf(parent))) {
+      if (!covered.has(own) && parent !== undefined && covered.has(track(parent))) {
         covered.add(own);
         grew = true;
       }
     }
   }
-  return (ran) => covered.has(streamOf(ran));
+  return (ran) => covered.has(track(ran));
 }
 
 /** A panel's items as a selection splits them: those it covers, and how many it leaves out. */

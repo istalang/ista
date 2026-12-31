@@ -6,8 +6,10 @@
  */
 
 import {
+  type Moment,
   momentsOf,
-  nextOfAnother,
+  nextStretch,
+  ofAnotherTrack,
   type Place,
   personAwaited,
   type RanBy,
@@ -17,10 +19,12 @@ import {
   type StepAsked,
   type Stepped,
   sameRan,
+  sameTrack,
   streamOf,
   stretchesOf,
   thrownMessage,
   timersOf,
+  trackOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import { useRef, useState } from 'react';
@@ -50,6 +54,9 @@ const placeOf = ({ moment, step }: Place): Place =>
 /** The last moment of `of`, by its number; none with nothing told of it. */
 const lastOf = ({ moments }: Pick<Viewed, 'moments'>, of: RanBy) =>
   moments.findLast((moment) => moment.stream === streamOf(of));
+
+/** Whether `moment` is on the track of `of`: its own, or a job's of its context. */
+const isOnTrack = (of: RanBy) => (moment: Moment) => sameTrack(ranOf(moment.stream), of);
 
 /** Where a step of `viewed`'s page goes from: the context selected, where it stood by then. */
 function steppedFrom(viewed: Viewed): SteppedFrom | undefined {
@@ -86,11 +93,10 @@ function nextContext(viewed: Viewed, { of }: SteppedFrom, places: PlacesHeld): R
   const { position, moments, calls, next, run } = viewed;
   const ran =
     position &&
-    nextOfAnother(
-      stretchesOf(moments),
-      { stream: streamOf(of), after: position.moment },
-      (stretch) => places.get(momentsOf(stretch)[0]?.moment ?? -1)?.ran !== false,
-    );
+    nextStretch(stretchesOf(moments), position.moment, {
+      of: ofAnotherTrack(of),
+      ran: (stretch) => places.get(momentsOf(stretch)[0]?.moment ?? -1)?.ran !== false,
+    });
   if (ran !== undefined) {
     return ranOf(ran.stream);
   }
@@ -105,12 +111,12 @@ function nextContext(viewed: Viewed, { of }: SteppedFrom, places: PlacesHeld): R
       needsPerson ? [host] : [],
     ),
   });
-  if (asked !== undefined && !sameRan(asked.by, of)) {
+  if (asked !== undefined && !sameTrack(asked.by, of)) {
     return asked.by;
   }
   const held = (next?.held ?? []).flatMap((call) => calls.get(call)?.by ?? []);
   const waiting = [...held, ...timersOf(viewed, isEnded(viewed)).map((timer) => timer.of)];
-  return waiting.find((each) => !sameRan(each, of));
+  return waiting.find((each) => !sameTrack(each, of));
 }
 
 /** Which steps lead anywhere from `stepped`, as far as the page can tell without asking. */
@@ -124,11 +130,16 @@ function leads(
     return { back: false, over: false, into: false, out: false, context: false };
   }
   const { of, from } = stepped;
-  const standing = standingOf(of, viewed);
-  const isAtNewest = from?.step === undefined && from?.moment === lastOf(viewed, of)?.moment;
-  const state = standing && standingState(standing, viewed.run?.life !== 'live');
-  const goesOn = !isAtNewest || state === 'running' || state === 'waiting';
-  const first = viewed.moments.find((moment) => moment.stream === streamOf(of));
+  // A job is its context's to step: its track goes on while either does, from the first of either.
+  const isLive = (each: RanBy) => {
+    const standing = standingOf(each, viewed);
+    const state = standing && standingState(standing, viewed.run?.life !== 'live');
+    return state === 'running' || state === 'waiting';
+  };
+  const onTrack = viewed.moments.filter(isOnTrack(of));
+  const isAtNewest = from?.step === undefined && from?.moment === onTrack.at(-1)?.moment;
+  const goesOn = !isAtNewest || isLive(of) || isLive(trackOf(of));
+  const [first] = onTrack;
   return {
     back: from !== undefined && (from.step !== undefined || from.moment !== first?.moment),
     over: goesOn,

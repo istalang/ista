@@ -136,10 +136,7 @@ export class Run {
       (callback, value) => this.callValue(callback, [value]),
       this.lifetimes,
     );
-    this.recorder =
-      seams.recording === undefined
-        ? undefined
-        : new Recorder(seams.recording, this, (job) => seams.jobRecording?.(job));
+    this.recorder = seams.recording && new Recorder(seams.recording, this, seams.jobRecording);
     this.told = segmentTold(this, seams.observer);
     this.invocations = new Invocations(this.instance, this.lifetimes, this.told);
     this.endWatches = new EndWatches({
@@ -159,7 +156,7 @@ export class Run {
       guarded: (run) => this.#guard.guarded(run),
       recorder: this.recorder,
       told: this.told,
-      jobEnded: (job) => this.world.jobEnded(job),
+      jobEnded: (job, how) => this.world.jobEnded(job, how),
     });
     this.#natives = bindNatives(this, seams);
     this.notAtBuild = (index) => {

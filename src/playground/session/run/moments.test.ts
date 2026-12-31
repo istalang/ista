@@ -11,19 +11,12 @@ import { type Awaited, callAwaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { fixtureBuild } from '../../testing/fixture.test-kit.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
-import { int } from '../record/statement-record.test-kit.ts';
-import { sessionTest, startedAt } from '../session.test-kit.ts';
+import { closedAfterEach, int } from '../record/statement-record.test-kit.ts';
+import { startedAt } from '../session.test-kit.ts';
 
 type Moment = EventOf<'moment'>;
 
-let tested: ReturnType<typeof sessionTest> | undefined;
-
-function testing(...given: Parameters<typeof sessionTest>) {
-  tested = sessionTest(...given);
-  return tested;
-}
-
-afterEach(() => tested?.close());
+const testing = closedAfterEach(afterEach);
 
 const hour = 3_600_000;
 
@@ -182,17 +175,18 @@ describe('the moments of a run', () => {
     const { startMain, ended } = testing(fixtureBuild());
     await startMain();
     const { moments } = await ended();
+    const spawned = ['context:welcome/1', 'job:0:0:welcome/1'];
     expect(new Set(moments.map(({ stream }) => stream))).toEqual(
-      new Set(['start:main', 'context:welcome', 'context:welcome/1']),
+      new Set(['start:main', 'context:welcome', 'job:0:0:welcome', ...spawned]),
     );
     expect(flaws(moments)).toEqual([]);
-    // The spawned one goes on after `main` returned, an hour later, in the same one order.
+    // The spawned one and its job go on after `main` returned, an hour later, in the same one order.
     const mainOver = moments.findIndex(
       ({ stream, what }) => stream === 'start:main' && what.kind === 'returned',
     );
-    expect(
-      moments.slice(mainOver + 1).map(({ stream, at }) => [stream, (at - startedAt) / hour]),
-    ).toEqual(Array.from({ length: 6 }, () => ['context:welcome/1', 1]));
+    const after = moments.slice(mainOver + 1);
+    expect(new Set(after.map(({ stream }) => stream))).toEqual(new Set(spawned));
+    expect(after.map(({ at }) => (at - startedAt) / hour)).toEqual(after.map(() => 1));
   });
 
   it('begin again from the first on a clean start', async () => {

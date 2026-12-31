@@ -18,6 +18,7 @@ import { frameOf, ownedParametersOf, type RunTables } from '../../../definition/
 import type { Value } from '../../../definition/values/values.ts';
 import { mayCall } from '../../../foundation/language/call-rule.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type { JobEnd } from '../../observer/observer.ts';
 import type { JobRan } from '../../observer/runs.ts';
 import type { Recorder } from '../compiled/recording/recorder.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
@@ -57,8 +58,8 @@ interface ExecutionSeams {
   readonly recorder: Recorder | undefined;
   /** What its segments did, for an observer; none without one. */
   readonly told: SegmentTold | undefined;
-  /** The call that began `job` ended: its live code is over. */
-  readonly jobEnded: (job: JobRan) => void;
+  /** The call that began `job` ended as `how` says: its live code is over. */
+  readonly jobEnded: (job: JobRan, how: JobEnd) => void;
 }
 
 export class Executions {
@@ -230,6 +231,7 @@ export class Executions {
     }
     const outer = recorder?.resumed(execution.object);
     let returned: { readonly returned: unknown } | undefined;
+    let ended: JobEnd = 'stopped';
     this.#running.push(execution);
     const { frame } = execution;
     told?.ran(frame.function);
@@ -252,6 +254,7 @@ export class Executions {
         // Kept for the record alone.
         returned = recorder && { returned: result };
         settle(execution.future, result as Value);
+        ended = 'returned';
       }
     } catch (error) {
       if (this.#running.length === 1 && isObject(error)) {
@@ -262,7 +265,7 @@ export class Executions {
       this.#running.pop();
       recorder?.settled(execution.object, outer, !execution.parked, returned);
       if (execution.ended && execution.job !== undefined) {
-        this.#seams.jobEnded(execution.job);
+        this.#seams.jobEnded(execution.job, ended);
       }
     }
   }

@@ -4,13 +4,14 @@
  * its function and its first input in a few words, `requestLeave, sara`, where its record told
  * them, with the name its program gave it shown beside, never inside. One a start of the page's
  * made (`startedBy`) was named by no program: beside it is its function and its number among
- * those, as a start's.
+ * those, as a start's. A job a context delegated is named as its context: its work is on that
+ * context's track (the canvas, A job's work).
  *
  * A function is named as its author wrote it (function-name.ts).
  */
 
 import type { EventOf, RanBy } from '@istalang/ista/playground';
-import { functionName } from '@istalang/ista/playground';
+import { functionName, streamOf, trackOf } from '@istalang/ista/playground';
 import { recordedTree } from './recorded.ts';
 import { shortWords } from './written.ts';
 
@@ -18,6 +19,11 @@ import { shortWords } from './written.ts';
 export interface Ran {
   readonly starts: ReadonlyMap<string, EventOf<'start'>>;
   readonly contexts: ReadonlyMap<string, EventOf<'context'>>;
+}
+
+/** `Ran`, with each attempt of a job a context delegated, by its stream's name. */
+export interface RanWithJobs extends Ran {
+  readonly jobs: ReadonlyMap<string, EventOf<'job'>>;
 }
 
 /**
@@ -82,17 +88,24 @@ export function contextOwnName(
 /** How `ran` stands, as the page last heard; undefined where it holds nothing of it. */
 export function standingOf(
   ran: RanBy,
-  { starts, contexts }: Ran,
-): EventOf<'start' | 'context'> | undefined {
+  { starts, contexts, jobs }: RanWithJobs,
+): EventOf<'start' | 'context' | 'job'> | undefined {
+  if ('job' in ran) {
+    return jobs.get(streamOf(ran));
+  }
   return 'start' in ran ? starts.get(ran.start) : contexts.get(ran.context);
 }
 
-/** What `ran` names, in the page's words; its bare name where the page holds nothing of it. */
+/**
+ * What `ran` names, in the page's words, a job as its context; its bare name where the page holds
+ * nothing of it.
+ */
 export function ranWords(ran: RanBy, held: Ran): string {
-  if ('start' in ran) {
-    const start = held.starts.get(ran.start);
-    return start === undefined ? ran.start : startWords(start, held);
+  const track = trackOf(ran);
+  if ('start' in track) {
+    const start = held.starts.get(track.start);
+    return start === undefined ? track.start : startWords(start, held);
   }
-  const context = held.contexts.get(ran.context);
-  return context === undefined ? ran.context : contextWords(context);
+  const context = held.contexts.get(track.context);
+  return context === undefined ? track.context : contextWords(context);
 }

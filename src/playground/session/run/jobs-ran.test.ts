@@ -1,0 +1,90 @@
+/**
+ * A context's delegated job as its session tells it (docs/arch/playground.md, Who ran it): a
+ * stream of its own, with its own moments, waits and logs, the start that serves it standing
+ * where it awaited the context. Beside calls-ran.test.ts, which has what a run's end leaves of a
+ * job and a job run again.
+ */
+
+import { afterEach, describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { ownerOf } from '../../history/stretches.ts';
+import type { EventOf } from '../../protocol/page-events.ts';
+import { streamOf } from '../../protocol/ran-by.ts';
+import { buildOf, program } from '../../testing/program-build.test-kit.ts';
+import { closedAfterEach, int } from '../record/statement-record.test-kit.ts';
+
+const testing = closedAfterEach(afterEach);
+
+/** The stream of the first attempt of the first job the context "k" delegates. */
+const job = streamOf({ job: { context: 'k', number: 0, attempt: 0 } });
+
+const kinds = (moments: readonly EventOf<'moment'>[], stream: string) =>
+  moments.filter((moment) => moment.stream === stream).map(({ what }) => what.kind);
+
+/** `main` awaiting a context whose job asks a person. */
+const delegating = program(
+  runtimeImport,
+  'extern live async fn ask(question: String) -> Int',
+  'ista async fn order() -> Int:',
+  '  await runtime.delegate ask("How many?")',
+  'live async fn main() -> Int:',
+  '  await runtime.once("k") order()',
+);
+
+describe("the lines of a context's job, while a start awaits the context", () => {
+  it("are the job's own, in a stream of its own: the start's does not move until its answer", async () => {
+    const { done, startMain, leftToPerson, until, ended } = testing(buildOf(delegating));
+    await startMain();
+    await leftToPerson(1);
+    const asked = await until('the job to await its call', ({ moments }) =>
+      moments.some(({ stream, what }) => stream === job && what.kind === 'awaited'),
+    );
+    const ofMain = asked.moments.filter(({ stream }) => stream === 'start:main');
+    expect(ofMain.map(({ what }) => what.kind)).toEqual(['began', 'awaited']);
+    // No step of the job is the start's: its record ends where it awaited the context.
+    expect(asked.records.get('start:main')?.last).toBe(ofMain.at(-1)?.step);
+    expect(kinds(asked.moments, job)).toEqual(['began', 'awaited']);
+    const awaited = asked.moments.findLast(({ stream }) => stream === job);
+    expect(awaited?.stood.waits).toMatchObject([{ kind: 'call', call: 1 }]);
+    expect(asked.jobs.get(job)).toMatchObject({ context: 'k', by: 'main', state: 'waiting' });
+    // Every step it ran is its own stop's.
+    const last = asked.records.get(job)?.last ?? -1;
+    expect(last).toBeGreaterThanOrEqual(0);
+    expect(ownerOf(asked.moments, job, last)?.moment).toBe(awaited?.moment);
+    await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '3' } });
+    const over = await ended();
+    expect(kinds(over.moments, job).slice(-2)).toEqual(['answered', 'returned']);
+    expect(over.jobs.get(job)).toMatchObject({ state: 'returned', waits: [] });
+    expect(over.starts.get('main')).toMatchObject({ state: 'returned', returned: int(3) });
+    const all: readonly string[] = over.moments.map(({ what }) => what.kind);
+    expect(all).not.toContain('ran');
+  });
+});
+
+describe("what a context's job logs", () => {
+  /** A context whose job is live code of the program's own, which logs. */
+  const noting = program(
+    runtimeImport,
+    "from '/std/log' import * as log",
+    'live async fn note() -> Int:',
+    '  log.info("noted")',
+    '  1',
+    'ista async fn order() -> Int:',
+    '  log.info("ordering")',
+    '  await runtime.delegate note()',
+    'live async fn main() -> Int:',
+    '  log.info("starting")',
+    '  await runtime.once("k") order()',
+  );
+
+  it('says its job, so its context: never the start serving it', async () => {
+    const { startMain, ended } = testing(buildOf(noting));
+    await startMain();
+    const { logs } = await ended();
+    expect(logs.map(({ text, by }) => [text, by])).toEqual([
+      ['starting', { start: 'main' }],
+      ['ordering', { context: 'k' }],
+      ['noted', { job: { context: 'k', number: 0, attempt: 0 } }],
+    ]);
+  });
+});

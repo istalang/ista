@@ -17,10 +17,10 @@ import type { LogRecord } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
 import type { Budget, HostBinding, HostEntry } from '../binding.ts';
 import { DurableWorld } from '../durable-world.ts';
+import { JobsServed } from '../live-runs/jobs-served.ts';
 import { LiveSeeds } from '../live-runs/live-seeds.ts';
 import type { KnownPrograms } from '../programs/known-programs.ts';
 import type { WorldProgram } from '../programs/program.ts';
-import { JobsServed } from '../live-runs/jobs-served.ts';
 import { Recordings } from './recordings.ts';
 
 /**

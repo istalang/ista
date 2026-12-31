@@ -11,7 +11,7 @@
  */
 
 import type { JobLink } from '../../observer/jobs.ts';
-import type { RunObserver } from '../../observer/observer.ts';
+import type { JobEnd, RunObserver } from '../../observer/observer.ts';
 import { type JobRan, ranKey } from '../../observer/runs.ts';
 import type { Run } from '../../run/run.ts';
 
@@ -37,10 +37,10 @@ export class JobsServed {
     return job;
   }
 
-  /** The attempt `job` is over. */
-  ended(job: JobRan): void {
+  /** The attempt `job` is over, ended as `how` says. */
+  ended(job: JobRan, how: JobEnd): void {
     if (this.#running.delete(ranKey(job))) {
-      this.#observer?.served(job, { kind: 'ended' });
+      this.#observer?.served(job, { kind: 'ended', how });
     }
   }
 

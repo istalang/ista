@@ -56,7 +56,7 @@ describe('starting a function that runs in a context', () => {
     // What it made itself, the program named: no start of the page's.
     expect(contexts.get(`${name}/1`)?.startedBy).toBeUndefined();
     expect([...contexts.keys()]).toEqual([name, `${name}/1`]);
-    expect(calls.get(1)).toMatchObject({ by: { context: name }, state: 'done' });
+    expect(calls.get(1)).toMatchObject({ by: { job: { context: name } }, state: 'done' });
     const own = moments.filter(({ stream }) => stream === `context:${name}`);
     expect(own.map(({ what }) => what.kind)).toEqual([
       'began',

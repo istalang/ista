@@ -64,7 +64,8 @@ export { placeGoing, stoodAtEnd } from './history/places.ts';
 export {
   type Moment,
   momentsOf,
-  nextOfAnother,
+  nextStretch,
+  ofAnotherTrack,
   ownerOf,
   type Steps,
   type Stretch,
@@ -142,12 +143,17 @@ export type {
   Standing,
 } from './protocol/page-events.ts';
 export {
+  contextOf,
+  type JobNamed,
   type RanBy,
   ranOf,
   sameRan,
+  sameTrack,
   streamOf,
   type TimerNamed,
   type TimerWaiting,
+  type Track,
+  trackOf,
   type Where,
 } from './protocol/ran-by.ts';
 export type {

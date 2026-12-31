@@ -11,19 +11,19 @@
  * - **Unanswered:** a call open as the run ended was never answered, and so is one the
  *   program let go of once a crash was let through: that is the crash unwinding what awaited
  *   beside it, not the program choosing.
- * - **Where it was made** is the context that delegated the job whose live code called, where one
- *   did, at the line of the call itself, else of that `delegate`. The author's line that led to
- *   it is read the same way: a job's own code is often a library's alone, and the line of theirs
- *   that had it delegated is up the stack of the `delegate`.
- * - **Where in the run it was asked, and ended** (protocol/ran-by.ts `Where`): at the step its
- *   stream stood at as the runner told of it, which it tells at once. A job's live code is no
- *   stream's: its call was asked where its `delegate` stood, as the wait on the job says it was,
- *   and ends by no stream's code. A job run again, its first call let go, asks anew where the
- *   run stands then: the `delegate`'s place is its first call's alone. An answer is let through with nothing running.
+ * - **Who made it** is whose code called: a start's, a context's own, or a job's
+ *   (protocol/ran-by.ts). A job's call stands at the line of the call itself, else of the
+ *   `delegate` that asked for the job. The author's line that led to it is read the same way: a
+ *   job's own code is often a library's alone, and the line of theirs that had it delegated is up
+ *   the stack of the `delegate`.
+ * - **Where in the run it was asked, and ended** (protocol/ran-by.ts `Where`): at the step the
+ *   stream of who made it stood at as the runner told of it, which it tells at once. An answer is
+ *   let through with nothing running.
  */
 
 import { functionName } from '../../../definition/keys/spelled-names.ts';
-import type { Delegation, JobLink } from '../../../runtime/observer/jobs.ts';
+import type { Delegation } from '../../../runtime/observer/jobs.ts';
+import type { Site } from '../../../runtime/observer/sites.ts';
 import type { InputChecks } from '../../build/input-check.ts';
 import type { Answerer, EventOf } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';
@@ -48,7 +48,7 @@ interface CallSeams {
   ) => { readonly host: string; readonly standIn?: string } | undefined;
 }
 
-const jobKey = ({ instance, job }: JobLink) => `${instance} ${job}`;
+const jobKey = (instance: string, job: number) => `${instance} ${job}`;
 const fillingKey = (of: RanBy, future: number) => `${streamOf(of)} ${future}`;
 
 /** A crash let through to the call `call`, which `by` made, with the crash's words. */
@@ -58,17 +58,20 @@ export interface Crashed {
   readonly message: string;
 }
 
+/** A delegation, and where its context stood in its own record as it made it. */
+interface Delegated extends Delegation {
+  readonly after: number | undefined;
+}
+
 export class Calls {
   readonly #seams: CallSeams;
   readonly #calls = new Map<number, CallShown>();
   /** The calls answered and held, in the order they were. */
   readonly #held: number[] = [];
-  /** Where each delegated job's `delegate` stood, its lines and its place in the run. */
-  readonly #delegations = new Map<string, Delegation & { readonly where: Where }>();
-  /** The calls each job's live code made, in order: a wait on the job is tied to the last not let go of. */
+  /** Where each delegated job's `delegate` stood, by its instance and number. */
+  readonly #delegations = new Map<string, Delegated>();
+  /** The calls each job's live code made, every attempt's, in order: a wait on the job is on the last not let go of. */
   readonly #madeBy = new Map<string, number[]>();
-  /** The calls a job's live code made: no stream's code stands where one happens. */
-  readonly #byJobs = new Set<number>();
   /** How many calls stand in each state, counted as they change: asked at every pace. */
   readonly #counts = new Map<CallShown['state'], number>();
   /** The call filling each future, by the runs it is of and its id there. */
@@ -159,36 +162,48 @@ export class Calls {
   }
 
   /**
-   * The last call the live code of `by`'s job `job` made that the program did not let go of: the
-   * one a wait on the job is on, open or answered; none of a start's, which delegates none.
+   * The last call the live code of job `number` of `context` made, whichever attempt of it, that
+   * the program did not let go of: the one a wait on the job is on, open or answered.
    */
-  madeByJob(by: RanBy, job: number): CallShown | undefined {
-    const delegated = 'context' in by ? jobKey({ instance: by.context, job }) : undefined;
-    if (delegated === undefined) {
-      return undefined;
-    }
-    return (this.#madeBy.get(delegated) ?? [])
+  madeByJob(context: string, number: number): CallShown | undefined {
+    return (this.#madeBy.get(jobKey(context, number)) ?? [])
       .map((call) => this.#calls.get(call))
       .findLast((call) => call !== undefined && call.state !== 'withdrawn');
   }
 
-  delegated(delegation: Delegation): void {
-    const where = this.#seams.where({ context: delegation.instance });
-    this.#delegations.set(jobKey(delegation), { ...delegation, where });
+  /**
+   * Where the `delegate` stood that asked for job `number` of `context`: its author's own line
+   * that led to it, the line that really made it where none of theirs did.
+   */
+  delegatedAt(context: string, number: number): Site | undefined {
+    const { site, authorSite } = this.#delegations.get(jobKey(context, number)) ?? {};
+    return authorSite ?? site;
   }
 
-  called({ call, key, arguments: passed, by, job, waits, fills, ...stood }: Called): void {
-    const delegated = job === undefined ? undefined : jobKey(job);
+  /**
+   * The last step the context `context` had run of its own as it delegated its job `number`: the
+   * line that did is at it or before, so a step over that line ran the job whole.
+   */
+  delegatedAfter(context: string, number: number): number | undefined {
+    return this.#delegations.get(jobKey(context, number))?.after;
+  }
+
+  delegated(delegation: Delegation): void {
+    const { ran } = this.#seams.where({ context: delegation.instance });
+    this.#delegations.set(jobKey(delegation.instance, delegation.job), {
+      ...delegation,
+      after: ran?.step,
+    });
+  }
+
+  called({ call, key, arguments: passed, by, waits, fills, ...stood }: Called): void {
+    const delegated = 'job' in by ? jobKey(by.job.context, by.job.number) : undefined;
     const delegation = delegated === undefined ? undefined : this.#delegations.get(delegated);
-    // A job run again asks anew, where the run then stands: only its first call is its `delegate`'s.
-    const made = delegated === undefined ? undefined : (this.#madeBy.get(delegated) ?? []);
-    const isFirst = made === undefined || made.length === 0;
-    if (delegated !== undefined && made !== undefined) {
-      this.#madeBy.set(delegated, [...made, call]);
-      this.#byJobs.add(call);
+    if (delegated !== undefined) {
+      this.#madeBy.set(delegated, [...(this.#madeBy.get(delegated) ?? []), call]);
     }
     if (fills !== undefined) {
-      this.#fillings.set(fillingKey(fills.in, fills.future), call);
+      this.#fillings.set(fillingKey(by, fills), call);
     }
     this.#set({
       kind: 'call',
@@ -200,9 +215,7 @@ export class Calls {
       waits,
       arguments: passed,
       asked: this.#seams.now(),
-      askedWhere:
-        (isFirst ? delegation?.where : undefined) ??
-        this.#seams.where(job === undefined ? by : undefined),
+      askedWhere: this.#seams.where(by),
       host: this.#seams.implementer(key)?.host,
       by,
       site: stood.site ?? delegation?.site,
@@ -313,9 +326,9 @@ export class Calls {
     );
   }
 
-  /** Where in the run the code that made `call` stands now. */
-  #whereNow({ call, by }: CallShown): Where {
-    return this.#seams.where(this.#byJobs.has(call) ? undefined : by);
+  /** Where in the run the code that made a call stands now. */
+  #whereNow({ by }: CallShown): Where {
+    return this.#seams.where(by);
   }
 
   #unhold(call: number): void {

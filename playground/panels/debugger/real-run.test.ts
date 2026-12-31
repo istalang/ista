@@ -11,6 +11,7 @@
  */
 
 import {
+  contextOf,
   functionName,
   linesOf,
   modulePath,
@@ -164,13 +165,15 @@ describe('a real run, in the lines a replay stands on', () => {
     expect(lines.map(({ site }) => site.line)).toEqual([10, 12, 13, 14, 15, 16, 17, 18]);
   });
 
-  it('has at every line a stack of named frames, the person`s with a line, a library`s with whose it is', async () => {
+  it('has at every line a stack of named frames, each the person`s with a line: a job`s holds none of the std`s serving it', async () => {
     const { answered, described, session, stepsOf } = await awaiting();
-    const { starts, contexts } = await answered();
+    const { starts, contexts, jobs } = await answered();
     const streams = [
       ...[...starts.keys()].map((name) => `start:${name}`),
       ...[...contexts.keys()].map((name) => `context:${name}`),
+      ...jobs.keys(),
     ];
+    expect(jobs.size).toBeGreaterThan(0);
     const stacks = await Promise.all(
       streams.map(async (stream) =>
         Promise.all(
@@ -195,7 +198,7 @@ describe('a real run, in the lines a replay stands on', () => {
     const whose = frames
       .filter((frame) => frame.whose !== 'author')
       .map((frame) => libraryWords(modulePath(frame.function), described));
-    expect(new Set(whose)).toEqual(new Set(['library std']));
+    expect(whose).toEqual([]);
   });
 });
 
@@ -224,9 +227,7 @@ describe('a real run a crash ended, in where each failure is shown', () => {
     const asked = await session.until('both managers to be asked', ({ calls }) =>
       [1, 2].every((call) => calls.get(call)?.toAnswer === true),
     );
-    const saras = [...asked.calls.values()].find(
-      ({ by }) => 'context' in by && by.context === 'leave-sara',
-    );
+    const saras = [...asked.calls.values()].find(({ by }) => contextOf(by) === 'leave-sara');
     await session.done({
       kind: 'answer',
       call: saras?.call ?? 0,
