@@ -6,12 +6,12 @@
  */
 
 import { buildOf, closedAfterEach, nameOf, program } from '@istalang/ista/playground/testing/run';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { recordedWords } from './recorded.ts';
 import { stamp } from './times.ts';
 import { written } from './values.ts';
 
-const testing = closedAfterEach();
+const testing = closedAfterEach(afterEach);
 
 const pricing = program(
   "from '/std/decimal' import Decimal",

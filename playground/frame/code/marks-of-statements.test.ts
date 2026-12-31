@@ -6,10 +6,10 @@
 
 import { linesOf, type RecordedStep } from '@istalang/ista/playground';
 import { buildOf, closedAfterEach, program } from '@istalang/ista/playground/testing/run';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { lookedMarks } from './line-marks.ts';
 
-const testing = closedAfterEach();
+const testing = closedAfterEach(afterEach);
 
 const module = '/pkg/main';
 const stream = 'start:main';

@@ -5,8 +5,8 @@
  */
 
 import { recordingCall } from '@istalang/ista/playground/testing';
+import { exampleBuild } from 'ista-playground/web/page-program';
 import { expect, it, vi } from 'vitest';
-import { exampleBuild } from '../../../../../playground/web/session/page-program.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { shop } from '../../../page/shop-example.ts';
 import { postgresServer } from '../postgres/server.test-kit.ts';

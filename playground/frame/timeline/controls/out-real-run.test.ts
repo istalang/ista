@@ -11,11 +11,11 @@
 
 import type { Place } from '@istalang/ista/playground';
 import { buildOf, closedAfterEach, program } from '@istalang/ista/playground/testing/run';
-import { expect, it } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { lineStepOf } from '../../../view/history/line-stood.ts';
 import type { StepsRead } from '../../../view/history/steps-read.ts';
 
-const testing = closedAfterEach();
+const testing = closedAfterEach(afterEach);
 
 const sara = 'context:leave-sara';
 const of = { context: 'leave-sara' } as const;

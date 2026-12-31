@@ -4,14 +4,14 @@
  * that led to it, down to what was started, whichever of them ended first.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import type { BuildMade } from '../../build/program-builds.ts';
 import { fixtureBuild } from '../../testing/fixture.test-kit.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './statement-record.test-kit.ts';
 
-const testing = closedAfterEach();
+const testing = closedAfterEach(afterEach);
 
 const main = '/pkg/main.main';
 

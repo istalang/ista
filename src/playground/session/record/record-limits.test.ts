@@ -4,12 +4,12 @@
  * kind of value as JSON carries it.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach, int, named } from './statement-record.test-kit.ts';
 
-const testing = closedAfterEach();
+const testing = closedAfterEach(afterEach);
 
 describe('a wait whose stream passed its size', () => {
   /** A context that waits for the person after more steps than a test's ring keeps. */

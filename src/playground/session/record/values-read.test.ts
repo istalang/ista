@@ -4,12 +4,12 @@
  * `Decimal` by its digits.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach, named } from './statement-record.test-kit.ts';
 
-const testing = closedAfterEach();
+const testing = closedAfterEach(afterEach);
 
 const deciding = program(
   "from '/std/decimal' import Decimal",

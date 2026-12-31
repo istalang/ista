@@ -3,13 +3,13 @@
  * session: where each way of stepping stands.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { ranOf } from '../protocol/ran-by.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { a, main, session, times } from './stepping.test-kit.ts';
 
-const testing = closedAfterEach();
+const testing = closedAfterEach(afterEach);
 const ofContext = /^context:/u;
 const line19Or20 = /^(?:19|20)\.?$/u;
 

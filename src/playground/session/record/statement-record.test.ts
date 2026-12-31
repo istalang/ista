@@ -4,7 +4,7 @@
  * future is of, and a stream past its size.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { callAwaited } from '../../protocol/awaited.ts';
 import type { RecordedStep } from '../../protocol/record/record-protocol.ts';
@@ -12,7 +12,7 @@ import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { savedBy, type sessionTest } from '../session.test-kit.ts';
 import { closedAfterEach, int, named } from './statement-record.test-kit.ts';
 
-const testing = closedAfterEach();
+const testing = closedAfterEach(afterEach);
 
 /** An order worked on in a context that asks a person, while `main` goes on and then waits for it. */
 const ordering = program(

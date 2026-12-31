@@ -6,11 +6,11 @@
 
 import type { Viewed } from '@istalang/ista/playground';
 import { buildOf, closedAfterEach, program } from '@istalang/ista/playground/testing/run';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { recordedWords } from '../../kit/words/recorded.ts';
 import { futureWords } from '../../view/awaited/awaited.ts';
 
-const testing = closedAfterEach();
+const testing = closedAfterEach(afterEach);
 
 const leave = program(
   "from '/std/runtime' import * as runtime",

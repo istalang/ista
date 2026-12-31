@@ -5,8 +5,8 @@
  * plug-in's entry, with no run (entry.ts): a plug-in's test of its panel needs none of this, and a
  * test of a page's example or of the frame over what really ran needs all of it.
  *
- * - **Made for tests, and under vitest:** a session closed after each test is closed by vitest's
- *   own hook, so the package names vitest an optional peer, which no other entry imports.
+ * - **Made for tests, of any runner:** nothing here imports one; a session closed after each test
+ *   is closed by the hook its test passes in (`closedAfterEach`).
  * - It names units of several kits, so it is a barrel of the package's (biome.jsonc), and nothing
  *   inside the package imports through it: a test beside a kit imports the kit.
  */

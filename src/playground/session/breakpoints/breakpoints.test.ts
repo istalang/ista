@@ -3,7 +3,7 @@
  * plays from one to the next: where the run stops, and where it is said to stand.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { sessionTransport } from '../../page/session-transport.ts';
 import { viewOf } from '../../page/view.ts';
@@ -12,7 +12,7 @@ import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach } from '../record/statement-record.test-kit.ts';
 import { b, main, session as stepped } from '../stepping.test-kit.ts';
 
-const testing = closedAfterEach();
+const testing = closedAfterEach(afterEach);
 const module = '/pkg/main';
 
 type Session = ReturnType<typeof stepped>;

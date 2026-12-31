@@ -3,14 +3,14 @@
  * on is one, whatever was stepped from, so the timeline's line can be moved to each.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { Place } from '../protocol/page-commands.ts';
 import { ranOf } from '../protocol/ran-by.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { a, main, session } from './stepping.test-kit.ts';
 
-const testing = closedAfterEach();
+const testing = closedAfterEach(afterEach);
 
 const named = ({ moment, step }: Place): string => `${moment}:${step ?? ''}`;
 

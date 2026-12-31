@@ -23,7 +23,7 @@ import { thrownMessage } from '../../../foundation/structures/thrown.ts';
 import { panelKey } from '../../../playground/page/local-addresses.ts';
 import { type PageOutputs, readPageOutputs } from '../../../playground/page/page-outputs.ts';
 import type { RunnerHandle } from '../../../playground/protocol/runner/runner-channel.ts';
-import { realTime } from '../../../playground/session/real-time.ts';
+import { realTime } from '../../../playground/session/runner-link.ts';
 import { Session } from '../../../playground/session/session.ts';
 import { orNothing } from '../../../project/errno.ts';
 import type { ProjectFiles } from '../../../project/project-files.ts';
