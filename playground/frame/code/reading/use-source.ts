@@ -14,13 +14,14 @@ type Shown = Commands['source']['result'];
 export type ReadSource = (file: string) => Promise<Shown>;
 
 /**
- * The file `file` of the build numbered `build`; undefined while it is first read. Read again at
- * another build, what it was stands until then: its reader is not left with nothing to look at.
+ * The file `file` as `build` tells the builds to stand (the last one's number and how the texts
+ * stand against the one in use, which is whose reading is shown); undefined while it is first
+ * read. Read again at another standing, what it was stands until then: its reader is not left with nothing to look at.
  */
 export function useSource(
   read: ReadSource,
   file: string | undefined,
-  build: number | undefined,
+  build: string | undefined,
 ): Shown | undefined {
   const held = useRef<{ readonly file: string; readonly source: Shown } | undefined>(undefined);
   const source = useAsked(

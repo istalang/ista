@@ -192,6 +192,14 @@ export class Builds {
     return this.#last?.kind === 'failed' && this.#last.told === now ? 'failed' : 'ahead';
   }
 
+  /**
+   * The build whose reading a page is shown, its diagnostics and its files' texts alike: the one
+   * in use where the texts are its own, else the last attempt, whose errors a person looks for.
+   */
+  get shownOf(): 'inUse' | 'attempt' {
+    return this.#standing() === 'built' ? 'inUse' : 'attempt';
+  }
+
   /** The builds as a page reads them. */
   shown(): EventOf<'build'> {
     const taken = this.#taken;
@@ -216,7 +224,7 @@ export class Builds {
           ? []
           : changedBetween(inUse, this.#texts.digests),
       making: this.#making > 0,
-      diagnostics: (texts === 'built' ? taken : this.#last)?.diagnostics ?? [],
+      diagnostics: (this.shownOf === 'inUse' ? taken : this.#last)?.diagnostics ?? [],
     };
   }
 }

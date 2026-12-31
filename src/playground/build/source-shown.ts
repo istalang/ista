@@ -12,6 +12,16 @@ import { semanticTokensOf } from '../../editor/language-service/semantic-tokens/
 import type { Commands } from '../protocol/page-commands.ts';
 
 /**
+ * A source file asked of a shell: the page's command, with the build whose reading is meant, which
+ * the session says. A line travels with the text it is of: an error's, a run's and the file's
+ * shown are of one build, by how the texts stand (session/builds.ts).
+ */
+export type SourceAsked = Commands['source']['command'] & {
+  /** The build in use, or the last attempt, whatever came of it. */
+  readonly of: 'inUse' | 'attempt';
+};
+
+/**
  * The source `tree` is of, as a page shows it: a tree a build read stays that build's text. Typed
  * by what reads it: build/ imports the language service, never the compiler's syntax (dependency-layers.mjs).
  */

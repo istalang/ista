@@ -137,9 +137,9 @@ describe('a build asked for', () => {
     builds.pending(asked)?.();
     workspace.write(main, returning('2'));
     textsOfProgram(asked);
-    expect(builds.source({ file: 'main.ista' }).text).toBe(returning('1'));
+    expect(builds.source({ file: 'main.ista', of: 'inUse' }).text).toBe(returning('1'));
     builds.pending(asked)?.();
-    expect(builds.source({ file: 'main.ista' }).text).toBe(returning('2'));
+    expect(builds.source({ file: 'main.ista', of: 'inUse' }).text).toBe(returning('2'));
   });
 
   it('fails, told by why, where no program is found, and is no build to make twice', () => {

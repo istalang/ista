@@ -124,6 +124,23 @@ describe("a project's playground", () => {
     expect(failures).toEqual([]);
   });
 
+  it("shows a file a build failed on as that attempt read it: the error's line is the line in error", async () => {
+    const { page, rewrite, failures } = await startedFixture();
+    await page.until('the first build', ({ build }) => build?.taken !== undefined);
+    rewrite(
+      'main.ista',
+      (text) => `# One.\n# Two.\n# Three.\n${text.replace('id + sent()', 'id + "x"')}`,
+    );
+    await page.until('the edit to be heard', ({ build }) => build?.texts === 'ahead');
+    await page.view.send({ kind: 'build' });
+    const failed = await page.until('the build to fail', ({ build }) => build?.texts === 'failed');
+    const line = failed.build?.diagnostics[0]?.at?.line ?? 0;
+    const shown = await page.view.send({ kind: 'source', file: 'main.ista' });
+    const lines = shown.kind === 'done' ? shown.result.text.split('\n') : [];
+    expect(lines[line - 1]).toContain('id + "x"');
+    expect(failures).toEqual([]);
+  });
+
   it('refuses a build while a run lives, an edit on disk heard meanwhile', async () => {
     const { page, rewrite, failures } = await startedFixture();
     const first = await page.until('the first build', ({ build }) => build?.taken !== undefined);

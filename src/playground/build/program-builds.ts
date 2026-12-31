@@ -34,7 +34,7 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import type { Commands } from '../protocol/page-commands.ts';
-import { sourceShown } from './source-shown.ts';
+import { type SourceAsked, sourceShown } from './source-shown.ts';
 import { builtFromWorkspace, type WorkspaceBuild } from './workspace-build.ts';
 
 /** A project as a build read it. */
@@ -198,12 +198,12 @@ export class ProgramBuilds {
   }
 
   /**
-   * The text of the source `file` and its highlighted spans, as the build in use read it: the
-   * text a run's lines and a breakpoint's are of. A file that build has none of is the last
-   * attempt's, which lists it and places its errors in it.
+   * The text of the source `file` and its highlighted spans, as the build meant read it. A file
+   * that build has none of is the other's: one only a failed attempt read is listed too.
    */
-  readonly source = ({ file }: Commands['source']['command']): Commands['source']['result'] => {
-    const read = this.#built.get(file) ?? this.#tried.get(file);
+  readonly source = ({ file, of }: SourceAsked): Commands['source']['result'] => {
+    const [meant, other] = of === 'inUse' ? [this.#built, this.#tried] : [this.#tried, this.#built];
+    const read = meant.get(file) ?? other.get(file);
     if (read === undefined) {
       throw new Error(`The program holds no source file '${file}'.`);
     }

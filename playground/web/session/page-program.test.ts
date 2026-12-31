@@ -120,9 +120,9 @@ describe("a page's program", () => {
     ]);
     for (const { path, text } of build.project?.files ?? []) {
       expect(text.length).toBeGreaterThan(0);
-      expect(page.source({ file: path }).text).toBe(text);
+      expect(page.source({ file: path, of: 'inUse' }).text).toBe(text);
     }
-    expect(page.source({ file: 'prices.ista' }).text).toBe('const price = 40\n');
+    expect(page.source({ file: 'prices.ista', of: 'inUse' }).text).toBe('const price = 40\n');
     // A page names the module of a file by its path alone, whatever is built.
     for (const { path, module, whose } of build.project?.files ?? []) {
       expect(whose === 'library' || projectModule(path) === module).toBe(true);
@@ -132,8 +132,10 @@ describe("a page's program", () => {
       .filter(({ whose }) => whose === 'library')
       .map(({ module }) => module);
     expect(libraries).toEqual(['/lib/mail/send']);
-    expect(page.source({ file: '../mail/send.ista' }).text).toContain('extern live fn send');
-    expect(() => page.source({ file: 'other.ista' })).toThrow('holds no source file');
+    expect(page.source({ file: '../mail/send.ista', of: 'inUse' }).text).toContain(
+      'extern live fn send',
+    );
+    expect(() => page.source({ file: 'other.ista', of: 'inUse' })).toThrow('holds no source file');
   });
 
   it('makes no build alike the last, and one again for another example or other files', () => {

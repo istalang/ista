@@ -63,7 +63,9 @@ describe("a project's builds", () => {
     expect(build?.project?.files.find(({ module }) => module === '/pkg/main')?.whose).toBe(
       'author',
     );
-    expect(builds.source({ file: libraries[0]?.path ?? '' }).text).toContain('fn doubled');
+    expect(builds.source({ file: libraries[0]?.path ?? '', of: 'inUse' }).text).toContain(
+      'fn doubled',
+    );
     expect(builds.paths).toContain(join(root, 'kit/api.ista'));
   });
 
@@ -189,7 +191,7 @@ describe('a source of the last build', () => {
   it('is read by the path the build names it, with its spans as an editor colours it', () => {
     const { cwd, builds } = fixtureBuilds();
     builds.pending()?.();
-    const { text, spans } = builds.source({ file: 'main.ista' });
+    const { text, spans } = builds.source({ file: 'main.ista', of: 'inUse' });
     expect(text).toBe(readFileSync(join(cwd, 'main.ista'), 'utf8'));
     const coloured = spans.map(({ start, end, token }) => [text.slice(start, end), token]);
     expect(coloured).toContainEqual(['struct', 'keyword']);
@@ -205,7 +207,9 @@ describe('a source of the last build', () => {
     const { builds } = fixtureBuilds();
     builds.pending()?.();
     for (const file of ['host/mail.ts', '../fixture/main.ista', '/etc/passwd', 'other.ista']) {
-      expect(() => builds.source({ file })).toThrow(`The program holds no source file '${file}'.`);
+      expect(() => builds.source({ file, of: 'inUse' })).toThrow(
+        `The program holds no source file '${file}'.`,
+      );
     }
   });
 });
