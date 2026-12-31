@@ -16,6 +16,7 @@ import {
   type Commands,
   type EventOf,
   failureOf,
+  refusalOf,
   resultSidesOf,
   successOf,
 } from '@istalang/ista/playground';
@@ -124,10 +125,11 @@ export function AnswerForm({
   const send = async ([value]: readonly JsonValue[]) => {
     const outcome = outcomeOf(way, isResult, value);
     const answer = await session.command({ kind: 'answer', call: call.call, outcome });
-    if (answer.kind !== 'refused') {
+    const refusal = refusalOf(answer);
+    if (refusal === undefined) {
       onClose();
     }
-    return answer.kind === 'refused' ? answer.why : undefined;
+    return refusal;
   };
 
   return (

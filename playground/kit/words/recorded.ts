@@ -7,13 +7,15 @@
  *   long it is, a part left out by `…`, a list by its parts shown and `…` where there are more.
  * - **A future is said by what it is of and how that stands,** in words whoever knows the run
  *   gives (`FutureWords`): a timer by when it is due, a call by whether it was answered.
+ * - **A `Time` is written as a date,** to the minute, as a database's is (`stamp`): its literal,
+ *   `Time{value: 1798538400000}`, tells a person nothing.
  * - **A library's own fields are not the person's:** a field named `_…` is left out, and a struct
  *   of none but those is written by its name alone, a `Runtime` so.
  */
 
 import type { Awaited, RecordedField, RecordedValue } from '@istalang/ista/playground';
 import { functionName } from '@istalang/ista/playground';
-import { dayAndTime } from './times.ts';
+import { dayAndTime, stamp } from './times.ts';
 import {
   array,
   float,
@@ -83,6 +85,7 @@ const kinds: {
   float: ({ special }) => plain(special),
   int: ({ text: digits }) => number(digits),
   decimal: ({ text: digits }) => number(digits),
+  time: ({ at }) => plain(stamp(at)),
   none: () => plain(NONE),
   cutInt: ({ negative, digits }) => plain(`${negative ? '-' : ''}… (${digits} digits)`),
   cutText: ({ start, length }) => ({

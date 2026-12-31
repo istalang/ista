@@ -5,7 +5,7 @@
  */
 
 import { encodeJson } from '../../definition/formats/codec.ts';
-import type { PanelSession } from '../page/panel-session.ts';
+import type { PanelSession } from '../page/panels/panel-session.ts';
 import type { SourceLine } from '../page/view.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
 import { forPage } from '../runner/told.ts';

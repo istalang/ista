@@ -9,7 +9,7 @@
  */
 
 import type { EventOf, Viewed } from '@istalang/ista/playground';
-import { scoped, scopeOf } from '../kit/session/scope.ts';
+import { scoped } from '@istalang/ista/playground';
 import { isEnded } from './run.ts';
 
 type Call = EventOf<'call'>;
@@ -33,11 +33,11 @@ export function openCalls(viewed: Viewed): {
   readonly inside: readonly Call[];
   readonly elsewhere: number;
 } {
-  return scoped([...viewed.calls.values()].filter(isLeftOpen), ({ by }) => by, scopeOf(viewed));
+  return scoped(viewed, [...viewed.calls.values()].filter(isLeftOpen), ({ by }) => by);
 }
 
 /** The calls the person answered that the selection covers, newest first. */
 export function answeredCalls(viewed: Viewed): readonly Call[] {
   const answered = [...viewed.calls.values()].filter(({ answerer }) => answerer?.kind === 'person');
-  return scoped(answered, ({ by }) => by, scopeOf(viewed)).inside.toReversed();
+  return scoped(viewed, answered, ({ by }) => by).inside.toReversed();
 }

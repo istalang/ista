@@ -14,7 +14,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { devProcess, freePort, pageAt } from '../../../src/cli/commands/dev/dev.test-kit.ts';
 import { localAddresses, panelKey } from '../../../src/playground/page/local-addresses.ts';
-import { type PanelSession, panelSessionOf } from '../../../src/playground/page/panel-session.ts';
+import {
+  type PanelSession,
+  panelSessionOf,
+} from '../../../src/playground/page/panels/panel-session.ts';
 import type { Viewed } from '../../../src/playground/page/view.ts';
 import { tempProject } from '../../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';

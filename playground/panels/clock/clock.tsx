@@ -11,28 +11,29 @@
  * - Times are typed and shown in the person's own zone (kit/words/times.ts).
  */
 
-import { streamOf } from '@istalang/ista/playground';
+import { refusalOf, streamOf, thrownMessage } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
 import { Labelled, TextInput } from '../../kit/blocks/field.tsx';
-import { Actions, Card, Empty, Heading, Panel, Text } from '../../kit/blocks/layout.tsx';
-import { Elsewhere, RanLink, SiteLink } from '../../kit/blocks/links.tsx';
-import { Item, List } from '../../kit/blocks/list.tsx';
+import { Actions, Card, Heading, Text } from '../../kit/blocks/layout.tsx';
+import { RanLink, SiteLink } from '../../kit/blocks/links.tsx';
+import { Item, List } from '../../kit/blocks/lists/list.tsx';
+import { ScopedList } from '../../kit/blocks/lists/scoped-list.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
-import { mayHaveMoved } from '../../kit/words/sites.ts';
 import {
+  aheadWords,
   dayAndTime,
   durations,
   TIME_TYPED_FORM,
   timeTyped,
-  untilWords,
   yearOf,
 } from '../../kit/words/times.ts';
-import { type BaseSession, endedThere, isOverThere, tell } from '../../view/base-session.ts';
+import { type BaseSession, isOverThere, tell } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
 import type { TimerDue } from '../../view/timers.ts';
+import { PlacePanel } from '../shared/place-panel.tsx';
 import { DUE_HELD } from '../shared/standing-words.ts';
 import { timersDue } from './timers-due.ts';
 
@@ -71,6 +72,7 @@ const DATE_AND_TIME = 'date and time';
 const GO = 'Go';
 const MOVE_TO_IT = 'Move to it';
 const NEVER_WENT_OFF = 'Never went off';
+const DUE_NOW = 'Due now';
 
 function MoveForms({
   session,
@@ -87,13 +89,8 @@ function MoveForms({
     session
       .command({ kind: 'clock', move: to })
       // Said over what is typed by then: more may have been typed while it was awaited.
-      .then((answer) =>
-        setMoving((held) => ({
-          ...held,
-          [said]: answer.kind === 'refused' ? answer.why : undefined,
-        })),
-      )
-      .catch((error: unknown) => setMoving((held) => ({ ...held, [said]: String(error) })));
+      .then((answer) => setMoving((held) => ({ ...held, [said]: refusalOf(answer) })))
+      .catch((error: unknown) => setMoving((held) => ({ ...held, [said]: thrownMessage(error) })));
   };
   const moveBy = () => {
     const amount = Number(moving.amount);
@@ -189,12 +186,14 @@ function TimerRow({
   const { wait } = timer;
   const made = wait && (wait.set ?? { at: wait.since, site: wait.site });
   const set = made === undefined ? '' : `set ${dayAndTime(made.at, year)}`;
-  const until = ended ? '' : untilWords(timer.at - now);
+  // Whether it is due is the timer's own word (`due`): the words, the badge and the way to move
+  // to it never disagree.
+  const until = timer.due ? DUE_NOW : aheadWords(timer.at - now);
   const { of, at } = timer;
   return (
     <Item
       actions={
-        canMove && timer.at > now ? (
+        canMove && !timer.due ? (
           <Button onPress={() => tell(session, { kind: 'clock', move: { timer: { of, at } } })}>
             {MOVE_TO_IT}
           </Button>
@@ -207,7 +206,7 @@ function TimerRow({
           <RanLink ran={timer.of} session={session} />
         </>
       }
-      sub={[until, set].filter((part) => part !== '').join(', ')}
+      sub={[ended ? '' : until, set].filter((part) => part !== '').join(', ')}
       title={dayAndTime(timer.at, year)}
     />
   );
@@ -243,17 +242,16 @@ function emptyWhy(session: BaseSession, elsewhere: number): string {
 
 export function Clock({ session }: { readonly session: BaseSession }): ReactNode {
   const { there } = session;
-  const { inside, elsewhere } = timersDue(there);
+  const due = timersDue(there);
   const ended = isOverThere(session);
   // The clock is moved now: a place gone by shows its time and its timers, to be read.
   const past = session.looksBack;
   const now = there.clock;
   const paused = there.run?.paused === true;
   return (
-    <Panel
+    <PlacePanel
       about="It started at the real time. It moves when you move it, or by itself while playing."
-      ended={endedThere(session)}
-      moved={mayHaveMoved(there)}
+      session={session}
       title="Clock"
     >
       <Card>
@@ -268,26 +266,30 @@ export function Clock({ session }: { readonly session: BaseSession }): ReactNode
       </Card>
       {ended || past || now === undefined ? null : <MoveForms now={now} session={session} />}
       <Heading>{ended ? 'Was due' : 'Due next'}</Heading>
-      {inside.length === 0 ? (
-        <Empty title="Nothing is due" why={emptyWhy(session, elsewhere)} />
-      ) : (
-        <Card>
-          <List>
-            {inside.map((timer) => (
-              <TimerRow
-                canMove={!(ended || past)}
-                ended={ended}
-                key={`${streamOf(timer.of)}:${timer.at}`}
-                now={now ?? 0}
-                session={session}
-                timer={timer}
-              />
-            ))}
-          </List>
-        </Card>
-      )}
-      <Elsewhere count={elsewhere} session={session} what="due" />
+      <ScopedList
+        empty={{ title: 'Nothing is due', why: emptyWhy(session, due.elsewhere) }}
+        left={() => 'due'}
+        list={due}
+        session={session}
+      >
+        {(inside) => (
+          <Card>
+            <List>
+              {inside.map((timer) => (
+                <TimerRow
+                  canMove={!(ended || past)}
+                  ended={ended}
+                  key={`${streamOf(timer.of)}:${timer.at}`}
+                  now={now ?? 0}
+                  session={session}
+                  timer={timer}
+                />
+              ))}
+            </List>
+          </Card>
+        )}
+      </ScopedList>
       {ended ? null : <Text muted={true}>{past ? LOOKING_BACK : movingWords(paused)}</Text>}
-    </Panel>
+    </PlacePanel>
   );
 }

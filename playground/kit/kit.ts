@@ -10,7 +10,20 @@
 
 // What is the package's and a panel needs as a value: a host half takes it there, a panel here,
 // since a panel bundled with the package's whole entry is refused (`ista dev`, panels.ts).
-export { counted, functionName, things, untyped } from '@istalang/ista/playground';
+export {
+  counted,
+  functionName,
+  refusalOf,
+  reportOf,
+  resultOf,
+  type Scope,
+  type Scoped,
+  scoped,
+  scopeOf,
+  things,
+  thrownMessage,
+  untyped,
+} from '@istalang/ista/playground';
 export {
   Badge,
   type BadgeTone,
@@ -35,12 +48,13 @@ export {
   Text,
 } from './blocks/layout.tsx';
 export { CallLink, Elsewhere, type Linked, RanLink, SiteLink } from './blocks/links.tsx';
-export { type Column, Item, List, Table } from './blocks/list.tsx';
+export { CallItem } from './blocks/lists/call-item.tsx';
+export { type Column, Item, List, Table } from './blocks/lists/list.tsx';
+export { ScopedList } from './blocks/lists/scoped-list.tsx';
 export { Row, type RowTone } from './blocks/row.tsx';
 export { type Choice, Segmented } from './blocks/segmented.tsx';
 export {
   type Draft,
-  draftOf,
   emptyDraft,
   type Filled,
   filled,
@@ -51,7 +65,6 @@ export { ValueFields } from './form/value-fields.tsx';
 export { useChosenUntil, usePageState } from './page-state.ts';
 export type { LoadPanel, PanelModule } from './panel.ts';
 export { typeWords } from './schema/type-words.ts';
-export { type Scope, scoped, scopeOf } from './session/scope.ts';
 export { useAsked } from './session/use-asked.ts';
 export { usePlayground } from './session/use-playground.ts';
 export type { LineMark } from './source/line-mark.ts';

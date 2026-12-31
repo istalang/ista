@@ -10,7 +10,7 @@ import type { EventOf } from '../../protocol/page-events.ts';
 import { sessionTest } from '../../session/session.test-kit.ts';
 import type { MailState } from '../../testing/fixture/host/mail.ts';
 import { buildOf, mailHost, program } from '../../testing/fixture.test-kit.ts';
-import { type PanelSession, panelSessionOf } from '../panel-session.ts';
+import { type PanelSession, panelSessionOf } from '../panels/panel-session.ts';
 import { runThere } from './run-there.ts';
 
 export const hour = 3_600_000;

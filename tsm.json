@@ -277,9 +277,9 @@
       // A run's history as its moments and lines tell it: the session steps through it, and the
       // page draws and marks it through the package's entry.
       "src/playground/history/**",
-      // The playground's API to its shells and to a plug-in's author (`@istalang/ista/playground`):
-      // what a panel and its `report` are typed against, used here by the fixture alone.
-      "src/playground/page/panel-session.ts",
+      // What a selection covers, for every panel's list and its tab's count: the page's own panels
+      // and a plug-in's through the package's entry, used here by the fixture alone.
+      "src/playground/page/panels/scope.ts",
       // A stream's name is the protocol's (`steps`, `variables`, the `record` event): a page spells
       // it by `streamOf` as the session does, through the package's entry.
       "src/playground/protocol/ran-by.ts",
@@ -677,7 +677,13 @@
       "src/foundation/language/well-known/index.ts=11",
       // Every time and span the page writes, one function a form, the one home of the person's
       // zone: a form split off would read the zone a second way.
-      "playground/kit/words/times.ts=12",
+      "playground/kit/words/times.ts=13",
+      // A value being typed: the draft and a field's, the four ways one is made and the one way it
+      // is read; a field's draft apart would be a cycle of two types.
+      "playground/kit/form/draft.ts=12",
+      // The commands' one table with the types indexing it, and an answer's two readers beside
+      // `Answered`, the one reading of how a command was answered.
+      "src/playground/protocol/page-commands.ts=11",
       // The tree a served form shows: one type per node kind and event, the renderer's contract.
       "examples/FormBuilder/form-builder/renderer/tree.ts=18",
       // The renderer's class recipes, one per kind of surface, so every view draws from one table.
@@ -713,7 +719,7 @@
       "src/definition/table-ids.ts=12",
       // A value as Ista writes it: the tree, its two printers, and one constructor per kind of
       // value, which both readers of a value build through so neither spells a rule of its own.
-      "playground/kit/words/written.ts=15",
+      "playground/kit/words/written.ts=16",
       // A trait by identity: the union of declared and converted traits, a converted one's parts and
       // its one constructor, and the readers every rule asks instead of reading a trait as syntax.
       "src/compiler/checker/types/type/traits/trait.ts=11",

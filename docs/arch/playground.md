@@ -272,7 +272,7 @@ job, by which a job's context learns its parent.
 - **Numbers become names only as a page reads** (`steps`, `variables`), by what the build kept
   beside its module (`build/record-names.ts`): a type by the name its author wrote, a struct's
   fields in the order declared (`compiler/program/declared-fields.ts`, the interface's too), a
-  union of types as its member or `none`, a `Decimal` by its digits. So a page reads no key for
+  union of types as its member or `none`, a `Decimal` by its digits, a `Time` by its milliseconds. So a page reads no key for
   what it says, and a value read from the record and from its JSON is written the same. A value is cut past a size and says so; a context, a call or a timer is a
   reference, shown as it stood at the place looked at.
 - **Tied by identity:** a future of an external call names the session's call by the run and the

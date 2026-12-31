@@ -21,6 +21,7 @@ const type = (label: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 const requestLeave = /requestLeave/u;
+const deskRequest = /Desk\.request/u;
 /** A fold's own words: its mark, the function's name, then its signature. */
 const declared = /^.(?:main|requestLeave)\(/u;
 const mainFold = /^.main\(/u;
@@ -28,7 +29,7 @@ const days = /^days/u;
 const reason = /^reason/u;
 const by = /^by/u;
 
-describe('Start', () => {
+describe('Start, by what the program declares', () => {
   it('waits for a build that works', () => {
     paneled(panel, [builds.compiling]);
     expect(text()).toContain('Waiting for a build that works');
@@ -45,6 +46,22 @@ describe('Start', () => {
     expect(folds.find((words) => declared.test(words))).toMatch(mainFold);
   });
 
+  it('names a function as the interface names it, whatever its key spells', () => {
+    const { taken } = builds.ready;
+    const starts = taken.interface.starts.map((start) =>
+      start.key === keys.requestLeave ? { ...start, name: 'Desk.request' } : start,
+    );
+    paneled(panel, [
+      { ...builds.ready, taken: { ...taken, interface: { ...taken.interface, starts } } },
+      ...ready.slice(1),
+    ]);
+    press(deskRequest);
+    expect(screen.getByRole('button', { name: 'Start Desk.request' })).toBeTruthy();
+    expect(text()).not.toContain('requestLeave');
+  });
+});
+
+describe('Start, by what is started', () => {
   it('runs main, which takes no inputs', () => {
     const { sentOf } = paneled(panel, ready);
     press('Run main');

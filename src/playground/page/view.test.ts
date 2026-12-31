@@ -14,7 +14,7 @@ import type { MailState } from '../testing/fixture/host/mail.ts';
 import { report as outboxReport } from '../testing/fixture/host/outbox-panel.ts';
 import { fixtureBuild } from '../testing/fixture.test-kit.ts';
 import { nothingProjected, projected } from './held/projection.ts';
-import { type PanelSession, panelSessionOf } from './panel-session.ts';
+import { type PanelSession, panelSessionOf } from './panels/panel-session.ts';
 import { sessionTransport } from './session-transport.ts';
 import { type Viewed, viewOf } from './view.ts';
 
@@ -268,7 +268,10 @@ describe("a panel's session", () => {
       ['welcome/1', 0],
     ]);
     expect(outboxReport(session)).toEqual({ count: 2, elsewhere: 0, attention: false });
+    // A selection covers what it started: `welcome` its own mail and that of `welcome/1`.
     view.select({ context: 'welcome' });
+    expect(outboxReport(mailSession(view))).toEqual({ count: 2, elsewhere: 1, attention: false });
+    view.select({ context: 'welcome/1' });
     expect(outboxReport(mailSession(view))).toEqual({ count: 2, elsewhere: 2, attention: false });
   });
 
@@ -293,7 +296,8 @@ describe("a panel's session", () => {
     expect(mailSession(view, 'held').item).toBe(1);
     expect(mailSession(view, 'outbox').item).toBeUndefined();
     expect(mailSession(view).selection).toEqual({ start: 'main' });
-    expect(heldReport(mailSession(view, 'held')).elsewhere).toBe(1);
+    // `main` started the context that asked: the call is inside the selection, as the built-in panels count it.
+    expect(heldReport(mailSession(view, 'held')).elsewhere).toBe(0);
     const refused = await mailSession(view).call('nobody', '/pkg/main.main()');
     expect(refused).toMatchObject({ kind: 'refused' });
   });

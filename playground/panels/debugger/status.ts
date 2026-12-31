@@ -25,6 +25,7 @@ import {
   type Viewed,
 } from '@istalang/ista/playground';
 import type { PillTone } from '../../kit/blocks/badge.tsx';
+import { capital } from '../../kit/words/capital.ts';
 import { ranWords } from '../../kit/words/names.ts';
 import { fileOf } from '../../kit/words/sites.ts';
 import { elapsed } from '../../kit/words/times.ts';
@@ -107,8 +108,6 @@ const closed = /[.!?]$/u;
 
 /** A message of the program's or the runner's as a sentence of the page's: closed, once. */
 const sentence = (message: string): string => (closed.test(message) ? message : `${message}.`);
-
-const capital = (word: string): string => `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
 
 const LAST_HELD = 'Panels show what they last held.';
 

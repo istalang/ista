@@ -14,16 +14,18 @@ import type { ReactNode } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { Button } from '../../kit/blocks/button.tsx';
 import { TextInput } from '../../kit/blocks/field.tsx';
-import { Actions, Empty, Panel } from '../../kit/blocks/layout.tsx';
-import { Elsewhere } from '../../kit/blocks/links.tsx';
+import { Actions } from '../../kit/blocks/layout.tsx';
+import { ScopedList } from '../../kit/blocks/lists/scoped-list.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
+import { capital } from '../../kit/words/capital.ts';
 import { ranWords } from '../../kit/words/names.ts';
 import { mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { decoded, writtenValue } from '../../kit/words/values.ts';
-import { type BaseSession, endedThere } from '../../view/base-session.ts';
+import type { BaseSession } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
+import { PlacePanel } from '../shared/place-panel.tsx';
 import { type Line, linesLogged } from './lines-logged.ts';
 
 type Level = Line['level'];
@@ -117,24 +119,19 @@ function emptyWhy({ there }: BaseSession, mine: number): string {
   return hasRan(there) ? 'The code has not called log yet.' : 'Nothing has run yet.';
 }
 
-/** The lines drawn, `first` the place of the first among those matching; why there are none. */
+/** The lines drawn, `first` the place of the first among those matching. */
 function Lines({
   session,
-  drawn,
+  lines,
   first,
-  why,
 }: {
   readonly session: BaseSession;
-  readonly drawn: readonly Line[];
+  readonly lines: readonly Line[];
   readonly first: number;
-  readonly why: string;
 }): ReactNode {
   const year = yearOf(session.there.clock ?? 0);
-  if (drawn.length === 0) {
-    return <Empty title="Nothing logged" why={why} />;
-  }
   // A line's place among the lines kept is its identity: they only ever grow at the end.
-  const placed = drawn.map((line, at) => ({ line, place: first + at }));
+  const placed = lines.map((line, at) => ({ line, place: first + at }));
   return (
     <ul className="-mx-3.5 m-0 list-none p-0">
       {placed.map(({ line, place }) => (
@@ -145,8 +142,6 @@ function Lines({
 }
 
 const EARLIER = 'Show earlier lines';
-const titled = (title: string) => `${title[0]?.toUpperCase() ?? ''}${title.slice(1)}`;
-
 export function Logs({ session }: { readonly session: BaseSession }): ReactNode {
   const { there } = session;
   const { inside, elsewhere } = linesLogged(there);
@@ -160,16 +155,11 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
   const drawn = matching.slice(-filter.drawn);
   const count = (level: Level) => inside.filter((line) => line.level === level).length;
   return (
-    <Panel
-      about="What the code wrote, oldest first."
-      ended={endedThere(session)}
-      moved={mayHaveMoved(there)}
-      title="Logs"
-    >
+    <PlacePanel about="What the code wrote, oldest first." session={session} title="Logs">
       <Segmented<Shown>
         choices={[
           { id: 'all', title: `All ${inside.length}` },
-          ...levels.map((id) => ({ id, title: `${titled(id)} ${count(id)}` })),
+          ...levels.map((id) => ({ id, title: `${capital(id)} ${count(id)}` })),
         ]}
         chosen={filter.level}
         label="Level"
@@ -192,13 +182,17 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
           </Button>
         </Actions>
       ) : null}
-      <Lines
-        drawn={drawn}
-        first={matching.length - drawn.length}
+      {/* The list is what the selection covers of the lines, as the filter narrows it. */}
+      <ScopedList
+        empty={{ title: 'Nothing logged', why: emptyWhy(session, inside.length) }}
+        left={(left) => things(left, 'line')}
+        list={{ inside: drawn, elsewhere }}
         session={session}
-        why={emptyWhy(session, inside.length)}
-      />
-      <Elsewhere count={elsewhere} session={session} what={things(elsewhere, 'line')} />
-    </Panel>
+      >
+        {(lines) => (
+          <Lines first={matching.length - lines.length} lines={lines} session={session} />
+        )}
+      </ScopedList>
+    </PlacePanel>
   );
 }

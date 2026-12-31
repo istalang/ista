@@ -34,32 +34,49 @@ export type Draft =
   | { readonly kind: 'bool'; readonly value: boolean | undefined }
   | { readonly kind: 'none' }
   | { readonly kind: 'optional'; readonly of: Draft | undefined }
-  /** A field with a default: left to it, or given `of`. */
-  | { readonly kind: 'defaulted'; readonly of: Draft | undefined }
   | { readonly kind: 'items'; readonly items: readonly Draft[] }
   | {
       readonly kind: 'entries';
       readonly entries: readonly { readonly key: string; readonly value: Draft }[];
     }
-  | { readonly kind: 'fields'; readonly fields: Readonly<Record<string, Draft>> }
-  | {
-      readonly kind: 'variant';
-      readonly chosen: string | undefined;
-      readonly fields: Readonly<Record<string, Draft>>;
-    };
+  | { readonly kind: 'fields'; readonly fields: FieldDrafts }
+  | { readonly kind: 'variant'; readonly chosen: string | undefined; readonly fields: FieldDrafts };
+
+/**
+ * A field of a struct or a variant being typed: its value's draft, or of a field with a default,
+ * left to it or given `of`. No `Draft`: only what holds the field knows it may be left out, so
+ * nothing reads one left to its default as a value that is missing.
+ */
+export type FieldDraft = Draft | { readonly kind: 'defaulted'; readonly of: Draft | undefined };
+
+export type FieldDrafts = Readonly<Record<string, FieldDraft>>;
+
+/** The draft of a field with a default: left to it where nothing is `given`. */
+export const defaulted = (given: Draft | undefined): FieldDraft => ({
+  kind: 'defaulted',
+  of: given,
+});
+
+/** What a field's draft gives: nothing where it is left to its default. */
+export const givenOf = (draft: FieldDraft): Draft | undefined =>
+  draft.kind === 'defaulted' ? draft.of : draft;
 
 /**
  * The draft of a field of a value of `typed` holding `given`: one with a default is left to it
  * where nothing is given, any other begins empty.
  */
-export function fieldDraft({ schema, required }: FieldShape, typed: Typed, given?: Draft): Draft {
+export function fieldDraft(
+  { schema, required }: FieldShape,
+  typed: Typed,
+  given?: Draft,
+): FieldDraft {
   if (!required) {
-    return { kind: 'defaulted', of: given };
+    return defaulted(given);
   }
   return given ?? emptyDraft(within(typed, schema));
 }
 
-const fieldDrafts = (fields: readonly FieldShape[], typed: Typed): Record<string, Draft> =>
+const fieldDrafts = (fields: readonly FieldShape[], typed: Typed): FieldDrafts =>
   Object.fromEntries(fields.map((field) => [field.name, fieldDraft(field, typed)]));
 
 const emptyOf: {
@@ -100,81 +117,6 @@ export function chosenVariant(typed: Typed, name: string): Draft {
 }
 
 type Fields = Readonly<Record<string, unknown>>;
-
-const fieldsOfValue = (value: unknown): Fields =>
-  typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Fields) : {};
-
-const itemsOfValue = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
-
-function fieldDraftsOf(
-  value: unknown,
-  fields: readonly FieldShape[],
-  typed: Typed,
-): Record<string, Draft> {
-  const given = fieldsOfValue(value);
-  return Object.fromEntries(
-    fields.map((field) => {
-      const { name, schema } = field;
-      const of = Object.hasOwn(given, name)
-        ? draftOf(given[name], within(typed, schema))
-        : undefined;
-      return [name, fieldDraft(field, typed, of)];
-    }),
-  );
-}
-
-/** The draft of `value`, decoded with exact whole numbers, as a value of `typed`. */
-export function draftOf(value: unknown, typed: Typed): Draft {
-  const shape = shapeOf(typed);
-  switch (shape.kind) {
-    case 'int':
-    case 'float':
-    case 'decimal':
-    case 'string':
-      return { kind: 'text', text: String(value) };
-    case 'any':
-      return { kind: 'text', text: encodeJson(value) };
-    case 'literals':
-      return { kind: 'text', text: encodeJson(value) };
-    case 'bool':
-      return { kind: 'bool', value: value === true };
-    case 'none':
-      return { kind: 'none' };
-    case 'optional':
-      return {
-        kind: 'optional',
-        of: value === null ? undefined : draftOf(value, within(typed, shape.of)),
-      };
-    case 'array':
-      return {
-        kind: 'items',
-        items: itemsOfValue(value).map((item) => draftOf(item, within(typed, shape.items))),
-      };
-    case 'tuple':
-      return {
-        kind: 'items',
-        items: shape.items.map((item, at) => draftOf(itemsOfValue(value)[at], within(typed, item))),
-      };
-    case 'map':
-      return {
-        kind: 'entries',
-        entries: Object.entries(fieldsOfValue(value)).map(([key, entry]) => ({
-          key,
-          value: draftOf(entry, within(typed, shape.values)),
-        })),
-      };
-    case 'struct':
-      return { kind: 'fields', fields: fieldDraftsOf(value, shape.fields, typed) };
-    default: {
-      const chosen = String(fieldsOfValue(value)[variantTagKey]);
-      return {
-        kind: 'variant',
-        chosen,
-        fields: fieldDraftsOf(value, variantFields(shape, chosen), typed),
-      };
-    }
-  }
-}
 
 /** What is wrong with a draft, by the path of the field it is said beside (`''` the whole). */
 export type Problems = ReadonlyMap<string, string>;
@@ -238,18 +180,12 @@ class Reading {
     }
   }
 
-  #fields(
-    drafts: Readonly<Record<string, Draft>>,
-    fields: readonly FieldShape[],
-    typed: Typed,
-    path: string,
-  ): unknown {
+  #fields(drafts: FieldDrafts, fields: readonly FieldShape[], typed: Typed, path: string): unknown {
     return allRead(
       Object.fromEntries(
         fields.flatMap((field) => {
           const { name, schema } = field;
-          const draft = drafts[name] ?? fieldDraft(field, typed);
-          const given = draft.kind === 'defaulted' ? draft.of : draft;
+          const given = givenOf(drafts[name] ?? fieldDraft(field, typed));
           // A field left to its default is not sent: the program's default stands.
           return given === undefined
             ? []
@@ -297,9 +233,6 @@ class Reading {
         return draft.of === undefined || shape.kind !== 'optional'
           ? null
           : this.read(draft.of, within(typed, shape.of), path);
-      case 'defaulted':
-        // Read by the struct holding it, which knows the field may be left out.
-        return draft.of === undefined ? missing : this.read(draft.of, typed, path);
       case 'items':
         return allRead(
           draft.items.map((item, at) =>

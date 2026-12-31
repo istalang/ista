@@ -5,26 +5,25 @@
  */
 
 import type { EventOf, PanelReport, Viewed } from '@istalang/ista/playground';
-import { scoped, scopeOf } from '../../kit/session/scope.ts';
+import { reportOf, type Scoped, scoped } from '@istalang/ista/playground';
 import type { BaseSession } from '../../view/base-session.ts';
 
 export type Line = EventOf<'log'>;
 
-export function linesLogged(viewed: Viewed): {
-  readonly inside: readonly Line[];
-  readonly elsewhere: number;
-} {
-  const everything = viewed.selection === undefined;
-  const { inside, elsewhere } = scoped(
-    viewed.logs.filter(({ by }) => !('standIn' in by)),
-    ({ by }) => ('standIn' in by ? undefined : by),
-    scopeOf(viewed),
-  );
-  return { inside: everything ? viewed.logs : inside, elsewhere };
+export function linesLogged(viewed: Viewed): Scoped<Line> {
+  // A stand-in's own lines are of no context: listed with nothing selected, and never counted
+  // among those a selection leaves in other contexts.
+  const lines =
+    viewed.selection === undefined
+      ? viewed.logs
+      : viewed.logs.filter(({ by }) => !('standIn' in by));
+  return scoped(viewed, lines, ({ by }) => ('standIn' in by ? undefined : by));
 }
 
 export function logsReport({ there }: BaseSession): PanelReport {
-  const { inside, elsewhere } = linesLogged(there);
-  const attention = inside.some(({ level }) => level === 'error');
-  return { count: inside.length, elsewhere, attention };
+  const lines = linesLogged(there);
+  return reportOf(
+    lines,
+    lines.inside.some(({ level }) => level === 'error'),
+  );
 }

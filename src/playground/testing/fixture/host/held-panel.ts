@@ -4,21 +4,16 @@
  */
 
 import { createElement, type ReactElement } from 'react';
-import type { PanelReport, PanelSession } from '../../../page/panel-session.ts';
-import { sameRan } from '../../../protocol/ran-by.ts';
+import type { PanelReport, PanelSession } from '../../../page/panels/panel-session.ts';
+import { reportOf, scoped } from '../../../page/panels/scope.ts';
 import type { MailState } from './mail.ts';
 
 const leftToPerson = ({ calls }: PanelSession<MailState>) =>
   calls.filter(({ state, toAnswer }) => state === 'open' && toAnswer);
 
 export function report(session: PanelSession<MailState>): PanelReport {
-  const held = leftToPerson(session);
-  const { selection } = session;
-  return {
-    count: held.length,
-    elsewhere: held.filter(({ by }) => selection !== undefined && !sameRan(by, selection)).length,
-    attention: held.length > 0,
-  };
+  const held = scoped(session, leftToPerson(session), ({ by }) => by);
+  return reportOf(held, held.inside.length > 0);
 }
 
 export default function Held({

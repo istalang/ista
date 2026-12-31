@@ -17,7 +17,7 @@ const outbox = panelKey('mail', 'outbox');
 const held = panelKey('mail', 'held');
 
 const importsReact = /from\s*["']react["']/u;
-const importsRanBy = /from\s*["'][^"']*ran-by/u;
+const importsItsOwn = /from\s*["'][^"']*(?:ran-by|scope)/u;
 const exportsDefault = /export\s*\{[^}]*\bdefault\b/u;
 const throwsOnly = /^throw new Error\(".+"\);\n$/su;
 const hiddenRule = /\.hidden\s*\{/gu;
@@ -40,8 +40,8 @@ describe("a stand-in's panel", () => {
     expect(code).toContain('Leave the next to me');
     // The fixture's own import, bundled; React, shared, an import the page's map answers.
     expect(code).toMatch(importsReact);
-    expect(code).toContain('function sameRan(');
-    expect(code).not.toMatch(importsRanBy);
+    expect(code).toContain('function scoped(');
+    expect(code).not.toMatch(importsItsOwn);
     expect(code).not.toContain('require(');
     expect(code).toMatch(exportsDefault);
   });

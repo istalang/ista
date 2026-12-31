@@ -18,10 +18,10 @@ import {
   type RecordedStep,
   type Site,
   type SourceLine,
+  scopeOf,
   streamOf,
   type Viewed,
 } from '@istalang/ista/playground';
-import { scopeOf } from '../../kit/session/scope.ts';
 import type { LineMark } from '../../kit/source/line-mark.ts';
 import { type FutureWords, recordedWords } from '../../kit/words/recorded.ts';
 import { ranTree } from '../../view/ran.ts';

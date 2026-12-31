@@ -8,7 +8,8 @@ import type { Typed } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import fc from '../../../test/fast-check.ts';
 import { typedValues } from '../schema/typed.test-kit.ts';
-import { draftOf, emptyDraft, filled } from './draft.ts';
+import { draftOf } from './draft.test-kit.ts';
+import { emptyDraft, filled } from './draft.ts';
 
 const typed = (schema: Typed['schema']): Typed => ({ schema, types: {} });
 

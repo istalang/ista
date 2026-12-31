@@ -23,13 +23,13 @@ import {
   ranOf,
   type Stretch,
   sameRan,
+  scopeOf,
   stoodAtEnd,
   stretchesOf,
   stretchOf,
   type TimerNamed,
   type Viewed,
 } from '@istalang/ista/playground';
-import { scopeOf } from '../../kit/session/scope.ts';
 import { clockTime, dayAndTime, dayOf, monthDayAndTime, yearOf } from '../../kit/words/times.ts';
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import { stretchWords } from '../../view/history/moment-words.ts';

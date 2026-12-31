@@ -56,6 +56,23 @@ function decimalOf(type: string | undefined, payload: Shown | undefined): string
     : undefined;
 }
 
+const time = wellKnownName(wellKnown.time);
+
+/** The last millisecond a JavaScript `Date` holds, either side of 1970. */
+const lastDate = 8.64e15;
+
+/**
+ * The milliseconds of the `Time` a struct of type `type` holding `fields` is (time.ista: a struct
+ * of its one whole number); none for any other, and for one past the last date JavaScript has,
+ * which a page could not write.
+ */
+function timeOf(type: string | undefined, fields: readonly Shown[]): number | undefined {
+  const [value] = fields;
+  return type === time && typeof value === 'bigint' && Math.abs(Number(value)) <= lastDate
+    ? Number(value)
+    : undefined;
+}
+
 /** A text cut short, as a page reads it. */
 const cutText = ({ start, length }: Extract<ShownByKind, { kind: 'text' }>) =>
   ({ kind: 'cutText', start, length }) as const;
@@ -97,11 +114,16 @@ const composites: Handlers<Reading, ShownByKind, [], RecordedValue> = {
     ),
     size,
   }),
-  struct: (reading, { type, fields }) => ({
-    kind: 'struct',
-    type: typeName(reading, type),
-    fields: fieldsOf(fields, structNames(reading, type), reading),
-  }),
+  struct: (reading, { type, fields }) => {
+    const at = timeOf(reading.names.types[type]?.name, fields);
+    return at === undefined
+      ? {
+          kind: 'struct',
+          type: typeName(reading, type),
+          fields: fieldsOf(fields, structNames(reading, type), reading),
+        }
+      : { kind: 'time', at };
+  },
   variant: (reading, value) => {
     const held = reading.names.types[value.type];
     const variant = held?.variants?.[value.variant];

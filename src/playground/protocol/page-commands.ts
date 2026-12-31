@@ -7,7 +7,7 @@
  * - **A command names the session it is for;** another's is answered `wrongSession`, so a page
  *   that outlived its session never drives the next one by mistake.
  * - **A refusal is an answer,** never an error: it says why in words a page shows.
- * - Types alone.
+ * - Types alone, but for an answer's two readers: no caller spells out how one is read.
  */
 
 import type { StretchPlaces } from '../history/places.ts';
@@ -209,3 +209,12 @@ export type Answered<Kind extends CommandKind = CommandKind> =
   | { readonly kind: 'refused'; readonly why: string }
   /** It named another session: the page starts over (`409` locally). */
   | { readonly kind: 'wrongSession' };
+
+/** What a command did; undefined where it was not done, whatever the reason. */
+export const resultOf = <Kind extends CommandKind>(
+  answered: Answered<Kind>,
+): Commands[Kind]['result'] | undefined => (answered.kind === 'done' ? answered.result : undefined);
+
+/** Why a command was refused, in the words a page shows; undefined where it was not refused. */
+export const refusalOf = (answered: Answered): string | undefined =>
+  answered.kind === 'refused' ? answered.why : undefined;

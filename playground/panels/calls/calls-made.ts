@@ -10,7 +10,7 @@
  */
 
 import type { EventOf, PanelReport, Viewed } from '@istalang/ista/playground';
-import { scoped, scopeOf } from '../../kit/session/scope.ts';
+import { reportOf, scoped } from '@istalang/ista/playground';
 import { hostWords } from '../../kit/words/hosts.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 
@@ -49,7 +49,7 @@ export function callsMade(viewed: Viewed): {
   readonly elsewhere: number;
 } {
   const shown = [...viewed.calls.values()].filter(({ words }) => words?.quiet !== true);
-  const { inside, elsewhere } = scoped(shown, ({ by }) => by, scopeOf(viewed));
+  const { inside, elsewhere } = scoped(viewed, shown, ({ by }) => by);
   return { inside: inside.toReversed(), elsewhere };
 }
 
@@ -62,7 +62,4 @@ export function grouped(calls: readonly Call[], viewed: Viewed): readonly CallGr
   });
 }
 
-export function callsReport({ there }: BaseSession): PanelReport {
-  const { inside, elsewhere } = callsMade(there);
-  return { count: inside.length, elsewhere, attention: false };
-}
+export const callsReport = ({ there }: BaseSession): PanelReport => reportOf(callsMade(there));

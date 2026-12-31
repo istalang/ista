@@ -33,7 +33,17 @@ import type { ReactNode } from 'react';
 import { Button } from '../blocks/button.tsx';
 import { Labelled, TextInput } from '../blocks/field.tsx';
 import { typeWords } from '../schema/type-words.ts';
-import { chosenVariant, type Draft, emptyDraft, fieldDraft, under } from './draft.ts';
+import {
+  chosenVariant,
+  type Draft,
+  defaulted,
+  emptyDraft,
+  type FieldDraft,
+  type FieldDrafts,
+  fieldDraft,
+  givenOf,
+  under,
+} from './draft.ts';
 import { Chosen, type FieldProps, Nested, TextValue } from './field-parts.tsx';
 
 function FieldsOf({
@@ -45,30 +55,45 @@ function FieldsOf({
   problems,
 }: Pick<FieldProps, 'path' | 'typed' | 'problems'> & {
   readonly fields: readonly FieldShape[];
-  readonly drafts: Readonly<Record<string, Draft>>;
-  readonly onChange: (drafts: Readonly<Record<string, Draft>>) => void;
+  readonly drafts: FieldDrafts;
+  readonly onChange: (drafts: FieldDrafts) => void;
 }): ReactNode {
   return fields.map((shape) => {
     const { name, schema, required } = shape;
     const field = {
       label: name,
-      onChange: (next: Draft) => onChange({ ...drafts, [name]: next }),
       path: under(path, name),
       problems,
       typed: within(typed, schema),
     };
-    const draft = drafts[name] ?? fieldDraft(shape, typed);
+    const changed = (next: FieldDraft) => onChange({ ...drafts, [name]: next });
+    const given = givenOf(drafts[name] ?? fieldDraft(shape, typed));
     if (required) {
-      return <ValueFields {...field} draft={draft} key={name} />;
+      return (
+        <ValueFields
+          {...field}
+          draft={given ?? emptyDraft(field.typed)}
+          key={name}
+          onChange={changed}
+        />
+      );
     }
+    const left = { ...field, given, onGive: (next: Draft | undefined) => changed(defaulted(next)) };
     const of = shapeOf(field.typed);
     return of.kind === 'optional' ? (
-      <LeftOutOptional {...field} draft={draft} key={name} of={within(typed, of.of)} />
+      <LeftOutOptional {...left} key={name} of={within(typed, of.of)} />
     ) : (
-      <Defaulted {...field} draft={draft} key={name} of={field.typed} />
+      <Defaulted {...left} key={name} of={field.typed} />
     );
   });
 }
+
+/** A field that may be left out: what is given for it, if anything is, and how that is set. */
+type LeftOutProps = Omit<FieldProps, 'draft' | 'onChange'> & {
+  readonly given: Draft | undefined;
+  readonly onGive: (given: Draft | undefined) => void;
+  readonly of: Typed;
+};
 
 /** Whether a value of `typed` is typed as one line of text. */
 function isTyped(typed: Typed): boolean {
@@ -118,19 +143,13 @@ function Optional(
 }
 
 /** An optional field the type lets be left out: left empty, its key is not sent. */
-function LeftOutOptional(props: FieldProps & { readonly of: Typed }): ReactNode {
-  const { draft, onChange } = props;
-  const given = draft.kind === 'defaulted' ? draft.of : undefined;
+function LeftOutOptional(props: LeftOutProps): ReactNode {
+  const { given, onGive } = props;
   return (
     <Optional
       {...props}
       inner={given?.kind === 'optional' ? given.of : undefined}
-      onSet={(inner) =>
-        onChange({
-          kind: 'defaulted',
-          of: inner === undefined ? undefined : { kind: 'optional', of: inner },
-        })
-      }
+      onSet={(inner) => onGive(inner === undefined ? undefined : { kind: 'optional', of: inner })}
     />
   );
 }
@@ -141,26 +160,18 @@ const SET = 'a value';
 const REMOVE = 'Remove';
 
 /** A field with a default: left to it, or typed in as a value of `of`. */
-function Defaulted(props: FieldProps & { readonly of: Typed }): ReactNode {
-  const { label, draft, onChange, of } = props;
-  const kind = 'defaulted';
-  const inner = draft.kind === kind ? draft.of : undefined;
+function Defaulted(props: LeftOutProps): ReactNode {
+  const { given, onGive, of } = props;
   return (
     <Chosen
       {...props}
       choices={[DEFAULT, SET]}
-      chosen={inner === undefined ? DEFAULT : SET}
-      onChoose={(choice) => onChange({ kind, of: choice === DEFAULT ? undefined : emptyDraft(of) })}
+      chosen={given === undefined ? DEFAULT : SET}
+      onChoose={(choice) => onGive(choice === DEFAULT ? undefined : emptyDraft(of))}
     >
-      {inner === undefined ? null : (
+      {given === undefined ? null : (
         <Nested>
-          <ValueFields
-            {...props}
-            draft={inner}
-            label={label}
-            onChange={(next) => onChange({ kind, of: next })}
-            typed={of}
-          />
+          <ValueFields {...props} draft={given} onChange={onGive} typed={of} />
         </Nested>
       )}
     </Chosen>

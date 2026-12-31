@@ -53,9 +53,16 @@ const parts = (
 const unlabelled = (values: readonly Written[]): WrittenPart[] =>
   values.map((value) => ({ value }));
 
-/** A struct: `Leave{employee: "sara", days: 3}`, its name left out where none is known. */
+/**
+ * A struct: `Leave{employee: "sara", days: 3}`; one no declaration names (`name` empty) as its
+ * literal is written, `struct{id: 2}`.
+ */
 export const struct = (name: string, fields: readonly WrittenPart[]): Written =>
-  parts(name, ['{', '}'], fields);
+  parts(name === '' ? 'struct' : name, ['{', '}'], fields);
+
+/** Fields of no known type, a JSON object's: `{by: "omid"}`, which may be a struct's or a map's. */
+export const untypedFields = (fields: readonly WrittenPart[]): Written =>
+  parts('', ['{', '}'], fields);
 
 /** A variant: its name alone, its one field by position, or its fields by name. */
 export function variant(name: string, fields: readonly WrittenPart[]): Written {
