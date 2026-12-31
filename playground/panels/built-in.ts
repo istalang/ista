@@ -13,7 +13,6 @@ import { callsReport } from './calls/calls-made.ts';
 import { Debugger } from './debugger/debugger.tsx';
 import { logsReport } from './logs/lines-logged.ts';
 import { Logs } from './logs/logs.tsx';
-import { Start } from './start/start.tsx';
 
 export interface BuiltIn {
   readonly id: string;
@@ -23,7 +22,6 @@ export interface BuiltIn {
 }
 
 const panels = {
-  start: { title: 'Start', place: { at: 'side', icon: 'start' }, panel: { default: Start } },
   debugger: {
     title: 'Debugger',
     place: { at: 'side', icon: 'debugger' },
@@ -32,7 +30,7 @@ const panels = {
   logs: { title: 'Logs', place: { at: 'bottom' }, panel: { default: Logs, report: logsReport } },
   calls: {
     title: 'Calls',
-    place: { at: 'side', icon: 'calls' },
+    place: { at: 'side', icon: 'inbox' },
     panel: { default: Calls, report: callsReport },
   },
 } as const satisfies Record<BuiltInId, Omit<BuiltIn, 'id'>>;

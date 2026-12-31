@@ -14,10 +14,13 @@ import { momentWords } from '../../view/history/moment-words.ts';
 import type { Looked } from '../../view/history/position.ts';
 import { canChoosePause } from '../../view/pace/pace.ts';
 import { standingWords } from '../../view/ran.ts';
-import { BEGINS_CLEAN, callWords, runEnd } from '../../view/run.ts';
-import { startRefusal } from '../../view/start-refusal.ts';
+import { callWords, runEnd } from '../../view/run.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
+import { startRefusal } from '../start-refusal.ts';
 import { endedWhy, sinceWords } from './run-ended.ts';
+
+/** What every ended run is followed by, said wherever an end is. */
+const BEGINS_CLEAN = 'The next start begins clean.';
 
 /**
  * Whether the pace can be set: a build is taken, nothing refuses its start and no run is over.

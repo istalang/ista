@@ -6,8 +6,8 @@
  * - The fixture's files are copied where they lie in the toolchain's tree, beside the modules
  *   its panels import from it, so the copy is the fixture itself, its imports unchanged, in a
  *   folder a test may edit.
- * - A page is the package's own: the projection (playground/page/view.ts) over the transport a
- *   real page uses (playground/page/http-transport.ts), on Node's `fetch`. A test waits for what
+ * - A page is the package's own: the projection (playground/page/view.ts) over the transport a real
+ *   page uses (playground/page/local/http-transport.ts), on Node's `fetch`. A test waits for what
  *   it expects to stand, never for time to pass.
  * - The built `ista dev` runs as a process of its own (`devProcess`), which only a test of the
  *   build may ask for (test/built-modules.test-kit.ts): its runner's thread loads the build.
@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { builtCli } from '../../../../test/built-modules.test-kit.ts';
 import { tempProject } from '../../../../test/project.test-kit.ts';
 import { whenTestDone } from '../../../../test/teardowns.ts';
-import { httpTransport } from '../../../playground/page/http-transport.ts';
+import { httpTransport } from '../../../playground/page/local/http-transport.ts';
 import { type PageOutputs, writtenPageOutputs } from '../../../playground/page/page-outputs.ts';
 import { type Viewed, viewOf } from '../../../playground/page/view.ts';
 import type { Hello, SessionEvent } from '../../../playground/protocol/page-events.ts';

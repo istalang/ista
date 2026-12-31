@@ -80,8 +80,15 @@ export { waitStoodOn } from './history/waits-stood.ts';
 export { nothingProjected, type Projected, projected } from './page/held/projection.ts';
 export { type RunThere, runThere, viewedThere } from './page/held/run-there.ts';
 export { type TimerDue, type TimerStands, timerStands, timersOf } from './page/held/timers-due.ts';
-export { type HttpSeams, httpTransport } from './page/http-transport.ts';
-export { localAddresses, panelKey } from './page/local-addresses.ts';
+export { type HttpSeams, httpTransport } from './page/local/http-transport.ts';
+export {
+  type LanguageLink,
+  type LanguageLinkSeams,
+  type LanguageMessage,
+  languageLink,
+} from './page/local/language-link.ts';
+export type { StreamSeams } from './page/local/line-stream.ts';
+export { localAddresses, panelKey } from './page/local/local-addresses.ts';
 export {
   type PageOutputs,
   pageFiles,
@@ -125,7 +132,7 @@ export {
   type TimerWaiting,
   type WaitShown,
 } from './protocol/awaited.ts';
-export type { BuildShown, ProjectShown } from './protocol/build-shown.ts';
+export type { BuildShown, DiskText, ProjectOnDisk, ProjectShown } from './protocol/build-shown.ts';
 export type {
   Answered,
   Breakpoint,

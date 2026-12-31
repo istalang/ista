@@ -56,7 +56,7 @@ describe("a plug-in's panel, at the place it says it stands at", () => {
     fireEvent.click(sectionHead('Under files'));
     expect(openPanels()).not.toContain('Under files');
     expect(sectionHead('Under files').textContent).toContain('2');
-    showSide('Start');
+    showSide('Debugger');
     expect(screen.queryByRole('button', { name: underFiles })).toBeNull();
   });
 

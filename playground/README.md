@@ -3,7 +3,7 @@ description: what the playground's workspace is (the frame, its panels, the kit 
 owner: tech-lead
 status: active
 applies_to: playground/
-last_verified: 2026-12-31
+last_verified: 2027-01-01
 last_updated: 2027-01-01
 tags: [playground, workspace, vite, testing]
 ---
@@ -81,10 +81,17 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   closes the explorer: the project's tree, then a section per library, the std among them, folded and read only.
 - **Files are made, renamed and deleted in a web page alone,** a deletion asked first. `main.ista`,
   where the program begins, is neither renamed nor deleted; a file renamed begins its undo anew.
-  `ista dev`'s page writes no file.
+  Which files `ista dev`'s project has is the disk's.
+- **One editor in both shells, and one save** (`docs/arch/playground.md`, Editing): ⌘S, Ctrl+S
+  elsewhere, is the frame's, never the browser's. `ista dev`'s page writes the file in front to
+  the disk; until then it is marked unsaved, a dot on its tab and on its row of the files' tree,
+  as in VS Code. A web page keeps every edit as it is made, so nothing there is ever unsaved.
+  Saving builds nothing.
+- **The disk is the truth under `ista dev`:** a file changed there while unedited in the page is
+  taken in; while edited, the page keeps its text, says the disk's changed, and offers to load it.
 - **A breakpoint is its file's:** drawn on its line as the file's own text goes on, kept by the
   browser with the files, set again under a file's new name and gone with a deleted one
-  (`web/editor/breakpoints/project-breakpoints.ts`).
+  (`editor/breakpoints/project-breakpoints.ts`).
 - **The page has places, and a panel says which it stands at** (`frame/places/`,
   `docs/arch/playground-plugins.md`, "Where a panel stands"): the icons of the side panels, the
   side panel open with its sections, the main area's tabs of files and panels over the code, and
@@ -101,10 +108,14 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   all a form asks for is the form's own fields.
 - **The selection** is one start or context with every context it started, or everything; a tab
   counts what the selection leaves out apart.
-- **Start and the header offer `main`** wherever the program has one, locally too; while the
-  first build is made the header's Run main is there, disabled.
+- **The header offers `main`** wherever the program has one, locally too; while the first build
+  is made its Run main is there, disabled.
 - **The header has one button** (`frame/top-bar/top-action.ts`): Stop while a run lives, Build while the
   code is not the build's in use, else Run main. Nothing builds by itself, in either shell.
+- **Any other function starts from the arrow joined to it** (`frame/top-bar/start/`): its list
+  names each with its inputs, `main` left out, and a function's dialog asks for them in the
+  page's one form. It is dimmed wherever nothing can start; beside Stop the function joins the
+  run, else it begins one.
 - **A time is written and typed in the person's own zone** (`kit/words/times.ts`), never UTC:
   the clock starts at the real time and is read against a person's own watch.
 - **The pace can be set before a first start,** in the debugger's Pause box; playing, the clock
@@ -113,8 +124,7 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   document by the frame itself, so a page of anyone's has them.
 - **What the page's own source asks** (an example about to replace edited code) is the one
   message under the header while it stands, before the frame's own.
-- **A `file:line` link** goes to the source in the page (read only locally, the editor in a web
-  page), never to the person's own editor.
+- **A `file:line` link** goes to the source in the page's editor, never to the person's own.
 - **No "app" or "platform" in the page's texts:** a refused start says which stand-in failed and
   that nothing was started, and "Try again" makes a new runner. Tab groups are "Playground" and
   one per package.
@@ -186,7 +196,7 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   the project is a file of the build, one alike the last is not made, and a source is served by
   the path the build names it.
 - **The editor is the one writer of the files.** Every file of the project is a document of the
-  editor's from the start (`web/editor/project-documents.ts`), so making, renaming and deleting one
+  editor's from the start (`editor/project-documents.ts`), so making, renaming and deleting one
   reach the language server as an edit does, on one ordered channel. A build, made only when the
   person asks for one, is asked for by how many changes were sent and waits until the server heard
   as many: no document's own version tells of another's. A moment after each change the session is
@@ -194,9 +204,9 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   the next build lists.
 - **The browser keeps the edited files** (`web/examples/kept-code.ts`), empty folders with them, as
   each change is made.
-- **Monaco with its own language-server client** (`web/editor/`), coloured by the server's
+- **Monaco with its own language-server client** (`editor/`), coloured by the server's
   semantic tokens in the design's colours, read where the editor stands in the frame, so it
-  follows the frame's theme; Monaco's own worker is an entry (`web/editor/editor.worker.ts`).
+  follows the frame's theme; Monaco's own worker is an entry (`editor/widget/editor.worker.ts`).
 - **The frame is given** (`frame`): a page's is `Frame`; the shell's own browser tests give a
   stub, and `web/framed.nightly.test.ts` tests the two together.
 - The workspace's `exports` (`package.json`) are what a page outside it imports; it stays private,

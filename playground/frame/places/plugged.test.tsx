@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { LoadPanel, PanelModule } from '../../kit/panel.ts';
 import { scripted } from '../../kit/scripted.test-kit.ts';
 import { ended, waiting } from '../../panels/testing/leave.test-kit.ts';
+import { diskSource } from '../code/edited-source.test-kit.ts';
 import { Frame } from '../frame.tsx';
 import { icon, showSide } from '../framed.test-kit.tsx';
 import { Broken, type Mail, NewerOutbox, Outbox } from './outbox.test-kit.tsx';
@@ -44,7 +45,7 @@ function loading(...modules: readonly (PanelModule<never> | Error)[]) {
 
 function framed(loadPanel: LoadPanel, events = waiting) {
   const script = scripted();
-  render(<Frame loadPanel={loadPanel} source={{ read: script.read }} view={script.view} />);
+  render(<Frame loadPanel={loadPanel} source={diskSource(script.view)} view={script.view} />);
   script.tell(...events);
   return script;
 }
@@ -64,7 +65,6 @@ describe('the icons of the frame', () => {
     );
     expect(icons.map((each) => each.getAttribute('aria-label'))).toEqual([
       'Files',
-      'Start',
       'Debugger',
       'Calls',
       'Outbox',

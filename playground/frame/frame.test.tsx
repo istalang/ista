@@ -17,14 +17,13 @@ import {
   ended,
   held,
   leftToPerson,
-  mainRunning,
   ready,
   refused,
   waiting,
 } from '../panels/testing/leave.test-kit.ts';
 import { keys } from '../panels/testing/leave-interface.test-kit.ts';
 import { editedSource } from './code/edited-source.test-kit.ts';
-import type { FrameSource } from './frame.tsx';
+import type { EditedSource } from './frame.tsx';
 import {
   bottomTab,
   button,
@@ -41,8 +40,6 @@ import {
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
-/** Start's section of `main`, by its head's name: the function, then its signature. */
-const mainSection = (name: string) => name.startsWith('main');
 const play = /^Play/u;
 const pause = /^Pause: /u;
 const over = /^Step over/u;
@@ -54,7 +51,7 @@ const welcomeTrack = /^welcome.*, (?:awaiting|returned)$/u;
 const heldTimer = /held/iu;
 const EXAMPLE = 'Leave requests';
 
-const web: FrameSource = editedSource(undefined, { examples: <span>{EXAMPLE}</span> });
+const web: EditedSource = editedSource(undefined, { examples: <span>{EXAMPLE}</span> });
 
 /** The kinds of the commands sent that do something, what the page reads by itself left out. */
 const done = ({ sent }: Pick<ReturnType<typeof framed>, 'sent'>) =>
@@ -181,18 +178,6 @@ describe('the frame, by what holds the run up', () => {
     expect(button(stop)).toHaveProperty('disabled', false);
     expect(timeline().textContent).not.toContain('The next start begins clean.');
     expect(showSide('Debugger').textContent).toContain('welcomefailed');
-  });
-
-  it('does not run main again from the header while it runs: Start does, and says it begins clean', () => {
-    framed(mainRunning);
-    expect(screen.queryByRole('button', { name: 'Run main' })).toBeNull();
-    const start = showSide('Start');
-    fireEvent.click(within(start).getByRole('button', { name: mainSection }));
-    expect(start.textContent).toContain('It is already running. Running it again begins clean.');
-    expect(within(start).getByRole('button', { name: 'Start main' })).toHaveProperty(
-      'disabled',
-      false,
-    );
   });
 
   it('hides what returned from the timeline and the tree, when asked', () => {

@@ -9,6 +9,7 @@ import { type ReactNode, useEffect, useRef, useSyncExternalStore } from 'react';
 import { ActionIcon } from '../../kit/blocks/icon.tsx';
 import { fileName } from '../../kit/words/sites.ts';
 import { type MainOpen, type OpenFile, type OpenPanel, tabId } from '../places/main/main-open.ts';
+import { UnsavedDot } from './unsaved-dot.tsx';
 
 const LABEL = 'Open tabs';
 const CHANGED = 'Changed since the last build';
@@ -23,9 +24,12 @@ export function Tab({
   onShow,
   onKeep,
   onClose,
+  isUnsaved = false,
   children,
 }: {
   readonly isShown: boolean;
+  /** Edited and not saved: a dot stands where its cross is, until the pointer is over the tab. */
+  readonly isUnsaved?: boolean;
   /** What it is called, by which its cross is named. */
   readonly name: string;
   /** What it is in full, said as the pointer rests on it. */
@@ -70,11 +74,14 @@ export function Tab({
       </button>
       <button
         aria-label={`Close ${name}`}
-        className={`grid size-5 cursor-pointer place-items-center rounded border-0 bg-transparent text-mute hover:bg-line hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 small:size-9 small:opacity-100 ${isShown ? '' : 'opacity-0'}`}
+        className={`grid size-5 cursor-pointer place-items-center rounded border-0 bg-transparent text-mute hover:bg-line hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 small:size-9 small:opacity-100 ${isShown || isUnsaved ? '' : 'opacity-0'}`}
         onClick={onClose}
         type="button"
       >
-        <ActionIcon name="close" />
+        {isUnsaved ? <UnsavedDot className="group-hover:hidden" /> : null}
+        <span className={isUnsaved ? 'hidden group-hover:contents' : 'contents'}>
+          <ActionIcon name="close" />
+        </span>
       </button>
     </div>
   );
@@ -85,9 +92,11 @@ function FileTab({
   isShown,
   hasErrors,
   isChanged,
+  isUnsaved,
   open,
 }: {
   readonly tab: OpenFile;
+  readonly isUnsaved: boolean;
   readonly isShown: boolean;
   readonly hasErrors: boolean;
   /** Its text is another than the build's in use. */
@@ -100,6 +109,7 @@ function FileTab({
       hint={file}
       isPreview={isPreview}
       isShown={isShown}
+      isUnsaved={isUnsaved}
       name={name}
       onClose={() => open.close(file)}
       onKeep={() => open.keep(file)}
@@ -123,8 +133,11 @@ export function MainTabs({
   errors,
   panelTab,
   changed,
+  unsaved,
 }: {
   readonly open: MainOpen;
+  /** The files edited and not saved. */
+  readonly unsaved: ReadonlySet<string>;
   /** How many errors the code of each file has. */
   readonly errors: ReadonlyMap<string, number>;
   /** A panel's tab, keyed, drawn by whoever draws panels. */
@@ -144,6 +157,7 @@ export function MainTabs({
             hasErrors={errors.has(tab.file)}
             isChanged={changed.includes(tab.file)}
             isShown={tabId(tab) === front}
+            isUnsaved={unsaved.has(tab.file)}
             key={tabId(tab)}
             open={open}
             tab={tab}

@@ -46,6 +46,7 @@ export function Form({
   tone = 'primary',
   isDisabled = false,
   empty,
+  actions = 'start',
   onSubmit,
   children,
 }: {
@@ -60,6 +61,8 @@ export function Form({
   readonly isDisabled?: boolean;
   /** What is said where there is no field to fill in. */
   readonly empty?: string;
+  /** Where its buttons stand: at the `end` in a dialog, which they close, its own button last. */
+  readonly actions?: 'start' | 'end';
   /**
    * Takes the values, in the fields' order, each as the JSON its type reads, whole numbers
    * exact. What it gives back refuses them, in words.
@@ -88,6 +91,11 @@ export function Form({
       .then((refused) => setTyping((held) => ({ ...held, tried: false, refused })))
       .catch((error: unknown) => setTyping((held) => ({ ...held, refused: thrownMessage(error) })));
   };
+  const own = (
+    <Button isDisabled={isDisabled} onPress={send} tone={tone}>
+      {submit}
+    </Button>
+  );
   return (
     <div className="flex flex-col gap-3">
       {fields.length === 0 && empty !== undefined ? <Text muted={true}>{empty}</Text> : null}
@@ -114,11 +122,18 @@ export function Form({
           {typing.refused}
         </div>
       )}
-      <Actions>
-        <Button isDisabled={isDisabled} onPress={send} tone={tone}>
-          {submit}
-        </Button>
-        {children}
+      <Actions at={actions}>
+        {actions === 'end' ? (
+          <>
+            {children}
+            {own}
+          </>
+        ) : (
+          <>
+            {own}
+            {children}
+          </>
+        )}
       </Actions>
     </div>
   );

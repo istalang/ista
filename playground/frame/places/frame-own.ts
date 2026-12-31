@@ -8,14 +8,14 @@
 import { createContext, useContext } from 'react';
 import type { PlacesHeld } from '../../view/pace/places-asked.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
-import type { PageCode } from '../code/code-pane.tsx';
+import type { EditedCode } from '../code/code-pane.tsx';
 import type { ExplorerEdits } from '../code/explorer/editing.ts';
 
 export interface FrameOwn {
-  readonly page: PageCode;
+  readonly page: EditedCode;
   /** The code as the page looks at it. */
   readonly code: CodeLooked;
-  /** What a person changes of the project's files; none where the page only reads them. */
+  /** What a person changes of which files the project has; none where that is not the page's. */
   readonly edits: ExplorerEdits | undefined;
   /** The places of what ran, asked once for the page. */
   readonly places: PlacesHeld;

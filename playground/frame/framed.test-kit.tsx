@@ -7,22 +7,22 @@ import type { EventBody } from '@istalang/ista/playground';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { LoadPanel } from '../kit/panel.ts';
 import { type Scripted, scripted } from '../kit/scripted.test-kit.ts';
-import { Frame, type FrameSource } from './frame.tsx';
+import { diskSource } from './code/edited-source.test-kit.ts';
+import { type EditedSource, Frame } from './frame.tsx';
 
 const noPanels: LoadPanel = () => Promise.reject(new Error('no panel is listed'));
-
-/** A page reading the project's files, every file empty. */
-const local: FrameSource = { read: () => Promise.resolve({ text: '', spans: [] }) };
 
 /** The frame rendered over a script told `events`, its commands answered as `answered` says. */
 export function framed(
   events: readonly EventBody[],
-  source: FrameSource = local,
+  source?: EditedSource,
   loadPanel: LoadPanel = noPanels,
   answered?: Parameters<typeof scripted>[0],
 ): Scripted {
   const script = scripted(answered);
-  render(<Frame loadPanel={loadPanel} source={source} view={script.view} />);
+  render(
+    <Frame loadPanel={loadPanel} source={source ?? diskSource(script.view)} view={script.view} />,
+  );
   script.tell(...events);
   return script;
 }

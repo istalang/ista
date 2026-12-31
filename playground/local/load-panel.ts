@@ -7,6 +7,8 @@
  *   it, so a stylesheet asked for first lacks them.
  * - **The old stylesheet stays until the new one has loaded,** so nothing is drawn unstyled
  *   between the two; a new one that fails to load leaves the old in place and fails the load.
+ * - **Only the one stylesheet is replaced,** told by its address: the page links others the
+ *   server builds nothing of (the editor's), which a load must leave.
  * - Every load asks for a stylesheet of its own number: two panels at one attempt must not share
  *   an address the browser already holds.
  */
@@ -20,12 +22,19 @@ export interface LoadSeams {
   readonly importModule: (address: string) => Promise<PanelModule<never>>;
 }
 
-/** The page's stylesheet replaced by the one at `address`, once that one has loaded. */
+/** The page's one stylesheet replaced by the one at `address`, once that one has loaded. */
 function stylesheetSwapped(document: Document, address: string): Promise<void> {
   const next = document.createElement('link');
   next.rel = 'stylesheet';
   next.href = address;
-  const old = [...document.head.querySelectorAll('link')].filter(({ rel }) => rel === next.rel);
+  const { pathname } = new URL(address);
+  // The one stylesheet alone, by its address whatever its attempt: any other the page links (the
+  // editor's own) is no part of it, and stays.
+  const old = [...document.head.querySelectorAll('link')].filter(
+    (link) =>
+      link.rel === next.rel &&
+      new URL(link.getAttribute('href') ?? '', address).pathname === pathname,
+  );
   return new Promise((resolve, reject) => {
     next.addEventListener('load', () => {
       for (const link of old) {

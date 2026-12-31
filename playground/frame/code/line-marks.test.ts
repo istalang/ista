@@ -7,9 +7,10 @@
 
 import type { EventBody, RecordedStep, Site } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
+import { marksIn } from '../../editor/marks/editor-marks.ts';
 import { scripted } from '../../kit/scripted.test-kit.ts';
 import { builds, waiting } from '../../panels/testing/leave.test-kit.ts';
-import { lookedMarks, marksIn, standingMarks, withLink } from './line-marks.ts';
+import { lookedMarks, standingMarks, withLink } from './line-marks.ts';
 
 const module = '/pkg/main';
 

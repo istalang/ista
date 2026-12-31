@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { devProcess, freePort, pageAt } from '../../../src/cli/commands/dev/dev.test-kit.ts';
 import { isOfLibrary } from '../../../src/foundation/language/names/code-owner.ts';
-import { localAddresses, panelKey } from '../../../src/playground/page/local-addresses.ts';
+import { localAddresses, panelKey } from '../../../src/playground/page/local/local-addresses.ts';
 import {
   type PanelSession,
   panelSessionOf,

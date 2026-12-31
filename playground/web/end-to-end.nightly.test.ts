@@ -13,6 +13,12 @@ import type { Page } from 'playwright';
 import { expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import { openedPage } from '../browser.test-kit.ts';
+import {
+  editorBreakpoints,
+  editorMarginPressed,
+  editorMarked,
+  editorValues,
+} from '../editor/marks/editor-marked.test-kit.ts';
 import { bothShellsTests } from '../frame/both-shells.test-kit.ts';
 import {
   buildStands,
@@ -30,12 +36,6 @@ import {
   timelineShown,
 } from '../frame/frame-driven.test-kit.ts';
 import { buildPressed, topButton } from '../frame/top-button.test-kit.ts';
-import {
-  editorBreakpoints,
-  editorMarginPressed,
-  editorMarked,
-  editorValues,
-} from './testing/editor-marked.test-kit.ts';
 import { examplePicker, pickExample } from './testing/example-picked.test-kit.ts';
 
 const timeout = longTestTimeout;

@@ -30,7 +30,7 @@ export interface TreeEditing {
 
 /** What the explorer changes, where the page edits the project. */
 export interface ExplorerEdits {
-  readonly main: string;
+  readonly main: string | undefined;
   readonly listed: FilesListed;
   readonly changes: FileChanges;
   /** Asks before the file or the folder at a path is deleted. */

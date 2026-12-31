@@ -1,7 +1,8 @@
 /**
  * `ista dev` end to end: the built
  * executable as a process of its own on a copy of the playground's fixture project, and the page
- * it serves, the build's, in a real browser. A file edited and its build taken, the page reaching
+ * it serves, the build's, in a real browser. A file edited on the disk and its build taken, one
+ * edited in the page and saved, the disk's change under either, the page reaching
  * a restarted `ista dev` and starting over, and what the frame must do in either shell: `main`
  * started from the page, a held call answered in "to answer", the run walked back and forward with
  * the lines of the code marked (../frame/both-shells.test-kit.ts), and the project's files beside
@@ -13,6 +14,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import process from 'node:process';
 import type { Page } from 'playwright';
 import { expect, it } from 'vitest';
 import { devProcess, fixtureProject, freePort } from '../../src/cli/commands/dev/dev.test-kit.ts';
@@ -24,6 +26,12 @@ import {
 import { tempProject } from '../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import { browserPage } from '../browser.test-kit.ts';
+import {
+  editorBreakpoints,
+  editorMarginPressed,
+  editorMarked,
+  editorValues,
+} from '../editor/marks/editor-marked.test-kit.ts';
 import { bothShellsTests } from '../frame/both-shells.test-kit.ts';
 import {
   codeRegion,
@@ -33,7 +41,7 @@ import {
   firstLineInSight,
   tabsOpen,
 } from '../frame/code/code-driven.test-kit.ts';
-import { jobs, linkedProgram, prices } from '../frame/code/linked-project.test-kit.ts';
+import { jobs, LINKED, linkedProgram, prices } from '../frame/code/linked-project.test-kit.ts';
 import { codeInShellsTests } from '../frame/code-in-shells.test-kit.ts';
 import {
   contextStands,
@@ -62,8 +70,9 @@ async function running(
   change: (text: string) => string = (text) => text,
   cwd: string = fixtureProject(),
 ) {
+  const read = () => readFileSync(join(cwd, 'main.ista'), 'utf8');
   const rewrite = (next: (text: string) => string) =>
-    writeFileSync(join(cwd, 'main.ista'), next(readFileSync(join(cwd, 'main.ista'), 'utf8')));
+    writeFileSync(join(cwd, 'main.ista'), next(read()));
   rewrite(change);
   const home = tempProject();
   const port = await freePort();
@@ -71,7 +80,7 @@ async function running(
   const page = await browserPage(dev.address);
   await page.setViewportSize(wide);
   await ready(page);
-  return { page, dev, rewrite, restarted: () => devProcess(cwd, home, port) };
+  return { page, dev, read, rewrite, restarted: () => devProcess(cwd, home, port) };
 }
 
 const buildSaid = /^Build \d+/u;
@@ -98,8 +107,6 @@ async function ranToTheEnd(page: Page): Promise<void> {
 const LOST = 'Lost the connection to ista on this computer.';
 const RESTARTED = 'Connected again, but the playground was restarted. This is a fresh session.';
 
-const breakpointMargin = /^Breakpoint on line /u;
-
 const lastLine = /main\.ista:25$/u;
 
 it('builds an edited file when asked and never by itself, what ran kept until then', {
@@ -107,7 +114,7 @@ it('builds an edited file when asked and never by itself, what ran kept until th
 }, async () => {
   const { page, rewrite } = await running();
   // The fixture plug-in's side panel is listed after the page's own.
-  expect(await sideTitles(page)).toEqual(['Files', 'Start', 'Debugger', 'Calls', 'Outbox']);
+  expect(await sideTitles(page)).toEqual(['Files', 'Debugger', 'Calls', 'Outbox']);
   rewrite(logged('edited once'));
   // A file changed on disk builds nothing: the page says the build is behind, and offers Build.
   await build(page).getByText('Build 1, behind your code').waitFor();
@@ -123,12 +130,11 @@ it('builds an edited file when asked and never by itself, what ran kept until th
   await build(page).getByText('Build 2, behind your code').waitFor();
   await logs.getByText('Lines may have moved').waitFor();
   expect(await logs.getByText('edited once').count()).toBe(1);
-  // The file is shown as the build in use read it, whose lines the run's are, until the next build.
-  await codeRegion(page).getByText('log.info("edited once")').waitFor();
+  // The file is shown as the disk holds it, which is the truth: the run's lines are the build's.
+  await codeRegion(page).getByText('log.info("edited twice")').waitFor();
 
   await buildPressed(page);
   await build(page).getByText('Build 3, up to date').waitFor();
-  await codeRegion(page).getByText('log.info("edited twice")').waitFor();
   await timelineShown(page);
   expect(await contextsListed(page)).toEqual([]);
   await ranToTheEnd(page);
@@ -178,38 +184,58 @@ it('goes to a line of the project’s code from where main stands', {
   await codeRegion(page).getByText('id + sent()').waitFor();
 });
 
-/** The lines the code marks, each as `line:mark`, the lines a replay did not run left out. */
-const codeMarked = (page: Page): Promise<readonly string[]> =>
-  codeRegion(page)
-    .locator('[data-mark]')
-    .evaluateAll((lines) =>
-      lines
-        .map((line) => `${line.getAttribute('data-line')}:${line.getAttribute('data-mark')}`)
-        .filter((marked) => !marked.endsWith(':dim')),
-    );
-
-/** The values the code writes beside its lines. */
-const codeValues = (page: Page): Promise<readonly string[]> =>
-  codeRegion(page)
-    .locator('[data-line] [data-value]')
-    .evaluateAll((all) => all.map((value) => value.textContent ?? ''));
-
-/** The margins of the code's lines. */
-const margins = (page: Page) => codeRegion(page).getByRole('button', { name: breakpointMargin });
-
 bothShellsTests({
-  codeMarked,
-  codeValues,
-  marginPressed: (page, line) =>
-    codeRegion(page)
-      .getByRole('button', { name: `Breakpoint on line ${line}`, exact: true })
-      .click(),
-  breakpoints: (page) =>
-    margins(page).evaluateAll((all) =>
-      all.filter((each) => each.ariaPressed === 'true').map((each) => each.textContent ?? ''),
-    ),
+  codeMarked: editorMarked,
+  codeValues: editorValues,
+  marginPressed: editorMarginPressed,
+  breakpoints: editorBreakpoints,
   fixture: async () => (await running()).page,
   looping: async () => (await running(() => loop)).page,
+});
+
+const UNSAVED = 'Unsaved';
+const TYPED = '# typed in the page';
+const saveKey = process.platform === 'darwin' ? 'Meta+s' : 'Control+s';
+
+/** Types `text` on a line of its own at the end of the file shown. */
+async function typedAtEnd(page: Page, text: string): Promise<void> {
+  await codeRegion(page).locator('.monaco-editor .view-lines').click();
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+End' : 'Control+End');
+  await page.keyboard.type(`\n${text}`);
+}
+
+const unsavedMarks = (page: Page): Promise<number> => page.getByTitle(UNSAVED).count();
+
+it('marks a file edited in the page as unsaved, and writes it to the disk at the save key alone', {
+  timeout,
+}, async () => {
+  const { page, read } = await running();
+  await typedAtEnd(page, TYPED);
+  // Its tab's and its row's in the files' tree.
+  await expect.poll(() => unsavedMarks(page)).toBe(2);
+  expect(read()).not.toContain(TYPED);
+  await page.keyboard.press(saveKey);
+  await expect.poll(() => unsavedMarks(page)).toBe(0);
+  expect(read()).toContain(TYPED);
+  // Saved, it is ahead of the build, and nothing was built of it.
+  await build(page).getByText('Build 1, behind your code').waitFor();
+});
+
+it('takes in a file the disk changed while it stood unedited, and asks of one edited here', {
+  timeout,
+}, async () => {
+  const { page, rewrite, read } = await running();
+  rewrite(logged('theirs'));
+  await codeRegion(page).getByText('theirs').waitFor();
+  await typedAtEnd(page, TYPED);
+  await expect.poll(() => unsavedMarks(page)).toBe(2);
+  rewrite(logged('theirs again'));
+  await strip(page).getByText('main.ista changed on the disk while you edited it here.').waitFor();
+  await codeRegion(page).getByText(TYPED).waitFor();
+  await page.getByRole('button', { name: 'Load the disk’s' }).click();
+  await codeRegion(page).getByText('theirs again').waitFor();
+  await expect.poll(() => unsavedMarks(page)).toBe(0);
+  expect(read()).not.toContain(TYPED);
 });
 
 /** Scrolls past many lines, in pixels, and how long the page takes to stand after it, in milliseconds. */
@@ -234,6 +260,46 @@ function linkedProject(): string {
   });
   return join(root, 'shop');
 }
+
+it('says what is wrong in what is typed as it is typed, and takes no typing in a library’s file', {
+  timeout,
+}, async () => {
+  const cwd = linkedProject();
+  const { page } = await running(undefined, cwd);
+  await typedAtEnd(page, 'fn wrong() -> Int: "no"');
+  // The language server's word on the page's text: the disk holds none of it, nor any build.
+  await codeRegion(page).locator('.squiggly-error').first().waitFor();
+  await expect.poll(() => unsavedMarks(page)).toBe(2);
+
+  const library = join(cwd, '../kit/jobs.ista');
+  await page.getByRole('region', { name: 'Files' }).getByRole('button', { name: LINKED }).click();
+  await fileRow(page, 'jobs.ista').click();
+  await codeRegion(page).getByText('read only').waitFor();
+  await typedAtEnd(page, TYPED);
+  await page.keyboard.press(saveKey);
+  expect(await codeRegion(page).getByText(TYPED).count()).toBe(0);
+  // The project's edited file alone is marked still, and the library's stands as it was.
+  expect(await unsavedMarks(page)).toBe(2);
+  expect(readFileSync(library, 'utf8')).toBe(jobs);
+});
+
+it('hears of a file changed while ista dev was stopped, what was typed here kept', {
+  timeout,
+}, async () => {
+  const { page, dev, rewrite, read, restarted } = await running();
+  await typedAtEnd(page, TYPED);
+  await expect.poll(() => unsavedMarks(page)).toBe(2);
+  await dev.stop();
+  rewrite(logged('while away'));
+  await restarted();
+  await strip(page)
+    .getByText('main.ista changed on the disk while you edited it here.')
+    .waitFor({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Keep mine' }).click();
+  await page.keyboard.press(saveKey);
+  await expect.poll(() => unsavedMarks(page)).toBe(0);
+  expect(read()).toContain(TYPED);
+});
 
 codeInShellsTests(async () => (await running(undefined, linkedProject())).page);
 

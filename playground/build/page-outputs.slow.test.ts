@@ -12,11 +12,12 @@ const importedChunk = /from\s*"\.\/(?<chunk>[^"]+)"/gu;
 const builtPage = new URL('playground-page/', distRoot());
 
 /**
- * The most the local page's scripts may weigh together, minified, in characters. A build for
- * release weighs 0.63 MB, and weighed 1.73 MB before the package said its modules have no import
- * side effects; the build a test run makes carries React's development build, 0.25 MB more.
+ * The most the local page's scripts may weigh together, minified, in characters: the page's own,
+ * 0.9 MB with React's development build (0.63 MB built for release, and 1.73 MB before the
+ * package said its modules have no import side effects), and its editor, 4.2 MB of Monaco with
+ * none of its languages (editor-alone.ts; with them, 14 MB).
  */
-const pageBudget = 1_000_000;
+const pageBudget = 5_500_000;
 const read = (file: string): string => readFileSync(new URL(file, builtPage), 'utf8');
 const shared = ['react', 'react/jsx-runtime', 'react-dom', '@istalang/ista/playground/kit'];
 

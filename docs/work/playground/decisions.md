@@ -567,3 +567,17 @@ timeline, so it runs beside the two phases in flight.
 keeping the choice for the session only.
 
 **Where.** `plan.md` § P12, `design-next.md` § What the timeline shows, `design-filter/`.
+
+## A saved file keeps its byte order mark
+
+**Question.** P10's QA found that saving an edited file that began with a byte order mark
+drops the mark; the spec is silent.
+
+**Decided.** The save keeps it: saving changes only what the person edited.
+
+**Why.** A save that silently rewrites bytes the person never touched shows up as a diff they
+did not make.
+
+**Alternatives.** Dropping it (the mark is useless in UTF-8, but that is a formatter's call).
+
+**Where.** P10, the dev server's write.

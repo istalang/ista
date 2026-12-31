@@ -1,5 +1,5 @@
 ---
-description: recheck by hand of the scale slider and the ruler, and of lanes that belong to one function with names written as calls — both defects fixed, lanes and names as designed, one defect left in windows narrower than 1023 px
+description: recheck by hand of the scale slider and the ruler, and of lanes that belong to one function with names written as calls — all fixed and as designed, the bar in narrow windows (W1) by the recheck at its end
 owner: playground
 status: active
 applies_to: playground
@@ -11,7 +11,7 @@ tags: [playground, ui, qa, exploratory]
 # Exploratory QA 9: the bar, the ruler, the names
 
 **Verdict: approve.** Both entries of `exploratory-qa-8.md` are fixed, and the lanes and names are as
-designed. One wrong is left (W1), in windows narrower than 1023 px.
+designed. The one wrong found (W1), in windows narrower than 1023 px, is fixed since (The recheck).
 
 Tested at ed46701a12 in Playwright's Chromium, 1440 px wide unless said. Screenshots are in
 `/private/tmp/claude-501/s/141799798138/scratchpad/exploratory-qa-9/`.
@@ -50,9 +50,19 @@ at stays in sight.
 - Not held against the approve: nothing is lost at 1023 px and up, each control can still be reached,
   and the bar scrolled at a phone's width before the slider came. `bar900`
 
-## Rough, still
+## The recheck at 1bfdd72302
 
-- A job's place reads "awaiting no answer yet", then "answered: answered" (`exploratory-qa-8.md`).
+Leave with one request answered and the clock a week on, at places 18, 40 and 73, in eleven widths from
+1440 to 360 px. Screenshots are in `exploratory-qa-10/`, beside the folder named above.
+
+- **W1 is fixed.** No control is past the edge, covered or over another, and nothing of the bar or the
+  page scrolls sideways. At 1440 and 1280 px it is one row. At 1024 and 900 the two ticks and the
+  slider are in a row below. At 800 the time joins them there. At 390 there are five rows.
+- **The tracks keep their room:** 132 px of them at 390 px wide, whether the window is 900, 844 or 667
+  px high, since the bottom panel grows with its bar.
+- **"awaiting no answer yet" and "answered: answered" are gone:** places 18, 20 and 22 of Leave read
+  "awaiting askManager" and "answered: askManager". This report first called them still there, carried
+  over from `exploratory-qa-8.md` without trying again. That was a mistake.
 
 ## Not reached
 

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-31
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 tags: [playground, plug-ins, host-modules, panels, kit]
 ---
 
@@ -155,8 +155,8 @@ A panel says where the page draws it, in the list its host module gives (`place`
 | `{ at: 'main', icon? }` | a tab of the main area per item it is opened at, beside the files', under its icon where it names one; listed nowhere until something opens it |
 
 - **One rule of a panel's name** (`panelNamed`), for `open`, `isInFront` and `under` alike: a bare id is the
-  plug-in's own panel if it lists one by that id, else one of the page's (`files`, `start`,
-  `debugger`, `calls`, `logs`, `timeline`); another plug-in's is named by its whole key. A plug-in
+  plug-in's own panel if it lists one by that id, else one of the page's (`files`, `debugger`,
+  `calls`, `logs`, `timeline`); another plug-in's is named by its whole key. A plug-in
   may give no panel an id of the page's own.
 - A section stands under a side panel only. One naming a section, or nothing, stands as a side
   panel of its own, and the page says so: a plug-in's mistake hides no panel.
@@ -243,7 +243,7 @@ after it threw or its file changed, so a module the page holds is never given ag
   quotes, in the page's built scripts and HTML and in a panel's sources alike; Tailwind drops what is none.
 - What the page's build tells `ista dev` of its shared modules and stylesheet has its
   one home in the package (`src/playground/page/page-outputs.ts`), as have the server's addresses
-  (`src/playground/page/local-addresses.ts`): the package cannot import the workspace.
+  (`src/playground/page/local/local-addresses.ts`): the package cannot import the workspace.
 - **In a web page** (`createPlayground`, `playground/README.md`) the page's bundler holds every
   module: the page gives a table of its panels by the address each host module lists, and the
   runner's worker holds the host modules. No file changes under a page, so `attempt` is not read.

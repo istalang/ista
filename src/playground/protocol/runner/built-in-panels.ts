@@ -10,7 +10,6 @@ export const framePanelIds = { files: 'files', timeline: 'timeline' } as const;
 
 /** The panels written as a plug-in's are, over the whole view. */
 export const builtInIds = {
-  start: 'start',
   debugger: 'debugger',
   logs: 'logs',
   calls: 'calls',

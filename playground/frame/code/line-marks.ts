@@ -1,6 +1,6 @@
 /**
- * The marks on the code's lines (docs/arch/playground.md, The record), the page's editor's and those of the
- * files read only alike.
+ * The marks on the code's lines (docs/arch/playground.md, The record), the page's editor's and a
+ * source's shown read only (the kit's) alike.
  *
  * - **As the program stands:** where what is selected awaits, the line stood on, where it failed,
  *   a build's errors.
@@ -38,12 +38,6 @@ export interface Marks {
 export interface CodeMarks {
   readonly byModule: ReadonlyMap<string, Omit<Marks, 'rest'>>;
   readonly rest?: LineMark;
-}
-
-/** The marks `code` has for the lines of `module`. */
-export function marksIn({ byModule, rest }: CodeMarks, module: string): Marks {
-  const { marked = new Map(), values = new Map() } = byModule.get(module) ?? {};
-  return { marked, values, ...(rest === undefined ? {} : { rest }) };
 }
 
 /**

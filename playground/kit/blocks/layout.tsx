@@ -138,12 +138,15 @@ export function Card({
 export function Actions({
   children,
   note,
+  at = 'start',
 }: {
   readonly children: ReactNode;
   readonly note?: string | undefined;
+  /** `end` where they close what they stand in (a dialog): at its far end, in the order written. */
+  readonly at?: 'start' | 'end';
 }): ReactNode {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className={`flex flex-wrap items-center gap-2 ${at === 'end' ? 'justify-end' : ''}`}>
       {note === undefined ? null : <span className="text-[13px] text-mute">{note}</span>}
       {children}
     </div>

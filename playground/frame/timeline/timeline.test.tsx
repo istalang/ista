@@ -13,6 +13,7 @@ import { scripted } from '../../kit/scripted.test-kit.ts';
 import { dueHeld, ended, ready, waiting } from '../../panels/testing/leave.test-kit.ts';
 import { welcomeStop } from '../../panels/testing/leave-history.test-kit.ts';
 import { waitingInLibrary } from '../../panels/testing/leave-library.test-kit.ts';
+import { diskSource } from '../code/edited-source.test-kit.ts';
 import { Frame } from '../frame.tsx';
 import { Selecting } from '../places/outbox.test-kit.tsx';
 import {
@@ -76,7 +77,7 @@ describe('the line, as a slider at the present', () => {
     ['stopped as it waited', ended.stopped, 'requestLeave 1, awaiting, ended, '],
   ])('says how what is selected stands, once it %s', (_how, events, said) => {
     const script = scripted();
-    render(<Frame loadPanel={noPanel} source={{ read: script.read }} view={script.view} />);
+    render(<Frame loadPanel={noPanel} source={diskSource(script.view)} view={script.view} />);
     act(() => {
       script.tell(...events);
       script.view.select({ start: 'requestLeave#1' });
@@ -110,7 +111,7 @@ describe("the timeline's scale", () => {
     cleanup();
     // A page of its own, with nothing of the first but what the browser kept.
     const script = scripted();
-    render(<Frame loadPanel={noPanel} source={{ read: script.read }} view={script.view} />);
+    render(<Frame loadPanel={noPanel} source={diskSource(script.view)} view={script.view} />);
     script.tell(...waiting);
     await waitFor(() => expect(scale().value).toBe('1'));
   });
@@ -133,7 +134,7 @@ describe("the timeline's scale", () => {
 describe('the position looked at', () => {
   it('has no line to move, and no step to take, while nothing has happened', () => {
     const script = scripted();
-    render(<Frame loadPanel={noPanel} source={{ read: script.read }} view={script.view} />);
+    render(<Frame loadPanel={noPanel} source={diskSource(script.view)} view={script.view} />);
     script.tell(...ready);
     expect(screen.queryByRole('slider')).toBeNull();
     for (const name of [...stepNames, toTheEnd]) {
@@ -373,7 +374,7 @@ describe('the timeline, by what happened', () => {
 
   it('lets a due timer through while the run lives, and says it never went off once it ended', () => {
     const script = scripted();
-    render(<Frame loadPanel={noPanel} source={{ read: script.read }} view={script.view} />);
+    render(<Frame loadPanel={noPanel} source={diskSource(script.view)} view={script.view} />);
     act(() => {
       script.tell(...dueHeld);
     });
