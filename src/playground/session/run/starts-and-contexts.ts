@@ -48,7 +48,7 @@ import {
   type WaitShown,
 } from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing } from '../../protocol/page-events.ts';
-import { type RanBy, type StartedBy, streamOf } from '../../protocol/ran-by.ts';
+import { type RanBy, type StartedBy, sameRan, streamOf } from '../../protocol/ran-by.ts';
 import type { RecordedValue } from '../../protocol/record/record-protocol.ts';
 import type { StartEnd, Told, WaitTold } from '../../protocol/runner/runner-told.ts';
 import type { TimeTold } from '../../protocol/time-told.ts';
@@ -240,7 +240,7 @@ export class StartsAndContexts {
     const by = { context: name };
     const known = this.#context(name);
     const crashed = this.#seams.calls.crashed?.by;
-    if (known?.state === 'failed' && crashed !== undefined && streamOf(crashed) === streamOf(by)) {
+    if (known?.state === 'failed' && sameRan(crashed, by)) {
       // A crash failed it, and its run ends: another start may serve its job again before that,
       // and what it commits then is nothing. It failed, once.
       return;
