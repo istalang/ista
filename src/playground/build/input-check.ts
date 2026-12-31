@@ -16,13 +16,13 @@
  *   and every start's parameters as its codecs read them, with every type they name
  *   (definition/formats/interface.ts), so nothing of the program runs to check, and the check is
  *   the one a form derives its fields from.
- * - The schemas are read by the one reader of them (definition/formats/schema-check.ts).
+ * - The schemas are read by the one reader of them (definition/formats/schemas/schema-check.ts).
  * - A function the interface doesn't list is not checked here: whoever takes it refuses it by name.
  */
 
 import { decodeJson } from '../../definition/formats/codec.ts';
 import type { JsonValue, ProgramInterface } from '../../definition/formats/interface.ts';
-import { schemaCheck } from '../../definition/formats/schema-check.ts';
+import { schemaCheck } from '../../definition/formats/schemas/schema-check.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import type { JsonText } from '../protocol/json-text.ts';

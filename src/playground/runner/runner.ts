@@ -32,11 +32,9 @@ import { hostProblemWords, hostsTogether } from '../../runtime/host/boundary/hos
 import { type ModuleImport, platformImport } from '../../runtime/host/boundary/module-import.ts';
 import type { PacedRun } from '../../runtime/host/entries/paced-run.ts';
 import type { Answer } from '../../runtime/instance-state.ts';
-import { paceLive } from '../../runtime/program.ts';
+import { type LiveCode, paceLive } from '../../runtime/program.ts';
 import { freshSeed } from '../../runtime/random-draws.ts';
 import { isRefusal, Refusal } from '../../runtime/refusal.ts';
-import type { CompiledProgram } from '../../runtime/run/compiled/instantiation.ts';
-import { Recordings } from '../../runtime/run/compiled/recording/recordings.ts';
 import { stdNatives } from '../../stdlib/natives.ts';
 import { type InputChecks, inputChecksOf } from '../build/input-check.ts';
 import type { Channel } from '../protocol/runner/runner-channel.ts';
@@ -53,7 +51,7 @@ type Load = Extract<Turn, { kind: 'load' }>;
 
 /** A build loaded: its program, its externs watched, its stand-ins connected. */
 interface Loaded {
-  readonly program: BareProgram<CompiledProgram>;
+  readonly program: BareProgram<LiveCode['code']>;
   readonly externs: WatchedExterns;
   readonly standIns: ConnectedStandIns;
   /** Whether a start is refused: for what `loaded` told. */
@@ -72,7 +70,7 @@ async function loadedBuild(
   send: (told: Told) => void,
 ): Promise<Loaded> {
   const { default: program } = (await imported(textModuleAddress(ask.program))) as {
-    readonly default: BareProgram<CompiledProgram>;
+    readonly default: BareProgram<LiveCode['code']>;
   };
   const {
     externs: given,
@@ -182,16 +180,12 @@ class RunnerLoop {
         seed: freshSeed(),
         clock: this.#clock,
         externs: held.externs.externs,
-        sited: true,
-        recording: new Recordings(told.listening),
         reports: {
-          logs: (records) =>
-            send({
-              kind: 'logged',
-              records: records.map((each) => logTold(each, { context: each.instance })),
-            }),
+          logs: (records) => send({ kind: 'logged', records: records.map(logTold) }),
           // Its commit tells the same of it, heard by a call or not.
           panicked: () => undefined,
+        },
+        observer: {
           committed: ({ instance, parent, own, state, waits, calls, open }) =>
             send({
               kind: 'committed',
@@ -203,17 +197,17 @@ class RunnerLoop {
               calls,
               open,
             }),
-          waiting: (start, waits) =>
-            send({ kind: 'waiting', start, waits: waits.map((wait) => timeTold(wait)) }),
+          waiting: ({ name }, waits) =>
+            send({ kind: 'waiting', start: name, waits: waits.map((wait) => timeTold(wait)) }),
           delegated: (delegation) => send({ kind: 'delegated', ...delegation }),
+          recording: told.recording,
         },
       },
       { code: held.program.code },
       {
         ended: (start, end, returned) =>
           send({ kind: 'ended', start, end: startEnd(end, returned) }),
-        logged: (record) =>
-          send({ kind: 'logged', records: [logTold(record, { start: record.instance })] }),
+        logged: (record) => send({ kind: 'logged', records: [logTold(record)] }),
         answered: (answer) => this.#returned(answer),
       },
     );

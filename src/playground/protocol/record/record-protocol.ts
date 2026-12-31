@@ -9,7 +9,7 @@
  *   and keeping its number when earlier ones are dropped, with what a page can't derive resolved:
  *   a function's name and a statement's line, which the build's names hold
  *   (build/record-names.ts). What a statement changed is told with it.
- * - **A value is the record's own** (`Shown`, runtime/run/compiled/recording/events.ts) as JSON
+ * - **A value is the record's own** (`Shown`, runtime/observer/record.ts) as JSON
  *   carries it, its names resolved: a whole number as its digits, since JSON's number is a float;
  *   a struct's type and fields by name; a future by what it is of, as the session knows it now
  *   and as a wait on it is told (awaited.ts): a context, a timer, or an external call by the
@@ -19,7 +19,7 @@
 
 import type { SpecialFloat } from '../../../definition/values/values.ts';
 import type { CodeOwner } from '../../../foundation/language/names/code-owner.ts';
-import type { Site } from '../../../runtime/instance-state.ts';
+import type { Site } from '../../../runtime/observer/sites.ts';
 import type { Awaited } from '../awaited.ts';
 
 /** A text past the record's size: its start, and how long it is. */

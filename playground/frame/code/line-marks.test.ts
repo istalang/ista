@@ -13,7 +13,13 @@ import { lookedMarks, marksIn, standingMarks, withLink } from './line-marks.ts';
 
 const module = '/pkg/main';
 
-const site = (line: number): Site => ({ function: `${module}.main`, module, line, column: 3 });
+const site = (line: number): Site => ({
+  function: `${module}.main`,
+  module,
+  line,
+  column: 3,
+  whose: 'author',
+});
 
 /** What the page holds once `events` are told. */
 function viewedAfter(...events: readonly EventBody[]) {

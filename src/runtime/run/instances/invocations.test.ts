@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import type { RunTables } from '../../../definition/run/run-tables.ts';
 import { addHolders, holdersOf } from '../../../definition/values/builders.ts';
 import { valueSemanticsOf } from '../../../definition/values/equality.ts';
 import type { Value } from '../../../definition/values/values.ts';
@@ -16,11 +17,22 @@ import { Future } from '../objects/future.ts';
 import type { RunObject } from '../objects/run-object.ts';
 import { Instance } from './instances.ts';
 import { type Invocation, Invocations } from './invocations.ts';
+import { SegmentTold } from './segment-told.ts';
+
+/** No program: nothing here asks whose code a function is. */
+const noTables: RunTables = {
+  modules: [],
+  types: [],
+  functions: [],
+  starts: [],
+  purpose: { kind: 'program' },
+};
 
 /** Invocations of a context over lifetimes that dispose nothing. */
 function told() {
   const lifetimes = new Lifetimes(() => [], valueSemanticsOf([]), unlimitedFuel.spend);
-  const invocations = new Invocations(new Instance('c', true), lifetimes, () => undefined);
+  const segment = new SegmentTold(noTables, () => undefined);
+  const invocations = new Invocations(new Instance('c', true), lifetimes, segment);
   /** An invocation made as `bookkeeping` says, with the future its call runs as. */
   const running = (id: number, bookkeeping?: Invocation['bookkeeping']) => {
     const future = new Future(id);
@@ -41,52 +53,52 @@ function told() {
       listener(1n);
     }
   };
-  return { invocations, running, returns };
+  return { invocations, segment, running, returns };
 }
 
 describe('what the calls into an instance did', () => {
   it('tells a call begun and returned, open between the two', () => {
-    const { invocations, running, returns } = told();
+    const { invocations, segment, running, returns } = told();
     const { future, invocation } = running(1);
-    invocations.began(invocation, 7);
+    segment.began(invocation, 7);
     invocations.attach(future, invocation);
-    expect(invocations.ran).toEqual([{ kind: 'began', function: 7 }]);
+    expect(segment.calls).toEqual([{ kind: 'began', function: 7 }]);
     expect(invocations.open).toBe(1);
     returns(future);
-    expect(invocations.ran.map(({ kind }) => kind)).toEqual(['began', 'returned']);
+    expect(segment.calls.map(({ kind }) => kind)).toEqual(['began', 'returned']);
     expect(invocations.open).toBe(0);
   });
 
   it.each(['jobLoop', 'heldCall'] as const)(
     "tells nothing of the runtime's own, a %s's: no return with no call begun",
     (bookkeeping) => {
-      const { invocations, running, returns } = told();
+      const { invocations, segment, running, returns } = told();
       const { future, invocation } = running(1, bookkeeping);
-      invocations.began(invocation, 7);
+      segment.began(invocation, 7);
       invocations.attach(future, invocation);
       expect(invocations.open).toBe(0);
       returns(future);
-      expect(invocations.ran).toEqual([]);
+      expect(segment.calls).toEqual([]);
     },
   );
 
   it('counts a call withdrawn as open no more, with no return told', () => {
-    const { invocations, running } = told();
+    const { invocations, segment, running } = told();
     const { future, invocation } = running(1);
-    invocations.began(invocation, 7);
+    segment.began(invocation, 7);
     invocations.attach(future, invocation);
     invocations.withdraw(invocation);
     expect(invocations.open).toBe(0);
-    expect(invocations.ran.map(({ kind }) => kind)).toEqual(['began']);
+    expect(segment.calls.map(({ kind }) => kind)).toEqual(['began']);
   });
 
   it('tells the return of a call read back running, begun in the run before', () => {
-    const { invocations, running, returns } = told();
+    const { invocations, segment, running, returns } = told();
     const { future, invocation } = running(1);
     invocations.attach(future, invocation);
     expect(invocations.open).toBe(1);
     returns(future);
-    expect(invocations.ran.map(({ kind }) => kind)).toEqual(['returned']);
+    expect(segment.calls.map(({ kind }) => kind)).toEqual(['returned']);
   });
 });
 
@@ -101,7 +113,7 @@ function answering(root: boolean) {
     valueSemanticsOf([]),
     unlimitedFuel.spend,
   );
-  const invocations = new Invocations(new Instance('c', true), lifetimes, () => undefined);
+  const invocations = new Invocations(new Instance('c', true), lifetimes, undefined);
   const future = new Future(1);
   addHolders(future, 1);
   future.settled = true;

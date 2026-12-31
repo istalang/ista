@@ -15,9 +15,9 @@
  */
 
 import { LastKept } from '../../../foundation/structures/collections/last-kept.ts';
-import type { Shown } from '../../../runtime/run/compiled/recording/events.ts';
-import { withParts } from '../../../runtime/run/compiled/recording/shown-parts.ts';
-import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
+import type { Shown } from '../../../runtime/observer/record.ts';
+import { withParts } from '../../../runtime/observer/record.ts';
+import type { WaitCause } from '../../../runtime/observer/waits.ts';
 import type { Following, StepEvent } from './calls-held.ts';
 
 /** What a frame's future is of, where that was told, and where the frame's end was, once it ended. */

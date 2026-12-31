@@ -145,9 +145,9 @@ build always records and exports every start and every exportable public constan
   run alive it takes the newest build. A person is offered the program's own functions alone
   (`build/own-starts.ts`).
 - **One rule for locations:** a site is the line that really ran, a library's saying so
-  (`Site.library`), and only what the std does stands at the line that called it. A recording
+  (`Site.whose`), and only what the std does stands at the line that called it. A recording
   build tells a library's statements as the person's, and a build lists a library's files among
-  its own, each marked, read as any other and never edited. A call alone says a second line,
+  its own, each saying whose it is, read as any other and never edited. A call alone says a second line,
   `authorSite`, the person's that led to it: a library makes all its calls at one line of its
   own, so that is the line a row of calls shows and links (the kit's `CallLink`).
 
@@ -250,7 +250,9 @@ answers to the runner, at every line. Rejected: a page deciding a hit, which two
 `session/record/` keeps what a recording build's runs told, statement by statement: each statement
 of the person's code with the values it changed, each call and return. Library code is recorded as
 frames only, and the language's own calls not at all, so the stack is known at every step. A
-build that does not record emits the code it did before.
+build that does not record emits code that names no recorder; what every build carries for a host
+that watches is `written` on the entries somebody wrote, and two calls the std makes per delegated
+job, by which a job's context learns its parent.
 
 - **A stream per start and per context** (`streamOf`), in two windows: the last steps of the
   person's frames (10,000) and of every other's (25,000, which holds the ORM example's shop

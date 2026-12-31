@@ -5,7 +5,8 @@
 
 import type { FunctionId, TypeId } from '../../definition/table-ids.ts';
 import type { Value } from '../../definition/values/values.ts';
-import type { Inspection, Site, SpawnOptions } from '../instance-state.ts';
+import type { Inspection, SpawnOptions } from '../instance-state.ts';
+import type { JobLink } from '../observer/jobs.ts';
 
 /** Whose code a context call runs: the program's own, or the job server's (§14). */
 export type CallMaker = 'program' | 'jobs';
@@ -35,24 +36,6 @@ export interface ContextCall {
   readonly key: string;
   readonly call: Value;
   readonly maker: CallMaker;
-}
-
-/**
- * A delegated job (§14), by its stable key: the instance that delegated it and its number there.
- * It ties what the job does as live code, in the run serving it, to the `delegate` that asked and
- * to the wait on its result (run/executions/waits.ts).
- */
-export interface JobLink {
-  readonly instance: string;
-  readonly job: number;
-}
-
-/** A job an instance delegated in a segment it committed, and where its `delegate` stood. */
-export interface Delegation extends JobLink {
-  /** For a host that asks (host/binding.ts `HostBinding.sited`). */
-  readonly site: Site | undefined;
-  /** Where the author's code stood that led to it (`HostCall.authorSite`), for the same host. */
-  readonly authorSite: Site | undefined;
 }
 
 /**

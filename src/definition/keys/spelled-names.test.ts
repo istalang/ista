@@ -1,7 +1,7 @@
-/** A function's name as its author wrote it, from what the toolchain spells. */
+/** A declaration's name as its author wrote it, from what the toolchain spells. */
 
 import { describe, expect, it } from 'vitest';
-import { functionName, modulePath } from './function-names.ts';
+import { declaredName, functionName, modulePath, ownName } from './spelled-names.ts';
 
 describe('a function as its author wrote it', () => {
   it('drops the module, the parameters and the type arguments, whatever they hold', () => {
@@ -40,5 +40,13 @@ describe('a module with a dot in its folder', () => {
   it('keeps the whole path as the module', () => {
     expect(functionName('/pkg/a.b/main.f()')).toBe('f');
     expect(modulePath('/pkg/a.b/main.Leave.approve(/pkg/a.b/main.Leave)')).toBe('/pkg/a.b/main');
+  });
+});
+
+describe('a type as its author wrote it', () => {
+  it('drops its arguments, and its module for its own name', () => {
+    const box = '/pkg/a.b/main.Box<#/pkg/main.Leave<>,(Int,String)>';
+    expect(declaredName(box)).toBe('/pkg/a.b/main.Box');
+    expect(ownName(box)).toBe('Box');
   });
 });

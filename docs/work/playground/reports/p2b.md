@@ -1,6 +1,71 @@
 ---
 status: done
 ---
+PHASE p2b (reopened: plan.md § P2b) — done
+
+SHIPPED:
+- `package.json` says `"sideEffects": false`. The local page's scripts (every `.js` of `dist/playground-page` but `library/`), release build: 1,730,363 bytes before, 625,597 after (`chunks/row.js` 1,244,736 → 117,832). `playground/build/page-outputs.slow.test.ts` holds them free of the session's, the runner's and the definition's code, and under 1,000,000 characters: the build a test run makes carries React's development build, 884,456 in all.
+- Class names are found one way, `candidatesOf`, over the built page's `.js` and `.html` and a panel's sources. Gone: `PageOutputs.classes`, `classes.txt`, its writer (the `@tailwindcss/oxide` scanner, dropped from `playground/package.json` and the lockfile) and its reader. Held by `dev-playground.test.ts` (a stub page) and `built-page.slow.test.ts` (the real one).
+- The flaky test. Cause: it compared the reconnect's `after` with a view taken as the build was told, while the page could hear more events in the same read before the stream was cut; no wait was too short. Reproduced by forcing that order (red: `after=…:12`, expected `…:10`), fixed by comparing the last event heard at the loss, in it and in the hidden-page test beside it. Both passed 50 runs in a row with every core busy.
+- `debts.md` § P2b: its three lines paid and deleted, the heading with them.
+- Docs: `docs/arch/architecture.md`, `docs/arch/playground-plugins.md`, `playground/README.md`, contracts.md §6.
+
+DEVIATED:
+- The page's HTML is read for class names too, beside its scripts: `h-dvh` is written in `index.html` alone. The plan's debt line named `page.js` only.
+- Two files outside my ownership, a line each: `examples/orm/library/host/playground/panel-bundle.test.ts` (P3's; it builds the type that lost a field) and `dev/panels.ts` (P1e's; the reader of class names, as the shared-file table allows).
+- `dev.slow.nightly.test.ts` asserted `files[].changed`, which another phase removed since; the assertion follows what is told now.
+- `started` of `dev-playground.test.ts` moved to `dev-playground.test-kit.ts` (`startedFixture`), so the slow test over the real page shares it.
+
+PLAN IMPACT:
+- `PageOutputs` is `{ imports, sharedExports, styles }`; `new Panels(page, texts)` takes the built page's texts that may hold a class name.
+- The stylesheet is compiled over about 16k candidates where `classes.txt` held 2.6k; the slow and nightly tests show no cost worth a line.
+- `sideEffects: false` is true of every consumer's bundle of the package: the site and the web shell too, which I did not build.
+
+DEFERRED: none.
+
+DEBT FILED: none. For the lead, from the reviewer: nothing enforces that no module of `src` is imported for its effect; a lint rule against unassigned imports in `src` would (`biome.jsonc`, not mine).
+
+QA (vume, r29, at e216568ab4), verbatim:
+> P2b re-examined at e216568ab4: approve (recorded). No violations.
+> - Class names read off the built page: I compared the sheet ista dev compiles over dist/playground-page with the built page.css. 16 classes are absent, none used by the local page: they are the web shell example picker, its test stubs, or words in comments.
+> - sideEffects: false: in the built package, the only modules that act on import are process or thread entries (cli/main, runner-entry, side-runs supervisor and runner). The package sources import no CSS.
+> - styles.css absent: my earlier reproduction is gone from the tests because contracts.md §6 now says a built page always holds it. I judged against the amended contract.
+> Ran: slow/nightly dev, built-page and page-outputs tests 12/12; quick src/cli/commands/dev, src/playground/page and the ORM panel bundle 67/67. Not run: full suite, verify, the site build (which sideEffects: false also affects).
+> No tests added.
+
+REVIEW (bine, r26), verbatim:
+> REVIEW: phase p2b, recheck 3 (b66cdff87d, 76f58a3f3f, 87823c6a71)
+> VERDICT: approve
+>
+> A second witness: validate and decide yourself.
+>
+> - Class names: the double standard is gone. `candidatesOf` reads the built page and the panels alike; `classes.txt`, its writer, its reader and the `@tailwindcss/oxide` dependency are deleted, and `built-page.slow.test.ts` holds it on the real page. `styles.css` is required again, so that debt is paid too.
+> - `sideEffects: false`: I searched `src` for bare imports and top-level effects. No bare imports; the only effects I found are in files run as entries (`cli/main.ts`, `side-runs/runner.ts`, `side-runs/supervisor.ts`). The claim holds today.
+> - Lost-stream test: it compares the last event heard when the stream is cut, which is the cause, not a longer wait.
+>
+> I ran the quick tier of `src/cli/commands/dev` and `page-outputs.test.ts`: 37 of 37 pass. I did not run the slow or nightly tests, so the page budget, the real-page stylesheet and the changed nightly test are unverified by me.
+>
+> NITS, not blocking
+> 1. Nothing I found enforces the no-side-effect rule. A future `import './x.ts'` in `src` would be dropped silently from a consumer's bundle. A lint rule against unassigned imports in `src` would hold it (clean-dev: enforce checkable conventions by lint, not prose).
+> 2. `playground/build/page-outputs.slow.test.ts` asserts `classes.txt` is absent: a test of history, which can go.
+> 3. `debts.md` keeps an empty "## P2b" heading.
+>
+> OPEN DEBTS: `Panels` vs `DiskReadings`, and `Workspace.filesChanged`, both still in debts.md.
+> ARCHITECTURE DOC: accurate.
+> ROOT CAUSES: none new.
+
+> p2b recheck 4: APPROVE. e216568ab4 only drops the assertion about the removed classes.txt, as nit 2 suggested; nothing else changed. Read, not run (slow tier). Still open, not blocking: no lint rule holds the no-import-side-effects claim, and the empty P2b heading in debts.md.
+
+Nit 2 applied (e216568ab4), nit 3 applied, nit 1 above for the lead.
+
+RISK:
+- A consumer's bundle the tests here don't build: the site and the web shell under `sideEffects: false`. The lead's verify ends with the site build.
+- A class the page composes at run time out of parts would reach no stylesheet; none does today (QA's comparison with the built `page.css`).
+
+---
+
+# The first round
+
 PHASE p2b — done
 
 SHIPPED:

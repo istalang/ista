@@ -154,7 +154,7 @@ describe("ista dev on the shop's playground program", { timeout: 2 * longTestTim
       expect(call.words?.title, 'described by its SQL').toBe(sql);
       expect(call.words?.result, `how long \`${sql}\` took`).toMatch(took);
       // Run at one line of the library's, and led to by a line of the shop's own, which is what its row shows.
-      expect(call.site, `the line \`${sql}\` was run at`).toMatchObject({ library: true });
+      expect(call.site, `the line \`${sql}\` was run at`).toMatchObject({ whose: 'library' });
       expect(call.authorSite?.module, `the line that led to \`${sql}\``).toMatch(shopsOwn);
     }
     // Each statement of the purchase leads to the line of the purchase that wrote it, not all to one.

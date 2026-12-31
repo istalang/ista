@@ -1,14 +1,16 @@
 /**
- * One stream of the record (events.ts): what outlives the runs telling it. An instance's durable
- * runs follow each other, each read back from the last commit, so the count of events, the frames
- * of the calls a snapshot keeps and what each future is of are the stream's, not a run's.
+ * One stream of the record (../../../observer/record.ts): what outlives the runs telling it. An
+ * instance's durable runs follow each other, each read back from the last commit, so the count of
+ * events, the frames of the calls a snapshot keeps and what each future is of are the stream's, not
+ * a run's.
  *
- * Each run of the instance writes into its stream (recordings.ts) through a `Recorder` of its own
- * (recorder.ts). Only this module reads or writes a stream's state: a recorder asks by verbs.
+ * Each run of the instance writes into its stream (../../../host/entries/recordings.ts) through a
+ * `Recorder` of its own (recorder.ts). Only this module reads or writes a stream's state: a
+ * recorder asks by verbs.
  */
 
 import type { CodeOwner } from '../../../../foundation/language/names/code-owner.ts';
-import type { RecordEvent } from './events.ts';
+import type { RecordEvent } from '../../../observer/record.ts';
 
 /** A call running, as the stream knows it. */
 export interface FrameNote {
@@ -113,9 +115,6 @@ export class Recording {
    * frames begun since with it, and a frame told or ended since is untold or running again.
    */
   readBack(): void {
-    if (this.#told === 0) {
-      return;
-    }
     this.#endedSinceSave = [];
     for (const [execution, frame] of this.#calls) {
       if (frame.id >= this.#savedFrames) {
@@ -125,7 +124,10 @@ export class Recording {
         frame.toldAt = (frame.toldAt ?? this.#saved) < this.#saved ? frame.toldAt : undefined;
       }
     }
-    this.#told = this.#saved;
-    this.tell({ kind: 'restored', kept: this.#saved });
+    // Of a stream told nothing yet nothing is taken away.
+    if (this.#told > 0) {
+      this.#told = this.#saved;
+      this.tell({ kind: 'restored', kept: this.#saved });
+    }
   }
 }

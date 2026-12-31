@@ -7,8 +7,8 @@
 import { decimalText } from '../../../foundation/language/values/decimal.ts';
 import { wellKnown, wellKnownName } from '../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
-import type { Shown, ShownByKind } from '../../../runtime/run/compiled/recording/events.ts';
-import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
+import type { Shown, ShownByKind } from '../../../runtime/observer/record.ts';
+import type { WaitCause } from '../../../runtime/observer/waits.ts';
 import type { FieldNames, RecordNames } from '../../build/record-names.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { RecordedField, RecordedValue } from '../../protocol/record/record-protocol.ts';

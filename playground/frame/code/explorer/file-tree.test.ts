@@ -38,13 +38,13 @@ describe('the libraries of a project', () => {
     const file = (path: string, module: string) => ({
       path,
       module,
-      library: true as const,
+      whose: 'library' as const,
     });
     const project = {
       entry: '/pkg/main',
       packages: { '/lib/orm': { version: '0.1.0' }, '/lib/kit': { version: '2.0.0' } },
       files: [
-        { path: 'main.ista', module: '/pkg/main' },
+        { path: 'main.ista', module: '/pkg/main', whose: 'author' as const },
         file('../library/schema/table.ista', '/lib/orm/schema/table'),
         file('../library/orm.ista', '/lib/orm/orm'),
         file('vendor/kit/jobs/run.ista', '/lib/kit/jobs/run'),

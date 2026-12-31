@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { settledFile } from '../../../../test/project.test-kit.ts';
 import { panelKey } from '../../../playground/page/local-addresses.ts';
-import { fixtureProject, pageOutputs } from './dev.test-kit.ts';
+import { fixtureProject, pageOutputs, pageScript } from './dev.test-kit.ts';
 import { Panels } from './panels.ts';
 
 const outbox = panelKey('mail', 'outbox');
@@ -25,7 +25,7 @@ const hiddenRule = /\.hidden\s*\{/gu;
 /** The fixture's panels listed, with where each one's file is. */
 function fixturePanels() {
   const host = join(fixtureProject(), 'host');
-  const panels = new Panels(pageOutputs);
+  const panels = new Panels(pageOutputs, [pageScript]);
   const files = { [outbox]: join(host, 'outbox-panel.ts'), [held]: join(host, 'held-panel.ts') };
   for (const [key, file] of Object.entries(files)) {
     panels.listed(key, pathToFileURL(file).href);

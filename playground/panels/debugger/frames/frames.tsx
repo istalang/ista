@@ -87,14 +87,14 @@ export function CallStack({
     ) : (
       <Row
         end={siteWords(site, session.now.build?.taken)}
-        endTone={old || site.library === true ? 'mute' : 'wait'}
+        endTone={old || site.whose === 'library' ? 'mute' : 'wait'}
         isCurrent={frame === shown?.frame}
         key={frame}
         mono={true}
         onPress={() => session.openSource(site)}
         title={functionName(name)}
-        tone={site.library === true ? 'mute' : 'plain'}
-        value={site.library === true ? libraryWords(site.module, session.manifest) : undefined}
+        tone={site.whose === 'library' ? 'mute' : 'plain'}
+        value={site.whose === 'library' ? libraryWords(site.module, session.manifest) : undefined}
       />
     ),
   );

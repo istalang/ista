@@ -16,8 +16,9 @@
  * - Types alone.
  */
 
-import type { LogLevel, Site } from '../../runtime/instance-state.ts';
-import type { TraceLine } from '../../runtime/run/compiled/traces/trace-lines.ts';
+import type { LogLevel } from '../../runtime/instance-state.ts';
+import type { Site } from '../../runtime/observer/sites.ts';
+import type { TraceLine } from '../../runtime/observer/traces.ts';
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
 import type { Awaited, WaitShown } from './awaited.ts';
 import type { BuildShown, ProjectShown } from './build-shown.ts';

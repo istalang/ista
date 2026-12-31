@@ -61,7 +61,7 @@ const passed = (now: Viewed, { places }: Layout, libraries: boolean): readonly P
       libraries ||
       step !== undefined ||
       moment === now.moments.length - 1 ||
-      now.moments[moment]?.site?.library !== true,
+      now.moments[moment]?.site?.whose !== 'library',
   );
 
 /** The place `key` leads to from the place the page of `now` looks at; none where it leads nowhere. */

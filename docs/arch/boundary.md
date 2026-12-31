@@ -277,7 +277,7 @@ and referred to by `$ref` into `$defs`, which a host gives as the interface's `t
 `types.write`. A declared type's object lists its keys in the order its fields are declared
 (`compiler/program/declared-fields.ts`), as `propertyOrder`, the one keyword no validator reads: the
 format sorts every object's keys, and what writes a value for a person
-(`definition/formats/interface-shape.ts`) writes its fields as their author did. A named type with type arguments lists the schema of each as
+(`definition/formats/schemas/interface-shape.ts`) writes its fields as their author did. A named type with type arguments lists the schema of each as
 `typeArguments`, a second keyword of the dialect, so the same reader writes `Box<Leave>` whole, with
 no parsing of the key it is under. A `Decimal`, which
 crosses as its text, says so by `format: "decimal"`, so the same reader writes it bare, as its literal. Lowering's entry runs the whole pass (`describeProgram`, `compiler/lowering/lower.ts`),

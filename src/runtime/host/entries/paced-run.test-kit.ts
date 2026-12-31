@@ -9,13 +9,14 @@ import { keyedTablesOf } from '../../../definition/run/program-identity.ts';
 import { stdNatives } from '../../../stdlib/natives.ts';
 import { ManualClock } from '../../clock.ts';
 import type { LogRecord } from '../../instance-state.ts';
+import type { Shown } from '../../observer/record.ts';
 import { type PacedBinding, paceLive } from '../../program.ts';
 import { compiledInProcess } from '../../run/compiled/in-process.ts';
 import { testSeed } from '../../runtime.test-kit.ts';
 
 /**
  * A paced run of `program` bound as `binding` adds, with its clock, each start's end by its name
- * in the order they ended, and the records its live code logged. As a `release` build it runs the
+ * in the order they ended, what each gave as its record shows it, and the records its live code logged. As a `release` build it runs the
  * same code with no debug information, which is all a release leaves out of a run.
  */
 export function pacedTest(
@@ -26,12 +27,19 @@ export function pacedTest(
   const compiled = compiledInProcess(program.definition);
   const clock = new ManualClock();
   const ends = new Map<string, LiveEnd['kind']>();
+  const results = new Map<string, Shown | undefined>();
   const logged: LogRecord[] = [];
   const run = paceLive(
     keyedTablesOf(program),
     { natives: stdNatives, clock, seed: testSeed, ...binding },
     { code: release ? { instantiate: compiled.instantiate } : compiled },
-    { ended: (start, end) => ends.set(start, end.kind), logged: (record) => logged.push(record) },
+    {
+      ended: (start, end, returned) => {
+        ends.set(start, end.kind);
+        results.set(start, returned);
+      },
+      logged: (record) => logged.push(record),
+    },
   );
-  return { run, clock, ends, logged };
+  return { run, clock, ends, results, logged };
 }

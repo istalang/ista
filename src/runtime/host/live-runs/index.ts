@@ -5,18 +5,18 @@
  * step is its stretch between two waits (§14, *Budgets*): its fuel is refilled as the world drives
  * it after it had nothing ready, never as a drive a host cut short goes on.
  *
- * Where a live run's calls wait is told its host after each step that changed it (binding.ts
- * `HostReports.waiting`): it commits nothing, so no commit tells it.
+ * Where a live run's calls wait is told its host after each step that changed it (observer/observer.ts
+ * `RunObserver.waiting`): it commits nothing, so no commit tells it.
  *
  * A live run's panic is thrown out of the step driving it, and remembered by what was thrown
  * (`failedBy`), so a world of several starts ends the one that failed (entries/paced-run.ts).
  * Rejected: wrapping what is thrown with its run, which every driver of a world would unwrap.
  */
 
-import type { Wait } from '../../run/executions/waits.ts';
+import type { RunObserver } from '../../observer/observer.ts';
+import type { Wait } from '../../observer/waits.ts';
 import { letGoOfHost } from '../../run/holders/disposal.ts';
 import type { Run } from '../../run/run.ts';
-import type { HostReports } from '../binding.ts';
 import type { CallingProgram } from '../instances/resident.ts';
 
 export class LiveRuns {
@@ -24,11 +24,11 @@ export class LiveRuns {
   readonly #failed = new WeakMap<object, Run>();
   /** Where each run's calls waited as its host was last told, as text, to tell of a change alone. */
   readonly #told = new WeakMap<Run, string>();
-  readonly #waiting: HostReports['waiting'];
+  readonly #observer: RunObserver | undefined;
 
-  /** Live runs telling `waiting`, a host's, where each one's calls wait as that changes. */
-  constructor(waiting?: HostReports['waiting']) {
-    this.#waiting = waiting;
+  /** Live runs, where each one's calls wait told `observer`, if the host has one, as it changes. */
+  constructor(observer: RunObserver | undefined) {
+    this.#observer = observer;
   }
 
   /** Has `run` run the program and options `start` says, until it ends. */
@@ -85,16 +85,16 @@ export class LiveRuns {
     return isObject(error) ? this.#failed.get(error) : undefined;
   }
 
-  /** Tells the host where `run`'s calls wait now, if it listens and that changed since it was told. */
+  /** Tells the host where `run`'s calls wait now, if it watches and that changed since it was told. */
   #tellWaits(run: Run): void {
-    if (this.#waiting === undefined || !this.#running.has(run)) {
+    if (this.#observer === undefined || !this.#running.has(run)) {
       return;
     }
     const waits = run.waits();
     const text = waitsText(waits);
     if (text !== (this.#told.get(run) ?? '[]')) {
       this.#told.set(run, text);
-      this.#waiting(run.instance.name, waits);
+      this.#observer.waiting(run.instance.named, waits);
     }
   }
 

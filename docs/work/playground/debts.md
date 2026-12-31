@@ -12,14 +12,6 @@ tags: [playground, debts]
 
 Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `plan.md` that pays each.
 
-## P4a
-
-- [ ] Merge review: the interface's `$ref` spelling has three homes (`json-schemas.ts` `pointerToken`, `definition/formats/interface-shape.ts` `refPrefix`, `src/cli/json-schema-arbitrary.test-kit.ts`); export the pair from the format's module.
-- [ ] Merge review, a question for the lead: a recording build is known by `variables` being present on an authored entry (`isToldByStatement`, `isRecording`'s scan in `codegen/instructions/recording.ts`), one field for two meanings; a mark on the Definition would say it.
-- [ ] Merge review, correctness, unsure: `Recording.readBack` returns before clearing `#calls` and `#endedSinceSave` when nothing was told (`src/runtime/run/compiled/recording/recording.ts`); the guard should skip the `restored` event alone.
-- [ ] P5f QA, for the human to rule: what a start returned is now a value as the record shows one, so it is cut (64 parts, 400 characters of a text, 8 deep: `shownLimits`), where its whole JSON was written before. A start returning a struct holding an array of 100 items stands with the array cut at 61 and every field after it `…`. The plan asks for one shape and names neither; the program's result is the one value a person may want whole.
-- [ ] Found by P5h: `src/runtime/run/compiled/traces/trace-lines.test.ts` "reads back each frame it wrote" fails in about two of three night runs and now and then by day. The reader's pattern is of `.`, which stops at every line terminator (a carriage return, U+2028, U+2029), and the generator takes only `\n` out of its names (`{"function":"!","module":"/pkg/!<terminator>!"}`). Either the names take all four out, as no name a build gives holds one, or the pattern reads them (`s`).
-
 ## P1c
 
 - [ ] P1c QA, for the lead to place, older than wave 1: a stand-in whose `connect` starts `main` (`base.app.start`) restarts the run for ever once a person presses `main` too, while it loads or while it lives. Starting `main` in a live run begins clean, a clean start connects the stand-ins anew, and that `connect` starts `main` again (`src/playground/session/session.ts`, `#start` through `#startedFor`): over a thousand runs in three seconds, with no words to the person, who was answered `done`. To rule: a stand-in's start of `main` where a run lives is refused, as its own log says, or joins what is there; only a person's begins clean. To see it: a `sessionTest` of a host with `connect: (base) => base.app.start('/pkg/main.main()')`, then `startMain()`.
@@ -31,13 +23,6 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - [ ] P5c QA, outside its criteria: a `Time` held in a variable reads `Time{value: 1798622718006}` (the shop's `customer.since`, `placed.placedAt`), a struct of the std's own field, where W13 has `2026-12-29 10:00` for the same value in Database; and a struct with no name (`struct{…}`, a query's row) reads `{id: 2, name: "chair", price: 45}`.
 - [ ] P5e review, for the lead: `functionName(start.key)` in `playground/panels/start/start.tsx` reads off a key what the interface now says as `start.name` (P5a).
 - [ ] P3, for the lead to place: the fixture's two panels count what is outside the selection by `sameRan` (`src/playground/testing/fixture/host/held-panel.ts`, `outbox-panel.ts`), where the built-in panels and the ORM's count by the kit's `scopeOf` (a context a start began is inside it); the fixture is in the package, which cannot import the kit from the workspace, so the rule has two spellings until `scope.ts` has its home in the package.
-
-## P2b
-
-- [ ] P2a, for the lead to place: the local page's bundle carries the whole of `@istalang/ista/playground` (session, runner, the build of a workspace: `dist/playground-page/chunks/`, 1.2 MB minified) though it uses only the page side (`viewOf`, `panelSessionOf`, the protocol's helpers): the package declares no `sideEffects: false`, so a bundler keeps every module the entry names. Either the package says its modules have no import side effects, or the page side gets an entry of its own.
-- [ ] P2b review, the lead's to decide: the page's class names reach `ista dev` two ways. The page's are a build output P2a must write with a scanner of its own (`classes.txt`), a panel's are whatever its sources hold between spaces and quotes (`src/cli/commands/dev/panels.ts` `candidatesOf`), and Tailwind drops what is no class either way. `candidatesOf` over the built `page.js` would give the page's too: one way, and `classes.txt` with its writer and reader gone.
-- [ ] Reopened P2a (merge review 1): `src/cli/commands/dev/playground-server.test.ts` "goes on from the last event a page heard when its stream is lost" failed once in a run of the workspace's whole quick tier on a loaded machine (1.3 s), and passes alone, three runs of three. It waits on real time; for the lead to place.
-- [ ] Found by P1c, failing since P5h: `src/cli/commands/dev/dev.slow.nightly.test.ts`, "runs a project's main from its page, and the build of an edited file once it is taken", expects each file of a build offered to say `changed`, which `BuildShown` no longer does. Nightly, so no phase's tests showed it.
 
 ## P1e
 
@@ -104,6 +89,10 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 ## P5h
 
 - [ ] Last review, not blocking: `replaced` (`playground/web/editor/breakpoints/project-breakpoints.ts`) takes what is held off the view, so a file renamed or deleted before the session first answers after a reload sends nothing, and the session then restores its breakpoints under the old module. Take it from `read()`. Read from the code, not run.
+
+## P6
+
+- [ ] P2b's review: `package.json` says `"sideEffects": false`, and nothing enforces that no module of `src` is imported for its effect. A lint rule against unassigned imports in `src` would (`biome.jsonc`).
 
 ## Closed by the plan's rulings, once approved
 

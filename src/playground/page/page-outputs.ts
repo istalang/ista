@@ -8,13 +8,15 @@
  *   the page's file of it, so a panel's bundle keeps those imports bare.
  * - `react-exports.json`: each shared module's name to its export names. React is CommonJS, so
  *   an ES module standing for it has to be written with its names known.
- * - `classes.txt`: the page's class names, one per line, for the one stylesheet built over the
- *   page's and the panels'.
  * - `styles.css`: the page's stylesheet as Tailwind reads it, its imports of its own files
  *   written out and `@import "tailwindcss"` kept. `ista dev` compiles the one stylesheet from it,
  *   so a panel's class reads the page's own tokens; the built `page.css` holds the page's classes
  *   alone, and a second sheet for a panel's would outrank them (a later `.hidden` over the
  *   page's `sm:block`).
+ *
+ * The page's class names are no output: `ista dev` finds them in the page's built scripts and HTML as it
+ * finds a panel's in its sources (cli/commands/dev/panels.ts), so a list written beside them by
+ * a second scanner could only disagree with what the page holds.
  */
 
 /** The page's own files, by what each is. */
@@ -30,8 +32,6 @@ export interface PageOutputs {
   readonly imports: Readonly<Record<string, string>>;
   /** Each shared module's export names. */
   readonly sharedExports: Readonly<Record<string, readonly string[]>>;
-  /** The page's class names. */
-  readonly classes: readonly string[];
   /** The page's stylesheet as Tailwind reads it. */
   readonly styles: string;
 }
@@ -39,7 +39,6 @@ export interface PageOutputs {
 const files = {
   imports: 'importmap.json',
   sharedExports: 'react-exports.json',
-  classes: 'classes.txt',
   styles: 'styles.css',
 } as const satisfies Record<keyof PageOutputs, string>;
 
@@ -48,7 +47,6 @@ export function writtenPageOutputs(outputs: PageOutputs): Readonly<Record<string
   return {
     [files.imports]: JSON.stringify({ imports: outputs.imports }),
     [files.sharedExports]: JSON.stringify(outputs.sharedExports),
-    [files.classes]: outputs.classes.join('\n'),
     [files.styles]: outputs.styles,
   };
 }
@@ -69,9 +67,6 @@ export function readPageOutputs(read: (file: string) => string | undefined): Pag
   return {
     imports,
     sharedExports: JSON.parse(written(files.sharedExports)) as PageOutputs['sharedExports'],
-    classes: written(files.classes)
-      .split('\n')
-      .filter((name) => name !== ''),
     styles: written(files.styles),
   };
 }

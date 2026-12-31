@@ -124,12 +124,12 @@ describe("a page's program", () => {
     }
     expect(page.source({ file: 'prices.ista' }).text).toBe('const price = 40\n');
     // A page names the module of a file by its path alone, whatever is built.
-    for (const { path, module, library } of build.project?.files ?? []) {
-      expect(library === true || projectModule(path) === module).toBe(true);
+    for (const { path, module, whose } of build.project?.files ?? []) {
+      expect(whose === 'library' || projectModule(path) === module).toBe(true);
     }
     // The library's alone say they are a library's.
     const libraries = build.project?.files
-      .filter(({ library }) => library)
+      .filter(({ whose }) => whose === 'library')
       .map(({ module }) => module);
     expect(libraries).toEqual(['/lib/mail/send']);
     expect(page.source({ file: '../mail/send.ista' }).text).toContain('extern live fn send');
