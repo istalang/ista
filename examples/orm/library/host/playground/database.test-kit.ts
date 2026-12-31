@@ -8,14 +8,8 @@ import { type RecordingBase, recordingBase } from '@istalang/ista/playground/tes
 import type { Driver } from '../driver.ts';
 import { playgroundDatabase } from './database.ts';
 
-/** The panels' pages as each host file names them. */
-const panels = {
-  list: '../playground/databases-panel.tsx',
-  database: '../playground/database-panel.tsx',
-};
-
 /** The part over `driver`, as a host file that has its driver makes it. */
-export const partOver = (driver: Driver) => playgroundDatabase({ opened: () => driver, panels });
+export const partOver = (driver: Driver) => playgroundDatabase({ opened: () => driver });
 
 type Externs = Parameters<RecordingBase['externs']>[0];
 

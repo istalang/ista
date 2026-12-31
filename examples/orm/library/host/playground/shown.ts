@@ -1,10 +1,9 @@
 /**
  * What the playground part's two halves say to each other: the state its host half publishes (database.ts), the ids
- * of its panels, the one command a panel sends (database-panel.tsx), and the words both say of a refusal. Apart from both, so
+ * of its panels, and the one command a panel sends (database-panel.tsx). Apart from both, so
  * the panel's bundle holds no driver: a page loads it in a browser, under `ista dev` too.
  */
 
-import type { DbError } from '../database.ts';
 import type { Driver } from '../driver.ts';
 import type { TableDeclared } from './discovered.ts';
 
@@ -58,11 +57,4 @@ export interface RowsAsked {
 export interface RowsPage {
   readonly rows: readonly (readonly CellShown[])[];
   readonly total: number;
-}
-
-/** What the database refused a statement with, in words: its variant, and what the database said of it. */
-export function dbErrorWords({ _type, message, kind, name }: DbError): string {
-  const more =
-    message ?? [kind, name].filter((part) => part !== undefined && part !== '').join(' ');
-  return more === '' ? _type : `${_type}: ${more}`;
 }

@@ -36,10 +36,6 @@ export function linesLogged({
   return scoped(there, lines, ({ by }) => ('standIn' in by ? undefined : by));
 }
 
-/** The order of the last line or call of the run so far; 0 with none. */
-export const lastOrder = ({ logs, calls }: Pick<Viewed, 'logs' | 'calls'>): number =>
-  Math.max(0, ...logs.map(({ order }) => order), ...[...calls.values()].map(({ order }) => order));
-
 /** Whether `line` says something went wrong: an error logged, a call that failed. */
 export const isBad = (line: Line): boolean =>
   line.kind === 'log' ? line.level === 'error' : hasFailed(line);

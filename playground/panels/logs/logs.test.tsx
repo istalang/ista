@@ -6,7 +6,7 @@
  */
 
 import type { EventBody, EventOf, RecordedField, RecordedValue } from '@istalang/ista/playground';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ended, ready, waiting } from '../testing/leave.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
@@ -182,14 +182,62 @@ describe('a call its stand-in lists in Logs', () => {
   });
 });
 
+/** `waiting` with no line logged: a run that called the outside and logged nothing. */
+const silent = waiting.filter(({ kind }) => kind !== 'log');
+const clearButton = () => screen.getByRole('button', { name: 'Clear' });
+const later = 10;
+
+describe('Logs with nothing to list', () => {
+  it('says no logs yet of a run that called the outside and logged nothing, and offers no Clear', () => {
+    paneled(panel, silent);
+    expect(text()).toContain('No logs yet');
+    expect(clearButton().hasAttribute('disabled')).toBe(true);
+  });
+
+  it('says so of a context selected that logged nothing', () => {
+    const { view } = paneled(panel, silent);
+    act(() => {
+      view.select({ context: 'welcome' });
+    });
+    expect(text()).toContain('This context has not logged anything.');
+  });
+});
+
 describe('Clear', () => {
   it('hides the lines so far, and lists what comes after', () => {
-    const { view } = paneled(panel, withStatements.slice(0, -1));
-    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    const { view, tell } = paneled(panel, withStatements.slice(0, -1));
+    fireEvent.click(clearButton());
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
-    expect(text()).toContain('Cleared');
+    expect(text()).toContain('Cleared. What comes next is listed here.');
+    expect(clearButton().hasAttribute('disabled')).toBe(true);
     // Nothing held is deleted: the view still has every line.
     expect(view.get().logs).toHaveLength(lines);
+    act(() => {
+      tell(statement(later, later, { title: 'select 2', result: '1 row read' }));
+    });
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toContain('select 2');
+    expect(clearButton().hasAttribute('disabled')).toBe(false);
+  });
+
+  it('says the filter matches none where lines came after it that the filter leaves out', () => {
+    const { tell } = paneled(panel, withStatements.slice(0, -1));
+    fireEvent.click(clearButton());
+    act(() => {
+      tell(statement(later, later, { title: 'select 2', result: '1 row read' }));
+    });
+    fireEvent.change(screen.getByLabelText(FILTER), { target: { value: 'no such words' } });
+    expect(text()).toContain('No line matches this filter.');
+    expect(text()).not.toContain('Cleared');
+  });
+
+  it('keeps a kind chosen while its lines are hidden', () => {
+    paneled(panel, withStatements);
+    show('Statements');
+    fireEvent.click(clearButton());
+    expect(screen.getByLabelText<HTMLSelectElement>('Show').selectedOptions[0]?.text).toBe(
+      'Statements',
+    );
   });
 });
 

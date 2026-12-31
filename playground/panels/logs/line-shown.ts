@@ -9,7 +9,8 @@
  * - **What a call gave is its stand-in's words,** and of a module that crashed, the crash's.
  */
 
-import { functionName, type Site } from '@istalang/ista/playground';
+import type { Site } from '@istalang/ista/playground';
+import { callWords } from '../../view/run.ts';
 import { fieldsWords } from './fields-logged.ts';
 import { isBad, type Line } from './lines-logged.ts';
 
@@ -19,6 +20,8 @@ export interface LineShown {
   readonly at: number;
   /** A level, or what a call is called. */
   readonly kind: string;
+  /** What the filter shows it among: the lines logged, or the calls of its kind. */
+  readonly among: Among;
   readonly tone: 'quiet' | 'plain' | 'warned' | 'called' | 'bad';
   readonly text: string;
   /** The fields logged with it, in words; empty with none. */
@@ -33,6 +36,10 @@ export interface LineShown {
 
 const CALL = 'call';
 
+/** The lines the code logged, or the calls so called: what the filter shows alone. */
+export type Among = typeof LOGGED | `calls ${string}`;
+export const LOGGED = 'logs';
+
 const levelTones = { debug: 'quiet', info: 'plain', warn: 'warned', error: 'bad' } as const;
 
 export function lineShown(line: Line): LineShown {
@@ -41,6 +48,7 @@ export function lineShown(line: Line): LineShown {
       key: `log ${line.id}`,
       at: line.at,
       kind: line.level,
+      among: LOGGED,
       tone: levelTones[line.level],
       text: line.text,
       fields: fieldsWords(line.fields, line.recorded),
@@ -50,12 +58,14 @@ export function lineShown(line: Line): LineShown {
     };
   }
   const { words, outcome } = line;
+  const kind = words?.noun ?? CALL;
   return {
     key: `call ${line.call}`,
     at: line.asked,
-    kind: words?.noun ?? CALL,
+    kind,
+    among: `calls ${kind}`,
     tone: isBad(line) ? 'bad' : 'called',
-    text: words?.title ?? functionName(line.key),
+    text: callWords(line),
     fields: '',
     result: (outcome?.kind === 'crash' ? outcome.message : words?.result) ?? '',
     site: line.authorSite ?? line.site,
@@ -66,8 +76,3 @@ export function lineShown(line: Line): LineShown {
 /** Everything written on the row of `line`, lowered: what a filter's text is sought in. */
 export const soughtIn = ({ text, fields, result }: LineShown): string =>
   `${text} ${fields} ${result}`.toLowerCase();
-
-/** The kinds of call among `lines`, in the order first met: what the filter offers beside the logs. */
-export const callKinds = (lines: readonly Line[]): readonly string[] => [
-  ...new Set(lines.filter(({ kind }) => kind === 'call').map((line) => lineShown(line).kind)),
-];

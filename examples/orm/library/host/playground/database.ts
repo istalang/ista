@@ -38,7 +38,6 @@ import {
   type CellShown,
   type ColumnShown,
   type DatabaseState,
-  dbErrorWords,
   pageSize,
   panelIds,
   type RowsAsked,
@@ -55,12 +54,10 @@ export interface PlaygroundDatabase {
    * as a program run with no playground first asks for it.
    */
   readonly opened: (scratch: Base['scratch']) => Driver;
-  /** The panels' pages, from the host file: a panel is found beside the module that lists it. */
-  readonly panels: Readonly<Record<keyof typeof panelIds, string>>;
 }
 
 /** The library's externs over the driver `opened` gives as the program's database, and the part that shows it. */
-export function playgroundDatabase({ opened, panels }: PlaygroundDatabase): {
+export function playgroundDatabase({ opened }: PlaygroundDatabase): {
   readonly externs: Externs;
   readonly playground: PlaygroundPart;
 } {
@@ -118,19 +115,35 @@ export function playgroundDatabase({ opened, panels }: PlaygroundDatabase): {
           id: panelIds.list,
           title: 'Databases',
           place: { at: 'side', under: 'files' },
-          page: panels.list,
+          page: pages.list,
         },
-        { id: panelIds.database, title: 'Database', place: { at: 'main' }, page: panels.database },
+        { id: panelIds.database, title: 'Database', place: { at: 'main' }, page: pages.database },
       ],
     },
   };
 }
+
+/**
+ * The panels' pages. A panel is found from the host file that lists it, and every host file made of this part is in a
+ * folder beside this one (sqlite/, sqlite-wasm/), so one spelling serves them all.
+ */
+const pages = {
+  list: '../playground/databases-panel.tsx',
+  database: '../playground/database-panel.tsx',
+} as const satisfies Record<keyof typeof panelIds, string>;
 
 /** The one database a program has (`Databases`). */
 const MAIN = 'main';
 
 /** What the library's `execute` gives (../database.ts). */
 type Executed = ResultValue<StatementResult, DbError>;
+
+/** What the database refused a statement with, in words: its variant, and what the database said of it. */
+function dbErrorWords({ _type, message, kind, name }: DbError): string {
+  const more =
+    message ?? [kind, name].filter((part) => part !== undefined && part !== '').join(' ');
+  return more === '' ? _type : `${_type}: ${more}`;
+}
 
 /** What a statement gave, as its line of Logs says it: the rows it read or wrote, or what the database refused it with. */
 function gaveWords(executed: Executed): Pick<CallWords, 'result' | 'failed'> {

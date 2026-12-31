@@ -86,7 +86,7 @@ export interface CallWords {
   readonly listed?: 'calls' | 'logs' | 'nowhere';
   /** It failed in the stand-in's own terms, where the program was given a value (a refusal it may handle). */
   readonly failed?: true;
-  /** What the stand-in calls such a call, one of them: Calls counts a group of them in it. */
+  /** What the stand-in calls such a call, one of them (a statement): the kind Logs shows of one listed there. */
   readonly noun?: string;
   /** The panel of the stand-in's own that shows the call, by its id: Calls leads there. */
   readonly panel?: string;

@@ -33,13 +33,14 @@ import type { BaseSession } from '../../view/base-session.ts';
 import { TippedButton } from '../../view/page/tipped-button.tsx';
 import { hasRan } from '../../view/ran.ts';
 import { PlacePanel } from '../shared/place-panel.tsx';
-import { callKinds, type LineShown, lineShown, soughtIn } from './line-shown.ts';
-import { type Line, lastOrder, linesLogged } from './lines-logged.ts';
+import { type Among, type LineShown, LOGGED, lineShown, soughtIn } from './line-shown.ts';
+import { linesLogged } from './lines-logged.ts';
 
 const shownAtOnce = 500;
 
-/** What is shown: every line, those the code logged, or the calls of one kind. */
-type Show = 'all' | 'logs' | { readonly calls: string };
+/** What is shown: every line, or those of one kind (`LineShown.among`). */
+type Show = typeof ALL | Among;
+const ALL = 'all';
 
 interface Filter {
   readonly show: Show;
@@ -56,27 +57,17 @@ interface Cleared {
   readonly upTo: number;
 }
 
-const isShown = (show: Show, { kind }: Line, { kind: called }: LineShown): boolean => {
-  if (show === 'all') {
-    return true;
-  }
-  return show === 'logs' ? kind === 'log' : kind === 'call' && called === show.calls;
-};
-
 /** What the filter offers: everything, the logs, and each kind of call listed, by its plural. */
-function showsOf(lines: readonly Line[]): readonly (Choice<string> & { readonly show: Show })[] {
+function showsOf(lines: readonly LineShown[]): readonly Choice<Show>[] {
+  const called = new Map(
+    lines.filter(({ among }) => among !== LOGGED).map(({ among, kind }) => [among, kind]),
+  );
   return [
-    { id: 'all', title: 'Everything', show: 'all' },
-    { id: 'logs', title: 'Logs', show: 'logs' },
-    ...callKinds(lines).map((kind) => ({
-      id: `calls ${kind}`,
-      title: capital(things(2, kind)),
-      show: { calls: kind },
-    })),
+    { id: ALL, title: 'Everything' },
+    { id: LOGGED, title: 'Logs' },
+    ...[...called].map(([id, kind]) => ({ id, title: capital(things(2, kind)) })),
   ];
 }
-
-const idOf = (show: Show): string => (typeof show === 'string' ? show : `calls ${show.calls}`);
 
 const tones: Readonly<
   Record<LineShown['tone'], { readonly row: string; readonly kind: string; readonly gave: string }>
@@ -152,15 +143,15 @@ function LogRow({
   );
 }
 
-/** Why no line is drawn, as the run, Clear and the filter stand. */
-function emptyWhy({ there }: BaseSession, mine: number, isCleared: boolean): string {
-  if (mine > 0) {
-    return isCleared ? 'Cleared. What comes next is listed here.' : 'No line matches this filter.';
-  }
-  if (lastOrder(there) > 0) {
+/** Why no line is drawn: `listed` are the lines of the selection, `left` those of them Clear left. */
+function emptyWhy({ there, selection }: BaseSession, listed: number, left: number): string {
+  if (listed === 0 && selection !== undefined) {
     return 'This context has not logged anything.';
   }
-  return hasRan(there) ? 'No logs yet' : 'Nothing has run yet.';
+  if (listed === 0) {
+    return hasRan(there) ? 'No logs yet' : 'Nothing has run yet.';
+  }
+  return left === 0 ? 'Cleared. What comes next is listed here.' : 'No line matches this filter.';
 }
 
 const CLEAR = 'Clear';
@@ -196,11 +187,9 @@ function LogsBar({
         />
         <Picked
           choices={shows}
-          chosen={idOf(show)}
+          chosen={show}
           label="Show"
-          onChoose={(id) =>
-            setFilter({ ...filter, show: shows.find((choice) => choice.id === id)?.show ?? 'all' })
-          }
+          onChoose={(chosen) => setFilter({ ...filter, show: chosen })}
         />
         <TippedButton
           className="grid h-[26px] w-[26px] flex-none cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-mute hover:bg-hover hover:text-ink small:h-11 small:w-11"
@@ -223,20 +212,23 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
   const [cleared, setCleared] = usePageState<Cleared | undefined>('logs:cleared', undefined);
   const upTo = cleared !== undefined && cleared.run === run ? cleared.upTo : 0;
   const sought = filter.text.toLowerCase();
-  const shows = showsOf(inside);
+  const listed = inside.map(lineShown);
+  // In the run's order, so what Clear left is the lines from the first past its bound.
+  const from = inside.findIndex(({ order }) => order > upTo);
+  const left = from < 0 ? [] : listed.slice(from);
+  const shows = showsOf(listed);
   // A kind chosen that this run lists none of shows everything, as the box then says.
-  const show = shows.some(({ id }) => id === idOf(filter.show)) ? filter.show : 'all';
-  const matching = inside
-    .filter(({ order }) => order > upTo)
-    .map((line) => ({ line, shown: lineShown(line) }))
-    .filter(({ line, shown }) => isShown(show, line, shown) && soughtIn(shown).includes(sought));
+  const show = shows.some(({ id }) => id === filter.show) ? filter.show : ALL;
+  const matching = left.filter(
+    (shown) => (show === ALL || shown.among === show) && soughtIn(shown).includes(sought),
+  );
   const drawn = matching.slice(-filter.drawn);
-  const last = lastOrder(there);
+  const last = inside.at(-1)?.order ?? 0;
   return (
     <>
       <LogsBar
         clear={
-          run === undefined || last <= upTo ? undefined : () => setCleared({ run, upTo: last })
+          run === undefined || left.length === 0 ? undefined : () => setCleared({ run, upTo: last })
         }
         filter={filter}
         setFilter={setFilter}
@@ -259,11 +251,11 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
           ) : null}
           {drawn.length === 0 ? (
             <div className="px-4 py-2 text-[13px] text-mute">
-              {emptyWhy(session, inside.length, upTo > 0)}
+              {emptyWhy(session, inside.length, left.length)}
             </div>
           ) : (
             <ul className="m-0 list-none p-0">
-              {drawn.map(({ shown }) => (
+              {drawn.map((shown) => (
                 <LogRow key={shown.key} session={session} shown={shown} />
               ))}
             </ul>
