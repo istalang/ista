@@ -12,7 +12,7 @@ export function List({
   inset = false,
 }: {
   readonly children: ReactNode;
-  /** The rows stand under a section's head (blocks/fold.tsx), in a box of none. */
+  /** The rows stand under a section's head (blocks/fold/fold.tsx), in a box of none. */
   readonly inset?: boolean;
 }): ReactNode {
   return <ul className={`m-0 list-none p-0 ${inset ? INSET_ROWS : ''}`}>{children}</ul>;

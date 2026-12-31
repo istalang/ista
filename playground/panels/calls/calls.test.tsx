@@ -84,6 +84,8 @@ describe('Calls, by what is folded', () => {
     expect(screen.getByRole('listitem').getAttribute('aria-current')).toBe('true');
     fireEvent.click(head('To answer'));
     expect(head('To answer').textContent).toBe('▸To answer1');
+    act(() => view.open('calls', 1));
+    expect(head('To answer').textContent).toBe('▾To answer1');
   });
 });
 

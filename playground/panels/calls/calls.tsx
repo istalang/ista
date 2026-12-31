@@ -52,8 +52,10 @@ export function Calls({ session }: { readonly session: BaseSession }): ReactNode
   const made = callsMade(there);
   const open = openCalls(there).inside;
   const answered = callsAnswered(made.inside);
+  // Led by the opening itself, not the call it names: opened again at the same call, a section
+  // folded since is unfolded again.
   const ledIn = (calls: readonly Call[]) =>
-    calls.some(({ call }) => call === session.item) ? session.item : undefined;
+    calls.some(({ call }) => call === session.item) ? session.now.opened : undefined;
   return (
     <PlacePanel of="sections" session={session} title="Calls">
       <Section count={open.length} led={ledIn(open)} name="calls:toAnswer" title="To answer">
