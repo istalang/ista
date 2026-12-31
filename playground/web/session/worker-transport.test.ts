@@ -89,11 +89,11 @@ it('hands on what the worker said in one go, in its order, a burst of events bei
       each({ data });
     }
   };
-  const event = (kind: 'clock' | 'next') =>
+  const told = (kind: 'clock' | 'next') =>
     ({ kind: 'event', stream: 1, event: { kind } }) as unknown as FromSession;
-  says(event('clock'));
+  says(told('clock'));
   says({ kind: 'answer', id: 1, answer: { kind: 'refused', why: 'Nothing runs.' } });
-  says(event('next'));
+  says(told('next'));
   // Nothing is handed on as each is said, and one handing on is asked for however many were.
   await Promise.resolve();
   expect(order).toEqual([]);

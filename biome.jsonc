@@ -249,7 +249,7 @@
       // which only a style attribute can hold.
       "includes": [
         "playground/kit/blocks/row.tsx",
-        "playground/frame/code/explorer/tree-row.tsx",
+        "playground/kit/place/side-row.tsx",
         "playground/frame/places/sized/sized.tsx",
         "playground/frame/timeline/{ruler,tracks}.tsx"
       ],

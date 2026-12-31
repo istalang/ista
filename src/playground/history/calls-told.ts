@@ -57,20 +57,16 @@ const toldIn = (steps: readonly StepOutline[]): Told =>
   });
 
 /**
- * The calls `steps` tell, with those `stack` holds of frames whose calls were dropped, laid over
- * them: nothing told is copied where the stack adds nothing.
- *
- * - **A call held says who made it,** also one that ended since: a step back still lands on the
- *   line of a caller that returned first (stepping.ts).
- * - **Where the calls held of a running frame's callers run out,** at one whose own call was
- *   dropped, the chain goes on at the caller the stack hangs that frame under: the callers between
- *   ended, or the stack would hold them. Rejected: the stack's caller for every frame it holds,
- *   which forgets a caller that ended while its lines are still held.
+ * What `stack` adds to the calls `held` tells: the caller each chain that runs out is hung under,
+ * and the callers that ended before every step held. None where every chain is whole, which most are.
  */
-export function callsIn(steps: readonly StepOutline[], stack: readonly FrameOf[] = []): CallsTold {
-  const held = toldIn(steps);
-  const { told } = held;
-  /** What the stack adds to the calls told: none where every chain is whole, which most are. */
+function hungBy(
+  stack: readonly FrameOf[],
+  { told, ends }: Told,
+): {
+  readonly hung: ReadonlyMap<number, number | undefined>;
+  readonly endedBefore: ReadonlySet<number>;
+} {
   const hung = new Map<number, number | undefined>();
   const endedBefore = new Set<number>();
   const running = new Set(stack.map(({ frame }) => frame));
@@ -87,12 +83,29 @@ export function callsIn(steps: readonly StepOutline[], stack: readonly FrameOf[]
     const isWhole = (last !== frame && running.has(last)) || told.has(last);
     if (!isWhole) {
       hung.set(last, stack[at + 1]?.frame);
-      if (last !== frame && !held.ends.has(last)) {
+      if (last !== frame && !ends.has(last)) {
         endedBefore.add(last);
       }
     }
   }
-  const parents = hung.size === 0 ? told : new Map([...told, ...hung]);
+  return { hung, endedBefore };
+}
+
+/**
+ * The calls `steps` tell, with those `stack` holds of frames whose calls were dropped, laid over
+ * them: nothing told is copied where the stack adds nothing.
+ *
+ * - **A call held says who made it,** also one that ended since: a step back still lands on the
+ *   line of a caller that returned first (stepping.ts).
+ * - **Where the calls held of a running frame's callers run out,** at one whose own call was
+ *   dropped, the chain goes on at the caller the stack hangs that frame under: the callers between
+ *   ended, or the stack would hold them. Rejected: the stack's caller for every frame it holds,
+ *   which forgets a caller that ended while its lines are still held.
+ */
+export function callsIn(steps: readonly StepOutline[], stack: readonly FrameOf[] = []): CallsTold {
+  const held = toldIn(steps);
+  const { hung, endedBefore } = hungBy(stack, held);
+  const parents = hung.size === 0 ? held.told : new Map([...held.told, ...hung]);
   const stood = stack.filter(({ frame }) => !held.whose.has(frame));
   return {
     parents,

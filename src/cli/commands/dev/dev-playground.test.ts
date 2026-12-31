@@ -208,7 +208,7 @@ type Page = Awaited<ReturnType<typeof startedProject>>['page'];
 /** The build numbered `latest`, asked for once the watch heard the code is none the last build read. */
 async function builtOnceHeard(page: Page, latest: number) {
   await page.until(
-    'the change to be heard',
+    `the change to be heard before build ${latest}`,
     ({ build }) => build?.texts === 'ahead' && build.latest === latest - 1,
   );
   await page.view.send({ kind: 'build' });

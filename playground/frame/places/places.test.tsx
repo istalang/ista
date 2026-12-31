@@ -286,24 +286,6 @@ describe('the edges of the page', () => {
     expect(width()).toBe(first);
   });
 
-  it('tell the size their part is drawn at, never set or set, and the most it may be', () => {
-    const drawn = 272;
-    const page = 1000;
-    const measured = vi
-      .spyOn(Element.prototype, 'getBoundingClientRect')
-      .mockImplementation(function measuredBox(this: Element) {
-        const width = this.getAttribute('data-part') === 'side' ? drawn : page;
-        return { width, height: page } as DOMRect;
-      });
-    try {
-      plugged();
-      expect(sideEdge().getAttribute('aria-valuenow')).toBe(String(drawn));
-      expect(sideEdge().getAttribute('aria-valuemax')).toBe(String(page / 2));
-    } finally {
-      measured.mockRestore();
-    }
-  });
-
   it('size the bottom panel whole, whichever tab it shows', () => {
     plugged();
     const edge = screen.getByRole('separator', { name: 'Height of the bottom panel' });
@@ -338,5 +320,33 @@ describe('the edges of the page', () => {
     expect(width()).not.toBe(beside);
     fireEvent.pointerMove(edge, { pointerId: 1, clientX: 200 });
     expect(width()).toBe(beside);
+  });
+});
+
+describe('an edge of the page, read', () => {
+  it('tell the size their part is drawn at, never set or set, and the most it may be', () => {
+    const drawn = 272;
+    const pageSide = 1000;
+    const measured = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function measuredBox(this: Element) {
+        const width = this.getAttribute('data-part') === 'side' ? drawn : pageSide;
+        return { width, height: pageSide } as DOMRect;
+      });
+    try {
+      plugged();
+      expect(
+        screen
+          .getByRole('separator', { name: 'Width of the side panel' })
+          .getAttribute('aria-valuenow'),
+      ).toBe(String(drawn));
+      expect(
+        screen
+          .getByRole('separator', { name: 'Width of the side panel' })
+          .getAttribute('aria-valuemax'),
+      ).toBe(String(pageSide / 2));
+    } finally {
+      measured.mockRestore();
+    }
   });
 });

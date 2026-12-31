@@ -114,8 +114,8 @@ export function Edge({ part }: { readonly part: Part }): ReactNode {
   const [division, setDivision] = useDivision();
   const { title, isAcross, grows, place } = edges[part];
   const { least } = limits[part];
-  const edge = useRef<HTMLDivElement | null>(null);
-  const drawn = useDrawn(part, edge);
+  const own = useRef<HTMLDivElement | null>(null);
+  const drawn = useDrawn(part, own);
   /** Where the last drag began, the size there, and whether it moved: a press alone sets no size. */
   const from = useRef<
     { readonly at: number; readonly size: number; hasMoved: boolean } | undefined
@@ -162,7 +162,7 @@ export function Edge({ part }: { readonly part: Part }): ReactNode {
           resize(event.currentTarget, began.size + (at(event) - began.at) * grows);
         }
       }}
-      ref={edge}
+      ref={own}
       role="separator"
       tabIndex={0}
     />
