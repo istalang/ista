@@ -12,6 +12,7 @@
  */
 
 import type { TimerNamed } from './awaited.ts';
+import type { ProjectOnDisk } from './build-shown.ts';
 import type { Place } from './place.ts';
 import type { RanBy } from './ran-by.ts';
 import type { StepsAnswer, VariablesAnswer } from './record/record-protocol.ts';
@@ -177,6 +178,25 @@ export interface Commands {
   readonly source: {
     readonly command: { readonly file: string };
     readonly result: { readonly text: string; readonly spans: readonly SourceSpan[] };
+  };
+  /**
+   * Locally: the project's own files as the disk holds them now, a library's and the std's never
+   * among them. These alone a page may `save`.
+   */
+  readonly files: { readonly command: object; readonly result: ProjectOnDisk };
+  /**
+   * Locally: writes `text` as the file `file`, one that `files` listed, named as it listed it.
+   * `of` is the digest of the disk's text the page's is an edit of, none for a file the disk had
+   * lost: refused where the disk holds another by now, so no change made there is written over
+   * unseen. Nothing is built.
+   */
+  readonly save: {
+    readonly command: {
+      readonly file: string;
+      readonly text: string;
+      readonly of: string | undefined;
+    };
+    readonly result: { readonly digest: string };
   };
   /** Kills the runner. */
   readonly stop: { readonly command: object; readonly result: undefined };

@@ -5,10 +5,10 @@
 
 import { isOfLibrary } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
-import { projectModule } from '../editor/breakpoints/project-breakpoints.ts';
+import { projectModule } from '../../editor/breakpoints/project-breakpoints.ts';
 import { type Example, hostsOf } from '../examples/examples.ts';
 import { exampleBuild, pageProgram } from './page-program.ts';
-import { programPath, projectDocument } from './workspace-document.ts';
+import { programPath, projectAddresses } from './workspace-document.ts';
 
 const built = (build: ReturnType<typeof exampleBuild> | undefined) => {
   if (build?.kind !== 'built') {
@@ -141,7 +141,7 @@ describe("a page's program", () => {
     const hosts = hostsOf(shop);
     const build = built(page.pending(hosts, shop.id)?.());
     // As the language server takes a document the editor opened (lsp/server.ts).
-    const opened = projectDocument('../mail/send.ista');
+    const opened = projectAddresses.documentOf('../mail/send.ista');
     const { workspace, documents } = page.projects.of(opened);
     workspace.write(documents.moduleOf(opened), 'extern live fn send(text: String)\n');
     expect(page.texts(hosts, shop.id).told).toBe(build.told);

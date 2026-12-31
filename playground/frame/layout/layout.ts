@@ -4,9 +4,6 @@
 
 import { usePageState } from '../../kit/page-state.ts';
 
-/** `web` edits the project; `local` reads its files. */
-export type Mode = 'web' | 'local';
-
 export type Theme = 'dark' | 'light';
 
 /** The theme, the person's choice on the page, and how it is set. */

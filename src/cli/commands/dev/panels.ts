@@ -30,7 +30,7 @@
  *   platform, and found the same utilities over the examples; a list the page's build wrote
  *   with it was a second reader, of other files than the page holds.
  * - The stylesheet holds a panel's classes only once that panel is bundled, so a page asks for
- *   the panel first and the stylesheet after (page/local-addresses.ts `stylesheet`).
+ *   the panel first and the stylesheet after (page/local/local-addresses.ts `stylesheet`).
  */
 
 import { readFileSync } from 'node:fs';
@@ -166,7 +166,7 @@ function stylesheetNamed(id: string, base: string) {
 
 export class Panels {
   readonly #page: PageOutputs;
-  /** Each panel's file, by its key (page/local-addresses.ts `panelKey`). */
+  /** Each panel's file, by its key (page/local/local-addresses.ts `panelKey`). */
   readonly #files = new Map<string, string>();
   readonly #bundles = new Map<string, Promise<Bundled>>();
   /** Whatever in the page's own built texts could be a class name. */

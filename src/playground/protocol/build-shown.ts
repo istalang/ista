@@ -1,4 +1,8 @@
-/** A build and the project it was made of, as a page reads them (page-events.ts, `build`). */
+/**
+ * A build and the project it was made of, as a page reads them (page-events.ts, `build`), and the
+ * project's own files as `ista dev` lists them to a page that edits them (page-commands.ts,
+ * `files` and `save`; docs/arch/playground.md, Editing).
+ */
 
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
 
@@ -23,4 +27,20 @@ export interface BuildShown {
   readonly main: string | undefined;
   /** Its source files, as the project's own are told. */
   readonly files?: ProjectShown['files'];
+}
+
+/** A text of a file on the disk, with the digest that tells it from another text of the file. */
+export interface DiskText {
+  readonly text: string;
+  readonly digest: string;
+}
+
+/** A project's own files as its disk holds them, for a page that edits them. */
+export interface ProjectOnDisk {
+  /** The address of the project's root folder, which its files' documents lie under. */
+  readonly root: string;
+  /** The file the program begins in, by the path a build names it; none where nothing names a program. */
+  readonly main: string | undefined;
+  /** Each file a page may write, by the path a build names it. */
+  readonly files: Readonly<Record<string, DiskText>>;
 }

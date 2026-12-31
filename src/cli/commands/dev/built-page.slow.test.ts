@@ -7,7 +7,7 @@
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { distRoot } from '../../../../test/built-modules.test-kit.ts';
-import { localAddresses } from '../../../playground/page/local-addresses.ts';
+import { localAddresses } from '../../../playground/page/local/local-addresses.ts';
 import { startedFixture } from './dev-playground.test-kit.ts';
 
 it("gives the built page's own classes, the kit's and the theme's tokens in the one stylesheet", async () => {

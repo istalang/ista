@@ -356,7 +356,12 @@ export type EventBody =
       readonly othersFrom: number;
     }
   /** A panel's file changed: the frame loads it again, with this attempt. */
-  | { readonly kind: 'panel'; readonly panel: string; readonly attempt: number };
+  | { readonly kind: 'panel'; readonly panel: string; readonly attempt: number }
+  /**
+   * The project's files moved on the disk, a shell's that has one: `moves` counts them. A page
+   * that edits them lists them again; what a build says of them is the `build` event's.
+   */
+  | { readonly kind: 'disk'; readonly moves: number };
 
 /** An event as a page hears it: `id` is `<session>:<n>`, `n` counting up by one. */
 export type SessionEvent = { readonly id: string } & EventBody;

@@ -23,7 +23,7 @@ import {
 } from '../panels/testing/leave.test-kit.ts';
 import { keys } from '../panels/testing/leave-interface.test-kit.ts';
 import { editedSource } from './code/edited-source.test-kit.ts';
-import type { FrameSource } from './frame.tsx';
+import type { EditedSource } from './frame.tsx';
 import {
   bottomTab,
   button,
@@ -53,7 +53,7 @@ const welcomeTrack = /^welcome.*, (?:awaiting|returned)$/u;
 const heldTimer = /held/iu;
 const EXAMPLE = 'Leave requests';
 
-const web: FrameSource = editedSource(undefined, { examples: <span>{EXAMPLE}</span> });
+const web: EditedSource = editedSource(undefined, { examples: <span>{EXAMPLE}</span> });
 
 /** The kinds of the commands sent that do something, what the page reads by itself left out. */
 const done = ({ sent }: Pick<ReturnType<typeof framed>, 'sent'>) =>

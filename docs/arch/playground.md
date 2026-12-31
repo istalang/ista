@@ -3,7 +3,7 @@ description: how a playground's session, runner and page fit — where each runs
 owner: tech-lead
 status: active
 applies_to: ista
-last_verified: 2026-12-31
+last_verified: 2027-01-01
 last_updated: 2027-01-01
 tags: [playground, session, runner, host-modules]
 ---
@@ -24,13 +24,15 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
 | Part | In a web page | Under `ista dev` |
 | --- | --- | --- |
 | Page | the browser tab | the browser tab |
-| Session, compiler and language server, on one workspace | a worker | the CLI's process |
+| Session and compiler | a worker | the CLI's process |
+| Language server | the session's worker, on its workspace | the CLI's process, one a page's connection, each on a workspace of its own over the disk |
 | Runner: the program, its host modules and their host halves | a second worker | a worker thread |
-| Source | the project's files, edited in Monaco with its own language-server client | the project's files, watched; shown read only |
+| Source | the project's files, edited in Monaco with its own language-server client, kept by the browser | the project's own files as the disk holds them, edited in the same editor and saved to the disk; watched |
 | Programs | the examples the page gives, each with its host modules | the project's, its manifest's hosts |
 
 The language service's workspace is the one owner of the texts and their checked program; a build
-is made from it. A package may hold several programs, so mocks against a real backend are two
+is made from it. Under `ista dev` a build is of the disk alone: what a page typed and did not save
+is its editor's workspace's, never the builds'. A package may hold several programs, so mocks against a real backend are two
 programs listing different hosts.
 
 ## Invariants
@@ -425,7 +427,7 @@ job, by which a job's context learns its parent.
   before with what each wrote, every other line dimmed; at the present, where what is selected
   waits or failed, or whoever stopped last (`standingLine`). The page's editor and the files read
   only draw it by the same classes, and either opens the line's file in the preview tab
-  (`playground/frame/code/code-followed.ts`). A link's line has a mark of its own, held
+  (`playground/editor/marks/code-followed.ts`). A link's line has a mark of its own, held
   by the view until the page or the line stood on moves; a program that plays takes nobody from
   the code they type at.
 
@@ -454,7 +456,7 @@ job, by which a job's context learns its parent.
   stand-ins' files (`Base.scratch`), inside one its shell names and removes: `ista dev`'s as it
   exits (`cli/commands/dev/scratch.ts`).
 - `page/`: the `Transport`s, `viewOf`, and `panelSessionOf`, the `session` a panel gets.
-  `local-addresses.ts` is the one home of `ista dev`'s addresses and of a panel's key;
+  `local/local-addresses.ts` is the one home of `ista dev`'s addresses and of a panel's key;
   `page-outputs.ts` names what the page's build tells `ista dev`.
 - `testing/`: a plug-in's test doubles, fixtures of the record's answers, and the repo's fixture
   project (`testing/fixture/`): a program and a mail host with two panels.
@@ -469,14 +471,15 @@ session in a worker beside the language server, Monaco, `createPlayground`). It 
 `src/cli/commands/dev/` is the local shell: the session in the CLI's process on a thread runner,
 behind a server on `127.0.0.1`.
 
-- **Builds** (`project-builds.ts`) come from the language service's workspace over the disk, the
+- **Builds** (`project/project-builds.ts`) come from the language service's workspace over the disk, the
   entry and its manifest asked again each time. A host module's own edit shows at the next clean
   start.
 - **One loop for whatever moved** (`dev-playground.ts`): folders are watched, never files; after a
   short settle the session is told how the program's texts now stand, with nothing built, and each
   bundled panel a file of which moved is told changed (`panel`), which loads it again whole. A
   build is the page's to ask for; a panel is no part of one, so its reload stays automatic.
-- **Panels and the one stylesheet** (`panels.ts`): `docs/arch/playground-plugins.md`.
+- **Panels and the page's stylesheet** (`panels.ts`): `docs/arch/playground-plugins.md`. The
+  editor's stylesheet is a file of the built page, served as built.
 - **Trust is `ista run`'s:** only the listed host modules are loaded, in the runner's thread.
 - **Who is answered** (`guard.ts`, `token.ts`): the token is the first part of every address, made
   once per project and kept in `~/.ista/dev/` for the user alone; the `Host` must be the server's
@@ -485,6 +488,39 @@ behind a server on `127.0.0.1`.
   which answers as another session: the page starts over.
 - **The stream** is lines of JSON read by `fetch`; the page's transport reconnects from its last
   id by itself and holds no stream while hidden, so many tabs do not starve each other.
+
+## Editing
+
+One editor in both shells (`playground/editor/`); a file's origin decides whether it is edited
+(a library's and the std's never are), never the shell. What differs is the shell's to give.
+
+- **`ista dev` lists and writes the project's own files** (`project/project-edits.ts`, the `files` and
+  `save` commands): a file is written only by the path the server listed it under, never one a
+  page composes; refused where it was never listed, where its real path (links followed) leaves
+  the project's folder, and where the disk's text is another than the one the page read (`of`, a
+  digest). The listed set only grows while the server lives, so a file whose import was taken
+  away is still saved.
+- **The disk is the truth** (`playground/local/disk-edits.ts`). Unsaved is derived: a file whose
+  text on the page differs from the disk's text it is an edit of, as the editor's document holds
+  that text (it reads a line's end and a byte order mark its own way), never the raw one. An
+  unedited file takes the disk's text; an edited one keeps the page's and the page asks which
+  stands. Leaving the page asks first while a file is unsaved.
+- **One telling that the disk moved** (the `disk` event, `Session.changed`): told where a text of
+  the program or a file a page may edit stands otherwise than at the last look, a file no module
+  imports any more among them. The page lists the files again at it, and the pages' language
+  servers are told at the same moment, never while all stand. A `build` event speaks of the
+  program alone.
+- **Save is one frame command** (Mod+S, `frame.tsx`), each shell giving its doing: written to the
+  disk, or, in a web page, kept as every edit already is. It builds nothing.
+- **The language server of `ista dev`'s page** (`language-served.ts`) is `ista lsp`'s, in the
+  CLI's process: one a connection, on a workspace of its own. Its messages cross HTTP as the
+  session's do (`page/local/local-addresses.ts`, `language`): a stream of lines down, posts up. The server
+  keeps nothing of a connection that ended, so the page's link (`page/local/language-link.ts`) says
+  again its `initialize` and each open document, with the page's text, to the next one.
+  Rejected: the server in a page's worker (it would mirror the disk, and be wrong of a file not
+  yet read); a stream held while the page is hidden (a browser's six connections); a WebSocket
+  (a dependency for what the stream already does).
+- **The page bundles the editor without Monaco's languages** (`playground/build/editor-alone.ts`).
 
 ## Where a change goes
 

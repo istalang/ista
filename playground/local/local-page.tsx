@@ -1,30 +1,39 @@
 /**
- * The page `ista dev` serves (docs/arch/playground.md, Builds): the frame over the server's
- * session, reading the project's files through it. The code is edited in the person's own
- * editor, so the page holds none.
+ * The page `ista dev` serves (docs/arch/playground.md, Editing): the frame over the server's
+ * session, its source the page's editor over the project's files as the disk holds them.
+ *
+ * A component of its own, since what is unsaved and what the disk's change asks are the shell's
+ * state: the frame is drawn again as they change.
  */
 
-import type { View } from '@istalang/ista/playground';
-import type { ReactNode } from 'react';
+import { type ReactNode, useSyncExternalStore } from 'react';
+import { EditorPlace } from '../editor/editor-place.tsx';
 import { Frame } from '../frame/frame.tsx';
 import type { LoadPanel } from '../kit/panel.ts';
-import { sourceRead } from '../view/build/source-read.ts';
+import type { LocalShell } from './local-shell.ts';
 
 export function LocalPage({
-  view,
+  shell,
   loadPanel,
 }: {
-  /** The view of the server's session, made and closed by the page's entry. */
-  readonly view: View;
+  /** The page's shell, made and disposed of by the page's entry. */
+  readonly shell: LocalShell;
   readonly loadPanel: LoadPanel;
 }): ReactNode {
+  const question = useSyncExternalStore(shell.asked.subscribe, shell.asked.get);
   return (
     <Frame
       loadPanel={loadPanel}
       source={{
-        read: (file) => sourceRead(view, file),
+        editor: <EditorPlace shell={shell} />,
+        files: shell.files,
+        open: shell.open,
+        look: shell.look,
+        save: shell.save,
+        unsaved: shell.unsaved,
+        question,
       }}
-      view={view}
+      view={shell.view}
     />
   );
 }

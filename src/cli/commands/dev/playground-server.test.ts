@@ -1,13 +1,13 @@
 /**
  * `ista dev`'s server (playground-server.ts) with the page's own transport over it
- * (playground/page/http-transport.ts): a page reads and drives a session over HTTP exactly as in
- * its own process, goes on from its last event when its stream is lost, starts over for another
+ * (playground/page/local/http-transport.ts): a page reads and drives a session over HTTP exactly as
+ * in its own process, goes on from its last event when its stream is lost, starts over for another
  * session at the same address, and holds no stream while hidden.
  */
 
 import { describe, expect, it } from 'vitest';
 import { whenTestDone } from '../../../../test/teardowns.ts';
-import { localAddresses, panelKey } from '../../../playground/page/local-addresses.ts';
+import { localAddresses, panelKey } from '../../../playground/page/local/local-addresses.ts';
 import type { Viewed } from '../../../playground/page/view.ts';
 import { protocolVersion } from '../../../playground/protocol/agreed.ts';
 import { int } from '../../../playground/session/record/statement-record.test-kit.ts';
@@ -29,7 +29,12 @@ async function served(port = 0) {
   const panels = new Panels(pageOutputs, [pageScript]);
   panels.listed(panelKey('mail', 'outbox'), new URL('outbox-panel.ts', fixtureHost).href);
   const page = { folder: builtPage(), outputs: pageOutputs };
-  const server = await playgroundServer({ session: tested.session, panels, page, token }, port);
+  // No test here asks of an editor's language server (language-served.test.ts).
+  const language = { open: () => () => undefined, take: () => false };
+  const server = await playgroundServer(
+    { session: tested.session, language, panels, page, token },
+    port,
+  );
   whenTestDone(async () => {
     tested.close();
     await server.close();
@@ -209,6 +214,19 @@ describe("ista dev's server", () => {
       body: '{}',
     });
     expect(posted.status).toBe(415);
+    // Every post is read the one way, a language server's messages too.
+    const said = await fetch(`http://${own}/${token}/${localAddresses.language('one')}`, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: '[]',
+    });
+    expect(said.status).toBe(415);
+    const unread = await fetch(`http://${own}/${token}/${localAddresses.language('one')}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '[',
+    });
+    expect(unread.status).toBe(400);
     const unnamed = await fetch(`http://${own}/${token}/${localAddresses.commands}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

@@ -1,6 +1,6 @@
 /**
  * A line gone to stays in sight as the box it is in takes another size, unless it was scrolled away
- * from: one rule for the page's editor and the files read only, each giving its own measures.
+ * from: one rule, whatever shows the line giving its own measures (the page's editor).
  */
 
 /** What is measured of the box, in pixels, `top` and `bottom` the line's from the box's own top. */

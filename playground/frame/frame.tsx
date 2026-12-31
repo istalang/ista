@@ -1,10 +1,11 @@
 /**
  * The playground's frame (docs/arch/playground-plugins.md): the page around a session, in
- * its two modes and at its three widths. A top bar, one message, then the bar of icons, the side
+ * either shell and at its three widths. A top bar, one message, then the bar of icons, the side
  * panel and the main area side by side, over the bottom panel.
  *
- * - **The mode is what `source` is:** the project's files edited in the page's own editor (the web
- *   shell's), or only read (`ista dev`'s). The page is laid out the same in both.
+ * - **One editor in either shell** (`source`): what differs is the shell's to give: whether the
+ *   page makes and deletes files (the web shell's) or edits the disk's (`ista dev`'s), and what a
+ *   save does. Mod+S is the frame's, so no shell leaves it to the browser.
  * - **It has places, never a list of panels it knows** (places/): every panel says where it
  *   stands, the frame's own two and a plug-in's alike, and nothing here draws one by its id.
  * - **It holds no run state:** everything of the run is the view's. Its own is what a person set
@@ -27,22 +28,20 @@ import { baseSessionOf } from '../view/base-session.ts';
 import { intoLibrariesKey } from '../view/history/position.ts';
 import { RunActionsGiven, useRunActions, useRunKeys } from '../view/pace/controls/run-actions.ts';
 import { usePlaces } from '../view/pace/places-asked.ts';
+import { usePageKey } from '../view/page/page-key.ts';
 import { addFonts } from './browser/fonts.ts';
 import { type CodeLooked, useCodeLooked } from './code/code-looked.ts';
-import { CodePane, type PageCode } from './code/code-pane.tsx';
+import { CodePane, type EditedCode, type UnsavedFiles } from './code/code-pane.tsx';
 import type { ExplorerEdits } from './code/explorer/editing.ts';
 import { type DeleteAsked, deleteQuestion, fileChanges } from './code/file-changes.ts';
-import type { ProjectFiles } from './code/project-files.ts';
-import { ReadFile } from './code/reading/read-file.tsx';
-import { useReader } from './code/reading/reader.ts';
-import type { ReadSource } from './code/reading/use-source.ts';
-import { type Mode, useTheme } from './layout/layout.ts';
+import type { FilesChanged, FilesHeld } from './code/project-files.ts';
+import { useTheme } from './layout/layout.ts';
 import { type SourceQuestion, Strip } from './message/message.tsx';
 import { useMessage, useReachedNote, useSay } from './message/use-message.ts';
 import { framePanels } from './own-panels.ts';
 import { BottomPlace } from './places/bottom-place.tsx';
 import { FrameOwnGiven } from './places/frame-own.ts';
-import { type MainOpen, panelInFront } from './places/main/main-open.ts';
+import { type MainOpen, panelInFront, tabInFront } from './places/main/main-open.ts';
 import { mainPanels } from './places/main/main-panels.tsx';
 import { DockedGiven } from './places/panel/docked.ts';
 import { useFrameGiven } from './places/panel/frame-given.ts';
@@ -58,21 +57,31 @@ import { Header } from './top-bar/header.tsx';
 export interface EditedSource {
   /** The editor, showing the file `open` shows. */
   readonly editor: ReactNode;
-  readonly files: ProjectFiles;
+  /** The files the page edits. */
+  readonly files: FilesHeld;
+  /**
+   * How the page makes, renames and deletes the project's files; none where it edits those there
+   * are and no more (`ista dev`: which files there are is the disk's).
+   */
+  readonly changes?: FilesChanged;
   readonly open: MainOpen;
   /** Shows in the editor the code as the page looks at it: the run's marks, the line stood on. */
   readonly look: (code: CodeLooked) => void;
+  /**
+   * Saves `file`, each shell's own doing: written to the disk, or kept as the page keeps every
+   * edit. Why it was not saved, where it was not.
+   */
+  readonly save: EditedCode['save'];
+  /** The files edited and not saved; none ever where every edit is kept as it is made. */
+  readonly unsaved?: UnsavedFiles;
   readonly examples?: ReactNode;
   readonly question?: SourceQuestion | undefined;
 }
 
-/** Where the page's code is: its own editor, with what chooses an example; or a reader of the project's files. */
-export type FrameSource = EditedSource | { readonly read: ReadSource };
-
 export interface FrameProps {
   readonly view: View;
   readonly loadPanel: LoadPanel;
-  readonly source: FrameSource;
+  readonly source: EditedSource;
 }
 
 const TOO_NARROW = 'The playground needs a page at least 360 pixels wide.';
@@ -135,16 +144,19 @@ const inReach = (lost: SessionLost | undefined, className = '') =>
 /** The page-state key of the deletion asked. */
 const deleteKey = 'files:delete';
 
+const noneUnsaved: UnsavedFiles = { get: () => none, subscribe: () => () => undefined };
+const none: ReadonlySet<string> = new Set();
+
 /** The page over the code it edits. */
 function EditedPage({
-  source: { editor, files, open, look, examples, question },
+  source: { editor, files, changes: changed, open, look, save, unsaved, examples, question },
   ...page
-}: Pick<FrameProps, 'view' | 'loadPanel'> & { readonly source: EditedSource }): ReactNode {
+}: FrameProps): ReactNode {
   const listed = useSyncExternalStore(files.subscribe, files.get);
   const [asked, setAsked] = usePageState<DeleteAsked | undefined>(deleteKey, undefined);
-  const changes = fileChanges(files, open);
+  const changes = changed && fileChanges(changed, open);
   const deleting =
-    asked?.of === listed
+    changes !== undefined && asked?.of === listed
       ? deleteQuestion(asked, (isDeleted) => {
           setAsked(undefined);
           if (isDeleted) {
@@ -155,58 +167,53 @@ function EditedPage({
   return (
     <FrameBody
       {...page}
-      code={{ drawn: () => editor, open, isEdited: (file) => listed.files.includes(file), look }}
-      edits={{
-        main: files.main,
-        listed,
-        changes,
-        askDelete: (path) => setAsked({ path, of: listed }),
+      code={{
+        editor,
+        open,
+        isEdited: (file) => listed.files.includes(file),
+        unsaved: unsaved ?? noneUnsaved,
+        save,
+        look,
       }}
-      mode="web"
+      edits={
+        changed &&
+        changes && {
+          main: changed.main,
+          listed,
+          changes,
+          askDelete: (path) => setAsked({ path, of: listed }),
+        }
+      }
       question={question ?? deleting}
       title={examples}
     />
   );
 }
 
-/** The page over the project's files, which it reads. */
-function ReadPage({
-  read,
-  ...page
-}: Pick<FrameProps, 'view' | 'loadPanel'> & { readonly read: ReadSource }): ReactNode {
-  const reader = useReader(page.view);
-  const { open, look } = reader;
-  return (
-    <FrameBody
-      {...page}
-      code={{
-        drawn: (code, session) => (
-          <ReadFile code={code} read={read} reader={reader} session={session} />
-        ),
-        open,
-        isEdited: () => false,
-        look,
-      }}
-      mode="local"
-    />
-  );
+/** Saves the file in front as Mod+S is pressed, which a browser then never takes for its own save. */
+function useSaveKey({ open, isEdited, save }: EditedCode, say: (note: string) => void): void {
+  usePageKey('Mod+S', () => {
+    const front = tabInFront(open.get());
+    if (front?.kind === 'file' && isEdited(front.file)) {
+      save(front.file).then((why) => why !== undefined && say(why));
+    }
+  });
 }
 
 /** The page's own panels, the frame's first: Files the first icon, Timeline the first tab below. */
 const ownPanels = [...framePanels, ...builtIns];
 
-/** What a page is drawn over, whichever its mode: its code, and what is its own of it. */
+/** What a page is drawn over: its code, and what is its own of it. */
 interface PageOver extends Pick<FrameProps, 'view' | 'loadPanel'> {
-  readonly mode: Mode;
-  readonly code: PageCode;
-  /** What a person changes of the project's files; none where the page only reads them. */
+  readonly code: EditedCode;
+  /** What a person changes of which files the project has; none where that is not the page's. */
   readonly edits?: ExplorerEdits | undefined;
   readonly question?: SourceQuestion | undefined;
   /** What stands beside the brand; the project's name where the page chooses among nothing. */
   readonly title?: ReactNode;
 }
 
-function FrameBody({ view, loadPanel, mode, code, edits, question, title }: PageOver): ReactNode {
+function FrameBody({ view, loadPanel, code, edits, question, title }: PageOver): ReactNode {
   const now = usePlayground(view);
   const [theme, setTheme] = useTheme();
   const say = useSay(view);
@@ -224,6 +231,7 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
   const actions = useRunActions(session, places);
   const { message, askReset } = useMessage(view, session, question);
   useRunKeys(actions);
+  useSaveKey(code, say);
   useAsks(view, open, say);
   useStraysSaid(placed.strays, say);
   useReachedNote(now, say);
@@ -237,7 +245,6 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
     <div
       className="@container-size/frame h-full bg-bg font-sans text-[14px] text-text leading-[1.45] antialiased"
       data-ista-frame=""
-      data-mode={mode}
       data-theme={theme}
     >
       <div className="hidden h-full place-items-center p-4 text-center text-ink tiny:grid">
@@ -292,11 +299,7 @@ export function Frame({ source, ...page }: FrameProps): ReactNode {
   useEffect(addFonts, []);
   return (
     <PageStateContext value={state}>
-      {'editor' in source ? (
-        <EditedPage {...page} source={source} />
-      ) : (
-        <ReadPage {...page} read={source.read} />
-      )}
+      <EditedPage {...page} source={source} />
     </PageStateContext>
   );
 }

@@ -10,6 +10,7 @@
  */
 
 import { openedPage } from 'ista-playground/browser.test-kit';
+import { editorMarked } from 'ista-playground/editor/marks/editor-marked.test-kit';
 import {
   control,
   paceSays,
@@ -25,7 +26,6 @@ import {
   walkedOn,
 } from 'ista-playground/frame/frame-driven.test-kit';
 import { draggedSlowly, placesStepped } from 'ista-playground/frame/line-dragged.test-kit';
-import { editorMarked } from 'ista-playground/web/testing/editor-marked.test-kit';
 import { expect, it } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { browserConfig } from '../../vite.config.ts';

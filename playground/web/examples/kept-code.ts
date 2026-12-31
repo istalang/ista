@@ -3,18 +3,13 @@
  * as edited, with the breakpoints in them, under one key of the browser's storage (../../frame/layout/browser-storage.ts).
  */
 
-import type { Commands } from '@istalang/ista/playground';
+import type { LeftCode } from '../../editor/breakpoints/project-breakpoints.ts';
 import { type KeepingStorage, keep, readKept } from '../../frame/layout/browser-storage.ts';
-import type { ProjectHeld } from '../editor/project-documents.ts';
 import { programPath } from '../session/workspace-document.ts';
 
-/** The breakpoints, as a session is given them: a project's file's by the lines of its text kept. */
-type Breakpoints = Required<Omit<Commands['breakpoints']['command'], 'texts'>>;
-
 /** What is kept: the example open, its project as it stood, and where its runs stop. */
-export interface KeptCode extends ProjectHeld {
+export interface KeptCode extends LeftCode {
   readonly example: string;
-  readonly breakpoints?: Breakpoints;
 }
 
 const key = 'ista-playground-code';

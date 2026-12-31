@@ -99,10 +99,10 @@ describe('the explorer, over a file or a folder there is', () => {
   });
 
   it('asks no more of a deletion once the project has other files, as another example’s', () => {
-    const { files } = editing(['main.ista', 'prices.ista']);
+    const { changes } = editing(['main.ista', 'prices.ista']);
     fireEvent.keyDown(row('prices.ista'), { key: 'Delete' });
     expect(message()).toContain('Delete prices.ista?');
-    act(() => files.create('other.ista'));
+    act(() => changes?.create('other.ista'));
     expect(message()).not.toContain('Delete prices.ista?');
   });
 

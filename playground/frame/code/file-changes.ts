@@ -6,7 +6,7 @@
 
 import type { SourceQuestion } from '../message/message.tsx';
 import type { MainOpen } from '../places/main/main-open.ts';
-import { type FilesListed, isAtOrIn, movedPath, type ProjectFiles } from './project-files.ts';
+import { type FilesChanged, type FilesListed, isAtOrIn, movedPath } from './project-files.ts';
 
 /** What a person does to the files of a project. */
 export interface FileChanges {
@@ -16,7 +16,7 @@ export interface FileChanges {
   readonly remove: (path: string) => void;
 }
 
-export function fileChanges(files: ProjectFiles, open: MainOpen): FileChanges {
+export function fileChanges(files: FilesChanged, open: MainOpen): FileChanges {
   return {
     make: (path) => {
       files.create(path);
