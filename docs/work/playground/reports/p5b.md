@@ -396,3 +396,16 @@ DEVIATED: none. PLAN IMPACT: `standingLine` is the package's, so every shell's c
 DEBT FILED: P6, the dev server missing a file change under load (found here, not of this change).
 
 RISK: a wait with a long name shows as little as six characters of it where its row is narrow.
+
+CHECKS: the whole quick tier at fd18bd5019, 15,735 passed and one ORM test out of its 20 s under load, which
+passes alone; the playground's and `src/playground`'s at 4153f2ef6f, all but the `ista dev` test filed above,
+which passes alone. W3's browser test at fd18bd5019. The other browser tests were not run here since: the
+reviewer ran the web shell's, 17 of 17, at fd18bd5019, before `standingLine` last changed.
+
+REVIEW (gima, r61), at 4153f2ef6f, and again at 75116f8a27 (a comment alone):
+> VERDICT: approve (recorded). A second witness: check it yourself. PAID: standingLine goes by how a stream
+> was left (stood), not by a list of kinds, so a context that returned and was saved holds no line, and `ran`
+> is passed over by one filter with no special case. The test covers both, selected and not. No debt of mine
+> on P5b is left.
+
+QA: skipped by the lead's brief, the final QA rechecks W1 to W3 by hand.
