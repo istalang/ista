@@ -17,7 +17,7 @@ DEVIATED:
 - Not in the design, decided here: a main panel's tab stays in front while the code follows the run, and yields only to a person's look or a link. The bottom bar belongs to the tab shown: under Logs the run's controls are not drawn (their keys still work). No "From …" head over a plug-in's panel: its package is in its icon's tooltip and description. The side panel shown first is Files. The side icons are my own drawings (the human ruled the product keeps its icons).
 
 PLAN IMPACT:
-- P7b: expect conflicts where it touched what I did (`both-shells.test-kit.ts`, `loop-stopped.test-kit.ts`, `frame.test.tsx`, `plugged.test.tsx`, `web-shell.ts` `goTo`). Stop is still in the timeline, `stayedBehind` untouched. The top bar is 56 px, the drawing says 50 (`header.tsx`).
+- P7b is merged into the phase (510c54d689), its way where we met: the top button, Stop out of the timeline (its icon gone from `control.tsx`), no offered build, the changed dot on the one `FileTab`. The top bar is the drawing's 50 px (`header.tsx`; the site's page test expects it). `tsm.json`: the contract entry of `run-actions.ts` decided nothing after the merge and is gone.
 - P8a: To answer stands under Calls and Clock under Debugger for now. The Debugger mounts `<RunButtons size="head" />`. `PanelHead` is silent where the place names the panel. A side section is a `Fold` in a box of its own that draws its top line (`side-place.tsx`): keep it when Fold is restyled.
 - P8b: the clock's button is the time button of `timeline.tsx` `Controls`; `InBar` (`kit/place/in-bar.tsx`) puts a bottom panel's buttons in the frame's bar.
 - P8c: Logs' filter is under the bar, not in it; `InBar` is there for it (with a 226 px panel about one log line shows). The Database panel is a main tab reached from Calls' links only until its place is given.
@@ -31,7 +31,18 @@ DEBT FILED:
 - Not mine, seen: `npm run knip` fails on `docs/work/playground/design-next/{ista,next}.css` (unused files, there before this phase). `src/cli/commands/dev/dev-playground.test.ts` failed once under load (already in `debts.md`).
 - Paid here: the 760/1100 px clause; R2 reworded to the two edges.
 
-QA (numa, r108), final, at 52e6cbe047:
+QA (numa, r108), final, on the merge with P7b, at 23f8b7b489:
+
+    P7a QA re-examined at 23f8b7b489 (P7b merged in): PASS. The merge broke nothing of P7a's.
+
+    - Sizes measured in a browser, web shell: the top bar is now 50 px at 1440, 1100 and 800 (61 at 390, where it wraps); icons 48, side panel 272, bottom panel 226, its bar 42 at 1440. No sideways scroll at any width.
+    - Runs: places, page, framed and the website's playground page browser tests, 52 of 52 with the quick places tests; quick playground and src/playground, 933 of 933.
+    - Root and playground typecheck, biome, depcruise, cohesion and citations are clean. knip fails only on design-next's two css files, there before this phase.
+    - Scope: I judged P7a's criteria on the merged code. P7b's own behaviour I did not re-examine; it has its own examiners. Its end-to-end, files, web-shell and dev-page browser tests I did not run.
+
+    Still open: the bottom bar's height below 1440 (65, 96, 184), which your report defers to a ruling; Logs' filter in the bar, handed to P8c in the report but not in P8c's Done-when.
+
+  Before the merge, at 52e6cbe047:
 
     P7a QA re-examined at 52e6cbe047: PASS. Each section at a side panel foot has its 1px line again, one line each and not doubled (measured in a browser at 1440x900). All places tests pass, browser cases included; playground typecheck and biome are clean. No findings of mine are open; the three questions for you to rule (bottom bar height below 1440, top bar 56 vs 50, Logs filter outside the bar) are unchanged.
 
@@ -97,7 +108,11 @@ QA (numa, r108), final, at 52e6cbe047:
     - A section's height is a fraction of the page (max-h 40cqh), not of the side panel holding it, and nothing shares out or scrolls the column. Any two long sections overflow it.
     - The places were tested in happy-dom, which has no layout, and the browser tests covered no plug-in at several places. The Done-when is about sizes, so neither defect could show.
 
-REVIEW (mohi, r107), final, at 52e6cbe047:
+REVIEW (mohi, r107), final, on the merge with P7b, at 23f8b7b489:
+
+    p7a at 23f8b7b489: approve, no debt from me. I judged the merge resolution (510c54d689) and the two chores; the P7b commits it brings in I did not review, they are its own reviewer's. The seam is sound: the "changed" dot sits in the one FileTab, the old timeline/controls copies and stayedBehind are gone, Stop is only in the top bar. Quick tests of playground and src/playground: 933 pass. Browser tests of frame/places and page.nightly: 49 pass. Not run by me: the end-to-end, dev-page and website browser tests. Nit, take or leave: the dot in tabs.tsx has ml-2 on top of the tab button's own gap-1.5, so it stands about 14 px off the name where the drawing has 8.
+
+  Before the merge, at 52e6cbe047:
 
     p7a at 52e6cbe047: approve, no debt from me. The line over each section is back, the unfolding is held by a browser test, and the duplicate-key warning is gone. playground/frame/places with its browser tests: 41 pass.
 
@@ -183,6 +198,7 @@ REVIEW (mohi, r107), final, at 52e6cbe047:
     - What happens when a context or a name is missing is decided at each place (throw, fall back, draw nothing, stay silent). One rule covers it: a missing frame throws, an unknown name is said.
 
 RISK:
-- Ran: quick tests of `playground` and `src/playground`, both typechecks, lint, cohesion, citations; the rewritten browser files once each before the review fixes (`playground/page`, `website/src/playground/page`, `web/framed`, `web/end-to-end`, `web/files`, `local/dev-page.slow`), `places.nightly` after every fix. Not rerun after the one-list-of-tabs refactor: those six browser files. Not run: `examples/orm/page/page.nightly.test.ts`, any slow or full suite.
+- Ran on the merge (23f8b7b489): quick tests of `playground` and `src/playground` (933), both typechecks, lint, cohesion, citations; once each by file, all passing: `playground/page` 2, `web/framed` 3, `web/end-to-end` 18, `web/files` 10, `frame/places/places` 13, `website/src/playground/page` 6, `local/dev-page.slow` 22. Not run: `examples/orm/page/page.nightly.test.ts`, any slow or full suite.
+- Left: the changed dot stands about 14 px off a tab's name where the drawing has 8 (the reviewer's nit, `tabs.tsx` `ml-2` over the button's gap).
 - "To answer" opened from Calls and the contexts tree: read in the code, not pressed in a browser (QA's UNCOVERED).
 - `open` on a section brought in sight: held in happy-dom (the scroll asked for), in a browser only for a head pressed.
