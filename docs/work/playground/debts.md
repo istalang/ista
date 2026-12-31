@@ -12,6 +12,11 @@ tags: [playground, debts]
 
 Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `plan.md` that pays each.
 
+## P5b
+
+- [ ] P5b review (261f0db99b), derived once: the outline of a stream, all its steps without their values, is made again at each question (`StatementRecord.outline`, `src/playground/session/record/statement-record.ts`): by `variables`, only to say which frames are waited for, by `stepTo`, again at each look of `isThere`, and by `places`. The window it walks went from 25,000 steps to 100,000. Measured on a loop of std calls, 68,510 steps held: a stack takes 38 ms at every place of a drag, a step 55 to 75 ms, in which the session does nothing else; `run-kept.ts` counts the stack's own reading alone. Keep the outline for as long as the stream stands so (`memo`), and read who waits for a frame from the ends of the stack's frames.
+- [ ] P5b review (261f0db99b), docs: `docs/arch/definition.md`, "Recording", still says `isToldByStatement` reads `written`; it reads `variables` now. `contracts.md` §7.1a is left with a blank member in `Site`.
+
 ## P2c
 
 - [ ] P2c wave 4 review: the shop's two slow tests (`examples/orm/page/shop-example.slow.test.ts`, `shop-stacks.slow.test.ts`) still take about 33 s each under vitest, whose `prepareStackTrace` decodes the program's megabyte `data:` address at every stack read (measured by P2c, `reports/p2c.md` REOPENED 3, with two ways out). The product's half is paid (`textModuleAddress`).
