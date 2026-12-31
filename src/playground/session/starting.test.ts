@@ -227,3 +227,54 @@ describe('a call open when its run crashed', () => {
     expect(late).toMatchObject({ kind: 'refused' });
   });
 });
+
+describe('a start pressed while its runner loads', () => {
+  it('goes on in the build made meanwhile, however many are', async () => {
+    const { startMain, session, ended } = testing(buildOf(counting(1)));
+    const started = startMain();
+    session.made(buildOf(counting(2)));
+    session.made(buildOf(counting(3)));
+    expect(await started).toEqual({ ran: { start: 'main' } });
+    const over = await ended();
+    expect(over.starts.get('main')?.returned).toEqual(int(3));
+    expect(over.build?.taken?.number).toBe(3);
+  });
+
+  it('begins `main` clean once more where it was pressed twice, each its own run', async () => {
+    const waiting = program(
+      'extern live async fn ask(question: String) -> Int',
+      'live async fn main() -> Int: await ask("How many?")',
+    );
+    const { startMain, leftToPerson } = testing(buildOf(waiting));
+    const [first, second] = [startMain(), startMain()];
+    const { ran } = await first;
+    expect(await second).toEqual({ ran });
+    const over = await leftToPerson(1);
+    expect(over.calls.size).toBe(1);
+    expect([...over.starts.keys()]).toEqual(['main']);
+  });
+
+  it('is refused where the new build has no such function', async () => {
+    const { send, session } = testing(buildOf(counting(1)));
+    const started = send({ kind: 'start', function: '/pkg/main.other()', arguments: '[]' });
+    session.made(buildOf(program('live async fn main() -> Int: 2')));
+    expect(await started).toEqual({
+      kind: 'refused',
+      why: "The program has no start keyed '/pkg/main.other()'.",
+    });
+  });
+
+  it('is refused where the run is stopped, or its session closed, first', async () => {
+    const why = 'The run it was to start in ended first.';
+    const main = { kind: 'start', function: '/pkg/main.main()', arguments: '[]' } as const;
+    const stopped = testing(buildOf(counting(1)));
+    const first = stopped.send(main);
+    await stopped.done({ kind: 'stop' });
+    expect(await first).toEqual({ kind: 'refused', why });
+    stopped.close();
+    const closed = testing(buildOf(counting(1)));
+    const second = closed.send(main);
+    closed.close();
+    expect(await second).toEqual({ kind: 'refused', why });
+  });
+});

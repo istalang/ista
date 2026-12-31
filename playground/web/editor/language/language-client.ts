@@ -17,6 +17,7 @@
  */
 
 import { isStdDocument, stdSourceMethod } from '@istalang/ista/language-client';
+import { Pending } from '@istalang/ista/playground';
 import { editor, lsp, Uri } from 'monaco-editor';
 import { languageId } from './language-id.ts';
 
@@ -41,15 +42,15 @@ function unheldIn(result: unknown): readonly string[] {
  * module's text the server's, any other's `textAt`'s.
  */
 function withDocuments(inner: ClientTransport, textAt: TextAt): ClientTransport {
-  const asked = new Map<string, (text: unknown) => void>();
+  const asked = new Pending<string, unknown>();
   let sent = 0;
-  const sourceOf = (uri: string) =>
-    new Promise<unknown>((resolve) => {
-      sent += 1;
-      const id = `ista-page-${sent}`;
-      asked.set(id, resolve);
-      inner.send({ jsonrpc: '2.0', id, method: stdSourceMethod, params: { uri } });
-    });
+  const sourceOf = (uri: string) => {
+    sent += 1;
+    const id = `ista-page-${sent}`;
+    return asked.answerTo(id, () =>
+      inner.send({ jsonrpc: '2.0', id, method: stdSourceMethod, params: { uri } }),
+    );
+  };
   const modelled = async (uri: string) => {
     const address = Uri.parse(uri);
     const text = isStdDocument(uri) ? await sourceOf(uri) : textAt(uri);
@@ -67,10 +68,8 @@ function withDocuments(inner: ClientTransport, textAt: TextAt): ClientTransport 
       inner.setListener(
         listener &&
           ((message: Message) => {
-            const own = typeof message.id === 'string' ? asked.get(message.id) : undefined;
-            if (own !== undefined) {
-              asked.delete(message.id as string);
-              own(message.result);
+            if (typeof message.id === 'string' && asked.has(message.id)) {
+              asked.settle(message.id, message.result);
               return;
             }
             const unheld = unheldIn(message.result);

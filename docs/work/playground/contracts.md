@@ -90,7 +90,8 @@ never says which.
 
 ## 3. Page ↔ session (owner P1c; transports P2b and P2c; spike 2)
 
-- First message `hello { session, resumed }`. `resumed: false` drops what the page holds.
+- First message `hello { protocol, session, resumed }`. `resumed: false` drops what the page holds;
+  a `protocol` other than the page's `protocolVersion` is not read: the page loads again, once.
 - Events are numbered `<session>:<n>`; a stream is reopened with `after`. A command carries the
   session; a wrong one is refused (409 locally).
 - `Transport` is `{ send(command): Promise<answer>, events(after, heard), close() }`. Three

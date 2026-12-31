@@ -4,7 +4,13 @@
  * in-process one and `ista dev`'s HTTP.
  */
 
-import type { Answered, CommandKind, CommandOf, Transport } from '@istalang/ista/playground';
+import {
+  type Answered,
+  type CommandKind,
+  type CommandOf,
+  Pending,
+  type Transport,
+} from '@istalang/ista/playground';
 import type { AskedOfSession, FromSession } from './session-messages.ts';
 
 /** The side of a worker a page holds: enough of `Worker` for a transport, and for a test's double. */
@@ -18,7 +24,7 @@ export interface SessionPort {
 
 /** A transport to the session the worker behind `port` holds. */
 export function workerTransport(port: SessionPort): Transport {
-  const answers = new Map<number, (answer: Answered) => void>();
+  const answers = new Pending<number, Answered>();
   const streams = new Map<
     number,
     (event: Extract<FromSession, { kind: 'event' }>['event']) => void
@@ -28,8 +34,7 @@ export function workerTransport(port: SessionPort): Transport {
   port.addEventListener('message', ({ data }) => {
     const said = data as FromSession;
     if (said.kind === 'answer') {
-      answers.get(said.id)?.(said.answer);
-      answers.delete(said.id);
+      answers.settle(said.id, said.answer);
     } else {
       streams.get(said.stream)?.(said.event);
     }
@@ -38,11 +43,10 @@ export function workerTransport(port: SessionPort): Transport {
     send: <Kind extends CommandKind>(command: CommandOf<Kind>) => {
       sent += 1;
       const id = sent;
-      return new Promise<Answered<Kind>>((resolve) => {
-        // The worker answers a command with the answer of its kind (session-host.ts).
-        answers.set(id, resolve as (answer: Answered) => void);
-        port.postMessage({ kind: 'command', id, command: command as CommandOf });
-      });
+      // The worker answers a command with the answer of its kind (session-host.ts).
+      return answers.answerTo(id, () =>
+        port.postMessage({ kind: 'command', id, command: command as CommandOf }),
+      ) as Promise<Answered<Kind>>;
     },
     events: (after, heard) => {
       opened += 1;
@@ -56,6 +60,7 @@ export function workerTransport(port: SessionPort): Transport {
         port.postMessage({ kind: 'close', stream });
       }
       streams.clear();
+      answers.settleAll({ kind: 'refused', why: 'The page let go of its session.' });
     },
   };
 }

@@ -17,6 +17,8 @@ if (place === null) {
   throw new Error('index.html has no #page to mount the page in');
 }
 const base = new URL('.', location.href).href;
+/** The version of a server the page loaded itself again for, so it does so once for each. */
+const reloaded = 'ista-playground:reloaded';
 const transport = httpTransport(base, {
   fetch: (address, request) => fetch(address, request),
   pause: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
@@ -26,6 +28,12 @@ const transport = httpTransport(base, {
       document.addEventListener('visibilitychange', changed);
       return () => document.removeEventListener('visibilitychange', changed);
     },
+  },
+  reload: (version) => {
+    if (sessionStorage.getItem(reloaded) !== String(version)) {
+      sessionStorage.setItem(reloaded, String(version));
+      location.reload();
+    }
   },
 });
 const loadPanel = localLoadPanel(base, {
