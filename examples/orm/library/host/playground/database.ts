@@ -100,9 +100,9 @@ export function playgroundDatabase({ opened }: PlaygroundDatabase): {
                 : { listed: 'nowhere' },
             );
           },
-          settled: ({ key, call }, gave) => {
+          settled: ({ key, arguments: [, sql], call }, gave) => {
             if (isExecute(key)) {
-              base.describe(call, gaveWords(gave as Executed));
+              base.describe(call, gaveWords(String(sql), gave as Executed));
             }
             read();
           },
@@ -150,14 +150,24 @@ function dbErrorWords({ _type, message, kind, name }: DbError): string {
   return more === '' ? _type : `${_type}: ${more}`;
 }
 
-/** What a statement gave, as its line of Logs says it: the rows it read or wrote, or what the database refused it with. */
-function gaveWords(executed: Executed): Pick<CallWords, 'result' | 'failed'> {
+/**
+ * The first words of a statement that only reads. A result does not say which it was (`changed` counts the rows given
+ * as well as the rows written), so the statement's own verb does; one written `with … insert … returning` reads as a
+ * read, the one statement this mistakes, which the library writes none of.
+ */
+const readVerb = /^\s*(?:select|with|values|pragma|explain)\b/iu;
+
+/**
+ * What the statement `sql` gave, as its line of Logs says it: the rows it read, or wrote (those it gives back with
+ * `returning` are written ones), or what the database refused it with.
+ */
+function gaveWords(sql: string, executed: Executed): Pick<CallWords, 'result' | 'failed'> {
   if (!isSuccess(executed)) {
     return { result: dbErrorWords(executed.error), failed: true };
   }
   const { rows, changed } = executed.value;
-  if (rows.length > 0) {
-    return { result: `${counted(rows.length, 'row')} read` };
+  if (readVerb.test(sql)) {
+    return { result: rows.length > 0 ? `${counted(rows.length, 'row')} read` : 'no rows read' };
   }
   return { result: changed > 0 ? `${counted(changed, 'row')} written` : 'nothing written' };
 }
