@@ -125,6 +125,7 @@ export function Tick({ on }: { readonly on: boolean | 'part' }): ReactNode {
     >
       {on === false ? null : (
         <svg
+          aria-hidden="true"
           fill="none"
           height="11"
           stroke="currentColor"

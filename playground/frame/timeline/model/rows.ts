@@ -122,13 +122,11 @@ export const lanesUnder = (
         ? [
             [
               ran.context,
-              jobLanes(
-                ran.context,
-                viewed,
-                isJobDrawn,
-                (stream) => columnsOf(stretches, stream),
+              jobLanes(ran.context, viewed, {
+                isDrawn: isJobDrawn,
+                columnsOf: (stream) => columnsOf(stretches, stream),
                 now,
-              ),
+              }),
             ] as const,
           ]
         : [],

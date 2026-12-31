@@ -41,6 +41,7 @@ beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 const play = /^Play/u;
+const shownOnTimeline = /^Show on the timeline/u;
 const pause = /^Pause: /u;
 const over = /^Step over/u;
 const stop = 'Stop';
@@ -184,7 +185,8 @@ describe('the frame, by what holds the run up', () => {
     framed(contextReturned);
     const tracksOf = (name: RegExp) => within(timeline()).queryAllByRole('button', { name });
     expect(tracksOf(welcomeTrack)).not.toEqual([]);
-    fireEvent.click(button('Hide returned'));
+    fireEvent.click(button(shownOnTimeline));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Hide returned' }));
     expect(tracksOf(welcomeTrack)).toEqual([]);
     expect(showSide('Debugger').textContent).not.toContain('welcome');
     expect(tracksOf(requestTrack)).not.toEqual([]);

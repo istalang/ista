@@ -19,10 +19,7 @@ const part = fc.constantFrom('pkg', 'lib', 'std', 'orm', 'sql', 'main', 'time');
 const path = fc.array(part, { minLength: 1, maxLength: 4 }).map((parts) => `/${parts.join('/')}`);
 const tick = fc.record({ path, isShown: fc.boolean() });
 const ticked = (ticks: readonly { readonly path: string; readonly isShown: boolean }[]) =>
-  ticks.reduce<PathsShown>(
-    (paths, each) => withPath(paths, each.path, each.isShown),
-    ownCodeShown,
-  );
+  ticks.reduce<PathsShown>((paths, each) => withPath(paths, each.path, each.isShown), ownCodeShown);
 
 describe('the paths shown', () => {
   it('begin with the program’s own code alone', () => {

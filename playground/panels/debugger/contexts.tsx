@@ -176,7 +176,7 @@ export function Contexts({
   // The tree is of the place looked at, as every panel is: what stood there, and nothing over yet.
   const { there } = session;
   const end = isOverThere(session) ? runEnd(there) : undefined;
-  const [hideReturned] = usePageState(hideReturnedKey, false);
+  const [hideReturned] = usePageState<boolean>(hideReturnedKey, false);
   // A job selected is its context's row: its work is on that context's track.
   const selected = session.selection && trackOf(session.selection);
   const nodes = ranTree(there, hideReturned ? hasReturned : undefined, selected);

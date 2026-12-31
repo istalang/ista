@@ -4,8 +4,14 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { everyPathShown, ownCodeShown } from '../protocol/paths-shown.ts';
-import { ranOf } from '../protocol/ran-by.ts';
+import { linesOf } from '../history/lines.ts';
+import {
+  everyPathShown,
+  ownCodeShown,
+  type PathsShown,
+  withPath,
+} from '../protocol/paths-shown.ts';
+import { ranOf, streamOf } from '../protocol/ran-by.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { a, main, session, times } from './stepping.test-kit.ts';
@@ -163,5 +169,31 @@ describe('stepping through the std', () => {
       ).stretches.flatMap(({ places }) => places).length;
     expect(await placesIn(false)).toBeLessThan(8);
     expect(await placesIn(true)).toBeGreaterThan(20);
+  });
+
+  it('goes by each path alone: a module shown beside others hidden has its lines stood on, and no other’s', async () => {
+    const tested = session(testing, onStd);
+    await tested.startMain();
+    await tested.ended();
+    const stream = streamOf(main);
+    const { steps } = await tested.done({ kind: 'steps', stream, from: 0, to: 10_000 });
+    const moduleAt = new Map(linesOf(steps).map(({ step, site }) => [step, site.module]));
+    const modulesIn = async (paths: PathsShown) => {
+      const { stretches } = await tested.done({ kind: 'places', after: -1, paths });
+      const stood = stretches.flatMap(({ places }) => places.map(({ step }) => step));
+      return new Set(stood.flatMap((step) => moduleAt.get(step ?? -1) ?? []));
+    };
+    const all = await modulesIn(everyPathShown);
+    const [other] = [...all].filter(
+      (module) => module.startsWith('/std/') && module !== '/std/time',
+    );
+    if (other === undefined) {
+      throw new Error('The program ran one module of the std alone');
+    }
+    expect(await modulesIn(withPath(ownCodeShown, '/std/time', true))).toEqual(
+      new Set(['/pkg/main', '/std/time']),
+    );
+    const butOne = await modulesIn(withPath(everyPathShown, other, false));
+    expect([butOne.has(other), butOne.size]).toEqual([false, all.size - 1]);
   });
 });

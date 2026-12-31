@@ -65,9 +65,11 @@ async function orderingWaits(seams: Parameters<typeof sessionTest>[1] = {}) {
   );
   const all = (stream: string) => session.done({ kind: 'steps', stream, from: 0, to: 1000 });
   const stackAt = async (stream: string, at: number) =>
-    (await session.done({ kind: 'variables', paths: ownCodeShown, stream, at })).stack;
+    (await session.done({ ...ownVariables, stream, at })).stack;
   return { ...session, viewed, all, stackAt };
 }
+
+const ownVariables = { kind: 'variables', paths: ownCodeShown } as const;
 
 describe('stepping', () => {
   it('goes through main, forward and back, each step with what it changed', async () => {
@@ -158,12 +160,8 @@ describe('a waiting context', () => {
     const { viewed, done } = await orderingWaits();
     const [wait] = viewed.contexts.get('job')?.waits ?? [];
     expect(wait).toMatchObject({ kind: 'job', call: 1, site: { line: 6 } });
-    const { stack } = await done({
-      kind: 'variables',
-      paths: ownCodeShown,
-      stream: 'context:job',
-      frame: wait?.frame ?? -1,
-    });
+    const waitedIn = wait?.frame ?? -1;
+    const { stack } = await done({ ...ownVariables, stream: 'context:job', frame: waitedIn });
     // The block that called it gave its future and returned: `work` alone still runs.
     expect(stack.map((frame) => [frame.function, frame.site?.line])).toEqual([
       ['/pkg/main.work', 6],
@@ -248,12 +246,8 @@ describe('a wait in a statement written over several lines', () => {
     const { starts } = await startIs('main', 'waiting');
     const [wait] = starts.get('main')?.waits ?? [];
     expect(wait).toMatchObject({ kind: 'call', call: 1, site: { line: 4 } });
-    const { stack } = await done({
-      kind: 'variables',
-      paths: ownCodeShown,
-      stream: 'start:main',
-      frame: wait?.frame ?? -1,
-    });
+    const waitedIn = wait?.frame ?? -1;
+    const { stack } = await done({ ...ownVariables, stream: 'start:main', frame: waitedIn });
     // The innermost of three calls of one function, each standing at a line of its own.
     expect(stack.map((frame) => [frame.function, frame.site?.line])).toEqual([
       ['/pkg/main.count', 4],
@@ -305,12 +299,8 @@ describe('a future', () => {
     // Two open calls of one extern: the wait is on the one awaited, not on the last made.
     const [wait] = starts.get('main')?.waits ?? [];
     expect(wait).toMatchObject({ kind: 'call', call: 2, site: { line: 5 } });
-    const { stack } = await done({
-      kind: 'variables',
-      paths: ownCodeShown,
-      stream: 'start:main',
-      frame: wait?.frame ?? -1,
-    });
+    const waitedIn = wait?.frame ?? -1;
+    const { stack } = await done({ ...ownVariables, stream: 'start:main', frame: waitedIn });
     expect(named(stack[0]?.variables ?? [])).toMatchObject({
       first: { kind: 'future', of: { kind: 'call', call: 1 } },
       second: { kind: 'future', of: { kind: 'call', call: 2 } },

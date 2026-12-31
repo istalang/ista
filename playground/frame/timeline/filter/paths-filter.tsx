@@ -18,7 +18,7 @@
 
 import type { PathsShown } from '@istalang/ista/playground';
 import { type ReactNode, useCallback, useRef } from 'react';
-import { Button, Dialog } from 'react-aria-components';
+import { Button, CheckboxButton, CheckboxField, Dialog } from 'react-aria-components';
 import { Tick } from '../../../kit/blocks/badge.tsx';
 import { Icon } from '../../../kit/blocks/icon.tsx';
 import { usePageState } from '../../../kit/page-state.ts';
@@ -36,14 +36,40 @@ const YOURS = '(your code)';
 /** Three lines, each shorter: what is let through. */
 const lines = 'M2.5 4.5h11M4.5 8h7M6.5 11.5h3';
 const indent = 18;
+const OPENS = '▾';
 
 const row = 'flex h-[30px] items-center rounded-md hover:bg-hover small:h-11';
 const ticked =
-  'flex h-full min-w-0 flex-1 cursor-pointer items-center gap-[9px] border-0 bg-transparent p-0 text-left text-[13px] text-ink outline-none data-[focus-visible]:underline';
+  'flex h-full min-w-0 flex-1 cursor-pointer items-center gap-[9px] text-ink data-[focus-visible]:underline';
 const arrow =
   'grid h-full w-6 flex-none cursor-pointer place-items-center border-0 bg-transparent p-0 text-mute outline-none hover:text-ink data-[focus-visible]:text-ink';
 
-const checked = { all: 'true', part: 'mixed', none: 'false' } as const;
+/** A box to tick with its words, in a row of the card: ticked, not, or for a part. */
+function Ticked({
+  on,
+  onChange,
+  size,
+  children,
+}: {
+  readonly on: boolean | 'part';
+  readonly onChange: (isOn: boolean) => void;
+  readonly size: string;
+  readonly children: ReactNode;
+}): ReactNode {
+  return (
+    <CheckboxField
+      className="flex h-full min-w-0 flex-1"
+      isIndeterminate={on === 'part'}
+      isSelected={on === true}
+      onChange={onChange}
+    >
+      <CheckboxButton className={`${ticked} ${size}`}>
+        <Tick on={on} />
+        {children}
+      </CheckboxButton>
+    </CheckboxField>
+  );
+}
 
 function Path({
   path,
@@ -55,6 +81,7 @@ function Path({
   readonly onFold: () => void;
 }): ReactNode {
   const { name, depth, isOpen, isOwn } = path;
+  const on = path.ticked === 'none' ? false : path.ticked === 'all' || 'part';
   return (
     <div className={row} style={{ paddingLeft: depth * indent }}>
       {isOpen === undefined ? (
@@ -66,47 +93,38 @@ function Path({
           className={arrow}
           onPress={onFold}
         >
-          <span aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+          <span aria-hidden="true">{isOpen ? OPENS : '▸'}</span>
         </Button>
       )}
-      {/* biome-ignore lint/a11y/useSemanticElements: a checkbox of three states, which an input has not: a part of what it switches may be on. */}
-      <Button
-        aria-checked={checked[path.ticked]}
-        className={`${ticked} font-mono text-[12.5px]`}
-        onPress={onTick}
-        role="checkbox"
-      >
-        <Tick on={path.ticked === 'all' || (path.ticked === 'part' && 'part')} />
+      <Ticked on={on} onChange={onTick} size="font-mono text-[12.5px]">
         <span className="min-w-0 truncate">
           {name}
           {isOwn ? <span className="text-mute">{` ${YOURS}`}</span> : null}
         </span>
-      </Button>
+      </Ticked>
     </div>
   );
 }
 
 function HideReturned(): ReactNode {
-  const [on, setOn] = usePageState(hideReturnedKey, false);
+  const [on, setOn] = usePageState<boolean>(hideReturnedKey, false);
   return (
     <div className={row}>
       <span className="w-6 flex-none" />
-      {/* biome-ignore lint/a11y/useSemanticElements: drawn as the paths over it are, with the page's own tick. */}
-      <Button aria-checked={on} className={ticked} onPress={() => setOn(!on)} role="checkbox">
-        <Tick on={on} />
+      <Ticked on={on} onChange={setOn} size="text-[13px]">
         {HIDE}
-      </Button>
+      </Ticked>
     </div>
   );
 }
 
 /** The button's words for `paths` over the modules of `session`'s build. */
-export const shownWords = (session: Pick<BaseSession, 'now'>, paths: PathsShown): string =>
+const shownWords = (session: Pick<BaseSession, 'now'>, paths: PathsShown): string =>
   topsShown(modulesOf(session.now.build), paths).join(', ') || NOTHING;
 
 export function PathsFilter({ session }: { readonly session: BaseSession }): ReactNode {
   const [paths, setPaths] = usePathsKept();
-  const [isOpen, setIsOpen] = usePageState('timeline:filter', false);
+  const [isOpen, setIsOpen] = usePageState<boolean>('timeline:filter', false);
   const [opened, setOpened] = usePageState<readonly string[]>('timeline:filter-opened', []);
   const { placed, portal } = useFramePortal();
   const button = useRef<HTMLSpanElement | null>(null);
@@ -131,11 +149,9 @@ export function PathsFilter({ session }: { readonly session: BaseSession }): Rea
       >
         <Icon path={lines} />
         <span className="sr-only">{`${SHOW}: `}</span>
-        <span className="min-w-0 truncate" title={SHOW}>
-          {shownWords(session, paths)}
-        </span>
+        <span className="min-w-0 truncate">{shownWords(session, paths)}</span>
         <span aria-hidden="true" className="text-mute">
-          ▾
+          {OPENS}
         </span>
       </Button>
       <CardPopover
@@ -144,11 +160,12 @@ export function PathsFilter({ session }: { readonly session: BaseSession }): Rea
         onOpenChange={setIsOpen}
         placement="top end"
         portal={portal}
-        sized="flex max-h-[min(460px,70vh)] w-[260px] flex-col rounded-[10px]"
+        sized="w-[260px] rounded-[10px]"
         triggerRef={button}
       >
-        <Dialog aria-label={SHOW} className="flex min-h-0 flex-col outline-none">
-          <div className="min-h-0 overflow-y-auto p-[5px]">
+        <Dialog aria-label={SHOW} className="outline-none">
+          {/* Its own scroll: a program reads the whole std, and the card stays in the frame. */}
+          <div className="max-h-[min(380px,50cqh)] overflow-y-auto p-[5px]">
             {pathRows(modules, paths, opened).map((each) => (
               <Path
                 key={each.path}

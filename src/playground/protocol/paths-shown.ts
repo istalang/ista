@@ -19,6 +19,7 @@
 
 import { modulePath } from '../../definition/keys/spelled-names.ts';
 import { packageRoot } from '../../foundation/language/names/path-segments.ts';
+import { compareOrdered } from '../../foundation/language/values/order.ts';
 
 /** The paths said to be shown and those said to be hidden, each with everything under it. */
 export interface PathsShown {
@@ -68,7 +69,7 @@ export function withPath(paths: PathsShown, path: string, isShown: boolean): Pat
     return others;
   }
   const said = isShown ? 'shown' : 'hidden';
-  return { ...others, [said]: [...others[said], path].sort() };
+  return { ...others, [said]: [...others[said], path].sort(compareOrdered) };
 }
 
 const isPaths = (value: unknown): value is readonly string[] =>

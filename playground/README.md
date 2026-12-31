@@ -72,9 +72,9 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   context of a run that failed is `at its last save`.
 - **Stepping is a debugger's,** in the context selected, by the buttons and the keys debuggers share
   (F8 plays and pauses, F9 the next context, F10 over, Shift+F10 back, F11 into, Shift+F11 out), wherever
-  on the page the keyboard is. "Step into libraries" says whether the lines of a library, the std
-  among them, are places to stand; at a phone's width there is no room for it. A step that stopped
-  short says why in the page's one message.
+  on the page the keyboard is. The timeline's one filter, a tree of the paths the program uses,
+  says which are stepped into and drawn (at first the program's own); what returned is hidden from
+  the same card. A step that stopped short says why in the page's one message.
 - **Files open as in VS Code** (`frame/places/main/main-open.ts`): one looked at (pressed once, or a line
   of it gone to) takes the one preview tab, its name in italics; edited or pressed twice it stays.
   Each tab keeps its scroll, and its undo where it is edited. ⌘B, Ctrl+B elsewhere, opens and

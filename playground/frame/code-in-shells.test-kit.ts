@@ -32,7 +32,7 @@ import {
   ready,
   runMain,
   selected,
-  timeline,
+  showPath,
 } from './frame-driven.test-kit.ts';
 
 const timeout = longTestTimeout;
@@ -92,7 +92,7 @@ export function codeInShellsTests(linked: () => Promise<Page>): void {
     await expect.poll(() => firstLineInSight(page)).toBe(left);
   });
 
-  it('steps into the std as into any library once libraries are stepped into, its file read only', {
+  it('steps into the std as into any path once it is asked to be shown, its file read only', {
     timeout,
   }, async () => {
     const page = await linked();
@@ -101,7 +101,8 @@ export function codeInShellsTests(linked: () => Promise<Page>): void {
     await selected(page, 'main');
     const placesHeld = async () => Number(await lineHandle(page).getAttribute('aria-valuemax'));
     const own = await placesHeld();
-    await timeline(page).getByRole('button', { name: 'Step into libraries' }).click();
+    await showPath(page, '/lib');
+    await showPath(page, '/std');
     // The std's lines are places once the session said them.
     await expect.poll(placesHeld).toBeGreaterThan(own);
     await lineHandle(page).focus();

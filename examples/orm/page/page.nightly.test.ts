@@ -19,8 +19,8 @@ import {
   runMain,
   selected,
   selectedTrack,
+  showPath,
   steppedByKey,
-  timeline,
   timelineShown,
   walkedBack,
   walkedOn,
@@ -228,7 +228,6 @@ const ofMain = /^main, /u;
 const ofTheShop = /^(?:main|purchase)\.ista/u;
 /** More presses than there are lines of the shop's own at its beginning. */
 const enough = 12;
-const intoLibraries = 'Step into libraries';
 
 /** What one place shows of the code: the line boxed, and whether it is a library's. */
 async function lineShown(page: Page): Promise<string> {
@@ -289,7 +288,8 @@ it('steps the shop from its beginning, into its library only when asked, and out
   expect(second).not.toBe(first);
   // Into, once asked to: a library's lines are stood on (the std's first, which `runtime.once`
   // runs), and out leads back.
-  await timeline(page).getByRole('button', { name: intoLibraries }).click();
+  await showPath(page, '/lib');
+  await showPath(page, '/std');
   expect(await until('F11', ofLibraryFile)).toMatch(ofLibraryFile);
   await expect.poll(() => lineShown(page)).toMatch(boxedInLibrary);
   expect(await until('Shift+F11', ofTheShop)).toMatch(ofTheShop);

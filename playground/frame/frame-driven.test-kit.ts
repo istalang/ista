@@ -49,6 +49,16 @@ export const strip = (page: Page): Locator => page.locator('[data-ista-frame] [r
 
 export const timeline = (page: Page): Locator => page.getByRole('region', { name: 'Timeline' });
 
+/** Ticks the item `path` of what the timeline shows (its filter), and shuts the card. */
+export async function showPath(page: Page, path: string): Promise<void> {
+  const shown = 'Show on the timeline';
+  await timeline(page)
+    .getByRole('button', { name: new RegExp(`^${shown}`, 'u') })
+    .click();
+  await page.getByRole('dialog', { name: shown }).getByText(path, { exact: true }).click();
+  await page.keyboard.press('Escape');
+}
+
 /** One of the timeline's controls, by what it says it does: `Step over: …`. */
 export const control = (page: Page, says: string | RegExp): Locator =>
   timeline(page).getByRole('group', { name: 'Run control' }).getByRole('button', { name: says });
