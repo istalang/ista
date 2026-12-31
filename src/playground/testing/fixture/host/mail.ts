@@ -7,6 +7,7 @@
  * The state is the module's own, so a runner that loads the module anew starts it clean.
  */
 
+import { successOf } from '../../../../foundation/language/well-known/variants.ts';
 import type { HostCall } from '../../../../runtime/host/boundary/host-natives.ts';
 import type { Base, PlaygroundPart } from '../../../runner/stand-in.ts';
 
@@ -45,15 +46,16 @@ function commanded(command: MailCommand): number {
   return outbox.length;
 }
 
+const sendKey = '/pkg/main.send(String, String)';
+
 export default {
-  '/pkg/main.send(String, String)': (to: string, body: string, call: HostCall) => {
-    base?.describe(call, { title: `Mail to ${to}` });
+  [sendKey]: (to: string, body: string, call: HostCall) => {
     if (base !== undefined && isHolding) {
       return base.hold(call);
     }
     outbox.push({ to, body });
     publish();
-    return Promise.resolve({ _type: 'Ok', value: { id: BigInt(outbox.length) } });
+    return Promise.resolve(successOf({ id: BigInt(outbox.length) }));
   },
   '/pkg/main.sent()': () => BigInt(outbox.length),
 };
@@ -64,6 +66,14 @@ export const playground: PlaygroundPart = {
   connect: (given) => {
     base = given;
     given.commands((command) => commanded(command as MailCommand));
+    // Every call of the module's is a mail or a count of them: each reads by whom it is for.
+    given.hears({
+      asked: ({ key, arguments: [to], call }) => {
+        if (key === sendKey) {
+          given.describe(call, { title: `Mail to ${String(to)}` });
+        }
+      },
+    });
     publish();
   },
   panels: [

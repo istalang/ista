@@ -1,15 +1,19 @@
 /**
  * A runner in a thread of its own (thread-runner.ts): what only a thread gives a session. Each
  * runner loads the host modules anew, so a clean start is a clean stand-in, and killing it stops a
- * program that never returns to its loop, which is reported busy first. The session is the
+ * program that never returns to its loop, which is reported busy first; and its stand-ins keep
+ * their files in a folder that goes with it. The session is the
  * sources', its runner the build's: they share the protocol alone.
  */
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { built } from '../../../test/built-modules.test-kit.ts';
 import { int } from '../session/record/statement-record.test-kit.ts';
 import { sessionTest } from '../session/session.test-kit.ts';
-import { buildOf, fixtureBuild, program } from '../testing/fixture.test-kit.ts';
+import { buildOf, fixtureBuild, program, writtenHost } from '../testing/fixture.test-kit.ts';
 
 // The thread's entry imports the toolchain as Node loads it, so the build's, never the sources',
 // whose `.ista` texts only vitest reads.
@@ -50,6 +54,51 @@ describe('a runner in a thread', () => {
     // The same mail as the first run's, counted from none.
     expect(second.starts.get('main')?.returned).toEqual(int(2));
     expect(second.standIns.get('mail')?.state).toMatchObject({ sent: [{}, {}] });
+  });
+
+  it('gives its stand-ins a folder inside the one it was given, empty at each clean start and removed with the runner', async () => {
+    const scratches = mkdtempSync(join(tmpdir(), 'ista-runners-'));
+    // It publishes the folder it was given with what it found there, and leaves a file in it.
+    const kept = writtenHost(
+      '/pkg/host/kept.ts',
+      [
+        "import { readdirSync, writeFileSync } from 'node:fs';",
+        "import { join } from 'node:path';",
+        'export default {};',
+        'export const playground = {',
+        "  id: 'kept',",
+        '  connect: (base) => {',
+        '    const folder = base.scratch();',
+        '    const found = readdirSync(folder);',
+        "    writeFileSync(join(folder, 'kept'), '');",
+        '    base.publish({ folder, found });',
+        '  },',
+        '};',
+      ].join('\n'),
+    );
+    const { startMain, ended, until } = testing(
+      buildOf(program('live async fn main() -> Int: 1'), [kept]),
+      { runners: () => threadRunner(scratches) },
+    );
+    const stateOf = ({ standIns }: Awaited<ReturnType<typeof ended>>) =>
+      standIns.get('kept')?.state as { readonly folder: string; readonly found: string[] };
+    await startMain();
+    const first = await ended();
+    expect(stateOf(first).found).toEqual([]);
+    expect(dirname(stateOf(first).folder)).toBe(scratches);
+    expect(readdirSync(stateOf(first).folder)).toEqual(['kept']);
+    await startMain();
+    const second = await until(
+      'the next run to end',
+      ({ run }) => run?.life === 'ended' && run.run !== first.run?.run,
+    );
+    // Another runner's folder, which holds nothing of the first's; the first went with its runner.
+    expect(stateOf(second).found).toEqual([]);
+    expect(stateOf(second).folder).not.toBe(stateOf(first).folder);
+    await vi.waitFor(() => expect(existsSync(stateOf(first).folder)).toBe(false));
+    tested?.close();
+    await vi.waitFor(() => expect(readdirSync(scratches)).toEqual([]));
+    rmSync(scratches, { recursive: true });
   });
 
   const looping = program(

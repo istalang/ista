@@ -16,7 +16,14 @@ import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import type { HostAddress, HostsTogether } from '../../runtime/host/boundary/host-modules.ts';
 import type { Answer } from '../../runtime/instance-state.ts';
 import type { StandInLoaded, Told } from '../protocol/runner/runner-told.ts';
-import { type Base, type PlaygroundPart, standInOf } from './stand-in.ts';
+import { latestOnly } from './heard-externs.ts';
+import {
+  type Base,
+  type Hearing,
+  holdRefusal,
+  type PlaygroundPart,
+  standInOf,
+} from './stand-in.ts';
 import { forPage } from './told.ts';
 import type { WatchedExterns } from './watched-externs.ts';
 
@@ -29,6 +36,10 @@ export interface StandInsGiven {
   readonly externs: WatchedExterns;
   readonly manifest: ProgramInterface;
   readonly tell: (told: Told) => void;
+  /** What each host's stand-in hears, by host: read by whatever binds the hosts' externs. */
+  readonly hearings: Map<string, Hearing>;
+  /** The folder a stand-in keeps files in, made when asked for; none where there is no disk. */
+  readonly scratch: (() => string) | undefined;
 }
 
 export interface ConnectedStandIns {
@@ -59,7 +70,7 @@ export function connectedStandIns(given: StandInsGiven): ConnectedStandIns {
     } else {
       listed.push(read.listed);
       try {
-        read.part.connect?.(baseOf(read.part, given, handlers, calls));
+        read.part.connect?.(baseOf({ ...read.part, host }, given, handlers, calls));
       } catch (error) {
         refusals.push(`${host}: its connect threw: ${thrownMessage(error)}`);
       }
@@ -85,14 +96,19 @@ export function connectedStandIns(given: StandInsGiven): ConnectedStandIns {
 
 /** What `connect` gives the stand-in `part`. */
 function baseOf(
-  { id: standIn }: PlaygroundPart,
-  { externs, manifest, tell }: StandInsGiven,
+  { id: standIn, host }: PlaygroundPart & { readonly host: string },
+  { externs, manifest, tell, hearings, scratch }: StandInsGiven,
   handlers: Map<string, (command: unknown) => unknown>,
   calls: Pending<string, Answer>,
 ): Base {
   let asked = 0;
+  const publish = (state: unknown) => tell({ kind: 'published', standIn, state: forPage(state) });
   return {
-    publish: (state) => tell({ kind: 'published', standIn, state: forPage(state) }),
+    publish,
+    publishes: (read) => latestOnly(read, publish),
+    hears: (hearing) => {
+      hearings.set(host, hearing);
+    },
     commands: (handler) => {
       handlers.set(standIn, handler);
     },
@@ -105,12 +121,12 @@ function baseOf(
     },
     hold: (call) => {
       const number = externs.numberOf(call);
-      if (number === undefined) {
-        throw new Error(`${standIn} held what is no call of its own still running.`);
-      }
-      if (!externs.waits(call)) {
-        // Its value is its answer, given as its module returns: nothing would ever wait on a hold.
-        throw new Error(`${standIn} held a call that gives no future, which can't be left open.`);
+      const refusal = holdRefusal(standIn, {
+        isOpen: number !== undefined,
+        waits: externs.waits(call),
+      });
+      if (number === undefined || refusal !== undefined) {
+        throw new Error(refusal);
       }
       tell({ kind: 'held', call: number });
       return new Promise<never>(() => undefined);
@@ -142,5 +158,6 @@ function baseOf(
       },
     },
     manifest,
+    scratch,
   };
 }

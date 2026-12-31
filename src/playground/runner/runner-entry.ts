@@ -4,10 +4,13 @@
  * `runner` (runner.ts).
  */
 
-import { parentPort } from 'node:worker_threads';
+import { mkdirSync } from 'node:fs';
+import { parentPort, workerData } from 'node:worker_threads';
+import { platformImport } from '../../runtime/host/boundary/module-import.ts';
 import type { Told } from '../protocol/runner/runner-told.ts';
 import type { Ask } from '../protocol/runner/runner-turns.ts';
 import { runner } from './runner.ts';
+import type { RunnerThreadData } from './thread-runner.ts';
 
 if (parentPort === null) {
   throw new Error('A runner is started as a worker thread, by its session.');
@@ -15,7 +18,16 @@ if (parentPort === null) {
 
 const port = parentPort;
 
-runner({
-  send: (told: Told) => port.postMessage(told),
-  receive: (heard) => port.on('message', (ask: Ask) => heard(ask)),
-});
+const { scratch } = workerData as RunnerThreadData;
+
+runner(
+  {
+    send: (told: Told) => port.postMessage(told),
+    receive: (heard) => port.on('message', (ask: Ask) => heard(ask)),
+  },
+  platformImport,
+  () => {
+    mkdirSync(scratch, { recursive: true });
+    return scratch;
+  },
+);
