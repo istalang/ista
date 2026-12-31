@@ -110,4 +110,28 @@ describe('the stack at a step', () => {
       [1, 3n],
     ]);
   });
+
+  it('says what a future is of whether or not it was asked before the call that gave it left', () => {
+    const future = { kind: 'future', id: 9, frame: 1 } as const;
+    const of = { kind: 'instance', instance: 'job' } as const;
+    const held = (isAsked: boolean) => {
+      const stream = streamOf(2, [
+        call(0),
+        call(1, 0, true),
+        { kind: 'of', frame: 1, of },
+        { kind: 'set', frame: 0, variable: 0, value: future },
+        returned(1),
+        statement(0, 1),
+        statement(0, 2),
+      ]);
+      const asked = isAsked ? stream.stackAt(4) : undefined;
+      expect(asked === undefined).toBe(!isAsked);
+      for (const event of [call(2, 0, true), returned(2), call(3, 0, true), returned(3)]) {
+        stream.heard(event);
+      }
+      return stream.stackKept(4)?.[0]?.variables.get(0);
+    };
+    expect(held(false)).toEqual({ ...future, of });
+    expect(held(true)).toEqual({ ...future, of });
+  });
 });
