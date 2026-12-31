@@ -172,9 +172,6 @@ export function bothShellsTests(shell: ShellOpened): void {
     await panel(page, 'Calls');
     await calls.getByText('Nothing to answer').waitFor();
     await calls.getByText('No calls yet').waitFor();
-    const clock = await panel(page, 'Clock');
-    await clock.getByText('Looking back: this is how it stood then.').waitFor();
-    expect(await clock.getByRole('button', { name: 'Move', exact: true }).count()).toBe(0);
 
     // The present again: Calls has what the person answered.
     await control(page, play).click();

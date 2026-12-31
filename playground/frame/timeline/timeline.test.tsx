@@ -145,7 +145,7 @@ describe('the position looked at, by what the page shows of it', () => {
     const minute = 60_000;
     const [first] = script.view.get().moments;
     const started = first?.at ?? 0;
-    script.tell({ kind: 'clock', now: started + minutesOn * minute, started });
+    script.tell({ kind: 'clock', now: started + minutesOn * minute });
     expect(timeline()).toContain('09:05');
     await movedBack(1);
     expect(timeline()).toContain('09:00');

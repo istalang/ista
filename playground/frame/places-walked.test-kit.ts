@@ -40,7 +40,7 @@ async function placeShown(page: Page): Promise<PlaceShown> {
     const at = labels.findLastIndex((its) => its.getBoundingClientRect().left <= middle);
     return {
       labels: labels.slice(0, at + 1).map((its) => its.textContent ?? ''),
-      clock: region.querySelector('[aria-label="Open Clock"]')?.textContent ?? '',
+      clock: region.querySelector('time')?.textContent ?? '',
     };
   });
   const { day, clock } = dayAndClock.exec(read.clock)?.groups ?? {};

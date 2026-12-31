@@ -65,7 +65,7 @@ const ofMainTrack = /^main, /u;
 const ofSaraTrack = /^requestLeave, sara/u;
 const nextContext = /^Next context: /u;
 const waitsForSara = 'The step stopped: askManager for requestLeave, sara waits for your answer.';
-const clockOf = (page: Page) => page.getByRole('button', { name: 'Open Clock' }).textContent();
+const clockOf = (page: Page) => page.locator('time').textContent();
 const ofReza = /^requestLeave, reza: .*, saved, /u;
 /** How often Reza's manager is reminded, two days apart. */
 const reminders = 3;
@@ -224,12 +224,15 @@ it('says at every place looked back at the time it is of, and selects its contex
   await calls.getByText('true', { exact: true }).click();
   await calls.getByRole('button', { name: 'Send answer' }).click();
   await contextStands(page, 'requestLeave, sara, returned');
-  const clock = await panel(page, 'Clock');
-  const dayOn = clock.getByRole('button', { name: '+1 day' });
+  // The clock's menu shuts at each move: it is opened for each day.
+  const dayOn = async () => {
+    await page.getByRole('button', { name: 'Move the clock' }).click();
+    await page.getByRole('button', { name: '+1 day' }).click();
+  };
   for (let reminder = 1; reminder <= reminders; reminder += 1) {
     // biome-ignore-start lint/performance/noAwaitInLoops: each reminder follows the one before.
-    await dayOn.click();
-    await dayOn.click();
+    await dayOn();
+    await dayOn();
     // His first save, then two a reminder: it went off, and the manager was told.
     await expect
       .poll(async () => (await marksDrawn(page)).filter((mark) => ofReza.test(mark)).length)

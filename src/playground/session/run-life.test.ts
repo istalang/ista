@@ -55,8 +55,7 @@ describe('a run', () => {
     const { startMain, ended } = testing(fixtureBuild(), { realNow: () => real });
     real += 27 * 60_000;
     await startMain();
-    const { clockStarted, logs, moments } = await ended();
-    expect(clockStarted).toBe(real);
+    const { logs, moments } = await ended();
     expect(logs[0]?.at).toBe(real);
     expect(moments[0]?.at).toBe(real);
   });
@@ -68,9 +67,8 @@ describe('a run', () => {
     await done({ kind: 'clock', move: { by: 60_000 } });
     await done({ kind: 'play' });
     await startMain();
-    const { logs, clockStarted } = await ended();
+    const { logs } = await ended();
     expect(logs[0]?.at).toBe(startedAt + 5 + 60_000);
-    expect(clockStarted).toBe(startedAt + 5);
   });
 
   it('that ended by itself starts clean at the next start, as a new run', async () => {

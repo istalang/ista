@@ -24,3 +24,10 @@ export const canPace = ({ run, build }: Pick<Viewed, 'run' | 'build'>): boolean 
 
 /** A run that lets nothing pass, in the word every place says it by. */
 export const PAUSED = 'Paused';
+
+/**
+ * Whether a timer the clock reached is held: nothing passes, which only a paused run says, of the
+ * present. Playing, it is about to go off; of a place gone by nothing kept tells which it was.
+ */
+export const holdsDue = ({ run }: Pick<Viewed, 'run'>): boolean =>
+  run?.life === 'live' && run.paused;

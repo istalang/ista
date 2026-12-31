@@ -164,7 +164,7 @@ describe('Play, with breakpoints', () => {
     press(playOn);
     expect(script.sentOf('play')).toEqual([{ kind: 'play', from: { moment: 3 } }]);
     expect(place()).toBeUndefined();
-    script.tell({ kind: 'hit', place: { moment: 1 }, hits: 1, missed: false });
+    script.tell({ kind: 'hit', place: { moment: 1 }, hits: 1, missed: false, cutMove: undefined });
     expect(place()).toBe('1');
     expect(document.body.textContent).toContain('At a breakpoint');
   });

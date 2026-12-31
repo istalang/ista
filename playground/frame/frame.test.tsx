@@ -330,7 +330,7 @@ describe('the frame, by what is selected and open', () => {
     framed(waiting);
     expect(icon('Files').getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(icon('Debugger'));
-    expect(openPanels()).toEqual(['Debugger', 'Clock', 'Timeline']);
+    expect(openPanels()).toEqual(['Debugger', 'Timeline']);
     expect(icon('Files').getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(icon('Debugger'));
     expect(openPanels()).toEqual(['Timeline']);
