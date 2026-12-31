@@ -263,6 +263,7 @@ describe('the debugger, by what holds a context up', () => {
     // Stopped, the context keeps the wait it stood on.
     tell(...ended.stopped.filter(({ kind }) => kind === 'run').slice(-1));
     expect(text()).toContain('awaiting, ended');
+    expect(text()).toContain('Never went off');
     expect(text()).not.toContain('Due, held');
   });
 

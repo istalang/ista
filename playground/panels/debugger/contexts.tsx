@@ -9,8 +9,8 @@ import {
   type EventOf,
   sameRan,
   streamOf,
-  type TimerDue,
-  timersOf,
+  type TimerStands,
+  timerStands,
   type WaitShown,
 } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
@@ -47,13 +47,12 @@ const timerEnds = {
   ahead: { end: 'Clock', endTone: 'wait' },
   due: { end: DUE_HELD, endTone: 'you' },
   missed: { end: NEVER_WENT_OFF, endTone: 'mute' },
-} as const satisfies Record<TimerDue['stands'], Omit<WaitRow, 'title' | 'onPress'>>;
+} as const satisfies Record<TimerStands, Omit<WaitRow, 'title' | 'onPress'>>;
 
-/** The end of the row of the wait `wait` on a timer, as that timer stands there. */
-function timerRow(session: BaseSession, wait: WaitShown): Omit<WaitRow, 'title'> {
-  const timer = timersOf(session.there, isOverThere(session)).find((each) => each.wait === wait);
+/** The end of the row of a wait on a timer due at `until`, as that timer stands there. */
+function timerRow(session: BaseSession, until: number): Omit<WaitRow, 'title'> {
   return {
-    ...timerEnds[timer?.stands ?? 'ahead'],
+    ...timerEnds[timerStands(until, session.there.clock, isOverThere(session))],
     onPress: () => session.open(builtInIds.clock),
   };
 }
@@ -83,7 +82,7 @@ function waitEnd(session: BaseSession, wait: WaitShown): Omit<WaitRow, 'title'> 
   const open = callAwaited(wait);
   const call = open === undefined ? undefined : session.there.calls.get(open);
   if (wait.kind === 'timer') {
-    return timerRow(session, wait);
+    return timerRow(session, wait.until);
   }
   if (call !== undefined) {
     return callRow(session, call);
