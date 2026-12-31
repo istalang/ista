@@ -57,6 +57,9 @@ export const control = (page: Page, says: string | RegExp): Locator =>
 export const paceLine = async (page: Page): Promise<string> =>
   (await timeline(page).textContent()) ?? '';
 
+/** What the timeline says of a run that was stopped or ran to its end. */
+export const OVER = 'The program is over';
+
 /** The timeline once it says `words`. */
 export const paceSays = (page: Page, words: string): Promise<void> =>
   timeline(page).getByText(words).first().waitFor();
@@ -194,10 +197,11 @@ export async function selectedTrack(page: Page): Promise<string | undefined> {
 
 /** What the debugger shows of what is selected, as it stands or as it stood at the position. */
 export interface DebuggerShown {
-  /** Its one line of where things stand: `Replay, step 3`, `Replay`, `Returned`. */
-  readonly pill: string;
-  /** The number of the step looked at; undefined at a moment that is no step's. */
-  readonly step: number | undefined;
+  /**
+   * How things stand where it reads, which the timeline says: its word of a place looked at
+   * (`Replay`, `At a breakpoint`), else how what is selected stands (`Returned`, `Awaiting`).
+   */
+  readonly standing: string;
   /** The function whose variables are shown. */
   readonly variablesOf: string | undefined;
   /** Each variable's value as the page writes it, by its name. */
@@ -206,8 +210,9 @@ export interface DebuggerShown {
   readonly stack: readonly (readonly [name: string, at: string])[];
 }
 
-const replayPill = /^Replay(?:, step (?<step>\d+))?$/u;
 const notReplay = /^(?!Replay)/u;
+/** The timeline's words of a place looked at, which stand before how what is selected does. */
+const LOOKED: readonly string[] = ['Replay', 'At a breakpoint'];
 const variablesTitle = /^Variables of (?<function>.+)$/u;
 
 /** What stands in the place of a stack until it is read. */
@@ -225,6 +230,19 @@ export const placeLooked = (page: Page): Promise<string | undefined> =>
     (region) => region.querySelector('[data-line]')?.getAttribute('data-place') ?? undefined,
   );
 
+/** How things stand, as the timeline says it: of the place looked at, else of what is selected. */
+async function standingRead(page: Page): Promise<string> {
+  const mode = await timeline(page).evaluate(
+    (region) => region.querySelector('[role=status]')?.textContent ?? '',
+  );
+  if (LOOKED.includes(mode)) {
+    return mode;
+  }
+  // A track says itself as `main, not saved, returned`: how it stands is its last word.
+  const word = (await selectedTrack(page))?.split(', ').at(-1) ?? '';
+  return `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+}
+
 async function debuggerRead(
   page: Page,
 ): Promise<DebuggerShown & { readonly isRead: boolean; readonly place: string | undefined }> {
@@ -240,15 +258,13 @@ async function debuggerRead(
       // A section's head: the mark of whether it is folded, then its title.
       return { title: head?.children[1]?.textContent ?? '', rows: rows.map(texts) };
     });
-    return { pill: article.querySelector('[role=status]')?.textContent ?? '', sections };
+    return { sections };
   });
   const variables = read.sections.find(({ title }) => title.startsWith('Variables'));
   const stack = read.sections.find(({ title }) => title === 'Call stack');
   const rows = [...(variables?.rows ?? []), ...(stack?.rows ?? [])];
-  const replay = replayPill.exec(read.pill)?.groups;
   return {
-    pill: read.pill,
-    step: replay?.step === undefined ? undefined : Number(replay.step),
+    standing: await standingRead(page),
     variablesOf: variablesTitle.exec(variables?.title ?? '')?.groups?.function,
     variables: Object.fromEntries(
       (variables?.rows ?? [])
@@ -261,20 +277,16 @@ async function debuggerRead(
   };
 }
 
-/** The debugger's one line of where things stand, the panel opened. */
-export async function debuggerPill(page: Page): Promise<Locator> {
-  return (await panel(page, 'Debugger')).getByRole('status');
-}
-
-/** What the debugger shows once its pill is `pill` and the stack it asked for is in. */
-export async function debuggerShows(page: Page, pill: string | RegExp): Promise<DebuggerShown> {
+/** What the debugger shows once things stand as `standing` and the stack it asked for is in. */
+export async function debuggerShows(page: Page, standing: string | RegExp): Promise<DebuggerShown> {
   await panel(page, 'Debugger');
-  const stands = (said: string) => (typeof pill === 'string' ? said === pill : pill.test(said));
-  return until(`the debugger to show '${pill}' with its stack`, async () => {
+  const stands = (said: string) =>
+    typeof standing === 'string' ? said === standing : standing.test(said);
+  return until(`the debugger to show its stack with things standing '${standing}'`, async () => {
     const { isRead, ...shown } = await debuggerRead(page);
-    return stands(shown.pill) && isRead
+    return stands(shown.standing) && isRead
       ? { stands: shown }
-      : { stood: `'${shown.pill}', its stack ${isRead ? 'read' : 'not read yet'}` };
+      : { stood: `'${shown.standing}', its stack ${isRead ? 'read' : 'not read yet'}` };
   });
 }
 
@@ -293,7 +305,7 @@ async function movedFrom(page: Page, before: string | undefined): Promise<Debugg
     last = read;
     return place !== before && isRead && isSettled
       ? { stands: shown }
-      : { stood: `'${shown.pill}' at ${place ?? 'the present'}` };
+      : { stood: `'${shown.standing}' at ${place ?? 'the present'}` };
   });
 }
 

@@ -53,9 +53,6 @@ export function standingState({ state }: RanNode['standing'], ended: boolean): S
   return state === 'running' ? 'running' : 'waiting';
 }
 
-/** `state` in a word, as a list says it. */
-export const stateWord = (state: StandingState): string => stateWords[state];
-
 /**
  * How `standing` stands, in the words a list says it by (the canvas, Words); `end` is how its run
  * ended, if it has. What never returned is said with what it was doing, `awaiting, ended`, and a

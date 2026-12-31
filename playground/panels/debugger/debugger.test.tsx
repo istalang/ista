@@ -6,11 +6,9 @@
  */
 
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   builds,
-  busy,
-  busySince,
   contextError,
   contextFailed,
   dueHeld,
@@ -90,46 +88,24 @@ describe('the debugger, by its head', () => {
   });
 });
 
-describe('the debugger, by how the whole stands', () => {
+/** The tree's first row, over everything that ran. */
+const EVERYTHING = 'Everything';
+
+describe('the debugger, with nothing run', () => {
   it.each([
-    ['the first build compiling', [builds.compiling], 'Compiling build 1'],
-    ['no build that worked', [builds.neverWorked], 'It can run once it is fixed.'],
-    [
-      'code that went on from the build',
-      [...ready, builds.ahead],
-      'Press Build: build 1 does not include your last edits.',
-    ],
-    ['a run waiting', waiting, '2 awaiting'],
-    ['an answer held', held, 'Held: one answer.'],
-    ['a timer due and held', dueHeld, 'Held: one timer.'],
-    [
-      'a line that reaches no await',
-      busy,
-      'It has not reached an await, so it may be an endless loop.',
-    ],
-    ['a start refused', refused, 'The program cannot start'],
-    ['stopped', ended.stopped, 'Stopped'],
-    ['finished', ended.finished, 'Panels show what they last held. The next start begins clean.'],
-    ['a call crashed', ended.crashed, 'approve crashed: the office is closed.'],
-    ['a panic', ended.panicked, 'requestLeave 1 panicked: index 4 is out of range.'],
-    ['the runner lost', ended.failed, 'The runner failed: the runner was lost.'],
-  ] as const)('with %s says so', (_state, events, words) => {
+    ['the first build compiling', [builds.compiling], 'Waiting for the first build'],
+    ['no build that worked', [builds.neverWorked], 'No build has worked yet'],
+    ['a build ready', ready, 'Nothing has run yet'],
+    ['a start refused', refused, 'Nothing could start'],
+  ] as const)('with %s says so in Contexts, its first section', (_state, events, words) => {
     paneled(panel, events);
-    expect(text()).toContain(words);
+    expect(text()?.startsWith(`Debugger▾Contexts${words}`)).toBe(true);
   });
 
-  it('says how long a line has run without reaching an await', () => {
-    const seconds = 6000;
-    vi.setSystemTime(busySince + seconds);
-    paneled(panel, busy);
-    expect(text()).toContain('Running for 6 seconds');
-    vi.useRealTimers();
-  });
-
-  it('says a refused start started nothing, and why', () => {
-    paneled(panel, refused);
-    expect(text()).toContain('The stand-in mail failed to start: no outbox. Nothing was started');
-    expect(text()).toContain('Nothing could start');
+  it('says nothing of how the whole stands: the timeline does, whatever panel is open', () => {
+    paneled(panel, waiting);
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(text()?.startsWith(`Debugger▾Contexts${EVERYTHING}`)).toBe(true);
   });
 });
 
@@ -199,7 +175,7 @@ describe('the debugger, by what is selected', () => {
     expect(text()).toContain('to:"ada@example.com"');
     // A save pressed stands as the replay there: the page looks at that moment.
     press(savedRow);
-    await waitFor(() => expect(text()).toContain('Replay, step'));
+    await waitFor(() => expect(view.get().position).toBeDefined());
     expect(screen.getByRole('button', { name: savedRow }).getAttribute('aria-current')).toBe(
       'true',
     );
@@ -280,7 +256,6 @@ describe('the debugger, by what holds a context up', () => {
     expect(screen.getByRole('button', { name: everyAwait })).toBeDefined();
     expect(text()).not.toContain('The next start begins clean.');
     act(() => view.select({ context: 'welcome' }));
-    expect(text()).toContain('Failed');
     expect(text()).toContain('Why it failed');
     expect(text()).toContain(contextError.message);
     expect(text()).toContain('welcomemain.ista:18');

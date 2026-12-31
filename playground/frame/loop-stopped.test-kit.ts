@@ -4,18 +4,19 @@
  */
 
 import type { Page } from 'playwright';
-import { debuggerPill } from './frame-driven.test-kit.ts';
+import { OVER, paceLine, paceSays } from './frame-driven.test-kit.ts';
 import { topButton } from './top-button.test-kit.ts';
 
-const busyPill = /^Running for (?<count>\d+) (?<unit>second|minute)/u;
+/** What the timeline says while a line runs without reaching an await. */
+const BUSY = 'Time stands still while a line runs.';
 
 /** How a page stood through a program that loops without end, from its start to its stop. */
 interface LoopStopped {
   /** Whether the page went on answering while the loop spun, or how it did not. */
   readonly page: 'answering' | 'frozen' | 'crashed';
-  /** Whether the page said for how long the program had been busy. */
+  /** Whether the page said the program was busy for as long as a person takes to notice. */
   readonly saidBusy: boolean;
-  /** Whether the page said the run was stopped once Stop was pressed. */
+  /** Whether the page said the program was over once Stop was pressed. */
   readonly stopped: boolean;
 }
 
@@ -36,11 +37,12 @@ const answers = (page: Page): Promise<LoopStopped['page']> =>
  * `noticed` seconds that it is busy, as long as a person takes to notice, then presses Stop.
  */
 export async function loopStopped(page: Page, noticed = 15): Promise<LoopStopped> {
-  const pill = await debuggerPill(page);
-  /** For how many seconds the page says the program has been busy; 0 while it says none. */
+  /** Since when the page has said the program is busy, without a break; undefined while it does not. */
+  let busySince: number | undefined;
   const busyFor = async () => {
-    const said = busyPill.exec((await pill.allInnerTexts()).join(''))?.groups;
-    return Number(said?.count ?? 0) * (said?.unit === 'minute' ? 60 : 1);
+    const isBusy = (await paceLine(page)).includes(BUSY);
+    busySince = isBusy ? (busySince ?? Date.now()) : undefined;
+    return busySince === undefined ? 0 : (Date.now() - busySince) / 1000;
   };
   const deadline = Date.now() + 4 * noticed * 1000;
   let saidBusy = false;
@@ -56,7 +58,7 @@ export async function loopStopped(page: Page, noticed = 15): Promise<LoopStopped
   const stop = topButton(page, 'Stop');
   const stopped = await stop
     .click({ timeout: 10_000 })
-    .then(() => pill.getByText('Stopped', { exact: true }).waitFor({ timeout: 20_000 }))
+    .then(() => paceSays(page, OVER))
     .then(
       () => true,
       () => false,

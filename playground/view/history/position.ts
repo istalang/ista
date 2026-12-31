@@ -27,9 +27,6 @@ import {
 import { type BaseSession, tell } from '../base-session.ts';
 import { isPlaying } from '../pace/pace.ts';
 
-/** Looking at what already ran, in the word every place names it by. */
-export const REPLAY = 'Replay';
-
 /** What the page looks at: the place, its moment, whose it is, and the step of that stream it is at. */
 export interface Looked {
   readonly place: Place;

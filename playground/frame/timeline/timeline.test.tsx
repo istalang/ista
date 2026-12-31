@@ -106,7 +106,6 @@ describe('the position looked at', () => {
     await movedBack(toStop);
     // The context's stop: the statement that awaits its timer, the last step it owns.
     await waitFor(() => expect(marksOf('replay')).toEqual(['18']));
-    expect(document.body.textContent).toContain(`Replay, step ${welcomeStop + 1}`);
     await movedBack(toLineBefore - toStop);
     await waitFor(() => expect(marksOf('replay')).toEqual(['17']));
     expect(script.sentOf('variables').at(-1)).toMatchObject({ stream: 'context:welcome', at: 1 });
@@ -270,7 +269,7 @@ describe('looking back, begun and ended', () => {
 });
 
 describe('a record that dropped its earlier steps', () => {
-  it('is walked by what it still holds, and says so in the stretch that lost some', async () => {
+  it('is walked by what it still holds', async () => {
     const script = looking();
     script.tell({
       kind: 'record',
@@ -282,29 +281,7 @@ describe('a record that dropped its earlier steps', () => {
       othersFrom: 0,
     });
     await movedBack(toStop);
-    expect(document.body.textContent).toContain(`Replay, step ${welcomeStop + 1}`);
-    expect(document.body.textContent).toContain('Earlier steps are no longer kept');
-  });
-});
-
-describe("a record that dropped a library's steps alone", () => {
-  it('says so in the stretch that lost some only where a step may go into libraries', async () => {
-    const script = looking();
-    await movedBack(toStop);
-    // A library is linked, so a step into may be asked to stop there.
-    script.tell(...waitingInLibrary.slice(waiting.length));
-    script.tell({
-      kind: 'record',
-      stream: 'context:welcome',
-      first: 0,
-      last: welcomeStop + 2,
-      // The library's steps are gone up to the third, the person's all held.
-      authorsFrom: 0,
-      othersFrom: 3,
-    });
-    expect(document.body.textContent).not.toContain('Earlier steps are no longer kept');
-    press('Step into libraries');
-    expect(document.body.textContent).toContain('Earlier steps are no longer kept');
+    await waitFor(() => expect(marksOf('replay')).toEqual(['18']));
   });
 });
 

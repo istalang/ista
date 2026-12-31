@@ -64,8 +64,3 @@ const standings: Readonly<
 /** Whether the code is the build's in use: its lines are that build's, and its errors all there are. */
 export const isBuilt = (build: Build | undefined): boolean =>
   build?.taken !== undefined && build.texts === 'built';
-
-/** The first build being made, or the next, as it is said while there is none to use. */
-export const compilingWords = (number: number): string => `Compiling build ${number}`;
-
-export const NO_BUILD = 'No build yet';

@@ -39,6 +39,3 @@ export function startRefusal({ run }: Run): StartRefusal | undefined {
         error,
       };
 }
-
-/** What refuses every start, in a few words. */
-export const CANNOT_START = 'The program cannot start';

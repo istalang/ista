@@ -170,7 +170,7 @@ it('goes to a line of the project’s code from where main stands', {
   const { page } = await running();
   await ranToTheEnd(page);
   await selected(page, 'main');
-  expect((await debuggerShows(page, 'Ended')).stack).toEqual([['main', 'main.ista:25']]);
+  expect((await debuggerShows(page, 'Returned')).stack).toEqual([['main', 'main.ista:25']]);
   await panel(page, 'Files');
   await fileRow(page, 'package.ista').click();
   await (await panel(page, 'Debugger')).getByRole('button', { name: lastLine }).click();

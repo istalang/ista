@@ -265,7 +265,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     // Looking back pauses: nothing passes while what already ran is read.
     const paused = await comesToPause(page);
     await control(page, play).click();
-    expect((await replayLeft(page)).pill).toBe('Awaiting');
+    expect((await replayLeft(page)).standing).toBe('Awaiting');
     expect(await paceLine(page)).toContain('Playing');
     expect(paused).toBe(true);
   });
