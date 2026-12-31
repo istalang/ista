@@ -67,7 +67,7 @@ export {
 } from './form/draft.ts';
 export { Form, type FormField } from './form/form.tsx';
 export { ValueFields } from './form/value-fields.tsx';
-export { usePageState } from './page-state.ts';
+export { useChosenUntil, usePageState } from './page-state.ts';
 export type { LoadPanel, PanelModule } from './panel.ts';
 export { InBar } from './place/in-bar.tsx';
 export { PanelIcon } from './place/panel-icon.tsx';
