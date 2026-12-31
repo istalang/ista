@@ -11,9 +11,10 @@
 
 import { type CommandOf, type TimerDue, timersOf, type Viewed } from '@istalang/ista/playground';
 import { durations, timeTyped } from '../../../kit/words/times.ts';
+import { type BaseSession, tell } from '../../../view/base-session.ts';
 import { isEnded } from '../../../view/run.ts';
 
-type Move = CommandOf<'clock'>['move'];
+export type Move = CommandOf<'clock'>['move'];
 
 const week = 7;
 
@@ -24,9 +25,14 @@ export const jumps: readonly (readonly [title: string, move: Move])[] = [
   ['+1 week', { by: week * durations.days }],
 ];
 
-/** Whether the clock can be moved by hand: it tells a time, and the run is not over. */
-export const canMoveClock = (viewed: Viewed): boolean =>
-  viewed.clock !== undefined && !isEnded(viewed);
+/**
+ * Moves the clock of the present, wherever the page looks: a move is done now, so the page looks
+ * at the present again. What refuses it is said where the page says what a press did.
+ */
+export function moveClock(session: BaseSession, move: Move): void {
+  session.look(undefined);
+  tell(session, { kind: 'clock', move });
+}
 
 /** The timer the clock would be moved to next: the first still ahead of it. */
 export const nextDue = (viewed: Viewed): TimerDue | undefined =>

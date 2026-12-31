@@ -23,6 +23,7 @@ import { clockTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import { type BaseSession, isOverThere } from '../../view/base-session.ts';
 import { useClockMenu } from '../../view/pace/clock-menu-open.ts';
+import { holdsDue } from '../../view/pace/pace.ts';
 import {
   hideReturnedKey,
   NOT_SAVED,
@@ -48,13 +49,9 @@ const DUE_HELD = 'Due, held';
 const DUE = 'Due';
 const NEVER_WENT_OFF = 'Never went off';
 
-/**
- * How a timer the clock reached is said at the place `session` looks at: held where nothing
- * passes, which is known of the present alone. At a place gone by it was held or about to go off,
- * and nothing kept tells which, so it is due and no more.
- */
+/** How a timer the clock reached is said at the place `session` looks at: held at the present alone (`holdsDue`). */
 const dueWords = ({ now, looksBack }: Pick<BaseSession, 'now' | 'looksBack'>): string =>
-  !looksBack && now.run?.paused === true ? DUE_HELD : DUE;
+  !looksBack && holdsDue(now) ? DUE_HELD : DUE;
 
 const timerEnds = {
   ahead: () => ({ end: 'Clock', endTone: 'wait' }),
@@ -67,7 +64,8 @@ const timerEnds = {
 
 /** What a wait's row leads to that the session does not open: the clock's menu, on the timeline. */
 interface Leads {
-  readonly toClock: () => void;
+  /** None where the clock can be moved no more. */
+  readonly toClock: (() => void) | undefined;
 }
 
 /** The end of the row of a wait on a timer due at `until`, as that timer stands there. */

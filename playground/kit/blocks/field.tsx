@@ -1,13 +1,15 @@
 /**
  * A field as the page draws one (the canvas, Forms): what it is called with a hint beside, what
  * is typed or chosen under it, and what it lacks said under that. The one drawing of a text
- * field, for a form's values, the clock's amounts and a filter alike.
+ * field, for a form's values, a time the clock goes to and a filter alike; in a row with little
+ * room its name stands beside it (`isLabelBeside`).
  */
 
 import type { ReactNode } from 'react';
 import { Input, Label, TextArea, TextField } from 'react-aria-components';
 
 const grid = 'grid gap-[5px] text-[13px] text-ink';
+const beside = 'flex flex-wrap items-center gap-x-[9px] gap-y-[5px] text-[13px] text-ink';
 const box =
   'min-h-[34px] w-full rounded-[7px] border border-line2 bg-bg px-2.5 py-1.5 font-mono text-[13px] text-ink small:min-h-11';
 
@@ -55,7 +57,7 @@ export function TextInput({
   isLabelShown = true,
   placeholder,
   lines = 1,
-  keys,
+  isLabelBeside = false,
 }: {
   readonly label: string;
   readonly hint?: string;
@@ -67,13 +69,13 @@ export function TextInput({
   readonly placeholder?: string;
   /** More than one makes it a box of that many lines. */
   readonly lines?: number;
-  /** The keys a touch keyboard offers. */
-  readonly keys?: 'decimal';
+  /** Its name stands beside what is typed, on one line with it, where there is little room. */
+  readonly isLabelBeside?: boolean;
 }): ReactNode {
   return (
     <TextField
       {...(isLabelShown ? {} : { 'aria-label': label })}
-      className={grid}
+      className={isLabelBeside ? beside : grid}
       isInvalid={problem !== undefined}
       onChange={onChange}
       value={value}
@@ -88,13 +90,18 @@ export function TextInput({
         <TextArea className={box} rows={lines} />
       ) : (
         <Input
-          className={box}
-          {...(keys === undefined ? {} : { inputMode: keys })}
+          className={isLabelBeside ? `${box} min-w-0 flex-1` : box}
           {...(placeholder === undefined ? {} : { placeholder })}
           type="text"
         />
       )}
-      <Problem>{problem}</Problem>
+      {isLabelBeside && problem !== undefined ? (
+        <div className="basis-full">
+          <Problem>{problem}</Problem>
+        </div>
+      ) : (
+        <Problem>{problem}</Problem>
+      )}
     </TextField>
   );
 }

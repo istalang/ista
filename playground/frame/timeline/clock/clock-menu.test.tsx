@@ -7,7 +7,7 @@
 
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ended, ready, waiting } from '../../../panels/testing/leave.test-kit.ts';
+import { dueHeld, ended, ready, waiting } from '../../../panels/testing/leave.test-kit.ts';
 import { timerDue } from '../../../panels/testing/leave-history.test-kit.ts';
 import { button, framed, showSide, timeline } from '../../framed.test-kit.tsx';
 
@@ -24,6 +24,7 @@ const cutAt = new Date('2026-03-09T09:00').getTime();
 const whoseAndWhen = /welcome.*, \d\d:\d\d$/u;
 const nextDue = /^Next due/u;
 const timerWait = /^timer/u;
+const dueAndHeld = /A timer, due and held/u;
 
 const menu = () => screen.queryByRole('dialog', { name: MENU });
 const opened = () => {
@@ -97,6 +98,40 @@ describe("the clock's menu, by what it refuses", () => {
   it('cannot be opened once the run is over: nothing moves a clock no program reads', () => {
     framed(ended.finished);
     expect(button(MENU)).toHaveProperty('disabled', true);
+  });
+});
+
+describe("the clock's menu, by the run it was opened in", () => {
+  it('is shut by the end of the run, and the next run finds it shut', () => {
+    const script = framed(waiting);
+    opened();
+    script.tell(...ended.finished.slice(waiting.length));
+    expect(menu()).toBeNull();
+    script.tell(
+      { kind: 'run', run: 2, life: 'live', paused: false, build: 1 },
+      { kind: 'clock', now: timerDue, started: timerDue },
+    );
+    expect(button(MENU)).toHaveProperty('disabled', false);
+    expect(menu()).toBeNull();
+  });
+
+  it('is led to by no wait of a run that is over, so nothing asks for it then', () => {
+    const script = framed(dueHeld);
+    script.tell(...ended.stopped.filter(({ kind }) => kind === 'run').slice(-1));
+    const debug = showSide('Debugger');
+    expect(within(debug).getByText('Never went off')).toBeDefined();
+    expect(within(debug).queryByRole('button', { name: timerWait })).toBeNull();
+  });
+});
+
+describe('a timer the clock reached, on the timeline', () => {
+  it('is held while the run is paused, and about to go off while it plays', () => {
+    const script = framed(dueHeld);
+    expect(screen.getByRole('button', { name: dueAndHeld })).toBeDefined();
+    const { run } = script.view.get();
+    script.tell({ kind: 'run', run: 1, life: 'live', build: 1, ...run, paused: false });
+    expect(screen.queryByRole('button', { name: dueAndHeld })).toBeNull();
+    expect(timeline().innerHTML).toContain('about to go off');
   });
 });
 

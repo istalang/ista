@@ -38,6 +38,7 @@ import { runEnd } from '../../view/run.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
 import { useFrameOwn } from '../places/frame-own.ts';
 import { ClockMenu } from './clock/clock-menu.tsx';
+import { moveClock } from './clock/clock-moves.ts';
 import { nextWords, paceWords, stoodWords } from './pace-words.ts';
 import { seekOver } from './seek.ts';
 import { type MarkPress, timelineOf } from './timeline-model.ts';
@@ -76,10 +77,10 @@ function pressed(session: BaseSession, press: MarkPress): void {
     }
     return;
   }
-  session.look(undefined);
   if (press.kind === 'moveTo') {
-    tell(session, { kind: 'clock', move: { timer: press.timer } });
+    moveClock(session, { timer: press.timer });
   } else {
+    session.look(undefined);
     const next = nextWords(session.now);
     tell(session, { kind: 'step' });
     session.say(
