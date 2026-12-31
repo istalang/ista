@@ -485,9 +485,15 @@ One editor in both shells (`playground/editor/`); a file's origin decides whethe
   digest). The listed set only grows while the server lives, so a file whose import was taken
   away is still saved.
 - **The disk is the truth** (`playground/local/disk-edits.ts`). Unsaved is derived: a file whose
-  text on the page differs from the disk's text it is an edit of. The page lists the files again
-  at each `build` event (told whenever the texts move): an unedited file takes the disk's text,
-  an edited one keeps the page's and the page asks which stands.
+  text on the page differs from the disk's text it is an edit of, as the editor's document holds
+  that text (it reads a line's end and a byte order mark its own way), never the raw one. An
+  unedited file takes the disk's text; an edited one keeps the page's and the page asks which
+  stands. Leaving the page asks first while a file is unsaved.
+- **One telling that the disk moved** (the `disk` event, `Session.changed`): told where a text of
+  the program or a file a page may edit stands otherwise than at the last look, a file no module
+  imports any more among them. The page lists the files again at it, and the pages' language
+  servers are told at the same moment, never while all stand. A `build` event speaks of the
+  program alone.
 - **Save is one frame command** (Mod+S, `frame.tsx`), each shell giving its doing: written to the
   disk, or, in a web page, kept as every edit already is. It builds nothing.
 - **The language server of `ista dev`'s page** (`language-served.ts`) is `ista lsp`'s, in the
