@@ -117,3 +117,68 @@ RISK: the third fallback of `#failedAt` is kept: a start failed by a crash while
 something other than the crashed context (a timer, another context) is shown at that wait,
 where it stood. Both examiners note it is untested; no real program exercises it here.
 B7 shares root cause 4 and is not touched.
+
+---
+
+REOPENED — wave 2, the session's types (plan.md § P5f, design-session.md) — done
+
+SHIPPED (ba85da3ca8..HEAD, a commit each, no reader's behaviour changed):
+- Moves: the ring to `src/playground/record/`; `StepWay`, `refused`, `StretchPlaces` to
+  `protocol/page-commands.ts`; the layers refuse `protocol/` importing `history/`, `session/`,
+  `page/` (`playground-protocol-reaches-up`).
+- `Awaited` a union by kind, a timer with `timer` (its future's id) and `until`; read by
+  `callAwaited` beside the type.
+- `Failure { message, trace: TraceLine[] }` once; the runner reads the trace; `RunEnd.panicked`
+  has no trace.
+- `AppRequest` derived from `Turn`.
+- A start says `isMain`; `mainStart` and `MAIN` are gone.
+- `MomentWhat` as the design has it (`ran` declared); a stream's end is derived from how it
+  stands (`Stood.end` gone).
+- A page's moments dense (`withMoment`), every hole guard gone.
+- A log line held with its event's id, Logs keyed by it; `over?: number` declared on a statement's step.
+- Where a timer was made kept by the timer's id; `protocolVersion` 2.
+- `contracts.md` §2, §3, §4, §7 rewritten to the wire as it is (§7 renumbered: 7.1 moment, 7.2
+  standing, 7.3 sites, 7.4 position, 7.5 run as of a place, 7.6 breakpoints); arch and reuse docs true.
+- Type tests: `src/playground/protocol/protocol-types.test.ts`; `page/held/projection.test.ts`.
+
+DEVIATED:
+- `standInStatesKept` not moved: P1c already homed it in `protocol/agreed.ts`.
+- `siteAt` stays imported by the session (`session/record/named.ts`): moved to `build/` and moved
+  back, since cohesion places it with its only users and the record is the arch doc's stated
+  exception. The session imports no `traceLines`.
+- `contracts.md` §1, §5, §6 (folders, toolchain entries, the frame) are not the wire: left, but
+  for the lines my moves made untrue. They still name the phases that built them.
+- `tsm.json`: `page-commands.ts` 11 → 14 exports, with its reason.
+
+PLAN IMPACT:
+- **For the lead to rule before wave 3 (both examiners):** a `returned` moment of a call into a
+  context that still waits says its value nowhere (`stood` is `waiting`). The design's type has
+  no value on `returned`; no reader showed it. Two tests changed meaning, not shape
+  (`calls-ran.test.ts` int(14) → undefined, `moments.test.ts` 10 → `waiting`). Filed in
+  debts.md under P5a by the reviewer.
+- P5a: the Clock's rows and the `timer` event are still an instant (`TimerNamed`); the debt line
+  under P5a says what is left. `ran` is declared, words "Ran" (`moment-words.ts`).
+- P4b: `over` is declared, told by nobody; ring internals (Q3-c, Q3-d) untouched.
+- A page of protocol 1 reloads once against a session of 2.
+
+DEFERRED: none beyond the above.
+
+DEBT FILED: the returned value (reviewer, under P5a). My section of debts.md is gone, each line
+paid. Refused as not mine: Time-as-JSON (the lead moved it to P5b on the task branch; QA
+restored it here, I dropped it again so it is not kept twice: keep the task branch's line on merge).
+
+CHECKS: typecheck (root, examples, playground, website, website/src/playground), `npm run lint`,
+cohesion, citations clean. Whole quick tier: one failure, `test/run-path.test.ts` on
+`src/playground/session/app-requests.test.ts`, the line P1c fixed on the task branch (not in
+this branch). Slow tier of the playground, dev and ORM paths: 39 pass. Nightly browser tests of
+both shells, the ORM panel and the site: 112 pass, one fails, `playground/page.nightly.test.ts`
+"lays its panels out by the width of its own box", known since P5h (reports/p1c.md). No full verify.
+
+REVIEW (hole, r59), first: "p5f recheck, ba85da3ca8..ceffc9ae78 (12 commits): APPROVE WITH DEBT. A second witness: validate each point and decide yourself. Read in full except parts of contracts.md; ran the tests of session/run, page/held and protocol (83 pass) and depcruise over src/playground (clean). Not run: the full suite, lint, typecheck. My earlier findings stay closed. The done-when's type and layer rules are met. FILED AS DEBT (docs/work/playground/debts.md, under the P5a questions; left UNCOMMITTED in the worktree, please commit it) 1. A returned value is dropped from history. A call returning into a context that still waits now tells `returned` with its value nowhere on the moment. contracts.md §7.1 states this on purpose and no reader shows it, so it does not block. But the plan said no behaviour changed and only fixtures' shapes change, and moments.test.ts swapped the assertion of `10` for `stood.state === 'waiting'`. The two facts were called one; they coincide only when the context rests. FIX NOW, a line each (not blocking) 2. page-events.ts, `MomentWhat` doc: \"what a `returned` gave `stood.returned`\" lacks the exception the contract states. 3. starts-and-contexts.ts:67, `timerSet`: the comment still says \"due at `at`\"; the parameter is now the timer's id. 4. command-answers.ts banner: says answers are worded \"in one place\"; `refused` now lives in protocol/page-commands.ts. 5. debts.md, P5a recheck 10: its last sentence speaks of `Stood.endedAt` beside `end`, and `end` is gone. QUESTION 6. `ran` and `over` are declared and nothing tells them yet. Planned that way for P5a and P4b, so fine; if either phase drops its part, the declaration goes too. ROOT CAUSE \"Say it once\" was applied to pairs that usually match. Before deleting one of two fields, ask whether they are the same fact in every state; an assertion that has to change its meaning, not its shape, is the sign they are not."
+Then (2–5 fixed, de84479cac): "p5f recheck of 5229704194 + de84479cac: APPROVE. All four small notes are fixed and the debt is committed; comments and docs only, nothing new to flag. Still open for the lead to rule: the returned value of a call into a context that still waits (debts.md)."
+Last, after QA's commits: "p5f recheck of a05648a752, cbfcb5c2f2, cfac180db9: APPROVE. The new test covers the timer identity (two timers of one instant, each with its own line; I ran it, passes). The Time debt is on the playground branch, so dropping it here loses nothing: when merging, keep that line in debts.md. Nothing new to flag."
+
+QA (deri, r94; a fresh one, started by `herd qa` where a recheck of fela was meant): "P5f QA verdict: pass (approved), one deleted debt restored and one ruling needed from you. VERDICT: pass. VIOLATIONS None in the code. One in the paperwork, corrected by me: 1. plan.md, Process (\"a paid line is deleted\"; \"a finding refused is said in the report with its reason\"): 4deee0c280 deleted the P5e debt \"a `Time` that crossed as JSON still reads as its text\" without paying it. […] The fix would change what a person sees, so it is outside P5f. I restored the line; place it in a phase. AMBIGUITY (already in debts.md under P5a, not resolved by me) A call that returns into a context still waiting has its value nowhere on the moment. design-session.md says `what` keeps what `stood` cannot say, but its literal type has no value on `returned`; contracts.md §7.1 now accepts the loss. This is the one place where tests changed more than fixture shapes: calls-ran.test.ts went from expecting int(14) to undefined, and moments.test.ts from value 10 to `waiting`. No reader shows the value today. Rule on it before wave 3 builds on the moments. DONE-WHEN - Types: @ts-expect-error tests hold under typecheck. - Layers: probe files in protocol/ importing history/, session/ and page/ were each refused by depcruise (probes removed). - Tests: 814 in src/playground and playground pass, 387 in src/cli/commands/dev, ORM and the site's examples. Typecheck, lint, citations and cohesion are clean. - Real runs, by throwaway probes: timer ids lead to the right line in loops, two contexts and delegated jobs with timers of their own; a page that joins mid-run holds the same moments as the first, each at its number, across a clean restart too. E2E TESTS ADDED src/playground/session/record/timers-set.test.ts, \"two timers due at one instant\": two waits, each with its own id, line and time made. It fails if timers are keyed by instant again (checked by mutation). UNCOVERED - Nightly browser tests of both shells: not run. - Logs row identity past 10,000 lines: ids are tested in the projection, `key={line.id}` was read only. - `over` and `ran` are declared, not told: deferred by the plan to P4b and P5a. ROOT CAUSES - The ambiguity: `stood` says how a stream stands, while a returned value is a fact of what happened. Folding one into the other works only when the context rests. - The deleted debt: the whole P5f section was removed at once, not line by line."
+
+RISK: the returned value above; `withMoment` appends a moment numbered past the list's length
+(the log keeps every moment, so none comes), where its number would then not be its place.
