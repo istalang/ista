@@ -433,3 +433,58 @@ CHECKED on the merged code: quick suite, 15,603 passed and one failed; sweeps, `
   The failure is `src/formatter/comments/comments-anywhere.test.ts`, a rare random case in code this
   branch does not touch: seed -963207132, path "39:0", sent to the lead.
 NOT RUN: the nightly tier, full verify.
+
+REVIEW (suno, r16):
+    REVIEW: phase P4a recheck 12, the observer (e2ccf27102, 2d8d7ac887, f48441b548, merge 34893ba5a3, f41666036a; I also read 61c148ac9b)
+    VERDICT: approve. A second witness: validate and decide yourself.
+
+    QUALITY: nothing to fix before merge.
+    - One registration and one folder replace five optional switches, and "nobody listens" has one spelling: the value is absent.
+    - `recording` on the Definition ends the punning on `variables`; validation holds the two together both ways.
+    - D14 deletes a second walk of borrows instead of extending it. The schema dialect has each writer beside its reader.
+    - `whose` on a site ends the last yes/no reading of whose code it is.
+
+    NITS, not blocking
+    1. Two comments name members that are gone: boundary/host-natives.ts (`HostReports.delegated`) and host/instances/commits.ts banner (`HostReports.committed`). Both are `RunObserver`'s now. `citations` reads docs only, so nothing catches them.
+    2. observer/traces.test.ts, on `owned`: "a linked package's alone says `library`" is the old shape; every site says `whose` now.
+    3. `LogRecord.instance` became `by`, which any host reads (`reports.logs`, an activation's `logs`), not only one that watches. website how-to/observe.md says `instance` names the writer and, in the same paragraph, that a host of your own gets these records as `logs`: there it is `by.name`. One clause fixes it.
+    4. programs/run-seams.ts takes `world` and `isApart`, and its one caller derives the second from the first (`world !== this`). Fine as it is; just don't let a second caller pass them apart.
+
+    COST: the two awaits are over the plan's first 0.3%, and the lead raised the limit to 0.7%. I did not measure anything myself.
+
+    ARCHITECTURE DOC: runtime.md's observer section matches the code.
+    ROOT CAUSES: none.
+
+    Checked by me, on the merged tree: runtime, src/playground, definition, codegen, optimizer, recording and layer-rule tests (1,204 pass, 17 expected failures); the root vitest run filtered by "playground" (783 pass); typecheck; the layer rules; citations; biome on the changed .ts files of src and test (151).
+    Scope: the P5h and P5g commits in your list have their own reviewers' approvals, so I did not re-review them; of the merge I read the hand-resolved parts under src, up to session/breakpoints, not those under playground/.
+    Not run: the corpus sweep, slow and nightly tiers, verify. Your report has the sweep passing, with the last lint fixes made after it.
+
+  Recheck 13 (82dea76cbc):
+    REVIEW: phase P4a recheck 13 (82dea76cbc, with ed9e42c0f1 and 61c148ac9b). VERDICT: approve. A second witness: validate and decide yourself. Nits 1 to 3 are fixed, and you also caught the `logs` row in runtime-api.md, which I had missed. The cost table says what was measured, the limits as ruled and what was not found. No code changed, so I ran only biome on the three changed TypeScript files. No new findings.
+
+  Recheck 14 (a66be20723):
+    REVIEW: phase P4a recheck 14 (a66be20723). VERDICT: approve. A second witness: validate and decide yourself.
+    The right test in the right place: a recording build with no observer is now held to the same output as the plain build over the whole corpus, in the check that already lowers it, with no second harness.
+    Checked by me: the sweep narrowed to tests named "record", 406 pass over all six slices; biome on the file. Not run: the sweep's other checks, the rest of the slow tier, the nightly tier, verify. No new findings.
+
+QA (fima, r17):
+    p4a recheck (the observer): PASS, approve recorded.
+
+    Judged P4a's own commits against design-observer.md and plan § P4a: f48441b548, e2ccf27102, f41666036a, 82dea76cbc, plus the merge. The files/tabs/sizes, breakpoints and other phases' commits in the range are theirs: I only ran the quick tests that cover them.
+
+    Done-when, one by one:
+    - lint refuses `runtime/run/**` from the playground, shown by a test of the rule: yes (test/playground-layer.test.ts).
+    - a recording build with no observer makes no recorder and collects nothing: yes (recording-unheard.test.ts).
+    - two timers of one instant tell two ids: yes (reports.test.ts).
+    - the recording tests and sweep pass: yes.
+    - cost: NOT VERIFIED by me. I took your measurements and the lead's ruling (#234107: 0.3% a native call, 0.7% an await, a commit inside the spread) as given.
+
+    Added: every hook of a recording build is now `rec?.`, a path only one small program ran. The recordedRun sweep row now also runs each corpus program's recording build with nobody listening and holds it to its plain build's result. Green on all 6 slices (414 programs); the row takes about 70 s in all.
+
+    Checked: typecheck (root, playground), layers, biome on src/runtime, src/codegen, src/definition; quick tests of runtime, definition, codegen, playground (both), hosting, live, cli, goldens: 2,094 passed. Plain builds, 295 programs, 4ef4e2d1a4 vs HEAD: emitted code identical; modules and hash differ. In the one build I diffed the causes are run tables v12 -> v13 and 3791fdd905 marking start wrappers untraced, which leaves a panic's trace as it was.
+
+    Docs, not blocking: design-observer.md cites decisions.md for the cost ruling, and plan.md here still says 0.3% for all three. Neither file on this branch holds the ruling; check it arrives with the task branch.
+
+    Not run: the rest of the slow tier, the nightly tier.
+
+RISK: what the last fractions of an await's cost are is not known (COST above).
