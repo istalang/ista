@@ -13,15 +13,8 @@ export const isPlaying = ({ run }: Pick<Viewed, 'run'>): boolean =>
   run?.life === 'live' && !run.paused;
 
 /**
- * Whether the pace can be set: a build is taken, nothing refuses its start and no run is over.
- * Before a first start too, where it is how that run begins.
- */
-export const canPace = (viewed: Pick<Viewed, 'run' | 'build'>): boolean =>
-  canChoosePause(viewed) && viewed.run?.life !== 'ended';
-
-/**
- * Whether pausing at every await can be chosen: as the pace can be set, and once a run is over
- * too, where it is how the next run begins (the drawing, NextDebug: its stopped scene keeps it).
+ * Whether pausing at every await can be chosen: a build is taken and nothing refuses its start,
+ * before a first start and once a run is over too, where it is how the next run begins (the drawing, NextDebug: its stopped scene keeps it).
  */
 export const canChoosePause = ({ run, build }: Pick<Viewed, 'run' | 'build'>): boolean =>
   build?.taken !== undefined && run !== undefined && run.refused === undefined;
