@@ -18,7 +18,8 @@ import { openCalls } from '../../view/calls.ts';
 import type { Looked } from '../../view/history/position.ts';
 import { canChoosePause } from '../../view/pace/pace.ts';
 import { ranTree, standingWords } from '../../view/ran.ts';
-import { BEGINS_CLEAN, callWords, endedWell, endedWords, runEnd } from '../../view/run.ts';
+import { BEGINS_CLEAN, callWords, runEnd } from '../../view/run.ts';
+import { endedWhy, sinceWords } from '../../view/run-ended.ts';
 import { startRefusal } from '../../view/start-refusal.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
 
@@ -61,11 +62,8 @@ function overWords(viewed: Viewed): string | undefined {
   if (startRefusal(viewed) !== undefined) {
     return `${CANNOT_START}.`;
   }
-  const end = runEnd(viewed);
-  if (end === undefined) {
-    return undefined;
-  }
-  return `${endedWell(end) ? 'The program is over' : endedWords(viewed)}. ${BEGINS_CLEAN}`;
+  const why = endedWhy(viewed);
+  return why && `${why} ${BEGINS_CLEAN}`;
 }
 
 function liveWords(viewed: Viewed): string {
@@ -132,8 +130,13 @@ function withCut({ cutMove, clock }: Viewed, words: string): string {
 export function paceWords(viewed: Viewed, replayed: Looked | undefined, stood: Stood): string {
   if (replayed !== undefined) {
     const there = stoodWords(viewed, replayed.ran, stood);
-    // A breakpoint puts the page at its place: said there, where the move ended.
-    return isAtHit(viewed, replayed) ? withCut(viewed, there) : there;
+    if (!isAtHit(viewed, replayed)) {
+      return there;
+    }
+    // A breakpoint puts the page at its place: said there, where the move ended, and what became
+    // of the run since, which nothing else at that place tells.
+    const since = sinceWords(viewed);
+    return withCut(viewed, since === undefined ? there : `${there}. ${since}`);
   }
   const over = overWords(viewed);
   if (over !== undefined) {

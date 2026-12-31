@@ -148,6 +148,7 @@ function Controls({
   const isHeldBack = isPaused(now) && replayed === undefined;
   const newest = newestPlace(now);
   const { clock: time } = runThere(now);
+  const pace = paceWords(now, replayed, code);
   return (
     <>
       <Apart />
@@ -179,8 +180,10 @@ function Controls({
       )}
       <span
         className={`min-w-[220px] flex-1 truncate pl-1 text-[13px] ${isHeldBack ? 'text-amber' : 'text-text'}`}
+        // A failure's reason is as long as its message: cut by the bar, whole where the pointer rests.
+        title={pace}
       >
-        {paceWords(now, replayed, code)}
+        {pace}
       </span>
       <IntoLibraries session={session} />
       <HideReturned session={session} />

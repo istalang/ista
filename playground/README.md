@@ -132,6 +132,9 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   Back at the present, what was last selected by hand is selected.
 - **The timeline keeps every moment:** a mark per stop (a save, an await not saved, a return, a
   failure), each said by what it was, with where each stream ran between them.
+- **Why a run is over is said on the timeline's line** (`view/run-ended.ts`), the one place sure
+  to be on the page: a stopped run told from a finished one, a failure with what failed and its
+  own message. At the place a breakpoint stopped a run, what became of it since.
 - **The clock is moved from the timeline alone:** a waiting timer is a mark on the track of what
   waits for it, moved to by a press, and the clock's menu in the bar moves it by an amount, to a
   time typed or to the next timer due (`frame/timeline/clock/`). No panel lists the timers a second
