@@ -21,7 +21,13 @@ export {
   within,
 } from '../definition/formats/schemas/interface-shape.ts';
 export { functionName, modulePath } from '../definition/keys/spelled-names.ts';
-export { variantTagKey } from '../foundation/language/well-known/variants.ts';
+export {
+  failureOf,
+  isSuccess,
+  type ResultValue,
+  successOf,
+  variantTagKey,
+} from '../foundation/language/well-known/variants.ts';
 export { Pending } from '../foundation/structures/collections/pending.ts';
 export { thrownMessage } from '../foundation/structures/thrown.ts';
 export { counted, countedInWords, things } from '../foundation/text/counted.ts';
@@ -89,12 +95,7 @@ export {
   scoped,
   scopeOf,
 } from './page/panels/scope.ts';
-export {
-  failureOf,
-  type ResultSides,
-  resultSidesOf,
-  successOf,
-} from './page/result-sides.ts';
+export { type ResultSides, resultSidesOf } from './page/result-sides.ts';
 export { sessionTransport } from './page/session-transport.ts';
 export { listeners, type Store, type Stored, stored } from './page/store.ts';
 export type { Transport } from './page/transport.ts';

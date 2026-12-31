@@ -13,7 +13,7 @@ import type { KeyType } from '../../definition/keys/extern-key.ts';
 import { keyTypeText } from '../../definition/keys/extern-key.ts';
 import { qualifiedName, wellKnown } from '../../foundation/language/well-known/index.ts';
 import { stdModulePath } from '../../foundation/language/well-known/std-paths.ts';
-import { resultVariants, variantTagKey } from '../../foundation/language/well-known/variants.ts';
+import { resultVariants } from '../../foundation/language/well-known/variants.ts';
 
 /** The schema of what each side of a result holds: an `Ok`'s value, an `Err`'s error. */
 export interface ResultSides {
@@ -41,14 +41,4 @@ export function resultSidesOf(
   const side = (variant: string, field: string): JsonValue =>
     variantFields(shape, variant).find(({ name }) => name === field)?.schema ?? {};
   return { value: side(resultVariants.ok, 'value'), error: side(resultVariants.err, 'error') };
-}
-
-/** The JSON of a result's failure holding `error`: what answers a call with the failure it expects. */
-export function failureOf(error: JsonValue): JsonValue {
-  return { [variantTagKey]: resultVariants.err, error };
-}
-
-/** The JSON of a result's success holding `value`. */
-export function successOf(value: JsonValue): JsonValue {
-  return { [variantTagKey]: resultVariants.ok, value };
 }
