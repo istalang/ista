@@ -12,12 +12,12 @@ const throwsOnly = /^throw new Error\(".+"\);\n$/su;
 
 describe("the library's Database panel, bundled for a page", () => {
   it('loads: every value it imports is its own, React or the kit', async () => {
-    const panels = new Panels({
+    const page = {
       imports: Object.fromEntries(Object.keys(sharedFiles).map((name) => [name, `./${name}.js`])),
       sharedExports: {},
-      classes: [],
       styles: '@import "tailwindcss";',
-    });
+    };
+    const panels = new Panels(page, []);
     panels.listed('orm/database', new URL('./database-panel.tsx', import.meta.url).href);
     const code = (await panels.module('orm/database')) ?? '';
     expect(code.match(throwsOnly)?.[0]).toBeUndefined();

@@ -143,8 +143,9 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   tracks) until a person drags it, and at a phone's width nothing is split at all.
 - **Long lists: none.** Logs show the latest 500 lines with a way to the earlier ones; a
   virtualizer earns its place when a list must scroll through all of a long run.
-- **Class names for `ista dev`: `@tailwindcss/oxide`,** Tailwind's own scanner, so the names the
-  build writes are the ones Tailwind itself would find.
+- **Class names for `ista dev`: none written.** It reads them off the built scripts, the one way
+  it reads a panel's off its sources; `@tailwindcss/oxide`, Tailwind's scanner, wrote a list of
+  them once, a second reader of other files than the page holds.
 
 ## The web shell
 
@@ -195,7 +196,7 @@ declarations (`vite.kit.config.ts`, `tsconfig.kit.json`).
 - What a panel shares with the page, an entry each at a fixed name (`build/shared-modules.ts`):
   React and the kit, one instance on a page.
 - What tells `ista dev` of them (`build/page-outputs.ts`): the import map, each shared module's
-  export names, the page's class names and its stylesheet's source.
+  export names and its stylesheet's source. The page's class names it reads off the built scripts and HTML.
 - `library/`: the kit for whoever imports it by name, React left to the importer.
 
 `npm run dev` here serves the page from its sources.

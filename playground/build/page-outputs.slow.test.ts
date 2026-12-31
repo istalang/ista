@@ -10,6 +10,13 @@ import { distRoot } from '../../test/built-modules.test-kit.ts';
 
 const importedChunk = /from\s*"\.\/(?<chunk>[^"]+)"/gu;
 const builtPage = new URL('playground-page/', distRoot());
+
+/**
+ * The most the local page's scripts may weigh together, minified, in characters. A build for
+ * release weighs 0.63 MB, and weighed 1.73 MB before the package said its modules have no import
+ * side effects; the build a test run makes carries React's development build, 0.25 MB more.
+ */
+const pageBudget = 1_000_000;
 const read = (file: string): string => readFileSync(new URL(file, builtPage), 'utf8');
 const shared = ['react', 'react/jsx-runtime', 'react-dom', '@istalang/ista/playground/kit'];
 
@@ -54,13 +61,22 @@ describe('what the package ships of the page', () => {
     expect(chunksOf(pageFiles.script)).toEqual(expect.arrayContaining(reactChunks));
   });
 
-  it('names the classes of the page and the kit, and gives the stylesheet they are built against', () => {
-    const { classes } = readPageOutputs(read);
-    expect(classes).toEqual(
-      expect.arrayContaining(['bg-pane', 'text-ink', 'h-dvh', 'small:hidden']),
-    );
+  it('gives the stylesheet its classes are built against, and no list of them', () => {
     expect(read('styles.css')).toContain('@import "tailwindcss" source(none)');
     expect(read('styles.css')).toContain('--color-ice');
+    expect(readdirSync(builtPage)).not.toContain('classes.txt');
+  });
+
+  it('carries the page side of the package alone: no session, no runner, no build of a workspace', () => {
+    const scripts = readdirSync(builtPage, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.js') && !file.startsWith('library'))
+      .map(read);
+    const carried = scripts.join('\n');
+    // A sentence each of the session, the runner's stand-ins and the definition's encoding.
+    for (const theirs of ['No newer build is offered', 'A playground takes no', 'avsc']) {
+      expect(carried).not.toContain(theirs);
+    }
+    expect(carried.length).toBeLessThan(pageBudget);
   });
 
   it('ships the kit as a library that brings no React of its own, with its declarations', () => {

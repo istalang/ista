@@ -264,14 +264,14 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
 - React and the kit are shared, never bundled into a panel: locally by an import map the page
   build writes, in the web by one build graph. `ista dev` bundles each panel with rolldown,
   React and the kit external.
-- One stylesheet: the page build writes out its class names; `ista dev` builds Tailwind once
-  over the page's and the panels' classes.
+- One stylesheet: `ista dev` builds Tailwind once over the page's and the panels' classes, each
+  found the one way, in the page's built scripts and HTML and in a panel's sources.
 - A `panel` event says a panel's file changed; the frame loads it with the next `attempt`.
 - `LoadPanel(id, attempt)` gives the module; the frame shows it after the stylesheet. A panel
   that throws is loaded again with the next `attempt`.
 - The built page ships under `dist/playground-page/`, placed empty by P1d, written by P2a, read by
   P2b: `index.html`, `page.js`, `page.css`; `importmap.json` (an import map); `react-exports.json`
-  (module name to its export names); `classes.txt` (the page's class names, one per line).
+  (module name to its export names).
 - What the package and the workspace both need to know has its one home in the package, since
   the package cannot import the workspace: the outputs' names and shapes are
   `src/playground/page/page-outputs.ts` (P1c, moved from P1d's `playground/page-outputs.ts`),
