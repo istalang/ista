@@ -46,7 +46,6 @@ import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
 import type {
-  RecordedField,
   RecordedValue,
   StepsAnswer,
   VariablesAnswer,
@@ -161,7 +160,7 @@ export class StatementRecord {
    * The fields the line logged at the step `step` of `of`'s stream was given, as the record holds
    * them (log-fields.ts); none where it holds none of them.
    */
-  fieldsLogged(of: RanBy, step: number): readonly RecordedField[] | undefined {
+  fieldsLogged(of: RanBy, step: number): RecordedValue | undefined {
     const kept = this.#streams.get(streamOf(of));
     const reading = kept && this.#reading(kept);
     const stack = kept?.stream.stackAt(step);

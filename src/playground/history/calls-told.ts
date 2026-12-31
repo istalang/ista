@@ -48,10 +48,16 @@ export function callsIn(steps: readonly StepOutline[], stack: readonly FrameOf[]
   const parents = new Map(told);
   const running = new Set(stack.map(({ frame }) => frame));
   for (const [at, { frame }] of stack.entries()) {
-    const chain = [frame, ...callersOf(frame, (of) => told.get(of))];
-    const last = chain.at(-1) ?? frame;
+    // The last of its callers told, up to one still running: most often the first.
+    let last = frame;
+    for (const caller of callersOf(frame, (of) => told.get(of))) {
+      last = caller;
+      if (running.has(caller)) {
+        break;
+      }
+    }
     // Told up to a caller still running, or to what was started: the chain is whole.
-    const isWhole = chain.slice(1).some((caller) => running.has(caller)) || told.has(last);
+    const isWhole = (last !== frame && running.has(last)) || told.has(last);
     if (!isWhole) {
       parents.set(last, stack[at + 1]?.frame);
       if (last !== frame && !ends.has(last)) {

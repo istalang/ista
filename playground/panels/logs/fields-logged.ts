@@ -83,13 +83,10 @@ function logged(value: unknown, held: Held): Written {
 }
 
 /** The fields of the JSON `fields`, each written; `recorded` what the record holds of them. */
-export function fieldsWords(
-  fields: JsonText,
-  recorded: readonly RecordedField[] | undefined,
-): string {
+export function fieldsWords(fields: JsonText, recorded: RecordedValue | undefined): string {
   const given = decoded(fields);
   return isFields(given)
-    ? named(given, recorded ?? [])
+    ? named(given, namedIn(recorded))
         .map(({ label, value }) => `${label}=${wordsOf(value)}`)
         .join('   ')
     : '';

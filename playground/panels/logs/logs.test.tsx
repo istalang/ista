@@ -20,13 +20,13 @@ const warn = /^Warn/u;
 /** The instant a line's time field holds, as its JSON says it. */
 const logged = '2026-12-29T10:00:00.000Z';
 
-/** A line a stand-in logged with `fields`, the record holding `recorded` of them. */
-const line = (words: string, fields: string, recorded: readonly RecordedField[]): EventBody => ({
+/** A line a stand-in logged with `fields`, its call `given` them. */
+const line = (words: string, fields: string, given: readonly RecordedField[]): EventBody => ({
   kind: 'log',
   level: 'info',
   text: words,
   fields,
-  recorded,
+  recorded: { kind: 'struct', type: '', fields: given },
   by: { standIn: 'mail' },
   at: 0,
   where: { before: 0 },

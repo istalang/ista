@@ -44,24 +44,30 @@ describe('the fields of a line logged', () => {
     expect(charged?.fields).toContain('"total":"84.8"');
     // A struct no declaration names has its fields in its type's own order, as its JSON has.
     expect(Object.keys(JSON.parse(charged?.fields ?? '{}'))).toEqual(['at', 'note', 'total']);
-    expect(charged?.recorded).toEqual([
-      { name: 'at', value: { kind: 'time', at: moment } },
-      { name: 'note', value: 'paid' },
-      { name: 'total', value: { kind: 'decimal', text: '84.8' } },
-    ]);
+    expect(charged?.recorded).toMatchObject({
+      kind: 'struct',
+      fields: [
+        { name: 'at', value: { kind: 'time', at: moment } },
+        { name: 'note', value: 'paid' },
+        { name: 'total', value: { kind: 'decimal', text: '84.8' } },
+      ],
+    });
   });
 
   it('are read for a line a context logged, told only once it committed', async () => {
-    expect((await logged()).get('charging')?.recorded).toEqual([
-      { name: 'owed', value: { kind: 'decimal', text: '84.8' } },
-      { name: 'tries', value: { kind: 'int', text: '2' } },
-    ]);
+    expect((await logged()).get('charging')?.recorded).toMatchObject({
+      fields: [
+        { name: 'owed', value: { kind: 'decimal', text: '84.8' } },
+        { name: 'tries', value: { kind: 'int', text: '2' } },
+      ],
+    });
   });
 
-  it("are a map's entries by their keys, logged from a function the line's code called", async () => {
-    expect((await logged()).get('audited')?.recorded).toEqual([
-      { name: 'amount', value: { kind: 'decimal', text: '84.8' } },
-    ]);
+  it("are a map as it was given, logged from a function the line's code called", async () => {
+    expect((await logged()).get('audited')?.recorded).toMatchObject({
+      kind: 'map',
+      entries: [['amount', { kind: 'decimal', text: '84.8' }]],
+    });
   });
 
   it('are none for a line logged with no fields, which reads from its JSON', async () => {
