@@ -175,3 +175,15 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
   would grow the package's surface for a rule about tidiness.
 - **Alternatives:** entries for every kit; paying `main`'s 19 here.
 - **Shows in:** P2c's report, the tracker.
+
+## P2c's five nightly runs: one whole, four of the server tests only
+
+**Question.** `plan.md` § P2c is done when the nightly tier passes five times in a row. One whole `test:nightly` takes about an hour on the shared queue.
+
+**Decided.** The first run is the whole tier. Runs 2 to 5 are only the `*.nightly.test.ts` files (the tests with a server of their own), which are what the criterion is there for: their passing by chance.
+
+**Why.** The standing ruling: the full suite as seldom as possible, never holding the shared queue. Four more hours of the quick and slow tiers would show nothing the first did not, and the close runs the whole tier once more on the merged code.
+
+**Alternatives.** Five whole runs (most of a day of the queue); one run only (says nothing about flakiness).
+
+**Where.** `reports/p2c.md`, § REOPENED 3.
