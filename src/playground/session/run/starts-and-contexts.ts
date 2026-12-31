@@ -125,8 +125,6 @@ export class StartsAndContexts {
   readonly #streams = new Map<string, Kept>();
   /** What each context runs, as its record said (../record/statement-record.ts). */
   readonly #running = new Map<string, Pick<EventOf<'context'>, 'function' | 'input'>>();
-  /** The context a crash let through failed: its run ends, and what it commits meanwhile is nothing. */
-  #failedByCrash: string | undefined;
   /** Who asked the start that makes each context a start of the session's makes. */
   readonly #startedBy = new Map<string, StartedBy>();
 
@@ -240,11 +238,13 @@ export class StartsAndContexts {
   /** A context committed: where it stands and waits, and the moments that took it there. */
   committed({ instance: name, parent, state, waits, own, calls, open }: Committed): void {
     const by = { context: name };
-    if (name === this.#failedByCrash) {
-      // Another start may serve its job again before the run ends: it failed, once.
+    const known = this.#context(name);
+    const crashed = this.#seams.calls.crashed?.by;
+    if (known?.state === 'failed' && crashed !== undefined && streamOf(crashed) === streamOf(by)) {
+      // A crash failed it, and its run ends: another start may serve its job again before that,
+      // and what it commits then is nothing. It failed, once.
       return;
     }
-    const known = this.#context(name);
     const { shown, functionCalled } = this.#seams;
     const ran: Ran[] = calls.map((call) =>
       call.kind === 'began'
@@ -290,7 +290,6 @@ export class StartsAndContexts {
   #crashedInto(crashed: Crashed | undefined): void {
     const known = crashed && this.#of(crashed.by);
     if (known?.kind === 'context' && crashed !== undefined && !isOver(known)) {
-      this.#failedByCrash = known.name;
       this.#end(
         crashed.by,
         known,
