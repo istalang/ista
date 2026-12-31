@@ -91,6 +91,19 @@ describe('the texts beside the build in use', () => {
     expect(errorsOf(back?.diagnostics ?? [])).toBe(0);
   });
 
+  it('forget a failed attempt once put back: a later edit has none of its errors', () => {
+    const { edited, built } = shell(returning('1'));
+    built();
+    edited(returning('"no"'));
+    built();
+    edited(returning('1'));
+    const later = edited(returning('3'));
+    expect(later).toMatchObject({ taken: { number: 1 }, texts: 'ahead', changed: ['main.ista'] });
+    expect(errorsOf(later?.diagnostics ?? [])).toBe(0);
+    // The attempt is gone with its errors: its text typed again is one no build was tried of.
+    expect(edited(returning('"no"'))).toMatchObject({ texts: 'ahead', diagnostics: [] });
+  });
+
   it('take the build of an edit when it is asked for, and are its own then', () => {
     const { edited, built, standing } = shell(returning('1'));
     built();

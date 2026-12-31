@@ -111,7 +111,7 @@ very texts failed). A shell tells the session what its texts read as at each cha
 (`Session.textsRead`, of `textsOfProgram`, which builds and keeps nothing); the comparison is with
 the build in use, never with the last attempt, so text put back reads as built. `build.changed`
 names the files that differ. The diagnostics told are the build's in use while the texts are its
-own, else the last attempt's: an editor's own squiggles are live, a page's lists are a build's.
+own, else the last attempt's: an editor's own squiggles are live, a page's lists are a build's. An attempt is forgotten once the texts are the build in use's own again: its errors are of a text that is nowhere.
 
 Its maker gives a build as one to make, known at once where something moved, and a shell makes it
 inside `Session.building`, so a page tells a build under way from none, only when one is. Every shell makes them by one unit (`build/program-builds.ts`): a
