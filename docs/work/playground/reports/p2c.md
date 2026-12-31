@@ -169,3 +169,62 @@ QA, recheck (merge review 1):
 > P2c re-examined at f2d437832c: approve. The shared ProgramBuilds unit, the source-line reading and exampleBuild keep every earlier finding fixed. Ran: all 10 web-shell browser tests (the new source-line one included), 123 quick tests over playground/web, website/src/playground, src/playground/build, src/playground/session and ista dev, lint on those folders, the playground and site-playground typechecks: all pass. Not run: the ORM slow and nightly tests the commits edited, the site build, the full suite.
 
 A QA run started by mistake (r44, beri: `herd qa` in place of `herd recheck --role qa`) was abandoned at once; the phase's QA is r31.
+
+---
+
+REOPENED 3 (wave 4: plan.md § P2c, the tests) — done
+
+SHIPPED:
+- **Kits by name.** `@istalang/ista/playground/testing/run` (`src/playground/testing/run-kits.test-kit.ts`), a second entry beside the plug-in author's `/playground/testing`, which is unchanged: `sessionTest`, `pairedRunner`, `closedAfterEach`, `nameOf`, `buildOf`, `program`, `linkedKit`, `stood`. Its closure stays inside `src/` and imports no test runner (`closedAfterEach(afterEach)` takes the hook). The UI workspace's kits leave by `ista-playground`'s `*.test-kit` exports. The site, the ORM and the workspace's own tests import by name. Cross-package kit imports by path: 60 before, 24 left, listed below; none is a playground kit that could ship.
+- **Once each.** The real-time seams: `realTime` (`src/playground/session/runner-link.ts`, exported by `/playground`), used by `ista dev`, the page's worker and the thread runner's test. The wait: `stood` (`src/playground/testing/stood.ts`), which `sessionTest`'s and `pageAt`'s `until` now are; the ORM's dev test and both shop tests lost their own. An example run as a page runs it: `exampleStarted` (`playground/web/testing/example-started.test-kit.ts`), used by the site's `examples.test.ts` and the ORM's two shop tests.
+- **The shop's 11 s: one cause, paid in the product.** Measured by CPU profile: the program is imported from a `data:` URL holding its whole text (the shop's is over a megabyte), and an engine names every stack frame by its module's address, so each stack read (one per recorded call) built and parsed megabytes. `textModuleAddress` now names the text by a `sourceURL` of its hash. The shop's run outside vitest's stack hook: 7.1 s before, 0.5 s after.
+- **The layout browser test** (failing since P5h) rewritten to the rule as it is since sizes are dragged.
+- Split for the entry's closure: `src/project/packages/package-texts.test-kit.ts` (manifest and lockfile texts, no disk) out of `packages.test-kit.ts`; `src/playground/testing/program-build.test-kit.ts` (`buildOf`, `program`, `linkedKit`) out of `fixture.test-kit.ts`.
+
+CLOSED WITH EVIDENCE (no cause found, not reproduced):
+- The dev-playground watch test ("tells the page of a panel whose file was edited…", 20 s limit): 100 of 100 with all 12 cores busy; the wait for the panel told changed min 7, median 114, p95 226, max 251 ms. The test alone now takes 1.7 s, where the debt line said 10 s.
+- The wait for Run main after the dev page opens (30 s limit): 100 of 100 with all 12 cores busy; `ista dev` up in median 3.7 s (max 8.2 s), the page opened in at most 0.42 s, Run main enabled at most 101 ms after.
+- A trace's line terminators: already read back (P4a; the frame's pattern is dot-all and a trace splits on `\n` alone); `src/runtime/observer/traces.test.ts` passes with every random case.
+
+DEVIATED: none.
+
+PLAN IMPACT:
+- `closedAfterEach` takes the test's `afterEach`. `buildOf`, `program`, `linkedKit` live in `program-build.test-kit.ts`; `manifest`, `manifestWith`, `gitLink`, `lockTextOf`, `pathLockedOf` in `package-texts.test-kit.ts`.
+- `sessionTest(build, seams, { patience })`: a third argument for a test whose run outlasts ten seconds.
+- A text module's frames are named `text-module-<hash>.js` in a stack, no longer by a `data:` URL.
+
+FOR THE LEAD (not paid here, no debt line written):
+- **The shop's tests are still about 33 s each under vitest.** What is left is vitest's own stack hook (vite's module runner, `prepareStackTrace`): it reads each frame's real file name, the megabyte `data:` URL, and percent-decodes it at every stack read: 18 of the 26 s of the run. Vitest gives no switch for it. Two ways out, neither a test's to choose: the runtime reads its stack past a host's `Error.prepareStackTrace` (`wholeStack`, `src/runtime/natives/panic.ts`; a panic's stack would then be unmapped in tests), or a runner imports its program from something with a short address (Node imports no `blob:`).
+- **Kits still reached across a package by path** (file: import), for one tracker line:
+  - `examples/FormBuilder/form-builder/generator/generate.slow.test.ts`: `src/project/packages/package-texts.test-kit.ts`
+  - `examples/FormBuilder/form-builder/generator/generate.slow.test.ts`: `test/built-modules.test-kit.ts`
+  - `examples/FormBuilder/form-builder/generator/generate.slow.test.ts`: `test/project.test-kit.ts`
+  - `examples/hosted-app/uikit/kit/codegen/doc-hover-every.sweep.test.ts`: `src/editor/lsp/diagnostics.test-kit.ts`
+  - `examples/hosted-app/uikit/kit/codegen/doc-hover-every.sweep.test.ts`: `src/project/file-loader.test-kit.ts`
+  - `examples/hosted-app/uikit/kit/codegen/doc-hover.slow.test.ts`: `src/editor/lsp/diagnostics.test-kit.ts`
+  - `examples/hosted-app/uikit/kit/codegen/doc-hover.slow.test.ts`: `src/project/file-loader.test-kit.ts`
+  - `examples/hosted-app/uikit/kit/phases.test.ts`: `src/project/file-loader.test-kit.ts`
+  - `examples/hosted-app/uikit/kit/phases.test.ts`: `src/runtime/host/side-program.test-kit.ts`
+  - `examples/orm/library/library.test-kit.ts`: `src/runtime/runtime.test-kit.ts`
+  - `examples/orm/library/running/every-step.test-kit.ts`: `src/runtime/runtime.test-kit.ts`
+  - `examples/orm/library/running/once.test-kit.ts`: `src/runtime/runtime.test-kit.ts`
+  - `examples/orm/shop/dev-playground.slow.nightly.test.ts`: `src/cli/commands/dev/dev.test-kit.ts`
+  - `examples/orm/shop/dev-playground.slow.nightly.test.ts`: `test/project.test-kit.ts`
+  - `playground/build/page-outputs.slow.test.ts`: `test/built-modules.test-kit.ts`
+  - `playground/kit/form/draft.test.ts`: `src/stdlib/time/iso-oracle.test-kit.ts`
+  - `playground/kit/form/real-interface.test.ts`: `src/cli/json-schema-arbitrary.test-kit.ts`
+  - `playground/kit/form/real-interface.test.ts`: `src/compiler/program-interface/echoing.test-kit.ts`
+  - `playground/local/dev-page.slow.nightly.test.ts`: `src/cli/commands/dev/dev.test-kit.ts`
+  - `playground/local/dev-page.slow.nightly.test.ts`: `src/project/packages/package-texts.test-kit.ts`
+  - `playground/local/dev-page.slow.nightly.test.ts`: `test/project.test-kit.ts`
+  - `playground/panels/at-the-place.test.tsx`: `src/playground/page/held/run-walked.test-kit.ts`
+  - `test/examples/orm-migrate.slow.test.ts`: `examples/orm/library/library.test-kit.ts`
+  - `test/examples/orm-shop.slow.test.ts`: `examples/orm/library/library.test-kit.ts`
+
+DEBT FILED: none. Deleted from `debts.md` § P2c: all six lines (four paid, two closed with the evidence above).
+
+VERIFIED: build, both typechecks, lint, knip, cohesion, citations clean. Quick tests of `test/`, `src/playground`, `src/cli/commands/dev`, `src/project`, `src/runtime/host`, `src/editor/lsp`, `src/foundation`, `playground`, `website/src`, `examples/orm`: 817 files, 15730 passed. The nightly tier five times in a row: running as this is written; its result follows below.
+
+RISK:
+- `ista-playground`'s `./*.test-kit` export is a pattern, so every kit of the workspace is reachable by name, not a chosen few.
+- The `sourceURL` name is a 32-bit hash of the text: two different programs on one stack with one hash would read each other's frames. Module identity is still the whole text.
