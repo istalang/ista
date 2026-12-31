@@ -13,9 +13,12 @@
  *   (megabytes, and `process` read as it loads) or a second React, which nothing but the failure
  *   in a browser told. So such an import is refused where the panel is bundled, with what to
  *   import instead. A type's import is gone before anything is resolved, and is free.
- * - **Bundled when first asked for, and again once a file it read changed** (`changed`): the
- *   files are stamped as they are read, so an edit during a bundle still shows. A panel nobody
- *   opened costs nothing.
+ * - **Bundled when first asked for, and again once a file it read may have changed**
+ *   (`changed`), by the files seam's one rule of what still stands as it was read
+ *   (project/project-files.ts `readings`): rolldown reads the files itself, so each is noted in
+ *   a reading as it is read, and an edit during a bundle still shows. A panel is told changed
+ *   only where its module is another, so the page loads none again for a file written as it
+ *   was. A panel nobody opened costs nothing.
  * - **A bundle that fails is a module that throws its error,** so it reaches the panel's own
  *   place in the page by the way any load error does.
  * - **One stylesheet,** Tailwind's, compiled from the page's own source over the page's classes
@@ -39,12 +42,15 @@ import { esmExternalRequirePlugin } from 'rolldown/plugins';
 import { compile } from 'tailwindcss';
 import { thrownMessage } from '../../../foundation/structures/thrown.ts';
 import type { PageOutputs } from '../../../playground/page/page-outputs.ts';
-import { diskStamp } from '../../../project/files/disk-files.ts';
+import { diskFiles } from '../../../project/files/disk-files.ts';
+import type { Readings } from '../../../project/project-files.ts';
 
-/** A panel bundled: its module's text, and each file it read with its stamp as it was read. */
+/** A panel bundled: its module's text, and each file it read, noted as it was read. */
 interface Bundled {
   readonly code: string;
-  readonly read: ReadonlyMap<string, string>;
+  readonly read: readonly string[];
+  /** Whether those files stand as they were read. */
+  readonly isCurrent: Readings['isCurrent'];
   /** Whatever in its sources could be a class name. */
   readonly candidates: readonly string[];
   /** Whether it didn't bundle, its code a module that throws why. */
@@ -85,8 +91,21 @@ const stackBegins = /\n\s+at /u;
 
 /** The module at `file` bundled, the modules named `shared` left as imports. */
 async function bundled(file: string, shared: readonly string[]): Promise<Bundled> {
-  const read = new Map<string, string>([[file, diskStamp(file)]]);
+  const reading = diskFiles.readings();
+  const read: string[] = [];
+  const noted = (path: string) => {
+    reading.note(path);
+    read.push(path);
+  };
+  noted(file);
   const candidates: string[] = [];
+  const made = (code: string, failed: boolean): Bundled => ({
+    code,
+    read,
+    isCurrent: reading.isCurrent,
+    candidates,
+    failed,
+  });
   try {
     const bundle = await rolldown({
       input: file,
@@ -110,7 +129,7 @@ async function bundled(file: string, shared: readonly string[]): Promise<Bundled
           transform: (code, id) => {
             // An id of rolldown's own making, never a file's, begins with a null character.
             if (!id.startsWith('\0')) {
-              read.set(id, diskStamp(id));
+              noted(id);
               candidates.push(...candidatesOf(code));
             }
           },
@@ -124,14 +143,14 @@ async function bundled(file: string, shared: readonly string[]): Promise<Bundled
         codeSplitting: false,
         sourcemap: 'inline',
       });
-      return { code: output[0].code, read, candidates, failed: false };
+      return made(output[0].code, false);
     } finally {
       await bundle.close();
     }
   } catch (error) {
     // A refusal of this module's own is told by rolldown with the stack it was thrown at.
     const [said = ''] = thrownMessage(error).split(stackBegins);
-    return { code: throwing(said), read, candidates, failed: true };
+    return made(throwing(said), true);
   }
 }
 
@@ -202,30 +221,33 @@ export class Panels {
   /** Every file a bundled panel read: what its bundle is of. */
   async read(): Promise<readonly string[]> {
     const bundles = await Promise.all(this.#bundles.values());
-    return bundles.flatMap(({ read }) => [...read.keys()]);
+    return bundles.flatMap(({ read }) => read);
   }
 
   /**
-   * The keys of the bundled panels a file of which stands otherwise than as it was read, each
-   * dropped, to be bundled again when next asked for.
+   * The keys of the bundled panels whose module is another now: each whose files may stand
+   * otherwise than as they were read is bundled again, and told only where its module changed.
    */
   async changed(): Promise<readonly string[]> {
     const bundles = await Promise.all(
       [...this.#bundles].map(async ([key, bundle]) => [key, bundle, await bundle] as const),
     );
     // A bundle that failed is of what it read and of what it asked for and didn't find, which
-    // rolldown tells nobody (an import of a file not made yet): it counts as changed at every
-    // ask, so it is tried again whenever anything moved, never kept as a good one is.
-    const changed = bundles.filter(
-      ([, , { read, failed }]) =>
-        failed || [...read].some(([file, stamp]) => diskStamp(file) !== stamp),
+    // rolldown tells nobody (an import of a file not made yet): it is never current, so it is
+    // tried again whenever anything moved, never kept as a good one is.
+    const stale = bundles.filter(([, , { isCurrent, failed }]) => failed || !isCurrent());
+    const changed = await Promise.all(
+      stale.map(async ([key, bundle, { code }]) => {
+        // One asked for again meanwhile is another bundle, of the files as they now stand.
+        if (this.#bundles.get(key) === bundle) {
+          this.#bundles.delete(key);
+        }
+        // A reading is not current either while a file of it is too new to tell its next
+        // change (files/disk-files.ts `DiskStamps`), and a file may be written as it was: the
+        // module itself says whether the page has another to load.
+        return (await this.module(key)) === code ? [] : [key];
+      }),
     );
-    for (const [key, bundle] of changed) {
-      // One asked for again meanwhile is another bundle, of the files as they now stand.
-      if (this.#bundles.get(key) === bundle) {
-        this.#bundles.delete(key);
-      }
-    }
-    return changed.map(([key]) => key);
+    return changed.flat();
   }
 }

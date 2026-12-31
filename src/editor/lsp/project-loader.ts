@@ -12,15 +12,20 @@
  * - The project's packages are laid out by its files as the editor has them (`editorView`): its
  *   manifest and lockfile, open or not, decide them, and they place every open document, a
  *   dependency's vendored file among them. The program and the documents (locations.ts) both read
- *   that view, so they never disagree. Its layout is read again only when the root's manifest or
- *   lockfile reads otherwise, which every view asks, as nothing else moves a package: `ista
- *   vendor` rewrites the lockfile, and what else changes in `vendor/` is `ista verify`'s to find.
+ *   that view, so they never disagree. Its layout is kept by the root's manifest and lockfile as
+ *   the editor has them (`layoutOf`), and read anew where a load finds what else it read no
+ *   longer stands (`standingView`): every file and folder the layout asked of
+ *   (project/project-files.ts `readings`), each package's list of files among them, so a module
+ *   added to a linked library is found. Only whoever is ahead of a load asks that (`standingView`): placing a document reads the
+ *   layout the last load left, reading of the files the root's manifest and lockfile alone.
  *
- * Sources are found again on every build, so files made or deleted outside the editor are seen at
- * the next edit. What lies under the open documents is the files its app gave (served-projects.ts):
- * `ista lsp`'s read a file's text again only once it changes (project/files/disk-files.ts
- * `keptDiskFiles`), so a build reads only what moved on disk, and reuses the tree of every file
- * left alike.
+ * A program says whether it is current the same way: by a reading of every file its load asked
+ * of, found or not, and by its layout's. So files made, changed or deleted outside the editor
+ * are seen at the next pass that asks (language-service/workspace.ts `refresh`), with nothing
+ * told of them. What lies
+ * under the open documents is the files its app gave (served-projects.ts): `ista lsp`'s read a
+ * file's text again only once it changes (project/files/disk-files.ts `keptDiskFiles`), so a
+ * build reads only what moved on disk, and reuses the tree of every file left alike.
  */
 
 import { join } from 'pathe';
@@ -33,7 +38,7 @@ import { packageLayoutOf } from '../../project/packages/layout-reading.ts';
 import type { PackageReading } from '../../project/packages/manifests.ts';
 import { noPackages, type PackageLayout } from '../../project/packages/package-layout.ts';
 import { loadProject, type ProjectOptions } from '../../project/project.ts';
-import { overlaidFiles, type ProjectFiles } from '../../project/project-files.ts';
+import { overlaidFiles, type ProjectFiles, type Readings } from '../../project/project-files.ts';
 import { findProjectSources } from '../../project/sources.ts';
 import type { OpenTexts, ProgramLoader } from '../language-service/workspace.ts';
 
@@ -54,8 +59,12 @@ const views = new WeakMap<OpenTexts, Map<string, WeakMap<PackageLayout, EditorVi
 /**
  * The project at `root` as the editor has it, `open` laid over its files. The root package's own
  * documents are placed first, as they alone can change which packages there are; the packages
- * those files lay out (kept while its manifest and lockfile read alike) then place every document.
+ * those files lay out (`layoutOf`) then place every document.
  * A manifest's constants' calls run on `sideRunner`, a server's one.
+ *
+ * Its layout is the one the last load left, which the files may have moved under since: only
+ * for placing the documents of the program last loaded. Whoever asks ahead of a load, or with
+ * none, takes `standingView`.
  */
 export function editorView(
   root: string,
@@ -66,7 +75,7 @@ export function editorView(
   const own = memo(byRoot, root, () =>
     openFilesOf(open, { root, cwd: root, packages: noPackages }),
   );
-  const packages = layoutOf(root, overlaidFiles(own, files), sideRunner);
+  const packages = layoutOf(root, own, { files, sideRunner });
   const byRootOfView = memo(
     views,
     open,
@@ -79,26 +88,61 @@ export function editorView(
   });
 }
 
-/** Each root's layout by runner, with the texts of the manifest and lockfile it was read from. */
+/**
+ * `editorView` of a layout that stands: the one kept for `root` is first forgotten where what it
+ * read of the files no longer does. A load's, and a root's that no project loads for.
+ */
+export function standingView(root: string, open: OpenTexts, reading: PackageReading): EditorView {
+  const layouts = layoutsOf(reading);
+  if (layouts.get(root)?.read.isCurrent() === false) {
+    layouts.delete(root);
+  }
+  return editorView(root, open, reading);
+}
+
+/** A layout as it was read: from which texts of the manifest and lockfile, and whether the rest stands. */
+interface LayoutRead {
+  readonly texts: string;
+  readonly packages: PackageLayout;
+  readonly read: Pick<Readings, 'isCurrent' | 'paths'>;
+}
+
+/** Each root's layout, by the runner and the files it was read on: two projects at one root share none. */
 const layoutsOn = new WeakMap<
   ProjectOptions['sideRunner'],
-  Map<string, { readonly texts: string; readonly packages: PackageLayout }>
+  WeakMap<ProjectFiles, Map<string, LayoutRead>>
 >();
 
-/** The packages `files` lay out at `root`, read again only when its manifest or lockfile changes. */
+/** The layouts kept of what `reading` reads, by root. */
+function layoutsOf({ files, sideRunner }: PackageReading): Map<string, LayoutRead> {
+  const byFiles = memo(
+    layoutsOn,
+    sideRunner,
+    () => new WeakMap<ProjectFiles, Map<string, LayoutRead>>(),
+  );
+  return memo(byFiles, files, () => new Map<string, LayoutRead>());
+}
+
+/**
+ * The packages that `files`, with the root package's `open` texts over them, lay out at `root`:
+ * the layout kept while the manifest and lockfile read as they did, whoever holds them. Whether
+ * what else it read still stands is a load's to ask (`standingView`).
+ */
 function layoutOf(
   root: string,
-  files: ProjectFiles,
-  sideRunner: ProjectOptions['sideRunner'],
+  open: ReadonlyMap<string, string>,
+  reading: PackageReading,
 ): PackageLayout {
-  const texts = layoutTextsOf(root, files);
-  const layouts = memo(layoutsOn, sideRunner, () => new Map());
+  const { files, sideRunner } = reading;
+  const texts = layoutTextsOf(root, overlaidFiles(open, files));
+  const layouts = layoutsOf(reading);
   const kept = layouts.get(root);
   if (kept?.texts === texts) {
     return kept.packages;
   }
-  const packages = packageLayoutOf(root, { sideRunner, files });
-  layouts.set(root, { texts, packages });
+  const read = files.readings();
+  const packages = packageLayoutOf(root, { sideRunner, files: overlaidFiles(open, read.files) });
+  layouts.set(root, { texts, packages, read });
   return packages;
 }
 
@@ -126,15 +170,22 @@ function openFilesOf(open: OpenTexts, place: ProjectPlace): ReadonlyMap<string, 
 /** The loader of the project at `root`, its constants' calls run on `sideRunner`. */
 export function projectProgramLoader(root: string, reading: PackageReading): ProgramLoader {
   return (open, previous) => {
-    const { files, packages, openFiles } = editorView(root, open, reading);
-    const roots = [...findProjectSources(root, files), ...openFiles];
-    return loadProject(root, roots, {
-      files,
+    const { files, packages, openFiles } = standingView(root, open, reading);
+    const layout = layoutsOf(reading).get(root);
+    const read = files.readings();
+    const roots = [...findProjectSources(root, read.files), ...openFiles];
+    const { program } = loadProject(root, roots, {
+      files: read.files,
       packages,
       previous,
       buffers: unsavedBuffers(open),
       sideRunner: reading.sideRunner,
-    }).program;
+    });
+    return {
+      program,
+      isCurrent: () => read.isCurrent() && layout?.read.isCurrent() !== false,
+      paths: () => [...read.paths(), ...(layout?.read.paths() ?? [])],
+    };
   };
 }
 

@@ -7,7 +7,8 @@
  *   so a file left alike is read, parsed and checked once for all the builds it lasts through.
  * - **What a build is, when one is made and how a source is shown are every shell's**
  *   (playground/build/program-builds.ts); here are what the disk and the manifest say of it.
- *   Whoever watches the disk may ask at any change in the project's folders.
+ *   Whoever watches the disk only asks, at any change in the project's folders, and tells
+ *   nothing of what changed: the workspace's program is kept while what it read still stands.
  * - **The entry is asked again at every build,** as its manifest, which names the program's root
  *   and lists its host modules, changes like any file. A manifest that doesn't read keeps the
  *   last entry it gave: the build then fails on the manifest's own diagnostics, placed in it.
@@ -17,8 +18,8 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { diagnose } from '../../../compiler/compile.ts';
 import type { SideProgramRunner } from '../../../definition/run/side-programs.ts';
-import { fileOfUri, type ServedProject } from '../../../editor/lsp/locations.ts';
-import { editorView } from '../../../editor/lsp/project-loader.ts';
+import type { ServedProject } from '../../../editor/lsp/locations.ts';
+import { standingView } from '../../../editor/lsp/project-loader.ts';
 import { type ServedProjects, servedProjects } from '../../../editor/lsp/served-projects.ts';
 import { type BuildToMake, ProgramBuilds } from '../../../playground/build/program-builds.ts';
 import { unbuilt } from '../../../playground/build/workspace-build.ts';
@@ -62,10 +63,14 @@ export class ProjectBuilds {
     return this.#located.root;
   }
 
-  /** Every file the last build read, where each is on disk. */
-  get files(): readonly string[] {
-    const { documents } = this.#project();
-    return this.#builds.modules.flatMap((module) => fileOfUri(documents.uriOf(module)) ?? []);
+  /**
+   * Every path a change at which may change the next build: all the program and its packages'
+   * layout were read from, a file or a folder, found or not (project/project-files.ts
+   * `Readings.paths`). So a library whose manifest doesn't read, or whose module an import
+   * names and nothing holds yet, is still among them.
+   */
+  get paths(): readonly string[] {
+    return this.#project().workspace.pathsRead;
   }
 
   /** The text of the source the last build names by a path, and its highlighted spans. */
@@ -87,9 +92,9 @@ export class ProjectBuilds {
     this.#located = location.kind === 'located' ? location : this.#located;
     const { root, listed } = this.#located;
     const project = this.#project();
-    project.workspace.filesChanged();
-    // The project's place as its served workspace lays it out (editor/lsp/project-loader.ts).
-    const { packages } = editorView(root, project.workspace.openTexts, reading);
+    // The project's place as its served workspace lays it out, asked whether it stands as the
+    // load of this pass will ask (editor/lsp/project-loader.ts).
+    const { packages } = standingView(root, project.workspace.openTexts, reading);
     const hosts = listedHosts(listed?.hosts ?? [], { root, cwd: root, packages }, this.#files);
     const unfit = hosts.flatMap((host) => ('unfit' in host ? [host.host] : []));
     return this.#builds.pending({

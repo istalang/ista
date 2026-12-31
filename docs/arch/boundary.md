@@ -285,7 +285,7 @@ and the compilation assembles the interface (`assemble.ts`) with what
 only the build knows: the module's identity, the host externs the optimized Definition holds
 (`definition/analysis/host-externs.ts`), listed once since any start may call any of them, the
 packages, and the JSON of exported values' leaves, which the CLI's one run gives
-(`playground/build/program-interface.ts`).
+(`compiler/program-interface/program-interface.ts`).
 
 A constant holding functions has no codec, yet its JSON must be the codecs' to the last tag and
 digit. Its value is walked at compile time (`constant-export.ts`) through every part whose codec is

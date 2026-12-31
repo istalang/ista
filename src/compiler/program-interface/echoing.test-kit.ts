@@ -4,18 +4,18 @@
  * gives back is what its decoder read, written by its encoder.
  */
 
-import { stdProgramOf } from '../compiler/binder/bind.test-kit.ts';
-import { compileProgram } from '../compiler/compile.ts';
-import { idOf } from '../compiler/program/program.test-kit.ts';
-import type { ProgramInterface } from '../definition/formats/interface.ts';
-import { keyedTablesOf } from '../definition/run/program-identity.ts';
-import { programInterface } from '../playground/build/program-interface.ts';
-import { realTime } from '../runtime/clock.ts';
-import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
-import { startLive } from '../runtime/program.ts';
-import { Refusal } from '../runtime/refusal.ts';
-import { compiledInProcess } from '../runtime/run/compiled/in-process.ts';
-import { stdNatives } from '../stdlib/natives.ts';
+import type { ProgramInterface } from '../../definition/formats/interface.ts';
+import { keyedTablesOf } from '../../definition/run/program-identity.ts';
+import { realTime } from '../../runtime/clock.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
+import { startLive } from '../../runtime/program.ts';
+import { Refusal } from '../../runtime/refusal.ts';
+import { compiledInProcess } from '../../runtime/run/compiled/in-process.ts';
+import { stdNatives } from '../../stdlib/natives.ts';
+import { stdProgramOf } from '../binder/bind.test-kit.ts';
+import { compileProgram } from '../compile.ts';
+import { idOf } from '../program/program.test-kit.ts';
+import { programInterface } from './program-interface.ts';
 
 /** The interface of the program `main`, built for every function named `echo…`, and a way to start one. */
 export function echoing(main: string): {

@@ -3,12 +3,21 @@
  * watch, the builds, the panels and the server together, on a runner in the test's own thread.
  * What the night's test of the built executable shows whole (dev.slow.nightly.test.ts), a day's
  * run holds here: a file changed on disk reaches the page, as a build or as a panel to load again.
+ *
+ * A module added to a linked library is found by the watch alone, whatever the last build read:
+ * a build that fails on the import of it reads nothing of the library, and the library lies
+ * outside the project's own folder, so nothing else moves to have the program asked again.
  */
 
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { tempProject } from '../../../../test/project.test-kit.ts';
 import { whenTestDone } from '../../../../test/teardowns.ts';
+import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { localAddresses, panelKey } from '../../../playground/page/local-addresses.ts';
-import { startedFixture } from './dev-playground.test-kit.ts';
+import { shopLinkingKit } from '../../../project/packages/packages.test-kit.ts';
+import { startedFixture, startedProject } from './dev-playground.test-kit.ts';
 
 const outbox = panelKey('mail', 'outbox');
 const held = panelKey('mail', 'held');
@@ -102,4 +111,80 @@ describe("a project's playground", () => {
     expect(both.text).toContain('.hidden');
     expect(both.text).toContain('.gap-2');
   });
+});
+
+/** A program of the shop running `call`, of what `imports` takes from its kit. */
+const running = (call: string, ...imports: readonly string[]) =>
+  [...imports, `live async fn main() -> Int: ${call}`, ''].join('\n');
+
+const doubled = "from '/lib/kit/api' import doubled";
+
+describe("a linked library whose manifest doesn't read", () => {
+  it('is built again once the manifest is mended, nothing else touched', {
+    timeout: longTestTimeout,
+  }, async () => {
+    const root = tempProject(shopLinkingKit(running('doubled(1)', doubled)));
+    const kitManifest = join(root, 'kit/package.ista');
+    const written = readFileSync(kitManifest, 'utf8');
+    const { page, failures } = await startedProject(join(root, 'shop'), { entry: 'main.ista' });
+    await page.until('the first build', ({ build }) => build?.taken !== undefined);
+
+    writeFileSync(kitManifest, 'const package = 1\n');
+    const broken = await page.until(
+      'the build of a library that does not read',
+      ({ build }) => build?.latest === 2 && build.making === false,
+    );
+    expect(broken.build?.diagnostics.filter(({ severity }) => severity === 'error')).not.toEqual(
+      [],
+    );
+
+    // The watch is brought up to date once the build is told.
+    await new Promise((passed) => setTimeout(passed, 300));
+    writeFileSync(kitManifest, written);
+    const mended = await page.until(
+      'the build of the library mended',
+      ({ build }) => build?.latest === 3 && build.making === false,
+    );
+    expect(mended.build?.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
+    expect(failures).toEqual([]);
+  });
+});
+
+describe('a module added to a linked library, its import written first', () => {
+  it.each([
+    ['beside a module the program still reads', 'jobs', [doubled]],
+    ['where the program reads nothing of the library any more', 'jobs', []],
+    ['in a folder none of whose modules it reads', 'queue/jobs', [doubled]],
+  ])(
+    'is built with nothing else touched, %s',
+    { timeout: longTestTimeout },
+    async (_, module, others) => {
+      const root = tempProject({
+        ...shopLinkingKit(running('doubled(1)', doubled)),
+        'kit/queue/old.ista': 'fn old() -> Int: 1\n',
+      });
+      const { page, failures } = await startedProject(join(root, 'shop'), { entry: 'main.ista' });
+      await page.until('the first build', ({ build }) => build?.taken !== undefined);
+
+      const imports = [...others, `from '/lib/kit/${module}' import tripled`];
+      writeFileSync(join(root, 'shop/main.ista'), running('tripled(1)', ...imports));
+      const missing = await page.until(
+        'the build that lacks the module',
+        ({ build }) => build?.latest === 2 && build.making === false,
+      );
+      expect(missing.build?.diagnostics.map(({ message }) => message)).toEqual([
+        `No module is named '/lib/kit/${module}'.`,
+      ]);
+
+      // The watch is brought up to date once the build is told.
+      await new Promise((passed) => setTimeout(passed, 300));
+      writeFileSync(join(root, `kit/${module}.ista`), 'fn tripled(count: Int) -> Int: count * 3\n');
+      const found = await page.until(
+        'the build with the module added',
+        ({ build }) => build?.latest === 3 && build.making === false,
+      );
+      expect(found.build?.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
+      expect(failures).toEqual([]);
+    },
+  );
 });

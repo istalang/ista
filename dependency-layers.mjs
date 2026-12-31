@@ -93,6 +93,9 @@ export const layers = {
     'compiler/optimizer',
     'definition',
   ],
+  // A described compilation's interface, written by a run of its side program: what
+  // `ista build --interface` and a playground's build both give.
+  'compiler/program-interface': ['compiler/compile', 'definition'],
   // `@istalang/ista/compiler`, the package entry naming what a tool compiles with (entry.ts).
   'compiler/entry': ['compiler/compile', 'compiler/program', 'codegen', 'runtime', 'stdlib'],
   stdlib: ['foundation/text', 'compiler/program', 'definition', 'runtime'],
@@ -161,6 +164,7 @@ export const layers = {
     'foundation/diagnostics',
     'compiler/program',
     'compiler/compile',
+    'compiler/program-interface',
     'compiler/module-diagnostics',
     'definition',
     'codegen',
@@ -180,6 +184,7 @@ export const layers = {
     'foundation/diagnostics',
     'compiler/program',
     'compiler/compile',
+    'compiler/program-interface',
     'codegen',
     'stdlib',
     'definition',

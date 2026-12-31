@@ -5,13 +5,18 @@
  * each pass publishes every open document's, not only the edited one's. A pass checks every open
  * document against a new program, so changes arriving together (a burst of keystrokes, documents
  * opened together) are published once, when they pause.
+ * A pass begins by asking whether the files under the documents still stand as the program read
+ * them (`Workspace.refresh`), so one a client's file watch asks for publishes what changed outside
+ * the editor.
  * A closed document's diagnostics are cleared, since the client shows only what it was last sent.
  *
  * A diagnostic's related locations go out as its `relatedInformation`, each at its own module's URI
  * (locations.ts).
  *
- * A compiler bug while diagnosing one module is logged to the client, and the others are still
- * published: one broken module must not leave every document's diagnostics stale.
+ * A pass runs on a timer, with no request to answer for it, so whatever it throws is logged to
+ * the client here or ends the server: a compiler bug while diagnosing one module, the others
+ * still published, as one broken module must not leave every document's diagnostics stale; and
+ * files that refuse to be asked whether they stand, that pass published by the next.
  */
 
 import type { Connection, Diagnostic as LspDiagnostic } from 'vscode-languageserver';
@@ -47,24 +52,32 @@ export function diagnosticsPublisher(
   { workspace, documents }: ServedProject,
 ): DiagnosticsPublisher {
   let pending: NodeJS.Timeout | undefined;
-  const publish = () => {
-    for (const module of workspace.openModules) {
-      try {
-        const diagnosed = workspace.diagnosticsOf(module);
-        connection.sendDiagnostics({
-          uri: documents.uriOf(module),
-          diagnostics:
-            diagnosed?.diagnostics.map((diagnostic) =>
-              lspDiagnostic({ workspace, documents }, diagnosed.source, diagnostic),
-            ) ?? [],
-        });
-      } catch (error) {
-        connection.console.error(
-          `ista: diagnosing ${module} failed: ${error instanceof Error ? error.stack : String(error)}`,
-        );
-      }
+  /** Runs `step`, what it throws logged to the client as `doing` having failed. */
+  const logged = (doing: string, step: () => void) => {
+    try {
+      step();
+    } catch (error) {
+      connection.console.error(
+        `ista: ${doing} failed: ${error instanceof Error ? error.stack : String(error)}`,
+      );
     }
   };
+  const publish = () =>
+    logged('reading the project', () => {
+      workspace.refresh();
+      for (const module of workspace.openModules) {
+        logged(`diagnosing ${module}`, () => {
+          const diagnosed = workspace.diagnosticsOf(module);
+          connection.sendDiagnostics({
+            uri: documents.uriOf(module),
+            diagnostics:
+              diagnosed?.diagnostics.map((diagnostic) =>
+                lspDiagnostic({ workspace, documents }, diagnosed.source, diagnostic),
+              ) ?? [],
+          });
+        });
+      }
+    });
   return {
     schedule: () => {
       clearTimeout(pending);

@@ -30,6 +30,7 @@ import {
   workspace,
 } from 'vscode';
 import { LanguageClient } from 'vscode-languageclient/node';
+import { sourceExtension } from '../../foundation/language/names/source-files.ts';
 import { stdScheme } from '../../foundation/language/well-known/std-paths.ts';
 import {
   type OpenLocationArguments,
@@ -104,6 +105,9 @@ function restart(log: LogOutputChannel): Promise<void> {
         { scheme: stdScheme, language },
       ],
       markdown: { isTrusted: { enabledCommands: [openLocationCommand] } },
+      // A file changed outside the editor: the server finds what changed itself, and is only
+      // asked to publish its diagnostics again (lsp/server.ts).
+      synchronize: { fileEvents: workspace.createFileSystemWatcher(`**/*${sourceExtension}`) },
       outputChannel: log,
     });
     // A failed start the client has already reported too; a later restart replaces it.

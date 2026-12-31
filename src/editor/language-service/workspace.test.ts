@@ -25,13 +25,13 @@ function stdProgramOf(files: Files, open: OpenTexts, previous: Program | undefin
  * A workspace over `files` in memory, recording every program it is asked to load, every program
  * it makes a checker for, and the bodies each of those checkers checks itself.
  */
-function workspaceOver(files: Files) {
+function workspaceOver(files: Files, isCurrent = () => true) {
   const loads: { readonly open: OpenTexts; readonly previous: Program | undefined }[] = [];
   const checked = new Map<Program, FunctionDeclaration[]>();
   const workspace = new Workspace(
     (open, previous) => {
       loads.push({ open, previous });
-      return stdProgramOf(files, open, previous);
+      return { program: stdProgramOf(files, open, previous), isCurrent, paths: () => [] };
     },
     (program, previous) => {
       const bodies = memo(checked, program, () => [] as FunctionDeclaration[]);
@@ -54,6 +54,25 @@ describe('a workspace', () => {
     expect(workspace.program).toBe(workspace.program);
     workspace.write(idOf('main'), 'fn main() -> Int: 2\n');
     expect(workspace.program).toBe(workspace.program);
+    expect(loads).toHaveLength(2);
+  });
+
+  it('loads its program again at a pass that finds it no longer current, and at no other', () => {
+    const files = { main: 'fn main() -> Int: 1\n' };
+    let isCurrent = true;
+    const { workspace, loads } = workspaceOver(files, () => isCurrent);
+    const first = workspace.program;
+    workspace.refresh();
+    expect(workspace.program).toBe(first);
+    // What lies under the open texts changed: nothing says so, a pass asks.
+    files.main = 'fn main() -> Int: "one"\n';
+    isCurrent = false;
+    expect(workspace.program).toBe(first);
+    workspace.refresh();
+    isCurrent = true;
+    expect(workspace.diagnosticsOf(idOf('main'))?.diagnostics).toHaveLength(1);
+    expect(loads.map(({ previous }) => previous)).toEqual([undefined, first]);
+    workspace.refresh();
     expect(loads).toHaveLength(2);
   });
 

@@ -8,6 +8,13 @@
  * project of its own (served-projects.ts): a document belongs to the nearest manifest above its
  * file, else to the package the app opened.
  *
+ * A file changed outside the editor is found at a pass of diagnostics, which asks whether what
+ * the program read still stands (language-service/workspace.ts `refresh`); a request between two
+ * passes reads the program the last one left. A pass follows every edit, and a client's watch of
+ * the files (`workspace/didChangeWatchedFiles`) asks for one, what it says changed not read. The
+ * watch is each client's to give (the VS Code extension's, of the workspace folder's sources):
+ * with none, or for a library linked from outside that folder, the change shows at the next edit.
+ *
  * A change is applied as the client sends it, a range's new text or the whole text
  * (document-changes.ts): Monaco's client sends ranges whatever a server announces, so one way of
  * taking both serves every client, and the server announces the cheaper.
@@ -94,7 +101,8 @@ export function serveLanguage(
 
 /**
  * Keeps each project's texts as the client's, publishing a project's diagnostics after every
- * change to one of its documents, until shutdown.
+ * change to one of its documents, and every project's when the client's files changed, until
+ * shutdown.
  */
 function syncDocuments(
   connection: Connection,
@@ -110,6 +118,7 @@ function syncDocuments(
     publisherOf(project).schedule();
   };
   connection.onDidOpenTextDocument(({ textDocument }) => {
+    projects.opened(textDocument.uri);
     write(textDocument, textDocument.text);
     heard?.synced();
   });
@@ -128,8 +137,14 @@ function syncDocuments(
     const module = project.documents.moduleOf(textDocument.uri);
     project.workspace.close(module);
     publisherOf(project).clear(module);
+    projects.closed(textDocument.uri);
     publisherOf(project).schedule();
     heard?.synced();
+  });
+  connection.onDidChangeWatchedFiles(() => {
+    for (const project of projects.all()) {
+      publisherOf(project).schedule();
+    }
   });
   connection.onShutdown(() => {
     for (const project of projects.all()) {

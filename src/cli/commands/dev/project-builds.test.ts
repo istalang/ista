@@ -7,16 +7,17 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { tempProject } from '../../../../test/project.test-kit.ts';
+import { settledProject, settledUnder, tempProject } from '../../../../test/project.test-kit.ts';
 import { diskFiles, keptDiskFiles } from '../../../project/files/disk-files.ts';
-import { lockTextOf, manifest, pathLockedOf } from '../../../project/packages/packages.test-kit.ts';
+import {
+  manifest,
+  manifestWith,
+  shopLinkingKit,
+} from '../../../project/packages/packages.test-kit.ts';
 import { testSideRunner } from '../../../runtime/host/side-program.test-kit.ts';
 import { entryLocation } from '../../compile-entry.ts';
 import { fixtureProject } from './dev.test-kit.ts';
 import { ProjectBuilds } from './project-builds.ts';
-
-const kit = ['example.com/acme/kit', '1.0.0'] as const;
-const pathLink = '"/lib/kit": Source.Path(dir: "../kit")';
 
 /** The builds of the fixture project's `main`, and a way to rewrite a file of it. */
 function fixtureBuilds(entry?: string) {
@@ -35,6 +36,9 @@ function buildsAt(cwd: string, entry?: string) {
   return { cwd, builds, rewrite };
 }
 
+/** A program of the shop calling its kit's `doubled`. */
+const doubling = "from '/lib/kit/api' import doubled\nlive async fn main() -> Int: doubled(1)\n";
+
 describe("a project's builds", () => {
   it('are of its program with its listed hosts, each source file named with its module', () => {
     const { cwd, builds } = fixtureBuilds();
@@ -48,19 +52,12 @@ describe("a project's builds", () => {
         files: [{ path: 'main.ista', module: '/pkg/main' }, { module: '/pkg/package' }],
       },
     });
-    expect(builds.files).toContain(join(cwd, 'main.ista'));
+    expect(builds.paths).toContain(join(cwd, 'main.ista'));
     expect(builds.root).toBe(cwd);
   });
 
   it("list a linked library's files among its own, each saying it is a library's, their source shown", () => {
-    const root = tempProject({
-      'shop/package.ista': manifest('example.com/acme/shop', '1.0.0', pathLink),
-      'shop/package-lock.ista': lockTextOf([['/lib/kit', pathLockedOf(...kit, '../kit')]]),
-      'shop/main.ista':
-        "from '/lib/kit/api' import doubled\nlive async fn main() -> Int: doubled(1)\n",
-      'kit/package.ista': manifest(...kit),
-      'kit/api.ista': 'fn doubled(count: Int) -> Int: count + count\n',
-    });
+    const root = tempProject(shopLinkingKit(doubling));
     const { builds } = buildsAt(join(root, 'shop'), 'main.ista');
     const build = builds.pending()?.();
     expect(build?.diagnostics).toEqual([]);
@@ -70,7 +67,66 @@ describe("a project's builds", () => {
       'author',
     );
     expect(builds.source({ file: libraries[0]?.path ?? '' }).text).toContain('fn doubled');
-    expect(builds.files).toContain(join(root, 'kit/api.ista'));
+    expect(builds.paths).toContain(join(root, 'kit/api.ista'));
+  });
+
+  it('find a module added to a linked library while they run, with nothing told of it', () => {
+    // Long settled, so what the builds keep of the disk is kept until a stamp says otherwise.
+    const root = settledProject(shopLinkingKit(doubling));
+    const { builds } = buildsAt(join(root, 'shop'), 'main.ista');
+    expect(builds.pending()?.()?.kind).toBe('built');
+    expect(builds.pending()).toBeUndefined();
+    settledUnder(root, 'kit/jobs.ista', 'fn tripled(count: Int) -> Int: count * 3\n');
+    settledUnder(
+      root,
+      'shop/main.ista',
+      "from '/lib/kit/jobs' import tripled\nlive async fn main() -> Int: tripled(1)\n",
+    );
+    const build = builds.pending()?.();
+    expect(build?.diagnostics).toEqual([]);
+    expect(build?.project?.files.map(({ module }) => module)).toContain('/lib/kit/jobs');
+  });
+
+  it("find a host in a linked library again once the library's broken manifest is mended", () => {
+    const kitManifest = manifest('example.com/acme/kit', '1.0.0');
+    const root = settledProject({
+      ...shopLinkingKit(doubling),
+      'shop/package.ista': manifestWith(
+        'example.com/acme/shop',
+        '1.0.0',
+        '  links:',
+        '    "/lib/kit": Source.Path(dir: "../kit")',
+        '  programs:',
+        '    "main": Program:',
+        '      main: "/pkg/main"',
+        '      hosts: ["/lib/kit/host.js"]',
+      ),
+      'kit/host.js': 'export {}\n',
+    });
+    const { builds } = buildsAt(join(root, 'shop'));
+    expect(builds.pending()?.()).toMatchObject({
+      kind: 'built',
+      hosts: [{ host: '/lib/kit/host.js' }],
+    });
+    settledUnder(root, 'kit/package.ista', 'const package = 1\n');
+    expect(builds.pending()?.()?.kind).toBe('failed');
+    settledUnder(root, 'kit/package.ista', kitManifest);
+    expect(builds.pending()?.()).toMatchObject({
+      kind: 'built',
+      hosts: [{ host: '/lib/kit/host.js' }],
+    });
+  });
+
+  it('are made again once a file changed on disk, and not while every file stands', () => {
+    const root = settledProject(shopLinkingKit(doubling));
+    const { builds } = buildsAt(join(root, 'shop'), 'main.ista');
+    const first = builds.pending()?.();
+    expect(builds.pending()).toBeUndefined();
+    // As long as the text before: only its stamp tells.
+    settledUnder(root, 'kit/api.ista', 'fn doubled(count: Int) -> Int: count * 2 + 0\n');
+    const second = builds.pending()?.();
+    expect(second?.kind).toBe('built');
+    expect(second?.told).not.toBe(first?.told);
   });
 
   it('are made again only once a source or the list of hosts moved', () => {

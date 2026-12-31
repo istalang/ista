@@ -217,6 +217,8 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
 | `serveLanguage(connection, projectsOf)`, `servedProjects(root, { files, sideRunner })`, `memoryFiles(texts)` | P1e | P2c |
 | `ProjectFiles`: gains `sourcesIn` and `stdModuleAt`, loses `resolvedPath`, has no disk defaults | P1e | P1a, P1c |
 | Limit of the files seam, accepted by the lead: paths go through `pathe`, which reads `\\` as a separator everywhere, so a file or folder whose name holds one is not found. Addresses are spelled as Node's `pathToFileURL` (no `vscode-uri`) | P1e | all |
+| `ProjectFiles` gains `isDirectory` and `readings()`: `{ files, note(path), isCurrent() }`, the one rule of what still stands as it was read (disk: stamps and settled tick; memory: the texts). `Workspace.filesChanged` is gone: `Workspace.refresh()` begins a pass, and `ProgramBuilds.pending` calls it. A `ProgramLoader` returns `{ program, isCurrent }` | P1e | P1c, P2b, P2c |
+| `@istalang/ista/language-configuration`: `languageConfiguration`, the extension's `language-configuration.json` | P1e | P2c |
 | Ranged edits accepted by the server | P2c | — |
 | One browser-shim fragment, exported, for the examples, the site and the playground | P1d | P2c |
 | Hosts composition below the CLI: addresses in; externs, playgrounds and problems out, as data | P1a | P1c, `ista run` |

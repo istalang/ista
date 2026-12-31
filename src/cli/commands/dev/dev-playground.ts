@@ -124,7 +124,7 @@ export async function startedPlayground(given: DevPlayground): Promise<Listening
     moved().catch((error: unknown) => given.failed(thrownMessage(error)));
   });
   const watched = new WatchedFolders(builds.root, settling.touch);
-  const watchRead = async () => watched.watching([...builds.files, ...(await panels.read())]);
+  const watchRead = async () => watched.watching([...builds.paths, ...(await panels.read())]);
 
   /** Reads what moved: the program built again, each changed panel told, the watch brought up to date. */
   async function moved(): Promise<void> {

@@ -94,7 +94,7 @@ describe('a vendored file in the editor', () => {
 
   it('is in the program the editor builds, with no diagnostic for a project that is whole', () => {
     const root = project(app("from '/lib/d/api' import both\nfn f() -> Int: both()\n"), twins);
-    const program = projectProgramLoader(root, {
+    const { program } = projectProgramLoader(root, {
       files: keptDiskFiles,
       sideRunner: testSideRunner,
     })(new Map(), undefined);
@@ -111,7 +111,7 @@ describe('a vendored file in the editor', () => {
 describe('a stale lock in the editor', () => {
   it('is a diagnostic of the manifest, and the project has no packages beyond its own', () => {
     const root = project(app(mixes), dependencies, dependencies.slice(0, 2));
-    const program = projectProgramLoader(root, {
+    const { program } = projectProgramLoader(root, {
       files: keptDiskFiles,
       sideRunner: testSideRunner,
     })(new Map(), undefined);

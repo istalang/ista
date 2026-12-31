@@ -7,6 +7,14 @@
  * built once per map, however many features ask after one edit, and each build hands the loader
  * the program before it, whose unchanged trees it reuses (program.ts).
  *
+ * What lies under the open texts is the program's input too, which its loader says of each
+ * program it loads (`LoadedProgram.isCurrent`, by the files seam's one rule,
+ * project/project-files.ts `readings`): a program is kept while that holds, so nobody has to say
+ * that a file changed, or which. It is asked at the start of a pass (`refresh`: a build, a
+ * publishing of diagnostics), not whenever the program is read: a request's features then all
+ * read one program, and reading it asks nothing of the files, where asking a large project's
+ * costs a stat of each.
+ *
  * A program's checker is made only when a feature checks, and it takes over every result the edit
  * left alike (check.ts) from the checker of the last program whose diagnostics were asked, not of
  * the program before it. A diagnostics pass asks for the most, and asks again after every pause in
@@ -33,8 +41,17 @@ import { createSourceText } from '../../foundation/text/source-text.ts';
 /** Open documents' texts, by the module each stands for. */
 export type OpenTexts = ReadonlyMap<ModuleId, string>;
 
+/** A program as its loader read it. */
+export interface LoadedProgram {
+  readonly program: Program;
+  /** Whether what it was loaded from, under the open texts, still stands as it was read. */
+  readonly isCurrent: () => boolean;
+  /** Every path it was loaded from, found or not: where a change may end `isCurrent`. */
+  readonly paths: () => readonly string[];
+}
+
 /** The program of a project with `open` laid over it, reusing what it can of `previous`. */
-export type ProgramLoader = (open: OpenTexts, previous: Program | undefined) => Program;
+export type ProgramLoader = (open: OpenTexts, previous: Program | undefined) => LoadedProgram;
 
 /**
  * The checker of `program`, made the first time it is asked for, taking over what it can from
@@ -48,7 +65,9 @@ export class Workspace {
   readonly #load: ProgramLoader;
   readonly #check: ProgramChecking;
   #open: OpenTexts = new Map();
-  #snapshot: { readonly open: OpenTexts; readonly program: Program } | undefined;
+  #snapshot: (LoadedProgram & { readonly open: OpenTexts }) | undefined;
+  /** Whether a pass found the snapshot's program no longer current (`refresh`). */
+  #isStale = false;
   /** The program whose diagnostics were asked last, whose checker every new one takes over from. */
   #lastDiagnosed: Program | undefined;
   readonly #ownTrees = new WeakMap<OpenTexts, Map<ModuleId, SyntaxTree>>();
@@ -76,11 +95,17 @@ export class Workspace {
   }
 
   /**
-   * What lies under the open texts may have changed: the next program is loaded again, over the
-   * same texts. Whoever watches the files says so (`ista dev`); an editor's edits need not.
+   * Lets go of a program that what lies under the open texts no longer stands as it read
+   * (banner): the next program asked for is loaded again. A pass begins with it.
    */
-  filesChanged(): void {
-    this.#open = new Map(this.#open);
+  refresh(): void {
+    this.#isStale ||= this.#snapshot?.isCurrent() === false;
+  }
+
+  /** Every path the program of the open texts as they stand now was loaded from (`LoadedProgram`). */
+  get pathsRead(): readonly string[] {
+    this.#loaded();
+    return this.#snapshot?.paths() ?? [];
   }
 
   /** The open texts as they stand now: a map replaced, never changed, on every edit. */
@@ -97,9 +122,10 @@ export class Workspace {
 
   /** The program of the open texts as they stand now, with no checker made for it. */
   #loaded(): Program {
-    if (this.#snapshot?.open !== this.#open) {
-      const program = this.#load(this.#open, this.#snapshot?.program);
-      this.#snapshot = { open: this.#open, program };
+    if (this.#snapshot?.open !== this.#open || this.#isStale) {
+      const loaded = this.#load(this.#open, this.#snapshot?.program);
+      this.#snapshot = { ...loaded, open: this.#open };
+      this.#isStale = false;
     }
     return this.#snapshot.program;
   }

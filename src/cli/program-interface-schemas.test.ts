@@ -6,8 +6,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { echoing } from '../compiler/program-interface/echoing.test-kit.ts';
 import { compareOrdered } from '../foundation/language/values/order.ts';
-import { echoing } from './echoing.test-kit.ts';
 import { admitted, validator } from './json-schema-arbitrary.test-kit.ts';
 
 /**

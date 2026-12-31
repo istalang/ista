@@ -70,7 +70,7 @@ function textsUnder(folder: string): Map<string, string> {
 
 /** What an editor is shown of the project at `at`, read through `reading`. */
 function shownOf(at: string, reading: PackageReading) {
-  const program = projectProgramLoader(at, reading)(new Map(), undefined);
+  const { program } = projectProgramLoader(at, reading)(new Map(), undefined);
   const documents = projectDocuments(at, () => new Map(), reading);
   const modules = [...program.modules.keys()].filter((module) => !module.startsWith('/std/'));
   return {

@@ -24,13 +24,13 @@ import { bareModule } from '../../codegen/build/built-module.ts';
 import { clashWords, compileProgram } from '../../compiler/compile.ts';
 import type { ProgramDiagnostics } from '../../compiler/module-diagnostics.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
+import { programInterface } from '../../compiler/program-interface/program-interface.ts';
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import type { Workspace } from '../../editor/language-service/workspace.ts';
 import type { Severity } from '../../foundation/diagnostics/diagnostic.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { lineMapOf } from '../../foundation/text/line-map.ts';
-import { programInterface } from './program-interface.ts';
 import { type RecordNames, recordNamesOf } from './record-names.ts';
 import { programRootedAt } from './rooted-program.ts';
 
