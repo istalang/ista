@@ -117,8 +117,10 @@ export function ClockMenu({ session }: { readonly session: BaseSession }): React
               <Button className={item} onPress={() => move({ timer: { of: due.of, at: due.at } })}>
                 <ControlIcon icon="clock" side={ICON} />
                 <span className="flex-none">{NEXT_DUE}</span>
-                <span className="ml-auto min-w-0 truncate text-[12.5px] text-mute">
-                  {`${ranWords(due.of, now)}, ${dayAndTime(due.at, yearOf(now.clock ?? due.at))}`}
+                {/* The name gives way, never the time: when it is due is what the row is read for. */}
+                <span className="ml-auto flex min-w-0 text-[12.5px] text-mute">
+                  <span className="truncate">{ranWords(due.of, now)}</span>
+                  <span className="flex-none">{`, ${dayAndTime(due.at, yearOf(now.clock ?? due.at))}`}</span>
                 </span>
               </Button>
               <Apart />
