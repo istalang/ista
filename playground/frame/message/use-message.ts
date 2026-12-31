@@ -83,17 +83,13 @@ export function useMessage(
   question: SourceQuestion | undefined,
 ): {
   readonly message: Message | undefined;
-  readonly stayedBehind: number | undefined;
   readonly askReset: () => void;
 } {
   const { now } = session;
   const [noted, setNote] = usePageState<Note | undefined>(noteKey, undefined);
   const note = noted?.at === whereOf(now) ? noted.words : undefined;
   const [resetAsked, setResetAsked] = usePageState('reset-asked', false);
-  const [stayed, setStayed] = usePageState<number | undefined>('stayed-behind', undefined);
-  const offered = session.build?.offered?.number;
-  const stayedBehind = offered !== undefined && offered === stayed ? offered : undefined;
-  const strip = stripOf(now, { resetAsked, stayedBehind, note });
+  const strip = stripOf(now, { resetAsked, note });
   const does = {
     reset: () => {
       setResetAsked(false);
@@ -105,15 +101,12 @@ export function useMessage(
     copy: () => {
       copyText(strip?.copied ?? '');
     },
-    takeBuild: () => tell(session, { kind: 'takeBuild' }),
-    stay: () => setStayed(offered),
     dismiss: () => setNote(undefined),
     reach: () => view.retry(),
     load: () => globalThis.location.reload(),
   };
   return {
     message: messageOf(strip, does, question, now.lost !== undefined),
-    stayedBehind,
     askReset: () => setResetAsked(true),
   };
 }

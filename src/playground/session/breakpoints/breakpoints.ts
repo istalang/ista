@@ -2,14 +2,13 @@
  * The lines a person has the run stop at (docs/arch/playground.md, Breakpoints), kept for the
  * session's life: a clean start, a stop and a new build leave them.
  *
- * - **A line is of the newest build's text,** which is the code a person sees. As another build is
- *   made each goes where its line went (build/lines-moved.ts), so an editor open anywhere, the
+ * - **A line is of the text of the build in use,** the one a run runs in (builds.ts). As another
+ *   is taken each goes where its line went (build/lines-moved.ts), so an editor open anywhere, the
  *   page's or the person's own, moves them alike.
  * - **It is a line some statement begins on,** the next that is where it was set on another.
  *   Where none follows it stands on nothing, kept: the code may yet have one there.
  * - **Before a build has the file, it is of the text it was given with** (`given`): a page restoring
  *   what it kept, of code that may hold an error, has the only text there is.
- * - **An older build that still runs stops at the same lines as they are in its text.**
  * - Kept by line, not by statement: a person sets a line, and its first statement is the one
  *   stopped at (`statementLinesOf`).
  */
@@ -94,12 +93,13 @@ function lineFrom(from: (module: string) => string | undefined, to: BuildHeld | 
 
 export class Breakpoints {
   #held: EventOf<'breakpoints'> = { kind: 'breakpoints', at: [], on: true };
-  #newest: BuildHeld | undefined;
+  /** The build in use, whose text the lines are of. */
+  #inUse: BuildHeld | undefined;
   /** The texts lines were given of before a build had their file, by module. */
   readonly #given = new Map<string, string>();
   readonly #hits = new WeakMap<RunKept, Hits>();
-  /** What the build asked of last stops at, until a line or a build changes. */
-  #stops: { readonly build: BuildHeld; readonly stopsAt: StopsAt } | undefined;
+  /** What the build stops at, until a line or the build changes. */
+  #stops: StopsAt | undefined;
 
   /** Lines given next are of `texts`, by module: kept of a file no build has, the first given. */
   given(texts: Readonly<Record<string, string>> = {}): void {
@@ -112,7 +112,7 @@ export class Breakpoints {
 
   /** The run stops at `at` alone, or at none where `on` is false. */
   set(at: readonly Breakpoint[], on: boolean): void {
-    const each = at.map((asked) => placed(asked, this.#newest));
+    const each = at.map((asked) => placed(asked, this.#inUse));
     this.#held = { kind: 'breakpoints', at: inOrder(each), on };
     this.#stops = undefined;
   }
@@ -136,22 +136,22 @@ export class Breakpoints {
     }
   }
 
-  /** `newest` is the newest build that can run: each line goes where it went. */
-  follow(newest: BuildHeld | undefined): void {
-    if (newest === this.#newest) {
+  /** `taken` is the build in use now: each line goes where it went. */
+  follow(taken: BuildHeld | undefined): void {
+    if (taken === this.#inUse) {
       return;
     }
-    // Read off the text held until now, before the newest replaces it.
-    const lineNow = lineFrom((module) => this.built(module)?.text, newest);
+    // Read off the text held until now, before the build taken replaces it.
+    const lineNow = lineFrom((module) => this.built(module)?.text, taken);
     const at = this.#held.at.map((each) => ({ ...each, line: lineNow(each) }));
-    this.#newest = newest;
+    this.#inUse = taken;
     this.set(at, this.#held.on);
     this.#given.clear();
   }
 
   /** The text of the file `module` is, which its lines here are of; none known before one is given. */
   built(module: string): { readonly text: string } | undefined {
-    const text = textIn(this.#newest, module) ?? this.#given.get(module);
+    const text = textIn(this.#inUse, module) ?? this.#given.get(module);
     return text === undefined ? undefined : { text };
   }
 
@@ -159,39 +159,34 @@ export class Breakpoints {
     return this.#held;
   }
 
-  /** Those the run `kept` keeps came to, of the build `running` gives: one reading for the run's life. */
-  cameToIn(kept: RunKept, running: () => BuildHeld | undefined): Hits {
-    return memo(this.#hits, kept, () => new Hits(kept, () => this.#of(running())));
+  /** Those the run `kept` keeps came to: one reading for the run's life. */
+  cameToIn(kept: RunKept): Hits {
+    return memo(this.#hits, kept, () => new Hits(kept, () => this.#stopsAt()));
   }
 
-  /** What `build` stops at; none where it stops at nothing. */
-  #of(build: BuildHeld | undefined): StopsAt | undefined {
+  /** What the build in use stops at; none where it stops at nothing. */
+  #stopsAt(): StopsAt | undefined {
+    const build = this.#inUse;
     const { at, on: isAnyOn } = this.#held;
     const set = at.filter(({ on, stands }) => isAnyOn && on && stands);
     if (build === undefined || set.length === 0) {
       return undefined;
     }
-    if (this.#stops?.build !== build) {
+    if (this.#stops === undefined) {
       /** The column stopped at of each line, by its module. */
-      const columns = new Map<string, number | undefined>();
-      const lineThen = lineFrom((module) => this.built(module)?.text, build);
-      for (const each of set) {
-        const { module, line } = placed({ ...each, line: lineThen(each) }, build);
-        columns.set(`${module}:${line}`, linesIn(build, module)?.get(line));
-      }
+      const columns = new Map(
+        set.map(({ module, line }) => [`${module}:${line}`, linesIn(build, module)?.get(line)]),
+      );
       const libraries = new Set(
         build.project?.files.filter(({ whose }) => whose === 'library').map(({ module }) => module),
       );
       this.#stops = {
-        build,
-        stopsAt: {
-          line: ({ module, line, column }) => columns.get(`${module}:${line}`) === column,
-          authors: set.some(({ module }) => !libraries.has(module)),
-          libraries: set.some(({ module }) => libraries.has(module)),
-        },
+        line: ({ module, line, column }) => columns.get(`${module}:${line}`) === column,
+        authors: set.some(({ module }) => !libraries.has(module)),
+        libraries: set.some(({ module }) => libraries.has(module)),
       };
     }
-    return this.#stops.stopsAt;
+    return this.#stops;
   }
 }
 

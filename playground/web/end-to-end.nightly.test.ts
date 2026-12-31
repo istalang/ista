@@ -1,7 +1,7 @@
 /**
  * The web shell end to end, in a real browser and the page's own frame:
- * a program edited and run,
- * another example picked with its panels, and what the frame must do in either shell
+ * a program edited, built when asked and run, text put back read as built, Stop shown through an
+ * edit of a program that runs, another example picked with its panels, and what the frame must do in either shell
  * (../frame/both-shells.test-kit.ts): a held call answered, the run walked back and forward with
  * the editor's lines marked, an endless loop stopped while the page stays alive.
  *
@@ -16,6 +16,7 @@ import { openedPage } from '../browser.test-kit.ts';
 import { bothShellsTests } from '../frame/both-shells.test-kit.ts';
 import {
   contextsListed,
+  debuggerPill,
   debuggerShows,
   mailLeftToPerson,
   panel,
@@ -25,6 +26,7 @@ import {
   tab,
   tabTitles,
 } from '../frame/frame-driven.test-kit.ts';
+import { buildPressed, topButton } from '../frame/top-button.test-kit.ts';
 import {
   editorBreakpoints,
   editorMarginPressed,
@@ -82,28 +84,68 @@ const saying = (said: string): readonly string[] => [
   '41',
 ];
 
-it('runs a program as it was edited, and offers the build of an edit made after a run', {
+it('builds nothing of an edit until Build, which runs nothing, then runs the program as edited', {
   timeout,
 }, async () => {
   const page = await opened();
   await typed(page, saying('edited once'));
-  // Nothing has run: the new build is taken by itself.
+  // An edit builds nothing: the button turns to Build, the badge says the build is behind.
+  await build(page).getByText('Build 1, behind your code').waitFor();
+  await page.getByTitle('Changed since the last build').waitFor();
+  await buildPressed(page);
   await build(page).getByText('Build 2, up to date').waitFor();
+  expect(await page.getByTitle('Changed since the last build').count()).toBe(0);
+  // Build ran nothing.
+  expect(await contextsListed(page)).toEqual([]);
   await runMain(page).click();
   const logs = await panel(page, 'Logs');
   await logs.getByText('edited once').waitFor();
   expect(await contextsListed(page)).toContain('main, not saved, returned');
 
   await typed(page, saying('edited twice'));
-  // Something has run: the next build is offered, and the page goes on showing the old run.
-  await strip(page).getByText('Build 3 is ready.').waitFor();
+  // Something has run: what it left stays through the edit, and no build is offered beside it.
+  await build(page).getByText('Build 2, behind your code').waitFor();
   expect(await logs.getByText('edited once').count()).toBe(1);
-  await page.getByRole('button', { name: 'Switch to build 3' }).click();
+  expect(await strip(page).getByText('is ready').count()).toBe(0);
+  await buildPressed(page);
   await build(page).getByText('Build 3, up to date').waitFor();
   expect(await contextsListed(page)).toEqual([]);
   await runMain(page).click();
   await logs.getByText('edited twice').waitFor();
   expect(await logs.getByText('edited once').count()).toBe(0);
+});
+
+it('reads text put back as built, and shows Stop through an edit of a program that runs', {
+  timeout,
+}, async () => {
+  const page = await opened();
+  await page.locator('.monaco-editor .view-line').first().click();
+  await page.keyboard.press('Home');
+  await page.keyboard.insertText('# A line above.\n');
+  await build(page).getByText('Build 1, behind your code').waitFor();
+  // The editor undoes the line and its break apart: undone until the text is the build's again.
+  await expect
+    .poll(async () => {
+      await page.keyboard.press('ControlOrMeta+Z');
+      return page.locator('header').textContent();
+    })
+    .toContain('Build 1, up to date');
+  await topButton(page, 'Run main').waitFor();
+
+  await pickExample(page, 'Loop');
+  await build(page).getByText('Build 2, up to date').waitFor();
+  await runMain(page).click();
+  await topButton(page, 'Stop').waitFor();
+  await page.locator('.monaco-editor .view-line').first().click();
+  await page.keyboard.press('Home');
+  await page.keyboard.insertText('# A line above.\n');
+  await build(page).getByText('Build 2, behind your code').waitFor();
+  // The loop still spins: it is stopped before anything is built.
+  expect(await topButton(page, 'Build').count()).toBe(0);
+  await topButton(page, 'Stop').click();
+  await topButton(page, 'Build').waitFor();
+  // What it left stays, marked ended, until the build after it.
+  await (await debuggerPill(page)).getByText('Stopped', { exact: true }).waitFor();
 });
 
 it('shows another example’s panels once it is picked, and runs it', { timeout }, async () => {
@@ -218,6 +260,14 @@ it('keeps a breakpoint on its line as lines are typed above it, and drops it wit
   await page.keyboard.insertText('# A line above.\n');
   // As the editor next draws, and once it is built.
   await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
+  // A press in the margin of the edited text takes and sets it there, and builds nothing.
+  await build(page).getByText('Build 1, behind your code').waitFor();
+  await editorMarginPressed(page, 25);
+  await expect.poll(() => editorBreakpoints(page)).toEqual([]);
+  await editorMarginPressed(page, 25);
+  await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
+  expect(await build(page).textContent()).toBe('Build 1, behind your code');
+  await buildPressed(page);
   await build(page).getByText('Build 2, up to date').waitFor();
   await expect.poll(() => editorBreakpoints(page)).toEqual(['25']);
   await runMain(page).click();
@@ -254,6 +304,7 @@ it('keeps a breakpoint on its line as code left with an error is mended after a 
   await page.keyboard.press('Home');
   await page.keyboard.press('Shift+ArrowDown');
   await page.keyboard.press('Backspace');
+  await buildPressed(page);
   await build(page).getByText('up to date').waitFor();
   await expect.poll(() => editorBreakpoints(page)).toEqual(['27']);
 });

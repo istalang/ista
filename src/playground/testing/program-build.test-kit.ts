@@ -7,11 +7,11 @@
 
 import { projectModuleId } from '../../compiler/program/module-ids.ts';
 import { memoryWorkspace } from '../../editor/lsp/memory-workspace.test-kit.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { shopAndKitTexts } from '../../project/packages/package-texts.test-kit.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
-import type { BuildMade } from '../build/program-builds.ts';
-import { builtFromWorkspace } from '../build/workspace-build.ts';
+import { type BuildMade, ProgramBuilds } from '../build/program-builds.ts';
 
 /**
  * The build of the program whose `main` module is `main`, with `hosts` listed, among `others`,
@@ -23,7 +23,12 @@ export function buildOf(
   others: Readonly<Record<string, string>> = {},
 ): BuildMade {
   const workspace = memoryWorkspace({ ...others, main });
-  return { ...builtFromWorkspace(workspace, projectModuleId('main'), testSideRunner), hosts };
+  const make = new ProgramBuilds(testSideRunner).pending({
+    workspace,
+    entry: projectModuleId('main'),
+    hosts,
+  });
+  return make?.() ?? unreachable('The first build of a workspace is always one to make.');
 }
 
 /**

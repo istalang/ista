@@ -9,17 +9,21 @@ import { fileName } from '../../kit/words/sites.ts';
 import type { OpenFile, OpenFiles } from './open-files.ts';
 
 const LABEL = 'Open files';
+const CHANGED = 'Changed since the last build';
 const cross = 'M4.500 4.500l7 7M11.500 4.500l-7 7';
 
 function FileTab({
   tab: { file, isPreview },
   isShown,
   hasErrors,
+  isChanged,
   open,
 }: {
   readonly tab: OpenFile;
   readonly isShown: boolean;
   readonly hasErrors: boolean;
+  /** Its text is another than the build's in use. */
+  readonly isChanged: boolean;
   readonly open: OpenFiles;
 }): ReactNode {
   const place = useRef<HTMLDivElement>(null);
@@ -50,6 +54,13 @@ function FileTab({
         type="button"
       >
         {name}
+        {isChanged ? (
+          <span
+            className="ml-2 inline-block size-2 rounded-full bg-ink align-middle"
+            role="img"
+            title={CHANGED}
+          />
+        ) : null}
       </button>
       <button
         aria-label={`Close ${name}`}
@@ -68,12 +79,15 @@ export function FileTabs({
   tabs,
   shown,
   errors,
+  changed,
 }: {
   readonly open: OpenFiles;
   readonly tabs: readonly OpenFile[];
   readonly shown: string | undefined;
   /** How many errors the code of each file has. */
   readonly errors: ReadonlyMap<string, number>;
+  /** The files whose text is another than the build's in use. */
+  readonly changed: readonly string[];
 }): ReactNode {
   return (
     <nav
@@ -83,6 +97,7 @@ export function FileTabs({
       {tabs.map((tab) => (
         <FileTab
           hasErrors={errors.has(tab.file)}
+          isChanged={changed.includes(tab.file)}
           isShown={tab.file === shown}
           key={tab.file}
           open={open}

@@ -50,7 +50,7 @@ const outbox = panelKey('mail', 'outbox');
 const held = panelKey('mail', 'held');
 
 describe('ista dev', { timeout: longTestTimeout }, () => {
-  it("runs a project's main from its page, and the build of an edited file once it is taken", async () => {
+  it("runs a project's main from its page, and the build of an edited file once it is asked for", async () => {
     const { page, rewrite, ranMain } = await running();
     const first = await ranMain();
     expect(first?.run?.end).toEqual({ how: 'finished' });
@@ -58,16 +58,14 @@ describe('ista dev', { timeout: longTestTimeout }, () => {
     expect(first?.standIns.get('mail')?.state).toMatchObject({ sent: [{}, {}] });
 
     rewrite('main.ista', (text) => text.replace('id + sent()', 'id + sent() + 40'));
-    const offered = await page.until(
-      'the edited build',
-      ({ build }) => build?.offered !== undefined,
-    );
-    expect(offered.build?.offered).toMatchObject({
+    const ahead = await page.until('the edit to be heard', ({ build }) => build?.texts === 'ahead');
+    expect(ahead.build).toMatchObject({ taken: { number: 1 }, latest: 1, changed: ['main.ista'] });
+    expect(await page.view.send({ kind: 'build' })).toEqual({ kind: 'done' });
+    const built = await page.until('the build asked for', ({ build }) => build?.latest === 2);
+    expect(built.build?.taken).toMatchObject({
       number: 2,
       files: [{ path: 'main.ista', module: '/pkg/main' }, { path: 'package.ista' }],
     });
-    expect(offered.build?.taken?.number).toBe(1);
-    expect(await page.view.send({ kind: 'takeBuild' })).toEqual({ kind: 'done' });
     const second = await ranMain();
     expect(second?.run?.build).toBe(2);
     expect(second?.starts.get('main')?.returned).toEqual(int(42));
@@ -77,8 +75,10 @@ describe('ista dev', { timeout: longTestTimeout }, () => {
     const { page, rewrite, ranMain } = await running();
     await page.until('the first build', ({ build }) => build?.taken !== undefined);
     rewrite('main.ista', (was) => was.replace('id + sent()', 'id + missing'));
-    const stale = await page.until('the failed build', ({ build }) => build?.stale === true);
-    expect(stale.build?.diagnostics).toMatchObject([
+    await page.until('the edit to be heard', ({ build }) => build?.texts === 'ahead');
+    await page.view.send({ kind: 'build' });
+    const failed = await page.until('the failed build', ({ build }) => build?.texts === 'failed');
+    expect(failed.build?.diagnostics).toMatchObject([
       { severity: 'error', at: { path: 'main.ista' } },
     ]);
     expect((await ranMain())?.starts.get('main')?.returned).toEqual(int(2));

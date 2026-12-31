@@ -94,8 +94,10 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   all a form asks for is the form's own fields.
 - **The selection** is one start or context with every context it started, or everything; a tab
   counts what the selection leaves out apart.
-- **Start and the header offer `main`** wherever the program has one, locally too; while no
-  build has worked the header's Run main is there, disabled.
+- **Start and the header offer `main`** wherever the program has one, locally too; while the
+  first build is made the header's Run main is there, disabled.
+- **The header has one button** (`frame/top-action.ts`): Stop while a run lives, Build while the
+  code is not the build's in use, else Run main. Nothing builds by itself, in either shell.
 - **A time is written and typed in the person's own zone** (`kit/words/times.ts`), never UTC:
   the clock starts at the real time and is read against a person's own watch.
 - **The pace can be set before a first start,** in the debugger's Pause box; playing, the clock
@@ -171,9 +173,10 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   the path the build names it.
 - **The editor is the one writer of the files.** Every file of the project is a document of the
   editor's from the start (`web/editor/project-documents.ts`), so making, renaming and deleting one
-  reach the language server as an edit does, on one ordered channel. A build is asked for by how many
-  changes were sent and waits until the server heard as many: no document's own version tells of
-  another's. Opening an example replaces the documents, after the session is told whose host modules
+  reach the language server as an edit does, on one ordered channel. A build, made only when the
+  person asks for one, is asked for by how many changes were sent and waits until the server heard
+  as many: no document's own version tells of another's. A moment after each change the session is
+  told how the texts now stand, so the page says whether the build in use is of them. Opening an example replaces the documents, after the session is told whose host modules
   the next build lists.
 - **The browser keeps the edited files** (`web/examples/kept-code.ts`), empty folders with them, as
   each change is made.

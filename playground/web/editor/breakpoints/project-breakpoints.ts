@@ -3,7 +3,7 @@
  * with the texts their lines are of, for the margin that draws them (breakpoints-in-editor.ts)
  * and for the page to keep.
  *
- * - **Read together** (`reads`): a session's lines are of the newest build's text, each file's own,
+ * - **Read together** (`reads`): a session's lines are of the text of the build in use, each file's own,
  *   and one read without the other, after a build, would be the lines of one text over another.
  * - **Kept by the lines of the files as they stand,** which is the text kept with them.
  * - **Before the session holds them, those the page was left with stand:** a session just begun says
@@ -29,11 +29,11 @@ type Breakpoints = Viewed['breakpoints'];
 /** The breakpoints as they were read, each file's by the lines of the built text beside them. */
 interface Read {
   readonly breakpoints: Breakpoints;
-  /** The text of each module in the newest build; none where no build has it. */
+  /** The text of each module in the build in use; none where no build has it. */
   readonly built: ReadonlyMap<string, string>;
 }
 
-/** Those of `modules` that `view`'s newest build has, each with its text. */
+/** Those of `modules` that the build `view`'s session uses has, each with its text. */
 export async function builtTexts(
   view: View,
   modules: ReadonlySet<string>,

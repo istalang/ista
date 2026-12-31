@@ -52,7 +52,7 @@ const tab = () =>
     name: (name) => name.startsWith('Outbox'),
   });
 const text = () => document.body.textContent ?? '';
-const stop = /^Stop: /u;
+const stop = 'Stop';
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
 /** The words a tab begins with, before what it counts. */

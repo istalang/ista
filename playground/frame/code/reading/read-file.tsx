@@ -98,7 +98,7 @@ export function ReadFile({
   const { shown } = useSyncExternalStore(open.subscribe, open.get);
   const wentTo = useSyncExternalStore(gone.subscribe, gone.get);
   const module = moduleShown(shown, now);
-  const source = useSource(read, shown, now.build?.latest);
+  const source = useSource(read, shown, now.build && `${now.build.latest} ${now.build.texts}`);
   const margin = useMargin(session, module, source?.text);
   const box = useRef<HTMLDivElement>(null);
   const keepsScroll = useScrolled(box, { file: shown, text: source?.text, gone: wentTo });

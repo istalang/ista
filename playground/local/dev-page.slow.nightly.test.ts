@@ -47,6 +47,7 @@ import {
   strip,
   tabTitles,
 } from '../frame/frame-driven.test-kit.ts';
+import { buildPressed, topButton } from '../frame/top-button.test-kit.ts';
 
 const timeout = longTestTimeout;
 
@@ -100,7 +101,7 @@ const breakpointMargin = /^Breakpoint on line /u;
 
 const lastLine = /main\.ista:25$/u;
 
-it('takes the build of an edited file: by itself while nothing ran, then once the person switches', {
+it('builds an edited file when asked and never by itself, what ran kept until then', {
   timeout,
 }, async () => {
   const { page, rewrite } = await running();
@@ -116,22 +117,26 @@ it('takes the build of an edited file: by itself while nothing ran, then once th
     'Held mail',
   ]);
   rewrite(logged('edited once'));
+  // A file changed on disk builds nothing: the page says the build is behind, and offers Build.
+  await build(page).getByText('Build 1, behind your code').waitFor();
+  await buildPressed(page);
   await build(page).getByText('Build 2, up to date').waitFor();
+  expect(await contextsListed(page)).toEqual([]);
   await ranToTheEnd(page);
   const logs = await panel(page, 'Logs');
   await logs.getByText('edited once').waitFor();
 
   rewrite(logged('edited twice'));
-  // Something has run: the next build is offered, and what is shown of the old one says so.
-  await strip(page).getByText('Build 3 is ready.').waitFor();
-  await build(page).getByText('Build 2, build 3 is ready').waitFor();
+  // Something has run: it stays as it was, and what is shown of the old build says so.
+  await build(page).getByText('Build 2, behind your code').waitFor();
   await logs.getByText('Lines may have moved').waitFor();
   expect(await logs.getByText('edited once').count()).toBe(1);
-  // The file as it is now is read from the project, read only.
-  await codeRegion(page).getByText('log.info("edited twice")').waitFor();
+  // The file is shown as the build in use read it, whose lines the run's are, until the next build.
+  await codeRegion(page).getByText('log.info("edited once")').waitFor();
 
-  await page.getByRole('button', { name: 'Switch to build 3' }).click();
+  await buildPressed(page);
   await build(page).getByText('Build 3, up to date').waitFor();
+  await codeRegion(page).getByText('log.info("edited twice")').waitFor();
   expect(await contextsListed(page)).toEqual([]);
   await ranToTheEnd(page);
   await (await panel(page, 'Logs')).getByText('edited twice').waitFor();
@@ -246,6 +251,7 @@ it('keeps a file scrolled where it is as another build is made', { timeout }, as
   await page.waitForTimeout(settled);
   const left = await firstLineInSight(page);
   rewrite((text) => `${text}\nfn more() -> Int: 1\n`);
+  await buildPressed(page);
   await build(page).getByText('Build 2, up to date').waitFor();
   await page.waitForTimeout(settled);
   expect(await firstLineInSight(page)).toBe(left);
@@ -270,13 +276,19 @@ it('lists the project’s files, and opens them, where its first build has error
   await codeRegion(page).getByText('40').first().waitFor();
 });
 
-it('lists a file made while the program runs', { timeout }, async () => {
+it('lists a file made while the program runs once that is stopped and the code built', {
+  timeout,
+}, async () => {
   const cwd = linkedProject();
   const { page, rewrite } = await running(undefined, cwd);
   await runMain(page).click();
   await contextStands(page, 'main, not saved, awaiting');
   writeFileSync(join(cwd, 'more.ista'), 'const more = 1\n');
   rewrite((text) => `from './more' import more\n${text.replace('price +', 'more + price +')}`);
-  await strip(page).getByText('Build 2 is ready.').waitFor();
+  // The program runs on: Stop it is, through the change, and nothing is built beside it.
+  await build(page).getByText('Build 1, behind your code').waitFor();
+  await topButton(page, 'Stop').click();
+  await buildPressed(page);
+  await build(page).getByText('Build 2, up to date').waitFor();
   expect(await filesListed(page)).toContain('more.ista');
 });

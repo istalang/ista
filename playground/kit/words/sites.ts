@@ -7,7 +7,7 @@ import type { BuildShown, Site, Viewed } from '@istalang/ista/playground';
 
 /** Whether the lines shown are of a build older than the code, so they may have moved. */
 export function mayHaveMoved({ build }: Pick<Viewed, 'build'>): boolean {
-  return build !== undefined && (build.stale || build.offered !== undefined);
+  return build?.taken !== undefined && build.texts !== 'built';
 }
 
 /**

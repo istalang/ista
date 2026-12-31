@@ -8,9 +8,11 @@
  *   program is loaded again where what it read no longer stands, with nothing told of what
  *   changed.
  * - **A build is made only of what moved:** each is told by its source files' digests, its host
- *   modules and what its shell names it by (`told`, which a session tells it from the one in use
- *   by too), and one alike the last is not made again. A shell may therefore ask at any change it
- *   hears of, a change of no module's among them.
+ *   modules and what its shell names it by (`told`), and one alike the last is not made again.
+ * - **How the texts stand is asked without building** (`textsOfProgram`): the same reading a build is told
+ *   by, of the workspace as it is now, with nothing made and nothing kept. A session sets it beside
+ *   the build in use to say whether they are its own (session/builds.ts), so a shell asks at any
+ *   change it hears of, a change of no module's among them.
  * - **A build is given as one to make** (`BuildToMake`): whether one will be made is known at
  *   once, the making takes seconds. So a shell says a build is under way only when one is, before
  *   the seconds are spent (session.ts `building`).
@@ -32,7 +34,7 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import type { Commands } from '../protocol/page-commands.ts';
-import { sourceShown } from './source-shown.ts';
+import { type SourceAsked, sourceShown } from './source-shown.ts';
 import { builtFromWorkspace, type WorkspaceBuild } from './workspace-build.ts';
 
 /** A project as a build read it. */
@@ -49,20 +51,39 @@ export interface ProjectRead {
     readonly path: string;
     readonly module: string;
     readonly text: string;
+    /** Its text's digest, which tells it from another text of the file. */
+    readonly digest: string;
     /** Whose code it is: a library's is of a package the program links. */
     readonly whose: CodeOwner;
   }[];
 }
 
-/** A build as it is given to a session. */
-export type BuildMade = WorkspaceBuild & {
+/** A program's texts as they stand, as a build of them would be told. */
+export interface TextsRead {
+  /** What a build of them is told by (`BuildMade.told`). */
+  readonly told: string;
+  /** Each source file's digest, by the path a build names it. */
+  readonly digests: ReadonlyMap<string, string>;
+}
+
+/** What a build came to, of what it read. */
+type BuildRead = WorkspaceBuild & {
   /** The host modules it runs with, each with where it is imported from; none where it can't run. */
   readonly hosts: readonly HostAddress[];
   /** The project it read, whatever came of it; none where nothing names a program. */
   readonly project?: ProjectRead;
-  /** What tells it from another build: all it was made of, as its maker keys it. */
-  readonly told?: string;
 };
+
+/** A build as it is given to a session. */
+export type BuildMade = BuildRead & {
+  /** What tells it from another build: all it was made of, as its maker keys it. */
+  readonly told: string;
+};
+
+/** No program is found to build, for `none`: what a shell asks where nothing names one. */
+export interface NoProgram {
+  readonly none: string;
+}
 
 /** A build still to make: something it is told by moved. */
 export type BuildToMake = () => BuildMade;
@@ -83,7 +104,7 @@ export interface ProgramAsked {
   readonly instead?: () => WorkspaceBuild;
 }
 
-const failed = (message: string): BuildMade => ({
+const failed = (message: string): BuildRead => ({
   kind: 'failed',
   diagnostics: [{ severity: 'error', message }],
   hosts: [],
@@ -95,13 +116,44 @@ const digests = new WeakMap<SourceText, string>();
 const digestOf = (source: SourceText): string =>
   memo(digests, source, () => bytesToHex(sha256(utf8ToBytes(source.text))));
 
+/**
+ * What `asked` is told by as its workspace stands, a pass over its files first: its source files,
+ * the std's left out. No program is no file, told by why there is none.
+ */
+function readOf(asked: ProgramAsked | NoProgram) {
+  if ('none' in asked) {
+    return { sources: [], files: [], told: asked.none };
+  }
+  const { workspace, hosts, named, unfit } = asked;
+  workspace.refresh();
+  const sources = [...workspace.program.modules.values()].filter(({ isStd }) => !isStd);
+  const files = sources.map(({ id, tree }) => ({
+    path: tree.source.path,
+    module: id,
+    digest: digestOf(tree.source),
+    whose: ownerOf(id),
+  }));
+  return { sources, files, told: JSON.stringify([named, files, hosts, unfit]) };
+}
+
+/** The texts of `asked` as its workspace stands: nothing is built, and nothing of it kept. */
+export function textsOfProgram(asked: ProgramAsked | NoProgram): TextsRead {
+  const { told, files } = readOf(asked);
+  return { told, digests: new Map(files.map(({ path, digest }) => [path, digest])) };
+}
+
+type SourceTree = ReturnType<typeof readOf>['sources'][number];
+
 export class ProgramBuilds {
   readonly #sideRunner: SideProgramRunner;
-  /** The last build's workspace and its source files, each module by the path the build names it. */
-  #shown:
-    | { readonly workspace: Workspace; readonly modules: ReadonlyMap<string, ModuleId> }
-    | undefined;
-  /** What the last build was told by; undefined before the first. */
+  /**
+   * The source files of the last build that can run, by the path it names each, as it read them:
+   * the build a session has in use, whatever was tried or the workspace holds since.
+   */
+  #built: ReadonlyMap<string, SourceTree> = new Map();
+  /** Those of the last build made, whatever came of it: a file only a failed one read is listed too. */
+  #tried: ReadonlyMap<string, SourceTree> = new Map();
+  /** What the last build made was told by; undefined before the first. */
   #last: string | undefined;
 
   /** The builds of a program whose constants are written by runs on `sideRunner`. */
@@ -109,66 +161,52 @@ export class ProgramBuilds {
     this.#sideRunner = sideRunner;
   }
 
-  /** The modules the last build read, the std's left out. */
-  get modules(): readonly ModuleId[] {
-    return [...(this.#shown?.modules.values() ?? [])];
-  }
-
-  /** The build of `asked` as its workspace stands; undefined where nothing a build is told by moved. */
-  pending({
-    workspace,
-    entry,
-    hosts,
-    named,
-    unfit,
-    instead,
-  }: ProgramAsked): BuildToMake | undefined {
-    workspace.refresh();
-    const sources = [...workspace.program.modules.values()].filter(({ isStd }) => !isStd);
-    this.#shown = {
-      workspace,
-      modules: new Map(sources.map(({ id, tree }) => [tree.source.path, id])),
-    };
-    const told = sources.map(({ id, tree }) => ({
-      path: tree.source.path,
-      module: id,
-      digest: digestOf(tree.source),
-      whose: ownerOf(id),
-    }));
-    return this.#unlessAlike(JSON.stringify([named, told, hosts, unfit]), () => {
-      const built = instead?.() ?? builtFromWorkspace(workspace, entry, this.#sideRunner);
-      const made = unfit !== undefined && built.kind === 'built' ? failed(unfit) : built;
-      const files = told.map(({ digest: _, ...file }, at) => ({
-        ...file,
-        text: sources[at]?.tree.source.text ?? '',
-      }));
-      const project = { entry, packages: heldPackages(workspace.program), files };
-      return { ...made, hosts: made.kind === 'built' ? hosts : [], project };
-    });
-  }
-
-  /** No build, where no program is found to make one of, for `why`; undefined once said. */
-  none(why: string): BuildToMake | undefined {
-    return this.#unlessAlike(why, () => failed(why));
-  }
-
-  /** The text of the source the last build names `file`, and its highlighted spans. */
-  readonly source = ({ file }: Commands['source']['command']): Commands['source']['result'] => {
-    const last = this.#shown;
-    const module = last?.modules.get(file);
-    const shown = last && module && sourceShown(last.workspace, module);
-    if (shown === undefined) {
-      throw new Error(`The program holds no source file '${file}'.`);
-    }
-    return shown;
-  };
-
-  /** `make`, its build told by `told`, where that is another than the last build's; undefined otherwise. */
-  #unlessAlike(told: string, make: () => BuildMade): BuildToMake | undefined {
+  /**
+   * The build of `asked` as its workspace stands; undefined where it would be alike the last one
+   * made. Asking keeps nothing: a build asked for and never made is asked for again.
+   */
+  pending(asked: ProgramAsked | NoProgram): BuildToMake | undefined {
+    const { told, files, sources } = readOf(asked);
     if (told === this.#last) {
       return undefined;
     }
-    this.#last = told;
-    return () => ({ ...make(), told });
+    return () => {
+      const made = 'none' in asked ? failed(asked.none) : this.#made(asked, files, sources);
+      this.#last = told;
+      this.#tried = new Map(sources.map((source) => [source.tree.source.path, source]));
+      if (made.kind === 'built') {
+        this.#built = this.#tried;
+      }
+      return { ...made, told };
+    };
   }
+
+  /** The build of `asked`, of the `sources` read of it, each a file of `files`. */
+  #made(
+    { workspace, entry, hosts, unfit, instead }: ProgramAsked,
+    files: ReturnType<typeof readOf>['files'],
+    sources: readonly SourceTree[],
+  ): BuildRead {
+    const built = instead?.() ?? builtFromWorkspace(workspace, entry, this.#sideRunner);
+    const made = unfit !== undefined && built.kind === 'built' ? failed(unfit) : built;
+    const project = {
+      entry,
+      packages: heldPackages(workspace.program),
+      files: files.map((file, at) => ({ ...file, text: sources[at]?.tree.source.text ?? '' })),
+    };
+    return { ...made, hosts: made.kind === 'built' ? hosts : [], project };
+  }
+
+  /**
+   * The text of the source `file` and its highlighted spans, as the build meant read it. A file
+   * that build has none of is the other's: one only a failed attempt read is listed too.
+   */
+  readonly source = ({ file, of }: SourceAsked): Commands['source']['result'] => {
+    const [meant, other] = of === 'inUse' ? [this.#built, this.#tried] : [this.#tried, this.#built];
+    const read = meant.get(file) ?? other.get(file);
+    if (read === undefined) {
+      throw new Error(`The program holds no source file '${file}'.`);
+    }
+    return sourceShown(read.tree);
+  };
 }

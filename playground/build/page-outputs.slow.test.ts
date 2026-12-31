@@ -72,7 +72,7 @@ describe('what the package ships of the page', () => {
       .map(read);
     const carried = scripts.join('\n');
     // A sentence each of the session, the runner's stand-ins and the definition's encoding.
-    for (const theirs of ['No newer build is offered', 'A playground takes no', 'avsc']) {
+    for (const theirs of ['stop it before building', 'A playground takes no', 'avsc']) {
       expect(carried).not.toContain(theirs);
     }
     expect(carried.length).toBeLessThan(pageBudget);

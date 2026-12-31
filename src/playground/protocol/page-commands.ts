@@ -30,7 +30,7 @@ export interface StretchPlaces {
   readonly ran: boolean;
 }
 
-/** A line the run is to stop at (docs/arch/playground.md, Breakpoints), of the newest build's text. */
+/** A line the run is to stop at (docs/arch/playground.md, Breakpoints), of the text of the build in use. */
 export interface Breakpoint {
   /** The module of its file, as a build's `files` name it. */
   readonly module: string;
@@ -130,8 +130,8 @@ export interface Commands {
     readonly result: undefined;
   };
   /**
-   * The text of a file, by its module, that a breakpoint's line is of: the newest build's that can
-   * run, or with none that has it the one a line was given with, for an editor whose text went on since.
+   * The text of a file, by its module, that a breakpoint's line is of: the build's in use,
+   * or with none that has it the one a line was given with, for an editor whose text went on since.
    */
   readonly built: {
     readonly command: { readonly module: string };
@@ -165,8 +165,12 @@ export interface Commands {
     };
     readonly result: undefined;
   };
-  /** In the web: build the program as of this version of its texts, the changes the page had made to them. */
-  readonly build: { readonly command: { readonly version: number }; readonly result: undefined };
+  /**
+   * Builds the program's texts as they stand, the only way a build is made after a shell's first;
+   * refused while a run lives. `version` where the page's edits travel on another channel (the
+   * web): the changes it had made to the texts, which the build waits for.
+   */
+  readonly build: { readonly command: { readonly version?: number }; readonly result: undefined };
   /** In the web: switch to an example's text and host modules, a clean start. */
   readonly example: { readonly command: { readonly id: string }; readonly result: undefined };
   /** A source file of the build's, by the path the build names it: its text and its highlighted spans. */
@@ -176,8 +180,6 @@ export interface Commands {
   };
   /** Kills the runner. */
   readonly stop: { readonly command: object; readonly result: undefined };
-  /** Switches to the offered build, a clean start. */
-  readonly takeBuild: { readonly command: object; readonly result: undefined };
   /** A new runner after a refused start. */
   readonly tryAgain: { readonly command: object; readonly result: undefined };
   /** A panel's command to its stand-in's host half; what its handler gave. */

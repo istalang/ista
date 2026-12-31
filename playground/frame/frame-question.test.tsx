@@ -26,7 +26,7 @@ describe('the frame, asked a question by its source', () => {
   it('asks it as its one message, before its own, and presses its answers', () => {
     const pressed: string[] = [];
     framed(
-      [...waiting, builds.behind],
+      [...waiting, builds.failed],
       asking({
         words: WORDS,
         actions: [
@@ -43,7 +43,7 @@ describe('the frame, asked a question by its source', () => {
   });
 
   it('says its own message once nothing is asked', () => {
-    framed([...waiting, builds.behind], editedSource());
+    framed([...waiting, builds.failed], editedSource());
     expect(message()).toContain('You are still using build 1');
   });
 
