@@ -24,7 +24,7 @@ import type { BuildShown, ProjectShown } from './build-shown.ts';
 import type { JsonText } from './json-text.ts';
 import type { Breakpoint, Place } from './page-commands.ts';
 import type { RanBy, StartedBy, TimerNamed, Where } from './ran-by.ts';
-import type { RecordedValue } from './record/record-protocol.ts';
+import type { RecordedField, RecordedValue } from './record/record-protocol.ts';
 import type { CallWords, Failure, Outcome, PanelListed } from './runner/runner-told.ts';
 
 /** How a run ended. */
@@ -271,6 +271,12 @@ export type EventBody =
       readonly level: LogLevel;
       readonly text: string;
       readonly fields: JsonText;
+      /**
+       * The fields as the record holds them, where it holds the call that logged them
+       * (session/record/log-fields.ts): a `Decimal` or a time as a variable shows one, which
+       * JSON says as a text like any other.
+       */
+      readonly recorded?: readonly RecordedField[];
       /** Whose code logged it; a stand-in's own words (a start it asked for refused) are its own. */
       readonly by: RanBy | { readonly standIn: string };
       readonly at: number;

@@ -18,10 +18,6 @@ import { type Reading, readValue } from './shown-values.ts';
 
 const logModule = stdModulePath('log');
 
-/** A text as a field's name, cut where the record cut it. */
-const nameOf = (key: RecordedValue): string | undefined =>
-  typeof key === 'string' ? key : undefined;
-
 /** The named parts of `value`: a struct's fields, a map's entries by their texts; none of any other. */
 function partsOf(value: RecordedValue): readonly RecordedField[] | undefined {
   if (typeof value !== 'object' || value === null) {
@@ -33,10 +29,9 @@ function partsOf(value: RecordedValue): readonly RecordedField[] | undefined {
   if (value.kind !== 'map') {
     return undefined;
   }
-  const fields = value.entries.flatMap(([key, held]) => {
-    const name = nameOf(key);
-    return name === undefined ? [] : [{ name, value: held }];
-  });
+  const fields = value.entries.flatMap(([key, held]) =>
+    typeof key === 'string' ? [{ name: key, value: held }] : [],
+  );
   // A map cut short, or keyed by other than texts, says less than the line's JSON.
   return fields.length === value.size ? fields : undefined;
 }
