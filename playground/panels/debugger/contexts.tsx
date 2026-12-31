@@ -1,7 +1,7 @@
 /**
  * The debugger's tree of what ran (docs/arch/playground.md, The run): the starts and the
  * contexts under what made each, with what each waits for beneath it. A row selects; a wait's
- * row leads to where it is answered: the clock, the calls to answer, the context waited for.
+ * row leads to where it is answered: the clock's menu, the calls to answer, the context waited for.
  */
 
 import {
@@ -22,6 +22,8 @@ import { awaitedPlainly } from '../../kit/words/recorded.ts';
 import { clockTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import { type BaseSession, isOverThere } from '../../view/base-session.ts';
+import { useClockMenu } from '../../view/pace/clock-menu-open.ts';
+import { holdsDue } from '../../view/pace/pace.ts';
 import {
   hideReturnedKey,
   NOT_SAVED,
@@ -32,7 +34,7 @@ import {
   standingWords,
 } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
-import { callStanding, DUE_HELD, NEVER_WENT_OFF } from '../shared/standing-words.ts';
+import { callStanding } from '../shared/standing-words.ts';
 
 const EVERYTHING = 'Everything';
 
@@ -43,17 +45,34 @@ interface WaitRow {
   readonly onPress: (() => void) | undefined;
 }
 
+const DUE_HELD = 'Due, held';
+const DUE = 'Due';
+const NEVER_WENT_OFF = 'Never went off';
+
+/** How a timer the clock reached is said at the place `session` looks at: held at the present alone (`holdsDue`). */
+const dueWords = ({ now, looksBack }: Pick<BaseSession, 'now' | 'looksBack'>): string =>
+  !looksBack && holdsDue(now) ? DUE_HELD : DUE;
+
 const timerEnds = {
-  ahead: { end: 'Clock', endTone: 'wait' },
-  due: { end: DUE_HELD, endTone: 'you' },
-  missed: { end: NEVER_WENT_OFF, endTone: 'mute' },
-} as const satisfies Record<TimerStands, Omit<WaitRow, 'title' | 'onPress'>>;
+  ahead: () => ({ end: 'Clock', endTone: 'wait' }),
+  due: (session) => ({ end: dueWords(session), endTone: 'you' }),
+  missed: () => ({ end: NEVER_WENT_OFF, endTone: 'mute' }),
+} as const satisfies Record<
+  TimerStands,
+  (session: BaseSession) => Omit<WaitRow, 'title' | 'onPress'>
+>;
+
+/** What a wait's row leads to that the session does not open: the clock's menu, on the timeline. */
+interface Leads {
+  /** None where the clock can be moved no more. */
+  readonly toClock: (() => void) | undefined;
+}
 
 /** The end of the row of a wait on a timer due at `until`, as that timer stands there. */
-function timerRow(session: BaseSession, until: number): Omit<WaitRow, 'title'> {
+function timerRow(session: BaseSession, until: number, leads: Leads): Omit<WaitRow, 'title'> {
   return {
-    ...timerEnds[timerStands(until, session.there.clock, isOverThere(session))],
-    onPress: () => session.open(builtInIds.clock),
+    ...timerEnds[timerStands(until, session.there.clock, isOverThere(session))](session),
+    onPress: leads.toClock,
   };
 }
 
@@ -78,11 +97,11 @@ function callRow(session: BaseSession, call: EventOf<'call'>): Omit<WaitRow, 'ti
 }
 
 /** Where a wait's row leads, and what stands at its end. */
-function waitEnd(session: BaseSession, wait: WaitShown): Omit<WaitRow, 'title'> {
+function waitEnd(session: BaseSession, wait: WaitShown, leads: Leads): Omit<WaitRow, 'title'> {
   const open = callAwaited(wait);
   const call = open === undefined ? undefined : session.there.calls.get(open);
   if (wait.kind === 'timer') {
-    return timerRow(session, wait.until);
+    return timerRow(session, wait.until, leads);
   }
   if (call !== undefined) {
     return callRow(session, call);
@@ -98,8 +117,8 @@ function waitEnd(session: BaseSession, wait: WaitShown): Omit<WaitRow, 'title'> 
   };
 }
 
-function waitRow(session: BaseSession, wait: WaitShown): WaitRow {
-  return { title: awaitedWords(session.there)(wait), ...waitEnd(session, wait) };
+function waitRow(session: BaseSession, wait: WaitShown, leads: Leads): WaitRow {
+  return { title: awaitedWords(session.there)(wait), ...waitEnd(session, wait, leads) };
 }
 
 /** When a wait began and, for a timer, when it ends: the day left out where it is today's. */
@@ -118,8 +137,9 @@ function Waits({
   readonly session: BaseSession;
   readonly node: RanNode;
 }): ReactNode {
+  const { ask: toClock } = useClockMenu(session);
   return node.standing.waits.map((wait) => {
-    const row = waitRow(session, wait);
+    const row = waitRow(session, wait, { toClock });
     return (
       <Row
         depth={node.depth + 1}

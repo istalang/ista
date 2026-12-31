@@ -35,6 +35,10 @@ const icons = {
     fill: 'M1.7 5.5a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0-3.8 0',
   },
   end: { outline: '', fill: 'M14 4h2v12h-2zM4 4v12l9-6z' },
+  clock: {
+    outline: 'M10 3.2a6.8 6.8 0 1 0 0 13.6a6.8 6.8 0 1 0 0-13.6M10 6.2V10l2.6 1.8',
+    fill: '',
+  },
 } as const;
 
 /** How a control is drawn: the one that plays, one that says words, or an icon alone. */
@@ -52,6 +56,12 @@ const sizes = {
 
 export type ControlSize = keyof typeof sizes;
 
+/** One that opens a choice: wider, for the mark that says so beside its icon. */
+const OPENS = 'w-[46px] gap-[3px] small:w-14';
+const DOWN = '▾';
+/** How it is drawn while what it opens is open. */
+const OPEN = 'justify-center bg-hover text-ink';
+
 export interface ControlProps {
   readonly title: string;
   /** What it does, in a line, where its title leaves anything to say. */
@@ -63,8 +73,34 @@ export interface ControlProps {
   readonly size?: ControlSize;
   /** What is written beside the icon, where it says more than the icon does. */
   readonly words?: string;
+  /** Whether what it opens is open, for one that opens a choice of things to do. */
+  readonly isExpanded?: boolean;
   readonly isDisabled: boolean;
   readonly onPress: () => void;
+}
+
+/** A control's icon by itself, `side` px square: beside the words of what the control opens. */
+export function ControlIcon({
+  icon,
+  side,
+}: {
+  readonly icon: keyof typeof icons;
+  readonly side: number;
+}): ReactNode {
+  const { outline, fill } = icons[icon];
+  return (
+    <svg aria-hidden="true" className="flex-none" height={side} viewBox="0 0 20 20" width={side}>
+      <path
+        d={outline}
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+      <path d={fill} fill="currentColor" />
+    </svg>
+  );
 }
 
 export function Control({
@@ -75,31 +111,28 @@ export function Control({
   look = 'plain',
   size = 'bar',
   words,
+  isExpanded,
   isDisabled,
   onPress,
 }: ControlProps): ReactNode {
-  const { outline, fill } = icons[icon];
   const { box, square, icon: side } = sizes[size];
   const drawn = words === undefined ? look : 'worded';
+  const width = isExpanded === undefined ? square : OPENS;
   return (
     <TippedButton
-      className={`flex flex-none cursor-pointer items-center border-0 text-[13px] disabled:cursor-default disabled:bg-transparent disabled:text-line3 ${box} ${drawn === 'worded' ? '' : square} ${looks[drawn]}`}
+      className={`flex flex-none cursor-pointer items-center border-0 text-[13px] disabled:cursor-default disabled:bg-transparent disabled:text-line3 ${box} ${drawn === 'worded' ? '' : width} ${isExpanded === true ? OPEN : looks[drawn]}`}
       isDisabled={isDisabled}
+      {...(isExpanded === undefined ? {} : { isExpanded })}
       onPress={onPress}
       said={about === undefined ? title : `${title}: ${about}`}
       {...(keys === undefined ? {} : { keys })}
     >
-      <svg aria-hidden="true" className="flex-none" height={side} viewBox="0 0 20 20" width={side}>
-        <path
-          d={outline}
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.7"
-        />
-        <path d={fill} fill="currentColor" />
-      </svg>
+      <ControlIcon icon={icon} side={side} />
+      {isExpanded === undefined ? null : (
+        <span aria-hidden="true" className="text-[10px]">
+          {DOWN}
+        </span>
+      )}
       {words === undefined ? null : (
         <span className="max-w-[190px] truncate small:max-w-[110px]">{words}</span>
       )}

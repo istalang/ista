@@ -2,6 +2,9 @@
  * The bottom panel: one bar, its tabs and then what the open one does (the panel's own buttons,
  * which it says inside itself, kit/place/in-bar.tsx), over the open panel. Its height, bar and
  * all, is dragged by its upper edge.
+ *
+ * The bar is one row at every width: what does not fit is scrolled to sideways. Wrapped, it took
+ * a third of a phone's page from the panel under it.
  */
 
 import { type ReactNode, useState } from 'react';
@@ -56,7 +59,7 @@ export function BottomPlace({
       unset="h-[226px]"
     >
       <Edge part="bottom" />
-      <div className="flex min-h-[42px] min-w-0 flex-none flex-wrap items-center gap-x-1 gap-y-1 border-line border-b bg-pane px-2.5 small:px-2">
+      <div className="flex min-h-[42px] min-w-0 flex-none items-center gap-x-1 overflow-x-auto border-line border-b bg-pane px-2.5 [scrollbar-width:none] small:px-2">
         <nav aria-label={LABEL} className="flex h-[41px] flex-none items-stretch gap-5 pr-1.5 pl-1">
           {panels.map((panel) => (
             <Tab

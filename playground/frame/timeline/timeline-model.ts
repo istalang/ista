@@ -35,6 +35,7 @@ import { clockTime, dayAndTime, dayOf, monthDayAndTime, yearOf } from '../../kit
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import { stretchWords } from '../../view/history/moment-words.ts';
 import { lookedAt } from '../../view/history/position.ts';
+import { holdsDue } from '../../view/pace/pace.ts';
 import type { PlacesHeld } from '../../view/pace/places-asked.ts';
 import { type RanNode, ranTree } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';
@@ -156,7 +157,7 @@ function coming(viewed: Viewed, year: number): Drawn[] {
         ];
   });
   const timers = timersOf(viewed, isEnded(viewed)).map(({ of, at, stands }): Drawn => {
-    if (stands === 'due') {
+    if (stands === 'due' && holdsDue(viewed)) {
       return {
         ran: of,
         at,
@@ -168,17 +169,23 @@ function coming(viewed: Viewed, year: number): Drawn[] {
       };
     }
     const when = dayAndTime(at, year);
+    if (stands !== 'ahead') {
+      // Nothing to press: over, it never goes off; due while playing, it is about to.
+      const how = stands === 'missed' ? 'never went off' : 'about to go off';
+      return {
+        ran: of,
+        at,
+        mark: { kind: 'due', words: `Timer due ${when}, ${how}`, press: undefined },
+      };
+    }
     return {
       ran: of,
       at,
-      mark:
-        stands === 'missed'
-          ? { kind: 'due', words: `Timer due ${when}, never went off`, press: undefined }
-          : {
-              kind: 'due',
-              words: `Timer due ${when}. Move to it`,
-              press: { kind: 'moveTo', timer: { of, at } },
-            },
+      mark: {
+        kind: 'due',
+        words: `Timer due ${when}. Move to it`,
+        press: { kind: 'moveTo', timer: { of, at } },
+      },
     };
   });
   return [...held, ...timers];

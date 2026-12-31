@@ -1,5 +1,5 @@
 /**
- * The timers that wait as a page shows them, for the Clock, the timeline and the debugger alike:
+ * The timers that wait as a page shows them, for the clock's menu, the timeline and the debugger alike:
  * read off what the starts and the contexts await (history/waits-stood.ts), at the present as at a
  * place gone by, and never told, since a page holds the waits and the clock already.
  */

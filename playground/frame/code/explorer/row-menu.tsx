@@ -1,7 +1,8 @@
 /** What is done to a row of the explorer's tree where the project is edited, in a menu of its own. */
 
 import type { ReactNode } from 'react';
-import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuTrigger } from 'react-aria-components';
+import { CardPopover } from '../../../view/page/card-popover.tsx';
 import { useFramePortal } from '../../../view/page/frame-portal.ts';
 import type { TreeEditing } from './editing.ts';
 import { placeOf, type TreeNode } from './file-tree.ts';
@@ -46,11 +47,11 @@ export function RowMenu({
         >
           <span aria-hidden="true">{MORE}</span>
         </Button>
-        <Popover
-          className="min-w-[150px] rounded-lg border border-line2 bg-card p-1 shadow-[0_14px_40px_oklch(0.1_0.01_250/0.45)]"
+        <CardPopover
           offset={4}
           placement="bottom end"
-          {...portal}
+          portal={portal}
+          sized="min-w-[150px] rounded-lg p-1"
         >
           <Menu
             className="outline-none"
@@ -62,7 +63,7 @@ export function RowMenu({
               </MenuItem>
             ))}
           </Menu>
-        </Popover>
+        </CardPopover>
       </MenuTrigger>
     </span>
   );

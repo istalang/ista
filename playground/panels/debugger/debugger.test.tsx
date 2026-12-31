@@ -158,7 +158,7 @@ describe('the debugger, by its tree', () => {
     press(approveWait);
     expect(view.get().opened).toEqual({ panel: 'answer', item: 1 });
     press(timerWait);
-    expect(view.get().opened?.panel).toBe('clock');
+    expect(view.get().opened?.panel).toBe('timeline');
   });
 
   it('says an answered call is held while paused', () => {
@@ -262,7 +262,7 @@ describe('the debugger, by what holds a context up', () => {
     );
   });
 
-  it('holds no timer of a run that ended: one due then never goes off, as the Clock says', () => {
+  it('holds no timer of a run that ended: one due then never goes off', () => {
     const { tell } = paneled(panel, dueHeld);
     expect(text()).toContain('Due, held');
     // Stopped, the context keeps the wait it stood on.

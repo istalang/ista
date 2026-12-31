@@ -12,8 +12,9 @@
  */
 
 import { type ReactNode, useSyncExternalStore } from 'react';
-import { Menu, MenuItem, MenuTrigger, Popover, Text } from 'react-aria-components';
+import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 import { Button } from '../../kit/blocks/button.tsx';
+import { CardPopover } from '../../view/page/card-popover.tsx';
 import { useFramePortal } from '../../view/page/frame-portal.ts';
 import type { WebShell } from '../web-shell.ts';
 
@@ -40,11 +41,11 @@ export function ExamplePicker({ shell }: { readonly shell: WebShell }): ReactNod
             {words.opens}
           </span>
         </Button>
-        <Popover
-          className="w-[340px] rounded-xl border border-line2 bg-card p-1.5 shadow-[0_14px_40px_oklch(0.1_0.01_250/0.45)] small:w-[min(340px,86cqw)]"
+        <CardPopover
           offset={8}
           placement="bottom start"
-          {...portal}
+          portal={portal}
+          sized="w-[340px] rounded-xl p-1.5 small:w-[min(340px,86cqw)]"
         >
           <Menu className="outline-none" onAction={(id) => shell.choose(String(id))}>
             {shell.examples.map(({ id, title, description }) => (
@@ -64,7 +65,7 @@ export function ExamplePicker({ shell }: { readonly shell: WebShell }): ReactNod
             ))}
           </Menu>
           <p className="mx-[11px] mt-1.5 mb-[7px] text-[12.5px] text-mute">{words.costs}</p>
-        </Popover>
+        </CardPopover>
       </MenuTrigger>
     </div>
   );

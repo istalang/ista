@@ -12,8 +12,6 @@ import { answerReport } from './answer/answer-report.ts';
 import { ToAnswer } from './answer/to-answer.tsx';
 import { Calls } from './calls/calls.tsx';
 import { callsReport } from './calls/calls-made.ts';
-import { Clock } from './clock/clock.tsx';
-import { clockReport } from './clock/timers-due.ts';
 import { Debugger } from './debugger/debugger.tsx';
 import { logsReport } from './logs/lines-logged.ts';
 import { Logs } from './logs/logs.tsx';
@@ -43,11 +41,6 @@ const panels = {
     title: 'To answer',
     place: { at: 'side', under: builtInIds.calls },
     panel: { default: ToAnswer, report: answerReport },
-  },
-  clock: {
-    title: 'Clock',
-    place: { at: 'side', under: builtInIds.debugger },
-    panel: { default: Clock, report: clockReport },
   },
 } as const satisfies Record<BuiltInId, Omit<BuiltIn, 'id'>>;
 
