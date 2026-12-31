@@ -15,8 +15,6 @@ import type { DatabaseState, RowsPage } from './shown.ts';
 
 const server = await postgresServer();
 
-const wroteThirty = /^30 rows written, [\d.]+ ms$/u;
-
 /** The interface of the shop's playground program, built as a page builds it. */
 function shopInterface() {
   const build = exampleBuild(shop);
@@ -46,7 +44,7 @@ it("publishes a Postgres database's tables by the catalog the build exports, and
   const inserted = await execute(
     "insert into notes (id, text) select n, 'note ' || n from generate_series(1, 30) n",
   );
-  expect(recording.described.get(inserted as never)?.result).toMatch(wroteThirty);
+  expect(recording.described.get(inserted as never)?.result).toBe('30 rows written');
 
   const last = () => recording.published.at(-1) as DatabaseState | undefined;
   await vi.waitFor(() => expect(last()?.tables[0]?.total).toBe(30), { timeout: 10_000 });

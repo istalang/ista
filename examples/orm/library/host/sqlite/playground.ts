@@ -33,7 +33,10 @@ function memoryDatabase(): Driver {
 const { externs, playground: part } = playgroundDatabase({
   opened: (scratch) =>
     scratch === undefined ? memoryDatabase() : sqliteDriver(join(scratch(), 'main.db')),
-  panel: '../playground/database-panel.tsx',
+  panels: {
+    list: '../playground/databases-panel.tsx',
+    database: '../playground/database-panel.tsx',
+  },
 });
 
 export const playground = part;

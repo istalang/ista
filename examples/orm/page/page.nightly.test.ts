@@ -2,8 +2,9 @@
  * The ORM's page in a real browser: the shop's
  * playground program in the page's own frame, its session and its runner each a worker, on SQLite's WebAssembly build.
  * What only a browser shows: the library's host module and panel held by the page's bundle at the addresses the
- * example lists them at, the Database panel drawn from a real run (tables, statements, schema), and a second run on a
- * database that is empty again, since a new runner is a new worker.
+ * example lists them at, the database listed under the files and opened as a tab of the main area (its schema, a
+ * table's rows by its tab or its box), its statements as lines of Logs among what the shop logged, and a second run on
+ * a database that is empty again, since a new runner is a new worker.
  *
  * Driven and read as a person does it, by the frame's own kit (playground/frame/frame-driven.test-kit.ts).
  */
@@ -44,16 +45,23 @@ const patience = 90_000;
 
 const OVER = 'The program is over.';
 
-/** The view of the Database panel named `name`, chosen. */
-const view = (database: Locator, name: string) =>
-  database.getByRole('radiogroup', { name: 'What is shown' }).getByRole('radio', { name }).click();
-
-/** The tables the panel lists, each with its total: `orders 1`. */
-const tablesListed = (database: Locator) =>
+/** The tabs of the database's panel: `Schema`, then each table with its total, `orders 1`. */
+const tabsListed = (database: Locator) =>
   database
-    .getByRole('radiogroup', { name: 'The table shown' })
+    .getByRole('radiogroup', { name: 'What is shown' })
     .getByRole('radio')
     .evaluateAll((radios) => radios.map((radio) => radio.textContent ?? ''));
+
+/** The database opened from its row under the files: its panel in the main area. */
+async function databaseOpened(page: Page): Promise<Locator> {
+  const listed = await panel(page, 'Databases');
+  await listed.getByRole('button', { name: mainListed }).click();
+  const database = page.getByRole('article', { name: 'Database', exact: true });
+  await database.waitFor();
+  return database;
+}
+
+const mainListed = /^main/u;
 
 /** Runs `main` to the end of its run. */
 async function ranToTheEnd(page: Page): Promise<void> {
@@ -66,11 +74,12 @@ async function ranToTheEnd(page: Page): Promise<void> {
 }
 
 /** What the host half says of the purchase's two lines, and where the page says they were written. */
-const wroteTwo = /2 rows written, [\d.]+ ms/u;
+const wroteTwo = /2 rows written/u;
 const lineOfPurchase = /purchase\.ista:\d+/u;
 const lineOfShop = /(?:main|migrate|playground|purchase)\.ista:\d+/u;
+const isStatement = /^\S+\s*statement/u;
 
-const sold = ['customers 1', 'order_lines 2', 'orders 1', 'products 2'];
+const sold = ['Schema', 'customers 1', 'order_lines 2', 'orders 1', 'products 2'];
 
 /** The page on the shop, its build taken and its stand-in loaded, nothing run. */
 async function opened(): Promise<Page> {
@@ -82,48 +91,64 @@ async function opened(): Promise<Page> {
   return page;
 }
 
-it('shows the shop on a database in the page: its schema first, then the tables and statements of a run, clean at every start', {
+it('shows the shop on a database in the page: listed under the files, its schema first, its statements in Logs, clean at every start', {
   timeout: 3 * longTestTimeout,
 }, async () => {
   const page = await opened();
 
-  // Before anything ran: an empty database, and the schema the program declares.
-  const database = await panel(page, 'Database');
-  await database.getByText('The table is declared, and no migration has made it yet.').waitFor();
+  // Before anything ran: an empty database under the files, opening on the schema the program declares.
+  const listed = await panel(page, 'Databases');
+  await listed.getByText('empty').waitFor();
+  const database = await databaseOpened(page);
+  expect(
+    await page.getByRole('button', { name: 'main', exact: true, pressed: true }).count(),
+    'its tab, named by the database',
+  ).toBe(1);
   await expect
-    .poll(() => tablesListed(database))
-    .toEqual(['customers 0', 'order_lines 0', 'orders 0', 'products 0']);
-  await view(database, 'Schema');
+    .poll(() => tabsListed(database))
+    .toEqual(['Schema', 'customers 0', 'order_lines 0', 'orders 0', 'products 0']);
   await database
     .getByRole('img', { name: 'The schema: customers, order_lines, orders, products' })
     .waitFor();
   expect(await database.locator('svg path').count(), 'a line a reference').toBeGreaterThan(1);
-  await view(database, 'Statements');
-  await database.getByText('No statements yet').waitFor();
+  await database.getByRole('radio', { name: 'orders 0' }).click();
+  await database.getByText('The table is declared, and no migration has made it yet.').waitFor();
 
   await ranToTheEnd(page);
+  await listed.getByText('4 tables').waitFor();
 
-  // Statements: SQL, what each gave and how long it took, and where it was run.
-  const statements = database.getByRole('listitem');
-  expect(await statements.count()).toBeGreaterThan(10);
-  const written = statements.filter({ hasText: 'insert into "order_lines"' }).first();
-  expect(await written.textContent()).toMatch(wroteTwo);
-  expect(await written.textContent(), 'its line in the shop').toMatch(lineOfPurchase);
+  // Statements: lines of Logs, in the run's order among what the shop logged, none of them listed in Calls.
+  const logs = await panel(page, 'Logs');
+  const lines = await logs.getByRole('listitem').allTextContents();
+  const statements = lines.filter((line) => isStatement.test(line));
+  expect(statements.length).toBeGreaterThan(10);
+  const written = statements.find((line) => line.includes('insert into "order_lines"')) ?? '';
+  expect(written).toMatch(wroteTwo);
+  expect(written, 'its line in the shop').toMatch(lineOfPurchase);
   // Every statement runs at one line of the library's: each row names the line of the shop that led to it.
-  const rows = await statements.allTextContents();
-  expect(rows.filter((row) => !lineOfShop.test(row))).toEqual([]);
+  expect(statements.filter((row) => !lineOfShop.test(row))).toEqual([]);
+  const applied = lines.findIndex((line) => line.includes('Applied 0001_initial'));
+  const created = lines.findIndex((line) => line.includes('create table'));
+  expect(created, 'a migration ran its statements before it was said applied').toBeGreaterThan(-1);
+  expect(created).toBeLessThan(applied);
+  expect(lines.findIndex((line) => line.includes('insert into "order_lines"'))).toBeGreaterThan(
+    applied,
+  );
+  const calls = await panel(page, 'Calls');
+  expect(await calls.getByText('insert into').count(), 'no statement is a call listed').toBe(0);
 
-  // Tables: what the database holds, the rows of a first page with their total.
-  await view(database, 'Tables');
-  await expect.poll(() => tablesListed(database)).toEqual(sold);
+  // Tables: what the database holds, the rows of a first page with their total, by a tab or from the schema.
+  await expect.poll(() => tabsListed(database)).toEqual(sold);
   await database.getByRole('radio', { name: 'products 2' }).click();
   await database.getByText('Rows 1 to 2 of 2').waitFor();
   expect(await database.getByRole('table').textContent()).toContain('lamp');
+  await database.getByRole('radio', { name: 'Schema' }).click();
+  await database.getByRole('button', { name: 'Rows of orders' }).click();
+  await database.getByText('Rows 1 to 1 of 1').waitFor();
 
   // A clean start: the database is empty again, so the same one order is written.
   await ranToTheEnd(page);
-  await expect.poll(() => tablesListed(database)).toEqual(sold);
-  await database.getByRole('radio', { name: 'orders 1' }).click();
+  await expect.poll(() => tabsListed(database)).toEqual(sold);
   await database.getByText('Rows 1 to 1 of 1').waitFor();
 });
 

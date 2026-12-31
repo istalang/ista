@@ -30,7 +30,10 @@ async function sessionOf(extern: ReturnType<typeof externNamed>) {
 it('keeps the database in the folder its base gives, and publishes its tables', async () => {
   const scratch = dirname(databasePath());
   const { default: externs, playground } = await loaded();
-  expect(playground).toMatchObject({ id: 'database', panels: [{ id: 'database' }] });
+  expect(playground).toMatchObject({
+    id: 'database',
+    panels: [{ id: 'databases' }, { id: 'database' }],
+  });
   const { recording, extern } = connectedTo(
     { externs, playground },
     { manifest: manifestOf(), scratch },

@@ -2,12 +2,12 @@
  * The shop's playground program under `ista dev`: the built
  * executable as a process of its own in this folder, `ista dev playground`, read and driven over HTTP by the page's
  * own projection, with no browser. What only the whole shows: the manifest's `playground` program and its host
- * (package.ista), the library's panel bundled for a page, `main` started from the page, the Database panel's three
- * readings of a real run (tables, statements, schema), and a second start on a database that is empty again.
+ * (package.ista), the library's panel bundled for a page, `main` started from the page, what the database's panels
+ * read of a real run (tables, schema), its statements as Logs lists them among the lines the shop logged, and a
+ * second start on a database that is empty again.
  *
- * The panel is read through what the page gives it (`panelSessionOf`) and by its own units (`report`,
- * `statementsShown`), so a call the base no longer ties to this stand-in, or words the host half no longer says,
- * fails here. A night's: it starts a process and its runner's thread, twice the shop's run.
+ * The panel is read through what the page gives it (`panelSessionOf`), so a call the base no longer ties to this
+ * stand-in, or words the host half no longer says, fails here. A night's: it starts a process and its runner's thread, twice the shop's run.
  */
 
 import { fileURLToPath } from 'node:url';
@@ -21,9 +21,7 @@ import {
 import type { Viewed } from '../../../src/playground/page/view.ts';
 import { tempProject } from '../../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
-import { report } from '../library/host/playground/database-panel.tsx';
 import type { DatabaseState } from '../library/host/playground/shown.ts';
-import { statementsShown } from '../library/host/playground/statements.ts';
 
 const shop = fileURLToPath(new URL('.', import.meta.url));
 
@@ -78,8 +76,8 @@ const sold = [
 
 const declared = ['customers', 'order_lines', 'orders', 'products'];
 
-/** What the host half says a settled statement took. */
-const took = /, [\d.]+ ms$/u;
+/** What the host half says a statement that wrote gave. */
+const gave = /^\d+ rows? written$/u;
 
 /** A module of the shop's own, none of the library's. */
 const shopsOwn = /^\/pkg\//u;
@@ -129,28 +127,41 @@ describe("ista dev on the shop's playground program", { timeout: 2 * longTestTim
     expect(products?.rows).toHaveLength(2);
     expect(products?.rows.flat()).toEqual(expect.arrayContaining(['lamp', 'chair']));
 
-    // Statements: the recorded calls of the library's `execute`, each with what the panel says of it.
-    const { inside, elsewhere } = statementsShown(session());
-    expect(elsewhere).toBe(0);
-    expect(inside.length, 'the statements of the migrations and the purchase').toBeGreaterThan(10);
-    expect(report(session())).toEqual({ count: inside.length, elsewhere: 0, attention: false });
-    const insert = inside.find(({ sql }) => sql.startsWith('insert into "order_lines"'));
+    // Statements: the recorded calls of the library's `execute`, each a line of Logs by what the part says of it.
+    const statements = session().calls.filter(({ words }) => words?.listed === 'logs');
+    expect(statements.length, 'the statements of the migrations and the purchase').toBeGreaterThan(
+      10,
+    );
+    expect(
+      session().calls.filter(
+        ({ words }) => words?.listed !== 'logs' && words?.listed !== 'nowhere',
+      ),
+      'none of its calls is listed in Calls',
+    ).toEqual([]);
+    const sqlOf = ({ words }: (typeof statements)[number]) => words?.title ?? '';
+    const insert = statements.find((call) => sqlOf(call).startsWith('insert into "order_lines"'));
     expect(insert, 'the purchase wrote its lines').toBeDefined();
-    expect(insert?.parameters.length, 'its parameters').toBeGreaterThan(0);
-    expect(insert?.failure).toBeUndefined();
-    expect(insert?.call.by, 'the context that ran it').toEqual({ context: 'purchase' });
-    for (const { call, sql } of inside) {
-      expect(call.words?.title, 'described by its SQL').toBe(sql);
-      expect(call.words?.result, `how long \`${sql}\` took`).toMatch(took);
+    expect(insert?.words, 'what it gave').toMatchObject({ noun: 'statement' });
+    expect(insert?.words?.result, 'what it gave').toMatch(gave);
+    expect(insert?.words?.failed).toBeUndefined();
+    expect(insert?.by, 'the context that ran it').toEqual({ context: 'purchase' });
+    for (const call of statements) {
       // Run at one line of the library's, and led to by a line of the shop's own, which is what its row shows.
-      expect(call.site, `the line \`${sql}\` was run at`).toMatchObject({ whose: 'library' });
-      expect(call.authorSite?.module, `the line that led to \`${sql}\``).toMatch(shopsOwn);
+      expect(call.site, `the line \`${sqlOf(call)}\` was run at`).toMatchObject({
+        whose: 'library',
+      });
+      expect(call.authorSite?.module, `the line that led to \`${sqlOf(call)}\``).toMatch(shopsOwn);
     }
     // Each statement of the purchase leads to the line of the purchase that wrote it, not all to one.
-    expect(insert?.call.authorSite?.module).toBe('/pkg/purchase');
-    const order = inside.find(({ sql }) => sql.startsWith('insert into "orders"'));
-    expect(order?.call.authorSite?.module).toBe('/pkg/purchase');
-    expect(order?.call.authorSite?.line).toBeLessThan(insert?.call.authorSite?.line ?? 0);
+    expect(insert?.authorSite?.module).toBe('/pkg/purchase');
+    const order = statements.find((call) => sqlOf(call).startsWith('insert into "orders"'));
+    expect(order?.authorSite?.module).toBe('/pkg/purchase');
+    expect(order?.authorSite?.line).toBeLessThan(insert?.authorSite?.line ?? 0);
+    // In the run's one order with the lines logged: a migration's statements stand before the line saying it applied.
+    const applied = first.logs.find(({ text }) => text === 'Applied 0001_initial');
+    const created = statements.find((call) => sqlOf(call).startsWith('create table'));
+    expect(created?.order).toBeLessThan(applied?.order ?? 0);
+    expect(insert?.order).toBeGreaterThan(applied?.order ?? 0);
 
     // Once the run ended the part answers no more: the panel has what was last published.
     expect(
@@ -170,6 +181,8 @@ describe("ista dev on the shop's playground program", { timeout: 2 * longTestTim
     );
     expect(second.logs.map(({ text }) => text)).toContain('Applied 0001_initial');
     expect(totals(session().state)).toEqual(sold);
-    expect(statementsShown(session()).inside).toHaveLength(inside.length);
+    expect(session().calls.filter(({ words }) => words?.listed === 'logs')).toHaveLength(
+      statements.length,
+    );
   });
 });

@@ -1,16 +1,17 @@
 /**
  * @vitest-environment happy-dom
  *
- * The Database panel (database-panel.tsx) over a recording session, with no host half and no run: its three views, its
- * empty states, what its tab counts, and what it still shows once the run is over.
+ * The Database panel (database-panel.tsx) over a recording session, with no host half and no run: its schema, a tab
+ * per table, its empty states, what its tab is called, and what it still shows once the run is over; and the list of
+ * the databases that opens it (databases-panel.tsx).
  */
 
-import type { PanelSession } from '@istalang/ista/playground';
 import { recordingSession } from '@istalang/ista/playground/testing';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { manifestOf, statementCall } from './database.test-kit.ts';
-import DatabasePanel, { report } from './database-panel.tsx';
+import { manifestOf } from './database.test-kit.ts';
+import DatabasePanel, { titleOf } from './database-panel.tsx';
+import DatabasesPanel from './databases-panel.tsx';
 import { tablesDeclared } from './discovered.ts';
 import { type DatabaseState, pageSize, type RowsAsked, type TableShown } from './shown.ts';
 
@@ -34,6 +35,7 @@ const notesOf = (total: number): TableShown => ({
 });
 
 const stateOf = (...tables: readonly TableShown[]): DatabaseState => ({
+  name: 'main',
   dialect: 'SQLite',
   tables,
   declared,
@@ -54,26 +56,8 @@ function drawn(reads: Reads) {
   return recording;
 }
 
-const view = (name: string | RegExp) => fireEvent.click(screen.getByRole('radio', { name }));
-const statements = /^Statements \d+$/u;
+const view = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-
-const purchase = { context: 'purchase' } as const;
-
-/** Three statements: two of the start `main`, the second refused, and one of the context `purchase` it began. */
-const calls = [
-  { sql: 'create table notes (id integer)', result: 'nothing written, 0.2 ms' },
-  {
-    sql: 'insert into notes (id, text) values (?1, ?2)',
-    parameters: [1, "it's"],
-    outcome: { _type: 'Err', error: { _type: 'Constraint', kind: 'unique', name: 'notes.id' } },
-  },
-  { sql: 'select id from notes', by: purchase, result: '1 row read, 0.1 ms' },
-].map((made, at) => statementCall(at + 1, made));
-
-const contexts = new Map([
-  ['purchase', { kind: 'context', name: 'purchase', parent: { start: 'main' } }],
-]) as unknown as PanelSession['contexts'];
 
 describe('the Database panel', () => {
   it('says so before its host half published anything', () => {
@@ -81,15 +65,20 @@ describe('the Database panel', () => {
     expect(text()).toContain('Nothing to show yet');
   });
 
-  it('lists the tables the schema declares before a migration made them, each with its columns', () => {
+  it('is called by the database it was opened at', () => {
+    expect(titleOf('main')).toBe('main');
+    expect(titleOf(undefined)).toBeUndefined();
+  });
+
+  it('opens on the schema, with a tab for each table the schema declares, made or not yet', () => {
     drawn({ state: stateOf(), run: live });
     expect(screen.getAllByRole('radio').map((radio) => radio.textContent)).toEqual([
-      'Tables',
-      'Statements 0',
       'Schema',
       'authors 0',
       'notes 0',
     ]);
+    expect(screen.getByRole('img', { name: 'The schema: authors, notes' })).toBeTruthy();
+    view('authors 0');
     expect(text()).toContain('No rows in authors');
     expect(text()).toContain('The table is declared, and no migration has made it yet.');
     expect(text()).toContain('idinteger, key');
@@ -110,7 +99,7 @@ describe('the Database panel, by the tables it lists', () => {
     expect(text()).toContain('_orm_done 1');
     cleanup();
     drawn({ state: { ...stateOf(), declared: [] }, run: live });
-    expect(text()).toContain('No tables declared');
+    expect(screen.getAllByRole('radio').map((radio) => radio.textContent)).toEqual(['Schema']);
   });
 
   it('writes a cell of a column declared a time to the minute, and nothing as none', () => {
@@ -197,87 +186,30 @@ describe('the Database panel, looking back', () => {
     expect(did).toEqual([]);
   });
 
-  it('says so where what it held then is no longer kept, its statements still of the place', () => {
-    drawn({ state: undefined, isStateLost: true, run: live, looksBack: true, calls });
+  it('says so where what it held then is no longer kept', () => {
+    drawn({ state: undefined, isStateLost: true, run: live, looksBack: true });
     expect(text()).toContain('No longer kept');
     expect(text()).not.toContain('Nothing to show yet');
-    view('Schema');
-    expect(text()).toContain('No longer kept');
-    view(statements);
-    expect(text()).toContain('create table notes (id integer)');
-  });
-});
-
-describe("the Database panel's statements", () => {
-  it('lists the statements newest first: SQL, when, what each gave, its parameters by placeholder, how it failed, its line and who ran it', () => {
-    const { did } = drawn({ state: stateOf(), run: live, calls, contexts });
-    view(statements);
-    const [third, second, first] = screen.getAllByRole('listitem');
-    expect(third?.textContent).toContain('select id from notes');
-    expect(third?.textContent).toContain('Thu 1 Jan, 00:00. 1 row read, 0.1 ms');
-    expect(third?.textContent).not.toContain('Failed');
-    expect(second?.textContent).toContain('?1 = 1, ?2 = "it\'s"');
-    expect(second?.textContent).toContain('Failed');
-    expect(second?.textContent).toContain('Constraint: unique notes.id');
-    expect(first?.textContent).toContain('nothing written, 0.2 ms');
-    fireEvent.click(within(second as HTMLElement).getByRole('button', { name: 'main:12' }));
-    fireEvent.click(within(third as HTMLElement).getByRole('button', { name: 'purchase' }));
-    expect(did).toEqual([
-      { kind: 'openSource', location: calls[1]?.authorSite },
-      { kind: 'select', selection: purchase },
-    ]);
-  });
-
-  it('says how long a statement took where it failed too', () => {
-    const refused = statementCall(1, {
-      sql: 'insert into nowhere values (1)',
-      outcome: { _type: 'Err', error: { _type: 'Invalid', message: 'no such table: nowhere' } },
-      // What the host half describes a refusal with (database.ts `settled`).
-      result: 'nothing written, 0.3 ms',
-    });
-    drawn({ state: stateOf(), run: live, calls: [refused] });
-    view(statements);
-    const [row] = screen.getAllByRole('listitem');
-    expect(row?.textContent).toContain('Failed');
-    expect(row?.textContent).toContain('no such table: nowhere');
-    expect(row?.textContent).toContain('0.3 ms');
-  });
-
-  it('shows the statements the selection covers, a context it began among them, and counts the rest', () => {
-    const { session, did } = drawn({
-      state: stateOf(),
-      run: live,
-      calls,
-      contexts,
-      selection: purchase,
-    });
-    view(statements);
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    expect(text()).toContain('2 more statements in other contexts');
-    fireEvent.click(screen.getByRole('button', { name: 'Show everything' }));
-    expect(did).toEqual([{ kind: 'select', selection: undefined }]);
-    expect(report(session)).toEqual({ count: 1, elsewhere: 2, attention: false });
-    const whole = recordingSession<DatabaseState>({
-      calls,
-      contexts,
-      selection: { start: 'main' },
-    });
-    expect(report(whole.session)).toEqual({ count: 3, elsewhere: 0, attention: true });
   });
 });
 
 describe("the Database panel's schema", () => {
-  it('says so where nothing was run, and where the program exports no schema', () => {
+  it('says so where the program exports no schema', () => {
     drawn({ state: { ...stateOf(), declared: [] }, run: live });
-    view(statements);
-    expect(text()).toContain('No statements yet');
-    view('Schema');
     expect(text()).toContain('No schema');
+  });
+
+  it("shows a table's rows where its box is pressed", () => {
+    drawn({ state: stateOf(notesOf(2)), run: live });
+    press('Rows of notes');
+    expect(screen.getByRole('radio', { name: 'notes 2' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    expect(text()).toContain('Rows 1 to 2 of 2');
   });
 
   it('draws the schema: a box a table, its key marked, a line a reference', () => {
     drawn({ state: stateOf(), run: live });
-    view('Schema');
     const diagram = screen.getByRole('img', { name: 'The schema: authors, notes' });
     expect(diagram.querySelectorAll('rect')).toHaveLength(2);
     expect(diagram.textContent).toContain('idkey');
@@ -290,7 +222,6 @@ describe("the Database panel's schema", () => {
 
   it('runs a reference along the lane between its two boxes, from the side of each, behind neither', () => {
     drawn({ state: stateOf(), run: live });
-    view('Schema');
     const [line, ...others] = screen.getByRole('img').querySelectorAll('path');
     expect(others).toHaveLength(0);
     const [fromX, , along, , toX] = (line?.getAttribute('d') ?? '').match(/-?[\d.]+/gu) ?? [];
@@ -298,12 +229,31 @@ describe("the Database panel's schema", () => {
     expect(Number(along)).toBeGreaterThan(lane.left);
     expect(Number(along)).toBeLessThan(lane.right);
   });
+});
 
-  it('shows the statements, the one opened at marked, when another panel opens it at a statement', () => {
-    drawn({ state: stateOf(), run: live, calls, contexts, item: 2 });
-    const [, second] = screen.getAllByRole('listitem');
-    expect(second?.getAttribute('aria-current')).toBe('true');
-    view('Schema');
-    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+describe('the list of databases', () => {
+  const listed = (reads: Reads) => {
+    const recording = recordingSession<DatabaseState>(reads);
+    render(<DatabasesPanel session={recording.session} />);
+    return recording;
+  };
+
+  it('names the database with how many tables it holds, one only declared being none yet', () => {
+    listed({ state: stateOf(notesOf(2)), run: live });
+    expect(screen.getByRole('button').textContent).toBe('main1 table');
+    cleanup();
+    listed({ state: stateOf(), run: live });
+    expect(screen.getByRole('button').textContent).toBe('mainempty');
+  });
+
+  it('opens the database in the main area, at its name', () => {
+    const { did } = listed({ state: stateOf(notesOf(2)), run: live });
+    fireEvent.click(screen.getByRole('button'));
+    expect(did).toEqual([{ kind: 'open', panel: 'database', item: 'main' }]);
+  });
+
+  it('says so before its host half published anything', () => {
+    listed({});
+    expect(text()).toContain('Read once a build is loaded.');
   });
 });

@@ -12,7 +12,10 @@ const driver = await memoryDriver();
 
 const { externs, playground: part } = playgroundDatabase({
   opened: () => driver,
-  panel: '../playground/database-panel.tsx',
+  panels: {
+    list: '../playground/databases-panel.tsx',
+    database: '../playground/database-panel.tsx',
+  },
 });
 
 export const playground = part;

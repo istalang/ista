@@ -147,10 +147,11 @@
         // Host modules, which `ista run` takes by their default export.
         "examples/orm/library/host/environment.ts",
         "examples/orm/library/host/files.ts",
-        // Its playground hosts and their panel, which a page takes by its default export.
+        // Its playground hosts and their panels, which a page takes by their default export.
         "examples/orm/library/host/sqlite/playground.ts",
         "examples/orm/library/host/sqlite-wasm/playground.ts",
         "examples/orm/library/host/playground/database-panel.tsx",
+        "examples/orm/library/host/playground/databases-panel.tsx",
         // The playground's fixture plug-in: a host module, and its panels, which a page takes by
         // their default export (docs/arch/playground-plugins.md).
         "src/playground/testing/fixture/host/*.ts",

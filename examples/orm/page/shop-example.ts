@@ -21,10 +21,13 @@ const shopFolder = '../shop/';
 const fromShop = (file: string) =>
   file.startsWith(shopFolder) ? file.slice(shopFolder.length) : file;
 
-/** Where the page's bundle holds the library's host module and its panel. */
+/** Where the page's bundle holds the library's host module and its two panels. */
 export const address = {
   host: 'orm:/host/sqlite-wasm/playground.ts',
-  panel: 'orm:/host/playground/database-panel.tsx',
+  panels: {
+    list: 'orm:/host/playground/databases-panel.tsx',
+    database: 'orm:/host/playground/database-panel.tsx',
+  },
 } as const;
 
 /** The path the shop mounts the library at (shop/package.ista). */
