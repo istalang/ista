@@ -101,3 +101,15 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 - **Why:** it needs a resolver of our own or a rebundle at every change, for a case a person meets
   rarely and cures by saving any file of the panel.
 - **Alternatives:** rebundle every panel at every change (slower edits for all).
+
+## A `returned` moment keeps its value
+
+- **Question:** P5f's types, as the design had them, give a `returned` moment no value: a call into
+  a context that still waits now says what it returned nowhere (its standing is `waiting`). Two tests
+  changed meaning for it. Accept, or put the value back?
+- **Decided:** put it back: a `returned` moment carries its `RecordedValue`. P5a pays it in wave 3
+  and amends `design-session.md`.
+- **Why:** P5f was to change no behaviour, and what a call returned is what a person stepping
+  through a run asks first; the design's type was my mistake.
+- **Alternatives:** accept the loss, since no panel shows the value today.
+- **Shows in:** `debts.md § P5a`, P5a's report.
