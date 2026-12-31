@@ -8,6 +8,7 @@ const start = (name: string, called: string): EventOf<'start'> => ({
   kind: 'start',
   name,
   function: called,
+  isMain: called === '/pkg/main.main',
   state: 'waiting',
   waits: [],
 });

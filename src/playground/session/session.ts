@@ -255,9 +255,8 @@ export class Session {
       // or another start of `main` began the run first. It is decided again.
       return this.#start(asked, by);
     }
-    const { refusal } = this.#kept;
-    if (refusal !== undefined) {
-      return refused(`Nothing was started. ${refusal}`);
+    if (this.#kept.refusal !== undefined) {
+      return refused(`Nothing was started. ${this.#kept.refusal}`);
     }
     return this.#begin(runner, kind, asked, by);
   }
@@ -281,7 +280,7 @@ export class Session {
       this.#contextCalls.make(runner, call, by, this.#kept.standing);
     } else {
       live.isServing = false;
-      this.#kept.standing.started(name, function_);
+      this.#kept.standing.started(name, function_, isMain);
       runner.turn({ kind: 'start', name, function: function_, arguments: passed });
     }
     this.#tellRun();
@@ -356,8 +355,8 @@ export class Session {
         return;
       default:
         this.#kept.heard(told);
-        if (told.kind === 'ended' && told.start === 'main' && told.end.kind === 'failed') {
-          this.#mainFailed(told.end.message);
+        if (told.kind === 'ended' && told.end.kind === 'failed') {
+          this.#startFailed(told.start, told.end.message);
         }
         this.#pacing.pace();
     }
@@ -371,10 +370,11 @@ export class Session {
     }
   }
 
-  /** `main` failed: the run ends as its panic, unless a crash let through is what failed it. */
-  #mainFailed(message: string): void {
-    if (this.#run.life === 'live' && this.#kept.calls.crashedBy === undefined) {
-      this.#ended({ how: 'panicked', start: 'main', message });
+  /** A start failed: `main`'s ends the run as its panic, unless a crash let through is what failed it. */
+  #startFailed(start: string, message: string): void {
+    const { standing, calls } = this.#kept;
+    if (standing.isMain(start) && this.#run.life === 'live' && calls.crashedBy === undefined) {
+      this.#ended({ how: 'panicked', start, message });
     }
   }
 

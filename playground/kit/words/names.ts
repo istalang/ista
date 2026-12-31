@@ -20,16 +20,13 @@ export interface Ran {
   readonly contexts: ReadonlyMap<string, EventOf<'context'>>;
 }
 
-/** The start key of a program's `main`, as its session names that start. */
-const MAIN = 'main';
-
 /**
  * A start: `main`, or its function and its number among the run's starts of that function, in
  * the order they began: `requestLeave 1`.
  */
 export function startWords(start: EventOf<'start'>, { starts }: Pick<Ran, 'starts'>): string {
   const called = functionName(start.function);
-  if (start.name === MAIN) {
+  if (start.isMain) {
     return called;
   }
   return `${called} ${numberAmong(start, starts.values())}`;

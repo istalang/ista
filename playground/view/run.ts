@@ -42,12 +42,12 @@ export function callWords({ key, words }: EventOf<'call'>): string {
   return words?.title ?? functionName(key);
 }
 
-/** The name the session gives the start of the program's `main`. */
-const mainStart = 'main';
+const mainOf = ({ starts }: Pick<Viewed, 'starts'>) =>
+  [...starts.values()].find(({ isMain }) => isMain);
 
 /** Whether the program's `main` runs now. */
 export const mainRuns = (viewed: Pick<Viewed, 'starts' | 'run'>): boolean =>
-  viewed.starts.has(mainStart) && !isEnded(viewed);
+  mainOf(viewed) !== undefined && !isEnded(viewed);
 
 /** Whether the run started with the program's `main`. */
-export const ranMain = ({ starts }: Pick<Viewed, 'starts'>): boolean => starts.has(mainStart);
+export const ranMain = (viewed: Pick<Viewed, 'starts'>): boolean => mainOf(viewed) !== undefined;

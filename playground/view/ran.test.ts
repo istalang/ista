@@ -13,6 +13,7 @@ const start = (state: Standing['state']): EventOf<'start'> => ({
   kind: 'start',
   name: 'main',
   function: '/pkg/main.main()',
+  isMain: true,
   state,
   waits: [],
 });

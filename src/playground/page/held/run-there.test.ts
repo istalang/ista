@@ -182,7 +182,12 @@ describe('a run looked back at, from what a page holds', () => {
       { ...moment(2), what: { kind: 'saved', awaited: undefined }, stood: waited } as const,
       moment(3),
     ];
-    const named = { kind: 'start', name: 'main', function: '/pkg/main.main()' } as const;
+    const named = {
+      kind: 'start',
+      name: 'main',
+      function: '/pkg/main.main()',
+      isMain: true,
+    } as const;
     const job = { kind: 'context', name: 'job', parent: undefined } as const;
     const more = {
       moments,

@@ -164,9 +164,12 @@ export type EventBody =
   /** A start, as it stands: live code its session started, which commits nothing. */
   | ({
       readonly kind: 'start';
+      /** The session's own spelling, which tells it from another and says nothing more. */
       readonly name: string;
       /** Its start key. */
       readonly function: string;
+      /** Whether it is the start of the program's `main`, the one a run begins with. */
+      readonly isMain: boolean;
     } & Standing)
   /**
    * A context, as it stands by its last commit. `parent` is what of the program made it.

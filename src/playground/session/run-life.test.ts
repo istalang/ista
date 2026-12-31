@@ -150,7 +150,10 @@ describe('a run', () => {
       (await done({ kind: 'start', function: '/pkg/main.other()', arguments: '[]' })).ran,
     );
     const both = await leftToPerson(2);
-    expect([...both.starts.keys()]).toEqual(['main', name]);
+    expect([...both.starts.values()].map(({ name: each, isMain }) => [each, isMain])).toEqual([
+      ['main', true],
+      [name, false],
+    ]);
     expect(both.calls.get(2)?.by).toEqual({ start: name });
     await startMain();
     const clean = await until(

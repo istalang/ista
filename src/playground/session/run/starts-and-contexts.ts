@@ -121,6 +121,9 @@ export class StartsAndContexts {
     return 'context' in of ? this.isAtRest(of.context) : start !== undefined && isOver(start);
   }
 
+  /** Whether the start `name` is the one of the program's `main`. */
+  readonly isMain = (name: string): boolean => this.#starts.get(name)?.isMain === true;
+
   /** Whether something of the run `timer` is of awaits a timer due by then. */
   awaitsTimer({ of, at }: TimerNamed): boolean {
     const known = 'start' in of ? this.#starts.get(of.start) : this.#contexts.get(of.context);
@@ -133,10 +136,9 @@ export class StartsAndContexts {
     return (known?.heard ?? []).map(({ wait }) => this.awaited(of, wait));
   }
 
-  started(name: string, function_: string): void {
-    this.#set({ kind: 'start', name, function: function_, state: 'running', heard: [] });
-    const stood: Stood = { ...begun, runs: true, as: { state: 'running' } };
-    this.#seams.moments.stood({ start: name }, stood);
+  started(name: string, called: string, isMain: boolean): void {
+    this.#set({ kind: 'start', name, function: called, isMain, state: 'running', heard: [] });
+    this.#seams.moments.stood({ start: name }, { ...begun, runs: true, as: { state: 'running' } });
   }
 
   /** A start `by` asked is to make the context `name`: said of it once it is known. */

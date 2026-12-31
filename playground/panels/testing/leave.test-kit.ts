@@ -194,6 +194,7 @@ const requested = (more: Partial<EventOf<'start'>> = {}): EventOf<'start'> => ({
   kind: 'start',
   name: request.start,
   function: keys.requestLeave,
+  isMain: false,
   state: 'waiting',
   waits: [
     {
@@ -322,7 +323,7 @@ export const contextReturned: readonly EventBody[] = [
 /** The program's `main` under way, beside the rest. */
 export const mainRunning: readonly EventBody[] = [
   ...waiting,
-  { kind: 'start', name: 'main', function: keys.main, state: 'waiting', waits: [] },
+  { kind: 'start', name: 'main', function: keys.main, isMain: true, state: 'waiting', waits: [] },
 ];
 
 /** A call nothing answers whose type is no `Result`: left for the person, with no failure to expect. */
