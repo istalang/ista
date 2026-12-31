@@ -54,6 +54,7 @@ describe("a page's view", () => {
     for (let line = 0; line < passingKept + 5; line += 1) {
       events.emit({
         kind: 'log',
+        order: line + 1,
         level: 'info',
         text: String(line),
         fields: '{}',

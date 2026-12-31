@@ -23,7 +23,8 @@ import type { Answered } from '../../protocol/page-commands.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import type { RanBy } from '../../protocol/ran-by.ts';
 import { type RunThere, runThere } from '../held/run-there.ts';
-import type { View, Viewed } from '../view.ts';
+import type { OpenedPanel, View, Viewed } from '../view.ts';
+import { itemName } from './item-name.ts';
 import { panelNamed } from './panel-named.ts';
 
 /** What the `session` of any panel of a page holds, whoever brought the panel. */
@@ -57,6 +58,17 @@ export interface PageSession {
    * (the opener's own, else one of the page's), or another plug-in's by its key (panel-named.ts).
    */
   readonly open: (panel: string, item?: unknown) => void;
+  /**
+   * The opening it was last shown by, at `item`: another at each `open` of it, the same item or
+   * not, so what a person chose in it since holds until the next. None where nothing opened it,
+   * or a new run began since.
+   */
+  readonly opening: object | undefined;
+  /**
+   * Whether the tab in front in the main area is that of the panel so named (as `open` names
+   * one), at `item`: what a list of things a main panel opens marks the open one by.
+   */
+  readonly isInFront: (panel: string, item?: unknown) => boolean;
   readonly start: (
     function_: string,
     arguments_?: readonly unknown[],
@@ -98,11 +110,24 @@ export const isLive = ({ run }: Pick<PageSession, 'run'>): boolean =>
  */
 const paceOf = (paused: boolean) => (paused ? 'paused' : 'playing');
 
-/** What the panel keyed `panel` reads and does of the page, as `view` stands; `panel` none for the frame itself. */
-export function pageSessionOf(view: View, panel: string | undefined): PageSession {
+/** Whether `front`, the main tab in front, is that of the panel keyed `key` at `item`. */
+const isTabOf = (front: OpenedPanel | undefined, key: string, item: unknown): boolean =>
+  front !== undefined && front.panel === key && itemName(front.item) === itemName(item);
+
+/**
+ * The session of the page's own panel `panel`, or of the page with none. `front` is the tab of a
+ * panel in front in the main area, by its key and item, which only what draws the tabs knows:
+ * none where a file is in front, or nothing draws tabs.
+ */
+export function pageSessionOf(
+  view: View,
+  panel: string | undefined,
+  front?: OpenedPanel,
+): PageSession {
   const viewed = view.get();
   const there = runThere(viewed);
   const { life = 'none', paused = false, build } = viewed.run ?? {};
+  const opening = panel !== undefined && viewed.opened?.panel === panel ? viewed.opened : undefined;
   return {
     manifest: viewed.build?.taken?.interface,
     run: { life: life === 'live' ? paceOf(paused) : life, build },
@@ -112,8 +137,10 @@ export function pageSessionOf(view: View, panel: string | undefined): PageSessio
     contexts: there.contexts,
     looksBack: viewed.position !== undefined,
     build: viewed.build,
-    item: panel !== undefined && viewed.opened?.panel === panel ? viewed.opened.item : undefined,
+    item: opening?.item,
+    opening,
     open: view.open,
+    isInFront: (named, item) => isTabOf(front, panelNamed(named, undefined, viewed.standIns), item),
     start: (function_, arguments_ = []) =>
       view.send({ kind: 'start', function: function_, arguments: encodeJson(arguments_) }),
     call: (context, function_, arguments_ = []) =>
@@ -123,14 +150,20 @@ export function pageSessionOf(view: View, panel: string | undefined): PageSessio
 }
 
 /** The session of the panel keyed `panel` (`panelKey`) of the stand-in `standIn`, as `view` stands. */
-export function panelSessionOf(view: View, standIn: string, panel: string): PanelSession {
+export function panelSessionOf(
+  view: View,
+  standIn: string,
+  panel: string,
+  front?: OpenedPanel,
+): PanelSession {
   const viewed = view.get();
   const there = runThere(viewed);
   const { host } = viewed.standIns.get(standIn) ?? {};
   const then = there.standIns.get(standIn);
   return {
-    ...pageSessionOf(view, panel),
+    ...pageSessionOf(view, panel, front),
     open: (named, item) => view.open(panelNamed(named, standIn, viewed.standIns), item),
+    isInFront: (named, item) => isTabOf(front, panelNamed(named, standIn, viewed.standIns), item),
     state: then?.state,
     isStateLost: host !== undefined && then === undefined,
     send: (command) => view.send({ kind: 'standIn', id: standIn, command }),

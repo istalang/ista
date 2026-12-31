@@ -27,6 +27,7 @@ import type { Delegation, JobLink } from '../../../runtime/observer/jobs.ts';
 import type { InputChecks } from '../../build/input-check.ts';
 import type { Answerer, EventOf } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';
+import { listedOf } from '../../protocol/runner/call-listed.ts';
 import type { CallWords, Outcome, Told } from '../../protocol/runner/runner-told.ts';
 
 type CallShown = EventOf<'call'>;
@@ -36,6 +37,8 @@ type Called = Extract<Told, { kind: 'called' }>;
 interface CallSeams {
   readonly emit: (event: CallShown) => void;
   readonly now: () => number;
+  /** The next number of the run's one order of what a page lists by it: a call asked, a line logged. */
+  readonly order: () => number;
   /** Where in the run what happens now does: by the code of `by` as its stream stands, by no stream's with none. */
   readonly where: (by: RanBy | undefined) => Where;
   readonly check: InputChecks['answer'];
@@ -99,7 +102,7 @@ export class Calls {
   }
 
   /**
-   * The first call held that its stand-in described as plumbing of its own (`CallWords.quiet`):
+   * The first call held that its stand-in described as plumbing of its own (`CallWords.listed` nowhere):
    * no line of the program's, so no stop, and its answer passes by itself.
    */
   get plumbingHeld(): number | undefined {
@@ -107,7 +110,7 @@ export class Calls {
   }
 
   #isPlumbing(call: number): boolean {
-    return this.#calls.get(call)?.words?.quiet === true;
+    return listedOf(this.#calls.get(call)?.words) === 'nowhere';
   }
 
   /** Whether a call is open: one its module, or the person, may still answer. */
@@ -190,6 +193,7 @@ export class Calls {
     this.#set({
       kind: 'call',
       call,
+      order: this.#seams.order(),
       state: 'open',
       toAnswer: false,
       key,

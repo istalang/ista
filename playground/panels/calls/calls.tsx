@@ -62,7 +62,7 @@ export function Calls({ session }: { readonly session: BaseSession }): ReactNode
   // folded since is unfolded again.
   useLedInto(
     'calls',
-    session.item === undefined ? undefined : session.now.opened,
+    session.item === undefined ? undefined : session.opening,
     (holds(open) && TO_ANSWER) || (holds(answered) && ANSWERED) || undefined,
   );
   return (

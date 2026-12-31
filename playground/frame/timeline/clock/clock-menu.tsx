@@ -13,7 +13,7 @@
 
 import { type ReactNode, type SyntheticEvent, useCallback, useRef } from 'react';
 import { Button, Dialog } from 'react-aria-components';
-import { TextInput } from '../../../kit/blocks/field.tsx';
+import { TextInput } from '../../../kit/blocks/fields/field.tsx';
 import { usePageState } from '../../../kit/page-state.ts';
 import { ranWords } from '../../../kit/words/names.ts';
 import { dayAndTime, TIME_TYPED_FORM, yearOf } from '../../../kit/words/times.ts';
@@ -63,7 +63,7 @@ function GoTo({
   return (
     <form className="px-2.5 pt-1 pb-1.5" onSubmit={asked}>
       <TextInput
-        isLabelBeside={true}
+        stands="beside"
         label={GO_TO}
         onChange={(to) => setTyped({ to, problem: undefined })}
         placeholder={TIME_TYPED_FORM}

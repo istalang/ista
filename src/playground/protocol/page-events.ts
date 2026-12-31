@@ -252,6 +252,11 @@ export type EventBody =
   | {
       readonly kind: 'call';
       readonly call: number;
+      /**
+       * Its place in the run's one order of calls asked and lines logged, given as it was first asked and
+       * kept as its standing changes: what a list of both is ordered by.
+       */
+      readonly order: number;
       readonly state: 'open' | 'held' | 'done' | 'withdrawn' | 'unanswered';
       readonly toAnswer: boolean;
       readonly key: string;
@@ -282,6 +287,8 @@ export type EventBody =
   | { readonly kind: 'clock'; readonly now: number }
   | {
       readonly kind: 'log';
+      /** Its place in the run's one order of calls asked and lines logged (`call.order`). */
+      readonly order: number;
       readonly level: LogLevel;
       readonly text: string;
       readonly fields: JsonText;

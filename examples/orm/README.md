@@ -325,9 +325,10 @@ Stop it while it waits and run it again: it goes on where it was, and the order 
 ## The playground
 
 The library is a playground plug-in (`docs/arch/playground.md`): a host module made by `playgroundDatabase`
-(`library/host/playground/`) gives the same externs as `databaseExterns`, and a `playground` part with a Database panel:
-the tables with their rows by page, each statement run with its parameters, result, time, line and context, and the
-schema the program declares as a diagram.
+(`library/host/playground/`) gives the same externs as `databaseExterns`, and a `playground` part with two panels: the program's database listed
+under the files, and the database itself in the main area, opened from that list on the schema the program declares as
+a diagram, with a tab per table for its rows by page. Each statement run is a line of Logs, among what the program
+logged and in the order it ran: its SQL, what it gave or what refused it, and the line that led to it.
 
 - **Over any driver, by the driver seam alone:** it hears the externs' calls from the playground's base
   (`Base.hears`), wrapping none, and reads the database through the driver the program writes through. Tables and columns come from the dialect's catalog and the declared schema from the

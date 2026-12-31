@@ -39,6 +39,8 @@ export type PanelReads<State> = Partial<
     | 'contexts'
     | 'build'
     | 'item'
+    | 'opening'
+    | 'isInFront'
   >
 >;
 
@@ -77,6 +79,8 @@ export function recordingSession<State = unknown>(
       looksBack: false,
       build: undefined,
       item: undefined,
+      opening: undefined,
+      isInFront: () => false,
       ...reads,
       send: (command) =>
         Promise.resolve({

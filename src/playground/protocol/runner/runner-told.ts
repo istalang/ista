@@ -78,9 +78,15 @@ export interface CallWords {
   readonly title?: string;
   readonly result?: string;
   readonly answeredBy?: string;
-  /** Plumbing of the stand-in's own (a connection opened, a transaction begun): Calls leaves it out. */
-  readonly quiet?: true;
-  /** What the stand-in calls such a call, one of them: Calls counts a group of them in it. */
+  /**
+   * Where the page lists it: among the calls unless said; `logs` for one that reads as a line of what the program
+   * did (a statement run), in its order among the lines logged; `nowhere` for plumbing of the stand-in's own
+   * (a connection opened, a transaction begun), which is no line of the program's and so no stop either.
+   */
+  readonly listed?: 'calls' | 'logs' | 'nowhere';
+  /** It failed in the stand-in's own terms, where the program was given a value (a refusal it may handle). */
+  readonly failed?: true;
+  /** What the stand-in calls such a call, one of them (a statement): the kind Logs shows of one listed there. */
   readonly noun?: string;
   /** The panel of the stand-in's own that shows the call, by its id: Calls leads there. */
   readonly panel?: string;

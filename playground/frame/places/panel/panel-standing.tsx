@@ -4,7 +4,12 @@
  * panel, for its body and for the count that stands with it unmounted.
  */
 
-import { type PanelReport, type PanelSession, panelSessionOf } from '@istalang/ista/playground';
+import {
+  itemName,
+  type PanelReport,
+  type PanelSession,
+  panelSessionOf,
+} from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { usePageState } from '../../../kit/page-state.ts';
 import type { PanelModule } from '../../../kit/panel.ts';
@@ -33,12 +38,22 @@ interface Standing {
   readonly reload: () => void;
 }
 
-const over = <Session extends { readonly item: unknown }>(
+/** `given` as a tab at `item` has it: its own item, and the opening only where it was opened at that item. */
+const atItem = <Session extends Pick<PanelSession, 'item' | 'opening'>>(
+  given: Session,
+  item: unknown,
+): Session => ({
+  ...given,
+  item,
+  opening: itemName(given.item) === itemName(item) ? given.opening : undefined,
+});
+
+const over = <Session extends Pick<PanelSession, 'item' | 'opening'>>(
   module: PanelModule<Session> | undefined,
   given: Session,
   { panel, item }: PanelAt,
 ) => {
-  const session = item === undefined ? given : { ...given, item: item.of };
+  const session = item === undefined ? given : atItem(given, item.of);
   return {
     drawn: module === undefined ? undefined : <module.default session={session} />,
     report: module?.report?.(session),
@@ -52,11 +67,11 @@ const over = <Session extends { readonly item: unknown }>(
  */
 export function useStanding(at: PanelAt): Standing {
   const { panel } = at;
-  const { view, session, modules } = useDocked();
+  const { view, session, modules, front } = useDocked();
   const [attempt, setAttempt] = usePageState(`panel-attempt:${panel.key}`, 0);
   if (panel.kind === 'own') {
     return {
-      ...over(panel.panel, baseSessionOf(view, panel.key, session), at),
+      ...over(panel.panel, baseSessionOf(view, panel.key, session, front), at),
       attempt,
       failure: undefined,
       reload: () => setAttempt(attempt + 1),
@@ -66,7 +81,7 @@ export function useStanding(at: PanelAt): Standing {
   return {
     ...over(
       loaded?.module as PanelModule<PanelSession> | undefined,
-      panelSessionOf(view, panel.standIn, panel.key),
+      panelSessionOf(view, panel.standIn, panel.key, front),
       at,
     ),
     attempt: loaded?.attempt ?? 0,

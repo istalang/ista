@@ -4,9 +4,11 @@
  * page (../sqlite-wasm/playground.ts). It names no database: what differs is the driver its host file gives.
  *
  * - **The externs are the library's own** (../database.ts), heard by the base as they settle: a statement is
- *   described by its SQL and what it gave, and the state is read again. Nothing is added to a driver for it. Every
- *   other extern (a connection, a transaction's bounds) is the library's plumbing, described as quiet: a program
- *   wrote none of them.
+ *   described by its SQL and what it gave, as a line of Logs among what the program logged, and the state is read
+ *   again. Nothing is added to a driver for it. Every other extern (a connection, a transaction's bounds) is the
+ *   library's plumbing, listed nowhere: a program wrote none of them.
+ * - **Two panels:** its databases as a list under Files (databases-panel.tsx), and one of them in the main area,
+ *   opened from that list at its name (database-panel.tsx). The databases are the library's (`Databases`): one, `main`.
  * - **The database is opened when the part is connected,** with the folder the base gives, which is where a
  *   database on disk is kept. Run with no playground, it is opened with no folder as the program first asks for
  *   it: a host file gives one that needs none, in memory.
@@ -21,7 +23,13 @@
  */
 
 import { isSuccess, type ResultValue } from '@istalang/ista/host';
-import { type Base, counted, type PlaygroundPart, thrownMessage } from '@istalang/ista/playground';
+import {
+  type Base,
+  type CallWords,
+  counted,
+  type PlaygroundPart,
+  thrownMessage,
+} from '@istalang/ista/playground';
 import { type Databases, type DbError, databaseExterns } from '../database.ts';
 import type { Cell, Connection, Driver, StatementResult } from '../driver.ts';
 import { DriverError } from '../failures.ts';
@@ -31,6 +39,7 @@ import {
   type ColumnShown,
   type DatabaseState,
   pageSize,
+  panelIds,
   type RowsAsked,
   type RowsPage,
   type TableShown,
@@ -45,12 +54,10 @@ export interface PlaygroundDatabase {
    * as a program run with no playground first asks for it.
    */
   readonly opened: (scratch: Base['scratch']) => Driver;
-  /** The panel's page, from the host file: a panel is found beside the module that lists it. */
-  readonly panel: string;
 }
 
 /** The library's externs over the driver `opened` gives as the program's database, and the part that shows it. */
-export function playgroundDatabase({ opened, panel }: PlaygroundDatabase): {
+export function playgroundDatabase({ opened }: PlaygroundDatabase): {
   readonly externs: Externs;
   readonly playground: PlaygroundPart;
 } {
@@ -77,6 +84,7 @@ export function playgroundDatabase({ opened, panel }: PlaygroundDatabase): {
           return (
             tables &&
             ({
+              name: MAIN,
               dialect: connected.dialect,
               declared: tablesDeclared(base.manifest),
               ...tables,
@@ -88,14 +96,13 @@ export function playgroundDatabase({ opened, panel }: PlaygroundDatabase): {
             base.describe(
               call,
               isExecute(key)
-                ? { title: String(sql), noun: 'statement', panel: panelId }
-                : { quiet: true },
+                ? { title: String(sql), noun: 'statement', listed: 'logs' }
+                : { listed: 'nowhere' },
             );
           },
-          settled: ({ key, call }, gave, took) => {
+          settled: ({ key, call }, gave) => {
             if (isExecute(key)) {
-              const result = `${resultWords(gave as Executed)}, ${tookWords(took)}`;
-              base.describe(call, { result });
+              base.describe(call, gaveWords(gave as Executed));
             }
             read();
           },
@@ -103,33 +110,57 @@ export function playgroundDatabase({ opened, panel }: PlaygroundDatabase): {
         base.commands((command) => rowsPage(connected, catalog, command as RowsAsked));
         read();
       },
-      panels: [{ id: panelId, title: 'Database', place: { at: 'main' }, page: panel }],
+      panels: [
+        {
+          id: panelIds.list,
+          title: 'Databases',
+          place: { at: 'side', under: 'files' },
+          page: pages.list,
+        },
+        {
+          id: panelIds.database,
+          title: 'Database',
+          place: { at: 'main', icon: 'database' },
+          page: pages.database,
+        },
+      ],
     },
   };
 }
 
-const panelId = 'database';
+/**
+ * The panels' pages. A panel is found from the host file that lists it, and every host file made of this part is in a
+ * folder beside this one (sqlite/, sqlite-wasm/), so one spelling serves them all.
+ */
+const pages = {
+  list: '../playground/databases-panel.tsx',
+  database: '../playground/database-panel.tsx',
+} as const satisfies Record<keyof typeof panelIds, string>;
+
+/** The one database a program has (`Databases`). */
+const MAIN = 'main';
 
 /** What the library's `execute` gives (../database.ts). */
 type Executed = ResultValue<StatementResult, DbError>;
 
-/** What a statement gave, in words: the rows it read or wrote; a refusal wrote none, and is said by its call. */
-function resultWords(executed: Executed): string {
+/** What the database refused a statement with, in words: its variant, and what the database said of it. */
+function dbErrorWords({ _type, message, kind, name }: DbError): string {
+  const more =
+    message ?? [kind, name].filter((part) => part !== undefined && part !== '').join(' ');
+  return more === '' ? _type : `${_type}: ${more}`;
+}
+
+/** What a statement gave, as its line of Logs says it: the rows it read or wrote, or what the database refused it with. */
+function gaveWords(executed: Executed): Pick<CallWords, 'result' | 'failed'> {
   if (!isSuccess(executed)) {
-    return NOTHING_WRITTEN;
+    return { result: dbErrorWords(executed.error), failed: true };
   }
   const { rows, changed } = executed.value;
   if (rows.length > 0) {
-    return `${counted(rows.length, 'row')} read`;
+    return { result: `${counted(rows.length, 'row')} read` };
   }
-  return changed > 0 ? `${counted(changed, 'row')} written` : NOTHING_WRITTEN;
+  return { result: changed > 0 ? `${counted(changed, 'row')} written` : 'nothing written' };
 }
-
-const NOTHING_WRITTEN = 'nothing written';
-
-/** How long a statement took, to a tenth of a millisecond: the machine's time, where the run's clock is the page's. */
-const tookWords = (milliseconds: number) => `${Math.round(milliseconds * tenth) / tenth} ms`;
-const tenth = 10;
 
 /** What `work` gives over a connection of its own, let go of after. */
 async function connectedTo<Given>(

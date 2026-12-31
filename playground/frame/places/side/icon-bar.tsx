@@ -5,11 +5,11 @@
  */
 
 import type { ReactNode } from 'react';
+import { PanelIcon } from '../../../kit/place/panel-icon.tsx';
 import { TippedButton } from '../../../view/page/tipped-button.tsx';
 import { Count } from '../panel/panel-drawn.tsx';
 import type { SidePanel } from '../panels-placed.ts';
 import { type PlacesOpen, panelKeys } from '../places-open.ts';
-import { PanelIcon } from './panel-icon.tsx';
 
 const LABEL = 'Side panels';
 const iconSize = 20;

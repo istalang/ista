@@ -11,11 +11,18 @@ import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { openCalls } from '../../view/calls.ts';
 import type { Looked } from '../../view/history/position.ts';
 import { isAtHit } from '../../view/pace/breakpoints.ts';
-import { canPace } from '../../view/pace/pace.ts';
+import { canChoosePause } from '../../view/pace/pace.ts';
 import { ranTree, standingWords } from '../../view/ran.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
 import type { CodeLooked } from '../code/code-looked.ts';
+
+/**
+ * Whether the pace can be set: a build is taken, nothing refuses its start and no run is over.
+ * Before a first start too, where it is how that run begins.
+ */
+const canPace = (viewed: Pick<Viewed, 'run' | 'build'>): boolean =>
+  canChoosePause(viewed) && viewed.run?.life !== 'ended';
 
 /** The line the page stands on, once read. */
 type Stood = Pick<CodeLooked, 'at' | 'isRead'>;

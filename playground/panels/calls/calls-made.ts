@@ -2,12 +2,13 @@
  * The external calls a run made (docs/arch/playground-plugins.md), for the Calls panel and
  * its icon: newest first, those left for the person apart from the rest.
  *
- * A stand-in's plumbing is no call of the program's: what it described as `quiet` (a connection
- * opened, a transaction begun) is left out of the list.
+ * Only what its stand-in lists among the calls (`listedOf`): its plumbing (a connection opened, a
+ * transaction begun) is listed nowhere, and what reads as a line of the run (a statement) is
+ * Logs', each left out of the list and of its count alike.
  */
 
 import type { EventOf, PanelReport, Viewed } from '@istalang/ista/playground';
-import { reportOf, scoped } from '@istalang/ista/playground';
+import { listedOf, reportOf, scoped } from '@istalang/ista/playground';
 import type { BaseSession } from '../../view/base-session.ts';
 import { isLeftOpen, openCalls, waitsNow } from '../../view/calls.ts';
 
@@ -18,7 +19,7 @@ export function callsMade(viewed: Viewed): {
   readonly inside: readonly Call[];
   readonly elsewhere: number;
 } {
-  const shown = [...viewed.calls.values()].filter(({ words }) => words?.quiet !== true);
+  const shown = [...viewed.calls.values()].filter(({ words }) => listedOf(words) === 'calls');
   const { inside, elsewhere } = scoped(viewed, shown, ({ by }) => by);
   return { inside: inside.toReversed(), elsewhere };
 }

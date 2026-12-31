@@ -25,13 +25,21 @@ export const OwnSide = (): ReactNode => <p>{OWN}</p>;
 
 export const Lost = (): ReactNode => <p>{LOST}</p>;
 
-/** The section under Files: it opens the main panel at an item, by its bare id. */
+/** The section under Files: it opens the main panel at an item, by its bare id, and marks the one in front. */
 export const Under = ({ session }: Drawn): ReactNode => (
   <>
-    <button onClick={() => session.open('item', 'a')} type="button">
+    <button
+      aria-current={session.isInFront('item', 'a')}
+      onClick={() => session.open('item', 'a')}
+      type="button"
+    >
       {OPEN_A}
     </button>
-    <button onClick={() => session.open('item', 'b')} type="button">
+    <button
+      aria-current={session.isInFront('item', 'b')}
+      onClick={() => session.open('item', 'b')}
+      type="button"
+    >
       {OPEN_B}
     </button>
   </>

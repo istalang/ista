@@ -2,7 +2,7 @@
  * The ORM's page: the shop in a playground (docs/arch/playground.md), on a database in the page, with
  * the library's Database panel. The same program and panel `ista dev playground` opens in shop/, there on a file.
  *
- * The panel is the library's own module, held at the address its host module lists it at (shop-example.ts).
+ * The panels are the library's own modules, each held at the address its host module lists it at (shop-example.ts).
  */
 
 import './page.css';
@@ -18,6 +18,9 @@ if (place === null) {
 createPlayground(place, {
   examples: [shop],
   frame: Frame,
-  panels: { [address.panel]: () => import('../library/host/playground/database-panel.tsx') },
+  panels: {
+    [address.panels.list]: () => import('../library/host/playground/databases-panel.tsx'),
+    [address.panels.database]: () => import('../library/host/playground/database-panel.tsx'),
+  },
   session: () => new Worker(new URL('./session.worker.ts', import.meta.url), { type: 'module' }),
 });

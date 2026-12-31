@@ -15,6 +15,7 @@ import {
   createElement,
   type ReactNode,
   useContext,
+  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -96,8 +97,12 @@ export function usePageState<Value>(
 
 /**
  * What a person chose by hand at `key`, which holds until the page is led elsewhere: `led` is
- * what last led it (a line gone to, the item a panel was opened at), and a choice made before it
- * changed is none. The later of the two wins, with no effect to keep them in step.
+ * what last led it (the opening of a panel, a line gone to), and a choice made before another
+ * lead is none. With no lead (a new run dropped it, another panel was opened) nothing led the
+ * page here since, and the choice holds.
+ *
+ * A choice another lead ended is forgotten in an effect, not only read as none: a lead is gone
+ * later, and no lead cannot tell a choice still held from one already let go.
  */
 export function useChosenUntil<Choice>(
   key: string,
@@ -106,8 +111,14 @@ export function useChosenUntil<Choice>(
   const [chosen, setChosen] = usePageState<
     { readonly choice: Choice; readonly after: unknown } | undefined
   >(key, undefined);
+  const isEnded = chosen !== undefined && led !== undefined && chosen.after !== led;
+  useEffect(() => {
+    if (isEnded) {
+      setChosen(undefined);
+    }
+  });
   return [
-    chosen !== undefined && chosen.after === led ? chosen.choice : undefined,
+    chosen === undefined || isEnded ? undefined : chosen.choice,
     (choice) => setChosen({ choice, after: led }),
   ];
 }

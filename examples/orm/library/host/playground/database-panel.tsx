@@ -1,17 +1,20 @@
 /**
- * The Database panel of the library's playground part (database.ts): the program's tables with their rows by page
- * (tables-listed.ts), the statements it ran (statements-view.tsx), and its schema as a diagram (schema-diagram.tsx). Built from the playground's own blocks, so it looks as
- * the built-in panels do, under the head the frame gives a plug-in's panel.
+ * A database of the program in the main area (database.ts, `{ at: 'main' }`), opened at its name from the list under
+ * the files (databases-panel.tsx): its schema as a diagram (schema-diagram.tsx), then a tab per table with its rows
+ * by page (tables-listed.ts). Built from the playground's own blocks, so it looks as the built-in panels do.
  *
- * - What is chosen (the view, the table, the page) is page state, kept while the panel is closed.
+ * - **It opens on the schema, each time it is opened** (`session.opening`); a table's rows by its tab, or by its box
+ *   in the diagram.
+ * - The statements it ran are no part of it: each is a line of Logs, among what the program logged (database.ts).
+ * - What is chosen (the tab, the page) is page state, kept while another tab is in front.
  * - The first page of a table is what the part published; any other is asked of it, which only a live run answers: once
  *   the run ended the panel shows the first pages it last published, and pages no further.
- * - Looking back, it shows what the part had published by the place (`session.state` is of then), and the statements
- *   run by then. It asks for no other page, which would be the database's of now; and where what was published then
- *   is held no more (`isStateLost`), the tables and the schema say so, never the rows of now in their place.
+ * - Looking back, it shows what the part had published by the place (`session.state` is of then). It asks for no other
+ *   page, which would be the database's of now; and where what was published then is held no more (`isStateLost`),
+ *   it says so, never the rows of now in their place.
  */
 
-import type { PanelReport, PanelSession } from '@istalang/ista/playground';
+import type { PanelSession } from '@istalang/ista/playground';
 import {
   Blocks,
   Button,
@@ -39,32 +42,22 @@ import {
   type RowsAsked,
   type RowsPage,
 } from './shown.ts';
-import { statementsShown } from './statements.ts';
-import { Statements } from './statements-view.tsx';
 import { type ColumnListed, kindWords, type TableListed, tablesListed } from './tables-listed.ts';
 
 type Session = PanelSession<DatabaseState>;
 
-/** The panel's tab: the statements of the selection, those of others, and whether one failed. */
-export function report(session: Session): PanelReport {
-  const { inside, elsewhere } = statementsShown(session);
-  return {
-    count: inside.length,
-    elsewhere,
-    attention: inside.some(({ failure }) => failure !== undefined),
-  };
-}
+/** Its tab is named by the database it was opened at. */
+export const titleOf = (item: unknown): string | undefined =>
+  typeof item === 'string' ? item : undefined;
 
-type View = 'tables' | 'statements' | 'schema';
-
-/** Why the tables and the schema are not drawn: nothing was published yet, or what was then is held no more. */
+/** Why nothing is drawn: nothing was published yet, or what was then is held no more. */
 const NOT_YET = {
   title: 'Nothing to show yet',
   why: 'The database is read once a build is loaded with this stand-in.',
 };
 const LOST = {
   title: 'No longer kept',
-  why: 'What the database held at this place is no longer kept: only its last few states are. The statements are still those of the place. Go to the present to see its rows.',
+  why: 'What the database held at this place is no longer kept: only its last few states are. Go to the present to see its rows.',
 };
 
 const PREVIOUS = 'Previous';
@@ -190,37 +183,14 @@ function Rows({
   );
 }
 
-function Tables({ session }: { readonly session: Session }): ReactNode {
-  const { tables = [], declared = [], problem } = session.state ?? {};
-  const listed = tablesListed({ tables, declared });
-  const [chosen, setChosen] = usePageState<string | undefined>('table', undefined);
-  const table = listed.find(({ name }) => name === chosen) ?? listed[0];
-  if (problem !== undefined) {
-    return <ErrorBox message={problem} title="The tables could not be read" />;
-  }
-  if (table === undefined) {
-    return (
-      <Empty
-        title="No tables declared"
-        why="The program declares no table. Declare one and it appears here with its columns, before it has any rows."
-      />
-    );
-  }
-  return (
-    <>
-      <Segmented
-        choices={listed.map(({ name, total }) => ({ id: name, title: `${name} ${total}` }))}
-        chosen={table.name}
-        label="The table shown"
-        onChoose={setChosen}
-      />
-      <Rows key={table.name} session={session} table={table} />
-    </>
-  );
-}
-
-function Schema({ session }: { readonly session: Session }): ReactNode {
-  const { declared = [] } = session.state ?? {};
+function Schema({
+  state: { declared },
+  onOpen,
+}: {
+  readonly state: DatabaseState;
+  /** Shows the rows of the table so named. */
+  readonly onOpen: (table: string) => void;
+}): ReactNode {
   return declared.length === 0 ? (
     <Empty
       title="No schema"
@@ -228,7 +198,7 @@ function Schema({ session }: { readonly session: Session }): ReactNode {
     />
   ) : (
     <>
-      <SchemaDiagram tables={declared} />
+      <SchemaDiagram onOpen={onOpen} tables={declared} />
       {referencesOf(declared).map(({ from, to }) => (
         <Text key={from} muted={true}>{`${from} points to ${to}.`}</Text>
       ))}
@@ -236,29 +206,52 @@ function Schema({ session }: { readonly session: Session }): ReactNode {
   );
 }
 
-const shownAs = {
-  tables: Tables,
-  statements: Statements,
-  schema: Schema,
-} satisfies Record<View, (given: { readonly session: Session }) => ReactNode>;
+const SCHEMA = 'schema';
+const tabOf = (table: string) => `table ${table}`;
+
+function Shown({
+  session,
+  state,
+}: {
+  readonly session: Session;
+  readonly state: DatabaseState;
+}): ReactNode {
+  const listed = tablesListed(state);
+  // The table whose rows are shown; with none, the schema, as at each opening of the panel.
+  const [chosen, choose] = useChosenUntil<string | undefined>('table', session.opening);
+  const table = listed.find(({ name }) => name === chosen);
+  const tabs = [
+    { id: SCHEMA, title: 'Schema' },
+    ...listed.map(({ name, total }) => ({ id: tabOf(name), title: `${name} ${total}` })),
+  ];
+  return (
+    <>
+      <Segmented
+        choices={tabs}
+        chosen={table === undefined ? SCHEMA : tabOf(table.name)}
+        label="What is shown"
+        onChoose={(tab) => choose(listed.find(({ name }) => tabOf(name) === tab)?.name)}
+      />
+      {state.problem === undefined ? null : (
+        <ErrorBox message={state.problem} title="The tables could not be read" />
+      )}
+      {table === undefined ? (
+        <Schema onOpen={choose} state={state} />
+      ) : (
+        <Rows key={table.name} session={session} table={table} />
+      )}
+    </>
+  );
+}
 
 export default function DatabasePanel({ session }: { readonly session: Session }): ReactNode {
-  // Opened at a statement by another panel, it shows the statements, until the person chooses a view.
-  const [chosen, setView] = useChosenUntil<View>('view', session.item);
-  const view = chosen ?? (session.item === undefined ? 'tables' : 'statements');
-  const Shown = shownAs[view];
-  const views = [
-    { id: 'tables', title: 'Tables' },
-    { id: 'statements', title: `Statements ${statementsShown(session).inside.length}` },
-    { id: 'schema', title: 'Schema' },
-  ] as const;
+  const { state } = session;
   return (
     <Blocks>
-      <Segmented choices={views} chosen={view} label="What is shown" onChoose={setView} />
-      {view === 'statements' || session.state !== undefined ? (
-        <Shown session={session} />
-      ) : (
+      {state === undefined ? (
         <Empty {...(session.isStateLost ? LOST : NOT_YET)} />
+      ) : (
+        <Shown session={session} state={state} />
       )}
     </Blocks>
   );

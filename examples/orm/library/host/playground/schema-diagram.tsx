@@ -161,22 +161,30 @@ function Box({ table, x, y, height }: Placed): ReactNode {
   );
 }
 
-/** The diagram of `tables`, scrolling sideways in its own box. */
+const ROWS_OF = 'Rows of';
+
+/**
+ * The diagram of `tables`, scrolling sideways in its own box. A box pressed shows its table's rows (`onOpen`): a
+ * real button over each, in a `foreignObject`, since an SVG has no button of its own and a `g` given a button's
+ * role is none to a keyboard.
+ */
 export function SchemaDiagram({
   tables,
+  onOpen,
 }: {
   readonly tables: readonly TableDeclared[];
+  readonly onOpen: (table: string) => void;
 }): ReactNode {
   const boxes = placed(tables);
   const width = Math.min(tables.length, perRow) * (boxWidth + lane) + lane;
-  const height = Math.max(...boxes.map(({ y, height: own }) => y + own));
+  const height = Math.max(...boxes.map(({ y, height: own }) => y + own)) + 2;
   return (
     <div className="overflow-x-auto rounded-[10px] border border-line2 bg-bg p-3.5">
       <svg
         aria-label={`The schema: ${tables.map(({ name }) => name).join(', ')}`}
-        height={height + 2}
+        height={height}
         role="img"
-        viewBox={`0 -1 ${width} ${height + 2}`}
+        viewBox={`0 -1 ${width} ${height}`}
         width={width}
       >
         {linesOf(boxes).map(({ key, path }) => (
@@ -184,6 +192,16 @@ export function SchemaDiagram({
         ))}
         {boxes.map((box) => (
           <Box key={box.table.name} {...box} />
+        ))}
+        {boxes.map(({ table: { name }, x, y, height: own }) => (
+          <foreignObject height={own} key={name} width={boxWidth} x={x} y={y}>
+            <button
+              aria-label={`${ROWS_OF} ${name}`}
+              className="block size-full cursor-pointer rounded-lg border border-transparent bg-transparent p-0 hover:border-ice-l"
+              onClick={() => onOpen(name)}
+              type="button"
+            />
+          </foreignObject>
         ))}
       </svg>
     </div>

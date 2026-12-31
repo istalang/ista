@@ -5,7 +5,7 @@
 
 import { shapeOf, type Typed } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Labelled, TextInput } from '../blocks/field.tsx';
+import { Labelled, TextInput } from '../blocks/fields/field.tsx';
 import { Segmented } from '../blocks/segmented.tsx';
 import { typeWords } from '../schema/type-words.ts';
 import type { Draft, Problems } from './draft.ts';

@@ -21,7 +21,7 @@ export const placed: EventOf<'standIn'> = {
     { id: 'own', title: 'Own side', place: { at: 'side', icon: 'box' }, page },
     { id: 'under', title: 'Under files', place: { at: 'side', under: 'files' }, page },
     { id: 'below', title: 'Below', place: { at: 'bottom' }, page },
-    { id: 'item', title: 'Item', place: { at: 'main' }, page },
+    { id: 'item', title: 'Item', place: { at: 'main', icon: 'box' }, page },
     { id: 'lost', title: 'Lost', place: { at: 'side', under: 'nowhere' }, page },
   ],
   state: undefined,

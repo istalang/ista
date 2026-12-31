@@ -26,6 +26,7 @@ beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 const underFiles = /^Under files/u;
+const fileName = /^[\w.]+\.ista/u;
 const playing = /^Play/u;
 const text = (title: string) => screen.getByRole('article', { name: title }).textContent;
 const pressed = (element: HTMLElement) => element.getAttribute('aria-pressed') === 'true';
@@ -99,6 +100,45 @@ describe("a plug-in's section that names no side panel", () => {
     await waitFor(() => expect(message()).toContain('Lost asked to stand under “nowhere”'));
     showSide('Lost');
     await waitFor(() => expect(text('Lost')).toBe('lost, drawn'));
+  });
+});
+
+describe('a tab of a panel in the main area, as the page says it', () => {
+  it('is what its opener is told is in front, at its item, and no file is marked meanwhile', async () => {
+    const { source } = plugged();
+    await waitFor(() => expect(button('Open a')).toBeDefined());
+    const inFront = (name: string) => button(name).getAttribute('aria-current') === 'true';
+    /** The file's name the explorer marks, read off its row, which ends in the row's own menu. */
+    const fileMarked = () =>
+      screen
+        .getByRole('article', { name: 'Files' })
+        .querySelector('.bg-hover')
+        ?.textContent?.match(fileName)?.[0];
+    expect([inFront('Open a'), inFront('Open b'), fileMarked()]).toEqual([
+      false,
+      false,
+      'main.ista',
+    ]);
+    fireEvent.click(button('Open a'));
+    await waitFor(() => expect(inFront('Open a')).toBe(true));
+    expect([inFront('Open b'), fileMarked()]).toEqual([false, undefined]);
+    fireEvent.click(button('Open b'));
+    expect([inFront('Open a'), inFront('Open b')]).toEqual([false, true]);
+    // A file looked at is in front again, and marked.
+    act(() => source.open.look('prices.ista'));
+    expect([inFront('Open a'), inFront('Open b'), fileMarked()]).toEqual([
+      false,
+      false,
+      'prices.ista',
+    ]);
+  });
+
+  it('carries the icon its place names', async () => {
+    plugged();
+    await waitFor(() => expect(button('Open a')).toBeDefined());
+    fireEvent.click(button('Open a'));
+    await waitFor(() => expect(mainTab('Item a').querySelector('svg')).not.toBeNull());
+    expect(mainTab('main.ista').querySelector('svg')).toBeNull();
   });
 });
 

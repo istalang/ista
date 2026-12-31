@@ -5,9 +5,9 @@
  * a point, so a test forces its state by telling them.
  */
 
-import type { EventBody, EventOf, TraceLine } from '@istalang/ista/playground';
+import type { EventBody, EventOf } from '@istalang/ista/playground';
 import { failureOf, successOf } from '@istalang/ista/playground';
-import { dawn, history, module, site, timerDue } from './leave-history.test-kit.ts';
+import { dawn, history, module, site, timerDue, traceAt } from './leave-history.test-kit.ts';
 import { keys, leaveInterface } from './leave-interface.test-kit.ts';
 
 const minute = 60_000;
@@ -137,6 +137,7 @@ const approval = (
 ): EventOf<'call'> => ({
   kind: 'call',
   call: 1,
+  order: 1,
   state,
   toAnswer: true,
   key: keys.approve,
@@ -154,6 +155,7 @@ const approval = (
 const mailed: EventOf<'call'> = {
   kind: 'call',
   call: 2,
+  order: 2,
   state: 'done',
   toAnswer: false,
   key: keys.send,
@@ -228,6 +230,7 @@ export const waiting: readonly EventBody[] = [
   ...history,
   {
     kind: 'log',
+    order: 3,
     level: 'info',
     text: 'asked for approval',
     fields: '{"days":3}',
@@ -238,6 +241,7 @@ export const waiting: readonly EventBody[] = [
   },
   {
     kind: 'log',
+    order: 4,
     level: 'warn',
     text: 'mail is slow',
     fields: '{}',
@@ -295,15 +299,6 @@ export const leftToPerson: readonly EventBody[] = [
 ];
 
 /** What the context panicked with, on its own. */
-/** A trace as a session tells one: the person's function, then the library's beneath it. */
-const traceAt = (function_: string, line: number): readonly TraceLine[] => [
-  { kind: 'frame', site: site(line, `/pkg/main.${function_}`) },
-  {
-    kind: 'frame',
-    site: { ...site(382, '/std/runtime._runJob'), module: '/std/runtime', whose: 'std' },
-  },
-];
-
 export const contextError = { message: 'no such address', trace: traceAt('welcome', 18) };
 
 /** A context that panicked on its own: nothing awaits it, so the run goes on. */
@@ -332,6 +327,7 @@ export const mailLeft: readonly EventBody[] = [
   {
     kind: 'call',
     call: 3,
+    order: 5,
     state: 'open',
     toAnswer: true,
     key: keys.send,

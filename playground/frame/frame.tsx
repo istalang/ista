@@ -32,7 +32,7 @@ import { type CodeLooked, useCodeLooked } from './code/code-looked.ts';
 import { CodePane, type PageCode } from './code/code-pane.tsx';
 import type { ExplorerEdits } from './code/explorer/editing.ts';
 import { type DeleteAsked, deleteQuestion, fileChanges } from './code/file-changes.ts';
-import type { OpenFiles } from './code/open-files.ts';
+import { type OpenFiles, panelInFront } from './code/open-files.ts';
 import type { ProjectFiles } from './code/project-files.ts';
 import { ReadFile } from './code/reading/read-file.tsx';
 import { useReader } from './code/reading/reader.ts';
@@ -215,7 +215,8 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
   const panels = panelsListed(ownPanels, now);
   const placed = panelsPlaced(panels, now.standIns);
   const open = usePlacesOpen(placed, middle, code.open);
-  const docked = { view, session, modules: usePlugged(panels, loadPanel, now.panels) };
+  const front = panelInFront(useSyncExternalStore(code.open.subscribe, code.open.get));
+  const docked = { view, session, modules: usePlugged(panels, loadPanel, now.panels), front };
   const [libraries] = usePageState(intoLibrariesKey, false);
   // Asked once for the page: the timeline's tracks and every mount of the run's buttons read it.
   const places = usePlaces(session, libraries);

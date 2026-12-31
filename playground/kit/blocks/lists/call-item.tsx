@@ -3,7 +3,7 @@
  * and what ran it, marked where the panel was opened at it. What it says of the call (its title,
  * its code, who answered) is its panel's.
  *
- * One block for every list of calls, a plug-in's too (a database's statements are its calls): a
+ * One block for every list of calls, a plug-in's too (an inbox's mails are its calls): a
  * call leads to its line and its context the same way wherever it is listed, and a panel opened
  * at a call finds it marked.
  */

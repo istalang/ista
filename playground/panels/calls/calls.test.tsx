@@ -112,6 +112,7 @@ const described = (
 ): EventOf<'call'> => ({
   kind: 'call',
   call,
+  order: call,
   state: 'done',
   toAnswer: false,
   key: '/pkg/mail.deliver(String)',
@@ -165,7 +166,7 @@ describe('Calls, as a stand-in described them', () => {
   const delivery = { title: 'deliver "Welcome"', result: '1 note sent', noun: 'parcel' };
 
   it('leaves its plumbing out of the list and of its count', () => {
-    paneled(panel, [...waiting, described(another, { quiet: true })]);
+    paneled(panel, [...waiting, described(another, { listed: 'nowhere' })]);
     expect(head('Answered').textContent).toBe('▾Answered1');
     expect(text()).not.toContain('deliver');
   });

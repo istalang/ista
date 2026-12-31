@@ -110,7 +110,7 @@ function FileTab({
       {name}
       {isChanged ? (
         <span
-          className="ml-2 inline-block size-2 rounded-full bg-ink align-middle"
+          className="ml-0.5 inline-block size-2 rounded-full bg-ink align-middle"
           role="img"
           title={CHANGED}
         />

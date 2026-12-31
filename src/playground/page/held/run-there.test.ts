@@ -142,6 +142,7 @@ describe('a run looked back at, from what a page holds', () => {
     const call: EventOf<'call'> = {
       kind: 'call',
       call: 1,
+      order: 1,
       state: 'done',
       toAnswer: false,
       key: '/pkg/main.send()',
@@ -171,6 +172,7 @@ describe('a run looked back at, from what a page holds', () => {
   it("has a call the program let go of later open, the person's where it was left for them", () => {
     const asked = {
       kind: 'call',
+      order: 1,
       state: 'withdrawn',
       key: '/pkg/main.ask()',
       waits: true,

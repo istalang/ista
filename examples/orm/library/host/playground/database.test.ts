@@ -1,6 +1,6 @@
 /**
- * The playground part's host half (database.ts) on a recording base, with no page and no run: what it describes of a
- * statement, what it publishes of the database as calls settle, and what it answers its panel. Over SQLite in memory,
+ * The playground part's host half (database.ts) on a recording base, with no page and no run: its panels, what it
+ * describes of a statement, what it publishes of the database as calls settle, and what it answers its panel. Over SQLite in memory,
  * the driver that refuses a read while another writes, so the reading's wait for a transaction's end is seen.
  */
 
@@ -37,21 +37,24 @@ async function connected(manifest = manifestOf()) {
   return { recording, extern, session, execute, last, shows };
 }
 
-/** How long a statement took, as the part ends its words. */
-const took = /, [\d.]+ ms$/u;
-
 const notes = 'create table notes (id integer primary key, author integer, text text)';
 
 describe("the database's playground part", () => {
-  it('is a stand-in with one panel, beside its host files', async () => {
+  it('is a stand-in with two panels beside its host files: its databases under the files, and one in the main area', async () => {
     const { playground } = partOver(await memoryDriver());
     expect(playground).toMatchObject({
       id: 'database',
       panels: [
         {
+          id: 'databases',
+          title: 'Databases',
+          place: { at: 'side', under: 'files' },
+          page: '../playground/databases-panel.tsx',
+        },
+        {
           id: 'database',
           title: 'Database',
-          place: { at: 'main' },
+          place: { at: 'main', icon: 'database' },
           page: '../playground/database-panel.tsx',
         },
       ],
@@ -98,7 +101,7 @@ describe("the database's playground part", () => {
     });
   });
 
-  it('describes a statement by its SQL, what it gave and how long it took', async () => {
+  it('describes a statement as a line of Logs: its SQL, what it gave, and what refused it', async () => {
     const { session, execute, recording } = await connected();
     const handle = await session();
     const made = await execute(handle, notes);
@@ -109,21 +112,27 @@ describe("the database's playground part", () => {
     const read = await execute(handle, 'select text from notes');
     const refused = await execute(handle, 'insert into nowhere values (1)');
     const words = (call: unknown) => recording.described.get(call as never);
-    expect(words(made)).toMatchObject({ title: notes, noun: 'statement', panel: 'database' });
-    expect(words(made)?.result?.replace(took, '')).toBe('nothing written');
-    expect(words(inserted)?.result?.replace(took, '')).toBe('2 rows written');
-    expect(words(read)?.result?.replace(took, '')).toBe('2 rows read');
-    // What refused it is its call's outcome, which the panel says (statements.ts `failureWords`).
-    expect(words(refused)?.result?.replace(took, '')).toBe('nothing written');
-    expect(words(read)?.result).toMatch(took);
+    expect(words(made)).toEqual({
+      title: notes,
+      noun: 'statement',
+      listed: 'logs',
+      result: 'nothing written',
+    });
+    expect(words(inserted)?.result).toBe('2 rows written');
+    expect(words(read)?.result).toBe('2 rows read');
+    expect(words(refused)).toMatchObject({ failed: true });
+    expect(words(refused)?.result).toContain('no such table: nowhere');
+    expect(words(read)?.failed).toBeUndefined();
   });
 
-  it('describes every other extern as its own plumbing, which Calls leaves out', async () => {
+  it('lists every other extern nowhere, as its own plumbing', async () => {
     const { session, recording } = await connected();
     await session();
-    const quiet = [...recording.described.values()].filter((words) => words.quiet === true);
-    expect(quiet.length).toBeGreaterThan(0);
-    expect(quiet.every(({ title }) => title === undefined)).toBe(true);
+    const plumbing = [...recording.described.values()].filter(
+      (words) => words.listed === 'nowhere',
+    );
+    expect(plumbing.length).toBeGreaterThan(0);
+    expect(plumbing.every(({ title }) => title === undefined)).toBe(true);
   });
 
   it('publishes each table after a call settled: its columns, the key first, its total and its first page', async () => {

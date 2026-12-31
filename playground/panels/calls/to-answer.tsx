@@ -33,11 +33,11 @@ export function ToAnswer({
   readonly session: BaseSession;
   readonly open: readonly Call[];
 }): ReactNode {
-  const { item, now } = session;
+  const { item, now, opening } = session;
   // Until the next opening at a call, the same call or another: the opening leads, not its value.
   const [chosen, choose] = useChosenUntil<number>(
     'calls:answering',
-    item === undefined ? undefined : now.opened,
+    item === undefined ? undefined : opening,
   );
   const answering = [chosen, item, ...open.map(({ call }) => call)].find(
     (call): call is number => typeof call === 'number' && waitsNow(now, { call }),

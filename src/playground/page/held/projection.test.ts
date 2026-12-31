@@ -46,6 +46,7 @@ describe('the log lines a page holds', () => {
   it('each keep the id of the event that told them, as the oldest are dropped', () => {
     const line: EventOf<'log'> = {
       kind: 'log',
+      order: 1,
       by: { start: 'main' },
       level: 'info',
       text: 'hello',

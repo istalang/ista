@@ -74,7 +74,7 @@ export const playground = {
 | `hears({ asked, settled })` | tells of every call of its own externs: as it is asked, and what its module gave with the milliseconds it took |
 | `commands(handler)` | what a person asks of it in a panel; the handler's result, awaited, is the command's answer |
 | `hold(call)` | leaves an asynchronous call pending until the person answers it: the extern returns what this gives |
-| `describe(call, { title, result, answeredBy, quiet, noun, panel })` | how one of its calls reads, in its own words: `quiet` keeps its plumbing out of Calls, `noun` names such a call ("statement"), `panel` is the panel of its own that Calls leads to |
+| `describe(call, { title, result, answeredBy, listed, failed, noun, panel })` | how one of its calls reads, in its own words: `listed` says where it is listed (`calls`, the default; `logs`, a line among what the program logged, in the run's one order; `nowhere`, its plumbing, which is no stop either), `failed` that it failed in the stand-in's terms where the program got a value, `noun` names such a call ("statement"), `panel` is the panel of its own that Calls leads to |
 | `needsPerson(open)` | something of its own waits for the person, so play holds the clock |
 | `app.start`, `app.call` | start a function by its key; call into a running context, its result awaited |
 | `manifest` | the build's interface |
@@ -152,9 +152,9 @@ A panel says where the page draws it, in the list its host module gives (`place`
 | `{ at: 'side', icon }` | a side panel of its own, under an icon of the page's (`panelIcons`) |
 | `{ at: 'side', under }` | a section at the foot of the side panel `under` names, folded by its head |
 | `{ at: 'bottom' }` | a tab of the bottom panel, beside Timeline |
-| `{ at: 'main' }` | a tab of the main area per item it is opened at, beside the files'; listed nowhere until something opens it |
+| `{ at: 'main', icon? }` | a tab of the main area per item it is opened at, beside the files', under its icon where it names one; listed nowhere until something opens it |
 
-- **One rule of a panel's name** (`panelNamed`), for `open` and `under` alike: a bare id is the
+- **One rule of a panel's name** (`panelNamed`), for `open`, `isInFront` and `under` alike: a bare id is the
   plug-in's own panel if it lists one by that id, else one of the page's (`files`, `start`,
   `debugger`, `calls`, `logs`, `timeline`); another plug-in's is named by its whole key. A plug-in
   may give no panel an id of the page's own.
@@ -164,6 +164,14 @@ A panel says where the page draws it, in the list its host module gives (`place`
   unfolded, its tab of the bottom panel chosen, or its tab of the main area made for `item` and
   brought in front. A main tab stays in front until a person looks at a file (a tab, the
   explorer, a link): the code following the run moves under it.
+- `opening` is the opening a panel was last shown by, another at each `open` of it, at the same
+  item or not, and none once a new run began: what a person chose in the panel since holds until
+  the next, so a panel led somewhere twice goes there twice. A tab of the main area has it only
+  where it was opened at that tab's item.
+- `isInFront(panel, item)` says whether that panel's tab, at that item, is the one in front in
+  the main area: a list whose rows open a main panel marks the open one by it, as the explorer
+  marks a file only while a file's tab is in front. Two items are one where they write as the
+  same JSON (`itemName`), the rule the frame tells its tabs apart by.
 - **The place names the panel**: the icon's tooltip, the section's head, the tab. `PanelHead`
   draws no title there, only what a panel says of itself (`moved`, `ended`, its buttons), and a
   side panel's title where it is the whole of one.

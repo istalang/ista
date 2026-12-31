@@ -37,9 +37,11 @@ export {
   Tick,
 } from './blocks/badge.tsx';
 export { Button, type ButtonTone, LinkButton } from './blocks/button.tsx';
-export { Labelled, TextInput } from './blocks/field.tsx';
+export { Labelled, TextInput } from './blocks/fields/field.tsx';
+export { Picked } from './blocks/fields/picked.tsx';
 export { Fold, Inset, Section } from './blocks/fold/fold.tsx';
 export { useLedInto } from './blocks/fold/led-into.ts';
+export { Icon } from './blocks/icon.tsx';
 export {
   Actions,
   Aside,
@@ -70,6 +72,7 @@ export { ValueFields } from './form/value-fields.tsx';
 export { useChosenUntil, usePageState } from './page-state.ts';
 export type { LoadPanel, PanelModule } from './panel.ts';
 export { InBar } from './place/in-bar.tsx';
+export { PanelIcon } from './place/panel-icon.tsx';
 export { typeWords } from './schema/type-words.ts';
 export { useAsked } from './session/use-asked.ts';
 export { usePlayground } from './session/use-playground.ts';

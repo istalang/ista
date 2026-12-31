@@ -1,19 +1,15 @@
 /**
  * What the playground part's tests share: an interface as a build of an ORM program gives it, as far as the part reads
- * it (discovered.ts), a statement's recorded call as a session holds it, and the part connected to a recording base,
- * its externs called as that base binds them.
+ * it (discovered.ts), and the part connected to a recording base, its externs called as that base binds them.
  */
 
-import type { Base, EventOf, PlaygroundPart } from '@istalang/ista/playground';
+import type { Base, PlaygroundPart } from '@istalang/ista/playground';
 import { type RecordingBase, recordingBase } from '@istalang/ista/playground/testing';
 import type { Driver } from '../driver.ts';
 import { playgroundDatabase } from './database.ts';
 
-/** The panel's page as each host file names it. */
-const panel = '../playground/database-panel.tsx';
-
 /** The part over `driver`, as a host file that has its driver makes it. */
-export const partOver = (driver: Driver) => playgroundDatabase({ opened: () => driver, panel });
+export const partOver = (driver: Driver) => playgroundDatabase({ opened: () => driver });
 
 type Externs = Parameters<RecordingBase['externs']>[0];
 
@@ -42,8 +38,6 @@ type Manifest = Base['manifest'];
 
 /** The library as a program mounts it. */
 const library = '/lib/orm';
-
-const executeKey = `${library}/running/externs.execute(${library}/running/externs.Session, String, /std/prelude.Array</std/json.Json>)`;
 
 /** The columns of every table, in the order sql/catalogs.ista names them, as SQLite answers. */
 const columns =
@@ -110,51 +104,4 @@ export function manifestOf({ catalog = true } = {}): Manifest {
     annotations: {},
     // The part reads keys, types and values alone: the rest of an interface is none of a test's.
   } as unknown as Manifest;
-}
-
-/** A recorded call of `execute`, numbered `call`, as a session holds it once answered with `outcome`. */
-export function statementCall(
-  call: number,
-  { sql, parameters = [], outcome, by = { start: 'main' }, result }: StatementMade,
-): EventOf<'call'> {
-  return {
-    kind: 'call',
-    id: String(call),
-    call,
-    state: 'done',
-    toAnswer: false,
-    key: executeKey,
-    waits: true,
-    arguments: JSON.stringify(['1', sql, parameters]),
-    outcome: { kind: 'value', json: JSON.stringify(outcome ?? { _type: 'Ok', value: null }) },
-    asked: 0,
-    askedWhere: { before: 0 },
-    answered: 0,
-    words: { title: sql, ...(result === undefined ? {} : { result }) },
-    host: `${library}/host/sqlite/playground.ts`,
-    by,
-    // Every statement runs at one line of the library's; the program's own that led to it is its own.
-    site: {
-      function: `${library}/running/connections.perform`,
-      module: `${library}/running/connections`,
-      line: 38,
-      column: 38,
-      whose: 'library',
-    },
-    authorSite: {
-      function: '/pkg/main.main',
-      module: '/pkg/main',
-      line: 10 + call,
-      column: 3,
-      whose: 'author',
-    },
-  } as EventOf<'call'>;
-}
-
-interface StatementMade {
-  readonly sql: string;
-  readonly parameters?: readonly unknown[];
-  readonly outcome?: unknown;
-  readonly by?: EventOf<'call'>['by'];
-  readonly result?: string;
 }

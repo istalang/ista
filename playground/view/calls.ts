@@ -27,6 +27,13 @@ export const waitsNow = (now: Viewed, { call }: Pick<Call, 'call'>): boolean => 
   return !isEnded(now) && state === 'open' && toAnswer === true;
 };
 
+/**
+ * Whether `call` failed: its module crashed, or its stand-in says it did in its own terms, where
+ * the program was given a value (a database's refusal).
+ */
+export const hasFailed = ({ outcome, words }: Pick<Call, 'outcome' | 'words'>): boolean =>
+  outcome?.kind === 'crash' || words?.failed === true;
+
 /** The calls left for the person that the selection covers, oldest first, and how many it leaves out. */
 export function openCalls(viewed: Viewed): {
   readonly inside: readonly Call[];
