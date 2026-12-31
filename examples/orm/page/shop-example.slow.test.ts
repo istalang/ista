@@ -103,7 +103,7 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
       places.map(async ({ moment, step }) => {
         const { stream = '' } = viewed.moments[moment] ?? {};
         const [line] = step === undefined ? [] : linesOf(await read(stream, step));
-        return line?.site.library === true;
+        return line?.site.whose === 'library';
       }),
     );
   expect(await inside([...own.values()].flatMap(({ places }) => places))).not.toContain(true);

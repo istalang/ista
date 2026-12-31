@@ -1,28 +1,22 @@
 /**
- * What a schema of a program's interface says a value is (interface.ts), as the one reading the
+ * What a schema of a program's interface says a value is (../interface.ts), as the one reading the
  * forms and the printing of values of a page go by, and whatever else reads a type off a schema.
  *
- * - **The dialect is the toolchain's own, and closed:** the interface's schemas are written by one
- *   writer, for the language's types, so each kind of type has one spelling, read here. A schema
- *   in no such spelling is `any`: a form takes its JSON as text and a value prints as JSON.
- * - **A named type is read through its name** (`$ref` into the interface's `types`), which is
+ * - **The dialect is the toolchain's own, and closed** (schemas/schema-dialect.ts): the interface's
+ *   schemas are written by one writer, for the language's types, so each kind of type has one
+ *   spelling. A schema in no such spelling is `any`: a form takes its JSON as text and a value
+ *   prints as JSON.
+ * - **A named type is read through its name** (into the interface's `types`), which is
  *   where a struct's and an enum's names come from: the JSON of a value carries neither.
- *   Its type arguments are those its schema lists as `typeArguments`, each a schema, so a type
- *   is written whole (`Box<Leave>`) with no reading of its key.
- * - **A struct's and a variant's fields are in the order declared,** which `propertyOrder` lists:
- *   `properties` is in the order of its keys, as every object of a persisted format is.
- * - **A `Decimal` is a string of the format `decimalFormat`:** it crosses as its text, which is
- *   its literal, so it is written bare where any other text is quoted.
- * - **An optional is `anyOf` of a schema and `null`;** an integer that may be the string of its
- *   digits (`@JsonBigInt`) is an integer here, since the page keeps every integer as its digits.
+ * - **A struct's and a variant's fields are in the order declared.**
+ * - **An integer that may be the string of its digits** (`@JsonBigInt`) is an integer here, since
+ *   the page keeps every integer as its digits.
  */
 
-import { variantTagKey } from '../../foundation/language/well-known/variants.ts';
-import { ownName } from '../keys/type-names.ts';
-import type { JsonValue, ProgramInterface } from './interface.ts';
-
-/** The `format` of the string a `Decimal` crosses as. */
-export const decimalFormat = 'decimal';
+import { variantTagKey } from '../../../foundation/language/well-known/variants.ts';
+import { ownName } from '../../keys/spelled-names.ts';
+import type { JsonValue, ProgramInterface } from '../interface.ts';
+import { dialect, isStated, listOf, type Stated } from './schema-dialect.ts';
 
 /** A schema with the named types its `$ref`s lead to: one direction of an interface's. */
 export interface Typed {
@@ -63,31 +57,11 @@ export type Shape =
     }
   | { readonly kind: 'literals'; readonly values: readonly JsonValue[] };
 
-interface Stated {
-  readonly [key: string]: JsonValue;
-}
-
-const isStated = (schema: JsonValue | undefined): schema is Stated =>
-  typeof schema === 'object' && schema !== null && !Array.isArray(schema);
-
-const listOf = (value: JsonValue | undefined): readonly JsonValue[] =>
-  Array.isArray(value) ? (value as readonly JsonValue[]) : [];
-
-const refPrefix = '#/$defs/';
-
-/** The key of the named type a `$ref` leads to: a JSON pointer's last part, unescaped. */
-function referred(ref: string): string {
-  return ref.slice(refPrefix.length).replaceAll('~1', '/').replaceAll('~0', '~');
-}
-
-/** The fields of an object schema but the tag `but`: as `propertyOrder` lists them, then any other. */
+/** The fields of an object schema but the tag `but`, in the order declared. */
 function fieldsOf(schema: Stated, but?: string): FieldShape[] {
   const required = new Set(listOf(schema.required));
   const properties = isStated(schema.properties) ? schema.properties : {};
-  const declared = listOf(schema.propertyOrder).filter((name) => typeof name === 'string');
-  // Any key the order leaves out comes after: a schema of another writer lists none.
-  const names = new Set([...declared, ...Object.keys(properties)]);
-  return [...names].flatMap((name) => {
+  return dialect.declaredOrder.of(schema, properties).flatMap((name) => {
     const field = properties[name];
     return field === undefined || name === but
       ? []
@@ -103,38 +77,15 @@ function variantOf(schema: JsonValue): VariantShape | undefined {
     : undefined;
 }
 
-const digits = (schema: JsonValue) => isStated(schema) && typeof schema.pattern === 'string';
-
-/** An `anyOf`: an optional, or an integer that may be the string of its digits. */
-function alternativesShape(alternatives: readonly JsonValue[]): Shape {
-  const [first, second] = alternatives;
-  if (alternatives.length !== 2 || first === undefined || second === undefined) {
-    return { kind: 'any' };
-  }
-  if (isStated(second) && second.type === 'null') {
-    return { kind: 'optional', of: first };
-  }
-  return isStated(first) && first.type === 'integer' && digits(second)
-    ? { kind: 'int' }
-    : { kind: 'any' };
-}
-
 const primitives: Readonly<Record<string, Shape>> = {
   integer: { kind: 'int' },
-  number: { kind: 'float' },
   boolean: { kind: 'bool' },
+  string: { kind: 'string' },
   null: { kind: 'none' },
 };
 
 function typedShape(schema: Stated, name: string | undefined): Shape {
-  // A float as written may be `null`, its NaN: the type is a list of the two.
-  const type = Array.isArray(schema.type) ? schema.type[0] : schema.type;
-  if (type === 'string') {
-    if (schema.format === decimalFormat) {
-      return { kind: 'decimal' };
-    }
-    return digits(schema) ? { kind: 'int' } : { kind: 'string' };
-  }
+  const { type } = schema;
   if (type === 'array') {
     return Array.isArray(schema.prefixItems)
       ? { kind: 'tuple', items: listOf(schema.prefixItems) }
@@ -145,7 +96,7 @@ function typedShape(schema: Stated, name: string | undefined): Shape {
       ? {
           kind: 'struct',
           name,
-          typeArguments: listOf(schema.typeArguments),
+          typeArguments: dialect.typeArguments.of(schema),
           fields: fieldsOf(schema),
         }
       : { kind: 'map', values: schema.additionalProperties };
@@ -158,19 +109,29 @@ export function shapeOf({ schema, types }: Typed, name?: string): Shape {
   if (!isStated(schema)) {
     return { kind: 'any' };
   }
-  if (typeof schema.$ref === 'string') {
-    const key = referred(schema.$ref);
+  const key = dialect.named.key(schema);
+  if (key !== undefined) {
     const named = types[key];
     return named === undefined ? { kind: 'any' } : shapeOf({ schema: named, types }, ownName(key));
   }
   if (Array.isArray(schema.oneOf)) {
     const variants = listOf(schema.oneOf).map(variantOf);
     return variants.every((variant) => variant !== undefined)
-      ? { kind: 'enum', name, typeArguments: listOf(schema.typeArguments), variants }
+      ? { kind: 'enum', name, typeArguments: dialect.typeArguments.of(schema), variants }
       : { kind: 'any' };
   }
-  if (Array.isArray(schema.anyOf)) {
-    return alternativesShape(listOf(schema.anyOf));
+  const inner = dialect.optional.inner(schema);
+  if (inner !== undefined) {
+    return { kind: 'optional', of: inner };
+  }
+  if (dialect.bigInt.is(schema)) {
+    return { kind: 'int' };
+  }
+  if (dialect.float.is(schema)) {
+    return { kind: 'float' };
+  }
+  if (dialect.decimal.is(schema)) {
+    return { kind: 'decimal' };
   }
   if (Array.isArray(schema.enum)) {
     return { kind: 'literals', values: listOf(schema.enum) };

@@ -75,6 +75,8 @@ const runTables = z.strictObject({
   modules: z.array(sourceModule.pick({ id: true })),
   types: z.array(runType),
   functions: z.array(runFunction),
+  /** Set on a recording build's (../tables/index.ts), whose run tells a record. */
+  recording: z.literal(true).optional(),
   starts: z.array(start.extend({ arity: z.int().nonnegative() })),
   purpose: tables.shape.purpose,
 });
@@ -106,6 +108,7 @@ export function runTablesOf(definition: Definition): RunTables {
     modules: definition.modules.map(({ id }) => ({ id })),
     types: definition.types.map(runTypeOf),
     functions: definition.functions.map(runFunctionOf),
+    ...(definition.recording === true ? { recording: true as const } : {}),
     starts: definition.starts.map((each) => ({
       ...each,
       arity: arityOf(definition.functions[each.function]),
@@ -172,7 +175,7 @@ function arityOf(entry: FunctionDefinition | undefined): number {
 }
 
 /** The run tables' format version, bumped with every change to their shape. */
-const runTablesVersion = 12;
+const runTablesVersion = 13;
 
 export const runTablesFormat = defineFormat('ista-run-tables', runTablesVersion, runTables);
 

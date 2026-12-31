@@ -12,8 +12,8 @@ import { encodeDefinition } from '../../../../definition/definition.ts';
 import type { Definition } from '../../../../definition/tables/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { positionIn } from '../../../../foundation/text/line-map.ts';
+import type { RecordEvent } from '../../../observer/record.ts';
 import { testRuntime } from '../../../runtime.test-kit.ts';
-import type { RecordEvent } from './events.ts';
 import { keptStreams } from './recording.test-kit.ts';
 
 const main = lines(
@@ -76,8 +76,8 @@ function printed(definition: Definition, events: readonly RecordEvent[]): string
 /** The program run to its end, every stream kept, each printed as it stands when asked. */
 async function ran() {
   const definition = recordingBuild(main, { '/lib/kit/api': library });
-  const { streams, recording } = keptStreams();
-  const test = testRuntime({ recording });
+  const { streams, observer } = keptStreams();
+  const test = testRuntime({ observer });
   await test.runtime.deploy(encodeDefinition(definition)).start('main', {});
   return { test, told: (stream: string) => printed(definition, streams.get(stream) ?? []) };
 }

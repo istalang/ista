@@ -9,9 +9,10 @@ import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { encodedFiles } from '../../../compiler/compile.test-kit.ts';
 import { lines } from '../../../compiler/parser/parse.test-kit.ts';
-import type { Site } from '../../instance-state.ts';
-import type { Wait } from '../../run/executions/waits.ts';
-import type { Commit } from '../binding.ts';
+import { hearing } from '../../observer/observer.test-kit.ts';
+import type { Commit } from '../../observer/observer.ts';
+import type { Site } from '../../observer/sites.ts';
+import type { Wait } from '../../observer/waits.ts';
 import type { Admit } from '../driving/world-driving.ts';
 import { pacedTest } from '../entries/paced-run.test-kit.ts';
 import type { HostCall, HostExterns, HostResolver } from './host-natives.ts';
@@ -46,7 +47,7 @@ const program = encodedFiles({
 /** A site as its function and place, a library's saying so, or none. */
 const at = (site: Site | undefined) =>
   site &&
-  `${site.function} ${site.module}:${String(site.line)}:${String(site.column)}${site.library ? ' library' : ''}`;
+  `${site.function} ${site.module}:${String(site.line)}:${String(site.column)}${site.whose === 'author' ? '' : ` ${site.whose}`}`;
 
 /** A wait as its kind, where the program's code stands at it, and the extern's key for a call's. */
 const placed = (wait: Wait) => [wait.kind, at(wait.site), wait.kind === 'call' ? wait.extern : ''];
@@ -67,13 +68,11 @@ async function heard(release: boolean) {
       held = call.resolver();
     },
   };
-  const reports = {
-    logs: () => undefined,
-    panicked: () => undefined,
-    committed: (commit: Commit) => commits.push(commit),
-    waiting: (_: string, where: readonly Wait[]) => waits.push(where.map(placed)),
-  };
-  const { run, ends } = pacedTest(program, { externs, reports }, release);
+  const observer = hearing({
+    committed: (commit) => commits.push(commit),
+    waiting: (_, where) => waits.push(where.map(placed)),
+  });
+  const { run, ends } = pacedTest(program, { externs, observer }, release);
   run.start('main');
   // The context's timer, then the answer the library's call waits for.
   const steps = [

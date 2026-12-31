@@ -26,7 +26,8 @@ import type { ExternSignature } from '../../definition/tables/extern-signature.t
 import type { RunType } from '../../definition/tables/types.ts';
 import type { RuntimeValues } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
-import type { RunNamed, Site } from '../instance-state.ts';
+import type { RunNamed } from '../observer/runs.ts';
+import type { Site } from '../observer/sites.ts';
 import type { WithContexts, WithInstances, WithTesting } from './instance-capabilities.ts';
 import type {
   WithEffects,
@@ -85,7 +86,7 @@ export interface NativeContext {
    * frame when its entry gives a default.
    */
   readonly callerTrace: () => string;
-  /** Where the program's own code stands that led to the call (instance-state.ts `Site`). */
+  /** Where the program's own code stands that led to the call (observer/sites.ts `Site`). */
   readonly site: () => Site | undefined;
   /** Where its author's code stands that led to the call: `site`, or the nearest above a library's. */
   readonly authorSite: () => Site | undefined;

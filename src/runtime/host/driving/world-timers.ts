@@ -9,16 +9,10 @@
  *   decide as no run on a clock could.
  */
 
-import type { RunNamed } from '../../instance-state.ts';
+import type { WaitingTimer } from '../../observer/waits.ts';
 import type { Run } from '../../run/run.ts';
 import type { Residents } from '../instances/residents.ts';
 import type { LiveRuns } from '../live-runs/index.ts';
-
-/** A run waiting on a timer, and when its earliest timer is due. */
-export interface WaitingTimer {
-  readonly of: RunNamed;
-  readonly at: bigint;
-}
 
 /** What the timers read of their world. */
 interface TimerSeams {
@@ -36,9 +30,27 @@ export class WorldTimers {
     this.#seams = seams;
   }
 
-  /** The earliest timer any run waits on. */
+  /** The earliest timer any run waits on: asked at every wait of the world, so it makes no list. */
   next(): bigint | undefined {
-    return this.waiting()[0]?.at;
+    let earliest: bigint | undefined;
+    for (const run of this.#runs()) {
+      const at = run.timers.next();
+      if (at !== undefined && (earliest === undefined || at < earliest)) {
+        earliest = at;
+      }
+    }
+    return earliest;
+  }
+
+  /** The runs whose timers count, instances before live runs, as they fire at one instant (§15.1). */
+  *#runs(): Generator<Run> {
+    const { live, residents, storeWorkRuns } = this.#seams;
+    if (storeWorkRuns()) {
+      for (const { run } of residents.running()) {
+        yield run;
+      }
+    }
+    yield* live.runs;
   }
 
   /**
@@ -46,13 +58,11 @@ export class WorldTimers {
    * them: the earliest first, at one instant the instances before the live runs (§15.1).
    */
   waiting(): readonly WaitingTimer[] {
-    const { live, residents, storeWorkRuns } = this.#seams;
-    const instances = storeWorkRuns() ? residents.running().map(({ run }) => run) : [];
-    const waits = (run: Run) => {
+    const waits = [...this.#runs()].flatMap((run) => {
       const at = run.timers.next();
       return at === undefined ? [] : [{ of: run.instance.named, at }];
-    };
-    return [...instances.flatMap(waits), ...live.runs.flatMap(waits)].sort((first, second) =>
+    });
+    return waits.sort((first, second) =>
       first.at < second.at ? -1 : Number(first.at > second.at),
     );
   }

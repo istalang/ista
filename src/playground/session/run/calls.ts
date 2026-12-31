@@ -22,8 +22,8 @@
  *   run stands then: the `delegate`'s place is its first call's alone. An answer is let through with nothing running.
  */
 
-import { functionName } from '../../../definition/keys/function-names.ts';
-import type { Delegation, JobLink } from '../../../runtime/natives/instance-capabilities.ts';
+import { functionName } from '../../../definition/keys/spelled-names.ts';
+import type { Delegation, JobLink } from '../../../runtime/observer/jobs.ts';
 import type { InputChecks } from '../../build/input-check.ts';
 import type { Answerer, EventOf } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';

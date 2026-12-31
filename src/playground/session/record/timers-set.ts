@@ -12,7 +12,7 @@
  * - A build that records nothing tells none: a timer is then shown by its wait.
  */
 
-import type { RecordEvent } from '../../../runtime/run/compiled/recording/events.ts';
+import type { RecordEvent } from '../../../runtime/observer/record.ts';
 import type { RecordNames } from '../../build/record-names.ts';
 import type { TimerSet } from '../../protocol/awaited.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';

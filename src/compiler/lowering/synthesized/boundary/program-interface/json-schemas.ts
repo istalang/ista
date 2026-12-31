@@ -12,29 +12,30 @@
  *   object per variant, tagged by `_type`; a tuple an array of exactly its length; a literal, or a
  *   union of them, its values; a difference its left side's; a host type anything its host gives.
  *   Unknown keys are allowed, since readers ignore them. A named type's object lists its keys in
- *   the order its declaration writes its fields (program/declared-fields.ts), as `propertyOrder`:
+ *   the order its declaration writes its fields (program/declared-fields.ts):
  *   a struct lays its fields out by name (§5.2) and the interface is written with its keys sorted,
- *   so nothing else says it, and what writes a value for a person writes it as its author did. No
- *   validator reads the keyword; the name is the one other tools know it by.
+ *   so nothing else says it, and what writes a value for a person writes it as its author did.
  * - **Declared codecs** are the json module's and the std's (§17.4's table): primitives, an
  *   optional, an array, a map, a type crossing as its text, its reader the json module's
  *   `decodeText` (`crossesAsText`), a `Decimal` among them saying so by its `format`, since its
  *   text is its literal and a reader writes it bare, and `Json`, which is anything. Any other
  *   declared codec may write anything, so its schema is `{}`.
  * - **A named type** (a struct, an enum, a recursive alias) is written once, under its key in
- *   `types`, and referred to as `{"$ref": "#/$defs/<key>"}`: the key a host binds it by, its
+ *   `types`, and referred to by it: the key a host binds it by, its
  *   arguments included, so `Table<Balance>`'s `Balance` is found there. A reader gives `types` as
  *   a schema's `$defs`, where JSON Schema keeps what refers within it, so any validator resolves
  *   it. Recursion meets a type already being written, so it ends.
- *   A named type with type arguments lists the schema of each as `typeArguments`, a keyword of
- *   this dialect as `propertyOrder` is: a reader writes `Box<Leave>` from it, with no parsing of
- *   the key, and no validator reads it.
+ *   A named type with type arguments lists the schema of each.
+ * - **How each is spelled** where JSON Schema leaves a choice is `schema-dialect.ts`'s, which holds
+ *   the reader of every spelling beside it.
  * - A type parameter, as a generic extern's signature has, is anything. A function is written only
  *   into an exported constant, as its start key, so it is a string as written.
  */
 
-import type { JsonValue } from '../../../../../definition/formats/interface.ts';
-import { decimalFormat } from '../../../../../definition/formats/interface-shape.ts';
+import {
+  dialect,
+  type JsonSchema,
+} from '../../../../../definition/formats/schemas/schema-dialect.ts';
 import type { KeyType } from '../../../../../definition/keys/extern-key.ts';
 import { keyTypeText } from '../../../../../definition/keys/extern-key.ts';
 import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
@@ -61,9 +62,6 @@ import { stdModuleId } from '../../../../program/module-ids.ts';
 import type { LoweringChecker } from '../../../declared-types.ts';
 import { keyType } from '../../../tables/keys/extern-keys.ts';
 
-/** A JSON Schema: a JSON value, kept apart by its name from the values it describes. */
-export type JsonSchema = JsonValue;
-
 /** The name a key spells a std declaration by. */
 function keyNameOf({ role, name }: WellKnownDeclaration): string {
   return `${stdModuleId(role)}.${name}`;
@@ -72,7 +70,6 @@ function keyNameOf({ role, name }: WellKnownDeclaration): string {
 /** The key name of `Json`, whose codecs are the identity, so its schema is anything. */
 const jsonKey = keyNameOf(wellKnown.json);
 const decimalKey = keyNameOf(wellKnown.decimal);
-const decimalSchema: JsonSchema = { type: 'string', format: decimalFormat };
 
 const anything: JsonSchema = {};
 
@@ -80,15 +77,6 @@ const anything: JsonSchema = {};
 function typeArgumentsOf(type: Type): readonly Type[] {
   const own = unfolded(type);
   return own.kind === 'nominal' ? own.arguments : [];
-}
-
-/**
- * `schema`, a named type's, listing the schemas of its type arguments as `typeArguments`, where
- * it has any: its JSON may hold none of them, and its name is its declaration's alone.
- */
-function withTypeArguments(schema: JsonSchema, typeArguments: readonly JsonSchema[]): JsonSchema {
-  const isObject = typeof schema === 'object' && schema !== null && !Array.isArray(schema);
-  return typeArguments.length > 0 && isObject ? { ...schema, typeArguments } : schema;
 }
 
 /** The schemas of one program's types in one direction, each named type written once in `types`. */
@@ -145,11 +133,13 @@ export class JsonSchemas {
       return functionSchemas[this.#direction];
     }
     if (checker.json.crossesAsText(type)) {
-      return key.kind === 'named' && key.name === decimalKey ? decimalSchema : { type: 'string' };
+      return key.kind === 'named' && key.name === decimalKey
+        ? dialect.decimal.schema
+        : { type: 'string' };
     }
     const inner = optionalInner(type);
     if (inner !== undefined) {
-      return { anyOf: [this.schemaOf(inner), { type: 'null' }] };
+      return dialect.optional.schema(this.schemaOf(inner));
     }
     const element = arrayElement(checker, type);
     if (element !== undefined) {
@@ -175,9 +165,9 @@ export class JsonSchemas {
       // Listed before it is written, so a type holding itself refers to itself.
       this.#types.set(name, { type, schema: anything });
       const schema = this.#formSchema(form, key.name);
-      this.#types.set(name, { type, schema: withTypeArguments(schema, typeArguments) });
+      this.#types.set(name, { type, schema: dialect.typeArguments.listed(schema, typeArguments) });
     }
-    return { $ref: `#/$defs/${pointerToken(name)}` };
+    return dialect.named.schema(name);
   }
 
   /** The schema of `form`; `declared` is the qualified name of the type declaring it, if one does. */
@@ -230,7 +220,9 @@ export class JsonSchemas {
     const properties: Record<string, JsonSchema> = { ...fixed };
     for (const field of crossing) {
       properties[field.key] =
-        field.codec?.kind === 'bigInt' ? bigIntSchemas[this.#direction] : this.schemaOf(field.type);
+        field.codec?.kind === 'bigInt'
+          ? dialect.bigInt[this.#direction]
+          : this.schemaOf(field.type);
     }
     const needed =
       this.#direction === 'write'
@@ -245,7 +237,7 @@ export class JsonSchemas {
     return {
       type: 'object',
       properties,
-      ...(written === undefined ? {} : { propertyOrder }),
+      ...dialect.declaredOrder.stated(written === undefined ? undefined : propertyOrder),
       required,
     };
   }
@@ -258,13 +250,6 @@ export class JsonSchemas {
 const functionSchemas: Readonly<Record<JsonDirection, JsonSchema>> = {
   write: { type: 'string' },
   read: anything,
-};
-
-/** An `Int` written as the string of its digits (`@JsonBigInt`, §17.4), read from that or an integer. */
-const digits: JsonSchema = { type: 'string', pattern: '^-?[0-9]+$' };
-const bigIntSchemas: Readonly<Record<JsonDirection, JsonSchema>> = {
-  write: digits,
-  read: { anyOf: [{ type: 'integer' }, digits] },
 };
 
 /** The primitives' schemas (§17.4), alike both ways but a `Float`, written NaN and the infinities as `null`. */
@@ -283,16 +268,11 @@ function primitives(float: JsonSchema): Readonly<Record<string, JsonSchema>> {
 }
 
 const primitiveSchemas: Readonly<Record<JsonDirection, Readonly<Record<string, JsonSchema>>>> = {
-  write: primitives({ type: ['number', 'null'] }),
-  read: primitives({ type: 'number' }),
+  write: primitives(dialect.float.write),
+  read: primitives(dialect.float.read),
 };
 
 /** A literal type's one value, as its JSON. */
 function literalJson({ value }: LiteralType): JsonSchema {
   return typeof value === 'bigint' ? Number(value) : value;
-}
-
-/** `name` as one token of a JSON pointer (RFC 6901). */
-export function pointerToken(name: string): string {
-  return name.replaceAll('~', '~0').replaceAll('/', '~1');
 }

@@ -64,10 +64,7 @@ describe('ista dev', { timeout: longTestTimeout }, () => {
     );
     expect(offered.build?.offered).toMatchObject({
       number: 2,
-      files: [
-        { path: 'main.ista', module: '/pkg/main', changed: true },
-        { path: 'package.ista', changed: false },
-      ],
+      files: [{ path: 'main.ista', module: '/pkg/main' }, { path: 'package.ista' }],
     });
     expect(offered.build?.taken?.number).toBe(1);
     expect(await page.view.send({ kind: 'takeBuild' })).toEqual({ kind: 'done' });

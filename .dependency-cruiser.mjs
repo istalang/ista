@@ -234,6 +234,18 @@ export default {
       },
     },
     {
+      // A session hears of a run what its runner tells, and a page what its session does, so of the
+      // runtime they read an observer's types and pure functions alone (runtime/observer/).
+      name: 'playground-session-reaches-runtime',
+      severity: 'error',
+      from: {
+        path: layerPath(
+          ['session', 'page', 'record', 'history'].map((part) => `playground/${part}`),
+        ),
+      },
+      to: { path: '^src/runtime/', pathNot: '^src/runtime/observer/' },
+    },
+    {
       // A Definition is compiled in process only by the runtime: its host deploys and test runner,
       // and the build's side programs (runtime/host/side-program.ts), so there is no second way to
       // run code at build time.

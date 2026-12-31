@@ -110,7 +110,7 @@ function folderOfAll(files: readonly string[]): string {
 /** The libraries whose files `project` lists, each by its name. */
 export function librariesOf(project: ProjectShown | undefined): readonly LibraryFiles[] {
   const byLibrary = Map.groupBy(
-    (project?.files ?? []).filter(({ library }) => library === true),
+    (project?.files ?? []).filter(({ whose }) => whose === 'library'),
     ({ module }) => libraryWords(module, project),
   );
   return [...byLibrary]
@@ -131,7 +131,7 @@ export function librariesOf(project: ProjectShown | undefined): readonly Library
 
 /** The files of `project` that are its own, no library's. */
 export const ownFiles = (project: ProjectShown | undefined): readonly string[] =>
-  (project?.files ?? []).flatMap(({ path, library }) => (library === true ? [] : [path]));
+  (project?.files ?? []).flatMap(({ path, whose }) => (whose === 'library' ? [] : [path]));
 
 /** Every folder a file at `file` lies in, the outermost first. */
 export const foldersOf = (file: string): readonly string[] =>

@@ -7,6 +7,8 @@
  *   in a register of its own, which no other variable's name reads.
  * - **The run** shows the output, panic and host calls its build's does: a hook telling the record
  *   changes nothing the program does.
+ * - **Heard by nobody,** the same build runs with no recorder, each hook of its code passed over, and
+ *   shows the same.
  * - **Each stream** reads in order with nothing missing: a frame is told once, before anything is
  *   told of it, by a caller told before it; nothing is told of a frame once it returned or was
  *   unwound; a statement and a variable are those of an entry told by statement, the person's
@@ -22,7 +24,7 @@ import { optimize } from '../../../src/compiler/optimizer/index.ts';
 import { isToldByStatement } from '../../../src/definition/tables/functions.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { validationIssues } from '../../../src/definition/validation/index.ts';
-import type { RecordEvent } from '../../../src/runtime/run/compiled/recording/events.ts';
+import type { RecordEvent } from '../../../src/runtime/observer/record.ts';
 import { keptStreams } from '../../../src/runtime/run/compiled/recording/recording.test-kit.ts';
 import { whoseEntry } from '../../../src/runtime/run/compiled/traces/code-owners.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
@@ -43,7 +45,7 @@ const recordingLowering: Relowering = (checker, main) =>
 const definitionIssues = oncePerDefinition((definition) => {
   expect(validationIssues(definition)).toEqual([]);
   const sharing = definition.functions.flatMap((entry) => {
-    const registers = isToldByStatement(entry)
+    const registers = isToldByStatement(definition, entry)
       ? (entry.variables ?? []).map((each) => each.register)
       : [];
     return new Set(registers).size === registers.length ? [] : [entry.name];
@@ -103,11 +105,11 @@ class Reading {
     }
     const entry = this.#definition.functions[frame.called];
     if (event.kind === 'of') {
-      // What a future made inside it is of is for a frame whose lines are untold to say (events.ts).
-      const untold = entry !== undefined && !isToldByStatement(entry);
+      // What a future made inside it is of is for a frame whose lines are untold to say (runtime/observer/record.ts).
+      const untold = entry !== undefined && !isToldByStatement(this.#definition, entry);
       return untold ? issues : [...issues, `an of in code told by statement, ${name}`];
     }
-    if (entry === undefined || !isToldByStatement(entry)) {
+    if (entry === undefined || !isToldByStatement(this.#definition, entry)) {
       return [...issues, `a ${event.kind} in code never told by statement, ${name}`];
     }
     if (event.kind === 'statement' && entry.instructions[event.at]?.kind !== 'statement') {
@@ -128,12 +130,15 @@ function unreadable(definition: Definition, events: readonly RecordEvent[]): str
 
 async function recordsAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
   definitionIssues(reloweredOf(subject, recordingLowering));
-  const { streams, recording } = keptStreams();
+  const { streams, observer } = keptStreams();
   const recorded = await observedWith(subject, {
     relowering: recordingLowering,
-    observing: { recording },
+    observing: { observer },
   });
   expect(recorded).toEqual(await observedOf(subject));
+  expect(await observedWith(subject, { relowering: recordingLowering })).toEqual(
+    await observedOf(subject),
+  );
   const definition = reloweredOf(subject, recordingLowering);
   let told = 0;
   for (const [stream, events] of streams) {

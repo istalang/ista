@@ -113,7 +113,7 @@ It gives a promise of these:
 | `answers` | the calls that ended, this one or earlier ones: see below |
 | `spawned` | the names of instances it started. Look at each, since they have timers of their own |
 | `ended` | the names of instances that finished, froze or were ended. Wake those that wait for them |
-| `logs` | what was logged: `{ instance, time, level, message, fields }`. The store doesn't keep it, so pass it on at once |
+| `logs` | what was logged: `{ by, time, level, message, fields }`, where `by.name` is the name of the instance that wrote it. The store doesn't keep it, so pass it on at once |
 
 An answer has the `id` of its call as `call`, and one of three kinds:
 

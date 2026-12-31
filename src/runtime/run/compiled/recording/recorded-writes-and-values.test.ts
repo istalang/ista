@@ -13,6 +13,9 @@ import { shownLimits } from './shown.ts';
 /** The frame a printed future carries. */
 const toldFrame = /"frame":(?<frame>\d+)/u;
 
+/** A line telling the variable `box` of the outermost frame. */
+const boxTold = /^ {4}box = /u;
+
 describe('what a recording build of main tells', () => {
   it('tells a write through a field, an index, a pattern and a reference a call was given', async () => {
     const recorded = recordedProgram(
@@ -63,6 +66,31 @@ describe('what a recording build of main tells', () => {
       '  11| for (key, value) in ["k": a]:',
       '  13| a + b',
       '< /pkg/main.main 39',
+    ]);
+  });
+
+  it('tells a write to a shared struct a variable holds inside another value', async () => {
+    const recorded = recordedProgram(
+      lines(
+        'shared struct Bin { items: Array<Int> }',
+        'struct Box { bin: Bin }',
+        'fn add(xs: &Array<Int>, n: Int):',
+        '  xs.push(n)',
+        'live async fn main() -> Int:',
+        '  let box = Box{bin: new Bin{items: [1]}}',
+        '  add(&box.bin->items, 2)',
+        '  box.bin->items = [3]',
+        '  box.bin->items.push(4)',
+        '  1',
+      ),
+    );
+    await runMain(recorded);
+    const box = (items: string) => `/pkg/main.Box{shared /pkg/main.Bin {${items}}}`;
+    expect(recorded.printed('main').filter((line) => boxTold.test(line))).toEqual([
+      `    box = ${box('[1]')}`,
+      `    box = ${box('[1, 2]')}`,
+      `    box = ${box('[3]')}`,
+      `    box = ${box('[3, 4]')}`,
     ]);
   });
 
@@ -154,8 +182,8 @@ describe('what a recording build of main tells', () => {
       const variables = main?.kind === 'code' ? (main.variables ?? []) : [];
       return JSON.stringify(sets.find((set) => variables[set.variable]?.name === name)?.value);
     };
-    // Each is a reference by what it is of (events.ts `of`), so whoever reads the record can
-    // show that context as it is now.
+    // Each is a reference by what it is of (../../../observer/record.ts `of`), so whoever reads the
+    // record can show that context as it is now.
     expect(held('pending')).toContain('"of":{"kind":"instance","instance":"c"}');
     // `run` opens the store before it calls: its future is a library call's, whose frame says the
     // context once it calls into it, so no reader knows `run` by name.

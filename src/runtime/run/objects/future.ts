@@ -6,7 +6,7 @@
 
 import type { Value } from '../../../definition/values/values.ts';
 import type { Waiting } from '../../natives/run-primitives.ts';
-import type { WaitCause } from '../executions/waits.ts';
+import type { WaitCause } from '../../observer/waits.ts';
 import type { Execution } from './execution.ts';
 import { RunObject } from './run-object.ts';
 

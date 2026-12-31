@@ -115,16 +115,23 @@ The runner converts what the runtime says as text or as values: a failure's trac
   waiting, answering and the clock have no message in either. An adapter over this interface can
   speak DAP later.
 
-## Measured before and after
+## Cost, measured before and after
 
-Instructions retired per unit, against `main` (`0960a86ece`), median of five:
+Instructions retired per unit against `main` (`0960a86ece`), the engine made deterministic
+(`--predictable`, fixed seeds). Before is `975c8b9180`. The limits are the lead's ruling, after the
+first of 0.3% for each row was found too tight for an await (decisions.md).
 
-| | Before | At most |
-|---|---|---|
-| await on a timer | +1.3% | +0.3% |
-| await of a plain async call | +1.3% | +0.3% |
-| commit | +1.3% | +0.3% |
-| native call | +0.8% | +0.3% |
+| | Before | Now | Limit |
+|---|---|---|---|
+| native call | +1.8% | 0.0% | 0.3% |
+| await on a timer | +1.5% | +0.36%, +0.39% (two sessions) | 0.7% |
+| await of a plain async call | +1.3% | +0.33%, +0.64% (two sessions) | 0.7% |
+| commit | no reading | no reading | inside the spread |
 
-P4a's script measures it, both builds in one run; a row still over its limit names the line that
-costs it, and the lead rules.
+- The two awaits are medians of 7 runs beside a control, `main` against its own copy, which read
+  +0.04%; the native call a median of 5 without it. For a commit that control reads 1.1%, so no smaller
+  difference can be told.
+- **Ruled out as the cost of an await,** each removed alone: the checks for a recorder and an observer
+  as a call resumes, parks and ends, and the new fields of a call and a future (0.04 points at most,
+  either way); the list-free next timer (0.09 points off the timer row, inside its spread). The
+  compiled code of the plain program is `main`'s, byte for byte. What costs the rest was not found.

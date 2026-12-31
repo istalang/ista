@@ -413,6 +413,7 @@ export class DefinitionTables {
         return defaults === undefined ? entry : completed(types, index, defaults);
       }),
       functions,
+      ...(this.recording ? { recording: true as const } : {}),
       constants: this.#constants,
       // One row per key: a build whose keys clash is still finished before it is refused for them.
       starts: [...new Map(this.listedStarts().map(({ row }) => [row.key, row])).values()],

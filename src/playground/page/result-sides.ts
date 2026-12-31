@@ -8,7 +8,7 @@
  */
 
 import type { JsonValue, ProgramInterface } from '../../definition/formats/interface.ts';
-import { shapeOf, variantFields } from '../../definition/formats/interface-shape.ts';
+import { shapeOf, variantFields } from '../../definition/formats/schemas/interface-shape.ts';
 import type { KeyType } from '../../definition/keys/extern-key.ts';
 import { keyTypeText } from '../../definition/keys/extern-key.ts';
 import { qualifiedName, wellKnown } from '../../foundation/language/well-known/index.ts';

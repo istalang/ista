@@ -11,6 +11,7 @@ export const site = (line: number, function_ = '/pkg/main.welcome') => ({
   module,
   line,
   column: 3,
+  whose: 'author' as const,
 });
 
 /** 2026-03-02 09:00 UTC, a Monday: where the run's clock starts. */

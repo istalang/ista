@@ -106,7 +106,7 @@ const inLibrary = {
   module: '/lib/orm/connections',
   line: 38,
   column: 5,
-  library: true,
+  whose: 'library',
 } as const;
 
 /** Calls past the ones the leave program made (leave.test-kit.ts). */

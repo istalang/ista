@@ -59,16 +59,18 @@ export function fixtureProject(): string {
 export const pageOutputs: PageOutputs = {
   imports: { react: './react.js' },
   sharedExports: { react: ['createElement'] },
-  classes: ['hidden', 'sm:block'],
   styles: '@import "tailwindcss";',
 };
+
+/** The built page's one script, which uses two classes of its own. */
+export const pageScript = 'export const shown = "hidden sm:block";\n';
 
 /** A built page's folder: a page, its script and what it tells `ista dev`. */
 export function builtPage(): string {
   return tempProject({
     'index.html':
-      '<!doctype html>\n<html>\n  <head>\n    <script type="module" src="./page.js"></script>\n  </head>\n</html>\n',
-    'page.js': 'export {};\n',
+      '<!doctype html>\n<html>\n  <head>\n    <script type="module" src="./page.js"></script>\n  </head>\n  <body class="underline"></body>\n</html>\n',
+    'page.js': pageScript,
     ...writtenPageOutputs(pageOutputs),
   });
 }

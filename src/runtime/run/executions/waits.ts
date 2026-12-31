@@ -1,6 +1,6 @@
 /**
  * Where a run's calls wait (`Wait`), read off its parked calls when a host asks:
- * an instance's as it commits, a live run's as the world ran it (host/binding.ts `HostReports`).
+ * an instance's as it commits, a live run's as the world ran it (observer/observer.ts).
  *
  * - **A wait is a parked call's, on something no call of the run gives.** A call awaiting another
  *   call's future only stands in that one's chain, which gives the wait its place: the nearest
@@ -21,47 +21,11 @@
 
 import { parkOf } from '../../../definition/run/run-frames.ts';
 import { frameOf } from '../../../definition/run/run-tables.ts';
-import type { Site } from '../../instance-state.ts';
+import type { Wait, WaitCause } from '../../observer/waits.ts';
 import { isWritten } from '../compiled/traces/code-owners.ts';
 import type { Execution, Frame } from '../objects/execution.ts';
 import { Future } from '../objects/future.ts';
 import type { Run } from '../run.ts';
-
-/**
- * Where a call of the program's own code waits, its author's or a library's, or one of the std
- * that it led to,
- * and on what: a timer, another instance (its end, or a call into it), a host's answer to an
- * extern's call, the result of a job it delegated (§14), by the job's number in its instance, or
- * anything else, such as a value another call of the same instance gives.
- */
-export type Wait = {
-  /** Where the program's own code stands, a library's line too; none where the build keeps no names. */
-  readonly site: Site | undefined;
-  /** The waypoint it waits at, if its code named one (§18). */
-  readonly waypoint: string | undefined;
-  /**
-   * The frame of that call in its run's record, where the run tells one
-   * (compiled/recording/events.ts): what leads from a wait to its stack there.
-   */
-  readonly frame?: number;
-} & (
-  | { readonly kind: 'timer'; readonly until: bigint }
-  | { readonly kind: 'instance'; readonly instance: string }
-  /**
-   * The extern by its key, as a host binds it (`HostExterns`), the same in every build, and the
-   * call by the id of the future it fills in its run, which its extern is told (`HostCall.future`).
-   */
-  | { readonly kind: 'call'; readonly extern: string; readonly future: number }
-  | { readonly kind: 'job'; readonly job: number }
-  | { readonly kind: 'other' }
-);
-
-/** What a wait is on. */
-export type WaitCause = Wait extends infer Each
-  ? Each extends Wait
-    ? Omit<Each, 'site' | 'waypoint' | 'frame'>
-    : never
-  : never;
 
 /** Where each call of `run` waits that the program's own code led to, in the order they were made. */
 export function waitsOf(run: Run): readonly Wait[] {
@@ -74,7 +38,7 @@ export function waitsOf(run: Run): readonly Wait[] {
     }
     const site = run.traces.siteOf(chain);
     const waypoint = waypointOf(run, parked.frame);
-    const frame = run.recorder.toldFrame(own.execution.object);
+    const frame = run.recorder?.toldFrame(own.execution.object);
     const place = { site, waypoint, ...(frame === undefined ? {} : { frame }) };
     return causes.map((cause) => ({ ...place, ...cause }));
   });
@@ -97,7 +61,7 @@ function causesOf(run: Run, parked: Execution): readonly WaitCause[] {
 export function causeOf(run: Run, future: Future): WaitCause | undefined {
   const until = run.timers.dueOf(future);
   if (until !== undefined) {
-    return { kind: 'timer', until };
+    return { kind: 'timer', until, future: future.object };
   }
   const instance = run.endWatches.watched(future);
   return instance === undefined ? future.outside : { kind: 'instance', instance };

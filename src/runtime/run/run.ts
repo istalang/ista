@@ -22,6 +22,7 @@ import type { ExternSignature, SharedSignature } from '../../definition/tables/e
 import type { InstanceReference } from '../../definition/tables/instance-reference.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
+import type { Wait } from '../observer/waits.ts';
 import { drawOf } from '../random-draws.ts';
 import { ClosureCalls } from './compiled/closure-calls.ts';
 import { calledTaking } from './compiled/handed-arguments.ts';
@@ -35,41 +36,31 @@ import { ValueBuilders } from './compiled/value-builders.ts';
 import { Executions, PARKED, STOP, STOPPED } from './executions/executions.ts';
 import { Fuel } from './executions/fuel.ts';
 import { PanicGuard } from './executions/panic-guard.ts';
-import { type PersistedReady, type Ready, ReadyQueue } from './executions/ready-queue.ts';
+import { type Ready, ReadyQueue } from './executions/ready-queue.ts';
 import { CallRefused } from './executions/refused-calls.ts';
 import { Settler, type Settling } from './executions/settling.ts';
-import { type Timer, Timers } from './executions/timers.ts';
+import { Timers } from './executions/timers.ts';
 import { Transients } from './executions/transients.ts';
-import { type Wait, waitsOf } from './executions/waits.ts';
+import { waitsOf } from './executions/waits.ts';
 import { bindNatives, boundPerInstance, type RunSeams, type SignatureTypeOf } from './externs.ts';
 import { disposerOf } from './holders/disposal.ts';
 import { Lifetimes } from './holders/lifetimes/index.ts';
 import { Resources } from './holders/resources.ts';
 import { WeakReferences } from './holders/weak-references.ts';
 import { type Arrival, Arrivals } from './instances/arrivals.ts';
-import { EndWatches, type PendingWatch } from './instances/end-watches.ts';
+import { EndWatches } from './instances/end-watches.ts';
 import { HeldCalls } from './instances/held-calls/followers.ts';
 import type { Instance } from './instances/instances.ts';
-import { type Invocation, Invocations, type RunningInvocation } from './instances/invocations.ts';
-import { type Binding, NOT_REBOUND, Slots } from './instances/slots.ts';
+import { type Invocation, Invocations } from './instances/invocations.ts';
+import type { PersistedRun } from './instances/persisted-run.ts';
+import { type SegmentTold, segmentTold } from './instances/segment-told.ts';
+import { NOT_REBOUND, Slots } from './instances/slots.ts';
 import type { World } from './instances/world.ts';
-import type { Execution, Frame } from './objects/execution.ts';
+import type { Frame } from './objects/execution.ts';
 import { Future, watchFuture } from './objects/future.ts';
-
 import type { WeakReference } from './objects/weak-reference.ts';
 
 type Entry = (...parameters: never[]) => unknown;
-
-/** What a run keeps beside its objects, as a snapshot writes it. */
-interface PersistedRun {
-  readonly serial: number;
-  readonly live: readonly Execution[];
-  readonly timers: readonly Timer[];
-  readonly watches: readonly PendingWatch[];
-  readonly invocations: readonly RunningInvocation[];
-  readonly ready: readonly PersistedReady[];
-  readonly bindings: readonly Binding[];
-}
 
 export class Run {
   readonly tables: RunTables;
@@ -99,8 +90,10 @@ export class Run {
   readonly heldCalls = new HeldCalls();
   readonly endWatches: EndWatches;
   readonly executions: Executions;
-  /** What a recording build's code tells its record through, and the run with it. */
-  readonly recorder: Recorder;
+  /** What a recording build's code tells its record through, and the run with it; none unheard. */
+  readonly recorder: Recorder | undefined;
+  /** What its segments did, for an observer; none without one. */
+  readonly told: SegmentTold | undefined;
   readonly slots: Slots;
   readonly traces: Traces;
   /** The calls compiled code makes through a function value of a few arguments. */
@@ -143,15 +136,14 @@ export class Run {
       (callback, value) => this.callValue(callback, [value]),
       this.lifetimes,
     );
-    this.invocations = new Invocations(this.instance, this.lifetimes, (value) =>
-      this.recorder.shown(value),
-    );
+    this.recorder = seams.recording === undefined ? undefined : new Recorder(seams.recording, this);
+    this.told = segmentTold(this, seams.observer);
+    this.invocations = new Invocations(this.instance, this.lifetimes, this.told);
     this.endWatches = new EndWatches({
       ask: ({ future, instance }) => this.world.watchEnd(this, instance, future),
       settle: (future, value) => this.settleArrived(future, value),
       newId: this.newId,
     });
-    this.recorder = new Recorder(seams.recording, this);
     this.executions = new Executions({
       tables,
       instance: this.instance,
@@ -162,7 +154,8 @@ export class Run {
       settle: (future, value) => this.settle(future, value),
       startedTransients: () => this.transients.started(),
       guarded: (run) => this.#guard.guarded(run),
-      recorder: this.recorder.tells ? this.recorder : undefined,
+      recorder: this.recorder,
+      told: this.told,
     });
     this.#natives = bindNatives(this, seams);
     this.notAtBuild = (index) => {
@@ -399,8 +392,7 @@ export class Run {
     this.invocations.waitOnEnd(invocation);
     // Run as a call of its own, as a readied callback is: a plain function's waits (an inbox's
     // `select`) name the call they stand in (`currentCall`), and none runs outside it.
-    this.executions.invoked(invocation);
-    this.invocations.began(invocation, this.slots.startedFunction(closure));
+    this.told?.began(invocation, this.slots.startedFunction(closure));
     const given = this.executions.asCall(() => this.slots.started(closure, passed));
     if (given instanceof Future) {
       this.invocations.attach(given, invocation);

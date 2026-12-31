@@ -6,7 +6,7 @@
  */
 
 import type { CodeOwner } from '../../../foundation/language/names/code-owner.ts';
-import type { RecordEvent, Shown } from '../../../runtime/run/compiled/recording/events.ts';
+import type { RecordEvent, Shown } from '../../../runtime/observer/record.ts';
 
 export type RecordEventOf<Kind extends RecordEvent['kind']> = Extract<
   RecordEvent,
