@@ -491,7 +491,7 @@ type RunEnd =
   run ends tells nothing. A context is never `unsettled`: it is the
   store's, and stands by its last commit. A call open then is `unanswered`: it keeps `asked` and
   has no `answered`.
-- **A start, with no run alive,** takes the newest build (as `takeBuild` then `start`). The clock
+- **A start** runs in the build in use (§3), and is refused while a build is being made. The clock
   of a run is set to the real time as the first start of a clean state comes; one a person moved
   before that stays (`clock.started`).
 - **`start` of a function that runs in a context** (`mark: 'ista'` in the interface) is the
@@ -696,7 +696,7 @@ alone (`waitsNow`, `playground/view/calls.ts`), by To answer, its tab and Calls 
 - **Command `breakpoint { module, line, change: 'toggle' | 'switch' }`** changes one line's: set or
   taken away, turned on or off. **Command `breakpoints { on, at? }`** says whether the run stops at
   any, and with `at` replaces them all, `{ module, line, on }` each: a page restoring what it kept.
-  Lines are of the newest build's text. They outlive a run.
+  Lines are of the text of the build in use. They outlive a run.
 - **Event `breakpoints { at: (Breakpoint & { stands })[], on }`:** each on the line it came to;
   `stands` false where no statement begins there. `Viewed.breakpoints` holds it.
 - **Lines travel with their text:** either command takes `texts`, by module, of a file no build has
@@ -709,7 +709,7 @@ alone (`waitsNow`, `playground/view/calls.ts`), by To answer, its tab and Calls 
   run, a run that is over too; else the program plays.
 - **`stepTo`** answers with a hit's place where one is on its way: after `after`, where the page
   looks, else after `from`, where the context stepped stands.
-- **Command `built { module }`** gives the text of a file in the newest build that can run, which a
+- **Command `built { module }`** gives the text of a file in the build in use, which a
   breakpoint's line is of. `BuildMade.project.files` carry `text`,
   never told to a page otherwise.
 - `linesMoved(from, to)`, which gives where a line went, is exported for an editor's text that went on since.

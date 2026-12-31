@@ -8,13 +8,12 @@
  * by a second grammar that would drift from the first.
  */
 
+import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { semanticTokensOf } from '../../editor/language-service/semantic-tokens/semantic-tokens.ts';
 import type { Commands } from '../protocol/page-commands.ts';
 
 /** The source `tree` is of, as a page shows it: a tree a build read stays that build's text. */
-export function sourceShown(
-  tree: Parameters<typeof semanticTokensOf>[0],
-): Commands['source']['result'] {
+export function sourceShown(tree: SyntaxTree): Commands['source']['result'] {
   return {
     text: tree.source.text,
     spans: semanticTokensOf(tree).map(({ span, type }) => ({ ...span, token: type })),
