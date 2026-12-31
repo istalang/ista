@@ -7,7 +7,7 @@
 
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ready } from '../../panels/testing/leave.test-kit.ts';
+import { ready, waiting } from '../../panels/testing/leave.test-kit.ts';
 import { editedSource } from '../code/edited-source.test-kit.ts';
 import {
   bottomTab,
@@ -152,6 +152,25 @@ describe('a tab of a panel in the main area', () => {
     await waitFor(() => expect(text('Below')).toBe('below, drawn'));
     act(() => script.view.open('places/under'));
     expect(openPanels()).toContain('Under files');
+  });
+});
+
+describe('a panel open at two items', () => {
+  it('keeps at each its item and what was typed there, into the next run', async () => {
+    const { script } = plugged();
+    const typed = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Typed' });
+    await waitFor(() => expect(button('Open a')).toBeDefined());
+    fireEvent.click(button('Open a'));
+    await waitFor(() => expect(text('Item')).toBe('item a, drawn'));
+    fireEvent.change(typed(), { target: { value: 'of a' } });
+    fireEvent.click(button('Open b'));
+    expect(typed().value).toBe('');
+    fireEvent.click(mainTab('Item a'));
+    // The view drops what it was last opened at as a run begins: the tab holds its item itself.
+    script.tell(...waiting.slice(ready.length));
+    expect(text('Item')).toBe('item a, drawn');
+    expect(typed().value).toBe('of a');
+    expect(mainTabs()).toEqual(['main.ista', 'Item a', 'Item b']);
   });
 });
 

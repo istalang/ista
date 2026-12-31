@@ -7,7 +7,7 @@
 
 import type { EventOf, PanelSession } from '@istalang/ista/playground';
 import type { LoadPanel, PanelModule } from '../../kit/panel.ts';
-import { Below, Item, Lost, OwnSide, Under } from './placed-panels.test-kit.tsx';
+import { Below, Item, Long, Lost, OwnSide, Under } from './placed-panels.test-kit.tsx';
 
 const page = 'panel.tsx';
 
@@ -29,6 +29,18 @@ export const placed: EventOf<'standIn'> = {
   needsPerson: false,
 };
 
+/** Another plug-in, with two sections under Files, each longer than the page. */
+export const crowding: EventOf<'standIn'> = {
+  ...placed,
+  standIn: 'crowd',
+  host: '/pkg/crowd',
+  package: { name: 'acme-crowd', version: '1.0.0' },
+  panels: [
+    { id: 'first', title: 'First long', place: { at: 'side', under: 'files' }, page },
+    { id: 'second', title: 'Second long', place: { at: 'side', under: 'files' }, page },
+  ],
+};
+
 const modules: Readonly<Record<string, PanelModule<PanelSession>>> = {
   'places/own': {
     default: OwnSide,
@@ -44,6 +56,8 @@ const modules: Readonly<Record<string, PanelModule<PanelSession>>> = {
   },
   'places/item': { default: Item, titleOf: (item) => `Item ${String(item)}` },
   'places/lost': { default: Lost },
+  'crowd/first': { default: Long },
+  'crowd/second': { default: Long },
 };
 
 export const loadPlaced: LoadPanel = (key) => {

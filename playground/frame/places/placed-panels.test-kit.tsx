@@ -6,6 +6,7 @@
 
 import type { PanelSession } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
+import { usePageState } from '../../kit/page-state.ts';
 import { InBar } from '../../kit/place/in-bar.tsx';
 
 interface Drawn {
@@ -18,6 +19,7 @@ const IN_BAR = 'In the bar';
 const BELOW = 'below, drawn';
 const OWN = 'own side, drawn';
 const LOST = 'lost, drawn';
+const TYPED = 'Typed';
 
 export const OwnSide = (): ReactNode => <p>{OWN}</p>;
 
@@ -44,6 +46,22 @@ export const Below = (): ReactNode => (
   </>
 );
 
-export const Item = ({ session }: Drawn): ReactNode => (
-  <p>{`item ${String(session.item)}, drawn`}</p>
+/** It keeps what is typed in it as page state, by one key whatever the item. */
+export const Item = ({ session }: Drawn): ReactNode => {
+  const [typed, setTyped] = usePageState('typed', '');
+  return (
+    <>
+      <p>{`item ${String(session.item)}, drawn`}</p>
+      <input aria-label={TYPED} onChange={({ target }) => setTyped(target.value)} value={typed} />
+    </>
+  );
+};
+
+/** A section longer than any side panel. */
+export const Long = (): ReactNode => (
+  <ol>
+    {Array.from({ length: 60 }, (_, at) => `row ${at + 1}`).map((row) => (
+      <li key={row}>{row}</li>
+    ))}
+  </ol>
 );
