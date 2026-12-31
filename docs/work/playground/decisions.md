@@ -616,3 +616,23 @@ event is needed; a mark that grows along a chain would not show "only the releva
 **Alternatives.** A second "step within line" button beside the line step; column breakpoints.
 
 **Where.** `plan.md` § P13, `design-next.md` § Steps within a line.
+
+## The filter where shown and hidden code meet (P12, after the final QA)
+
+**Question.** The final QA asked: (1) the person's own block run inside a hidden library's job
+(the shop's transaction block): the keys skip it, Step into enters it and the library's whole
+lane appears; (2) standing in hidden code (a breakpoint, or unticked while inside), the step
+buttons walk hidden lines.
+
+**Decided.** One answer per step, by its own path, wherever it runs: (1) a shown step is never
+skipped; a job of a hidden function gets a lane only while it holds shown steps, and the lane
+draws those alone, never the library's lines; (2) from a stop in hidden code every step button
+goes to the next shown place; only the breakpoint itself stops there.
+
+**Why.** The human's rule for `try { … }` is the same case: a block of his code handed to
+hidden code is still his to see and step into.
+
+**Alternatives.** Hiding everything a hidden job runs; letting the buttons walk hidden lines
+once inside.
+
+**Where.** P12 reopened; `research/exploratory-qa-11.md`.
