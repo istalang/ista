@@ -509,3 +509,9 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 ## Main's segments after an await were correct
 
 **His word.** With Step into libraries on, the segments on main after its await did run code (a library's); they were right. The correction above is withdrawn: P9's reopening changes nothing about a start's line, and keeps job lanes, lane reuse and the slider.
+
+## Step over on an await of a job
+
+**Question.** The final QA: Step over on `await b` (a job's future) lands in the middle of the job; the documented rule allowed it.
+
+**Decided.** Step over lands on the next line of the one stepping, never inside the job: stepping over never enters another's work, as with a call. P9's reopening amends the rule.
