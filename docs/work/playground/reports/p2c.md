@@ -175,10 +175,11 @@ A QA run started by mistake (r44, beri: `herd qa` in place of `herd recheck --ro
 REOPENED 3 (wave 4: plan.md § P2c, the tests) — done
 
 SHIPPED:
-- **Kits by name.** `@istalang/ista/playground/testing/run` (`src/playground/testing/run-kits.test-kit.ts`), a second entry beside the plug-in author's `/playground/testing`, which is unchanged: `sessionTest`, `pairedRunner`, `closedAfterEach`, `nameOf`, `buildOf`, `program`, `linkedKit`, `stood`. Its closure stays inside `src/` and imports no test runner (`closedAfterEach(afterEach)` takes the hook). The UI workspace's kits leave by `ista-playground`'s `*.test-kit` exports. The site, the ORM and the workspace's own tests import by name. Cross-package kit imports by path: 60 before, 24 left, listed below; none is a playground kit that could ship.
+- **Kits by name.** `@istalang/ista/playground/testing/run` (`src/playground/testing/run-kits.test-kit.ts`), a second entry beside the plug-in author's `/playground/testing`, which is unchanged: `sessionTest`, `pairedRunner`, `closedAfterEach`, `nameOf`, `buildOf`, `program`, `linkedKit`, `stood`. Its closure stays inside `src/` and imports no test runner (`closedAfterEach(afterEach)` takes the hook). The UI workspace's kits leave by `ista-playground`'s `*.test-kit` exports. The site, the ORM and the workspace's own tests import by name. Cross-package kit imports by path: 60 before, 24 left, listed below. Two of the kits left are the playground's: `run-walked.test-kit.ts` and `dev.test-kit.ts`, both of which import the root's `test/` (a temporary project on disk, the built CLI as a process), so neither can leave by an entry whose closure stays in `src/`.
 - **Once each.** The real-time seams: `realTime` (`src/playground/session/runner-link.ts`, exported by `/playground`), used by `ista dev`, the page's worker and the thread runner's test. The wait: `stood` (`src/playground/testing/stood.ts`), which `sessionTest`'s and `pageAt`'s `until` now are; the ORM's dev test and both shop tests lost their own. An example run as a page runs it: `exampleStarted` (`playground/web/testing/example-started.test-kit.ts`), used by the site's `examples.test.ts` and the ORM's two shop tests.
 - **The shop's 11 s: one cause, paid in the product.** Measured by CPU profile: the program is imported from a `data:` URL holding its whole text (the shop's is over a megabyte), and an engine names every stack frame by its module's address, so each stack read (one per recorded call) built and parsed megabytes. `textModuleAddress` now names the text by a `sourceURL` of its hash. The shop's run outside vitest's stack hook: 7.1 s before, 0.5 s after.
 - **The layout browser test** (failing since P5h) rewritten to the rule as it is since sizes are dragged.
+- `linkedKit` no longer writes a comment into each manifest to tell kits apart (a workaround for a debt since paid by `readings`); it and `shopLinkingKit` take one set of texts, `shopAndKitTexts` (`package-texts.test-kit.ts`).
 - Split for the entry's closure: `src/project/packages/package-texts.test-kit.ts` (manifest and lockfile texts, no disk) out of `packages.test-kit.ts`; `src/playground/testing/program-build.test-kit.ts` (`buildOf`, `program`, `linkedKit`) out of `fixture.test-kit.ts`.
 
 CLOSED WITH EVIDENCE (no cause found, not reproduced):
@@ -186,7 +187,7 @@ CLOSED WITH EVIDENCE (no cause found, not reproduced):
 - The wait for Run main after the dev page opens (30 s limit): 100 of 100 with all 12 cores busy; `ista dev` up in median 3.7 s (max 8.2 s), the page opened in at most 0.42 s, Run main enabled at most 101 ms after.
 - A trace's line terminators: already read back (P4a; the frame's pattern is dot-all and a trace splits on `\n` alone); `src/runtime/observer/traces.test.ts` passes with every random case.
 
-DEVIATED: none.
+DEVIATED: the criterion "no test imports a kit of another package by path" is met for the playground's kits that can ship, not for all: the lead ruled (hcom #237086) no new published entry for a kit that is not the playground's own, a test moved beside its kit where that is its home, and what fits neither left by path and listed here for one tracker line. The 24 below are that list.
 
 PLAN IMPACT:
 - `closedAfterEach` takes the test's `afterEach`. `buildOf`, `program`, `linkedKit` live in `program-build.test-kit.ts`; `manifest`, `manifestWith`, `gitLink`, `lockTextOf`, `pathLockedOf` in `package-texts.test-kit.ts`.
@@ -194,7 +195,7 @@ PLAN IMPACT:
 - A text module's frames are named `text-module-<hash>.js` in a stack, no longer by a `data:` URL.
 
 FOR THE LEAD (not paid here, no debt line written):
-- **The shop's tests are still about 33 s each under vitest.** What is left is vitest's own stack hook (vite's module runner, `prepareStackTrace`): it reads each frame's real file name, the megabyte `data:` URL, and percent-decodes it at every stack read: 18 of the 26 s of the run. Vitest gives no switch for it. Two ways out, neither a test's to choose: the runtime reads its stack past a host's `Error.prepareStackTrace` (`wholeStack`, `src/runtime/natives/panic.ts`; a panic's stack would then be unmapped in tests), or a runner imports its program from something with a short address (Node imports no `blob:`).
+- **The shop's tests are still about 33 s each under vitest** (the reviewer's line in `debts.md` § P2c). What is left is vitest's own stack hook (vite's module runner, `prepareStackTrace`): it reads each frame's real file name, the megabyte `data:` URL, and percent-decodes it at every stack read: 18 of the 26 s of the run. Vitest gives no switch for it. Two ways out, neither a test's to choose: the runtime reads its stack past a host's `Error.prepareStackTrace` (`wholeStack`, `src/runtime/natives/panic.ts`; a panic's stack would then be unmapped in tests), or a runner imports its program from something with a short address (Node imports no `blob:`).
 - **Kits still reached across a package by path** (file: import), for one tracker line:
   - `examples/FormBuilder/form-builder/generator/generate.slow.test.ts`: `src/project/packages/package-texts.test-kit.ts`
   - `examples/FormBuilder/form-builder/generator/generate.slow.test.ts`: `test/built-modules.test-kit.ts`
@@ -221,7 +222,7 @@ FOR THE LEAD (not paid here, no debt line written):
   - `test/examples/orm-migrate.slow.test.ts`: `examples/orm/library/library.test-kit.ts`
   - `test/examples/orm-shop.slow.test.ts`: `examples/orm/library/library.test-kit.ts`
 
-DEBT FILED: none. Deleted from `debts.md` § P2c: all six lines (four paid, two closed with the evidence above).
+DEBT FILED: by the reviewer, § P2c: the shop's slow tests at about 33 s each under vitest. (Its second line, the 24 path imports, I took out: the lead's ruling keeps that list in this report, not in `debts.md`.) Deleted from § P2c: all six earlier lines (four paid, two closed with the evidence above).
 
 VERIFIED: build, both typechecks, lint, knip, cohesion, citations clean. Quick tests of `test/`, `src/playground`, `src/cli/commands/dev`, `src/project`, `src/runtime/host`, `src/editor/lsp`, `src/foundation`, `playground`, `website/src`, `examples/orm`: 817 files, 15730 passed. The nightly tier five times in a row: running as this is written; its result follows below.
 

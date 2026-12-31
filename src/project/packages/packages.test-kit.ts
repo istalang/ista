@@ -19,7 +19,7 @@ import { packageNameOf, versionOf } from '../../packages/manifest.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { keptDiskFiles } from '../files/disk-files.ts';
 import { loadProject } from '../project.ts';
-import { gitLink, lockTextOf, manifest, pathLockedOf } from './package-texts.test-kit.ts';
+import { gitLink, lockTextOf, manifest, shopAndKitTexts } from './package-texts.test-kit.ts';
 
 /** A dependency the fixture vendors: its lock entry, and its files beside its manifest. */
 export interface Vendored {
@@ -59,16 +59,12 @@ export function lockedOf({
  * other: their files by path from the folder holding both, the shop's `main.ista` holding `main`.
  */
 export function shopLinkingKit(main: string): Readonly<Record<string, string>> {
-  const kit = ['example.com/acme/kit', '1.0.0'] as const;
+  const { shop, lock, kit } = shopAndKitTexts();
   return {
-    'shop/package.ista': manifest(
-      'example.com/acme/shop',
-      '1.0.0',
-      '"/lib/kit": Source.Path(dir: "../kit")',
-    ),
-    'shop/package-lock.ista': lockTextOf([['/lib/kit', pathLockedOf(...kit, '../kit')]]),
+    'shop/package.ista': shop,
+    'shop/package-lock.ista': lock,
     'shop/main.ista': main,
-    'kit/package.ista': manifest(...kit),
+    'kit/package.ista': kit,
     'kit/api.ista': 'fn doubled(count: Int) -> Int: count + count\n',
   };
 }

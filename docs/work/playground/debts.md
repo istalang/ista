@@ -14,6 +14,7 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 
 ## P2c
 
+- [ ] P2c wave 4 review: the shop's two slow tests (`examples/orm/page/shop-example.slow.test.ts`, `shop-stacks.slow.test.ts`) still take about 33 s each under vitest, whose `prepareStackTrace` decodes the program's megabyte `data:` address at every stack read (measured by P2c, `reports/p2c.md` REOPENED 3, with two ways out). The product's half is paid (`textModuleAddress`).
 
 ## P5h
 

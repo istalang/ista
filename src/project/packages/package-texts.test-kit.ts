@@ -47,3 +47,20 @@ export function lockTextOf(entries: readonly (readonly [string, Locked])[]): str
   const lock: Lock = new Map(entries.map(([copy, locked]) => [copy as CopyPath, locked]));
   return lockText(lock);
 }
+
+/**
+ * What links a shop to the kit in the folder beside its own, by path at `/lib/kit`: the shop's
+ * manifest and lockfile, and the kit's manifest. Each test lays them where its project stands.
+ */
+export function shopAndKitTexts(): {
+  readonly shop: string;
+  readonly lock: string;
+  readonly kit: string;
+} {
+  const kit = ['example.com/acme/kit', '1.0.0'] as const;
+  return {
+    shop: manifest('example.com/acme/shop', '1.0.0', '"/lib/kit": Source.Path(dir: "../kit")'),
+    lock: lockTextOf([['/lib/kit', pathLockedOf(...kit, '../kit')]]),
+    kit: manifest(...kit),
+  };
+}

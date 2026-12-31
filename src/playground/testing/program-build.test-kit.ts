@@ -7,11 +7,7 @@
 
 import { projectModuleId } from '../../compiler/program/module-ids.ts';
 import { memoryWorkspace } from '../../editor/lsp/memory-workspace.test-kit.ts';
-import {
-  lockTextOf,
-  manifest,
-  pathLockedOf,
-} from '../../project/packages/package-texts.test-kit.ts';
+import { shopAndKitTexts } from '../../project/packages/package-texts.test-kit.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import type { BuildMade } from '../build/program-builds.ts';
@@ -35,17 +31,11 @@ export function buildOf(
  * modules are `modules` by name: what `buildOf` takes as a program's others.
  */
 export function linkedKit(modules: Readonly<Record<string, string>>): Record<string, string> {
-  const kit = ['example.com/acme/kit', '1.0.0'] as const;
-  const shop = manifest('example.com/acme/shop', '1.0.0', '"/lib/kit": Source.Path(dir: "../kit")');
-  // The loader keeps a linked package's files for as long as its root's manifest reads the same
-  // (docs/work/playground/debts.md, P4a), so each kit's root reads as its own.
-  const linking = `# Links a kit of ${Object.keys(modules)
-    .toSorted((a, b) => a.localeCompare(b))
-    .join(', ')}.\n${shop}`;
+  const { shop, lock, kit } = shopAndKitTexts();
   return {
-    package: linking,
-    'package-lock': lockTextOf([['/lib/kit', pathLockedOf(...kit, '../kit')]]),
-    '../kit/package': manifest(...kit),
+    package: shop,
+    'package-lock': lock,
+    '../kit/package': kit,
     ...Object.fromEntries(Object.entries(modules).map(([name, text]) => [`../kit/${name}`, text])),
   };
 }
