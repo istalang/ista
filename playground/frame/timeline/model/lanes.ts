@@ -9,24 +9,15 @@
  *   delegates one thing after another has one lane, not a row a job.
  * - Rejected: a lane a job, which a loop of delegates makes a hundred rows of; and a lane by what
  *   was delegated, which draws two calls of one function, alive at once, on top of each other.
- * - **A job is called by what was delegated,** as far as the page is told it: the call it made
- *   from its `delegate`'s own line, as Calls names that call (a `delegate` of an extern is that
- *   call and nothing else); else the line of its `delegate`, the person's own that led to it (a
- *   job that has made no call yet, a library's job under a line of theirs, a block of lines).
- *   Rejected: the function of the job's own code, a block of the function that delegated it for
- *   every `delegate` in it; and the text after `delegate`, which no page holds without asking
- *   for the file.
+ * - **A job is called by the function it runs,** as a context is and in the same words
+ *   (`runsWords`): the session tells it with the job. Where it was delegated is said beside the
+ *   name, never as it: two `delegate`s of one function are one thing run twice. Until its record
+ *   says what it runs, a job is named by that line.
  */
 
-import {
-  type EventOf,
-  type RanBy,
-  sameRan,
-  streamOf,
-  type Viewed,
-} from '@istalang/ista/playground';
+import { type EventOf, type RanBy, streamOf, type Viewed } from '@istalang/ista/playground';
+import { runsWords } from '../../../kit/words/names.ts';
 import { siteWords } from '../../../kit/words/sites.ts';
-import { callWords } from '../../../view/run.ts';
 
 /** From the column something began in to the one it ended in, which is none's while it lives. */
 export interface Span {
@@ -56,21 +47,9 @@ export interface JobLaid extends Span {
   readonly ran: RanBy;
   readonly standing: EventOf<'job'>;
   readonly words: string;
+  /** The line of its `delegate`, in the page's words; none where the session knows none. */
+  readonly delegatedAt: string | undefined;
   readonly columns: readonly number[];
-}
-
-/** `job` in the page's words (the banner). */
-function jobWords(job: EventOf<'job'>, { calls, build }: Pick<Viewed, 'calls' | 'build'>): string {
-  const { context, number, attempt, delegatedAt: at } = job;
-  if (at === undefined) {
-    return `job ${number + 1}`;
-  }
-  const ran = { job: { context, number, attempt } };
-  const made = [...calls.values()].find(
-    ({ by, site }) =>
-      !('standIn' in by) && sameRan(by, ran) && site?.module === at.module && site.line === at.line,
-  );
-  return made === undefined ? siteWords(at, build?.taken) : callWords(made);
 }
 
 /**
@@ -79,7 +58,7 @@ function jobWords(job: EventOf<'job'>, { calls, build }: Pick<Viewed, 'calls' | 
  */
 export function jobLanes(
   context: string,
-  viewed: Pick<Viewed, 'jobs' | 'calls' | 'build'>,
+  viewed: Pick<Viewed, 'jobs' | 'build'>,
   columnsOf: (stream: string) => readonly number[],
   now: number,
 ): readonly (readonly JobLaid[])[] {
@@ -89,10 +68,13 @@ export function jobLanes(
       const ran = { job: { context, number: standing.number, attempt: standing.attempt } };
       const columns = columnsOf(streamOf(ran));
       const isAlive = standing.state === 'running' || standing.state === 'waiting';
+      const delegatedAt =
+        standing.delegatedAt && siteWords(standing.delegatedAt, viewed.build?.taken);
       return {
         ran,
         standing,
-        words: jobWords(standing, viewed),
+        words: runsWords(standing) ?? delegatedAt ?? `job ${standing.number + 1}`,
+        delegatedAt,
         columns,
         from: columns[0] ?? now,
         to: isAlive ? Number.POSITIVE_INFINITY : (columns.at(-1) ?? now),

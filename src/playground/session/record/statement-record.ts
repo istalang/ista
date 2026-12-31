@@ -9,8 +9,9 @@
  * - **Read as a page shows it:** a function and a variable by name, a statement by its line, a
  *   value by shown-values.ts. A future says what it is of as the session knows it when read: an
  *   external call by its number, which the calls know by the future it fills (run/calls.ts).
- * - **What a context runs is said by its record and its build**. A context runs
- *   a block, the first call of the person's code in its stream. Where the build says that block
+ * - **What a context or a job runs is said by its record and its build**, one rule for both. A
+ *   context runs a block, the first call of the person's code in its stream, and so does a job,
+ *   its `delegate`'s. Where the build says that block
  *   is one call of a function (build/record-names.ts `soleCalls`: the short form
  *   `runtime.once("id") work(order)`, or the same in braces), the context runs that function,
  *   with the first input that call gave it; any other first call is named as itself, with its
@@ -68,8 +69,8 @@ export interface RecordSeams {
   readonly size: StepsKept;
   /** What a future the runs of `of` hold is of by `cause`, said as what is awaited is. */
   readonly awaited: (of: RanBy, cause: TimeTold<WaitCause>) => Awaited;
-  /** The context `name` runs `function_`, given `input` first, if anything. */
-  readonly contextRuns: (name: string, function_: string, input: RecordedValue | undefined) => void;
+  /** The context or the job `of` runs `function_`, given `input` first, if anything. */
+  readonly runs: (of: RanBy, function_: string, input: RecordedValue | undefined) => void;
 }
 
 /** What stands for a stream not heard of: it has no step. */
@@ -80,7 +81,7 @@ interface Kept {
   readonly stream: StreamSteps;
   /** By step: the stack at each a moment stands on, as it stood then (the banner). */
   readonly stood: LastKept<number, readonly FrameHeld[]>;
-  /** Whether what its context runs was said, and the block's frame while its one call is to come. */
+  /** Whether what its context or job runs was said, and the block's frame while its one call is to come. */
   named: 'no' | 'yes' | { readonly block: number; readonly calls: number };
 }
 
@@ -203,7 +204,7 @@ export class StatementRecord {
       of,
       stream,
       stood: new LastKept(this.#seams.size.authors),
-      named: 'context' in of ? 'no' : 'yes',
+      named: 'start' in of ? 'yes' : 'no',
     };
     this.#streams.set(name, kept);
     return kept;
@@ -213,10 +214,10 @@ export class StatementRecord {
     this.#seams.emit({ kind: 'record', stream: streamOf(of), ...stream.span });
   }
 
-  /** Says what `kept`'s context runs, once `event` tells it (the banner). */
+  /** Says what `kept`'s context or job runs, once `event` tells it (the banner). */
   #names(kept: Kept, event: RecordEvent): void {
     const { named, of } = kept;
-    if (named === 'yes' || event.kind !== 'call' || !('context' in of)) {
+    if (named === 'yes' || event.kind !== 'call') {
       return;
     }
     const reading = this.#reading(kept);
@@ -236,8 +237,8 @@ export class StatementRecord {
     kept.named = 'yes';
     // The function it runs is this call's, a block's one call or what a start called into it.
     const input = event.inputs?.[0];
-    this.#seams.contextRuns(
-      of.context,
+    this.#seams.runs(
+      of,
       functionName(reading.names, event.function),
       input === undefined ? undefined : readValue(input, reading),
     );

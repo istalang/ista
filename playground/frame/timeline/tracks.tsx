@@ -60,6 +60,7 @@ const head =
   'sticky left-0 z-2 flex w-(--head) min-w-0 flex-none items-center gap-2 border-0 border-line border-r bg-pane pr-2.5 pl-3.5 text-left text-[13px] small:gap-1.5 small:pr-1.5 small:pl-2';
 
 const WHAT_RAN = 'What ran';
+const DELEGATED_AT = 'Delegated at';
 
 /** Where a track ran: from what set it going to where it stopped, or on to the present. */
 function Ran({
@@ -148,7 +149,12 @@ function TrackRow({
       >
         <span className="flex-none" style={{ width: node.depth * indent }} />
         <Glyph square={node.isLive} state={state} />
-        <span className="truncate">{node.words}</span>
+        <span
+          className="truncate"
+          title={node.delegatedAt === undefined ? undefined : `${DELEGATED_AT} ${node.delegatedAt}`}
+        >
+          {node.words}
+        </span>
         {node.isStart ? (
           <span className="ml-auto whitespace-nowrap text-mute text-xs small:hidden">
             {NOT_SAVED}

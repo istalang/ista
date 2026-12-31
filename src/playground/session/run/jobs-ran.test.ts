@@ -255,3 +255,31 @@ describe('a job that runs no line of its own', () => {
     expect(own.map(({ site }) => site)).toEqual(own.map(() => expect.objectContaining(delegate)));
   });
 });
+
+describe('the function a job runs', () => {
+  /** A context delegating a function of the program's, then an extern, each the one call of its block. */
+  const delegatingBoth = program(
+    runtimeImport,
+    'extern live async fn ask() -> Int',
+    'live async fn noted(n: Int) -> Int:',
+    '  n + 1',
+    'ista async fn order() -> Int:',
+    '  const one = await runtime.delegate noted(1)',
+    '  one + await runtime.delegate ask()',
+    'live async fn main() -> Int:',
+    '  await runtime.once("k") order()',
+  );
+
+  it('is told with the job: the one its `delegate` calls, never the block that calls it', async () => {
+    const { startMain, leftToPerson, done, ended } = testing(buildOf(delegatingBoth));
+    await startMain();
+    await leftToPerson(1);
+    await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '4' } });
+    const { jobs } = await ended();
+    const ran = [...jobs.values()].map(({ number, function: called }) => [number, called]);
+    expect(ran).toEqual([
+      [0, '/pkg/main.noted'],
+      [1, '/pkg/main.ask'],
+    ]);
+  });
+});

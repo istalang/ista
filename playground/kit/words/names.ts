@@ -54,16 +54,23 @@ const cut = (words: string): string =>
   words.length > shortLength ? `${words.slice(0, shortLength)}…` : words;
 
 /**
- * A context: the function its block calls and that call's first input in a few words, where its
- * event gives them; else the name its program gave it.
+ * What a context or a job runs: the function its block calls and that call's first input in a
+ * few words; none where its event gives no function yet.
  */
-export function contextWords({ name, function: called, input }: EventOf<'context'>): string {
+export function runsWords({
+  function: called,
+  input,
+}: Pick<EventOf<'context'>, 'function' | 'input'>): string | undefined {
   if (called === undefined) {
-    return name;
+    return undefined;
   }
   const given = input === undefined ? undefined : shortWords(recordedTree(input));
   return given === undefined ? functionName(called) : `${functionName(called)}, ${cut(given)}`;
 }
+
+/** A context: what it runs (`runsWords`), else the name its program gave it. */
+export const contextWords = (context: EventOf<'context'>): string =>
+  runsWords(context) ?? context.name;
 
 /**
  * The name shown beside a context's words, where they are not that name already: the one its

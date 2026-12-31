@@ -59,6 +59,19 @@ const bothAtOnce = program(
   '  await runtime.once("k") asking()',
 );
 
+/** A context that delegates a function of the program's own, given a region, which waits. */
+const delegatingOwn = program(
+  "from '/std/runtime' import * as runtime",
+  "from '/std/time' import * as time",
+  'live async fn tested(region: String) -> Int:',
+  '  await time.delay(1h)',
+  '  1',
+  'ista async fn rollout() -> Int:',
+  '  await runtime.delegate tested("europe")',
+  'live async fn main() -> Int:',
+  '  await runtime.once("k") rollout()',
+);
+
 /** A stream of an attempt of the job the context "b" asks by. */
 const ofAsking = /^job:0:\d+:b$/u;
 
@@ -122,6 +135,15 @@ describe('the line of a live function', () => {
     const main = tracks.find(({ node }) => node.isStart);
     expect(columns.filter((column) => covers(asking, column) || covers(main, column))).toEqual([]);
     expect(asking?.marks.filter(({ column }) => columns.includes(column))).toEqual([]);
+  });
+
+  it('names a lane by the function its job runs, where it was delegated beside it', async () => {
+    const session = testing(buildOf(delegatingOwn));
+    await session.startMain();
+    const viewed = await session.ended();
+    const [lane] = lanesOf(timelineOf(viewed, new Map(), false).tracks, 'k');
+    expect(lane?.node.words).toBe('tested, europe');
+    expect(lane?.node.delegatedAt).toBe('main.ista:7');
   });
 
   it('gives two jobs of one context alive at once a lane each', async () => {

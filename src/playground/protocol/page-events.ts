@@ -218,12 +218,15 @@ export type EventBody =
    * told as a start is, by where its calls wait and by its end. What it ran is on its context's
    * track (ran-by.ts `trackOf`). Its stack ends at the block it was delegated; `delegatedAt` is
    * the line under that: the `delegate` that asked for it, its author's own line that led there
-   * where a library's did.
+   * where a library's did. `function` is what it runs, said as a context's is and by the same
+   * rule: the function that block is the one call of, else the block; none until its record says.
    */
   | ({
       readonly kind: 'job';
       readonly by: string;
       readonly delegatedAt: Site | undefined;
+      readonly function?: string;
+      readonly input?: RecordedValue;
     } & JobNamed &
       Standing)
   /**
