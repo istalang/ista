@@ -61,6 +61,8 @@ export function selectFlow(builder: FlowBuilder, node: Select): ValueId {
     builder.resumeIn(starts[index] as BlockId);
     builder.scopes.inScope(each, () => {
       if (each.binding !== undefined) {
+        // A statement of its own (flow-ir.ts `FlowBlock.starts`): what it binds is written here.
+        builder.begins(each);
         bindTargets(builder, each, givenBy(builder, each, futures[index] as ValueId));
       }
       valueInto(builder, given.result, each.body);

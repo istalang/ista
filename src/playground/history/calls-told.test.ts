@@ -1,0 +1,44 @@
+/**
+ * The calls told of a stream whose earlier steps were dropped (calls-told.ts): what is read of
+ * them is what the whole record gives, a caller that ended being no end of the walk.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { callsIn, type FrameOf } from './calls-told.ts';
+import type { StepOutline } from './lines.ts';
+import { framesWaitedFor } from './stepping.ts';
+
+/** The person's `main` calls a library's function, which calls another and returns before it. */
+const whole: readonly StepOutline[] = [
+  { step: 0, frame: 0, kind: 'call', parent: undefined, whose: 'author' },
+  { step: 1, frame: 1, kind: 'call', parent: 0, whose: 'library' },
+  { step: 2, frame: 2, kind: 'call', parent: 1, whose: 'library' },
+  { step: 3, frame: 1, kind: 'return' },
+  { step: 4, frame: 2, kind: 'statement', site: undefined },
+];
+/** The stack at the last step: the call still running hangs under `main`. */
+const stack: readonly FrameOf[] = [
+  { frame: 2, whose: 'library' },
+  { frame: 0, whose: 'author' },
+];
+
+describe('the calls told of a stream', () => {
+  it.each([0, 1, 2, 3, 4])(
+    'reach the same callers still running with its steps before %i dropped',
+    (from) => {
+      const held = whole.slice(from);
+      const running = (steps: readonly StepOutline[]) => {
+        const calls = callsIn(steps, stack);
+        return [...calls.callersOf(2)].filter(
+          (frame) => calls.endOf(frame) === Number.POSITIVE_INFINITY,
+        );
+      };
+      expect(running(held)).toEqual([0]);
+      expect(framesWaitedFor(stack, held)).toEqual(framesWaitedFor(stack, whole));
+    },
+  );
+
+  it('keep a caller that ended among the callers, while its call is held', () => {
+    expect([...callsIn(whole, stack).callersOf(2)]).toEqual([1, 0]);
+  });
+});

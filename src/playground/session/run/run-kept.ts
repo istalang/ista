@@ -280,10 +280,12 @@ export class RunKept {
 
   #logged(records: Extract<Told, { kind: 'logged' }>['records']): void {
     const at = this.#seams.now();
-    for (const { by, level, message, fields, site, recorded } of records) {
-      const step = recorded === undefined ? undefined : this.record.stepToldBy(by, recorded);
+    for (const { by, level, message, fields, site, recorded: events } of records) {
+      const step = events === undefined ? undefined : this.record.stepToldBy(by, events);
       const where = this.#where(step, by);
-      this.#seams.emit({ kind: 'log', level, text: message, fields, by, at, where, site });
+      const recorded = step === undefined ? undefined : this.record.fieldsLogged(by, step);
+      const told = { kind: 'log', level, text: message, fields, by, at, where, site } as const;
+      this.#seams.emit(recorded === undefined ? told : { ...told, recorded });
     }
   }
 

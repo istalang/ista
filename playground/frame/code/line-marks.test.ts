@@ -97,6 +97,7 @@ describe('a value beside a line', () => {
       kind: 'statement',
       site: site(3),
       changed: [{ name: 'note', value: long }],
+      over: 2,
     },
     {
       step: 2,
@@ -104,6 +105,7 @@ describe('a value beside a line', () => {
       kind: 'statement',
       site: site(4),
       changed: [{ name: 'n', value: { kind: 'int', text: '7' } }],
+      over: 3,
     },
     { step: 3, frame: 1, kind: 'statement', site: site(5), changed: [] },
   ];

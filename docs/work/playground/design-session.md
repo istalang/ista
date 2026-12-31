@@ -126,8 +126,14 @@ beside `Answered`, `standInStatesKept` moves beside the log that keeps them.
   wrote only from `over` on. The page infers nothing from the shape of the steps.
 - **A `case` that binds is a statement,** at its own line: the lowering begins one there, so what it
   binds is shown there and a step stands on the arm taken.
-- **The unwinding of a stack** is told a callee before its caller, so a stack at any step is whole
-  down to the start's own frame. The runtime opened by the program itself is no exception.
+- **A stack at any step is whole down to the start's own frame:** a frame whose caller ended hangs
+  under the nearest caller still running, in the stream as a frame ends
+  (`record/calls-held.ts`) and in the recorder as it tells a call late, one rule. The runtime
+  opened by the program itself is no exception. Rejected: the run telling a callee's unwinding
+  before its caller's. Real runs break a stack three ways, and order mends one: a caller that
+  *returned* before its async callee, having given its future on (the fixture's block returns,
+  then the `send` it made); `_serve` unwound before `_serveInstance`, each stopped by itself; and
+  `_serve` told late under an `open` long returned.
 - **One walk up a chain of callers,** `callersOf`, for the ring, the steps and the calls told.
 - **One walk** of a step to what is told, for the outline and the whole step alike.
 
@@ -141,8 +147,12 @@ beside `Answered`, `standInStatesKept` moves beside the log that keeps them.
 A log's fields are read off the record where it holds them: the inputs of the call of `std:log`
 the program wrote, the outermost of that module's still running (the `write` inside it has JSON
 already), that had begun as the line was written (`LogTold.recorded` says where that was). So a
-`Decimal` or a time reads in Logs as in Variables, with no change to `std:log`. A log whose call the
-record dropped, or one wrapped by a library's own function, is shown from its JSON as today.
+`Decimal` or a time reads in Logs as in Variables, with no change to `std:log`. The `log` event
+carries them beside its JSON (`recorded?: RecordedValue`), and the JSON stays what was logged:
+a type may write its own another way (`toJson`, a card masked), so a page writes the JSON and takes
+of the record only what a text of it is, where the value's own JSON is that text. A log the record holds no such call
+of (`write` called with JSON made elsewhere, a line with no fields) is shown from its JSON as
+today.
 
 ## Rejected
 
