@@ -466,6 +466,13 @@ Done when:
 - Step over passes a call at once, a lambda handed to it included: `xs.map { it + 1 }` is one
   step however many items. Step into enters the callee, or the lambda's body when the call
   runs it. Step out and Step back follow the same places, backwards too.
+- A call with a trailing lambda marks all of it, the lambda's block and every line of it
+  included (`try { … }` is such a call, and `xs.map { … }` over several lines), so the mark
+  shows what Step over will pass. Step into on it, the callee's path hidden by the timeline's
+  filter (the std's `try`), lands directly on the block's first step, never inside the callee
+  and never past the block. Tests name these cases: `try { … }` over several lines, marked
+  whole, Step over past it, Step into with `/std` hidden into its block, and with `/std` shown
+  into `try`'s own code first.
 - An operator with no written call (`a + b`) is no step of its own.
 - The editor marks the portion standing on: the statement, or the call alone (in a chain its
   name and arguments, not its receiver), over the whole-line mark, which stays. A step whose
