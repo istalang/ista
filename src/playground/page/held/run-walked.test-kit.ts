@@ -12,6 +12,7 @@ import type { MailState } from '../../testing/fixture/host/mail.ts';
 import { buildOf, mailHost, program } from '../../testing/fixture.test-kit.ts';
 import { type PanelSession, panelSessionOf } from '../panels/panel-session.ts';
 import { runThere } from './run-there.ts';
+import { timersOf } from './timers-due.ts';
 
 export const hour = 3_600_000;
 
@@ -65,7 +66,7 @@ export async function ran() {
   const { startMain, leftToPerson, until, done, ended } = walked;
   await startMain();
   await leftToPerson(1);
-  await until('the reminder to await its hour', ({ timers }) => timers.length === 1);
+  await until('the reminder to await its hour', (viewed) => timersOf(viewed).length === 1);
   await done({ kind: 'clock', move: { by: hour } });
   await until('the reminder to return', ({ logs }) =>
     logs.some(({ text }) => text === 'reminding'),

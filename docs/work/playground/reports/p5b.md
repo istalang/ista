@@ -343,13 +343,14 @@ DEVIATED: `stretchesOf` is not memoized here: the plan gives it to P5a. `placesO
 and never keeps the latest alone: a program that plays outruns the answers.
 
 PLAN IMPACT:
-- The stack's reading is `panels/debugger/frames/`: `stack-there.ts`, `line-stood.ts`, `record-of.ts`.
-- P5a's "wait stood on" goes into `standingPlace`, which the timeline's step out now reads too.
-- `history/looking.ts` (P5a) and two lines of `panels/logs` (P4b) still spell what is one here.
+- A plug-in or a test reading `viewed.timers` or a `timer` event reads `timersOf(viewed)`.
 
-DEBT FILED (gima's review; both wait for files P5a and P4b own, to pay once those are merged):
-- The stack's reading back to `view/history/`, with `standingPlace` (`frame-shown.ts`, P5a's).
-- Paid since P4b merged: the marks are kept by `useMemo` over the parts they take.
+DEBT PAID after P5a, P4b and P3 merged, none left:
+- The stack's reading is in `view/history/` (`stack-there.ts`, `line-stood.ts`, `record-of.ts`), with
+  `standingPlace`; the debugger keeps `shownFrame` and what it draws.
+- The marks are kept by `useMemo` over the parts of the view they name.
+- P5a's: the `timer` event is gone, and `Viewed.timers` with it. A page reads the timers off the waits
+  and the clock (`timersOf`), at the present as looking back. `protocolVersion` is 4.
 
 CHECKS: the whole quick tier, 15,674 passed; typechecks, lint, cohesion, knip, citations, layers. In
 browsers: the web shell, the site's page, the shop's, `ista dev`'s page and server. One fails, P2c's

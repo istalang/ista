@@ -28,6 +28,7 @@ import {
   stretchesOf,
   stretchOf,
   type TimerNamed,
+  timersOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import { clockTime, dayAndTime, dayOf, monthDayAndTime, yearOf } from '../../kit/words/times.ts';
@@ -36,7 +37,6 @@ import { stretchWords } from '../../view/history/moment-words.ts';
 import { lookedAt } from '../../view/history/position.ts';
 import { type RanNode, ranTree } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';
-import { timersOf } from '../../view/timers.ts';
 import { type Layout, laidOut, type PlaceRanked } from './columns.ts';
 import type { PlacesHeld } from './places-asked.ts';
 import { rankOf } from './seek.ts';

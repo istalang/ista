@@ -16,8 +16,7 @@
  *   before the moment that owns it, in the stretch that came to it.
  * - **A call that was answered later was open,** left for the person if the person answered it;
  *   one whose answer passed later was held.
- * - **The timers waiting** are those the streams there await (../../history/waits-stood.ts), due
- *   where the clock there had reached it.
+ * - **The timers waiting** are read off the waits of what stood there, as at the present (timers-due.ts).
  * - **A stand-in** is as it last told of itself by the place, of what the page holds. It tells
  *   first as it is loaded, before any moment, so one with nothing by the place is one whose
  *   telling of then was let go of (`standInStatesKept`): it is not there, never there with no
@@ -29,7 +28,6 @@
 
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { Position } from '../../history/looking.ts';
-import { timersWaiting } from '../../history/waits-stood.ts';
 import type { EventOf, Standing } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf, type Where } from '../../protocol/ran-by.ts';
 import type { Projected } from './projection.ts';
@@ -40,7 +38,7 @@ type Call = EventOf<'call'>;
 /** What of a run is read as it stood at a place. */
 export type RunThere = Pick<
   Projected,
-  'clock' | 'timers' | 'starts' | 'contexts' | 'calls' | 'logs' | 'standIns'
+  'clock' | 'starts' | 'contexts' | 'calls' | 'logs' | 'standIns'
 >;
 
 /** What a page holds, with the place it looks at; none for the present. */
@@ -88,10 +86,6 @@ function stoodAt(held: Projected, place: Place): RunThere {
     clock,
     starts,
     contexts,
-    timers: timersWaiting([
-      ...[...starts].map(([name, { waits }]) => ({ of: { start: name }, waits })),
-      ...[...contexts].map(([name, { waits }]) => ({ of: { context: name }, waits })),
-    ]).map((timer) => ({ ...timer, due: timer.at <= clock })),
     calls: new Map(
       [...held.calls]
         .filter(([, call]) => had(call.askedWhere))

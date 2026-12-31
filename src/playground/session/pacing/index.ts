@@ -170,14 +170,10 @@ export class Pacing {
     return nextStep(this.kept.calls.held, this.#timers);
   }
 
-  /** Tells what stands: the next step, the answers held, and the timers with which are due. */
+  /** Tells what stands: the next step, and the answers held. The timers are the page's to read off the waits. */
   tell(): void {
     const { emit } = this.#seams;
     emit({ kind: 'next', step: this.#next(), held: [...this.kept.calls.held] });
-    emit({
-      kind: 'timer',
-      timers: this.#timers.map((timer) => ({ ...timer, due: timer.at <= this.#now })),
-    });
   }
 
   /**

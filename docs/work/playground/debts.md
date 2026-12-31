@@ -12,14 +12,6 @@ tags: [playground, debts]
 
 Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `plan.md` that pays each.
 
-## P5a
-
-- [ ] P5a recheck 12 (3c663299bb), derive never mirror, not blocking: the `timer` event is now all derived from what the page already holds, the waits of its starts and contexts and the clock (`timersWaiting`, `src/playground/history/waits-stood.ts`), and `runThere` derives it so for a place in the past. The session still tells it, the projection still stores it, and `timersOf` (`playground/view/timers.ts`) then finds by name the very wait each timer was read off. The page deriving it at the present too, each with its wait, would delete the event, the held field and that search. To check first: the event stands as the runner last went quiet, where the waits move at once.
-
-## P5b
-
-- [ ] P5b review (0c7c659c78), cohesion, not blocking, once P5a is merged (`frame-shown.ts` is its): the stack at the place looked at is read by the timeline and by the debugger, yet it lives among the debugger's own frames (`playground/panels/debugger/frames/stack-there.ts`, with `line-stood.ts`, `record-of.ts`), so the frame's `timeline/controls/stepping.ts` reaches into a panel. Move the reading to `playground/view/history/`, where it was, and `standingPlace` with it; the panel keeps `shownFrame` and what it draws.
-
 ## P2c
 
 - [ ] Seen once by P5e on the merge with P1c, for the lead to place (`ista dev`'s, P2b's before): `src/cli/commands/dev/dev-playground.test.ts` "tells the page of a panel whose file was edited, that panel alone, and bundles it again" timed out at 20 s waiting for the panel told changed, in a run of the playground's whole quick tier on a busy machine; 3 of 3 of the file alone since, about 10 s each. Cause unknown: the edit is heard through the file watcher.

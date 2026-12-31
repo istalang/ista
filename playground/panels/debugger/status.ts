@@ -22,6 +22,7 @@ import {
   stepsOwned,
   stretchesOf,
   stretchOf,
+  timersOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import type { PillTone } from '../../kit/blocks/badge.tsx';
@@ -31,13 +32,12 @@ import { fileOf } from '../../kit/words/sites.ts';
 import { elapsed } from '../../kit/words/times.ts';
 import { buildStanding, compilingWords, NO_BUILD } from '../../view/build.ts';
 import { type Looked, REPLAY } from '../../view/history/position.ts';
+import { recordOf, STEPS_GONE } from '../../view/history/record-of.ts';
 import { AT_BREAKPOINT, isAtHit } from '../../view/pace/breakpoints.ts';
 import { PAUSED } from '../../view/pace/pace.ts';
 import { hasRan, ranTree, type StandingState, standingState, stateWord } from '../../view/ran.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
-import { timersOf } from '../../view/timers.ts';
-import { recordOf, STEPS_GONE } from './frames/record-of.ts';
 
 export interface Status {
   readonly pill?: { readonly words: string; readonly tone: PillTone };

@@ -29,10 +29,6 @@ const lineOfWait = {
 };
 const amount = /amount/u;
 const monthDayAndTime = /date and time/u;
-/** The timers the last `timer` event of `events` told. */
-const timersOf = (events: typeof waiting) =>
-  events.flatMap((event) => (event.kind === 'timer' ? [event.timers] : [])).at(-1) ?? [];
-
 const second = 1000;
 const secondsShort = 2;
 const minute = 60_000;
@@ -116,16 +112,13 @@ describe('Clock, by two timers of one instant', () => {
 
   it('lists two timers of one instant as two, each leading to the line that made it', () => {
     const made = (line: number) => ({ at: dawn, site: { ...lineOfWait, line } });
-    const [timer] = timersOf(waiting);
     const both = waiting.map((event) => {
       if (event.kind === 'context' && event.name === 'welcome') {
         const [wait] = event.waits;
         const other = { ...wait, timer: otherTimer, set: made(otherLine) };
         return { ...event, waits: [{ ...wait, set: made(madeLine) }, other] } as typeof event;
       }
-      return event.kind === 'timer' && timer !== undefined
-        ? { ...event, timers: [timer, { ...timer, timer: otherTimer }] }
-        : event;
+      return event;
     });
     const { report } = paneled(panel, both);
     expect(screen.getByRole('button', { name: 'main.ista:16' })).toBeTruthy();
@@ -146,12 +139,7 @@ describe('Clock, by whether a timer is due', () => {
   });
 
   it('says a timer is due now at its time, and no longer offers to move to it', () => {
-    const [timer] = timersOf(waiting);
-    paneled(panel, [
-      ...waiting,
-      { kind: 'clock', now: timerDue, started: dawn },
-      { kind: 'timer', timers: timer === undefined ? [] : [{ ...timer, due: true }] },
-    ]);
+    paneled(panel, [...waiting, { kind: 'clock', now: timerDue, started: dawn }]);
     expect(text()).toContain('Due now');
     expect(screen.queryByRole('button', { name: 'Move to it' })).toBeNull();
   });

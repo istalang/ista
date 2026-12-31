@@ -52,7 +52,6 @@ const held = {
   hit: {},
   next: {},
   clock: {},
-  timer: {},
   start: { of: ({ name }) => name },
   context: { of: ({ name }) => name },
   call: { of: ({ call }) => String(call) },

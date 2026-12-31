@@ -14,8 +14,8 @@ import { mayHaveMoved, siteWords } from '../../../kit/words/sites.ts';
 import { type Written, wordsOf } from '../../../kit/words/written.ts';
 import { futureWords } from '../../../view/awaited/awaited.ts';
 import type { BaseSession } from '../../../view/base-session.ts';
+import type { StackShown } from '../../../view/history/stack-there.ts';
 import { shownFrame } from './frame-shown.ts';
-import type { StackShown } from './stack-there.ts';
 import { ValueRows } from './value-rows.tsx';
 
 const NONE = 'None';

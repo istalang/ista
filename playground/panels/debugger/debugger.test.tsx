@@ -21,7 +21,6 @@ import {
   waiting,
   welcomeFrame,
 } from '../testing/leave.test-kit.ts';
-import { timerDue } from '../testing/leave-history.test-kit.ts';
 import { keys } from '../testing/leave-interface.test-kit.ts';
 import { KIT, savedInLibrary, waitingInLibrary } from '../testing/leave-library.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
@@ -256,17 +255,6 @@ describe('the debugger, by what holds a context up', () => {
     expect(screen.getAllByRole('button').map(({ textContent }) => textContent)).toContainEqual(
       expect.stringMatching(timerDueHeld),
     );
-  });
-
-  it('says a wait is due by its own timer, never by another run`s at the same instant', () => {
-    paneled(panel, [
-      ...waiting,
-      {
-        kind: 'timer',
-        timers: [{ of: { start: 'requestLeave#1' }, timer: 1, at: timerDue, due: true }],
-      },
-    ]);
-    expect(text()).not.toContain('Due, held');
   });
 
   it('draws a context that panicked on its own as failed, the run going on', () => {

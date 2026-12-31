@@ -7,7 +7,6 @@
 import {
   callAwaited,
   type EventOf,
-  type RanBy,
   sameRan,
   streamOf,
   type WaitShown,
@@ -30,7 +29,6 @@ import {
   standingWords,
 } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
-import { timerOf } from '../../view/timers.ts';
 import { builtInIds } from '../built-in-ids.ts';
 import { callStanding, DUE_HELD } from '../shared/standing-words.ts';
 
@@ -43,8 +41,10 @@ interface WaitRow {
   readonly onPress: (() => void) | undefined;
 }
 
-function timerRow(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitRow, 'title'> {
-  const isHeld = timerOf(session.there, ran, wait)?.due === true;
+/** The end of the row of a wait on a timer due at `until`: held once the clock is past it. */
+function timerRow(session: BaseSession, until: number): Omit<WaitRow, 'title'> {
+  const { clock } = session.there;
+  const isHeld = clock !== undefined && until <= clock;
   return {
     end: isHeld ? DUE_HELD : 'Clock',
     endTone: isHeld ? 'you' : 'wait',
@@ -73,11 +73,11 @@ function callRow(session: BaseSession, call: EventOf<'call'>): Omit<WaitRow, 'ti
 }
 
 /** Where a wait's row leads, and what stands at its end. */
-function waitEnd(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitRow, 'title'> {
+function waitEnd(session: BaseSession, wait: WaitShown): Omit<WaitRow, 'title'> {
   const open = callAwaited(wait);
   const call = open === undefined ? undefined : session.there.calls.get(open);
   if (wait.kind === 'timer') {
-    return timerRow(session, ran, wait);
+    return timerRow(session, wait.until);
   }
   if (call !== undefined) {
     return callRow(session, call);
@@ -93,8 +93,8 @@ function waitEnd(session: BaseSession, ran: RanBy, wait: WaitShown): Omit<WaitRo
   };
 }
 
-function waitRow(session: BaseSession, ran: RanBy, wait: WaitShown): WaitRow {
-  return { title: awaitedWords(session.there)(wait), ...waitEnd(session, ran, wait) };
+function waitRow(session: BaseSession, wait: WaitShown): WaitRow {
+  return { title: awaitedWords(session.there)(wait), ...waitEnd(session, wait) };
 }
 
 /** When a wait began and, for a timer, when it ends: the day left out where it is today's. */
@@ -114,7 +114,7 @@ function Waits({
   readonly node: RanNode;
 }): ReactNode {
   return node.standing.waits.map((wait) => {
-    const row = waitRow(session, node.ran, wait);
+    const row = waitRow(session, wait);
     return (
       <Row
         depth={node.depth + 1}

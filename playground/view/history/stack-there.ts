@@ -1,7 +1,8 @@
 /**
  * The stack of what is selected at the place looked at, read one way for the debugger, which shows
  * it, and the timeline, whose step out goes by it, so it is asked of the session once: as it stands
- * by the frame it waits in, and looking back by the line it stood on.
+ * by the frame it waits in, never by a step, which leaves the record's window while the wait stands;
+ * and looking back by the line it stood on.
  */
 
 import {
@@ -9,18 +10,19 @@ import {
   type Place,
   type RanBy,
   resultOf,
+  type Standing,
   streamOf,
   type VariablesAnswer,
   type Viewed,
+  waitStoodOn,
 } from '@istalang/ista/playground';
-import { useAsked } from '../../../kit/session/use-asked.ts';
-import { standingOf } from '../../../kit/words/names.ts';
-import type { BaseSession } from '../../../view/base-session.ts';
-import { askedOnce } from '../../../view/history/asked-once.ts';
-import { type StepsRead, stepsLooked } from '../../../view/history/steps-read.ts';
-import { standingPlace } from './frame-shown.ts';
+import { useAsked } from '../../kit/session/use-asked.ts';
+import { standingOf } from '../../kit/words/names.ts';
+import type { BaseSession } from '../base-session.ts';
+import { askedOnce } from './asked-once.ts';
 import { lineStepOf } from './line-stood.ts';
 import { NO_RECORD, READING, recordOf, STEPS_GONE, wasTold } from './record-of.ts';
+import { type StepsRead, stepsLooked } from './steps-read.ts';
 
 /**
  * Where a stack is read in a stream: at a step of it, or in a frame as it stands. At a step that
@@ -71,6 +73,21 @@ async function stoodPlace(
   }
   const line = lineStoodOn(await read(streamOf(ran), 0, at));
   return line === undefined ? { at } : { at, caller: line };
+}
+
+/**
+ * Where the stack of what stands as `standing` is read: the frame it failed in, where its error
+ * names one, else the frame of the wait it stands on, else the last step `last` its record holds.
+ */
+export function standingPlace(
+  standing: Pick<Standing, 'waits' | 'error'> | undefined,
+  last: number | undefined,
+): StackPlace | undefined {
+  const frame = standing?.error?.frame ?? waitStoodOn(standing?.waits ?? [])?.frame;
+  if (frame !== undefined) {
+    return { frame };
+  }
+  return last === undefined ? undefined : { at: last };
 }
 
 /** A stack read of a record, innermost first. */

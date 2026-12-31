@@ -19,17 +19,19 @@ export const waitStoodOn = <Wait extends { readonly frame?: number }>(
 ): Wait | undefined => waits.find((wait) => wait.frame !== undefined) ?? waits[0];
 
 /** A start or a context with what it awaits. */
-export interface Awaiting {
+export interface Awaiting<Wait extends Awaited = Awaited> {
   readonly of: RanBy;
-  readonly waits: readonly Awaited[];
+  readonly waits: readonly Wait[];
 }
 
-/** The timers that wait among `streams` (the banner), in firing order. */
-export function timersWaiting(streams: Iterable<Awaiting>): readonly TimerWaiting[] {
+/** The timers that wait among `streams` (the banner), in firing order, each with the wait it was read off. */
+export function timersWaiting<Wait extends Awaited>(
+  streams: Iterable<Awaiting<Wait>>,
+): readonly (TimerWaiting & { readonly wait: Wait })[] {
   return [...streams]
     .flatMap(({ of, waits }) =>
       waits.flatMap((wait) =>
-        wait.kind === 'timer' ? [{ of, timer: wait.timer, at: wait.until }] : [],
+        wait.kind === 'timer' ? [{ of, timer: wait.timer, at: wait.until, wait }] : [],
       ),
     )
     .sort((first, second) => first.at - second.at);

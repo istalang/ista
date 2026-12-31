@@ -1,28 +1,7 @@
-/**
- * The frames the debugger shows of what stands: where its stack is read, and the one of it whose
- * line and values are shown.
- *
- * What stands is read by the frame its wait stands in, never by a step: a step leaves the record's
- * window while the wait stands, and the frame does not (docs/arch/playground.md, The record).
- */
+/** The frame the debugger shows of a stack: the one whose line and values are shown. */
 
-import { type FrameShown, type Standing, waitStoodOn } from '@istalang/ista/playground';
-import type { StackPlace, StackShown } from './stack-there.ts';
-
-/**
- * Where the stack of what stands as `standing` is read: the frame it failed in, where its error
- * names one, else the frame of the wait it stands on, else the last step `last` its record holds.
- */
-export function standingPlace(
-  standing: Pick<Standing, 'waits' | 'error'> | undefined,
-  last: number | undefined,
-): StackPlace | undefined {
-  const frame = standing?.error?.frame ?? waitStoodOn(standing?.waits ?? [])?.frame;
-  if (frame !== undefined) {
-    return { frame };
-  }
-  return last === undefined ? undefined : { at: last };
-}
+import type { FrameShown } from '@istalang/ista/playground';
+import type { StackShown } from '../../../view/history/stack-there.ts';
 
 /**
  * The frame whose line and values are shown: the innermost standing on a line, a library's too,

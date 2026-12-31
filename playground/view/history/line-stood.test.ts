@@ -5,8 +5,8 @@
 
 import type { Moment, RecordedStep } from '@istalang/ista/playground';
 import { expect, it } from 'vitest';
-import type { StepsRead } from '../../../view/history/steps-read.ts';
 import { lineStepOf } from './line-stood.ts';
+import type { StepsRead } from './steps-read.ts';
 
 const mainStop = 3;
 const mainEnd = 8;

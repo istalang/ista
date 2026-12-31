@@ -6,6 +6,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { timersOf } from '../../page/held/timers-due.ts';
 import { type Awaited, callAwaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { buildOf, fixtureBuild, program } from '../../testing/fixture.test-kit.ts';
@@ -152,7 +153,7 @@ describe('the moments of a run', () => {
     const { done, startMain, until, contextIs } = testing(buildOf(twoContexts));
     await done({ kind: 'pause' });
     await startMain();
-    await until('the first timer to wait', ({ timers }) => timers.length === 1);
+    await until('the first timer to wait', (viewed) => timersOf(viewed).length === 1);
     await done({ kind: 'step' });
     const { contexts, starts } = await contextIs('b', 'waiting');
     expect(contexts.get('a')).toMatchObject({
@@ -268,17 +269,15 @@ describe('a select', () => {
     await leftToPerson(1);
     await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '3' } });
     await done({ kind: 'clock', move: { by: 2 * hour } });
-    const due = await until(
-      'the timer to be held, due',
-      (viewed) => viewed.timers[0]?.due === true,
-    );
+    const due = await until('the timer held, due', (viewed) => timersOf(viewed)[0]?.due === true);
     expect(due.next?.step).toEqual({ kind: 'answer', call: 1 });
     await done({ kind: 'step' });
     const told = await leftToPerson(2);
-    const { moments, timers, next } = await until(
+    const awaiting = await until(
       'the choice to await its telling',
       (viewed) => of(viewed.moments, 'context:choice').length === 6,
     );
+    const { moments, next } = awaiting;
     expect(of(moments, 'context:choice').map(brief)).toEqual([
       'context:choice began',
       'context:choice awaited timer+1',
@@ -292,7 +291,7 @@ describe('a select', () => {
       outcome: { kind: 'value', json: '3' },
     });
     // The hour lost the choice: nothing awaits it, so it is no timer to step to.
-    expect(timers).toEqual([]);
+    expect(timersOf(awaiting)).toEqual([]);
     expect(next?.step).toBeUndefined();
     expect(told.contexts.get('choice')?.waits).toMatchObject([{ kind: 'job', call: 2 }]);
   });
@@ -364,7 +363,7 @@ describe('a call into a context that waits', () => {
     const { done, startMain, until, ended } = testing(buildOf(calledWhileWaiting));
     await done({ kind: 'pause' });
     await startMain();
-    await until('the timer to wait', ({ timers }) => timers.length === 1);
+    await until('the timer to wait', (viewed) => timersOf(viewed).length === 1);
     const answer = await done({
       kind: 'call',
       context: 'a',

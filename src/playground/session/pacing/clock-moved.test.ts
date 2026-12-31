@@ -5,6 +5,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { timersOf } from '../../page/held/timers-due.ts';
 import { callAwaited } from '../../protocol/awaited.ts';
 import { buildOf, program, writtenHost } from '../../testing/fixture.test-kit.ts';
 import { int } from '../record/statement-record.test-kit.ts';
@@ -69,7 +70,7 @@ describe('the clock moved by hand while a module answers a call', () => {
     const { startMain, leftToPerson, done, until } = session;
     await startMain();
     await leftToPerson(1);
-    await until('the first timer', ({ timers }) => timers[0]?.at === startedAt + 2 * day);
+    await until('the first timer', (viewed) => timersOf(viewed)[0]?.at === startedAt + 2 * day);
     await done({ kind: 'clock', move: { by: 7 * day } });
     await until('the first letter', ({ starts }) =>
       (starts.get('main')?.waits ?? []).some((wait) => callAwaited(wait) === 2),
@@ -176,7 +177,7 @@ describe('the clock moved by hand past a deadline over a call its module never a
     const { startMain, callIs, done, until, ended } = testing(buildOf(racing, [silent]));
     await startMain();
     await callIs(1, 'open');
-    await until('the deadline to wait', ({ timers }) => timers.length === 1);
+    await until('the deadline to wait', (viewed) => timersOf(viewed).length === 1);
     await done({ kind: 'clock', move: { by: 3 * 86_400_000 } });
     const over = await ended();
     expect(over.starts.get('main')?.returned).toEqual(int(0));

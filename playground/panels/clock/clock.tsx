@@ -11,7 +11,7 @@
  * - Times are typed and shown in the person's own zone (kit/words/times.ts).
  */
 
-import { refusalOf, streamOf, thrownMessage } from '@istalang/ista/playground';
+import { refusalOf, streamOf, type TimerDue, thrownMessage } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
@@ -32,7 +32,6 @@ import {
 } from '../../kit/words/times.ts';
 import { type BaseSession, isOverThere, tell } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
-import type { TimerDue } from '../../view/timers.ts';
 import { PlacePanel } from '../shared/place-panel.tsx';
 import { DUE_HELD } from '../shared/standing-words.ts';
 import { timersDue } from './timers-due.ts';

@@ -5,6 +5,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { timersOf } from '../../page/held/timers-due.ts';
 import { buildOf, fixtureBuild, program } from '../../testing/fixture.test-kit.ts';
 import { int } from '../record/statement-record.test-kit.ts';
 import { sessionTest, startedAt } from '../session.test-kit.ts';
@@ -90,13 +91,13 @@ describe('a paused run', () => {
     const { done, startMain, leftToPerson, until } = testing(buildOf(timing));
     await startMain();
     await leftToPerson(1);
-    await until('both timers to wait', ({ timers }) => timers.length === 2);
+    await until('both timers to wait', (viewed) => timersOf(viewed).length === 2);
     await done({ kind: 'pause' });
     await done({ kind: 'clock', move: { by: 10_000 } });
     const moved = await until('the clock to move', ({ clock }) => clock === startedAt + 10_000);
     // Every timer awaited is told, by its own name, in firing order: both held, due.
     // Made by the `await time.delay(after)` of `noting`, as the clock started.
-    expect(moved.timers).toEqual([
+    expect(timersOf(moved)).toMatchObject([
       awaitedTimer('main', 1000, true),
       awaitedTimer('main', 5000, true),
     ]);
@@ -107,10 +108,10 @@ describe('a paused run', () => {
     await done({ kind: 'step' });
     const first = await until(
       'the first timer to fire, the second held',
-      ({ logs, timers }) => logs.length === 1 && timers[0]?.at === startedAt + 5000,
+      (viewed) => viewed.logs.length === 1 && timersOf(viewed)[0]?.at === startedAt + 5000,
     );
     expect(logged(first)).toEqual([['short', 10_000]]);
-    expect(first.timers).toEqual([awaitedTimer('main', 5000, true)]);
+    expect(timersOf(first)).toMatchObject([awaitedTimer('main', 5000, true)]);
   });
 });
 
@@ -129,10 +130,13 @@ describe('a playing run', () => {
     await second.done({ kind: 'standIn', id: 'mail', command: { kind: 'hold', next: true } });
     await second.startMain();
     await second.leftToPerson(1);
-    const held = await second.until('the timer to wait', ({ timers }) => timers.length === 1);
+    const held = await second.until(
+      'the timer to be next',
+      ({ next }) => next?.step?.kind === 'timer',
+    );
     // A call waits for the person: the clock stays, and the reminder's timer waits its hour.
     expect(held.clock).toBe(startedAt);
-    expect(held.timers).toEqual([
+    expect(timersOf(held)).toMatchObject([
       {
         of: { context: 'welcome/1' },
         timer: expect.any(Number),
@@ -141,7 +145,6 @@ describe('a playing run', () => {
       },
     ]);
     expect(held.contexts.get('welcome/1')?.waits[0]?.set).toEqual(madeAt('reminder', 11));
-    expect(held.next?.step?.kind).toBe('timer');
   });
 
   it('fires the timers the clock is moved past in order, the clock at each in turn', async () => {
@@ -158,19 +161,19 @@ describe('a playing run', () => {
       ['short', 1000],
       ['long', 5000],
     ]);
-    expect(moved.timers).toEqual([]);
+    expect(timersOf(moved)).toEqual([]);
   });
 
   it('moves the clock to a timer, firing it, and never back', async () => {
     const { done, send, startMain, leftToPerson, until } = testing(buildOf(timing));
     await startMain();
     await leftToPerson(1);
-    const { timers } = await until('both timers to wait', (viewed) => viewed.timers.length === 2);
-    const [short] = timers;
+    const both = await until('both timers to wait', (viewed) => timersOf(viewed).length === 2);
+    const [short] = timersOf(both);
     if (short === undefined) {
       throw new Error('No timer waits.');
     }
-    const { due: _, ...timer } = short;
+    const timer = { of: short.of, at: short.at };
     await done({ kind: 'clock', move: { timer } });
     const moved = await until('the short timer to fire', ({ logs }) => logs.length === 1);
     expect(logged(moved)).toEqual([['short', 1000]]);

@@ -20,15 +20,16 @@ import {
   streamOf,
   stretchesOf,
   thrownMessage,
+  timersOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import { useRef, useState } from 'react';
 import { latestAsked } from '../../../kit/session/latest-asked.ts';
 import { ranWords, standingOf } from '../../../kit/words/names.ts';
-import { useStackThere } from '../../../panels/debugger/frames/stack-there.ts';
 import type { BaseSession } from '../../../view/base-session.ts';
 import { openCalls } from '../../../view/calls.ts';
 import { lookedAt } from '../../../view/history/position.ts';
+import { useStackThere } from '../../../view/history/stack-there.ts';
 import { stoodThen } from '../../../view/history/stood-then.ts';
 import { standingState } from '../../../view/ran.ts';
 import { callWords } from '../../../view/run.ts';
@@ -71,7 +72,7 @@ function steppedFrom(viewed: Viewed): SteppedFrom | undefined {
 
 /** The other context a step goes to next: the one that ran next, or that the next let through is of. */
 function nextContext(viewed: Viewed, { of }: SteppedFrom, places: PlacesHeld): RanBy | undefined {
-  const { position, moments, calls, next, timers = [], run } = viewed;
+  const { position, moments, calls, next, run } = viewed;
   const ran =
     position &&
     nextOfAnother(
@@ -97,7 +98,7 @@ function nextContext(viewed: Viewed, { of }: SteppedFrom, places: PlacesHeld): R
     return asked.by;
   }
   const held = (next?.held ?? []).flatMap((call) => calls.get(call)?.by ?? []);
-  const waiting = [...held, ...timers.map((timer) => timer.of)];
+  const waiting = [...held, ...timersOf(viewed).map((timer) => timer.of)];
   return waiting.find((each) => !sameRan(each, of));
 }
 
