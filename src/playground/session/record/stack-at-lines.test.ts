@@ -1,12 +1,13 @@
 /**
- * The call stack at each line a stream ran, through a session: a page stands on lines alone
- * (playground/frame/timeline/replay-steps.ts), and at every one of them the frames under it are
- * all there, the library's between a block of the person's code and the function that led to it.
+ * The call stack at each step a stream ran, through a session: at every one of them the frames
+ * under it are all there, the library's between a block of the person's code and the function
+ * that led to it, down to what was started, whichever of them ended first.
  */
 
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
-import { buildOf, program } from '../../testing/fixture.test-kit.ts';
+import type { BuildMade } from '../../build/program-builds.ts';
+import { buildOf, fixtureBuild, program } from '../../testing/fixture.test-kit.ts';
 import { closedAfterEach } from './statement-record.test-kit.ts';
 
 const testing = closedAfterEach();
@@ -28,6 +29,60 @@ const ordering = program(
   '  log.info("An order came in.")',
   '  await runtime.once("order-1") order("ada@example.com", 42)',
 );
+
+/** A context's work done for it by `main`'s stream, under a runtime `main` opened itself. */
+const opening = program(
+  runtimeImport,
+  'extern live async fn charge(amount: Int) -> Int',
+  'ista async fn requestLeave(days: Int) -> Int:',
+  '  const charged = await runtime.delegate charge(days)',
+  '  charged',
+  'live async fn main() -> Int:',
+  '  const opened = await runtime.Runtime.open(runtime.hostStore())',
+  '  match await opened.call("leave") requestLeave(3):',
+  '    case Ok(value): value',
+  '    case Err(_): 0',
+);
+
+/**
+ * The stack at every step of every stream of `build`'s run, once it ended, by stream; `answer` is
+ * what the person answers its first call with, where it leaves one to them.
+ */
+async function stacksOf(build: BuildMade, answer?: string) {
+  const session = testing(build);
+  await session.startMain();
+  if (answer !== undefined) {
+    await session.leftToPerson(1);
+    await session.done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: answer } });
+  }
+  await session.ended();
+  const streams = [...session.view.get().records.keys()];
+  return Promise.all(
+    streams.map(async (stream) => {
+      const { steps } = await session.done({ kind: 'steps', stream, from: 0, to: 999 });
+      const stacks = await Promise.all(
+        steps.map(({ step }) => session.done({ kind: 'variables', stream, at: step })),
+      );
+      return { stream, outermost: stacks.map(({ stack }) => stack.at(-1)) };
+    }),
+  );
+}
+
+describe('the call stack at a step', () => {
+  it.each([
+    ['the fixture', () => stacksOf(fixtureBuild())],
+    ['a program opening its runtime itself', () => stacksOf(buildOf(opening), '7')],
+  ])('reaches down to what was started at every step of %s', async (_, ran) => {
+    const streams = await ran();
+    // No step stands on a library's frame alone: under it is the person's code that led to it.
+    const alone = streams.flatMap(({ outermost }) =>
+      outermost.filter((frame) => frame?.whose !== 'author'),
+    );
+    expect(alone).toEqual([]);
+    const ofMain = streams.find(({ stream }) => stream === 'start:main')?.outermost ?? [];
+    expect(new Set(ofMain.map((frame) => frame?.function))).toEqual(new Set([main]));
+  });
+});
 
 describe('the call stack at a line', () => {
   it('reaches down to what was started, the library frames a block was called through kept', async () => {
