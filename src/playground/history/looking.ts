@@ -8,7 +8,8 @@
  *   goes from the line somebody stands on.
  * - **The present has a line stood on too** (`standingLine`), for every shell's code alike: where
  *   what is selected waits or failed, or with nothing selected whoever stopped last; paused, where
- *   it ran to. While the program plays with nothing selected a library's line is no place to be
+ *   it ran to. What ran lines while it waited (`ran`) stopped nowhere new: it waits where it did,
+ *   for what is selected alone. While the program plays with nothing selected a library's line is no place to be
  *   taken to, and what is over and did not fail stands nowhere.
  */
 
@@ -79,7 +80,10 @@ export function standingLine({
   for (const { stream, what, site } of moments.toReversed()) {
     const isLast = !passed.has(stream) && (selected === undefined || stream === selected);
     passed.add(stream);
-    const waits = what.kind === 'awaited' || what.kind === 'saved';
+    const waits =
+      what.kind === 'awaited' ||
+      what.kind === 'saved' ||
+      (what.kind === 'ran' && selected !== undefined);
     const stands = isPaused || what.kind === 'failed' || (isPlaying && waits);
     const isElsewhere = isPlaying && selected === undefined && site?.whose === 'library';
     if (isLast && stands && !isElsewhere && site !== undefined) {

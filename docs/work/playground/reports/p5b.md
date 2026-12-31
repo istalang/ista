@@ -377,3 +377,21 @@ run still said to be held in the debugger):
 > old "due" flag. Looking back at an ended run still says how the timer stood then, by reading. Green: quick
 > playground + src/playground + orm playground 861, both typechecks, web end-to-end + site page 26/26. No
 > test added. Not rerun: shop page and local ista dev (both green before this fix). Still owed: the human look.
+
+## The final QA's findings (reopened a fifth time)
+
+SHIPPED (`research/exploratory-qa-4.md` § Wrong):
+- **W1:** the timeline's spoken place says how what is selected stands where it stands on no line:
+  `main, returned`, `main, awaiting, ended`; "before its first line" is said of a place looked back at
+  alone. Where `main` waits, the line it waits on: `standingLine` passed over a stream that ran lines
+  while it waited (`ran`), so the code marked none for it either.
+- **W2:** at a breakpoint of a run that is over, the debugger says what became of it: "The program was
+  stopped.", "ran on to its end.", "ran on until it failed."
+- **W3:** a wait's row keeps the start of its name (six characters, so `timer` is whole) and its times go
+  on to a second line, by the row's own width: whole at 272 px in a wide page and on a page of 900 px.
+
+DEVIATED: none. PLAN IMPACT: `standingLine` is the package's, so every shell's code follows W1's line.
+
+DEBT FILED: P6, the dev server missing a file change under load (found here, not of this change).
+
+RISK: a wait with a long name shows as little as six characters of it where its row is narrow.
