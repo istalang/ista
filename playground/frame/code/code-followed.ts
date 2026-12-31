@@ -16,9 +16,8 @@
  *   comes and goes with every await. Paused, stepped or started again, it leads.
  */
 
-import type { View, Viewed } from '@istalang/ista/playground';
+import { isPlaying, type View, type Viewed } from '@istalang/ista/playground';
 import { fileShown, moduleShown } from '../../kit/words/sites.ts';
-import { isPlaying } from '../../view/pace/pace.ts';
 import type { CodeLooked } from './code-looked.ts';
 import { filesOf, fileTabIn, type OpenFile, type OpenFiles } from './open-files.ts';
 

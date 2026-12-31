@@ -14,8 +14,9 @@
  */
 
 import type { Site } from '../../runtime/observer/sites.ts';
-import type { Place } from '../protocol/page-commands.ts';
+import type { Place } from '../protocol/place.ts';
 import { type RanBy, ranOf, streamOf } from '../protocol/ran-by.ts';
+import { isPaused, isPlaying } from './pace.ts';
 import type { Moment } from './stretches.ts';
 
 /** A place looked at in what already ran, of the run `run`. */
@@ -60,7 +61,7 @@ export function selectionOf(
 ): RanBy | undefined {
   if (position === undefined) {
     const last = moments.at(-1);
-    const isUnchosen = chosen === nothingChosen && run?.life === 'live' && run.paused;
+    const isUnchosen = chosen === nothingChosen && isPaused({ run });
     return isUnchosen && last !== undefined ? ranOf(last.stream) : chosen.ran;
   }
   const moment = moments[position.moment];
@@ -74,16 +75,16 @@ export function standingLine({
   selection,
 }: Pick<Looking, 'moments' | 'run'> & { readonly selection: RanBy | undefined }): Site | undefined {
   const selected = selection && streamOf(selection);
-  const isPaused = run?.life === 'live' && run.paused;
-  const isPlaying = run?.life === 'live' && !run.paused;
-  const told = isPlaying ? moments.filter(({ what }) => what.kind !== 'ran') : moments;
+  const paused = isPaused({ run });
+  const playing = isPlaying({ run });
+  const told = playing ? moments.filter(({ what }) => what.kind !== 'ran') : moments;
   const passed = new Set<string>();
   for (const { stream, what, site, stood } of told.toReversed()) {
     const isLast = !passed.has(stream) && (selected === undefined || stream === selected);
     passed.add(stream);
     const waits = stood.state === 'waiting' || stood.state === 'resting';
-    const stands = isPaused || what.kind === 'failed' || (isPlaying && waits);
-    const isElsewhere = isPlaying && selected === undefined && site?.whose === 'library';
+    const stands = paused || what.kind === 'failed' || (playing && waits);
+    const isElsewhere = playing && selected === undefined && site?.whose === 'library';
     if (isLast && stands && !isElsewhere && site !== undefined) {
       return site;
     }

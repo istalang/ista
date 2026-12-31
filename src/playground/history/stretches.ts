@@ -20,6 +20,13 @@ import type { EventOf } from '../protocol/page-events.ts';
 
 export type Moment = EventOf<'moment'>;
 
+/** The last of `moments` that is `stream`'s, among those numbered `upTo` at most; none with nothing told of it by then. */
+export const lastMomentOf = (
+  moments: readonly Moment[],
+  stream: string,
+  upTo: number = moments.length - 1,
+): Moment | undefined => moments.findLast((each) => each.stream === stream && each.moment <= upTo);
+
 type Kind = Moment['what']['kind'];
 
 const going: ReadonlySet<Kind> = new Set(['began', 'called', 'answered']);

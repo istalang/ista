@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import type { Viewed } from '../page/view.ts';
-import type { Place } from '../protocol/page-commands.ts';
+import type { Place } from '../protocol/place.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
 import { writtenHost } from '../testing/fixture.test-kit.ts';
 import { program } from '../testing/program-build.test-kit.ts';

@@ -5,8 +5,9 @@
  * what passes meanwhile is the session's order, and a page's look in between would be late.
  */
 
-import type { Answered, Place, StepAsked, Stepped } from '../../protocol/page-commands.ts';
+import type { Answered, StepAsked, Stepped } from '../../protocol/page-commands.ts';
 import { refused } from '../../protocol/page-commands.ts';
+import type { Place } from '../../protocol/place.ts';
 import { sameRan, streamOf } from '../../protocol/ran-by.ts';
 import { done } from '../commands/command-answers.ts';
 import type { Pacing, StepEnd } from './index.ts';

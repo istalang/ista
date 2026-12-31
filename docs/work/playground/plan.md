@@ -359,6 +359,25 @@ The bottom bar is one row at 1440, 1100, 800 and 390 px: what does not fit scrol
 by its tab or from the schema; its statements are lines of Logs in order, a failed one red, and
 none is listed in Calls. Logs' filter and Clear stand in the bottom bar (`InBar`), not under it.
 
+## P9 · A job's work on its context's track
+
+Asked by the human after wave 8 (`research/delegate-tracks.md`): what a context delegates is drawn as
+`main` running to the end, while `main` stands at its await.
+
+A delegated job is a run of its own in what the runtime's observer hears (`{ kind: 'job', instance,
+job }`, its attempt included): its steps, its waits and its logs are the job's, told from where the
+job begins to where it ends. The session's `RanBy` has the job as a third case; the timeline draws a
+job's stretches on its context's row, in the live look, and a start's line breaks where it awaits a
+context. What only the shared stream made needed goes with it: the `ran` moment, `callerOf`'s special
+case, `Calls.#byJobs`, a start's end placed at its wait. A job served for a function started by hand
+is on its context's track too. `design-next.md § A job's work` is the contract.
+
+**Done when** in the shop, `main`'s track runs to line 20 of `playground.ista` and awaits from there
+to the answer, no step of a job is `main`'s (the stack at `purchase.ista:29` ends at its `delegate`),
+and every job's stretch is on `purchase`'s row; two contexts served by one start have their jobs
+apart, each on its own row; a job's log says its context; a job run again after a withdrawn call is
+one row's two stretches, not one; `Moments` has no `ran` kind.
+
 ## Close
 
 ## P6 · Debts

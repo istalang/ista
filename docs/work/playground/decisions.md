@@ -450,3 +450,21 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 - **Why:** a failure with no reason anywhere is a defect of the page, not a matter of layout; the others repeat what is drawn.
 - **Alternatives:** keep a one-line status in the Debugger's head (against his word); say nothing (a crash would read "The run ended.").
 - **Where it shows:** the timeline's last word of a track. **For the human to overrule.**
+
+## Delegated work drawn in main's track: a new phase, P9
+
+- **Question:** the human reported that work a context delegates (`runtime.once("purchase") demo()`, then every `db.*` of the shop) is drawn as `main` running to the end, and asked why. Research (`research/delegate-tracks.md`): `demo` has its own context and track, but each delegated job really runs as live code in `main`'s run (the job server lives there), the record has one stream per run, and the timeline joins `main`'s pieces where the clock did not move.
+- **Decided:** a new phase P9, reviewer and QA on: a job is a run of its own in what the runtime's observer hears; `RanBy` gains the job; the timeline draws a job on its context's row and breaks a start's line where it awaits a context. Plan, task.yaml and design-next.md § A job's work amended and approved by me.
+- **Why:** he said main "must be blocked at its last line"; only the record can say whose a job's steps are (a job with no outside call cannot be told apart on the page, and one stretch can hold two contexts' jobs). It also removes special cases the shared stream made (`ran` moment, `Calls.#byJobs`).
+- **Alternatives:** tag the work with its job and keep the streams (two identities per moment for good); a page-only stopgap by the calls' `by` (wrong for jobs with no outside call and for shared stretches).
+- **Amends his ruling** on the live line ("breaks only where the clock moved or a person answered"): it also breaks at an await on a context, which is what he now asks.
+- **Where it shows:** the timeline's tracks, the Debugger's call stack, Logs' context column. Touches `src/runtime` (observer, recording).
+
+## Step into libraries walks into the std: always recorded
+
+- **Question:** the human expects "Step into libraries" to step into std functions too, and the box shown on the web playground. The record holds no std lines (lowering tells only the program's packages line by line), so the box alone would do nothing. Choices: A always record the std, in a window of its own; B record it only while the box is on (new build and run on ticking, nothing already run can be entered); C leave it.
+- **Decided:** A, in P5b's reopening, with a reviewer (it changes the compiler's lowering), no QA.
+- **Why:** it is what he asked, works on what already ran, and has one build mode instead of two. Measured cost: none seen on the shop; 2.3 times the run time on a loop of map/filter/join (the worst case), in the playground's recording build only.
+- **Alternatives:** B (no cost when off, but a second kind of build and a rerun); C (against his word).
+- **Not reached:** std functions written in TypeScript have no Ista lines; they are stepped over.
+- **Where it shows:** the timeline's "Step into libraries" on every page; `std:` files opened read-only. **For the human to overrule** if the slowdown on std-heavy loops is too much.

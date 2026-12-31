@@ -8,6 +8,7 @@
  * once per mount, and a step asked by each would answer over another's.
  */
 
+import { isPlaying } from '@istalang/ista/playground';
 import { createContext, useContext } from 'react';
 import { usePageState } from '../../../kit/page-state.ts';
 import { ranWords } from '../../../kit/words/names.ts';
@@ -15,7 +16,6 @@ import { type BaseSession, tell } from '../../base-session.ts';
 import { intoLibrariesKey, lookedAt } from '../../history/position.ts';
 import { usePageKey } from '../../page/page-key.ts';
 import { playOn } from '../breakpoints.ts';
-import { isPlaying } from '../pace.ts';
 import type { PlacesHeld } from '../places-asked.ts';
 import type { ControlProps } from './control.tsx';
 import { useStepping } from './stepping.ts';
