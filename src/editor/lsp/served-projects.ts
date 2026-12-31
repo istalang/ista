@@ -7,6 +7,11 @@
  * (a std module, an unsaved buffer) to the workspace folder's. A project is made when a document
  * first belongs to it, and kept for the server's life.
  *
+ * - An open document stays the project's it was opened in until it closes: its text lives in
+ *   that project's workspace, so a layout read anew that places its file elsewhere (a file added
+ *   to a linked library, opened before the linking package's next pass) must not send its edits
+ *   and requests to a project that holds no text of it.
+ *
  * - A copy's folder holds a manifest of its own, which on disk alone reads as a package root. Which
  *   package links it is what that package's layout says (editorView), so each package root above
  *   the nearest is asked, nearest first, and then the workspace folder's, which a `Path` link may
@@ -92,8 +97,17 @@ export function servedProjects(root: string, reading: PackageReading): ServedPro
     const linking = [...enclosing, ...(nearest === root || enclosing.includes(root) ? [] : [root])];
     return linking.find((each) => servesAsCopy(each, file)) ?? nearest;
   };
+  /** The project `uri`'s document is open in. */
+  const holding = (uri: string) =>
+    [...byRoot.values()].find(({ workspace, documents }) =>
+      workspace.openTexts.has(documents.moduleOf(uri)),
+    );
   return {
     of: (uri) => {
+      const held = holding(uri);
+      if (held !== undefined) {
+        return held;
+      }
       const file = fileOfUri(uri);
       return projectAt((file === undefined ? undefined : packageRootOfFile(file)) ?? root);
     },
