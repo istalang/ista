@@ -13,7 +13,7 @@ tags: [playground, ui, qa, exploratory]
 **Verdict: changes.** W1 to W5 of `exploratory-qa-7.md` are fixed and the lanes are as designed. The
 scale slider, new here, has two wrong.
 
-Tested at b967329bf4 in Playwright's Chromium, 1440 px wide unless said. Screenshots are in
+Tested at b967329bf4, the lanes' names and W1 again at f572eb0a5e, in Playwright's Chromium, 1440 px wide unless said. Screenshots are in
 `/private/tmp/claude-501/s/141799798138/scratchpad/exploratory-qa-8/`.
 
 ## The seventh test's entries
@@ -33,8 +33,10 @@ Tested at b967329bf4 in Playwright's Chromium, 1440 px wide unless said. Screens
 - **One line** from a job's beginning to its end, its stops on it.
 - **Apart and reused:** a context of five jobs, at most three alive at once, has three lanes. The jobs
   of lines 10, 11 and 14, one after another, share one. `many`
-- **Named** as designed: `askManager` and `notify` where a call was made, else the `delegate`'s line. A
-  reused lane's name follows the place looked at.
+- **Named** by the function the job runs, as a context is (tested at f572eb0a5e, the pages rebuilt
+  since): `work, one`, `step, 9`, `risky, 2`, `askManager, sara`. The title is "Delegated at
+  main.ista:15". A reused lane's name and title follow the place looked at: `step, 1`, `step, 2`,
+  `step, 1`.
 - **A press** on a lane selects its job. Where that job had not begun at the place looked at, the
   Debugger says so.
 - **`main`'s line** breaks where it awaits a context. The light theme draws the lanes as the dark.
@@ -60,11 +62,13 @@ Tested at b967329bf4 in Playwright's Chromium, 1440 px wide unless said. Screens
 
 - A job's place reads "awaiting no answer yet", then "answered: answered". A start's says of what:
   "awaiting context leave-sara, no answer yet". Leave, places 18 and 20.
+- The shop's lane is `attempt, main`: the library's own function, and the database's name, which reads
+  as the program's `main`. The rule gives it; the title says `purchase.ista:27`.
 - The scale is back at its middle after a reload. The design doesn't say whether it is kept.
 
 ## Not reached
 
-- Left out as told: a lane named by its function, and `ista dev`'s editing and saving.
+- Left out as told: `ista dev`'s editing and saving.
 - A job run again after a withdrawn call as such, a panicking job of a context started by hand, touch,
   and other browsers. No test suite was run and no test written.
 
