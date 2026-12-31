@@ -129,6 +129,8 @@ export class RunKept {
       shown: (of, heard) => this.standing.shown(of, heard),
       passed: (call) => this.calls.passed(call),
       isAtRest: (name) => this.standing.isAtRest(name),
+      lineWithNone: (of) =>
+        'job' in of ? this.calls.delegatedAt(of.job.context, of.job.number) : undefined,
     });
     this.standing = new StartsAndContexts({
       emit,

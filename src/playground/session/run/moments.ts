@@ -111,6 +111,11 @@ interface MomentSeams {
   readonly passed: (call: number) => Outcome | undefined;
   /** Whether the context `name` stands at rest or is over. */
   readonly isAtRest: (name: string) => boolean;
+  /**
+   * The line `of` stands on where its own code stands on none: a job's `delegate`'s, since what
+   * it was delegated may give a future back and return, the job waiting on with no line of its own.
+   */
+  readonly lineWithNone: (of: RanBy) => StoodAt['site'];
 }
 
 /** A moment that happened, with what is read of it only as it is told. */
@@ -271,7 +276,9 @@ export class Moments {
   ): void {
     // Here alone: a stream told again as it stood tells no moment, and what it ran since is still to be.
     this.#stream(of).step = step;
-    this.#happened.push({ stream: streamOf(of), step, at: this.#seams.now(), site, what, stood });
+    const stoodOn = site ?? this.#seams.lineWithNone(of);
+    const at = this.#seams.now();
+    this.#happened.push({ stream: streamOf(of), step, at, site: stoodOn, what, stood });
   }
 
   /**

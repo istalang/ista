@@ -1,8 +1,9 @@
 /**
  * Stepping over a context and its jobs as one track (docs/arch/playground.md, Stepping), through
  * a session: a step into a `delegate` walks the job's lines and comes back to the context's, a
- * step over runs the job whole with its line, and the start that serves the job has none of its
- * lines.
+ * step over runs the job whole with its line, as a step back from where that line returned does,
+ * a step over a line awaiting a job's future enters no job, and the start that serves the job has
+ * none of its lines.
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
@@ -75,5 +76,66 @@ describe("a step in a context, over its jobs' lines", () => {
     const { steps } = await done({ kind: 'steps', stream: 'start:main', from: 0, to: 999 });
     const functions = steps.flatMap((step) => (step.kind === 'call' ? [step.function] : []));
     expect(functions.filter((name) => name.startsWith('/pkg/'))).toEqual(['/pkg/main.main']);
+  });
+});
+
+/** A context whose last line calls a function that delegates a job beneath it, and returns what it gave. */
+const beneath = program(
+  runtimeImport,
+  'live async fn noted(n: Int) -> Int:',
+  '  const more = n + 1',
+  '  more',
+  'ista async fn helped(n: Int) -> Int:',
+  '  const one = n + 1',
+  '  await runtime.delegate noted(one)',
+  'ista async fn order() -> Int:',
+  '  const first = 1',
+  '  await helped(first)',
+  'live async fn main() -> Int:',
+  '  await runtime.once("k") order()',
+);
+
+describe('a step back from where a line has returned', () => {
+  it('runs whole the job that line delegated beneath it, as a step over it does', async () => {
+    const tested = session(testing, beneath);
+    await tested.startMain();
+    const { moments } = await tested.ended();
+    const returned = moments.findLast(({ stream }) => stream === 'context:k');
+    const from = { moment: returned?.moment ?? -1 };
+    const [came] = await tested.walked(['back'], order, from);
+    // A line of the context's own, never one of the job's (2 to 4).
+    expect(['2', '3', '4']).not.toContain(came);
+    const { place } = await tested.step('back', order, from);
+    expect(tested.view.get().moments[place?.moment ?? -1]?.stream).toBe('context:k');
+  });
+});
+
+/** A context that delegates two jobs, the second the longer, and awaits each on a line of its own. */
+const awaitedLater = program(
+  runtimeImport,
+  "from '/std/time' import * as time",
+  'live async fn noted(n: Int) -> Int:',
+  '  await time.delay(1s * n)',
+  '  const more = n + 1',
+  '  more',
+  'ista async fn order() -> Int:',
+  '  const a = runtime.delegate noted(1)',
+  '  const b = runtime.delegate noted(2)',
+  '  const x = await a',
+  '  const y = await b',
+  '  x + y',
+  'live async fn main() -> Int:',
+  '  await runtime.once("k") order()',
+);
+
+describe("a step over a line that awaits a job's future", () => {
+  it('lands on the next line of the one stepping, never inside the job; into enters it', async () => {
+    const tested = session(testing, awaitedLater);
+    await tested.startMain();
+    await tested.ended();
+    // The second job was delegated lines before, and runs on while its future is awaited.
+    const awaiting = await tested.at(order, 11);
+    expect(await tested.walked(['over'], order, awaiting)).toEqual(['12.']);
+    expect(await tested.walked(['into'], order, awaiting)).toEqual(['5']);
   });
 });

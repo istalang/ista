@@ -39,6 +39,10 @@ describe("the lines of a context's job, while a start awaits the context", () =>
     const asked = await until('the job to await its call', ({ moments }) =>
       moments.some(({ stream, what }) => stream === job && what.kind === 'awaited'),
     );
+    // The context awaits the job, said by its number: a future of it is read by how the job stands.
+    expect(asked.contexts.get('k')?.waits).toMatchObject([
+      { kind: 'job', job: { context: 'k', number: 0 } },
+    ]);
     const ofMain = asked.moments.filter(({ stream }) => stream === 'start:main');
     expect(ofMain.map(({ what }) => what.kind)).toEqual(['began', 'awaited']);
     // No step of the job is the start's: nothing of its block is in the start's record.
@@ -174,7 +178,8 @@ describe('a job whose own code panics', () => {
     const { startMain, ended } = testing(buildOf(panicking));
     await startMain();
     const { moments, jobs, run } = await ended();
-    expect(run?.end).toEqual({ how: 'panicked', by: { start: 'main' }, message: 'boom' });
+    // Said of the job, whose panic it is, though the start serving it failed with it.
+    expect(run?.end).toEqual({ how: 'panicked', by: ranOf(job), message: 'boom' });
     expect(kinds(moments, job)).toEqual(['began', 'awaited', 'answered', 'failed']);
     const failed = moments.findLast(({ stream }) => stream === job);
     expect(failed?.site).toMatchObject({ line: lines.panics });
@@ -222,5 +227,31 @@ describe('a job whose own code panics', () => {
       site: { function: '/pkg/main.order.lambda', line: calls.block },
     });
     expect(jobs.get(job)?.error?.trace[0]).toMatchObject({ site: { function: '/pkg/main.now' } });
+  });
+});
+
+describe('a job that runs no line of its own', () => {
+  /** A job that is a call left to the person: what it was delegated gave a future back, and returned. */
+  const asking = program(
+    runtimeImport,
+    'extern live async fn ask() -> Int',
+    'ista async fn order() -> Int:',
+    '  const one = 1',
+    '  one + await runtime.delegate ask()',
+    'live async fn main() -> Int:',
+    '  await runtime.once("k") order()',
+  );
+  /** Its `delegate`'s line, which a moment of its block's own stands on too. */
+  const delegate = { module: '/pkg/main', line: 5 };
+
+  it('stands on the line of its `delegate` at every moment: it has no first line to be before', async () => {
+    const { startMain, leftToPerson, done, ended } = testing(buildOf(asking));
+    await startMain();
+    await leftToPerson(1);
+    await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '4' } });
+    const { moments } = await ended();
+    const own = moments.filter(({ stream }) => stream === job);
+    expect(own.map(({ what }) => what.kind)).toEqual(['began', 'awaited', 'answered', 'returned']);
+    expect(own.map(({ site }) => site)).toEqual(own.map(() => expect.objectContaining(delegate)));
   });
 });
