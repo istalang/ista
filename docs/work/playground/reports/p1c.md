@@ -340,3 +340,13 @@ REVIEW: phase p1c (recheck 92382376d8) — VERDICT: approve. The step now comes 
 #234768:
 
 REVIEW: phase p1c (recheck 66051c14f2 + merge 5d1167227a) — VERDICT: approve. The rule sits in startKind, the one place a start is decided, and is re-decided after the wait, so a person always wins the race with a connect that starts main; tested, doc updated, debt removed. In the merge I read only what git shows as resolved by hand (debts.md, entry.ts, future-causes.ts, statement-record.ts): imports of both sides, nothing lost. The commits merged from p4a and p2b I did not re-review: they carry their own verdicts. src/playground quick tests pass on the merged tree (276). Nit, from the merge: future-causes.ts imports runtime/observer/record.ts twice (Shown, withParts); one import would do.
+
+---
+
+# Reopened: a test spelled the runtime's import by hand
+
+PHASE p1c — done
+
+SHIPPED: `src/playground/session/app-requests.test.ts` takes `runtimeImport` from the main-programs kit where one test wrote the import out, which `test/run-path.test.ts` refuses. Missed since my checks ran the tests of the folders I touched and not `test/`, which holds the rules over every source.
+CHECKS: `test/run-path.test.ts` and `app-requests.test.ts`, 34 passed; Biome on the file.
+DEVIATED, PLAN IMPACT, DEFERRED, DEBT FILED, RISK: none.
