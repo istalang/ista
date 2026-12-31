@@ -399,6 +399,30 @@ Done when:
   page's text is kept and the page says the disk's changed, offering to load it.
 - Saving builds nothing: building stays the top button's.
 
+## P11 · Start moves to the top button
+
+The designer's page "Run menu" (`design-run/`, its `RunSpec.dc.html` first; `design-next.md`
+§ Start from the top button). Own worktree, beside P10: it touches the top bar, the side bar's
+icons and the Start section, not the source area. Reviewer: yes (a panel removed, a dialog and
+a list added). QA: the final QA's, on the rebuilt pages.
+
+Done when:
+
+- The Start icon and its panel are gone; the icon bar is Files, Debugger, Calls. Nothing of the
+  Start section is left behind unused.
+- An arrow joined to the right of the top button, each with its own border as `run.css` draws
+  them, opens the list of functions that can be started, each with its parameters; `main` is
+  not in it. Escape or a press outside closes it.
+- Pressing a function opens the dialog: its name, one field per parameter with its type (a
+  struct: one per field), Cancel and Start. It is the Start panel's form, the same fields and
+  checks moved, not a second one; a wrong value is marked on its field and the dialog stays
+  open; what was typed is there the next time; no parameters reads "No parameters".
+- The arrow by the button's state: Build, dimmed; Run main, the function starts a new run;
+  Stop, the function joins the running program.
+- The Calls icon is an inbox (what needs the person), from the product's own icon set.
+- At every width the frame supports the button, its arrow, the list and the dialog are in
+  sight and usable.
+
 ## Close
 
 ## P6 · Debts

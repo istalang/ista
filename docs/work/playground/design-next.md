@@ -146,3 +146,16 @@ Overrules `design.md`'s "shown read only, with no editor" for `ista dev`, by the
 - **The disk stays the truth.** A watched change to a file not edited in the page replaces its
   text; to an edited one, the page keeps its text and says so, offering the disk's.
 - **Build is apart.** Saving builds nothing; what is built is what is on disk, as before.
+
+## Start from the top button
+
+The designer's page "Run menu" (`design-run/`) overrules § The run buttons and the Start
+section of § Sections: where they differ, that page is right.
+
+- **No Start panel.** Starting a function is the top button's: an arrow joined to it opens the
+  list of functions, a function opens a dialog with the form the Start section had. One form,
+  moved; the list and the dialog are the frame's, fed by what the session says can be started.
+- **`main` is the button itself,** so it is not in the list.
+- **The arrow follows the button's state:** dimmed at Build; a new run at Run main; joining the
+  running program at Stop.
+- **Calls is the person's inbox:** its icon says what needs them, not "calls".

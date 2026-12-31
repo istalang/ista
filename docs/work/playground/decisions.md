@@ -541,3 +541,9 @@ Your four changes of the same hour ride the same reopenings: the active side ico
 **Question.** With names as calls and long inputs written `...`, the Leave example's two contexts both read `requestLeave(...)`: rows, the selection menu and Next context identical.
 
 **Decided.** An input too long whole is written by the short words the page already has for a value in a name (its first field: `requestLeave(sara)`); `...` only where it has none. **Why:** a name that tells two contexts apart is its whole use. **Alternatives:** `...` for every long input as he said (identical names); the own name beside the row (a second name to read).
+
+## Start moves to the top button; Calls gets an inbox icon (the human's word)
+
+**His word.** The Start panel is removed, replaced by the designer's page "Run menu"; the Calls icon is inbox-like, since it holds whatever needs the person.
+
+**Decided for him.** One new phase, P11, with both (they share the icon bar); the designer's files kept in `design-run/` for the implementer; a reviewer on the phase, QA by the final QA on the rebuilt pages; the inbox icon from the product's own icon set, by his earlier ruling on icons.

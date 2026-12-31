@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Start moves to the top button</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ista.css">
+<link rel="stylesheet" href="./next.css">
+<link rel="stylesheet" href="./run.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ista sp" data-theme="dark" style="min-height: 100vh">
+<h1>Start moves to the top button</h1>
+<p class="p" style="max-width: none">Builds on the page “Next changes”. Where the two differ, this page is right.</p>
+<section><h2>1. What goes</h2><ul>
+<li>The Start icon and its panel. The icon bar is now Files, Debugger, Calls.</li></ul></section>
+<section><h2>2. The arrow and its list</h2><ul>
+<li>An arrow is joined to the right side of the top button. Each keeps its own border: beside Stop, a red line and a grey line, 2px apart.</li>
+<li>It opens a list of the functions you can start, each with its parameters.</li>
+<li><b>main</b> is not in the list, because the button itself runs it.</li>
+<li>Escape, or a press outside, closes the list.</li></ul></section>
+<section><h2>3. The dialog</h2><ul>
+<li>Pressing a function opens a dialog with its name, one field per parameter with its type, <b>Cancel</b> and <b>Start</b>. A struct gives one field per struct field.</li>
+<li>It is the form the Start panel had: same fields, same checks. A wrong value is marked on its field and the dialog stays open.</li>
+<li>Start closes the dialog. Escape, Cancel, the cross and a press outside close it without starting.</li>
+<li>What was typed is still there the next time.</li>
+<li>A function without parameters opens the same dialog. It reads “No parameters” in place of the fields, and Start confirms.</li></ul></section>
+<section><h2>4. The arrow in each state of the button</h2>
+<div class="tw"><table><thead><tr><th scope="col">Button</th><th scope="col">Arrow</th></tr></thead><tbody>
+<tr><td>Build</td><td>Dimmed. Nothing starts from code that is not built.</td></tr>
+<tr><td>Run main</td><td>Opens the list. The function starts a new run.</td></tr>
+<tr><td>Stop</td><td>Opens the list. The function joins the program that is running.</td></tr>
+</tbody></table></div></section>
+<section><h2>Leave as is</h2><ul>
+<li>Everything else on “Next changes”: Build, Run main and Stop, the Debugger and Calls panels, Databases, Timeline and Logs.</li></ul></section>
+<p class="p mu">Function names and values are sample data.</p>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 860, "height": 1050}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

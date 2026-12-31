@@ -1,0 +1,11 @@
+/* Run menu page: top button with an arrow, its list, and the dialog */
+.nx.rn{position:relative} .rn .top{position:relative;z-index:12}
+.mct{position:absolute;left:0;top:0;width:100%;height:100vh;z-index:1;border:0;padding:0;background:none;cursor:default}
+.spl{position:relative;z-index:2;display:inline-flex} .spl>.b:first-child{border-radius:8px 0 0 8px} .spl>.car{width:30px;padding:0;margin-left:2px;border-radius:0 8px 8px 0} .spl>.car.pri{margin-left:1px}
+.spl>.car svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round} .spl>.car.on:not(.pri){background:var(--hover)}
+.rmn{position:absolute;right:0;top:calc(100% + 6px);width:300px;padding:5px;background:var(--card);border:1px solid var(--line2);border-radius:10px;box-shadow:0 14px 40px oklch(0.1 0.01 250 / .5)}
+.rmn button{display:flex;align-items:center;width:100%;min-height:34px;border:0;border-radius:6px;background:none;color:var(--ink);padding:0 10px;text-align:left;font-family:var(--mono);font-size:12.5px;cursor:pointer} .rmn button:hover,.rmn button:focus-visible{background:var(--hover)}
+.scrim{position:absolute;inset:0;z-index:20;border:0;padding:0;background:oklch(0.1 0.01 250 / .6);cursor:default}
+.dlg{position:absolute;z-index:21;left:50%;top:150px;width:420px;margin-left:-210px;background:var(--pane);border:1px solid var(--line2);border-radius:12px;box-shadow:0 24px 70px oklch(0.08 0.01 250 / .7)}
+.dlg header{display:flex;align-items:center;height:46px;padding:0 10px 0 18px;border-bottom:1px solid var(--line);font-size:13.5px} .dlg .bd3{display:flex;flex-direction:column;gap:14px;padding:16px 18px} .dlg footer{display:flex;justify-content:flex-end;gap:8px;padding:0 18px 16px}
+.rst{box-sizing:border-box;padding:28px 30px;display:grid;gap:18px;align-content:start} .rst>div{display:grid;grid-template-columns:170px 1fr;align-items:center;gap:20px;color:var(--text)}
