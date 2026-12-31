@@ -201,9 +201,12 @@ describe("the Database panel's schema", () => {
 
   it('shows the schema again each time it is opened, the same database or not, and keeps a table into a new run', () => {
     const first = {};
+    const sessionAt = (opening: object | undefined) =>
+      recordingSession<DatabaseState>({ state: stateOf(notesOf(2)), run: live, opening }).session;
+    const { rerender } = render(<DatabasePanel session={sessionAt(first)} />);
+    /** What the panel shows once the page stands at `opening`, the same panel drawn again. */
     const shows = (opening: object | undefined) => {
-      cleanup();
-      drawn({ state: stateOf(notesOf(2)), run: live, opening });
+      rerender(<DatabasePanel session={sessionAt(opening)} />);
       return screen.getByRole('radio', { checked: true }).textContent;
     };
     expect(shows(first)).toBe('Schema');
