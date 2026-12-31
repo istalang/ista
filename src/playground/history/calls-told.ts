@@ -24,7 +24,19 @@ export interface CallsTold {
   readonly endOf: (frame: number) => number;
 }
 
-/** The calls `steps` tell, with those `stack` holds of frames whose calls were dropped. */
+/** Where a caller neither running nor held ended: before every step held. */
+const BEFORE_ALL = Number.NEGATIVE_INFINITY;
+
+/**
+ * The calls `steps` tell, with those `stack` holds of frames whose calls were dropped.
+ *
+ * - **A call held says who made it,** also one that ended since: a step back still lands on the
+ *   line of a caller that returned first (stepping.ts).
+ * - **Where the calls held of a running frame's callers run out,** at one whose own call was
+ *   dropped, the chain goes on at the caller the stack hangs that frame under: the callers between
+ *   ended, or the stack would hold them. Rejected: the stack's caller for every frame it holds,
+ *   which forgets a caller that ended while its lines are still held.
+ */
 export function callsIn(steps: readonly StepOutline[], stack: readonly FrameOf[] = []): CallsTold {
   const calls = steps.flatMap((step) => (step.kind === 'call' ? [step] : []));
   const ends = new Map(
@@ -32,10 +44,21 @@ export function callsIn(steps: readonly StepOutline[], stack: readonly FrameOf[]
       kind === 'return' || kind === 'unwound' ? [[frame, step]] : [],
     ),
   );
-  const parents = new Map<number, number | undefined>([
-    ...stack.map(({ frame }, at) => [frame, stack[at + 1]?.frame] as const),
-    ...calls.map(({ frame, parent }) => [frame, parent] as const),
-  ]);
+  const told = new Map(calls.map(({ frame, parent }) => [frame, parent] as const));
+  const parents = new Map(told);
+  const running = new Set(stack.map(({ frame }) => frame));
+  for (const [at, { frame }] of stack.entries()) {
+    const chain = [frame, ...callersOf(frame, (of) => told.get(of))];
+    const last = chain.at(-1) ?? frame;
+    // Told up to a caller still running, or to what was started: the chain is whole.
+    const isWhole = chain.slice(1).some((caller) => running.has(caller)) || told.has(last);
+    if (!isWhole) {
+      parents.set(last, stack[at + 1]?.frame);
+      if (last !== frame && !ends.has(last)) {
+        ends.set(last, BEFORE_ALL);
+      }
+    }
+  }
   return {
     parents,
     whose: new Map([...stack, ...calls].map(({ frame, whose }) => [frame, whose])),
