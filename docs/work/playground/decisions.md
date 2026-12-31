@@ -124,3 +124,15 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 - **Why:** each is needed by a debt line that is P5b's, and none is a file another phase of wave 3
   is rewriting.
 - **Alternatives:** P3 changing its own line after P5b merges (a tree that doesn't compile between).
+
+## Two additions to wave 3's shared surface
+
+- **Question:** (1) P3 needs a scratch folder `ista dev` removes at exit, passed through the runner
+  to the stand-ins, and one listener on `watchedExterns` so no plug-in wraps its externs; both in
+  P5a's runner files. (2) P5b needs the page told which calls can be left to the person: a
+  `leftToPerson?: readonly string[]` on the `run` event, written in P5a's `session/run-state.ts`.
+- **Decided:** yes to both, built by the phase that needs them; P5a was told.
+- **Why:** each is a few added lines the plan's own criteria need, and waiting on P5a would make
+  two phases sequential for a parameter.
+- **Alternatives:** P5a builds both first.
+- **Shows in:** `contracts.md §7`, the reports of P3 and P5b.
