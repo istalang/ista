@@ -32,11 +32,16 @@ import { manifestWith } from '../../../project/packages/packages.test-kit.ts';
 const playground = fileURLToPath(new URL('../../../playground/', import.meta.url));
 
 /**
- * The fixture's folder below the playground's, and the modules its panels import beside it: what
- * a selection covers, and the names of streams that reads.
+ * The fixture's folder below the playground's, and the modules it imports beside it: what a
+ * selection covers and the names of streams that reads, for its panels, and a `Result`'s sides,
+ * for its host.
  */
 const fixture = 'testing/fixture';
-const imported = ['page/panels/scope.ts', 'protocol/ran-by.ts'];
+const imported = [
+  'page/panels/scope.ts',
+  'protocol/ran-by.ts',
+  '../foundation/language/well-known/variants.ts',
+];
 
 const read = (path: string): string => readFileSync(join(playground, path), 'utf8');
 
@@ -46,7 +51,7 @@ export function fixtureProject(): string {
   const copied = ['main.ista', ...hosts].map((file) => `${fixture}/${file}`);
   const root = tempProject({
     ...Object.fromEntries(
-      [...copied, ...imported].map((path) => [`playground/${path}`, read(path)]),
+      [...copied, ...imported].map((path) => [join('playground', path), read(path)]),
     ),
     [`playground/${fixture}/package.ista`]: manifestWith(
       'example.com/acme/fixture',
