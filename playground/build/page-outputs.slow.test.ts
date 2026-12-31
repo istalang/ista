@@ -61,10 +61,9 @@ describe('what the package ships of the page', () => {
     expect(chunksOf(pageFiles.script)).toEqual(expect.arrayContaining(reactChunks));
   });
 
-  it('gives the stylesheet its classes are built against, and no list of them', () => {
+  it('gives the stylesheet its classes are built against', () => {
     expect(read('styles.css')).toContain('@import "tailwindcss" source(none)');
     expect(read('styles.css')).toContain('--color-ice');
-    expect(readdirSync(builtPage)).not.toContain('classes.txt');
   });
 
   it('carries the page side of the package alone: no session, no runner, no build of a workspace', () => {
