@@ -15,7 +15,7 @@ The drawing is the reference: `design-next/` (its `README.md` first, then `NextS
 
 Rows: top bar, middle, bottom panel. Middle columns: icon bar (48 px), side panel (272 px, dragged as the explorer is today; closed: gone), main area. No right panel, no `Side = 'code' | 'panels'`.
 
-- **Icon bar:** an icon per side panel that has one: Files, Start, Debugger, Calls, then a plug-in's. One side panel open at a time; pressing the open one's icon closes it. A panel's `PanelReport` count stands on its icon (Calls: the calls to answer). It replaces the files button of the editor's tab row; `Mod+B` opens and closes Files.
+- **Icon bar:** an icon per side panel that has one: Files, Start, Debugger, Calls, then a plug-in's. One side panel open at a time; pressing the open one's icon closes it. A panel's `PanelReport` count stands on its icon (Calls: the calls to answer). It replaces the files button of the editor's tab row; `Mod+B` opens and closes Files. The human's rulings over the drawing: the open panel's icon is drawn in the blue of its left border, and the icons are an editor's activity bar's size, 24 px in a cell 48 px square.
 - **Main area:** one row of tabs over one body. A tab is a file or a plug-in's panel (below).
 - **Bottom panel:** one bar: the tabs Timeline and Logs, then the open tab's buttons. Its dragged height is the whole panel's.
 - **Narrow widths:** the drawing has none. The icon bar stays; under 760 px the side panel is a drawer over the main area, as the explorer is today, and the bottom panel keeps its tabs. `Segmented` Code/Panels goes with the right panel.
@@ -79,7 +79,7 @@ No new channel. A stand-in already words each call (`describe`, `CallWords`), an
 
 ## The run buttons, twice
 
-Play, step back, over, into and out are one module in `playground/view/pace/` (a panel may not import `frame/`), taking the session and a size. What they use moves out of `frame/` with them (`page-key`, the frame's portal, `newestPlace`), so `view/` imports nothing of `frame/`. The places they step over (`usePlaces`) move there with them and are asked once per session however many mounts read them. The keys F8 to F11 are bound once by the frame, not by a mounted button. The timeline mounts them; the Debugger's header mounts them smaller.
+Step back, play, step over, into and out, in that order wherever they are mounted (the human's ruling over the drawing, which has play first), are one module in `playground/view/pace/` (a panel may not import `frame/`), taking the session and a size. What they use moves out of `frame/` with them (`page-key`, the frame's portal, `newestPlace`), so `view/` imports nothing of `frame/`. The places they step over (`usePlaces`) move there with them and are asked once per session however many mounts read them. The keys F8 to F11 are bound once by the frame, not by a mounted button. The timeline mounts them; the Debugger's header mounts them smaller.
 
 ## Clock, on the timeline
 

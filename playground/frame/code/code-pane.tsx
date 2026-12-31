@@ -96,7 +96,9 @@ export function CodePane({
   const front = tabInFront(tabs);
   const isUnderPanel = front?.kind === 'panel';
   const errors = errorsOf(build);
-  const errorWords = errors.length > 0 ? counted(errors.length, 'error') : noErrorWords(build);
+  const codeErrors = errors.length > 0 ? counted(errors.length, 'error') : noErrorWords(build);
+  // What is said of the code is the code view's: a panel in front says its own.
+  const errorWords = isUnderPanel ? undefined : codeErrors;
   const module = moduleShown(shown, session.now);
   useEffect(() => look(code));
   return (
@@ -108,7 +110,7 @@ export function CodePane({
           open={open}
           panelTab={panels.tab}
         />
-        {code.old ? (
+        {code.old && !isUnderPanel ? (
           <span className="whitespace-nowrap px-2 text-mute small:hidden">{MOVED}</span>
         ) : null}
         <output

@@ -3,6 +3,30 @@ status: done
 ---
 PHASE P7a — done
 
+REOPENED (the fifth exploratory test, and the human's rulings since), at 7ed9216b11. No examiners, by the human's change: the lead settles them.
+
+SHIPPED:
+- B2: the main area keeps its layers to itself (`isolate`, `frame.tsx`), so no layer of the editor stands over the drawer or takes its presses. Held in a browser at 390, 700 and 759 px by a layer with a z-index of its own put in the main area (`places.nightly.test.ts`; red before).
+- W1: a panel in front of the code leaves "No errors", the error count and "Lines may have moved" unsaid: they are the code view's (`code-pane.tsx`; `places.test.tsx`, red before).
+- The open side panel's icon is the blue of its left border; the icons are 24 px in cells 48 px square, the bar still 48 wide (`icon-bar.tsx`). The 390 px page and the drawer hold (the places browser cases).
+- Step back stands before Play wherever the run's buttons are mounted (`run-buttons.tsx`; `run-buttons.test.tsx` red before; `panels/debugger/debugger.test.tsx` held the old order and now holds this one).
+- Next context leaves the context of the place looked at, not the one selected in the Debugger (`stepping.ts` `contextLeft`, the button's words by the same rule; `steps.test.tsx`, red before). Before, with another selected, every press came to the same place again.
+- `design-next.md` (icon bar, the run buttons) and `docs/arch/playground.md` (Next context) say the rulings.
+
+NEXT CONTEXT, what I tried and could not make wrong (for the human):
+- Session, the test program of `stepping.test-kit.ts`, the run ended and paused live: from every place of main (lines 15 to 21, and each of its stops) `stepTo context` lands on the first line the next context ran after that place.
+- Browser, the shop under `ista dev` from this worktree, the run ended, standing in main at lines 18, 17 and 15 of playground.ista (Step back 1 to 16 times), Next context pressed four times; the timeline said each time:
+  1. "demo, line 20" (playground.ista): demo's first step, the line that began it.
+  2. "main, line 29" (purchase.ista): main runs the transaction's block for demo, so those lines are main's on the page.
+  3. "demo, line 62": demo's next new line, its wait at line 27 resumed inside the line it stood on.
+  4. the same: nothing is left.
+- What he may have seen, both by design today: (1) a context's first step is shown on the line that began it, in main's code; (3) standing on the transaction's lines, which read as demo's but are main's, the next is demo's line 62, not the block's next line.
+- Not done: live and paused in a browser (my script did not get the run to pause in the one try), and the site's Rollout example.
+
+FLOOR: quick tests of `playground` (957), both typechecks, lint, cohesion, citations; `places.nightly.test.ts` by its file (20).
+
+The first report follows.
+
 SHIPPED:
 - A panel says where it stands (`place`: side with an icon of its own, under another side panel, bottom, main; protocol version 5), checked as a stand-in's list is read (`panelsProblem`: place, icon, the page's own ids, two panels by one id). The frame has an icon bar (48), a side panel (272, a drawer at a phone's width), a bottom panel with tabs, and panels as tabs of the main area; no right panel, no module naming a dock or a side.
 - One list of tabs for the main area (`frame/code/open-files.ts`): files and panels at an item, one tab in front, one close rule, the file the editor shows held beside it. `look` (a person, a link) takes the front; `lead` (the run) changes the file and leaves a panel in front. A tab whose panel is listed no more stays, named by its key, to be closed.

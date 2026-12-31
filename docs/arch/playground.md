@@ -243,7 +243,9 @@ stands, for what already ran and for what the step lets run alike.
 - **Every place a step can stand on is one place of the run** (`placesOf`,
   `src/playground/history/places.ts`), which the page asks for as the run goes on (`places`) and
   drags its line over: held to the steps by a test that explores each from each.
-- **Next context** goes to the next stretch of another's that ran a line. A wait resumed on the line
+- **Next context** goes to the next stretch of another's that ran a line: another than the context
+  of the place looked at, whoever is selected, so each press goes on from where the last one came
+  to. A wait resumed on the line
   it stood on, to wait again, shows nothing new and is passed; so is a library's own work, unless
   its lines are stepped into.
 - **The page stands where the answer says** (`playground/view/pace/controls/stepping.ts`),

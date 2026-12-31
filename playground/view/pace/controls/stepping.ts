@@ -69,6 +69,18 @@ function steppedFrom(viewed: Viewed): SteppedFrom | undefined {
   return { of, from: stoodThen(viewed, looked, of).place };
 }
 
+/**
+ * Where a step to another context goes from: the place the page looks at and the context it is of,
+ * whoever is selected, so each press leaves where the last one came to. At the present, the
+ * context selected and the newest place.
+ */
+function contextLeft(viewed: Viewed, stepped: SteppedFrom): SteppedFrom {
+  const looked = lookedAt(viewed);
+  return looked === undefined
+    ? { of: stepped.of, from: newestPlace(viewed) }
+    : { of: looked.ran, from: looked.place };
+}
+
 /** The other context a step goes to next: the one that ran next, or that the next let through is of. */
 function nextContext(viewed: Viewed, { of }: SteppedFrom, places: PlacesHeld): RanBy | undefined {
   const { position, moments, calls, next, run } = viewed;
@@ -122,7 +134,7 @@ function leads(
     over: goesOn,
     into: goesOn,
     out: isCalled && goesOn,
-    context: nextContext(viewed, stepped, places) !== undefined,
+    context: nextContext(viewed, contextLeft(viewed, stepped), places) !== undefined,
   };
 }
 
@@ -181,10 +193,8 @@ export function useStepping(session: BaseSession, libraries: boolean, places: Pl
     if (stepped === undefined) {
       return;
     }
-    const { of } = stepped;
+    const { of, from } = way === 'context' ? contextLeft(now, stepped) : stepped;
     const isLatest = asks();
-    // Another context's next line is the next after where the page looks, whoever is selected.
-    const from = way === 'context' ? (lookedAt(now)?.place ?? newestPlace(now)) : stepped.from;
     const looked = lookedAt(now)?.place ?? newestPlace(now);
     const asked = {
       ...(from === undefined ? {} : { from: placeOf(from) }),
@@ -212,6 +222,6 @@ export function useStepping(session: BaseSession, libraries: boolean, places: Pl
   return {
     step,
     leads: leads(now, stepped, stack?.stack[0]?.isWaitedFor === true, places),
-    next: stepped && nextContext(now, stepped, places),
+    next: stepped && nextContext(now, contextLeft(now, stepped), places),
   };
 }
