@@ -35,8 +35,11 @@ interface RunHeld {
   readonly moments: readonly EventOf<'moment'>[];
   /** The external calls, by number. */
   readonly calls: ReadonlyMap<number, EventOf<'call'>>;
-  /** The last of the logs (`passingKept`), oldest first. */
-  readonly logs: readonly EventOf<'log'>[];
+  /**
+   * The last of the logs (`passingKept`), oldest first, each with its event's id: what tells a
+   * line from another, where its place among those held moves as the oldest are dropped.
+   */
+  readonly logs: readonly (EventOf<'log'> & Pick<SessionEvent, 'id'>)[];
   readonly standIns: ReadonlyMap<string, EventOf<'standIn'>>;
   /**
    * What each stand-in told before what it tells now, oldest first: with that, as many as are

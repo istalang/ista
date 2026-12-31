@@ -106,6 +106,11 @@ export type RecordedStep = {
       readonly kind: 'statement';
       readonly site: Site | undefined;
       readonly changed: readonly RecordedField[];
+      /**
+       * The step that ended it: the next of its frame that is no call, the frame's return or its
+       * unwinding; none while it is open. A place shows what it changed only from there on.
+       */
+      readonly over?: number;
     }
   | { readonly kind: 'return'; readonly value: RecordedValue }
   /** The frame ended with no return: stopped, or left by a panic. */

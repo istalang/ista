@@ -5,6 +5,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { passingKept } from '../../protocol/agreed.ts';
 import type { EventOf, SessionEvent } from '../../protocol/page-events.ts';
 import { nothingProjected, projected } from './projection.ts';
 
@@ -38,5 +39,27 @@ describe('the moments a page holds', () => {
         );
       }),
     );
+  });
+});
+
+describe('the log lines a page holds', () => {
+  it('each keep the id of the event that told them, as the oldest are dropped', () => {
+    const line: EventOf<'log'> = {
+      kind: 'log',
+      by: { start: 'main' },
+      level: 'info',
+      text: 'hello',
+      fields: '{}',
+      at: 0,
+      site: undefined,
+      where: { before: 0 },
+    };
+    const told = passingKept + 2;
+    const { logs } = Array.from({ length: told }, (_, id) => ({ ...line, id: String(id) })).reduce(
+      projected,
+      nothingProjected,
+    );
+    expect(logs).toHaveLength(passingKept);
+    expect([logs[0]?.id, logs.at(-1)?.id]).toEqual(['2', String(told - 1)]);
   });
 });
