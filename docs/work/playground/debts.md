@@ -29,3 +29,4 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 A second witness: check each against the code before paying it. The first two are to pay before the task closes.
 
 - [ ] After wave 6, same run: `examples/orm/page/page.nightly.test.ts`, "shows the shop on a database…" failed once beside the ten other files ("Waited for the panel Databases to be listed"), and passes alone.
+- [ ] The task branch fails `npx biome ci` with 8 errors in six files of the reopenings (`places.test.tsx`, `edge.tsx`, `pace-words.ts` and its test, `side-row.tsx`, `panels/calls/calls.test.tsx`). P6.
