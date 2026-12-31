@@ -257,6 +257,15 @@ describe('the debugger, by what holds a context up', () => {
     );
   });
 
+  it('holds no timer of a run that ended: one due then never goes off, as the Clock says', () => {
+    const { tell } = paneled(panel, dueHeld);
+    expect(text()).toContain('Due, held');
+    // Stopped, the context keeps the wait it stood on.
+    tell(...ended.stopped.filter(({ kind }) => kind === 'run').slice(-1));
+    expect(text()).toContain('awaiting, ended');
+    expect(text()).not.toContain('Due, held');
+  });
+
   it('draws a context that panicked on its own as failed, the run going on', () => {
     const { view } = paneled(panel, contextFailed);
     expect(text()).toContain('welcomefailed');
