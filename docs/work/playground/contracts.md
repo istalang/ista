@@ -456,7 +456,8 @@ type RunEnd =
   one on no wait was running. A crash let through to a call a context's job made fails that
   context, `answered` by the crash then `failed`, and is told in the order it happened across
   streams: that context first, then the start that awaited it, `answered` by the context and
-  `failed`. A context is never `unsettled`: it is the
+  `failed`. It failed once: what another start's serving of its job has it commit before the
+  run ends tells nothing. A context is never `unsettled`: it is the
   store's, and stands by its last commit. A call open then is `unanswered`: it keeps `asked` and
   has no `answered`.
 - **A start, with no run alive,** takes the newest build (as `takeBuild` then `start`). The clock
