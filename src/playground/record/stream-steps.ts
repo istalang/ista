@@ -13,19 +13,23 @@
  *   what a future is of) is kept with it, in the order told: a call's result is written after the
  *   call returned, so a write belongs to the moment it was told at, never to the statement that
  *   began it.
- * - **Two windows, each of a size of its own** (`StepsKept`): the steps of the author's frames, and those of every other's
- *   (a library's lines, the std's calls). A library's loop tells thousands of steps under one line
- *   of the author's, and in one window they pushed out every line the author wrote. Whose a frame
- *   is its call says, so the frames of the author's running are kept (`#authored`); finding them
- *   from the calls as they stand was rejected, which applies every step held at each step told.
+ * - **Two windows, each of a size of its own** (`StepsKept`, step-window.ts): the steps of the
+ *   author's frames, and those of every other's (a library's lines, the std's calls). A library's
+ *   loop tells thousands of steps under one line of the author's, and in one window they pushed
+ *   out every line the author wrote. Whose a frame is its call says, so the frames of the
+ *   author's running are kept (`#authored`); finding them from the calls as they stand was
+ *   rejected, which applies every step held at each step told.
  * - **A step dropped leaves what it did with the step held before it** (`Step.lost`,
  *   calls-held.ts), or with the state before them all where none is: each call running, where it
  *   stands, what its variables hold. So the stack at a step held is that state with every step
  *   up to it applied, whatever was dropped between them, and the present is all of them applied.
  *   What dropped steps wrote under a statement still held is told of it once per variable, as it
  *   last stood.
- * - **The state at a step is found by applying the steps up to it.** Keeping a state per step was
- *   rejected: a window's worth of copies, for a read a page makes once per step it shows.
+ * - **The state at a step is found by applying the steps up to it,** on from the step last asked
+ *   where that one is before it and still held (`#stood`): a page steps a line at a time, and
+ *   each read went through the window from its start, tens of thousands of steps for one. Keeping
+ *   a state per step was rejected: a window's worth of copies, for a read a page makes once per
+ *   step it shows.
  * - **`restored` drops what never happened** (runtime/observer/record.ts): the steps
  *   told since the event it names, and what followed the last one standing. One naming an event
  *   already folded away, or left with that last step by steps dropped after it, leaves no state to
@@ -46,35 +50,12 @@ import {
   type FrameHeld,
   type Frames,
   type StepEvent,
-  type Written,
 } from './calls-held.ts';
-import { type CallsLost, copiedLost, lose, lostEvents } from './calls-lost.ts';
+import { lose, lostEvents } from './calls-lost.ts';
 import { type CausesKept, FutureCauses } from './future-causes.ts';
+import { advanced, copiedStep, type Step, type Told } from './step-held.ts';
 import { inOrder, StepWindow } from './step-window.ts';
-
-/** Where an event stands among all its stream was told, `restored` ones counted. */
-interface Told<Event> {
-  readonly event: Event;
-  readonly at: number;
-}
-
-/** What the steps dropped from between a step and the next one held did, up to the event `through`. */
-interface Lost {
-  readonly calls: CallsLost;
-  through: number;
-}
-
-interface Step extends Told<StepEvent> {
-  readonly step: number;
-  readonly following: Told<Following>[];
-  lost: Lost | undefined;
-}
-
-const copiedStep = (step: Step): Step => ({
-  ...step,
-  following: [...step.following],
-  lost: step.lost && { ...step.lost, calls: copiedLost(step.lost.calls) },
-});
+import { type StepRead, stepsRead } from './steps-read.ts';
 
 /**
  * A stream as it stands, whole: what another stream of its size takes to stand the same
@@ -101,36 +82,6 @@ export interface StreamState {
 const authoredOf = (frames: Frames): Set<number> =>
   new Set([...frames.values()].filter(({ whose }) => whose === 'author').map(({ frame }) => frame));
 
-/**
- * A step as read: its number, the function its frame is a call of (none for a frame whose call
- * the stream lost), and what the statement it is wrote, in the order written.
- */
-export interface StepRead {
-  readonly step: number;
-  readonly event: StepEvent;
-  readonly function: number | undefined;
-  readonly changed: readonly Written[];
-}
-
-/** What a read knows of the frames as it goes through the steps. */
-interface Known {
-  /** By frame: the function it is a call of. */
-  readonly called: Map<number, number>;
-  /** By frame: the statement read that it stands at, which its writes are of. */
-  readonly open: Map<number, Written[]>;
-}
-
-/** `known` once `event` was told: a frame's next step ends the writes of the statement it stood at. */
-function noted({ called, open }: Known, event: StepEvent | Following): void {
-  if (event.kind === 'call') {
-    called.set(event.frame, event.function);
-  } else if (event.kind === 'set') {
-    open.get(event.frame)?.push(event);
-  } else if (event.kind !== 'of') {
-    open.delete(event.frame);
-  }
-}
-
 /** How many steps a stream keeps: of the author's frames, and of every other's. */
 export interface StepsKept {
   readonly authors: number;
@@ -144,11 +95,12 @@ export interface StreamSpan {
   readonly othersFrom: number;
 }
 
+const toldAt = ({ at }: Step): number => at;
+
 export class StreamSteps {
-  readonly #kept: StepsKept;
   /** The steps held of the author's frames, and of every other's (the banner). */
-  readonly #authors = new StepWindow<Step>();
-  readonly #others = new StepWindow<Step>();
+  readonly #authors: StepWindow<Step>;
+  readonly #others: StepWindow<Step>;
   /** The frames running that are calls of the author's code. */
   #authored = new Set<number>();
   /** The number of the next step. */
@@ -157,15 +109,14 @@ export class StreamSteps {
   #told = 0;
   /** How the calls stood before the oldest step held. */
   #before: Frames = new Map();
-  /** The number after the last step of the author's frames that left it; 0 with none. */
-  #authorsFrom = 0;
-  /** The same of every other frame's steps. */
-  #othersFrom = 0;
+  /** The step last asked the calls at, and the calls as it began: where the next read goes on from. */
+  #stood: { readonly step: Step; readonly frames: Frames } | undefined;
   readonly #causes: FutureCauses;
 
   /** A stream keeping the last steps `kept` says. */
   constructor(kept: StepsKept) {
-    this.#kept = kept;
+    this.#authors = new StepWindow(kept.authors);
+    this.#others = new StepWindow(kept.others);
     this.#causes = new FutureCauses(kept.authors);
   }
 
@@ -180,8 +131,8 @@ export class StreamSteps {
     return {
       first,
       last: this.#newest()?.step ?? first - 1,
-      authorsFrom: this.#authorsFrom,
-      othersFrom: this.#othersFrom,
+      authorsFrom: this.#authors.from,
+      othersFrom: this.#others.from,
     };
   }
 
@@ -190,9 +141,7 @@ export class StreamSteps {
    * where the stream stood then (runtime `LogRecord.recorded`); none where it holds no such step.
    */
   stepToldBy(events: number): number | undefined {
-    const told = [this.#authors, this.#others].map(
-      (window) => window.newestWhere(({ at }) => at < events)?.step ?? -1,
-    );
+    const told = this.#windows().map((window) => window.newestBy(toldAt, events - 1)?.step ?? -1);
     const newest = Math.max(...told);
     return newest < 0 ? undefined : newest;
   }
@@ -205,8 +154,8 @@ export class StreamSteps {
       next: this.#next,
       told: this.#told,
       before: copied(this.#before),
-      authorsFrom: this.#authorsFrom,
-      othersFrom: this.#othersFrom,
+      authorsFrom: this.#authors.from,
+      othersFrom: this.#others.from,
       causes: this.#causes.kept,
     };
   }
@@ -214,20 +163,28 @@ export class StreamSteps {
   /** Stands as `state` says, a stream of its size's: whatever it held is dropped. */
   stands(state: StreamState): void {
     const { authors, others, next, told, before, authorsFrom, othersFrom, causes } = state;
-    this.#authors.hold(authors.map(copiedStep));
-    this.#others.hold(others.map(copiedStep));
+    this.#authors.hold({ steps: authors.map(copiedStep), from: authorsFrom });
+    this.#others.hold({ steps: others.map(copiedStep), from: othersFrom });
     this.#next = next;
     this.#told = told;
     this.#before = copied(before);
-    this.#authorsFrom = authorsFrom;
-    this.#othersFrom = othersFrom;
     this.#causes.stands(causes);
-    this.#authored = authoredOf(this.#at(undefined));
+    this.#rewritten();
   }
 
-  /** The steps held, in the order told. */
-  #steps(): Iterable<Step> {
-    return inOrder(this.#authors.steps, this.#others.steps);
+  /** The steps held were replaced, not added to: nothing read of them before holds. */
+  #rewritten(): void {
+    this.#stood = undefined;
+    this.#authored = authoredOf(this.#now());
+  }
+
+  #windows(): readonly StepWindow<Step>[] {
+    return [this.#authors, this.#others];
+  }
+
+  /** The steps held numbered above `step`, in the order told; all of them with none said. */
+  #steps(step = -1): Iterable<Step> {
+    return inOrder(this.#authors.after(step), this.#others.after(step));
   }
 
   #oldest(): Step | undefined {
@@ -238,7 +195,12 @@ export class StreamSteps {
   }
 
   #newest(): Step | undefined {
-    const [authors, others] = [this.#authors.newest, this.#others.newest];
+    return this.#upTo(this.#next);
+  }
+
+  /** The newest step held numbered `step` or below. */
+  #upTo(step: number): Step | undefined {
+    const [authors, others] = [this.#authors.upTo(step), this.#others.upTo(step)];
     return authors !== undefined && (others === undefined || authors.step > others.step)
       ? authors
       : others;
@@ -246,7 +208,8 @@ export class StreamSteps {
 
   /** The step numbered `step`, where it is held. */
   #numbered(step: number): Step | undefined {
-    return [this.#authors.upTo(step), this.#others.upTo(step)].find((held) => held?.step === step);
+    const held = this.#upTo(step);
+    return held?.step === step ? held : undefined;
   }
 
   /** What the frame `frame`'s future is of, where its code said. */
@@ -274,11 +237,18 @@ export class StreamSteps {
     if (event.kind === 'return' || event.kind === 'unwound') {
       this.#causes.ended(event.frame, at);
     }
-    const window = this.#windowOf(event);
-    window.push({ step: this.#next, event, at, following: [], lost: undefined });
+    const left = this.#windowOf(event).push({
+      step: this.#next,
+      event,
+      at,
+      following: [],
+      lost: undefined,
+    });
     this.#next += 1;
-    if (window.size > (window === this.#authors ? this.#kept.authors : this.#kept.others)) {
-      this.#drops(window);
+    if (left !== undefined) {
+      // Its window's oldest: whatever is held before it is the other window's.
+      this.#leaves(left, this.#upTo(left.step));
+      this.#causes.heldFrom(this.#oldest()?.at ?? this.#told);
     }
   }
 
@@ -305,23 +275,6 @@ export class StreamSteps {
       this.#authored.delete(frame);
     }
     return authored ? this.#authors : this.#others;
-  }
-
-  /** The oldest step of `window` is held no more. */
-  #drops(window: StepWindow<Step>): void {
-    const oldest = window.shift();
-    if (oldest === undefined) {
-      return;
-    }
-    // Its window's oldest: whatever is held before it is the other window's.
-    const other = window === this.#authors ? this.#others : this.#authors;
-    this.#leaves(oldest, other.upTo(oldest.step));
-    if (window === this.#authors) {
-      this.#authorsFrom = oldest.step + 1;
-    } else {
-      this.#othersFrom = oldest.step + 1;
-    }
-    this.#causes.heldFrom(this.#oldest()?.at ?? this.#told);
   }
 
   /**
@@ -358,77 +311,58 @@ export class StreamSteps {
       last === undefined
         ? kept < (held[0]?.at ?? this.#told - 1)
         : (last.lost?.through ?? -1) >= kept;
-    for (const window of [this.#authors, this.#others]) {
-      window.hold(past ? [] : window.steps.filter(({ at }) => at < kept));
+    for (const window of this.#windows()) {
+      window.hold({
+        steps: past ? [] : window.steps.filter(({ at }) => at < kept),
+        from: past ? this.#next : window.from,
+      });
     }
     if (past) {
       for (const step of standing) {
         this.#leaves(step, undefined);
       }
-      this.#authorsFrom = this.#next;
-      this.#othersFrom = this.#next;
       for (const frame of this.#before.values()) {
         frame.at = undefined;
         frame.variables.clear();
       }
     }
-    this.#authored = authoredOf(this.#at(undefined));
+    this.#rewritten();
   }
 
   /**
    * How the calls stand as the step `asked` begins: once the steps held up to it are applied, with
    * what followed each before it and what steps dropped between them did. What followed `asked`,
-   * the writes of the line it is, is not there yet; a frame it ends stays. With none asked, how
-   * they stand now.
+   * the writes of the line it is, is not there yet; a frame it ends stays. Its holder's own, good
+   * until the next asked: read on from where the last asked stood (the banner).
    */
-  #at(asked: Step | undefined): Frames {
+  #at(asked: Step): Frames {
+    const stood = this.#stood;
+    // A step that left the stream took what was told after it along, into a step before it.
+    const from =
+      stood !== undefined &&
+      stood.step.step <= asked.step &&
+      this.#numbered(stood.step.step) === stood.step
+        ? stood
+        : undefined;
+    const frames = from?.frames ?? copied(this.#before);
+    advanced(frames, from?.step, this.#steps(from?.step.step), asked);
+    this.#stood = { step: asked, frames };
+    return frames;
+  }
+
+  /** How the calls stand now, every step held applied: its asker's own. */
+  #now(): Frames {
     const frames = copied(this.#before);
-    for (const step of this.#steps()) {
-      applied(frames, step.event, step === asked ? 'stays' : 'leaves');
-      if (step === asked) {
-        break;
-      }
-      for (const { event } of step.following) {
-        applied(frames, event);
-      }
-      for (const event of lostEvents(step.lost?.calls)) {
-        applied(frames, event);
-      }
-    }
+    advanced(frames, undefined, this.#steps(), undefined);
     return frames;
   }
 
   /**
    * The steps numbered `from` to `to`, both among them, that are held; each statement with what it
-   * wrote: what its frame wrote from it to that frame's next statement, calls it made between them
-   * included, and what steps dropped between them wrote once per variable.
+   * wrote and the step that ended it (steps-read.ts).
    */
   read(from: number, to: number): readonly StepRead[] {
-    const read: (StepRead & { readonly changed: Written[] })[] = [];
-    const known: Known = {
-      called: new Map([...this.#before].map(([frame, held]) => [frame, held.function])),
-      open: new Map(),
-    };
-    for (const { step, event, following, lost } of this.#steps()) {
-      if (step > to && known.open.size === 0) {
-        break;
-      }
-      noted(known, event);
-      if (step >= from && step <= to) {
-        const changed: Written[] = [];
-        read.push({ step, event, function: known.called.get(event.frame), changed });
-        if (event.kind === 'statement') {
-          known.open.set(event.frame, changed);
-        }
-      }
-      for (const after of following) {
-        noted(known, after.event);
-      }
-      for (const after of lostEvents(lost?.calls)) {
-        noted(known, after);
-      }
-    }
-    return read;
+    return stepsRead(this.#steps(), this.#before, from, to);
   }
 
   /**
@@ -459,6 +393,6 @@ export class StreamSteps {
    * that called it; none for a frame that runs no more. Kept whatever steps were dropped.
    */
   stackOf(frame: number): readonly FrameHeld[] | undefined {
-    return chainFrom(this.#at(undefined), frame);
+    return chainFrom(this.#now(), frame);
   }
 }

@@ -1,24 +1,42 @@
 /**
- * The steps a stream holds of one kind of frame, oldest first, and two such windows read as one.
+ * The steps a stream holds of one kind of frame, oldest first, up to a size of its own, and two
+ * such windows read as one.
  *
+ * - **It owns how many it holds and from where** (`from`): the number after the last step that
+ *   left it, so whoever holds two of them asks each, and keeps no field per window.
  * - **An array read from a head that moves,** cut once more of it is behind the head than ahead:
  *   shifting it at every step moved the whole window, a run telling millions.
- * - **Found by number, or by when it was told, with a binary search:** a step keeps its number for the stream's life
- *   (stream-steps.ts), so a window's numbers rise with holes between them, and no index says
- *   where a number is.
+ * - **Found by number, or by when it was told, bisected** (`lastIndexAtMost`): a step keeps its
+ *   number for the stream's life (stream-steps.ts), so a window's numbers rise with holes between
+ *   them, and no index says where a number is.
  */
+
+import { lastIndexAtMost } from '../../foundation/structures/collections/sorted.ts';
 
 interface Numbered {
   readonly step: number;
 }
 
+/** A window as it stands: what another of its size takes to stand the same (`hold`). */
+export interface WindowHeld<Step> {
+  readonly steps: readonly Step[];
+  readonly from: number;
+}
+
 export class StepWindow<Step extends Numbered> {
+  readonly #most: number;
   #steps: Step[] = [];
   #head = 0;
+  #from = 0;
 
-  /** How many steps it holds. */
-  get size(): number {
-    return this.#steps.length - this.#head;
+  /** A window of the newest `most` steps given it. */
+  constructor(most: number) {
+    this.#most = most;
+  }
+
+  /** The number from which every step given it is held: below it some left, 0 with none. */
+  get from(): number {
+    return this.#from;
   }
 
   /** Its steps, the oldest first. */
@@ -31,69 +49,68 @@ export class StepWindow<Step extends Numbered> {
   }
 
   get newest(): Step | undefined {
-    return this.size === 0 ? undefined : this.#steps.at(-1);
+    return this.#steps.length === this.#head ? undefined : this.#steps.at(-1);
   }
 
-  /** Holds `step`, numbered above every step held. */
-  push(step: Step): void {
+  /** Holds `step`, numbered above every step held; the oldest, where it left for it. */
+  push(step: Step): Step | undefined {
     this.#steps.push(step);
-  }
-
-  /** The oldest step, held no more. */
-  shift(): Step | undefined {
     const { oldest } = this;
-    if (oldest === undefined) {
+    if (oldest === undefined || this.#steps.length - this.#head <= this.#most) {
       return undefined;
     }
     this.#head += 1;
-    if (this.#head > this.size) {
+    this.#from = oldest.step + 1;
+    if (this.#head > this.#steps.length - this.#head) {
       this.#steps = this.#steps.slice(this.#head);
       this.#head = 0;
     }
     return oldest;
   }
 
-  /** Holds `steps`, the oldest first, and nothing else. */
-  hold(steps: readonly Step[]): void {
+  /** Holds `steps`, the oldest first, and nothing else, every step from `from` on among them. */
+  hold({ steps, from }: WindowHeld<Step>): void {
     this.#steps = [...steps];
     this.#head = 0;
+    this.#from = from;
+  }
+
+  /** The newest step whose `keyOf`, which rises with the steps, is `most` at most. */
+  newestBy(keyOf: (step: Step) => number, most: number): Step | undefined {
+    const index = lastIndexAtMost(this.#steps, keyOf, most);
+    return index < this.#head ? undefined : this.#steps[index];
   }
 
   /** The newest step numbered `step` or below. */
   upTo(step: number): Step | undefined {
-    return this.newestWhere((held) => held.step <= step);
+    return this.newestBy(numberOf, step);
   }
 
-  /** The newest step `isEarly` holds of, where it holds of every step before one it holds of. */
-  newestWhere(isEarly: (step: Step) => boolean): Step | undefined {
-    let [low, high] = [this.#head, this.#steps.length];
-    while (low < high) {
-      const middle = Math.floor((low + high) / 2);
-      const held = this.#steps[middle];
-      if (held === undefined || isEarly(held)) {
-        low = middle + 1;
-      } else {
-        high = middle;
-      }
+  /** Its steps numbered above `step`, the oldest first, read where they are held. */
+  *after(step: number): Generator<Step> {
+    const first = Math.max(this.#head, lastIndexAtMost(this.#steps, numberOf, step) + 1);
+    for (let index = first; index < this.#steps.length; index += 1) {
+      yield this.#steps[index] as Step;
     }
-    return low === this.#head ? undefined : this.#steps[low - 1];
   }
 }
 
+const numberOf = ({ step }: Numbered): number => step;
+
 /** The steps of `one` and `other`, each in the order of its numbers, as one in that order. */
 export function* inOrder<Step extends Numbered>(
-  one: readonly Step[],
-  other: readonly Step[],
+  one: Iterable<Step>,
+  other: Iterable<Step>,
 ): Generator<Step> {
-  let [first, second] = [0, 0];
-  while (first < one.length || second < other.length) {
-    const [ahead, beside] = [one[first], other[second]];
-    if (ahead !== undefined && (beside === undefined || ahead.step < beside.step)) {
-      yield ahead;
-      first += 1;
-    } else if (beside !== undefined) {
-      yield beside;
-      second += 1;
+  const [first, second] = [one[Symbol.iterator](), other[Symbol.iterator]()];
+  let [ahead, beside] = [first.next(), second.next()];
+  while (ahead.done !== true || beside.done !== true) {
+    if (ahead.done !== true && (beside.done === true || ahead.value.step < beside.value.step)) {
+      yield ahead.value;
+      ahead = first.next();
+    } else if (beside.done !== true) {
+      yield beside.value;
+      beside = second.next();
     }
   }
 }
