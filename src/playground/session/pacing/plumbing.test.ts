@@ -1,5 +1,5 @@
 /**
- * A stand-in's own plumbing (docs/arch/playground.md, Pacing): a call it described as quiet is no
+ * A stand-in's own plumbing (docs/arch/playground.md, Pacing): a call it lists nowhere is no
  * line of the program's, so a paused run passes it by itself and no step is told or spent at it.
  */
 
@@ -19,7 +19,7 @@ function testing(...given: Parameters<typeof sessionTest>) {
 
 afterEach(() => tested?.close());
 
-describe("a stand-in's own plumbing, a call it described as quiet", () => {
+describe("a stand-in's own plumbing, a call it lists nowhere", () => {
   /** A connection opened before a question is asked. */
   const connecting = program(
     'extern live async fn connect() -> Int',
@@ -36,7 +36,7 @@ describe("a stand-in's own plumbing, a call it described as quiet", () => {
       [
         'let base;',
         "export default { '/pkg/main.connect()': (call) => {",
-        '  base.describe(call, { quiet: true });',
+        "  base.describe(call, { listed: 'nowhere' });",
         '  return Promise.resolve(40n);',
         '} };',
         "export const playground = { id: 'database', connect: (given) => { base = given; } };",
@@ -54,7 +54,7 @@ describe("a stand-in's own plumbing, a call it described as quiet", () => {
     // Paused, with no step taken: the program ran on past the connection, to its question.
     const asked = await leftToPerson(2);
     expect(asked.run).toMatchObject({ life: 'live', paused: true });
-    expect(asked.calls.get(1)).toMatchObject({ state: 'done', words: { quiet: true } });
+    expect(asked.calls.get(1)).toMatchObject({ state: 'done', words: { listed: 'nowhere' } });
     expect(asked.next).toMatchObject({ step: undefined, held: [] });
     await done({ kind: 'answer', call: 2, outcome: { kind: 'value', json: '2' } });
     await done({ kind: 'step' });

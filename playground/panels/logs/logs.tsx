@@ -1,7 +1,12 @@
 /**
- * Logs (docs/arch/playground.md, The run): what the code wrote, oldest first, filtered by
- * level and by text, each line leading to where it was written.
+ * Logs (docs/arch/playground.md, The run): what the code logged and the calls listed here (a
+ * statement a database ran), oldest first in the order they happened, a row each
+ * (docs/work/playground/design-next/Next.dc.html), each leading to where it was written.
  *
+ * - **Its filter stands in the bar of its place** (`InBar`): a text sought in what a row says,
+ *   what is shown (everything, the logs, or a kind of call), and Clear.
+ * - **Clear hides, it deletes nothing:** the lines up to the last one of the run are left out of
+ *   this page's list, by the run's order, so they come back with nothing and a new run starts whole.
  * - **No virtual list:** the session keeps a bounded number of events, and the panel draws the
  *   latest `shownAtOnce` of what matches, with a way to the earlier ones. A virtualizer
  *   (react-aria's `Virtualizer`) was weighed and left: it measures a scrolling box, which the
@@ -14,73 +19,119 @@ import type { ReactNode } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { Button } from '../../kit/blocks/button.tsx';
 import { TextInput } from '../../kit/blocks/field.tsx';
+import { Icon } from '../../kit/blocks/icon.tsx';
 import { Actions } from '../../kit/blocks/layout.tsx';
-import { ScopedList } from '../../kit/blocks/lists/scoped-list.tsx';
-import { Segmented } from '../../kit/blocks/segmented.tsx';
+import { Elsewhere } from '../../kit/blocks/links.tsx';
+import { Picked } from '../../kit/blocks/picked.tsx';
+import type { Choice } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
+import { InBar } from '../../kit/place/in-bar.tsx';
 import { capital } from '../../kit/words/capital.ts';
-import { ranWords } from '../../kit/words/names.ts';
 import { mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
-import { dayAndTime, yearOf } from '../../kit/words/times.ts';
+import { clockTime, dayAndTime } from '../../kit/words/times.ts';
 import type { BaseSession } from '../../view/base-session.ts';
+import { TippedButton } from '../../view/page/tipped-button.tsx';
 import { hasRan } from '../../view/ran.ts';
-import { PlacePanel } from '../shared/place-panel.tsx';
-import { fieldsWords } from './fields-logged.ts';
-import { type Line, linesLogged } from './lines-logged.ts';
+import { PlaceHead } from '../shared/place-panel.tsx';
+import { callKinds, type LineShown, lineShown, soughtIn } from './line-shown.ts';
+import { type Line, lastOrder, linesLogged } from './lines-logged.ts';
 
-type Level = Line['level'];
-type Shown = 'all' | Level;
-
-const levels: readonly Level[] = ['debug', 'info', 'warn', 'error'];
 const shownAtOnce = 500;
 
+/** What is shown: every line, those the code logged, or the calls of one kind. */
+type Show = 'all' | 'logs' | { readonly calls: string };
+
 interface Filter {
-  readonly level: Shown;
+  readonly show: Show;
   readonly text: string;
   /** How many of the latest matching lines are drawn. */
   readonly drawn: number;
 }
 
-const fresh: Filter = { level: 'all', text: '', drawn: shownAtOnce };
+const fresh: Filter = { show: 'all', text: '', drawn: shownAtOnce };
 
-const tones: Readonly<Record<Level, { readonly row: string; readonly level: string }>> = {
-  debug: { row: 'text-mute', level: 'text-mute' },
-  info: { row: '', level: 'text-ice' },
-  warn: { row: 'bg-amber-t', level: 'text-amber' },
-  error: { row: 'bg-err-t', level: 'text-err' },
+/** The lines of a run hidden by Clear: those ordered up to `upTo`. */
+interface Cleared {
+  readonly run: number;
+  readonly upTo: number;
+}
+
+const isShown = (show: Show, { kind }: Line, { kind: called }: LineShown): boolean => {
+  if (show === 'all') {
+    return true;
+  }
+  return show === 'logs' ? kind === 'log' : kind === 'call' && called === show.calls;
 };
+
+/** What the filter offers: everything, the logs, and each kind of call listed, by its plural. */
+function showsOf(lines: readonly Line[]): readonly (Choice<string> & { readonly show: Show })[] {
+  return [
+    { id: 'all', title: 'Everything', show: 'all' },
+    { id: 'logs', title: 'Logs', show: 'logs' },
+    ...callKinds(lines).map((kind) => ({
+      id: `calls ${kind}`,
+      title: capital(things(2, kind)),
+      show: { calls: kind },
+    })),
+  ];
+}
+
+const idOf = (show: Show): string => (typeof show === 'string' ? show : `calls ${show.calls}`);
+
+const tones: Readonly<
+  Record<LineShown['tone'], { readonly row: string; readonly kind: string; readonly gave: string }>
+> = {
+  quiet: { row: 'text-mute', kind: 'text-mute', gave: 'text-mute' },
+  plain: { row: 'text-ink', kind: 'text-ice', gave: 'text-mute' },
+  warned: { row: 'bg-amber-t text-ink', kind: 'text-amber', gave: 'text-mute' },
+  called: { row: 'text-ink', kind: 'text-amber', gave: 'text-mute' },
+  bad: { row: 'bg-err-t text-ink', kind: 'text-err', gave: 'text-err' },
+};
+
+const columns =
+  'grid w-full grid-cols-[76px_74px_minmax(0,1fr)_200px_130px] gap-x-3 border-0 px-4 py-[3px] text-left font-mono text-[12.5px] leading-normal small:grid-cols-[44px_64px_minmax(0,1fr)] small:px-2.5';
+/** Under the words on a phone, where the row has no room for them beside. */
+const below = 'small:col-start-3';
 
 function LogRow({
   session,
-  line,
-  year,
+  shown,
 }: {
   readonly session: BaseSession;
-  readonly line: Line;
-  readonly year: number;
+  readonly shown: LineShown;
 }): ReactNode {
   const { there } = session;
-  const { site } = line;
-  const fields = fieldsWords(line.fields, line.recorded);
-  const who = 'standIn' in line.by ? `stand-in ${line.by.standIn}` : ranWords(line.by, there);
-  const tone = tones[line.level];
-  const row = `grid w-full grid-cols-[146px_38px_minmax(0,1fr)] gap-x-2.5 border-0 border-line border-t px-3.5 py-1.5 text-left font-mono text-[12.5px] text-ink leading-normal ${tone.row}`;
+  const { site, standIn } = shown;
+  const tone = tones[shown.tone];
+  const row = `${columns} ${tone.row}`;
   const body = (
     <>
-      <span>{dayAndTime(line.at, year)}</span>
-      <span className={tone.level}>{line.level}</span>
-      <span className="wrap-anywhere">{line.text}</span>
-      {fields === '' ? null : (
-        <span className="wrap-anywhere col-start-3 whitespace-pre-wrap text-text">{fields}</span>
-      )}
-      <span className="col-start-3 flex flex-wrap gap-x-2.5 font-sans text-mute">
-        <span>{who}</span>
-        {site === undefined ? null : (
-          <span className={mayHaveMoved(there) ? '' : 'text-ice'}>
-            {siteWords(site, session.build?.taken)}
-          </span>
-        )}
+      <span className="text-mute" title={dayAndTime(shown.at)}>
+        {clockTime(shown.at)}
       </span>
+      <span className={`truncate ${tone.kind}`}>{shown.kind}</span>
+      <span className="truncate" title={shown.text}>
+        {shown.text}
+      </span>
+      <span className={`truncate ${below} ${tone.gave}`} title={shown.result}>
+        {shown.result}
+      </span>
+      {site === undefined ? (
+        <span className={`truncate text-right text-mute ${below} small:text-left`}>
+          {standIn === undefined ? '' : `stand-in ${standIn}`}
+        </span>
+      ) : (
+        <span
+          className={`truncate text-right ${below} small:text-left ${mayHaveMoved(there) ? 'text-mute' : 'text-ice'}`}
+        >
+          {siteWords(site, session.build?.taken)}
+        </span>
+      )}
+      {shown.fields === '' ? null : (
+        <span className="wrap-anywhere col-start-3 whitespace-pre-wrap text-text">
+          {shown.fields}
+        </span>
+      )}
     </>
   );
   return site === undefined ? (
@@ -97,83 +148,128 @@ function LogRow({
   );
 }
 
-/** Why no line is drawn, as the run and the filter stand. */
-function emptyWhy({ there }: BaseSession, mine: number): string {
+/** Why no line is drawn, as the run, Clear and the filter stand. */
+function emptyWhy({ there }: BaseSession, mine: number, isCleared: boolean): string {
   if (mine > 0) {
-    return 'No line matches this filter.';
+    return isCleared ? 'Cleared. What comes next is listed here.' : 'No line matches this filter.';
   }
-  if (there.logs.length > 0) {
+  if (lastOrder(there) > 0) {
     return 'This context has not logged anything.';
   }
-  return hasRan(there) ? 'The code has not called log yet.' : 'Nothing has run yet.';
+  return hasRan(there) ? 'No logs yet' : 'Nothing has run yet.';
 }
 
-function Lines({
-  session,
-  lines,
+const CLEAR = 'Clear';
+const clearIcon = 'M2.5 4h5M2.5 8h7.5M2.5 12h7.5M10 2.5l3.2 3.2M13.2 2.5 10 5.7';
+const EARLIER = 'Show earlier lines';
+
+/** The filter, in the bar of the panel's place: a text, what is shown, and Clear. */
+function LogsBar({
+  filter,
+  setFilter,
+  shows,
+  show,
+  clear,
 }: {
-  readonly session: BaseSession;
-  readonly lines: readonly Line[];
+  readonly filter: Filter;
+  readonly setFilter: (next: Filter) => void;
+  readonly shows: ReturnType<typeof showsOf>;
+  /** What is shown, among `shows`. */
+  readonly show: Show;
+  /** Hides the lines so far; none while there is nothing to hide. */
+  readonly clear: (() => void) | undefined;
 }): ReactNode {
-  const year = yearOf(session.there.clock ?? 0);
   return (
-    <ul className="-mx-3.5 m-0 list-none p-0">
-      {lines.map((line) => (
-        <LogRow key={line.id} line={line} session={session} year={year} />
-      ))}
-    </ul>
+    <InBar>
+      <div className="ml-auto flex min-w-0 items-center gap-1.5">
+        <TextInput
+          isLabelShown={false}
+          label="Filter logs"
+          onChange={(text) => setFilter({ ...filter, text })}
+          placeholder="Filter"
+          stands="bar"
+          value={filter.text}
+        />
+        <Picked
+          choices={shows}
+          chosen={idOf(show)}
+          label="Show"
+          onChoose={(id) =>
+            setFilter({ ...filter, show: shows.find((choice) => choice.id === id)?.show ?? 'all' })
+          }
+        />
+        <TippedButton
+          className="grid h-[26px] w-[26px] flex-none cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-mute hover:bg-hover hover:text-ink small:h-11 small:w-11"
+          isDisabled={clear === undefined}
+          onPress={() => clear?.()}
+          said={CLEAR}
+        >
+          <Icon path={clearIcon} />
+        </TippedButton>
+      </div>
+    </InBar>
   );
 }
 
-const EARLIER = 'Show earlier lines';
 export function Logs({ session }: { readonly session: BaseSession }): ReactNode {
+  const { there } = session;
+  const run = there.run?.run;
   const { inside, elsewhere } = linesLogged(session);
   const [filter, setFilter] = usePageState<Filter>('logs:filter', fresh);
+  const [cleared, setCleared] = usePageState<Cleared | undefined>('logs:cleared', undefined);
+  const upTo = cleared !== undefined && cleared.run === run ? cleared.upTo : 0;
   const sought = filter.text.toLowerCase();
-  const matching = inside.filter(
-    (line) =>
-      (filter.level === 'all' || line.level === filter.level) &&
-      `${line.text} ${fieldsWords(line.fields, line.recorded)}`.toLowerCase().includes(sought),
-  );
+  const shows = showsOf(inside);
+  // A kind chosen that this run lists none of shows everything, as the box then says.
+  const show = shows.some(({ id }) => id === idOf(filter.show)) ? filter.show : 'all';
+  const matching = inside
+    .filter(({ order }) => order > upTo)
+    .map((line) => ({ line, shown: lineShown(line) }))
+    .filter(({ line, shown }) => isShown(show, line, shown) && soughtIn(shown).includes(sought));
   const drawn = matching.slice(-filter.drawn);
-  const count = (level: Level) => inside.filter((line) => line.level === level).length;
+  const last = lastOrder(there);
   return (
-    <PlacePanel session={session} title="Logs">
-      <Segmented<Shown>
-        choices={[
-          { id: 'all', title: `All ${inside.length}` },
-          ...levels.map((id) => ({ id, title: `${capital(id)} ${count(id)}` })),
-        ]}
-        chosen={filter.level}
-        label="Level"
-        onChoose={(level) => setFilter({ ...filter, level })}
+    <>
+      <LogsBar
+        clear={
+          run === undefined || last <= upTo ? undefined : () => setCleared({ run, upTo: last })
+        }
+        filter={filter}
+        setFilter={setFilter}
+        show={show}
+        shows={shows}
       />
-      <TextInput
-        isLabelShown={false}
-        label="Filter the lines"
-        onChange={(text) => setFilter((held) => ({ ...held, text }))}
-        placeholder="Filter"
-        value={filter.text}
-      />
-      {matching.length > drawn.length ? (
-        <Actions note={`${matching.length - drawn.length} earlier lines`}>
-          <Button
-            onPress={() => setFilter({ ...filter, drawn: filter.drawn + shownAtOnce })}
-            tone="ghost"
-          >
-            {EARLIER}
-          </Button>
-        </Actions>
-      ) : null}
-      {/* The list is what the selection covers of the lines, as the filter narrows it. */}
-      <ScopedList
-        empty={{ title: 'Nothing logged', why: emptyWhy(session, inside.length) }}
-        left={(left) => things(left, 'line')}
-        list={{ inside: drawn, elsewhere }}
-        session={session}
-      >
-        {(lines) => <Lines lines={lines} session={session} />}
-      </ScopedList>
-    </PlacePanel>
+      <PlaceHead session={session} title="Logs" />
+      <div className="min-h-0 flex-1 overflow-auto py-1">
+        {matching.length > drawn.length ? (
+          <div className="px-4 py-1">
+            <Actions note={`${matching.length - drawn.length} earlier lines`}>
+              <Button
+                onPress={() => setFilter({ ...filter, drawn: filter.drawn + shownAtOnce })}
+                tone="ghost"
+              >
+                {EARLIER}
+              </Button>
+            </Actions>
+          </div>
+        ) : null}
+        {drawn.length === 0 ? (
+          <div className="px-4 py-2 text-[13px] text-mute">
+            {emptyWhy(session, inside.length, upTo > 0)}
+          </div>
+        ) : (
+          <ul className="m-0 list-none p-0">
+            {drawn.map(({ shown }) => (
+              <LogRow key={shown.key} session={session} shown={shown} />
+            ))}
+          </ul>
+        )}
+        {elsewhere === 0 ? null : (
+          <div className="px-4 py-1">
+            <Elsewhere count={elsewhere} session={session} what={things(elsewhere, 'line')} />
+          </div>
+        )}
+      </div>
+    </>
   );
 }

@@ -137,6 +137,7 @@ const approval = (
 ): EventOf<'call'> => ({
   kind: 'call',
   call: 1,
+  order: 1,
   state,
   toAnswer: true,
   key: keys.approve,
@@ -154,6 +155,7 @@ const approval = (
 const mailed: EventOf<'call'> = {
   kind: 'call',
   call: 2,
+  order: 2,
   state: 'done',
   toAnswer: false,
   key: keys.send,
@@ -228,6 +230,7 @@ export const waiting: readonly EventBody[] = [
   ...history,
   {
     kind: 'log',
+    order: 3,
     level: 'info',
     text: 'asked for approval',
     fields: '{"days":3}',
@@ -238,6 +241,7 @@ export const waiting: readonly EventBody[] = [
   },
   {
     kind: 'log',
+    order: 4,
     level: 'warn',
     text: 'mail is slow',
     fields: '{}',
@@ -332,6 +336,7 @@ export const mailLeft: readonly EventBody[] = [
   {
     kind: 'call',
     call: 3,
+    order: 5,
     state: 'open',
     toAnswer: true,
     key: keys.send,

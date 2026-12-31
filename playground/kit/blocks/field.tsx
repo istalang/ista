@@ -6,6 +6,7 @@
 
 import type { ReactNode } from 'react';
 import { Input, Label, TextArea, TextField } from 'react-aria-components';
+import { barBox } from './bar-box.ts';
 
 const grid = 'grid gap-[5px] text-[13px] text-ink';
 const box =
@@ -56,6 +57,7 @@ export function TextInput({
   placeholder,
   lines = 1,
   keys,
+  stands = 'form',
 }: {
   readonly label: string;
   readonly hint?: string;
@@ -69,11 +71,13 @@ export function TextInput({
   readonly lines?: number;
   /** The keys a touch keyboard offers. */
   readonly keys?: 'decimal';
+  /** Where it stands: in a form, as wide as its box, or in a bar of the page, low and of its own width. */
+  readonly stands?: 'form' | 'bar';
 }): ReactNode {
   return (
     <TextField
       {...(isLabelShown ? {} : { 'aria-label': label })}
-      className={grid}
+      className={stands === 'bar' ? 'flex min-w-0' : grid}
       isInvalid={problem !== undefined}
       onChange={onChange}
       value={value}
@@ -88,7 +92,7 @@ export function TextInput({
         <TextArea className={box} rows={lines} />
       ) : (
         <Input
-          className={box}
+          className={stands === 'bar' ? `${barBox} w-[220px] min-w-0 max-w-full` : box}
           {...(keys === undefined ? {} : { inputMode: keys })}
           {...(placeholder === undefined ? {} : { placeholder })}
           type="text"

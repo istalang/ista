@@ -12,6 +12,7 @@ const clock = (now: number): EventBody => ({ kind: 'clock', now, started: 0 });
 
 const log = (text: string): EventBody => ({
   kind: 'log',
+  order: 1,
   level: 'info',
   text,
   fields: '{}',

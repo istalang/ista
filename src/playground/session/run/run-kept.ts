@@ -4,6 +4,10 @@
  * (../record/statement-record.ts), its logs, and its stand-ins as they stand. A clean start makes
  * a new one, so nothing of a run outlives it here.
  *
+ * - **One order of the calls asked and the lines logged** (`order`), numbered here as each is first heard: a page
+ *   lists both in one list, and an event's id is no such order, a call being told again as its standing changes.
+ *   A context's lines are heard at its commit, and its calls are a job's, delegated after it: heard in the order written.
+ *
  * - **A stand-in is known once its runner loaded** (`loaded`), with which host implements each
  *   extern: a call's host and its stand-in are read from that, whoever answers it.
  * - Each part tells its own events as it changes; this routes what the runner told to the part
@@ -96,6 +100,8 @@ export class RunKept {
   readonly #stepsKept: StepsKept;
   readonly #standIns = new Map<string, StandIn>();
   #loaded: Loaded | undefined;
+  /** How many calls asked and lines logged were numbered. */
+  #ordered = 0;
 
   constructor(seams: KeptSeams) {
     this.#seams = seams;
@@ -107,6 +113,7 @@ export class RunKept {
     this.calls = new Calls({
       emit,
       now,
+      order: () => this.#order(),
       where: (by) => this.#where(by && this.record.stepNow(by), by),
       check: this.checks?.answer ?? (() => undefined),
       implementer: (key) => this.#implementer(key),
@@ -284,9 +291,25 @@ export class RunKept {
       const step = events === undefined ? undefined : this.record.stepToldBy(by, events);
       const where = this.#where(step, by);
       const recorded = step === undefined ? undefined : this.record.fieldsLogged(by, step);
-      const told = { kind: 'log', level, text: message, fields, by, at, where, site } as const;
+      const order = this.#order();
+      const told = {
+        kind: 'log',
+        order,
+        level,
+        text: message,
+        fields,
+        by,
+        at,
+        where,
+        site,
+      } as const;
       this.#seams.emit(recorded === undefined ? told : { ...told, recorded });
     }
+  }
+
+  #order(): number {
+    this.#ordered += 1;
+    return this.#ordered;
   }
 
   /**
@@ -305,6 +328,7 @@ export class RunKept {
     const at = this.#seams.now();
     this.#seams.emit({
       kind: 'log',
+      order: this.#order(),
       level: 'error',
       text,
       fields: '{}',
