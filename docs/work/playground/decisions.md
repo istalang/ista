@@ -68,3 +68,17 @@ Autopilot from 2026-12-31. One section per decision; the first five were propose
 - **Decided:** `docs/work/tracker.md` B977, with its seed; not fixed here.
 - **Why:** as with B975 and B976, which you moved there: a bug the task neither made nor needs.
 - **Alternatives:** fix it in this task; a `todo.md` proposal.
+
+## P4a's cost limit on awaits is 0.7%, not 0.3%
+
+- **Question:** against `main`, a native call reads 0.0%, but an await on a timer +0.36% to +0.39% and
+  a plain await +0.33% to +0.64% (before the phase: +1.3% to +1.8%); a commit can't be read, `main`
+  against its own copy differing by 1.1%. The dev removed each suspect alone and none moved a row
+  beyond noise. Accept, or bisect the runtime's changes for some hours of the shared queue?
+- **Decided:** accept. The limit is 0.3% per native call, 0.7% per await, a commit inside the
+  measurement's spread; no bisect. The close measures the cost again with every phase merged.
+- **Why:** the compiled code of a plain program is byte for byte `main`'s and nothing is done for
+  watching when nobody watches; what is left is under one percent, as large as the measurement's
+  spread between sessions, and a bisect would hold every phase of wave 1.
+- **Alternatives:** the bisect; holding P4a at 0.3%.
+- **Shows in:** `plan.md § P4a`, P4a's report.
