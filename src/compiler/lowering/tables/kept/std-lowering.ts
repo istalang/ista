@@ -7,7 +7,8 @@
  *   over other std sources (a test laying its own over the shipped ones) never meets another's
  *   entries.
  * - **Per build:** by what changes how the std's entries lower: whether the build is a test build,
- *   whose functions' slots are rebindable (`DefinitionTables.rebindable`).
+ *   whose functions' slots are rebindable (`DefinitionTables.rebindable`), and whether it records,
+ *   when the std's entries tell their statements (../../functions/recorded.ts).
  */
 
 import { utf8ToBytes } from '@noble/hashes/utils.js';
@@ -20,6 +21,7 @@ import { KeptEntries } from './kept-entries.ts';
 /** What changes how the std's entries lower (the banner). */
 interface Build {
   readonly rebindable: boolean;
+  readonly recording: boolean;
 }
 
 /** The entries kept of the programs over one std, per build. */
@@ -27,8 +29,9 @@ export class StdLowering {
   readonly #builds = new Map<string, KeptEntries>();
 
   /** The entries kept of the programs lowered for `build`. */
-  of({ rebindable }: Build): KeptEntries {
-    return memo(this.#builds, rebindable ? 'rebindable' : 'fixed', () => new KeptEntries());
+  of({ rebindable, recording }: Build): KeptEntries {
+    const build = `${rebindable ? 'rebindable' : 'fixed'}${recording ? ' recording' : ''}`;
+    return memo(this.#builds, build, () => new KeptEntries());
   }
 }
 

@@ -11,6 +11,7 @@
 
 import {
   type BuildShown,
+  isOfLibrary,
   type Moment,
   type RanBy,
   type Stretch,
@@ -32,7 +33,7 @@ const NONE = 'None yet';
 
 /** A library's line a moment stood on, by its file and whose it is; none where it is the program's own. */
 function inLibrary({ site }: Moment, build: BuildShown | undefined): string | undefined {
-  return site?.whose === 'library'
+  return site !== undefined && isOfLibrary(site.module)
     ? `${siteWords(site, build)}, ${libraryWords(site.module, build?.interface)}`
     : undefined;
 }
@@ -42,8 +43,13 @@ const whenWords = (at: number, now: number): string =>
   dayOf(at) === dayOf(now) ? clockTime(at) : monthDayAndTime(at);
 
 /** The moment a row of `stretch` looks at: a context's save, a start's stop. */
-const shownOf = (stretch: Stretch, isStart: boolean): Moment | undefined =>
-  isStart ? stretch.stop : stretch.saved;
+const shownOf = ({ stop, saved }: Stretch, isStart: boolean): Moment | undefined => {
+  if (!isStart) {
+    return saved;
+  }
+  // What it ran as it waited (`ran`) stopped it nowhere new.
+  return stop?.what.kind === 'ran' ? undefined : stop;
+};
 
 export function Stops({
   session,

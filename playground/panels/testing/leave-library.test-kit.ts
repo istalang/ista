@@ -22,7 +22,6 @@ const library: Moment['site'] = {
   module: jobs.module,
   line,
   column: 3,
-  whose: 'library',
 };
 
 /** The numbers of the moments told here: the history before them ends at 4 (leave-history). */
@@ -53,12 +52,12 @@ const linking: EventOf<'build'> = {
   project: {
     ...project,
     packages,
-    files: [...project.files, { ...jobs, whose: 'library' as const }],
+    files: [...project.files, { ...jobs }],
   },
   taken: {
     ...taken,
     interface: { ...taken.interface, packages },
-    files: [...(taken.files ?? []), { ...jobs, whose: 'library' as const }],
+    files: [...(taken.files ?? []), { ...jobs }],
   },
 };
 

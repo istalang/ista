@@ -10,7 +10,7 @@
  */
 
 import type { FunctionDefinition } from '../../../../definition/tables/functions.ts';
-import { ownerOf } from '../../../../foundation/language/names/code-owner.ts';
+import { isOfStd } from '../../../../foundation/language/names/code-owner.ts';
 import { isPrivate } from '../../../../foundation/language/names/naming.ts';
 import { disposeFunction } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import type { Checker } from '../../../checker/check.ts';
@@ -38,6 +38,6 @@ export function entryMarks(
   return {
     ...(machinery ? { untraced: true } : {}),
     ...(refused ? { notCompileTime: true } : {}),
-    ...(ownerOf(module) === 'std' ? {} : { written: true }),
+    ...(isOfStd(module) ? {} : { written: true }),
   };
 }

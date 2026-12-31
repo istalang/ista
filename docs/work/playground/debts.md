@@ -12,13 +12,16 @@ tags: [playground, debts]
 
 Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `plan.md` that pays each.
 
+## P5b
+
+
 ## P2c
 
 - [ ] P2c wave 4 review: the shop's two slow tests (`examples/orm/page/shop-example.slow.test.ts`, `shop-stacks.slow.test.ts`) still take about 33 s each under vitest, whose `prepareStackTrace` decodes the program's megabyte `data:` address at every stack read (measured by P2c, `reports/p2c.md` REOPENED 3, with two ways out). The product's half is paid (`textModuleAddress`).
 
 ## P6
 
-- [ ] P4b, what is left of Q3-a: a `variables` answer still reads its stream's whole outline to say which frames are waited for (`StatementRecord.variables`, `framesWaitedFor` over `callsIn`, `src/playground/history/`), tens of thousands of steps for one stack, where the stack itself is now read on from the last. Keep the calls told of a stream while it stands unchanged, and lay the stack's frames over them (`callsIn` builds both anew at each call).
+- [ ] P5b's review, for the tracker (the lead's ruling: left as it is): a run has no bound on the statement record over all its streams. Each start and context keeps up to 10,000 steps of the person's and 100,000 of the libraries' (`stepsKeptUnlessSaid`, `src/playground/session/run/run-kept.ts`), about 48 MB full, on each side of the runner, so many contexts that each run tens of thousands of library lines add up. The ORM shop's one context keeps 11,160. A bound over the run would let the oldest library steps of any stream go first.
 - [ ] Close re-read: `Calls.#byJobs` mirrors `#madeBy` (`session/run/calls.ts`), read once: derive it.
 - [ ] Final QA (`research/exploratory-qa-4.md` § Rough), R1: the first breakpoint pressed in a library's file, in the web, shows nothing for about 4 s, then its dot.
 - [ ] P5b, seen three times under load: `src/cli/commands/dev/dev-playground.test.ts` ("is built with nothing else touched", another case each time) takes 0.6 s or its whole 20 s, and passes alone: a build is waited for that never comes, as if the watch missed a change. May be what once kept `ista dev`'s page 30 s without Run main. Not looked into.

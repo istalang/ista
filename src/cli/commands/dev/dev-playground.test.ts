@@ -45,7 +45,10 @@ describe("a project's playground", () => {
     expect(built.build).toMatchObject({
       taken: {
         number: 2,
-        files: [{ path: 'main.ista', module: '/pkg/main' }, { path: 'package.ista' }],
+        files: expect.arrayContaining([
+          { path: 'main.ista', module: '/pkg/main' },
+          { path: 'std:prelude.ista', module: '/std/prelude' },
+        ]),
       },
       texts: 'built',
       changed: [],

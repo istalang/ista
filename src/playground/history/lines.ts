@@ -11,18 +11,18 @@
  *   out of a function lands there.
  */
 
-import type { CodeOwner } from '../../foundation/language/names/code-owner.ts';
+import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
 import type { Site } from '../../runtime/observer/sites.ts';
 import { callsIn } from './calls-told.ts';
 
 /** A step of a record, as far as where it stands goes: a `RecordedStep` is one, its values left out. */
 export type StepOutline = { readonly step: number; readonly frame: number } & (
-  | { readonly kind: 'call'; readonly parent: number | undefined; readonly whose: CodeOwner }
+  | { readonly kind: 'call'; readonly parent: number | undefined; readonly function: string }
   | { readonly kind: 'statement'; readonly site: Site | undefined }
   | { readonly kind: 'return' | 'unwound' }
 );
 
-/** A statement with the line it stands on, a library's saying so (`site.whose`). */
+/** A statement with the line it stands on. */
 export type LineOf<Step extends StepOutline> = Extract<Step, { readonly kind: 'statement' }> & {
   readonly site: Site;
 };
@@ -33,6 +33,13 @@ export function linesOf<Step extends StepOutline>(steps: readonly Step[]): reado
     (step): step is LineOf<Step> => step.kind === 'statement' && step.site !== undefined,
   );
 }
+
+/** The lines a step may stand on, of those `steps` began: a library's, the std's among them, only with `libraries`. */
+export const linesStood = (
+  steps: readonly StepOutline[],
+  libraries: boolean,
+): readonly LineOf<StepOutline>[] =>
+  linesOf(steps).filter(({ site }) => libraries || !isOfLibrary(site.module));
 
 export const isSameLine = (one: Site, other: Site | undefined): boolean =>
   one.module === other?.module && one.line === other.line;

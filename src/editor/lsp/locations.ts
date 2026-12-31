@@ -24,6 +24,7 @@ import {
 import { programModule } from '../../compiler/program/modules.ts';
 import type { Program } from '../../compiler/program/program.ts';
 import { type AnchoredSpan, spanIn } from '../../compiler/syntax/tree/positions.ts';
+import { stdDocumentOf, stdExtension } from '../../foundation/language/well-known/std-paths.ts';
 import { type LineMap, lineMapOf } from '../../foundation/text/line-map.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { Span } from '../../foundation/text/span.ts';
@@ -54,8 +55,6 @@ export interface OpenDocuments {
 }
 
 const noneOpen: OpenDocuments = { moduleOf: () => undefined, uriOf: () => undefined };
-
-const stdExtension = '.ista';
 
 /**
  * The documents of the project at `root`, its dependencies' vendored files among them, placed by
@@ -103,7 +102,7 @@ export function projectDocuments(
       }
       const std = stdNameOf(module);
       if (std !== undefined) {
-        return `${stdProtocol}${std}${stdExtension}`;
+        return stdDocumentOf(std);
       }
       const file = fileOfModule(module, place());
       return file === undefined ? module : uriOfFile(file);

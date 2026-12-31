@@ -43,6 +43,9 @@ const library = lines(
   '  after',
 );
 
+/** A line of the std's code. */
+const ofStd = /^(?:[>x] )?\/std\//u;
+
 /** Where the statement at instruction `at` of entry `index` stands: its module and line. */
 function lineOf(definition: Definition, index: number, at: number): string {
   const entry = definition.functions[index];
@@ -52,15 +55,15 @@ function lineOf(definition: Definition, index: number, at: number): string {
   return `${module.id}:${line + 1}`;
 }
 
-/** `events` a line each: a call by whose it is, a statement by its line; what they changed left out. */
+/** `events` a line each: a call by its name, a statement by its line; what they changed left out, and what the std ran. */
 function printed(definition: Definition, events: readonly RecordEvent[]): string[] {
   const called = new Map<number, number>();
   const nameOf = (index: number) => definition.functions[index]?.name ?? '';
-  return events.flatMap((event) => {
+  const all = events.flatMap((event) => {
     switch (event.kind) {
       case 'call':
         called.set(event.frame, event.function);
-        return [`> ${nameOf(event.function)} ${event.whose}`];
+        return [`> ${nameOf(event.function)}`];
       case 'statement':
         return [lineOf(definition, called.get(event.frame) ?? -1, event.at)];
       case 'unwound':
@@ -71,6 +74,7 @@ function printed(definition: Definition, events: readonly RecordEvent[]): string
         return [];
     }
   });
+  return all.filter((line) => !ofStd.test(line) || line.includes('panic'));
 }
 
 /** The program run to its end, every stream kept, each printed as it stands when asked. */
@@ -85,13 +89,13 @@ async function ran() {
 describe("a linked library's code", () => {
   it("is told by its own lines around the person's block it runs, a struct's defaults as a frame", async () => {
     const { told } = await ran();
-    const block = ['> /pkg/main.main.lambda author', '/pkg/main:5', '/pkg/main:5', '/pkg/main:5'];
+    const block = ['> /pkg/main.main.lambda', '/pkg/main:5', '/pkg/main:5', '/pkg/main:5'];
     const events = told('main live');
     expect(events.slice(0, events.indexOf('/pkg/main:7'))).toEqual([
-      '> /pkg/main.main author',
+      '> /pkg/main.main',
       '/pkg/main:4',
       '/pkg/main:5',
-      '> /lib/kit/api.each library',
+      '> /lib/kit/api.each',
       // The loop's line where it stands, then once per pass.
       '/lib/kit/api:5',
       ...['/lib/kit/api:5', '/lib/kit/api:6', ...block],
@@ -99,8 +103,8 @@ describe("a linked library's code", () => {
       '/lib/kit/api:5',
       '/pkg/main:6',
       // Built, not written: no line of its own, unlike the function its default calls.
-      '> /lib/kit/api.Box library',
-      '> /lib/kit/api.one library',
+      '> /lib/kit/api.Box',
+      '> /lib/kit/api.one',
       '/lib/kit/api:3',
     ]);
   });
@@ -113,7 +117,7 @@ describe("a linked library's code", () => {
       '/lib/kit/api:10',
       '/lib/kit/api:11',
       '/lib/kit/api:11',
-      '> /std/prelude.panic std',
+      '> /std/prelude.panic',
       'x /std/prelude.panic',
       'x /lib/kit/api.slow',
     ]);

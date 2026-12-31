@@ -15,7 +15,6 @@ const site: Site = {
   module: '/pkg/main',
   line: 4,
   column: 3,
-  whose: 'author',
 };
 const stream = 'start:main';
 
@@ -33,7 +32,7 @@ function looped(passes: number): Pick<RunKept, 'record' | 'moments'> {
   );
   const record = {
     spans: new Map([[stream, { first: 0, last: passes - 1, authorsFrom: 0, othersFrom: 0 }]]),
-    outline: (_stream: string, from = 0) => steps.slice(from),
+    outlineFrom: (_stream: string, from = 0) => steps.slice(from),
   };
   // The part of what a run keeps that is read, and nothing else of it.
   return { record, moments: { told } } as unknown as RunKept;

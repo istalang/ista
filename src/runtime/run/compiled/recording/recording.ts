@@ -9,7 +9,6 @@
  * recorder asks by verbs.
  */
 
-import type { CodeOwner } from '../../../../foundation/language/names/code-owner.ts';
 import type { RecordEvent } from '../../../observer/record.ts';
 
 /** A call running, as the stream knows it. */
@@ -17,9 +16,11 @@ export interface FrameNote {
   readonly id: number;
   readonly function: number;
   readonly parent: FrameNote | undefined;
-  readonly whose: CodeOwner;
-  /** Whether its statements are told: the person's code or a library's, never the std's. */
-  readonly lines: boolean;
+  /**
+   * Whether a line of it is where a future is said to be made: code of the program's own packages,
+   * told by its statements. The std's passes on what the language made for whoever called it.
+   */
+  readonly makes: boolean;
   /** Whether it is an async call's: it runs on after its caller, under whoever resumes it. */
   isAsync: boolean;
   /** Where its `call` stands in the stream; none while untold. */
@@ -71,18 +72,13 @@ export class Recording {
   }
 
   /** A frame of `function` called by `parent`, untold yet. */
-  frame(
-    called: number,
-    parent: FrameNote | undefined,
-    { whose, lines }: Pick<FrameNote, 'whose' | 'lines'>,
-  ): FrameNote {
+  frame(called: number, parent: FrameNote | undefined, makes: boolean): FrameNote {
     this.#frames += 1;
     return {
       id: this.#frames - 1,
       function: called,
       parent,
-      whose,
-      lines,
+      makes,
       isAsync: false,
       toldAt: undefined,
       ended: false,

@@ -16,8 +16,8 @@
  * - **A build is given as one to make** (`BuildToMake`): whether one will be made is known at
  *   once, the making takes seconds. So a shell says a build is under way only when one is, before
  *   the seconds are spent (session.ts `building`).
- * - **Every module of the program is a file of the build,** the std's left out: a page goes to a
- *   line of any of them, and tells a change of one. A build that fails read them too.
+ * - **Every module of the program is a file of the build,** a library's and the std's as the
+ *   author's: a page goes to a line of any of them, and tells a change of one. A build that fails read them too.
  * - A source is shown by the path the build names it, and only a file of the last build's is:
  *   a page asks by a name the session gave it, never by a path of its own making.
  */
@@ -25,11 +25,11 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import { heldPackages } from '../../compiler/program/held-packages.ts';
-import type { ModuleId } from '../../compiler/program/module-ids.ts';
+import { type ModuleId, stdNameOf } from '../../compiler/program/module-ids.ts';
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import type { Workspace } from '../../editor/language-service/workspace.ts';
-import { type CodeOwner, ownerOf } from '../../foundation/language/names/code-owner.ts';
+import { stdDocumentOf } from '../../foundation/language/well-known/std-paths.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
@@ -53,8 +53,6 @@ export interface ProjectRead {
     readonly text: string;
     /** Its text's digest, which tells it from another text of the file. */
     readonly digest: string;
-    /** Whose code it is: a library's is of a package the program links. */
-    readonly whose: CodeOwner;
   }[];
 }
 
@@ -116,9 +114,15 @@ const digests = new WeakMap<SourceText, string>();
 const digestOf = (source: SourceText): string =>
   memo(digests, source, () => bytesToHex(sha256(utf8ToBytes(source.text))));
 
+/** The path a build names the source of the module `id` by: its file's, or a std module's document. */
+function fileOf(id: ModuleId, source: SourceText): string {
+  const std = stdNameOf(id);
+  return std === undefined ? source.path : stdDocumentOf(std);
+}
+
 /**
- * What `asked` is told by as its workspace stands, a pass over its files first: its source files,
- * the std's left out. No program is no file, told by why there is none.
+ * What `asked` is told by as its workspace stands, a pass over its files first: its source files.
+ * No program is no file, told by why there is none.
  */
 function readOf(asked: ProgramAsked | NoProgram) {
   if ('none' in asked) {
@@ -129,15 +133,12 @@ function readOf(asked: ProgramAsked | NoProgram) {
   // By path: a program holds its modules as it loaded them, a document an editor opened first, and
   // the same texts are told alike whichever of them is open.
   const sources = [...workspace.program.modules.values()]
-    .filter(({ isStd }) => !isStd)
-    .toSorted(({ tree: { source } }, { tree: { source: other } }) =>
-      source.path < other.path ? -1 : 1,
-    );
-  const files = sources.map(({ id, tree }) => ({
-    path: tree.source.path,
+    .map(({ id, tree }) => ({ id, tree, path: fileOf(id, tree.source) }))
+    .toSorted((one, other) => (one.path < other.path ? -1 : 1));
+  const files = sources.map(({ id, tree, path }) => ({
+    path,
     module: id,
     digest: digestOf(tree.source),
-    whose: ownerOf(id),
   }));
   return { sources, files, told: JSON.stringify([named, files, hosts, unfit]) };
 }
@@ -179,7 +180,7 @@ export class ProgramBuilds {
     return () => {
       const made = 'none' in asked ? failed(asked.none) : this.#made(asked, files, sources);
       this.#last = told;
-      this.#tried = new Map(sources.map((source) => [source.tree.source.path, source]));
+      this.#tried = new Map(sources.map((source) => [source.path, source]));
       if (made.kind === 'built') {
         this.#built = this.#tried;
       }

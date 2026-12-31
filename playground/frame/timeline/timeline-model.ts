@@ -44,8 +44,8 @@ import { lookedAt } from '../../view/history/position.ts';
 import type { PlacesHeld } from '../../view/pace/places-asked.ts';
 import { type RanNode, ranTree } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';
-import { type Layout, laidOut, type PlaceRanked } from './columns.ts';
-import { rankOf } from './seek.ts';
+import { type Layout, laidOut, type PlaceRanked, type StretchesLaid } from './columns.ts';
+import { columnOf, rankOf } from './seek.ts';
 
 /** What a press on a mark does. */
 export type MarkPress =
@@ -103,7 +103,7 @@ export interface Timeline {
   /** The column of the present: past it is what is to come. */
   readonly now: number;
   /** Where each column and each place of what ran is drawn. */
-  readonly layout: Layout;
+  readonly layout: StretchesLaid;
   readonly line: LineAt;
 }
 
@@ -257,14 +257,17 @@ function labelsOf(times: readonly number[]): string[] {
 function lineOf(viewed: Viewed, stretches: readonly Stretch[], layout: Layout): LineAt {
   const looked = lookedAt(viewed);
   const stretch = looked && stretchOf(stretches, looked.moment.moment);
-  const column = stretch === undefined ? -1 : stretches.indexOf(stretch);
+  const column = looked === undefined ? -1 : columnOf(stretches, looked.moment.moment);
   const { left, mark } = layout.columns[column] ?? { left: layout.present, mark: layout.present };
-  if (looked === undefined || stretch === undefined) {
+  if (looked === undefined) {
     return { column: stretches.length, left, stream: undefined, place: undefined };
   }
   const { stream, moment } = looked.moment;
   const { step } = viewed.position ?? {};
   const place = placeAt(moment, step);
+  if (stretch === undefined) {
+    return { column, left: mark, stream, place };
+  }
   const rank = rankOf(stretch, place);
   const its = layout.places.filter((each) => each.column === column);
   const there = its.find((each) => each.rank === rank)?.left;
@@ -285,21 +288,31 @@ function placesOf(stretch: Stretch, places: PlacesHeld): readonly PlaceRanked[] 
 }
 
 /**
+ * Whether `stretch` is drawn: one of what a stream ran while it waited (`ran`), which stopped nowhere
+ * of its own, only where the places held have a line of it to stand on, so what a library ran there
+ * is drawn where libraries are stepped into alone.
+ */
+const isDrawn = (stretch: Stretch, places: PlacesHeld): boolean =>
+  stretch.stop?.what.kind !== 'ran' ||
+  places.get(momentsOf(stretch)[0]?.moment ?? -1)?.ran === true;
+
+/**
  * The timeline of `viewed`, as it is looked at, over the `places` held of its run; `hideReturned`
  * leaves out the tracks of what returned.
  */
 export function timelineOf(viewed: Viewed, places: PlacesHeld, hideReturned: boolean): Timeline {
   const nodes = ranTree(viewed, hideReturned, viewed.selection);
   const year = yearOf(viewed.clock ?? 0);
-  const stretches = stretchesOf(viewed.moments);
+  const stretches = stretchesOf(viewed.moments).filter((stretch) => isDrawn(stretch, places));
   const before = past(viewed, stretches, year);
   const drawn = [...before, ...coming(viewed, year)];
   const now = before.length;
-  const layout = laidOut(
+  const laid = laidOut(
     stretches.map((stretch) => placesOf(stretch, places)),
     drawn.length - now,
     viewed.moments.length - 1,
   );
+  const layout = { ...laid, stretches };
   const scope = scopeOf(viewed);
   const answers = personAnswers(viewed);
   const tracks = nodes.map((node): Track => {

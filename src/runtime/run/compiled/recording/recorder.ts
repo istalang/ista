@@ -4,12 +4,15 @@
  * that code: an async call's resumption and end (executions/executions.ts), an extern's call
  * (externs.ts).
  *
- * - **Which frames are told.** One told statement by statement, the person's or a library's,
- *   always (`lines`, said by its code). Any other, most of them the std's, when its call was
- *   written (`calls`, said by the calling code just before), so the calls the language makes for an
- *   operator, a conversion or a loop's cursor are left out; and, late, when it stands between two
- *   frames told (a callback's caller), so a stack never has a hole. What runs the person's
- *   outermost code is no hole, and stays untold. An extern only when its call was written.
+ * - **Which frames are told.** One told statement by statement (`lines`, said by its code), whatever
+ *   file it is of, wherever code told led to it. Any other, an extern or an entry lowering built,
+ *   when its call was written (`calls`, said by the calling code just before), so the calls the
+ *   language makes of natives for an operator, a conversion or a loop's cursor are left out; and,
+ *   late, when it stands between two frames told, so a stack never has a hole.
+ * - **What nobody in the program called is untold:** the std's own code running the program (its
+ *   scheduling, what serves a context) has no caller told, and stays out until it calls the
+ *   program's. A function of the program's own packages (`FrameNote.makes`) is told always: it is
+ *   what was started.
  * - **The top** is the frame whose code runs now, the parent of the next call. A plain entry's code
  *   moves it in and out (`enter`, `leave`); the run moves it around an async call's resumption,
  *   which runs under whatever settled its wait, not under its caller.
@@ -35,7 +38,7 @@ import type { Execution, Frame } from '../../objects/execution.ts';
 import { Future } from '../../objects/future.ts';
 import type { Reference } from '../../objects/reference.ts';
 import type { Run } from '../../run.ts';
-import { whoseEntry } from '../traces/code-owners.ts';
+import { isWritten } from '../traces/code-owners.ts';
 import type { FrameNote, Recording } from './recording.ts';
 import { resultLimits, type Showing, shownOf } from './shown.ts';
 
@@ -61,7 +64,7 @@ export class Recorder {
   /** What a call's future is of: a future it was given (`start`) or came to await (`awaits`). */
   readonly #derived = new WeakMap<Future, WaitCause>();
   readonly #awaitersOf: (execution: Execution) => readonly Frame[];
-  /** Whose code each function is (traces/code-owners.ts): a frame's `whose`. */
+  /** What says which functions make futures of their own (`FrameNote.makes`). */
   readonly #tables: Pick<RunTables, 'functions' | 'modules'>;
   #top: Told;
   /** The frame whose code said its next call is one its author wrote; none once that call began. */
@@ -95,7 +98,7 @@ export class Recorder {
 
   /** `frame`'s next call is one its author wrote. */
   readonly calls = (frame: Told): void => {
-    this.#announced = frame;
+    this.#announced = frame?.toldAt === undefined ? undefined : frame;
   };
 
   /** A plain entry begins: its frame, a call of `called` given `inputs`. */
@@ -127,9 +130,9 @@ export class Recorder {
     ): FrameNote => {
       const frame = this.#begin(called, inputs, lines);
       this.#to.began(execution.object, frame);
-      // A call whose lines are untold, given a future the run knows the matter of, gives one of the
-      // same matter: the std's wrapping of what a native made.
-      const of = lines ? undefined : inputs.map((each) => this.#matterOf(each)).find(Boolean);
+      // A call that makes none of its own (`makes`), given a future the run knows the matter of,
+      // gives one of the same matter: the std's wrapping of what a native made.
+      const of = frame.makes ? undefined : inputs.map((each) => this.#matterOf(each)).find(Boolean);
       if (of !== undefined) {
         this.#derived.set(execution.future, of);
       }
@@ -144,16 +147,19 @@ export class Recorder {
 
   /** The statement at instruction `at` of `frame`'s function begins. */
   readonly step = hook((frame: Told, at: number): void => {
-    if (frame !== undefined) {
-      this.#innermost(frame);
-      this.#announced = undefined;
+    if (frame === undefined) {
+      return;
+    }
+    this.#innermost(frame);
+    this.#announced = undefined;
+    if (frame.toldAt !== undefined) {
       this.#tell({ kind: 'statement', frame: frame.id, at });
     }
   });
 
   /** `frame`'s variable `variable` holds `value`. */
   readonly set = hook((frame: Told, variable: number, value: unknown): void => {
-    if (frame !== undefined) {
+    if (frame?.toldAt !== undefined) {
       this.#tell({ kind: 'set', frame: frame.id, variable, value: this.shown(value) });
     }
   });
@@ -236,7 +242,7 @@ export class Recorder {
   /**
    * A native made `future`: where the run knows what it is of, so is the
    * plain call whose code made it and gives it on (the std's `time.delay`), the nearest one told,
-   * if its lines are untold: a line told is where its future was made. Never looked for past an
+   * if it makes none of its own (`makes`): a line that does is where its future was made. Never looked for past an
    * async call, which is begun under whoever started it and may run on for another (a loop serving
    * several callers): its future is of what it comes to await (`awaits`).
    */
@@ -244,21 +250,21 @@ export class Recorder {
     const of = this.#matterOf(future);
     let within = this.#top;
     while (
-      within?.lines === false &&
+      within?.makes === false &&
       !within.isAsync &&
       (within.toldAt === undefined || within.ended)
     ) {
       within = within.parent;
     }
-    if (of !== undefined && within?.lines === false && !within.isAsync) {
+    if (of !== undefined && within?.makes === false && !within.isAsync) {
       this.#tell({ kind: 'of', frame: within.id, of });
     }
   }
 
   /**
    * The call `execution` came to await `awaited`: where the run knows what that is of, so is the
-   * call's own future, and that of each call awaiting it in turn, up to the first whose lines are
-   * told, since a line told is where its future was made. Read off who awaits whom, never off
+   * call's own future, and that of each call awaiting it in turn, up to the first that
+   * makes its own (`makes`), since a line of it is where its future was made. Read off who awaits whom, never off
    * whose code began a call: a loop serving several callers is begun under the first of them, and
    * what it makes for another is none of the first one's.
    */
@@ -270,7 +276,7 @@ export class Recorder {
     const awaiters = this.#awaitersOf(execution).map((frame) => frame.execution);
     for (const each of [execution, ...awaiters]) {
       const frame = this.#to.frameOf(each.object);
-      if (frame?.lines === true) {
+      if (frame?.makes === true) {
         return;
       }
       this.#derived.set(each.future, of);
@@ -317,13 +323,12 @@ export class Recorder {
   }
 
   /**
-   * A frame of `called` under the top, given `inputs`: told as it begins if its `lines` are told,
-   * or of a written call, whose announcement it takes.
+   * A frame of `called` under the top, given `inputs`: told as it begins as the banner says, a
+   * written call's announcement taken.
    */
   #begin(called: number, inputs: readonly unknown[], lines: boolean): FrameNote {
-    const whose = whoseEntry(this.#tables, called);
-    const frame = this.#to.frame(called, this.#top, { whose, lines });
-    if (lines || this.#written()) {
+    const frame = this.#to.frame(called, this.#top, lines && isWritten(this.#tables, called));
+    if (frame.makes || this.#written() || (lines && isUnderTold(frame))) {
       this.#told(frame, inputs);
     }
     this.#announced = undefined;
@@ -369,7 +374,6 @@ export class Recorder {
       function: frame.function,
       ...(caller === undefined ? {} : { parent: caller.id }),
       ...(inputs === undefined ? {} : { inputs: inputs.map((each) => this.shown(each)) }),
-      whose: frame.whose,
     });
   }
 
@@ -406,6 +410,15 @@ export class Recorder {
       this.#tell({ kind: 'unwound', frame: frame.id });
     }
   }
+}
+
+/** Whether some caller of `frame` was told and runs. */
+function isUnderTold({ parent }: FrameNote): boolean {
+  let caller = parent;
+  while (caller !== undefined && (caller.toldAt === undefined || caller.ended)) {
+    caller = caller.parent;
+  }
+  return caller !== undefined;
 }
 
 /** The job the call giving `future` delegated and awaits the result of: what the future is of. */

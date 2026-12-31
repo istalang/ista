@@ -13,6 +13,7 @@
  *   stopped at (`statementLinesOf`).
  */
 
+import { isOfLibrary } from '../../../foundation/language/names/code-owner.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { linesMoved } from '../../build/lines-moved.ts';
 import type { RecordNames } from '../../build/record-names.ts';
@@ -176,13 +177,10 @@ export class Breakpoints {
       const columns = new Map(
         set.map(({ module, line }) => [`${module}:${line}`, linesIn(build, module)?.get(line)]),
       );
-      const libraries = new Set(
-        build.project?.files.filter(({ whose }) => whose === 'library').map(({ module }) => module),
-      );
       this.#stops = {
         line: ({ module, line, column }) => columns.get(`${module}:${line}`) === column,
-        authors: set.some(({ module }) => !libraries.has(module)),
-        libraries: set.some(({ module }) => libraries.has(module)),
+        authors: set.some(({ module }) => !isOfLibrary(module)),
+        libraries: set.some(({ module }) => isOfLibrary(module)),
       };
     }
     return this.#stops;

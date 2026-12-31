@@ -74,12 +74,13 @@ states for the whole program.
 
 ### 2.4 The record: replay, variables, call stack
 
-- Code is built to record what it runs: each statement of the person's code with the values it
-  changed, and each call and return with inputs and the returned value. A playground build
-  always records; any other build is byte for byte what it is today. Library code is recorded
-  as frames only, with no statements, and the language's own calls (awaiting, iterating, joining
-  text) not at all, so the call stack is known at every step and wait, library
-  frames included, and a library frame has no line of its own.
+- Code is built to record what it runs: each statement of every `.ista` file, the person's, a
+  library's and the std's alike, with the values it changed, and each call and return with inputs and the returned value. A playground build
+  always records; any other build is byte for byte what it is today. The call
+  stack is so known at every step and wait. Whose a file is, its path says (`/std`, `/lib`, `/pkg`),
+  and nothing else tells them apart: with "Step into libraries" off, a line outside `/pkg` is no
+  place to stand; on, it is. A std function written in TypeScript has no lines, so a step goes
+  over it. A library's file and the std's open read only.
 - The page steps forward and back through the record, for saved and unsaved code alike, and
   reads a context's variables by name from it. Nothing ever pauses inside a line.
 - A value that is a context, a call or a timer is recorded as a reference; the page shows what
@@ -361,7 +362,7 @@ The canvas is final; these are built as written here (evidence in
 - **Times are in the person's own zone.**
 - **No introduction of an example in the Debugger:** its description is in the picker's menu
   alone.
-- **At a phone's width** the timeline has no "Step into libraries" and no "Hide returned", and the
+- **At a phone's width** the timeline has no "Step into libraries" (everywhere else it is always there) and no "Hide returned", and the
   code's head names its file alone: there is no room, and a phone is for looking.
 - **Files, tabs and sizes** (the human, after testing; the canvas has none): as VS Code's, in the
   page's own colours. The local page has them in place of the Source panel, so the Debugger lists no

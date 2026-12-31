@@ -46,8 +46,7 @@ const program = encodedFiles({
 
 /** A site as its function and place, a library's saying so, or none. */
 const at = (site: Site | undefined) =>
-  site &&
-  `${site.function} ${site.module}:${String(site.line)}:${String(site.column)}${site.whose === 'author' ? '' : ` ${site.whose}`}`;
+  site && `${site.function} ${site.module}:${String(site.line)}:${String(site.column)}`;
 
 /** A wait as its kind, where the program's code stands at it, and the extern's key for a call's. */
 const placed = (wait: Wait) => [wait.kind, at(wait.site), wait.kind === 'call' ? wait.extern : ''];
@@ -98,28 +97,20 @@ describe("where the program's code stood, inside a library", () => {
     const { calls, ends } = await heard(false);
     expect([...ends]).toEqual([['main', 'finished']]);
     expect(calls).toEqual([
-      [
-        'in live code',
-        '/lib/kit/api.stamped /lib/kit/api:5:34 library',
-        '/pkg/main.main /pkg/main:7:7',
-      ],
-      [
-        'in a context',
-        '/lib/kit/api.stamped /lib/kit/api:5:34 library',
-        '/pkg/main.order /pkg/main:5:3',
-      ],
-      ['held', '/lib/kit/api.asked /lib/kit/api:9:9 library', '/pkg/main.main /pkg/main:9:9'],
+      ['in live code', '/lib/kit/api.stamped /lib/kit/api:5:34', '/pkg/main.main /pkg/main:7:7'],
+      ['in a context', '/lib/kit/api.stamped /lib/kit/api:5:34', '/pkg/main.order /pkg/main:5:3'],
+      ['held', '/lib/kit/api.asked /lib/kit/api:9:9', '/pkg/main.main /pkg/main:9:9'],
     ]);
   });
 
   it("is the library's own line, for a wait parked inside it", async () => {
     const { waits, own } = await heard(false);
     expect(own).toEqual([
-      [['timer', '/lib/kit/api.paused<#/std/prelude.Ista<>> /lib/kit/api:7:3 library', '']],
+      [['timer', '/lib/kit/api.paused<#/std/prelude.Ista<>> /lib/kit/api:7:3', '']],
       [],
     ]);
     expect(waits.at(-2)).toEqual([
-      ['call', '/lib/kit/api.asked /lib/kit/api:9:3 library', '/lib/kit/api.send(String)'],
+      ['call', '/lib/kit/api.asked /lib/kit/api:9:3', '/lib/kit/api.send(String)'],
     ]);
   });
 

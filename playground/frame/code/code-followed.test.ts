@@ -37,10 +37,7 @@ function following({ isTypedIn = false } = {}) {
     stands: (module?: string, line = 1) =>
       look({
         isRead: true,
-        at:
-          module === undefined
-            ? undefined
-            : { module, function: 'main', line, column: 1, whose: 'author' },
+        at: module === undefined ? undefined : { module, function: 'main', line, column: 1 },
       }),
     /** The page looks at another place, whose line is still asked of the record. */
     asks: () => look({ isRead: false, at: undefined }),

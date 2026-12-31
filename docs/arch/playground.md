@@ -172,10 +172,10 @@ build always records and exports every start and every exportable public constan
   context into a context of its own (`<key>#<n>`), by what the interface says each is, in the
   build in use. A person is offered the program's own functions alone
   (`build/own-starts.ts`).
-- **One rule for locations:** a site is the line that really ran, a library's saying so
-  (`Site.whose`), and only what the std does stands at the line that called it. A recording
-  build tells a library's statements as the person's, and a build lists a library's files among
-  its own, each saying whose it is, read as any other and never edited. A call alone says a second line,
+- **One rule for locations:** a site is the line that really ran, a library's
+  too, and only what the std does stands at the line that called it. A build lists every file it
+  was made of, a library's and the std's (`std:time.ista`) among its own, read as any other and only
+  the person's edited. A call alone says a second line,
   `authorSite`, the person's that led to it: a library makes all its calls at one line of its
   own, so that is the line a row of calls shows and links (the kit's `CallLink`).
 
@@ -224,7 +224,8 @@ stands, for what already ran and for what the step lets run alike.
 - **One rule of where a step lands** (`src/playground/history/stepping.ts`), over the record's
   calls and lines: over, back and out go by the frame stood in and its callers, into by the first
   line begun under it. A block of the person's that a library calls is entered by into, whether or
-  not a library's own lines are stopped at, and left for the person's line that called the
+  not a library's own lines are stopped at (`linesStood`, history/lines.ts, the one place that
+  asks: by the path of the function alone, the std a library as any), and left for the person's line that called the
   library. Out lands on the line that made the call, the call's work done. A frame that ended
   before the one it called waits for nothing, as the block that begins a context: out goes past
   it, and out of a context's own function is not offered (`FrameShown.isWaitedFor`).
@@ -291,16 +292,19 @@ answers to the runner, at every line. Rejected: a page deciding a hit, which two
 ## The record
 
 `session/record/` keeps what a recording build's runs told, statement by statement: each statement
-of the person's code with the values it changed, each call and return. Library code is recorded as
-frames only, and the language's own calls not at all, so the stack is known at every step. A
+with the values it changed, each call and return, in every `.ista` file alike: the person's, a
+library's, the std's. Whose a file is, its path says (`isOfLibrary`,
+`foundation/language/names/code-owner.ts`: `/pkg` is the person's), where it matters and nowhere
+in the record: which lines a step stands on, and which window a step is kept in. A function
+written in TypeScript has no lines, so a step goes over it. What nobody in the program called, the
+std's scheduling, is left out. A
 build that does not record emits code that names no recorder; what every build carries for a host
 that watches is `written` on the entries somebody wrote, and two calls the std makes per delegated
 job, by which a job's context learns its parent.
 
 - **A stream per start and per context** (`streamOf`), in two windows: the last steps of the
-  person's frames (10,000) and of every other's (25,000, which holds the ORM example's shop
-  whole; a test's seams say one size for both), a
-  library's lines and the std's calls, so a library's loop never pushes out the lines the person
+  person's frames (10,000) and of every library's, the std's among them (100,000, which holds the ORM example's shop
+  whole, 77,745 steps of them; a test's seams say one size for both), so a library's loop never pushes out the lines the person
   wrote. A step is numbered in the order told and keeps its number for the stream's life, so the
   numbers kept have holes where steps were dropped, between them as before them; a stream says
   from which number every step of the person's is kept (`authorsFrom`), and of the others'

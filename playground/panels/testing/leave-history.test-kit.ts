@@ -11,7 +11,6 @@ export const site = (line: number, function_ = '/pkg/main.welcome') => ({
   module,
   line,
   column: 3,
-  whose: 'author' as const,
 });
 
 /** A trace as a session tells one: the person's function, then the library's beneath it. */
@@ -19,7 +18,7 @@ export const traceAt = (function_: string, line: number): readonly TraceLine[] =
   { kind: 'frame', site: site(line, `/pkg/main.${function_}`) },
   {
     kind: 'frame',
-    site: { ...site(382, '/std/runtime._runJob'), module: '/std/runtime', whose: 'std' },
+    site: { ...site(382, '/std/runtime._runJob'), module: '/std/runtime' },
   },
 ];
 

@@ -34,7 +34,9 @@
  *   (`functionCalled`, `shown`), as it does a step's.
  */
 
+import { isOfLibrary, isOfStd } from '../../../foundation/language/names/code-owner.ts';
 import { LastKept } from '../../../foundation/structures/collections/last-kept.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { RecordEvent, Shown } from '../../../runtime/observer/record.ts';
 import type { Site } from '../../../runtime/observer/sites.ts';
 import type { WaitCause } from '../../../runtime/observer/waits.ts';
@@ -54,7 +56,7 @@ import type { TimeTold } from '../../protocol/values/time-told.ts';
 import type { FrameHeld } from '../../record/calls-held.ts';
 import { type StepsKept, type StreamState, StreamSteps } from '../../record/stream-steps.ts';
 import { fieldsLogged } from './log-fields.ts';
-import { functionName, statementSite } from './named.ts';
+import { functionName, functionNamed, statementSite } from './named.ts';
 import { frameRead, outlined, stepRead } from './shown-steps.ts';
 import { type Reading, readValue } from './shown-values.ts';
 
@@ -69,6 +71,9 @@ export interface RecordSeams {
   /** The context `name` runs `function_`, given `input` first, if anything. */
   readonly contextRuns: (name: string, function_: string, input: RecordedValue | undefined) => void;
 }
+
+/** What stands for a stream not heard of: it has no step. */
+const notHeld = {};
 
 interface Kept {
   readonly of: RanBy;
@@ -85,14 +90,23 @@ export interface StoodAt {
   readonly site: Site | undefined;
 }
 
+/**
+ * The line a stream standing on `stack` is shown at: of the nearest frame of the program's own
+ * packages that has begun one, as a wait and a log say theirs (runtime/observer/sites.ts).
+ */
+function siteShown(stack: readonly FrameHeld[], names: RecordNames): Site | undefined {
+  return stack
+    .flatMap(({ function: called, at }) =>
+      at === undefined ? [] : [statementSite(names, called, at)],
+    )
+    .find((site) => site !== undefined && !isOfStd(site.module));
+}
+
 export class StatementRecord {
   readonly #seams: RecordSeams;
   readonly #streams = new Map<string, Kept>();
-  /** Each stream's whole outline, as of the revision it was read at. */
-  readonly #outlines = new WeakMap<
-    StreamSteps,
-    { readonly revision: number; readonly steps: readonly StepOutline[] }
-  >();
+  /** By how a stream stands (`StreamSteps.standing`), its outline. */
+  readonly #outlines = new WeakMap<object, readonly StepOutline[]>();
 
   constructor(seams: RecordSeams) {
     this.#seams = seams;
@@ -116,26 +130,22 @@ export class StatementRecord {
   }
 
   /**
-   * A moment stands where the stream of `of` stands now: its stack there is kept, whatever steps
-   * the stream drops. Nothing of a stream not heard of.
+   * A moment stands where the stream of `of` stands now, in its frame `frame` where it waits in one:
+   * its stack there is kept, whatever steps the stream drops. What ran last is not always where it
+   * waits: the std's code of a caller's own await runs after. Nothing of a stream not heard of.
    */
-  momentAt(of: RanBy): StoodAt {
+  momentAt(of: RanBy, frame?: number): StoodAt {
     const kept = this.#streams.get(streamOf(of));
     const last = this.stepNow(of);
     const { names } = this.#seams;
     if (kept === undefined || last === undefined) {
       return { step: undefined, site: undefined };
     }
-    const stack = kept.stream.stackAt(last);
+    const stack = kept.stream.stackAt(last, frame);
     if (stack !== undefined) {
       kept.stood.keep(last, stack);
     }
-    const at = stack?.find((frame) => frame.at !== undefined);
-    const site =
-      names === undefined || at?.at === undefined
-        ? undefined
-        : statementSite(names, at.function, at.at);
-    return { step: last, site };
+    return { step: last, site: names && siteShown(stack ?? [], names) };
   }
 
   /** The last step of `of`'s stream as it stands now; none where it holds none. */
@@ -175,9 +185,7 @@ export class StatementRecord {
    */
   functionCalled(started: number): string {
     const { names } = this.#seams;
-    return names === undefined
-      ? `function ${started}`
-      : functionName(names, names.soleCalls[started] ?? started);
+    return functionNamed(names, names?.soleCalls[started] ?? started);
   }
 
   /** `of`'s stream, begun where it is the first heard of it. */
@@ -187,7 +195,10 @@ export class StatementRecord {
     if (known !== undefined) {
       return known;
     }
-    const stream = new StreamSteps(this.#seams.size);
+    const { names } = this.#seams;
+    const stream = new StreamSteps(this.#seams.size, (called) =>
+      isOfLibrary(functionNamed(names, called)),
+    );
     const kept: Kept = {
       of,
       stream,
@@ -205,7 +216,7 @@ export class StatementRecord {
   /** Says what `kept`'s context runs, once `event` tells it (the banner). */
   #names(kept: Kept, event: RecordEvent): void {
     const { named, of } = kept;
-    if (named === 'yes' || event.kind !== 'call' || event.whose === 'std' || !('context' in of)) {
+    if (named === 'yes' || event.kind !== 'call' || !('context' in of)) {
       return;
     }
     const reading = this.#reading(kept);
@@ -257,27 +268,21 @@ export class StatementRecord {
     };
   }
 
-  /** The steps held of the stream `stream` from `from` on, their values left out: what a step goes by. */
-  outline(stream: string, from = 0): readonly StepOutline[] {
+  /**
+   * The steps held of the stream `stream`, their values left out: what a step goes by. The same
+   * list while the stream stands as it does, so what is read of it is read once (history/calls-told.ts).
+   */
+  outline(stream: string): readonly StepOutline[] {
+    return memo(this.#outlines, this.#streams.get(stream)?.stream.standing ?? notHeld, () =>
+      this.outlineFrom(stream, 0),
+    );
+  }
+
+  /** Those from the step `from` on, read anew: for a stream followed as it is told. */
+  outlineFrom(stream: string, from: number): readonly StepOutline[] {
     const { names } = this.#seams;
     const { stream: kept } = this.#streams.get(stream) ?? {};
-    if (kept === undefined) {
-      return [];
-    }
-    const read = () => kept.read(from, kept.span.last).map((step) => outlined(step, names));
-    if (from !== 0) {
-      return read();
-    }
-    // Whole, it is the same array while the stream stands as it did (its revision): what is read
-    // off it (the calls it tells, calls-told.ts) is read once, not at each stack asked of a
-    // stream that waits.
-    const held = this.#outlines.get(kept);
-    if (held?.revision === kept.revision) {
-      return held.steps;
-    }
-    const steps = read();
-    this.#outlines.set(kept, { revision: kept.revision, steps });
-    return steps;
+    return (kept?.read(from, kept.span.last) ?? []).map((read) => outlined(read, names));
   }
 
   /** By stream, the steps it holds: its last, and from which every one is kept. */
@@ -287,7 +292,10 @@ export class StatementRecord {
 
   /** The frames of the stream `stream` at its step `step`, innermost first; none it doesn't hold. */
   framesAt(stream: string, step: number): readonly FrameOf[] {
-    return this.#streams.get(stream)?.stream.stackAt(step) ?? [];
+    const { names } = this.#seams;
+    return (this.#streams.get(stream)?.stream.stackAt(step) ?? []).map(
+      ({ frame, function: called }) => ({ frame, function: functionNamed(names, called) }),
+    );
   }
 
   /**
@@ -303,17 +311,18 @@ export class StatementRecord {
     const reading = kept && this.#reading(kept);
     const stack =
       'at' in at
-        ? (kept?.stream.stackAt(at.at) ?? kept?.stood.get(at.at))
+        ? (kept?.stood.get(at.at) ?? kept?.stream.stackAt(at.at))
         : kept?.stream.stackOf(at.frame);
     if (kept === undefined || reading === undefined || stack === undefined) {
       return undefined;
     }
     const step = 'at' in at ? at.at : kept.stream.span.last;
-    const waitedFor = framesWaitedFor(stack, this.outline(stream));
+    const shown = stack.map((frame) => frameRead(frame, reading));
+    const waitedFor = framesWaitedFor(shown, this.outline(stream));
     return {
       step,
-      stack: stack.map((frame) => ({
-        ...frameRead(frame, reading),
+      stack: shown.map((frame) => ({
+        ...frame,
         ...(waitedFor.has(frame.frame) ? { isWaitedFor: true } : {}),
       })),
     };

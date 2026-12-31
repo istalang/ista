@@ -6,10 +6,12 @@
  */
 
 import {
+  lastMomentOf,
   lineStoodOn,
   type Place,
   type RanBy,
   resultOf,
+  type Site,
   type Standing,
   streamOf,
   type VariablesAnswer,
@@ -90,8 +92,13 @@ export function standingPlace(
   return last === undefined ? undefined : { at: last };
 }
 
-/** A stack read of a record, innermost first. */
-export type StackShown = Pick<VariablesAnswer, 'stack'>;
+/**
+ * A stack read of a record, innermost first, and the line `ran` is shown to stand on as it is, which
+ * may not be the innermost frame's: what the std does stands at the line that called it.
+ */
+export interface StackShown extends Pick<VariablesAnswer, 'stack'> {
+  readonly at?: Site | undefined;
+}
 
 /** The stack of `ran` at `place`: undefined while it is asked, with no frame where no record holds it. */
 function useStack(
@@ -152,7 +159,10 @@ export function useStackThere(
   const stood = useStoodPlace(session, ran, then?.place);
   const standing = ran && standingPlace(standingOf(ran, now), record?.last);
   const place = then === undefined ? standing : stood?.at;
-  const stack = useStack(session, ran, place);
+  const read = useStack(session, ran, place);
+  // Looking back, the stack is read where the line stood on began.
+  const stands = then === undefined && ran ? lastMomentOf(now.moments, streamOf(ran)) : undefined;
+  const stack = read && { ...read, at: stands?.site };
   const isAsked =
     place === undefined ? then?.place !== undefined && stood === undefined : stack === undefined;
   return { stack, none: isAsked ? READING : noStackWords(record, place) };

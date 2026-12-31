@@ -95,8 +95,11 @@ export type StoodAs = Pick<Standing, 'state' | 'returned' | 'error'>;
 interface MomentSeams {
   readonly emit: (event: EventOf<'moment'>) => void;
   readonly now: () => number;
-  /** Where the stream of `of` stands in its statement record, a moment standing there. */
-  readonly momentAt: (of: RanBy) => StoodAt;
+  /**
+   * Where the stream of `of` stands in its statement record, a moment standing there: in the
+   * frame `frame`, where it waits in one, else at its last step.
+   */
+  readonly momentAt: (of: RanBy, frame: number | undefined) => StoodAt;
   /** The last step of the stream of `of` now, asked with no moment standing there. */
   readonly stepNow: (of: RanBy) => number | undefined;
   /** What `of` awaits by `wait`, as known now. */
@@ -138,7 +141,13 @@ interface Stream {
   /** The save of the stretch running, told once it ends (the banner). */
   saved: MomentWhat | undefined;
   /** Where it waits: the line it stopped on and how it was left standing, which a `ran` of it keeps. */
-  waiting: { readonly site: StoodAt['site']; readonly left: () => Standing } | undefined;
+  waiting:
+    | {
+        readonly site: StoodAt['site'];
+        readonly frame: number | undefined;
+        readonly left: () => Standing;
+      }
+    | undefined;
 }
 
 export class Moments {
@@ -171,7 +180,7 @@ export class Moments {
       this.#ranIn(of, stream);
     }
     const before = { step: stream.step, site: undefined };
-    const now = this.#seams.momentAt(of);
+    const now = this.#seams.momentAt(of, frameStoodIn(stood.waits));
     const firstReturn = stood.ran.findIndex(({ kind }) => kind === 'returned');
     const lead = firstReturn < 0 ? stood.ran : stood.ran.slice(0, firstReturn);
     const rest = stood.ran.slice(lead.length);
@@ -223,9 +232,8 @@ export class Moments {
       this.#happens(of, at, () => ({ kind: 'awaited' }), left);
     }
     stream.runs = runs;
-    stream.step = now.step;
     const waitsOn = end === undefined && !runs && waits.length > 0;
-    stream.waiting = waitsOn ? { site: at.site, left } : undefined;
+    stream.waiting = waitsOn ? { site: at.site, frame: stoodOn?.frame, left } : undefined;
     const what = saved ?? stream.saved;
     stream.saved = stream.runs ? what : undefined;
     if (what !== undefined && !stream.runs && end?.what !== 'failed') {
@@ -243,9 +251,8 @@ export class Moments {
     const { waiting } = stream;
     if (waiting !== undefined && (this.#seams.stepNow(of) ?? -1) > (stream.step ?? -1)) {
       // It stands where it stopped: what it ran since is another's work, no line of its own.
-      const { step } = this.#seams.momentAt(of);
+      const { step } = this.#seams.momentAt(of, waiting.frame);
       this.#happens(of, { step, site: waiting.site }, () => ({ kind: 'ran' }), waiting.left);
-      stream.step = step;
     }
   }
 
@@ -292,6 +299,8 @@ export class Moments {
     what: () => MomentWhat,
     stood: () => Standing,
   ): void {
+    // Here alone: a stream told again as it stood tells no moment, and what it ran since is still to be.
+    this.#stream(of).step = step;
     this.#happened.push({ stream: streamOf(of), step, at: this.#seams.now(), site, what, stood });
   }
 
@@ -323,6 +332,10 @@ interface Stopping {
   readonly saved: MomentWhat | undefined;
   readonly left: () => Standing;
 }
+
+/** The frame a stream standing on `waits` waits in, where one names it. */
+const frameStoodIn = (waits: readonly WaitHeard[]): number | undefined =>
+  waitStoodOn(waits.map(({ wait }) => wait))?.frame;
 
 /** A save, of the stretch `answered` began where an answer did. */
 const savedAfter = (

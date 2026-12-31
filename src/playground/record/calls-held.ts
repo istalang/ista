@@ -12,7 +12,6 @@
  *   called (`callees`), so only an end that leaves some looks for them.
  */
 
-import type { CodeOwner } from '../../foundation/language/names/code-owner.ts';
 import type { RecordEvent, Shown } from '../../runtime/observer/record.ts';
 import { callersOf } from './callers.ts';
 
@@ -36,7 +35,6 @@ export interface FrameHeld {
   readonly function: number;
   /** The frame that called it; once that one ended, the nearest that called that one and still runs. */
   parent: number | undefined;
-  readonly whose: CodeOwner;
   /** What it was given; none for a frame told late, when that may have changed. */
   readonly inputs: readonly Shown[] | undefined;
   /** How many running frames it is the parent of. */
@@ -64,7 +62,7 @@ export function applied(
 ): void {
   switch (event.kind) {
     case 'call': {
-      const { frame, function: called, parent, whose, inputs } = event;
+      const { frame, function: called, parent, inputs } = event;
       const caller = parent === undefined ? undefined : frames.get(parent);
       if (caller !== undefined) {
         caller.callees += 1;
@@ -73,7 +71,6 @@ export function applied(
         frame,
         function: called,
         parent,
-        whose,
         inputs,
         callees: 0,
         at: undefined,

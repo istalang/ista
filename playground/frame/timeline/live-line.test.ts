@@ -53,8 +53,8 @@ describe('the line of a live function', () => {
       track?.ran.map(
         ({ from, to }) => track.marks.filter(({ column }) => column >= from && column <= to).length,
       );
-    // Awaited one, two and three; awaited four, and made its context's call; awaited five, and returned.
-    expect(stops(main)).toEqual([3, 2, 2]);
+    // Awaited one, two and three; awaited four; awaited five, and returned.
+    expect(stops(main)).toEqual([3, 1, 2]);
     // Its pieces are in order, and none runs into the next.
     const ends = main?.ran.flatMap(({ from, to }) => [from, to]) ?? [];
     expect(ends).toEqual(ends.toSorted((one, other) => one - other));

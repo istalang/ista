@@ -21,6 +21,7 @@ export {
   within,
 } from '../definition/formats/schemas/interface-shape.ts';
 export { functionName, modulePath } from '../definition/keys/spelled-names.ts';
+export { isOfLibrary } from '../foundation/language/names/code-owner.ts';
 export {
   failureOf,
   isSuccess,

@@ -13,11 +13,11 @@ const named = fc
 
 /** A module, and whose a site in it says it is. */
 const owned = fc.oneof(
-  named.map((name) => ({ module: `/pkg/${name}`, whose: 'author' as const })),
-  named.map((name) => ({ module: `/std/${name}`, whose: 'std' as const })),
-  named.map((name) => ({ module: `/lib/${name}`, whose: 'library' as const })),
+  named.map((name) => ({ module: `/pkg/${name}` })),
+  named.map((name) => ({ module: `/std/${name}` })),
+  named.map((name) => ({ module: `/lib/${name}` })),
   // An unsaved buffer's, which no path names.
-  named.map((name) => ({ module: `untitled:${name}`, whose: 'author' as const })),
+  named.map((name) => ({ module: `untitled:${name}` })),
 );
 
 const frame = fc

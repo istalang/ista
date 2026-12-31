@@ -44,12 +44,10 @@ const program = encodedFiles({
 });
 
 /** A place in the library's module, as a site states it: a library's line. */
-const kit = (line: number, column: number) =>
-  ({ module: '/lib/kit/api', line, column, whose: 'library' }) as const;
+const kit = (line: number, column: number) => ({ module: '/lib/kit/api', line, column }) as const;
 
 /** A place in the program's `main` module, as a site states it. */
-const main = (line: number, column: number) =>
-  ({ module: '/pkg/main', line, column, whose: 'author' }) as const;
+const main = (line: number, column: number) => ({ module: '/pkg/main', line, column }) as const;
 
 interface Called {
   readonly key: string;

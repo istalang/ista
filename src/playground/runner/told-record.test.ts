@@ -10,7 +10,7 @@ import { StreamSteps } from '../record/stream-steps.ts';
 import { toldRecord } from './told-record.ts';
 
 const statement = (at: number): RecordEvent => ({ kind: 'statement', frame: 1, at });
-const call: RecordEvent = { kind: 'call', frame: 1, function: 0, inputs: [], whose: 'author' };
+const call: RecordEvent = { kind: 'call', frame: 1, function: 0, inputs: [] };
 const set = (value: bigint): RecordEvent => ({ kind: 'set', frame: 1, variable: 0, value });
 
 /** A record whose clock stands at `clock.now` until a test moves it. */
@@ -18,13 +18,18 @@ const recording = (size = 10_000) => {
   const stepsKept = { authors: size, others: size };
   const told: Told[] = [];
   const clock = { now: 0 };
-  const record = toldRecord({ send: (each) => told.push(each), stepsKept, now: () => clock.now });
+  const record = toldRecord({
+    send: (each) => told.push(each),
+    stepsKept,
+    isLibrary: () => false,
+    now: () => clock.now,
+  });
   return { told, clock, record };
 };
 
 /** A stream of `size` that heard what `told` says of the record, as a session's does. */
 function heardBy(size: number, told: readonly Told[]): StreamSteps {
-  const stream = new StreamSteps({ authors: size, others: size });
+  const stream = new StreamSteps({ authors: size, others: size }, () => false);
   for (const each of told) {
     if (each.kind === 'recorded') {
       for (const event of each.events) {
@@ -78,7 +83,7 @@ describe('a run telling faster than it is heard', () => {
   /** A loop of `rounds` rounds told while the clock stands, then the clock moved and one more. */
   function spun(rounds: number) {
     const { told, clock, record } = recording(size);
-    const whole = new StreamSteps({ authors: size, others: size });
+    const whole = new StreamSteps({ authors: size, others: size }, () => false);
     const main = record.recording({ kind: 'live', name: 'main' });
     const hear = (event: RecordEvent) => {
       main?.(event);

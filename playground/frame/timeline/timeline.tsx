@@ -109,11 +109,10 @@ function Ticked({
   );
 }
 
-/** Whether a step into stops at a library's lines; offered where the program links one. */
-function IntoLibraries({ session }: { readonly session: BaseSession }): ReactNode {
+/** Whether a step into stops at a library's lines: every program can call one, the std. */
+function IntoLibraries(): ReactNode {
   const [on, setOn] = usePageState(intoLibrariesKey, false);
-  const links = session.build?.taken?.files?.some(({ whose }) => whose === 'library');
-  return links === true ? <Ticked on={on} onChange={setOn} title={INTO_LIBRARIES} /> : null;
+  return <Ticked on={on} onChange={setOn} title={INTO_LIBRARIES} />;
 }
 
 function HideReturned({ session }: { readonly session: BaseSession }): ReactNode {
@@ -185,7 +184,7 @@ function Controls({
       >
         {pace}
       </span>
-      <IntoLibraries session={session} />
+      <IntoLibraries />
       <HideReturned session={session} />
     </>
   );

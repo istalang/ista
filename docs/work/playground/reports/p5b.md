@@ -431,3 +431,79 @@ and `src/playground`, 957 passed, each fix with one red first; typecheck, lint, 
 REVIEW, QA: skipped by the lead's brief (the human's rule for small changes).
 
 RISK: a stand-in's answer a person lets go by hand from its panel counts as no wait, since no time passed.
+
+## REOPENED 7: every `.ista` file alike, the std stepped into as any library
+
+SHIPPED:
+- **One rule, by the path.** `isOfLibrary(path)` (`foundation/language/names/code-owner.ts`, over
+  `path-segments.ts`) is its one home: anything outside `/pkg`, the std's paths among them. `CodeOwner`,
+  `ownerOf` and every `whose` are gone: from the record's events, frames, sites, steps and a build's files.
+- **Every file is recorded alike:** the std's functions tell their statements and variables. Lowering asks
+  only whether an entry has a body and a frame (`isRecorded`).
+- **"Step into libraries" is a filter on places and nothing else** (`linesStood`, `history/lines.ts`),
+  asked by stepping, the places of the timeline and the keys. Off, everything stands where it did: the
+  tests of stepping and places kept their expectations. The box is always there, but at a phone's width.
+- **The std's files are listed, read and opened as a library's,** `library std`, read only, in both shells.
+  A build names one by its document, `std:time.ista`. The web page holds no text of them, so it asks the
+  session once, as `ista dev` does (`source`).
+- **Two windows, by the same function:** the person's 10,000 steps, every other's 100,000 (was 25,000). The
+  ORM shop's `main` runs 77,745 of them, 22 of the person's, and loses none. A full window is about 48 MB a
+  stream on each side of the runner; a stack read cold takes 20 ms, and goes on from there.
+- `protocolVersion` is 6.
+
+DIFFERENCES KEPT, each with why:
+- **Where a wait, a log, a save and a moment stand:** the nearest line outside the std (`written`,
+  `siteShown`), else every wait would stand on the std's own `await`. Untouched by the ruling.
+- **`isOfStd`** is asked for that, for whether a segment ran the program's own work, and by lowering for the
+  std's kept entries. No reader of a page asks it, but for the words `library std`.
+- **The language's own machinery** marked `untraced` in the prelude has no frame, in no trace either.
+- **What nobody in the program called** (the std's scheduling, what serves a context) is untold until it
+  calls the program's: it has no caller to stand under.
+- **A std function written in TypeScript** has no lines, so a step goes over it.
+
+DEVIATED: none. PLAN IMPACT: P9 records beside this: the `call` event has no `whose`, `FrameNote` has
+`makes`, and a stream is made with `isLibrary`.
+
+DEBT FILED: none.
+
+WHAT TO WATCH (no QA, by the lead's brief):
+- Stepping into with the box on enters what the language calls too: an operator of a std type, a loop's
+  `iterate`, an await's `onAwait`, a template's `toString`. They are lines of a library that really ran.
+- A stream that waits is told `ran` more often, since the std's code serving a context runs in it. Such a
+  stretch is drawn only where it has a place to stand on.
+- Memory of a run in which many contexts each run tens of thousands of std steps.
+
+CHECKS: the cost before and after, on the shop: run time the same within noise (17.5 s), its module 4%
+larger; a loop of std calls alone 1.45 s to 3.35 s. The quick tier, 15,813 passed and one that asserted the
+old rule, since replaced; after the merge of `playground`, 1,882 passed over the playground, the runtime,
+`ista dev` and the ORM's. Slow: the shop run and its stacks, the threaded runner. In a browser: the web
+shell's 71, but the one below that was fixed after and passes since; stepping into the std in `ista dev`.
+Not run: the other `ista dev` browser tests, the site, the full verify.
+- Found by the browser tests, and fixed: a renamed file's old name was read back from the build.
+- After the review, its debt paid (cf6e9aee46): a stream's outline and the calls read off it are kept while the
+  stream stands (`StreamSteps.standing`). With 75,000 steps held a step takes 3 to 6 ms (was 37 to 79), all
+  places 10 ms (was 45), a stack at each place of a drag 9 ms (was 37), the first reading among them.
+
+FOR THE LEAD: a run has no bound over all its streams, before this change or after: each start and context
+holds up to its own two windows. This change makes the most a stream can hold four times what it was (about
+48 MB), so many contexts that each run tens of thousands of library lines add up. The shop's one context
+holds 11,160. A bound over the run would drop the oldest library steps of any stream first; not built, not asked.
+
+REVIEW (gima, r61), at 83f93c859f:
+> VERDICT: approve with debt. A second witness, not an instruction: check it and decide yourself. QUALITY:
+> 1. Derive once: a stream's outline is made again at each question, and the window it walks is now four times
+> as large. 2. Docs: definition.md still says `isToldByStatement` reads `written`; contracts.md has a blank
+> member in `Site`. WHAT HOLDS: one rule by the path, in one home, as the human ruled; `CodeOwner` and every
+> `whose` are gone. `linesStood` is the one filter, for steps, places and keys. QUESTION: memory, is there a
+> bound over a whole run? CORRECTNESS: none found. ROOT CAUSES: the window's size was chosen by what the stack
+> costs, not by everything that walks it. The record has no one derived reading its askers share. (It did not
+> read the rest of the 27 merged commits.)
+
+REVIEW (gima, r61), the debt paid, at a6116b01a2:
+> VERDICT: approve (recorded). A second witness: check it yourself. PAID: the outline and the calls read off
+> it are kept by how the stream stands: a stack at each place of a drag 0.4 ms (was 38), once the first
+> reading, 44 ms, is made; a step 5 to 7 ms after it (was 55 to 75). I looked for a stale answer and found
+> none. Both docs are right. The memory answer is honest: no bound over a run, before or now, said for the
+> lead to rule on. NIT: three paid lines of debts.md are ticked, not deleted. ROOT CAUSES: none new.
+
+The nit is paid. QA: skipped by the lead's brief (what to watch is above).
