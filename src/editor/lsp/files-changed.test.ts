@@ -5,6 +5,7 @@
  * and over a memory, where two projects at one root share nothing.
  */
 
+import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -58,6 +59,43 @@ describe('a file changed outside the editor', () => {
     const publishing = client.nextDiagnostics(uri);
     await client.change(uri, calling('jobs', 'tripled'));
     expect(await publishing).toEqual([]);
+  });
+});
+
+describe("a file added to a linked library and opened before the project's next pass", () => {
+  it("goes on being the document its edits are of once that pass finds it is the library's", async () => {
+    const root = settledProject(shopLinkingKit(calling('api', 'doubled')));
+    const { client, uri } = await openedOnDisk(join(root, 'shop'), calling('api', 'doubled'));
+    const jobs = pathToFileURL(settledUnder(root, 'kit/jobs.ista', tripled)).href;
+    const opened = client.nextDiagnostics(jobs);
+    await client.open(jobs, tripled);
+    expect(await opened).toEqual([]);
+    // This pass reads the library's list of files anew, `jobs` now among them.
+    const passed = client.nextDiagnostics(uri);
+    await client.change(uri, calling('jobs', 'tripled'));
+    expect(await passed).toEqual([]);
+    /** What the next pass says of `jobs`, or that none did. */
+    const said = client
+      .nextDiagnostics(jobs)
+      .then((diagnostics) => diagnostics.map(({ message }) => message));
+    await client.change(jobs, 'fn tripled(count: Int) -> Int: "three"\n');
+    const silence = new Promise<string>((passing) => {
+      setTimeout(passing, 2000, 'the edit was dropped: nothing was published');
+    });
+    expect(await Promise.race([said, silence])).toEqual(['Expected Int, found String.']);
+  });
+});
+
+describe('a file deleted outside the editor', () => {
+  it('is missing to its importer once the client says files changed', async () => {
+    const root = settledProject(shopLinkingKit(calling('api', 'doubled')));
+    const { client, uri } = await openedOnDisk(join(root, 'shop'), calling('api', 'doubled'));
+    rmSync(join(root, 'kit/api.ista'));
+    const publishing = client.nextDiagnostics(uri);
+    await client.filesChanged();
+    expect((await publishing).map(({ message }) => message)).toEqual([
+      "No module is named '/lib/kit/api'.",
+    ]);
   });
 });
 

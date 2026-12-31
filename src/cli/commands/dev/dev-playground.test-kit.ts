@@ -1,7 +1,8 @@
 /**
  * The fixture project's playground as `ista dev` composes it (dev-playground.ts), started in the
  * test's own process on a runner in its thread, over a built page's folder a test names: a stub
- * by day, the package's own where a test has the build.
+ * by day, the package's own where a test has the build. Any other project is started alike
+ * (`startedProject`).
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -16,15 +17,20 @@ import { builtPage, fixtureProject, pageAt } from './dev.test-kit.ts';
 import { startedPlayground } from './dev-playground.ts';
 
 /** The fixture project's playground started over the built page in `page`, and its page. */
-export async function startedFixture(page = builtPage()) {
-  const cwd = fixtureProject();
-  const located = entryLocation({ cwd, files: diskFiles }, undefined, testSideRunner);
+export const startedFixture = (page = builtPage()) => startedProject(fixtureProject(), { page });
+
+/** The playground of the program `entry` names in the project at `cwd`, started, and its page. */
+export async function startedProject(
+  cwd: string,
+  { entry, page = builtPage() }: { readonly entry?: string; readonly page?: string } = {},
+) {
+  const located = entryLocation({ cwd, files: diskFiles }, entry, testSideRunner);
   if (located.kind !== 'located') {
-    throw new Error(`The fixture names no program: ${located.kind}.`);
+    throw new Error(`The project at ${cwd} names no program: ${located.kind}.`);
   }
   const failures: string[] = [];
   const playground = await startedPlayground({
-    program: { cwd, entry: undefined, located },
+    program: { cwd, entry, located },
     files: keptDiskFiles,
     sideRunner: testSideRunner,
     port: 0,
