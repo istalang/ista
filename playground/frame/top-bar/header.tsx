@@ -9,19 +9,24 @@
  *   way to a new build.
  * - **Run main is there wherever the program has a `main`**, locally too, and while no build
  *   has worked, disabled, since what the program has is not known yet. A `main` taking inputs
- *   opens Start instead: the header has no form.
+ *   asks for them in the dialog every other function has (start/start-dialog.tsx).
+ * - **An arrow is joined to it** (start/start-list.tsx), which starts any other function: two
+ *   buttons, each with its own border, a gap between them (the canvas, RunStates).
  */
 
-import { builtInIds } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
+import { usePageState } from '../../kit/page-state.ts';
 import { type BaseSession, saying, tell } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
 import type { Theme } from '../layout/layout.ts';
 import { brandSymbol } from './brand-symbol.ts';
 import { buildWords } from './build-badge.ts';
-import { type TopAction, topAction } from './top-action.ts';
+import { StartDialog } from './start/start-dialog.tsx';
+import { StartList } from './start/start-list.tsx';
+import { startAskedKey } from './start/starts.ts';
+import { startsAnother, type TopAction, topAction } from './top-action.ts';
 
 const RUN = 'Run main';
 const BUILD = 'Build';
@@ -29,21 +34,54 @@ const STOP = 'Stop';
 const RESET = 'Reset…';
 const ISTA = 'Ista';
 
-/** Runs the program's `main`, or opens Start where it takes inputs. */
-function runMain(session: BaseSession): void {
-  const build = session.build?.taken;
-  const main = build?.interface.starts.find(({ key }) => key === build.main);
-  if (main === undefined) {
-    return;
-  }
-  if (main.parameters.length > 0) {
-    session.open(builtInIds.start);
-  } else {
-    saying(session.say, session.start(main.key));
-  }
+/** Runs the program's `main`, or asks for its inputs where it takes some. */
+function useRunMain(session: BaseSession): () => void {
+  const [, setAsked] = usePageState<string | undefined>(startAskedKey, undefined);
+  return () => {
+    const build = session.build?.taken;
+    const main = build?.interface.starts.find(({ key }) => key === build.main);
+    if (main === undefined) {
+      return;
+    }
+    if (main.parameters.length > 0) {
+      setAsked(main.key);
+    } else {
+      saying(session.say, session.start(main.key));
+    }
+  };
 }
 
-/** The top bar's one button, as `action` says. */
+/** The top bar's one button, as `action` says; none where the program has no `main` to run. */
+function MainButton({
+  action,
+  session,
+}: {
+  readonly action: TopAction;
+  readonly session: BaseSession;
+}): ReactNode {
+  const runMain = useRunMain(session);
+  if (action.does === 'stop') {
+    return (
+      <Button onPress={() => tell(session, { kind: 'stop' })} part="first" tone="fail">
+        {STOP}
+      </Button>
+    );
+  }
+  if (action.does === 'build') {
+    return (
+      <Button onPress={() => tell(session, { kind: 'build' })} part="first" tone="primary">
+        {BUILD}
+      </Button>
+    );
+  }
+  return action.does === 'nothing' ? null : (
+    <Button isDisabled={action.isRefused} onPress={runMain} part="first" tone="primary">
+      {RUN}
+    </Button>
+  );
+}
+
+/** The button and the arrow joined to it: a wider gap beside Stop, whose arrow is plain. */
 function TopButton({
   action,
   session,
@@ -51,24 +89,17 @@ function TopButton({
   readonly action: TopAction;
   readonly session: BaseSession;
 }): ReactNode {
-  if (action.does === 'stop') {
-    return (
-      <Button onPress={() => tell(session, { kind: 'stop' })} tone="fail">
-        {STOP}
-      </Button>
-    );
-  }
-  if (action.does === 'build') {
-    return (
-      <Button onPress={() => tell(session, { kind: 'build' })} tone="primary">
-        {BUILD}
-      </Button>
-    );
-  }
-  return action.does === 'nothing' ? null : (
-    <Button isDisabled={action.isRefused} onPress={() => runMain(session)} tone="primary">
-      {RUN}
-    </Button>
+  const isStop = action.does === 'stop';
+  return (
+    <span className={`inline-flex flex-none ${isStop ? 'gap-0.5' : 'gap-px'}`}>
+      <MainButton action={action} session={session} />
+      <StartList
+        canStart={startsAnother(action)}
+        isAlone={action.does === 'nothing'}
+        session={session}
+        tone={isStop ? 'plain' : 'primary'}
+      />
+    </span>
   );
 }
 
@@ -104,6 +135,7 @@ export function Header({
       <span className="min-w-0 flex-1 small:hidden" />
       <div className="flex items-center gap-2">
         <TopButton action={topAction(now)} session={session} />
+        <StartDialog session={session} />
         <span className="small:hidden">
           <Button isDisabled={!hasRun} onPress={onReset}>
             {RESET}

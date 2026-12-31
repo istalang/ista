@@ -5,6 +5,8 @@
  * - **Amber is the person answering for the outside world, ice the program's own:** `you` sends
  *   an answer, `primary` starts or moves the program, `bad` crashes or ends something.
  * - Under 760px every target is 44px tall (the canvas's small width).
+ * - **Two buttons joined are still two** (the canvas, RunStates): each keeps its own border, their
+ *   corners square where they meet, the second as narrow as the arrow it holds.
  */
 
 import type { ReactNode } from 'react';
@@ -23,14 +25,25 @@ const tones: Readonly<Record<ButtonTone, string>> = {
   ghost: 'border-transparent bg-transparent px-2 text-mute hover:bg-raise hover:text-ink',
 };
 
+/** Which of two joined buttons it is: the one that says what the pair does, or the arrow after it. */
+export type ButtonPart = 'first' | 'arrow';
+
+const parts: Readonly<Record<ButtonPart, string>> = {
+  first: 'rounded-r-none',
+  arrow: 'w-[30px] rounded-l-none px-0',
+};
+
 export function Button({
   tone = 'plain',
+  part,
   onPress,
   isDisabled = false,
   label,
   children,
 }: {
   readonly tone?: ButtonTone;
+  /** Where it is one of two joined; a button alone, without it. */
+  readonly part?: ButtonPart;
   /** What a press does; none where it opens what it is the trigger of, which the press is then. */
   readonly onPress?: () => void;
   readonly isDisabled?: boolean;
@@ -40,7 +53,7 @@ export function Button({
 }): ReactNode {
   return (
     <AriaButton
-      className={`${shape} ${tones[tone]}`}
+      className={`${shape} ${tones[tone]} ${part === undefined ? '' : parts[part]}`}
       isDisabled={isDisabled}
       {...(onPress === undefined ? {} : { onPress })}
       {...(label === undefined ? {} : { 'aria-label': label })}

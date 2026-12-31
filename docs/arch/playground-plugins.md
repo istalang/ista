@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-31
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 tags: [playground, plug-ins, host-modules, panels, kit]
 ---
 
@@ -155,8 +155,8 @@ A panel says where the page draws it, in the list its host module gives (`place`
 | `{ at: 'main', icon? }` | a tab of the main area per item it is opened at, beside the files', under its icon where it names one; listed nowhere until something opens it |
 
 - **One rule of a panel's name** (`panelNamed`), for `open`, `isInFront` and `under` alike: a bare id is the
-  plug-in's own panel if it lists one by that id, else one of the page's (`files`, `start`,
-  `debugger`, `calls`, `logs`, `timeline`); another plug-in's is named by its whole key. A plug-in
+  plug-in's own panel if it lists one by that id, else one of the page's (`files`, `debugger`,
+  `calls`, `logs`, `timeline`); another plug-in's is named by its whole key. A plug-in
   may give no panel an id of the page's own.
 - A section stands under a side panel only. One naming a section, or nothing, stands as a side
   panel of its own, and the page says so: a plug-in's mistake hides no panel.

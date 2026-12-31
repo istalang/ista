@@ -316,12 +316,6 @@ export const contextReturned: readonly EventBody[] = [
   { kind: 'next', step: undefined, held: [] },
 ];
 
-/** The program's `main` under way, beside the rest. */
-export const mainRunning: readonly EventBody[] = [
-  ...waiting,
-  { kind: 'start', name: 'main', function: keys.main, isMain: true, state: 'waiting', waits: [] },
-];
-
 /** A call nothing answers whose type is no `Result`: left for the person, with no failure to expect. */
 export const mailLeft: readonly EventBody[] = [
   ...waiting,

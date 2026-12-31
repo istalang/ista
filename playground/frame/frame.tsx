@@ -235,7 +235,8 @@ function FrameBody({ view, loadPanel, mode, code, edits, question, title }: Page
   const own = { page: code, code: looked, edits, places, onFileOpened: open.leaveDrawer };
   return (
     <div
-      className="@container-size/frame h-full bg-bg font-sans text-[14px] text-text leading-[1.45] antialiased"
+      // Positioned: what covers the whole page (a dialog's scrim) is laid out against it.
+      className="@container-size/frame relative h-full bg-bg font-sans text-[14px] text-text leading-[1.45] antialiased"
       data-ista-frame=""
       data-mode={mode}
       data-theme={theme}

@@ -46,6 +46,7 @@ export function Form({
   tone = 'primary',
   isDisabled = false,
   empty,
+  actions = 'start',
   onSubmit,
   children,
 }: {
@@ -60,6 +61,8 @@ export function Form({
   readonly isDisabled?: boolean;
   /** What is said where there is no field to fill in. */
   readonly empty?: string;
+  /** Where its buttons stand: at the `end` in a dialog, which they close. */
+  readonly actions?: 'start' | 'end';
   /**
    * Takes the values, in the fields' order, each as the JSON its type reads, whole numbers
    * exact. What it gives back refuses them, in words.
@@ -114,7 +117,7 @@ export function Form({
           {typing.refused}
         </div>
       )}
-      <Actions>
+      <Actions at={actions}>
         <Button isDisabled={isDisabled} onPress={send} tone={tone}>
           {submit}
         </Button>

@@ -1,11 +1,11 @@
 /**
  * What refuses every start of a program (playground/README.md, Page rules): a stand-in that failed
- * to start, an extern nothing answers. Read and worded once, for the header's Run, the strip, the
- * debugger, the timeline and the Start panel, so no two of them differ.
+ * to start, an extern nothing answers. Read and worded once, for the header's Run and its dialog
+ * of a function to start, the strip, the debugger and the timeline, so no two of them differ.
  */
 
 import { functionName } from '@istalang/ista/playground';
-import type { Run } from './run.ts';
+import type { Run } from '../view/run.ts';
 
 /** What refuses every start: a call nothing answers on the spot, or stand-ins that did not start. */
 export interface StartRefusal {

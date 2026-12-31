@@ -34,9 +34,6 @@ export function endedWords(viewed: Run): string | undefined {
   return end && ends[end.how];
 }
 
-/** What every ended run is followed by, said wherever an end is. */
-export const BEGINS_CLEAN = 'The next start begins clean.';
-
 /** The name of the function a call's key spells, or a stand-in's own title of the call. */
 export function callWords({ key, words }: EventOf<'call'>): string {
   return words?.title ?? functionName(key);

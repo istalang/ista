@@ -11,7 +11,8 @@
   "ignoreFiles": [
     "test/golden/scenarios/*.host.mjs",
     "templates/**",
-    "docs/work/**/design-next/**"
+    "docs/work/**/design-next/**",
+    "docs/work/**/design-run/**"
   ],
   "workspaces": {
     ".": {

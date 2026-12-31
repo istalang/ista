@@ -64,7 +64,6 @@ describe('the icons of the frame', () => {
     );
     expect(icons.map((each) => each.getAttribute('aria-label'))).toEqual([
       'Files',
-      'Start',
       'Debugger',
       'Calls',
       'Outbox',
