@@ -4,9 +4,9 @@
  * record, given as the place a page looks at. A step let run is asked again as the run goes on,
  * so what already ran and what is run by the step are stepped alike.
  *
- * - **A place is a moment and a step it owns,** the first of its stream's at or after that step
- *   (contracts.md, 7.3). Where the moment stands on the very line, with nothing run between, it is
- *   the place, its save with it: the newest line of a stream is where the stream stands.
+ * - **A place is a moment and a step it owns** (../../history/stretches.ts `ownerOf`). Where the
+ *   moment stands on the very line, with nothing run between, it is the place, its save with it.
+ *   A step with no owner yet is of the present: its place is the newest of its stream.
  * - **Another context's next line** is the first of the next stretch that is another stream's and
  *   ran one: a wait resumed inside the line it was on, to wait again, shows nothing new. A
  *   library's lines count only where they are stepped into.
@@ -25,6 +25,7 @@ import { type StoodOn, stepLanded } from '../../history/stepping.ts';
 import {
   type Moment,
   nextOfAnother,
+  ownerOf,
   type Stretch,
   stepsOwned,
   stretchesOf,
@@ -93,10 +94,7 @@ export class PlacesStepped {
 
   /** The place of the step `step` of `stream` (the banner). */
   #placeAt(stream: string, steps: readonly StepOutline[], step: number): Place | undefined {
-    const moments = this.#seams.moments();
-    const owner = moments.find(
-      (moment) => moment.stream === stream && moment.step !== undefined && moment.step >= step,
-    );
+    const owner = ownerOf(this.#seams.moments(), stream, step);
     if (owner?.step === undefined) {
       return this.newest(stream);
     }

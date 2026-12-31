@@ -26,16 +26,16 @@
  *   ahead be its deadline. A call that waits for the person gets none, as they moved the clock
  *   with it open. No event tells where the clock is on its way to, since a stay is a second at
  *   most for each call.
- * - **Only a timer something awaits counts:** a run keeps a timer its code holds, a `select`'s
- *   that lost among them, and letting that one through would be a step spent on nothing.
- * - **Each run's next timer is all that is known:** the runtime tells the earliest instant each
- *   run waits for, so a later timer of the same run shows once the earlier one fired.
+ * - **The timers that wait are read off what stands awaited** (../../history/waits-stood.ts), the
+ *   one rule of them: each run's earliest, so a later timer of the same run shows once the
+ *   earlier one fired, and one nothing awaits is none.
  * - **Only when the runner is quiet:** one thing at a time, each once nothing is ready, so the
  *   order a person saw is the order the program takes.
  * - The clock is the session's alone: it moves by a jump, a step or by hand, and a clean start
  *   sets it to the real time.
  */
 
+import { timersWaiting } from '../../history/waits-stood.ts';
 import type { Commands, Place, Stepped } from '../../protocol/page-commands.ts';
 import type { EventBody, EventOf } from '../../protocol/page-events.ts';
 import { sameRan, type TimerNamed } from '../../protocol/ran-by.ts';
@@ -87,7 +87,7 @@ export class Pacing {
   #setTo: number | undefined;
   /** Where the clock is being moved to by hand, while playing. */
   #target: number | undefined;
-  /** The timers waiting, in firing order, as the runner last told them. */
+  /** The timers waiting, in firing order, as they stood when the runner last went quiet. */
   #timers: readonly TimerNamed[] = [];
   /** The stay before the jump playing is about to make. */
   readonly #jump: Stays<'jump'>;
@@ -150,11 +150,10 @@ export class Pacing {
     }
   }
 
-  /** Takes the timers the runner tells of while it is quiet: they stand until it is quiet again. */
+  /** Takes the timers that wait while the runner is quiet: they stand until it is quiet again. */
   #heardTimers(): void {
-    const quiet = this.#seams.link()?.quiet;
-    if (quiet !== undefined) {
-      this.#timers = quiet.timers.filter((timer) => this.kept.standing.awaitsTimer(timer));
+    if (this.#seams.link()?.quiet !== undefined) {
+      this.#timers = timersWaiting(this.kept.standing.awaiting);
     }
   }
 

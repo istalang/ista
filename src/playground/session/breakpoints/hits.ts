@@ -16,7 +16,7 @@
 
 import type { Site } from '../../../runtime/observer/sites.ts';
 import { linesOf } from '../../history/lines.ts';
-import { momentsOf, stretchesOf } from '../../history/stretches.ts';
+import { momentsOf, ownerOf, stretchesOf } from '../../history/stretches.ts';
 import type { Place } from '../../protocol/page-commands.ts';
 import type { RunKept } from '../run/run-kept.ts';
 
@@ -115,20 +115,18 @@ export class Hits {
       );
   }
 
-  /** The places of `stream` that `stopsAt` stops at, from its step `from`: each of the moment its stretch ends in. */
+  /**
+   * The places of `stream` that `stopsAt` stops at, from its step `from`, each of the moment that
+   * owns it: none for a step with no owner yet, whose stretch is not over (the banner).
+   */
   #places(stream: string, from: number, stopsAt: StopsAt): readonly Place[] {
     const { record, moments } = this.#kept;
-    const its = moments.told.filter((moment) => moment.stream === stream);
-    let at = 0;
+    const { told } = moments;
     return linesOf(record.outline(stream, from))
       .filter(({ site }) => stopsAt.line(site))
       .flatMap(({ step }) => {
-        // Both in the order of their steps: a step's is the first at or after it.
-        while (at < its.length && (its[at]?.step ?? -1) < step) {
-          at += 1;
-        }
-        const { moment } = its[at] ?? {};
-        return moment === undefined ? [] : [{ moment, step }];
+        const owner = ownerOf(told, stream, step);
+        return owner === undefined ? [] : [{ moment: owner.moment, step }];
       });
   }
 

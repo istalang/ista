@@ -62,8 +62,12 @@ export class Calls {
   readonly #held: number[] = [];
   /** Where each delegated job's `delegate` stood, its lines and its place in the run. */
   readonly #delegations = new Map<string, Delegation & { readonly where: Where }>();
-  /** The job each call's live code ran, for who asks which call a job made. */
+  /** The job each call's live code ran. */
   readonly #jobs = new Map<number, string>();
+  /** The calls each job's live code made, in order: a wait on the job is tied to the last not let go of. */
+  readonly #madeBy = new Map<string, number[]>();
+  /** How many calls stand in each state, counted as they change: asked at every pace. */
+  readonly #counts = new Map<CallShown['state'], number>();
   /** The call filling each future, by the runs it is of and its id there. */
   readonly #fillings = new Map<string, number>();
   /** The call a crash was let through to, once one was. */
@@ -96,7 +100,7 @@ export class Calls {
 
   /** Whether a call is open: one its module, or the person, may still answer. */
   get anyOpen(): boolean {
-    return [...this.#calls.values()].some(({ state }) => state === 'open');
+    return this.#count('open') > 0;
   }
 
   /** The calls open and not left for the person: their module may still answer each. */
@@ -116,7 +120,11 @@ export class Calls {
 
   /** Whether every call has ended: done, let go of, or never answered. */
   get allEnded(): boolean {
-    return [...this.#calls.values()].every(({ state }) => state !== 'open' && state !== 'held');
+    return this.#count('open') + this.#count('held') === 0;
+  }
+
+  #count(state: CallShown['state']): number {
+    return this.#counts.get(state) ?? 0;
   }
 
   /** How the call `call` was answered, once its answer passed to the program. */
@@ -144,9 +152,9 @@ export class Calls {
     if (delegated === undefined) {
       return undefined;
     }
-    return [...this.#calls.values()].findLast(
-      (call) => call.state !== 'withdrawn' && this.#jobs.get(call.call) === delegated,
-    );
+    return (this.#madeBy.get(delegated) ?? [])
+      .map((call) => this.#calls.get(call))
+      .findLast((call) => call !== undefined && call.state !== 'withdrawn');
   }
 
   delegated(delegation: Delegation): void {
@@ -158,9 +166,11 @@ export class Calls {
     const delegated = job === undefined ? undefined : jobKey(job);
     const delegation = delegated === undefined ? undefined : this.#delegations.get(delegated);
     // A job run again asks anew, where the run then stands: only its first call is its `delegate`'s.
-    const isFirst = delegated === undefined || ![...this.#jobs.values()].includes(delegated);
-    if (delegated !== undefined) {
+    const made = delegated === undefined ? undefined : (this.#madeBy.get(delegated) ?? []);
+    const isFirst = made === undefined || made.length === 0;
+    if (delegated !== undefined && made !== undefined) {
       this.#jobs.set(call, delegated);
+      this.#madeBy.set(delegated, [...made, call]);
     }
     if (fills !== undefined) {
       this.#fillings.set(fillingKey(fills.in, fills.future), call);
@@ -307,6 +317,11 @@ export class Calls {
   }
 
   #set(call: CallShown): void {
+    const before = this.#calls.get(call.call)?.state;
+    if (before !== undefined) {
+      this.#counts.set(before, this.#count(before) - 1);
+    }
+    this.#counts.set(call.state, this.#count(call.state) + 1);
     this.#calls.set(call.call, call);
     this.#seams.emit(call);
   }

@@ -7,8 +7,15 @@
  * - **A stretch owns the steps its stream ran in it:** those after the stream's stop before, up
  *   to its own stop's. What set it going stands at the step of the stop before, and owns none.
  * - **In the order they began:** a stretch's place is its first moment's.
+ * - **Who owns a step is searched in one place** (`ownerOf`), over the steps each stop owns. A step
+ *   past its stream's last stop has no owner yet: it is of the present, and each caller says what
+ *   it does with that.
+ * - **Derived once for its moments,** which are never changed once told: a list of them is its own
+ *   key, for the stretches and for the steps they own.
  */
 
+import { lastIndexAtMost } from '../../foundation/structures/collections/sorted.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import type { EventOf } from '../protocol/page-events.ts';
 
 export type Moment = EventOf<'moment'>;
@@ -48,8 +55,13 @@ function withMoment(stretch: Stretch, moment: Moment): Stretch {
     : { ...stretch, stop: moment };
 }
 
+const stretchesMade = new WeakMap<readonly Moment[], readonly Stretch[]>();
+
 /** The stretches `moments` make, in the order they began. */
-export function stretchesOf(moments: readonly Moment[]): readonly Stretch[] {
+export const stretchesOf = (moments: readonly Moment[]): readonly Stretch[] =>
+  memo(stretchesMade, moments, () => stretchesIn(moments));
+
+function stretchesIn(moments: readonly Moment[]): readonly Stretch[] {
   /** Where each stream's latest stretch is in `all`. */
   const latest = new Map<string, number>();
   const all: Stretch[] = [];
@@ -79,20 +91,54 @@ export interface Steps {
   readonly to: number;
 }
 
-/** The step each of `stretches` begins at: the one after the stop of its stream before it. */
-function firstSteps(stretches: readonly Stretch[]): ReadonlyMap<Stretch, number> {
+/** What a stop owns: its stretch, and the steps of its stream that led to it. */
+interface Owned extends Steps {
+  readonly stretch: Stretch;
+}
+
+/** What the stops of `stretches` own, by stream, in the order of their steps: none for a stop that owns none. */
+function ownedIn(stretches: readonly Stretch[]): ReadonlyMap<string, readonly Owned[]> {
+  const byStream = new Map<string, Owned[]>();
+  /** The step each stream's next stretch begins at: the one after its stop before. */
   const next = new Map<string, number>();
-  const first = new Map<Stretch, number>();
   for (const stretch of stretches) {
     const { stream, stop } = stretch;
-    first.set(stretch, next.get(stream) ?? 0);
-    if (stop?.step !== undefined) {
+    const from = next.get(stream) ?? 0;
+    const to = stop?.step;
+    if (to !== undefined) {
       // Of the stop before by order, never by step: a stop at the step of the one before owns none.
-      next.set(stream, stop.step + 1);
+      next.set(stream, to + 1);
+      if (from <= to) {
+        const its = byStream.get(stream) ?? [];
+        byStream.set(stream, its);
+        its.push({ stretch, from, to });
+      }
     }
   }
-  return first;
+  return byStream;
 }
+
+const ownedMade = new WeakMap<readonly Stretch[], ReadonlyMap<string, readonly Owned[]>>();
+
+const ownedBy = (stretches: readonly Stretch[]) =>
+  memo(ownedMade, stretches, () => ownedIn(stretches));
+
+/** What owns the step `step` of `stream` among `stretches`; none for a step with no owner yet. */
+function owning(stretches: readonly Stretch[], stream: string, step: number): Owned | undefined {
+  const owned = ownedBy(stretches).get(stream) ?? [];
+  // The first whose last step is at least it: they are apart, and in order.
+  return owned[lastIndexAtMost(owned, ({ to }) => to, step - 1) + 1];
+}
+
+/**
+ * The moment that owns the step `step` of `stream`: the stop of the stretch that ran it, the first
+ * of its stream at or after that step. None for a step no stop was told after (the banner).
+ */
+export const ownerOf = (
+  moments: readonly Moment[],
+  stream: string,
+  step: number,
+): Moment | undefined => owning(stretchesOf(moments), stream, step)?.stretch.stop;
 
 /**
  * The steps of its stretch that lead to `moment`, its own the last: from the step after the stop
@@ -104,21 +150,24 @@ export function stepsLeadingTo(stretches: readonly Stretch[], moment: number): S
   if (stretch === undefined || to === undefined) {
     return undefined;
   }
-  const from = firstSteps(stretches).get(stretch) ?? 0;
-  return from <= to ? { from, to } : undefined;
+  const owner = owning(stretches, stretch.stream, to);
+  return owner?.stretch === stretch ? { from: owner.from, to } : undefined;
 }
 
+const stepsOwnedMade = new WeakMap<readonly Stretch[], ReadonlyMap<Stretch, Steps>>();
+
 /** The steps the stop of each of `stretches` owns: those leading to it; none for one that owns none. */
-export function stepsOwned(stretches: readonly Stretch[]): ReadonlyMap<Stretch, Steps> {
-  const first = firstSteps(stretches);
-  return new Map(
-    stretches.flatMap((stretch) => {
-      const from = first.get(stretch) ?? 0;
-      const to = stretch.stop?.step;
-      return to === undefined || from > to ? [] : [[stretch, { from, to }] as const];
-    }),
+export const stepsOwned = (stretches: readonly Stretch[]): ReadonlyMap<Stretch, Steps> =>
+  memo(
+    stepsOwnedMade,
+    stretches,
+    () =>
+      new Map(
+        [...ownedBy(stretches).values()].flatMap((owned) =>
+          owned.map(({ stretch, from, to }) => [stretch, { from, to }] as const),
+        ),
+      ),
   );
-}
 
 /**
  * The next of `stretches` past the moment numbered `after` that another stream than `stream` ran a
