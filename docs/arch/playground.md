@@ -273,12 +273,16 @@ stands, for what already ran and for what the step lets run alike.
   (`PathsShown`, `src/playground/protocol/seen/paths-shown.ts`): the paths a person ticked, as prefixes
   of module paths, the nearest said deciding, and at first the program's own (`/pkg`) alone. The
   page keeps it (the browser, as the zoom) and sends it with `stepTo`, `places` and `variables`;
-  the session holds none. The lines of a hidden path are no places (`linesStood`,
-  history/lines.ts), unless the place stood on is itself in one. On the timeline a context or job
-  of a hidden path's function has no row, and a stretch that began no line shown and stopped in a
-  hidden path no column, whoever's row it is on (the session's `places` says which began one);
-  the line of a row runs on over a wait inside hidden code and over one for only what has no
-  row, and a stop in a hidden path is no place to look at (`rowsShown`, `playground/frame/timeline/model/rows-shown.ts`, the
+  the session holds none. It is one answer per step, by the step's own path, wherever it runs. The lines of a hidden
+  path are no places (`linesStood`, history/lines.ts): stood in one, by a breakpoint, every step
+  goes to the next line shown and back to the one before. Each moment says the modules its
+  stream began a line of (`ranIn`, heard as the record is and kept with the moment, so it needs
+  no later question and outlives the steps a record drops). On the timeline a context or job has
+  a row or a lane where its function is shown or it began a line shown (the person's block run
+  by a library's job), and a stretch that began no line shown and awaited in a hidden path no
+  column, whoever's row it is on; how a row ended is always drawn. The line of a row runs on
+  over a wait inside hidden code and over one for only what has no row, and a wait in a hidden
+  path is no place to look at (`rowsShown`, `playground/frame/timeline/model/rows-shown.ts`, the
   one place that says what is drawn). What is selected is drawn whatever its path. The tree a person ticks is of the modules the build
   read, their roots as the compiler names them (`path-tree.ts`, `frame/timeline/filter/`), never
   a list of the page's. Whose code a path is (`isOfLibrary`) still decides what is not a matter

@@ -29,6 +29,7 @@ const history = (
 ): Moment[] =>
   told.map(([stream, what, step], moment) => ({
     kind: 'moment',
+    ranIn: [],
     moment,
     stream,
     step,

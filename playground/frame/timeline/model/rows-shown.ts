@@ -3,25 +3,34 @@
  * paths asked to be seen (the session's `PathsShown`, the rule a step goes by too) and whether
  * what returned is left out.
  *
- * - **A row is drawn where what it runs is in a path shown:** a start, a context and a job alike,
- *   by the function each runs. One whose function is not told yet is drawn until it is.
+ * - **One answer per step, by its own path, wherever it runs.** A stretch says which modules it
+ *   began a line of (`Moment.ranIn`, told with its moments and kept for the run's life), so what
+ *   is drawn never waits for a later answer and never changes as a record drops steps.
+ * - **A row or a lane is drawn where what it runs is in a path shown, or it began a line of
+ *   one:** a start, a context and a job alike. The person's own block run inside a library's job
+ *   has that job's lane, which draws the stretches that ran the block and no other. One whose
+ *   function is not told yet is drawn until it is.
  * - **A stretch has a column where it ran something shown:** one that began no line of a path
- *   shown and stopped in a hidden one is that path's work alone (a wait inside a library a line
- *   called), whoever's row it is on. The session says which began a line (`places`, by the same
- *   paths); until it has, and where the stretch still runs, it is drawn.
- * - **A stop in a hidden path is no place of its own** where its stretch is drawn for the lines
+ *   shown and awaited in a hidden one is that path's work alone (a wait inside a library a line
+ *   called), whoever's row it is on. One that still runs is drawn, and one that ended its
+ *   stream: how a row ended is never hidden.
+ * - **A wait in a hidden path is no place of its own** where its stretch is drawn for the lines
  *   before it: its mark stands, but neither the keys nor a drag lead to a line the person asked
- *   not to see. Where the run stands now is always one.
+ *   not to see.
  * - **What a path hides is absent, not blank:** it takes no column, so what is left closes up,
  *   and the line of whoever waited for it goes on over the wait (rows.ts).
  * - **What returned and is left out keeps its columns:** that switch folds rows away, it does not
  *   say their work is not to be seen.
- * - **What is selected is always drawn, whole,** and a context with something drawn under it, a
- *   context or a lane: hiding it would leave the page looking at nothing, or the row under it
- *   with nothing to hang from. A job selected brings the lane it is in, which is its function's.
+ * - **What is selected is always drawn,** whole where nothing of it is shown, and a context with
+ *   something drawn under it, a context or a lane: hiding it would leave the page looking at
+ *   nothing, or the row under it with nothing to hang from. A job selected brings the lane it is
+ *   in, which is its function's.
  *
  * Rejected: hiding by the stream alone, a row's function deciding for all it ran. A function shown
  * calls hidden code that waits, and each of those waits stood as a column of its own.
+ * Rejected: asking the session's `places` whether a stretch began a shown line. The answer came
+ * after the stretch was drawn, so each hidden wait showed and closed again as a program played,
+ * and once a record had dropped the steps it said none had run.
  */
 
 import {
@@ -30,16 +39,16 @@ import {
   isFunctionShown,
   isPathShown,
   type Moment,
-  momentsOf,
+  modulesRanIn,
   type PathsShown,
   type RanBy,
   type Stretch,
   sameRan,
   streamOf,
+  stretchesOf,
   trackOf,
   type Viewed,
 } from '@istalang/ista/playground';
-import type { PlacesHeld } from '../../../view/pace/places-asked.ts';
 import { hasRan, hasReturned, type RanNode, ranTree } from '../../../view/ran.ts';
 
 /** What a person says of what the timeline shows. */
@@ -60,7 +69,7 @@ export interface RowsShown {
   readonly isDrawn: (stream: string) => boolean;
   /** Whether `stretch` has a column (the banner). */
   readonly isStretchDrawn: (stretch: Stretch) => boolean;
-  /** Whether `moment` is a place of its own to look at: not a stop of the past in a hidden path. */
+  /** Whether `moment` is a place of its own to look at: not a wait in a hidden path. */
   readonly isStopDrawn: (moment: Moment) => boolean;
   /** Why no row is drawn though something ran, each reason that left a row out; none where a row is. */
   readonly leftOut: readonly ('path' | 'returned')[];
@@ -71,24 +80,45 @@ export const ranOfJob = ({ context, number, attempt }: EventOf<'job'>): RanBy =>
   job: { context, number, attempt },
 });
 
-/** What of `viewed` is drawn as `shows` says, over the `places` held of its run (the banner). */
-export function rowsShown(
-  viewed: Viewed,
-  { hideReturned, paths }: Shows,
-  places: PlacesHeld,
-): RowsShown {
+/** The kinds of stop that end a stream: drawn wherever they happened, or how it ended would be lost. */
+const ends: ReadonlySet<Moment['what']['kind']> = new Set(['returned', 'failed', 'unsettled']);
+
+/** Why none of `viewed`'s rows is drawn, `byPath` those no path hides. */
+const leftOutOf = (viewed: Viewed, byPath: readonly RanNode[]): RowsShown['leftOut'] => [
+  ...(byPath.length < ranTree(viewed).length ? (['path'] as const) : []),
+  ...(byPath.length > 0 ? (['returned'] as const) : []),
+];
+
+/** The streams of `viewed` with a stretch `ranShown` says began a line shown, whatever function each runs. */
+const streamsHolding = (
+  { moments }: Pick<Viewed, 'moments'>,
+  ranShown: (stretch: Stretch) => boolean,
+): ReadonlySet<string> =>
+  new Set(
+    stretchesOf(moments)
+      .filter(ranShown)
+      .map(({ stream }) => stream),
+  );
+
+/** What of `viewed` is drawn as `shows` says (the banner). */
+export function rowsShown(viewed: Viewed, { hideReturned, paths }: Shows): RowsShown {
   const { selection } = viewed;
   const kept = selection && trackOf(selection);
-  const isRunShown = ({ function: called }: { readonly function?: string }) =>
-    called === undefined || isFunctionShown(paths, called);
+  const ranShown = (stretch: Stretch) =>
+    modulesRanIn(stretch).some((module) => isPathShown(paths, module));
+  const holding = streamsHolding(viewed, ranShown);
+  const isRunShown = (ran: RanBy, { function: called }: { readonly function?: string }) =>
+    called === undefined || isFunctionShown(paths, called) || holding.has(streamOf(ran));
+  const isJobShown = (job: EventOf<'job'>) => isRunShown(ranOfJob(job), job);
   const jobs = [...viewed.jobs.values()];
   const chosen = jobs.find((job) => sameRan(ranOfJob(job), selection));
   const isChosenLane = (job: EventOf<'job'>) =>
     chosen?.context === job.context && chosen.function === job.function;
-  const laned = jobs.filter((job) => isRunShown(job) || isChosenLane(job));
+  const laned = jobs.filter((job) => isJobShown(job) || isChosenLane(job));
   const isHidden = (node: RanNode) =>
     !(
-      isRunShown(node.standing) || laned.some((job) => sameRan({ context: job.context }, node.ran))
+      isRunShown(node.ran, node.standing) ||
+      laned.some((job) => sameRan({ context: job.context }, node.ran))
     );
   const byPath = ranTree(viewed, isHidden, kept);
   const nodes = hideReturned
@@ -96,33 +126,26 @@ export function rowsShown(
     : byPath;
   const contexts = new Set(byPath.map(({ ran }) => streamOf(ran)));
   const drawn = new Set([...contexts, ...laned.map((job) => streamOf(ranOfJob(job)))]);
-  // Drawn for being selected, though a path hides what it runs: all of it, or it would be bare.
+  // Drawn for being selected, with nothing shown of it: all of it, or it would be bare.
   const whole = new Set(
     [
-      ...byPath.filter((node) => sameRan(node.ran, kept) && !isRunShown(node.standing)),
-      ...laned.filter((job) => !isRunShown(job)).map((job) => ({ ran: ranOfJob(job) })),
+      ...byPath.filter((node) => sameRan(node.ran, kept) && !isRunShown(node.ran, node.standing)),
+      ...laned.filter((job) => !isJobShown(job)).map((job) => ({ ran: ranOfJob(job) })),
     ].map(({ ran }) => streamOf(ran)),
   );
-  const isStopDrawn = ({ site, stream, moment }: Moment) =>
+  const isStopDrawn = ({ site, stream, what }: Moment) =>
     site === undefined ||
     isPathShown(paths, site.module) ||
     whole.has(stream) ||
-    moment === viewed.moments.length - 1;
-  const isHiddenWork = (stretch: Stretch) => {
-    const { stop } = stretch;
-    const told = places.get(momentsOf(stretch)[0]?.moment ?? -1);
-    return stop !== undefined && !isStopDrawn(stop) && told?.ran === false;
-  };
-  const isEmptied = nodes.length === 0 && hasRan(viewed);
+    ends.has(what.kind);
+  const isHiddenWork = (stretch: Stretch) =>
+    stretch.stop !== undefined && !isStopDrawn(stretch.stop) && !ranShown(stretch);
   return {
     nodes,
     isJobDrawn: (job) => laned.includes(job),
     isDrawn: (stream) => drawn.has(stream),
     isStretchDrawn: (stretch) => drawn.has(stretch.stream) && !isHiddenWork(stretch),
     isStopDrawn,
-    leftOut: [
-      ...(isEmptied && byPath.length < ranTree(viewed).length ? (['path'] as const) : []),
-      ...(isEmptied && byPath.length > 0 ? (['returned'] as const) : []),
-    ],
+    leftOut: nodes.length === 0 && hasRan(viewed) ? leftOutOf(viewed, byPath) : [],
   };
 }

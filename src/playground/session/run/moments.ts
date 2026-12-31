@@ -116,6 +116,8 @@ interface MomentSeams {
    * it was delegated may give a future back and return, the job waiting on with no line of its own.
    */
   readonly lineWithNone: (of: RanBy) => StoodAt['site'];
+  /** The modules `of`'s stream began a line of since this was last asked (`StatementRecord.linesBegun`). */
+  readonly linesBegun: (of: RanBy) => readonly string[];
 }
 
 /** A moment that happened, with what is read of it only as it is told. */
@@ -275,10 +277,14 @@ export class Moments {
     stood: () => Standing,
   ): void {
     // Here alone: a stream told again as it stood tells no moment, and what it ran since is still to be.
-    this.#stream(of).step = step;
+    const stream = this.#stream(of);
+    // The lines begun in the steps it is the first told at are its own (history/stretches.ts).
+    const ranIn =
+      step !== undefined && step > (stream.step ?? -1) ? this.#seams.linesBegun(of) : [];
+    stream.step = step;
     const stoodOn = site ?? this.#seams.lineWithNone(of);
     const at = this.#seams.now();
-    this.#happened.push({ stream: streamOf(of), step, at, site: stoodOn, what, stood });
+    this.#happened.push({ stream: streamOf(of), step, at, site: stoodOn, ranIn, what, stood });
   }
 
   /**

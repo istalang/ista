@@ -10,7 +10,7 @@
  * - **Where a call ended, the line that made it is stood on,** the call out of the way: a step
  *   out of a function lands there.
  * - **Which lines a step may stand on is asked of the paths shown** (protocol/seen/paths-shown.ts),
- *   or of nothing where every line is one: stood in code not shown, a step goes on through it.
+ *   wherever it is stood.
  */
 
 import type { Site } from '../../runtime/observer/sites.ts';

@@ -88,15 +88,35 @@ describe('the tree of a program’s paths', () => {
     expect(drawn(each)).toEqual(['> /pkg: none', '> /std: none', '> /vendor: all']);
   });
 
+  it('lists a package nested in another under it, ticked and hidden with it', () => {
+    const nested = ['/pkg/main', '/net/router/routes', '/net/router:/lib/kit/api'];
+    const rows = (paths: PathsShown) =>
+      pathRows(nested, paths, ['/net', '/net/router', '/net/router:/lib']).map(
+        ({ path, name, depth, ticked }) => `${depth} ${name} ${ticked} ${path}`,
+      );
+    expect(rows(withPath(ownCodeShown, '/net/router', true))).toEqual([
+      '0 /pkg all /pkg',
+      '0 /net all /net',
+      '1 router all /net/router',
+      '2 lib all /net/router:/lib',
+      '3 kit all /net/router:/lib/kit',
+      '2 routes all /net/router/routes',
+    ]);
+    expect(rows(ownCodeShown)[2]).toBe('1 router none /net/router');
+  });
+
   it('names no top item with nothing ticked', () => {
     expect(topsShown(modules, withPath(ownCodeShown, '/pkg', false))).toEqual([]);
   });
 
-  it('reads the modules of the build in use, and has the program’s own root with none', () => {
+  it('reads the modules of the build in use, its manifests left out, and has the program’s own root with none', () => {
     const build = {
       taken: {
         files: [
           { path: 'main.ista', module: '/pkg/main' },
+          { path: 'package.ista', module: '/pkg/package' },
+          { path: 'package-lock.ista', module: '/pkg/package-lock' },
+          { path: 'orm/package.ista', module: '/vendor/orm/package' },
           { path: 'orm/sql.ista', module: '/vendor/orm/sql' },
         ],
         interface: {
