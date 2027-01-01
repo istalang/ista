@@ -2,20 +2,17 @@
  * The timeline's steps as the page asks them (docs/arch/playground.md, Stepping): from the line
  * stood on, in the context selected. Where each leads is the session's to say (`stepTo`); the page
  * stands there. A step that stopped short came to no place: the page is at the present, where its
- * context stands, and says why.
+ * context stands, and says why. A step back undoes the step forward that brought the page where
+ * it stands (steps-taken.ts), and asks the session only from a place no step came to.
  */
 
 import {
   barePlace,
   isPlaceBefore,
   lastMomentOf,
-  momentsOf,
-  nextStretch,
-  ofAnotherTrack,
   onTrack,
   type PathsShown,
   type Place,
-  personAwaited,
   type RanBy,
   ranOf,
   refusalOf,
@@ -23,12 +20,8 @@ import {
   type StepAsked,
   type Stepped,
   sameRan,
-  sameTrack,
   streamOf,
-  stretchesOf,
   thrownMessage,
-  timersOf,
-  timersPass,
   trackOf,
   type Viewed,
 } from '@istalang/ista/playground';
@@ -37,12 +30,12 @@ import { latestAsked } from '../../../kit/session/latest-asked.ts';
 import { ranWords, standingOf } from '../../../kit/words/names.ts';
 import type { BaseSession } from '../../base-session.ts';
 import { openCalls } from '../../calls.ts';
-import { lookedAt, newestPlace } from '../../history/position.ts';
+import { lookBack, lookedAt, newestPlace } from '../../history/position.ts';
 import { useStackThere } from '../../history/stack-there.ts';
 import { stoodThen } from '../../history/stood-then.ts';
 import { standingState } from '../../ran.ts';
 import { callWords } from '../../run.ts';
-import type { PlacesHeld } from '../places-asked.ts';
+import { type StepTaken, stepTaken, stepUndone, stoodNow } from './steps-taken.ts';
 
 type Way = StepAsked['way'];
 
@@ -74,47 +67,6 @@ function steppedFrom(viewed: Viewed): SteppedFrom | undefined {
   return { of, from: stoodThen(viewed, looked, of).place };
 }
 
-/**
- * Where a step to another context goes from: the place the page looks at and the context it is of,
- * whoever is selected, so each press leaves where the last one came to. At the present, the
- * context selected and the newest place.
- */
-function contextLeft(viewed: Viewed, stepped: SteppedFrom): SteppedFrom {
-  const looked = lookedAt(viewed);
-  return looked === undefined
-    ? { of: stepped.of, from: newestPlace(viewed) }
-    : { of: looked.ran, from: looked.place };
-}
-
-/** The other context a step goes to next: the one that ran next, or that the next let through is of. */
-function nextContext(viewed: Viewed, { of }: SteppedFrom, places: PlacesHeld): RanBy | undefined {
-  const { position, moments, calls, next, run } = viewed;
-  const ran =
-    position &&
-    nextStretch(stretchesOf(moments), position.moment, {
-      of: ofAnotherTrack(of),
-      ran: (stretch) => places.get(momentsOf(stretch)[0]?.moment ?? -1)?.ran !== false,
-    });
-  if (ran !== undefined) {
-    return ranOf(ran.stream);
-  }
-  if (run?.life !== 'live') {
-    return undefined;
-  }
-  // One it waits for that waits for the person is gone to before anything is let run.
-  const asked = personAwaited(of, {
-    awaitedBy: (each) => standingOf(each, viewed)?.waits ?? [],
-    calls,
-    standIns: [...viewed.standIns.values()],
-  });
-  if (asked !== undefined && !sameTrack(asked.by, of)) {
-    return asked.by;
-  }
-  const held = (next?.held ?? []).flatMap((call) => calls.get(call)?.by ?? []);
-  const waiting = [...held, ...timersOf(viewed, timersPass(viewed)).map((timer) => timer.of)];
-  return waiting.find((each) => !sameTrack(each, of));
-}
-
 /** Whether `ran` runs or waits still, in a run that is not over. */
 function isGoing(viewed: Viewed, ran: RanBy): boolean {
   const standing = standingOf(ran, viewed);
@@ -127,10 +79,10 @@ function leads(
   viewed: Viewed,
   stepped: SteppedFrom | undefined,
   isCalled: boolean,
-  places: PlacesHeld,
+  isUndone: boolean,
 ): Readonly<Record<Way, boolean>> {
   if (stepped === undefined) {
-    return { back: false, over: false, into: false, out: false, context: false };
+    return { back: isUndone, over: false, into: false, out: false };
   }
   const { of, from } = stepped;
   // A job is its context's to step: its track goes on while either does, from the first of either.
@@ -140,13 +92,8 @@ function leads(
   const isAtNewest = from?.step === undefined && from?.moment === moments.at(-1)?.moment;
   const goesOn = !isAtNewest || isLive(of) || isLive(trackOf(of));
   const [first] = moments;
-  return {
-    back: from !== undefined && (from.step !== undefined || from.moment !== first?.moment),
-    over: goesOn,
-    into: goesOn,
-    out: isCalled && goesOn,
-    context: nextContext(viewed, contextLeft(viewed, stepped), places) !== undefined,
-  };
+  const isBefore = from !== undefined && (from.step !== undefined || from.moment !== first?.moment);
+  return { back: isUndone || isBefore, over: goesOn, into: goesOn, out: isCalled && goesOn };
 }
 
 /** Why a step of what `viewed` selects stopped short of where it was going, in the page's one message. */
@@ -204,22 +151,20 @@ function stand(session: BaseSession, now: Viewed, of: RanBy, came: Stepped): voi
   }
 }
 
-/** The steps of `session`'s page, each with whether it leads anywhere. */
-/** `paths` are those the person asked to see: what a step stands on, and goes out to. */
-export function useStepping(session: BaseSession, places: PlacesHeld, paths: PathsShown) {
+/**
+ * The steps of `session`'s page, each with whether it leads anywhere; `paths` are those the
+ * person asked to see: what a step stands on, and goes out to.
+ */
+export function useStepping(session: BaseSession, paths: PathsShown) {
   const { now } = session;
-  // What a step ran is heard by the time it is answered: what to say of it is read then.
-  const latest = useRef(now);
-  latest.current = now;
   const [asks] = useState(latestAsked);
+  // The steps forward taken (steps-taken.ts): the page's own, as the place it looks at is.
+  const taken = useRef<readonly StepTaken[]>([]);
   const stepped = steppedFrom(now);
   const then = lookedAt(now) && { place: stepped?.from };
   const { stack } = useStackThere(session, stepped?.of, then, paths);
-  const step = (way: Way) => {
-    if (stepped === undefined) {
-      return;
-    }
-    const { of, from } = way === 'context' ? contextLeft(now, stepped) : stepped;
+  const undone = stepUndone(taken.current, stoodNow(now));
+  const ask = (way: Way, { of, from }: SteppedFrom) => {
     const isLatest = asks();
     const looked = lookedAt(now)?.place ?? newestPlace(now);
     const asked = {
@@ -232,22 +177,44 @@ export function useStepping(session: BaseSession, places: PlacesHeld, paths: Pat
       .then((answer) => {
         // A step is under way for as long as the run takes: the page may look elsewhere by now, or
         // have asked for another, and is not taken from there.
-        if (!isLatest() || latest.current.position !== now.position) {
+        if (!isLatest() || session.latest().position !== now.position) {
           return;
         }
         const came = resultOf(answer);
         const refusal = refusalOf(answer);
         if (came !== undefined) {
-          stand(session, latest.current, of, came);
+          // What the step ran is heard by the time it is answered: what to say of it is read then.
+          stand(session, session.latest(), of, came);
+          const stood = stoodNow(session.latest());
+          // Begun where the page looked; at the present, where the one stepped stood then.
+          const began = lookedAt(now)?.place ?? from;
+          if (way !== 'back' && began !== undefined && stood !== undefined) {
+            taken.current = stepTaken(taken.current, { began: { place: began, of }, came: stood });
+          }
         } else if (refusal !== undefined) {
           session.say(refusal);
         }
       })
       .catch((error: unknown) => session.say(thrownMessage(error)));
   };
+  const step = (way: Way) => {
+    const { run } = now;
+    if (way === 'back' && undone !== undefined && run !== undefined) {
+      taken.current = taken.current.slice(0, -1);
+      lookBack(session, { ...undone.began.place, run: run.run });
+      session.select(undone.began.of);
+      return;
+    }
+    if (way === 'back') {
+      // Come here by no step: every step before is of somewhere else.
+      taken.current = [];
+    }
+    if (stepped !== undefined) {
+      ask(way, stepped);
+    }
+  };
   return {
     step,
-    leads: leads(now, stepped, stack?.stack[0]?.isWaitedFor === true, places),
-    next: stepped && nextContext(now, contextLeft(now, stepped), places),
+    leads: leads(now, stepped, stack?.stack[0]?.isWaitedFor === true, undone !== undefined),
   };
 }

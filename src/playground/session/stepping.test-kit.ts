@@ -9,7 +9,7 @@ import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import type { Site } from '../../runtime/observer/sites.ts';
 import { standStoodOn, standStoppedOn, standsOf, statementsOf } from '../history/steps/stands.ts';
 import type { Stepped, StepWay } from '../protocol/page-commands.ts';
-import { type RanBy, streamOf } from '../protocol/ran-by.ts';
+import { type RanBy, ranOf, streamOf } from '../protocol/ran-by.ts';
 import { everyPathShown, ownCodeShown } from '../protocol/seen/paths-shown.ts';
 import type { Place } from '../protocol/seen/place.ts';
 import { buildOf, linkedKit, program } from '../testing/program-build.test-kit.ts';
@@ -207,7 +207,30 @@ export function session(
     }
     throw new Error(`No step stands on ${words}`);
   };
-  return { ...tested, step, at, atWords, standAt, lineAt, walked, wordsOf, wordsWalked };
+  /** Every place of what ran so far, in its order, with whose it is. */
+  const everyPlace = async (libraries = false) => {
+    const paths = libraries ? everyPathShown : ownCodeShown;
+    const { stretches } = await done({ kind: 'places', after: -1, paths });
+    const { moments } = view.get();
+    return stretches.flatMap((stretch) =>
+      stretch.places.map((place) => ({
+        place,
+        of: ranOf(moments[stretch.moment]?.stream ?? ''),
+      })),
+    );
+  };
+  return {
+    ...tested,
+    step,
+    at,
+    atWords,
+    everyPlace,
+    standAt,
+    lineAt,
+    walked,
+    wordsOf,
+    wordsWalked,
+  };
 }
 
 export const times = <Way>(count: number, way: Way): Way[] =>

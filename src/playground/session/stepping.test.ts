@@ -5,7 +5,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { statementsOf } from '../history/steps/stands.ts';
-import { ranOf, streamOf } from '../protocol/ran-by.ts';
+import { streamOf } from '../protocol/ran-by.ts';
 import {
   everyPathShown,
   ownCodeShown,
@@ -17,8 +17,6 @@ import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { a, main, session, times } from './stepping.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
-const ofContext = /^context:/u;
-const line19Or20 = /^(?:19|20)\.?$/u;
 
 /** The program run to its end, whatever a step finds already ran. */
 async function ran() {

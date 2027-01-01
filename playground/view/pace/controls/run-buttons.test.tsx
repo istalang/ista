@@ -43,11 +43,4 @@ describe("the run's buttons, drawn in two places", () => {
       .map((button) => button.getAttribute('aria-label')?.split(':')[0]);
     expect(names).toEqual(order);
   });
-
-  it('ask the places of what ran once', async () => {
-    const script = twice();
-    await waitFor(() => expect(script.sentOf('places').length).toBeGreaterThan(0));
-    const asked = script.sentOf('places').map((command) => JSON.stringify(command));
-    expect(asked).toEqual([...new Set(asked)]);
-  });
 });

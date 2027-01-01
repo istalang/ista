@@ -242,10 +242,6 @@ export function bothShellsTests(shell: ShellOpened): void {
     const stood = await lineStands(page);
     expect(stood.isPresent).toBe(false);
     await expect.poll(() => shell.codeMarked(page)).toContain('18:replay');
-    // From a context's last line there, the next context's is another's, and later.
-    await stepped(page, 'Next context');
-    expect(await paceLine(page)).not.toContain(OF_WELCOME);
-    expect((await lineStands(page)).left).toBeGreaterThan(stood.left);
   });
 
   it('pauses the program as it is looked back at, and looks at the present again at Play', {

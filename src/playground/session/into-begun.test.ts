@@ -81,7 +81,7 @@ describe('a step into what its stand begins', () => {
       (each) => each.kind === 'statement' && each.frame === 0 && each.site?.line === lines.turn,
     );
     expect(turns).toHaveLength(2);
-    const entered = [];
+    const entered: (string | undefined)[] = [];
     for (const turn of turns) {
       // biome-ignore lint/performance/noAwaitInLoops: each turn is stepped into, one after the other.
       const { place } = await step('into', main, { moment: 1, step: turn.step });

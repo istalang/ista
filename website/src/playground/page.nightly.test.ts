@@ -29,11 +29,7 @@ import {
   timelineShown,
 } from 'ista-playground/frame/frame-driven.test-kit';
 import { draggedSlowly, placesStepped } from 'ista-playground/frame/line-dragged.test-kit';
-import {
-  isOfItsContext,
-  placesBack,
-  selectedWithin,
-} from 'ista-playground/frame/places-walked.test-kit';
+import { isOfItsContext, placesBack } from 'ista-playground/frame/places-walked.test-kit';
 import {
   exampleMenu,
   examplePicker,
@@ -67,8 +63,6 @@ const over = /^Step over: /u;
 const toTheEnd = /^To the end: /u;
 const ofRezaTrack = /^requestLeave\(reza\)/u;
 const ofMainTrack = /^main, /u;
-const ofSaraTrack = /^requestLeave\(sara\)/u;
-const nextContext = /^Next context: /u;
 const waitsForSara = 'The step stopped: askManager for requestLeave(sara) waits for your answer.';
 const clockOf = (page: Page) => page.locator('time').textContent();
 const ofReza = /^requestLeave\(reza\): .*, saved, /u;
@@ -208,13 +202,8 @@ it('steps one request on while the other waits for the person, and says who main
   expect(await clockOf(page)).toBe(stopped);
   expect(await selectedTrack(page)).toMatch(ofMainTrack);
   await paceSays(page, 'Paused');
-  // Next context leads to her, where she waits, running nothing.
-  expect(await control(page, nextContext).textContent()).toBe('requestLeave(sara)');
-  await page.keyboard.press('F9');
-  // Where she waits is in the job she delegated: its lane is lit, under her row.
-  await expect
-    .poll(() => selectedWithin(page))
-    .toEqual(expect.arrayContaining([expect.stringMatching(ofSaraTrack)]));
+  // Her row is gone to by hand, where she waits, running nothing.
+  await selected(page, 'requestLeave(sara)');
   expect(await clockOf(page)).toBe(stopped);
   await standCounts(page, 'Calls', 1);
 });
@@ -255,7 +244,7 @@ it('says at every place looked back at the time it is of, and selects its contex
   expect(places.filter((place) => !isOfItsContext(place))).toEqual([]);
 
   // A slow drag over it all stands at every place the steps do.
-  const stepped = await placesStepped(page, ['F11', 'F10', 'F9'], 6);
+  const stepped = await placesStepped(page, ['F11', 'F10'], 6);
   expect(stepped.size).toBeGreaterThan(8);
   const dragged = await draggedSlowly(page);
   expect([...stepped].filter((place) => !dragged.has(place))).toEqual([]);

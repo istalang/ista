@@ -59,7 +59,12 @@ import {
   stretchesOf,
   stretchOf,
 } from '../../history/stretches.ts';
-import { besideOnTrack, nextStretch, onTrack, stretchBefore } from '../../history/track-stretches.ts';
+import {
+  besideOnTrack,
+  nextStretch,
+  onTrack,
+  stretchBefore,
+} from '../../history/track-stretches.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { StepAsked, StepWay, StretchPlaces } from '../../protocol/page-commands.ts';
 import { type JobNamed, type RanBy, ranOf, streamOf, trackOf } from '../../protocol/ran-by.ts';

@@ -238,7 +238,7 @@ function FrameBody({ view, loadPanel, code, edits, question, title }: PageOver):
   const [paths] = usePathsKept();
   // Asked once for the page: the timeline's tracks and every mount of the run's buttons read it.
   const places = usePlaces(session, paths);
-  const actions = useRunActions(session, places, paths);
+  const actions = useRunActions(session, paths);
   const unsaved = useSyncExternalStore(code.unsaved.subscribe, code.unsaved.get);
   const { message, askReset } = useMessage(view, session, question, (file) => unsaved.has(file));
   useRunKeys(actions);

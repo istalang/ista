@@ -7,7 +7,6 @@ import { ownCodeShown, type View } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { usePlayground } from '../../../kit/session/use-playground.ts';
 import { baseSessionOf } from '../../base-session.ts';
-import { usePlaces } from '../places-asked.ts';
 import { RunActionsGiven, useRunActions, useRunKeys } from './run-actions.ts';
 import { RunButtons } from './run-buttons.tsx';
 
@@ -21,7 +20,7 @@ interface Over {
 export function Twice({ view }: Over): ReactNode {
   usePlayground(view);
   const session = baseSessionOf(view, undefined, silent);
-  const actions = useRunActions(session, usePlaces(session, ownCodeShown), ownCodeShown);
+  const actions = useRunActions(session, ownCodeShown);
   useRunKeys(actions);
   return (
     <RunActionsGiven value={actions}>

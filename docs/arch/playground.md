@@ -241,8 +241,9 @@ states for the whole program.
 ## Stepping
 
 A step of a debugger is one command, `stepTo`: from a place, in one stream, `back`, `over`, `into`
-or `out`, or to the next line another context runs (`context`). The session answers where it
-stands, for what already ran and for what the step lets run alike.
+or `out`. The session answers where it stands, for what already ran and for what the step lets
+run alike. No step goes to "the next context": into enters the one a line starts, and any other
+is a row to press.
 
 - **A step stands on a statement or on a call written in it, never on a line** (a *stand*,
   `src/playground/history/steps/stands.ts`): `foo(bar(1), baz(2))` is three, in the order they run, a
@@ -279,17 +280,26 @@ stands, for what already ran and for what the step lets run alike.
   back, as it holds the clock while playing. It stops short (`short`) where what it steps waits
   for the person (`src/playground/history/person-awaited.ts`): by itself, where nothing else it waits
   for can come; through the contexts it awaits, at any call open for the person, even beside a
-  timer, or a context reminded for ever would run the clock on for ever. The page names that call,
-  and Next context goes to whose it is, nothing run. It stops short too where nothing is left to
+  timer, or a context reminded for ever would run the clock on for ever. The page names that call.
+  It stops short too where nothing is left to
   let through, or as the person does something else to the pace, a pause among it.
 - **A track is stepped as one** (`session/run/places-stepped.ts`): a context's lines and its
   jobs' are walked in the order they ran, from the stream of the place stood on. Over, out and
   back run whole a job delegated beneath the line stood on; only into enters it. Over and out
   enter no job at all: a line awaiting the future of a job delegated lines before is gone over to
   the next line of the one stepping, where back enters a job that ran between. A start has none
-  of the lines of the jobs it serves. Into lands on the first step of a block a job runs, as of
-  any block, and enters a context its step makes (`runtime.once("k") { … }`) at that block's
-  first step, the page selecting it; a context made before is passed, as over and out pass both.
+  of the lines of the jobs it serves.
+- **Into enters what its stand begins** (`session/run/places-stepped.ts`): a stand that holds the
+  future of a context or of a job which had not begun by the place stood at is entered at that
+  one's first stand, the page selecting it, however many lines of the one stepping ran before it
+  began. So `runtime.once("k") f()` and `runtime.delegate f()` are entered, with a block or
+  without, awaited or kept for later, each turn of a loop into its own, as is the `await` of one
+  still to begin. Which it holds is read off the record's values (`session/record/futures-held.ts`),
+  those the stream held first at that stand before any handed on: a call that makes a context
+  says so nowhere else, and an async call's return is the end of its body. Its own call's code,
+  where shown, is entered first. One begun before is passed, as over and out pass all. One not
+  begun is waited for while the run goes on, and given up for the stepper's next line where it
+  ran no stand shown or nothing is left to let it begin.
 - **One answer, "is this path shown", decides what a step enters and what the timeline draws**
   (`PathsShown`, `src/playground/protocol/seen/paths-shown.ts`): the paths a person ticked, as prefixes
   of module paths, the nearest said deciding, and at first the program's own (`/pkg`) alone. The
@@ -311,12 +321,12 @@ stands, for what already ran and for what the step lets run alike.
 - **Every place a step can stand on is one place of the run** (`placesOf`,
   `src/playground/history/places.ts`), which the page asks for as the run goes on (`places`) and
   drags its line over: held to the steps by a test that explores each from each.
-- **Next context** goes to the next stretch of another track's that ran a line: another than the track
-  of the place looked at, whoever is selected, so each press goes on from where the last one came
-  to. A wait resumed on the line
-  it stood on, to wait again, shows nothing new and is passed; so is the work of a path not shown. It never goes back in time: where nothing of another's ran
-  later and the one gone to is where it waits, a place before the one looked at, the page looks at
-  the present with that context selected.
+- **Step back undoes the step forward** (`playground/view/pace/controls/steps-taken.ts`): the
+  page keeps where each step over, into or out began, and goes back there, that context selected,
+  while it stands where the step came to. Two ways lead to one place, so no rule of the record
+  can say where a step came from. From a place no step came to (clicked, dragged or played to)
+  back is the session's: the stand before, in the frame stood in, which is where a step over
+  would have come from.
 - **The page stands where the answer says** (`playground/view/pace/controls/stepping.ts`),
   that context selected. A step stopped short leaves it at the present, saying why in a note over the
   page, which moves nothing under it and is gone once the page is of another place, run or build.

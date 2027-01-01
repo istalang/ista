@@ -254,7 +254,7 @@ it('moves over the shop’s own lines, both ways, whatever its library ran', {
   // The way on shows the same again.
   expect(await walkedOn(page, back.length - 1)).toEqual(back.toReversed().slice(1));
   // A slow drag over it all stands at every place the steps do.
-  const stepped = await placesStepped(page, ['F10', 'F11', 'F9'], 12);
+  const stepped = await placesStepped(page, ['F10', 'F11'], 12);
   const dragged = await draggedSlowly(page);
   expect([...stepped].filter((place) => !dragged.has(place))).toEqual([]);
   // A save made in the library is gone to from its row, whatever the line passes over.

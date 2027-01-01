@@ -15,8 +15,6 @@ import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { b, main, session } from './stepping.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
-const line8 = /^8/u;
-const line13 = /^13/u;
 
 /** Whether a context's job was told awaiting the call its live code made. */
 const jobAwaits = ({ moments }: Viewed) =>
@@ -169,7 +167,9 @@ describe('stepping where the record ends', () => {
     const from = { moment: moments.findLastIndex((moment) => moment?.stream === 'start:main') };
     expect(await step('over', main, from)).toEqual({ place: from, short: 'person', call: 1 });
     // Who asks is the context's job, where its live code awaits the call.
-    const place = { moment: view.get().moments.findLastIndex((each) => each?.stream === 'job:0:0:k') };
+    const place = {
+      moment: view.get().moments.findLastIndex((each) => each?.stream === 'job:0:0:k'),
+    };
     expect(view.get().clock).toBe(clock);
     // The context's own wait goes on by its timer, whatever its job ran since it stood there:
     // stepped as a page steps it from the place looked at, the job's.
