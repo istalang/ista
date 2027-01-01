@@ -13,16 +13,20 @@
  * - **A context's lines and its jobs' are walked as one** (the canvas, A job's work): a step lands
  *   in its own stream by the rule of one stream, or on the nearest line another stream of its
  *   track ran, whichever the run came to first; back, whichever it came to last. So a step from a
- *   `delegate` goes into the job's lines, and from a job's last back to its context's. Never to
- *   the words stood on (../../history/steps/spots.ts `isWithinWordsOf`): a job that runs what its
- *   `delegate`'s own call wrote is no step from it.
- *   Nor, over, out or back, into a job the line gone over delegated, itself or by what it
+ *   `delegate` goes into the job's lines, and from a job's last back to its context's. A block
+ *   handed to the `delegate` is the job's to run, and its first step is where a step into lands,
+ *   as in any block: among the call's own words, and a place of its own all the same.
+ *   Never, over, out or back, into a job the line gone over delegated, itself or by what it
  *   calls: a line is run whole, its jobs with it, and only a step into enters them. Nor, over or
  *   out, into any job at all: a line that awaits the future of a job delegated lines before is
  *   gone over to the next line of the one stepping (the human's ruling). Back does enter one that
  *   ran between: it is where the track last stood.
  *   Nor to a line behind the place looked at (`StepAsked.after`): a context stepped from where
  *   it waits goes on by its own wait, whatever its job ran since it stood there.
+ * - **A step into enters a context it makes** (the lead's ruling, for the human): a call whose
+ *   block another context runs (`runtime.once("k") { … }`) is entered at that block's first step
+ *   where this track made the context past the place stood at, and the run came to it before the
+ *   next line of the one stepping. One made before is passed, as over and out pass both.
  * - **The stream stepped in is the one the place stood on is of,** where that is of the track
  *   asked for: a step that landed in a job goes on from there in the job, whoever is selected.
  * - **A job that has begun no line** has no line of its own to fall back on, as a start has (a
@@ -30,10 +34,8 @@
  *   library's only where asked. Most jobs of a library are its own code throughout.
  */
 
-import type { Site } from '../../../runtime/observer/sites.ts';
 import { among, lastMomentOf, placesOf, stoodAtEnd, stoodFrom } from '../../history/places.ts';
 import type { FrameOf } from '../../history/steps/calls-told.ts';
-import { isWithinWordsOf } from '../../history/steps/spots.ts';
 import {
   type Stand,
   type StepOutline,
@@ -59,7 +61,14 @@ import {
   stretchBefore,
 } from '../../history/track-stretches.ts';
 import type { StepAsked, StepWay, StretchPlaces } from '../../protocol/page-commands.ts';
-import { type JobNamed, type RanBy, ranOf, streamOf, trackOf } from '../../protocol/ran-by.ts';
+import {
+  type JobNamed,
+  type RanBy,
+  ranOf,
+  sameTrack,
+  streamOf,
+  trackOf,
+} from '../../protocol/ran-by.ts';
 import type { PathsShown } from '../../protocol/seen/paths-shown.ts';
 import type { Place } from '../../protocol/seen/place.ts';
 
@@ -72,6 +81,8 @@ interface Seams {
   readonly stackAt: (stream: string, step: number) => readonly FrameOf[];
   /** The last step a job's context had run of its own as it delegated the job. */
   readonly delegatedAfter: (job: JobNamed) => number | undefined;
+  /** What of the program made a context; none of one a start of the session's made. */
+  readonly madeBy: (context: string) => RanBy | undefined;
 }
 
 /** The steps of a stream a step runs whole: from the first, up to and not `to`. */
@@ -102,8 +113,6 @@ interface StandSought extends Pick<StepAsked, 'paths'> {
   /** The moment it is sought past, or with `back` before. */
   readonly moment: number;
   readonly back?: boolean;
-  /** The words stood on, none of which is a place to go to. */
-  readonly not?: Site | undefined;
 }
 
 const nowhere: StoodOn = { stand: undefined, after: -1, stack: [] };
@@ -161,16 +170,43 @@ export class PlacesStepped {
     // Forward, only a step into enters a job: over and out come to a line of the one stepping,
     // or from a job's end to its context's.
     const enters = back || way === 'into';
+    const isMade = way === 'into' ? this.#madeAfter(stream, from.moment) : () => false;
     return this.#standOf({
       of: (each) =>
-        isBeside(each) &&
-        (enters || !('job' in ranOf(each))) &&
-        !this.#isDelegatedIn(each, stream, whole),
+        isMade(each) ||
+        (isBeside(each) &&
+          (enters || !('job' in ranOf(each))) &&
+          !this.#isDelegatedIn(each, stream, whole)),
       moment: back ? from.moment : Math.max(from.moment, after?.moment ?? -1),
       paths,
       back,
-      not: standing.stand?.site,
     });
+  }
+
+  /**
+   * Whether a stream is of a context that the track of `stream` made past the moment numbered
+   * `moment` (the banner): its own, or a job's of it.
+   */
+  #madeAfter(stream: string, moment: number): (each: string) => boolean {
+    const maker = ranOf(stream);
+    const made = new Map<string, boolean>();
+    const isMade = (context: string): boolean => {
+      const by = this.#seams.madeBy(context);
+      const own = streamOf({ context });
+      const began = this.#seams.moments().find((each) => each.stream === own);
+      return (
+        by !== undefined && sameTrack(by, maker) && began !== undefined && began.moment > moment
+      );
+    };
+    return (each) => {
+      const track = trackOf(ranOf(each));
+      if (!('context' in track)) {
+        return false;
+      }
+      const known = made.get(track.context) ?? isMade(track.context);
+      made.set(track.context, known);
+      return known;
+    };
   }
 
   /** Whether `job` is a stream of a job that `stream`, its context's own, delegated within `steps`. */
@@ -249,7 +285,7 @@ export class PlacesStepped {
    * The first stand of the next stretch, of the streams `of` says, that began one past the moment
    * numbered `moment`; with `back`, the last stand of the last such stretch before it.
    */
-  #standOf({ of, moment, paths, back = false, not }: StandSought): Place | undefined {
+  #standOf({ of, moment, paths, back = false }: StandSought): Place | undefined {
     const stretches = stretchesOf(this.#seams.moments());
     const owned = stepsOwned(stretches);
     const streams = new Map<string, readonly Stand[]>();
@@ -257,8 +293,7 @@ export class PlacesStepped {
       const stood =
         streams.get(stretch.stream) ?? standsShown(this.#seams.outline(stretch.stream), paths);
       streams.set(stretch.stream, stood);
-      const its = among(stood, owned.get(stretch));
-      return not === undefined ? its : its.filter(({ site }) => !isWithinWordsOf(site, not));
+      return among(stood, owned.get(stretch));
     };
     const sought = { of, ran: (stretch: Stretch) => begun(stretch).length > 0 };
     const found = back

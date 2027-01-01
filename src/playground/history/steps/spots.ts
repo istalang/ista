@@ -13,10 +13,6 @@ const wordsOf = (site: Site): { readonly from: SitePoint; readonly to: SitePoint
 const isSamePoint = (one: SitePoint | undefined, other: SitePoint | undefined): boolean =>
   one?.line === other?.line && one?.column === other?.column;
 
-/** Whether the point `one` comes before `other` in their module's text. */
-const isBefore = (one: SitePoint, other: SitePoint): boolean =>
-  one.line < other.line || (one.line === other.line && one.column < other.column);
-
 /** Whether `one` and `other` are of the same words: the one rule of where a step stands. */
 export function isSameSpot(one: Site, other: Site | undefined): boolean {
   if (other === undefined || one.module !== other.module) {
@@ -24,21 +20,6 @@ export function isSameSpot(one: Site, other: Site | undefined): boolean {
   }
   const [its, others] = [wordsOf(one), wordsOf(other)];
   return isSamePoint(its.from, others.from) && isSamePoint(its.to, others.to);
-}
-
-/**
- * Whether `inner` is among the words `outer` is of, itself included: what the block handed to a
- * call wrote is that call's own words. Of an `outer` that says no words, on its line.
- */
-export function isWithinWordsOf(inner: Site, outer: Site | undefined): boolean {
-  if (outer === undefined || inner.module !== outer.module) {
-    return false;
-  }
-  const [its, around] = [wordsOf(inner), wordsOf(outer)];
-  if (around.to === undefined) {
-    return its.from.line === around.from.line;
-  }
-  return !(isBefore(its.from, around.from) || isBefore(around.to, its.to ?? its.from));
 }
 
 /**

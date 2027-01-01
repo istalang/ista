@@ -156,6 +156,11 @@ export class StartsAndContexts {
     return (this.#of(of)?.heard ?? []).map(({ wait }) => this.awaited(of, wait));
   }
 
+  /** What of the program made the context `name`, as its commits said; none of one no code made. */
+  madeBy(name: string): RanBy | undefined {
+    return this.#context(name)?.parent;
+  }
+
   #of(of: RanBy): Kept | undefined {
     return this.#streams.get(streamOf(of));
   }

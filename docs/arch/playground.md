@@ -253,9 +253,9 @@ stands, for what already ran and for what the step lets run alike.
   Which words a stand is of, the build says (docs/arch/codegen.md, "Recording"); a `Site` carries
   them (`words`), and the editor marks them over the line's mark, every line of a call's block,
   the line marked being the one they begin on.
-- **One rule says whether two stands are the same spot** (`isSameSpot`, `history/steps/spots.ts`), and beside it what a
-  call's words hold (`isWithinWordsOf`) and which lines a wait may be on (`isOnLinesOf`): nothing
-  else compares lines. A breakpoint stays a line's, and stops at its first statement.
+- **One rule says whether two stands are the same spot** (`isSameSpot`, `history/steps/spots.ts`), and beside it
+  which lines a wait may be on (`isOnLinesOf`): nothing else compares lines. What a call's block
+  wrote is among the call's words and a place of its own all the same, whoever runs it. A breakpoint stays a line's, and stops at its first statement.
 - **A stop says its words too,** said once, where the session makes a moment
   (`session/record/named.ts` `frameSite`): a frame stands on the last stand it began, and a wait
   or an end, which say their own place, take the words of the frame they are in (`onWordsOf`). A
