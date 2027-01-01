@@ -9,17 +9,11 @@
  *   model alone says (model/rows-shown.ts), so neither leads into a path not shown.
  */
 
-import {
-  isSamePlace,
-  momentsOf,
-  type Place,
-  type Stretch,
-  stretchOf,
-  type Viewed,
-} from '@istalang/ista/playground';
+import { isSamePlace, type Place, stretchOf, type Viewed } from '@istalang/ista/playground';
 import type { BaseSession } from '../../view/base-session.ts';
 import { lookBack, newestPlace } from '../../view/history/position.ts';
 import { type PlaceDrawn, placeNear, type StretchesLaid } from './model/columns.ts';
+import { columnOf, rankOf } from './model/place-order.ts';
 
 /** Where a key of a slider moves the line. */
 export type SeekKey = 'before' | 'after' | 'farBefore' | 'farAfter' | 'first' | 'newest';
@@ -33,20 +27,6 @@ export interface Seek {
   readonly to: (left: number) => void;
   readonly by: (key: SeekKey) => void;
 }
-
-/** Where `place` comes in `stretch`: before every step where it set it going, after each where it stopped it. */
-export function rankOf({ going }: Stretch, { moment, step }: Place): number {
-  const isGoing = going.some((each) => each.moment === moment);
-  return step ?? (isGoing ? -1 : Number.POSITIVE_INFINITY);
-}
-
-/** The column of `moment` among those of `stretches`. */
-export const columnOf = (stretches: readonly Stretch[], moment: number): number => {
-  const own = stretchOf(stretches, moment);
-  return own === undefined
-    ? stretches.findLastIndex((each) => (momentsOf(each)[0]?.moment ?? 0) <= moment)
-    : stretches.indexOf(own);
-};
 
 /** The place `key` leads to from the place the page of `now` looks at; none where it leads nowhere. */
 export function placeBy(now: Viewed, layout: StretchesLaid, key: SeekKey): Place | undefined {

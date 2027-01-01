@@ -5,6 +5,7 @@
  */
 
 import { stdRoot } from '../names/path-segments.ts';
+import { sourceExtension } from '../names/source-files.ts';
 
 /**
  * The scheme of a std module's document in an editor, `std:<name>.ista`. No file can have it, so a
@@ -13,11 +14,8 @@ import { stdRoot } from '../names/path-segments.ts';
  */
 export const stdScheme = 'std';
 
-/** What a std document's name ends in, as every Ista file's does. */
-export const stdExtension = '.ista';
-
 /** The address of the std module `name`'s document, which a build lists its file by too: `std:time.ista`. */
-export const stdDocumentOf = (name: string): string => `${stdScheme}:${name}${stdExtension}`;
+export const stdDocumentOf = (name: string): string => `${stdScheme}:${name}${sourceExtension}`;
 
 /** A std module's canonical path, which every name and key spells it by: `/std/time`. */
 export function stdModulePath(name: string): string {

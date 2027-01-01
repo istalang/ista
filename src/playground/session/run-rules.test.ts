@@ -48,7 +48,7 @@ describe('a clean start', () => {
     const clean = await until('a new run', ({ run }) => run?.run === (moved.run?.run ?? 0) + 1);
     expect(clean.clock).toBe(startedAt);
     expect(clean.run?.paused).toBe(true);
-    expect(timersOf(clean, false)).toEqual([]);
+    expect(timersOf(clean, 'atOnce')).toEqual([]);
     expect(clean.calls.size).toBe(0);
   });
 });
@@ -58,12 +58,12 @@ describe('a step taken while playing', () => {
     const { done, startMain, leftToPerson, until, view } = testing(buildOf(twoQuestions));
     await startMain();
     await leftToPerson(2);
-    await until('the timer to wait', (viewed) => timersOf(viewed, false).length === 1);
+    await until('the timer to wait', (viewed) => timersOf(viewed, 'atOnce').length === 1);
     expect(view.get().run?.paused).toBe(false);
     await done({ kind: 'step' });
     const stepped = await until(
       'the timer to fire',
-      (viewed) => timersOf(viewed, false).length === 0,
+      (viewed) => timersOf(viewed, 'atOnce').length === 0,
     );
     expect(stepped.run?.paused).toBe(true);
     expect(stepped.clock).toBe(startedAt + 1000);
@@ -122,7 +122,10 @@ describe('a stand-in that says something of its own waits for the person', () =>
       ({ standIns }) => standIns.get('waiting')?.needsPerson === true,
     );
     await startMain();
-    const held = await until('the timer to wait', (viewed) => timersOf(viewed, false).length === 1);
+    const held = await until(
+      'the timer to wait',
+      (viewed) => timersOf(viewed, 'atOnce').length === 1,
+    );
     expect(held.clock).toBe(startedAt);
     expect(held.run).toMatchObject({ life: 'live', paused: false });
     await done({ kind: 'standIn', id: 'waiting', command: false });

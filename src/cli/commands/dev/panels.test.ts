@@ -5,7 +5,7 @@
  */
 
 import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { settledFile } from '../../../../test/project.test-kit.ts';
@@ -95,7 +95,21 @@ describe("a stand-in's panel", () => {
     const file = files[outbox] ?? '';
     settledFile(file, 'import { label } from "./label.ts";\nexport default () => label;\n');
     expect(await module(outbox)).toMatch(throwsOnly);
+    // Where it looked is read too: nothing moved there, the failed bundle stands as a good one does.
+    expect((await panels.read()).map((path) => basename(path))).toContain('label.ts');
+    expect(await panels.changed()).toEqual([]);
     writeFileSync(join(file, '..', 'label.ts'), 'export const label = "Made later";\n');
+    expect(await panels.changed()).toEqual([outbox]);
+    expect(await module(outbox)).toContain('Made later');
+  });
+
+  it('that failed for a file it names without its ending is bundled again once one such is made', async () => {
+    const { panels, module, files } = fixturePanels();
+    const file = files[outbox] ?? '';
+    settledFile(file, 'import { label } from "./label";\nexport default () => label;\n');
+    expect(await module(outbox)).toMatch(throwsOnly);
+    expect(await panels.changed()).toEqual([]);
+    writeFileSync(join(file, '..', 'label.tsx'), 'export const label = "Made later";\n');
     expect(await panels.changed()).toEqual([outbox]);
     expect(await module(outbox)).toContain('Made later');
   });

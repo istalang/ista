@@ -45,15 +45,22 @@ export interface WatchedExterns {
   readonly waits: (call: HostCall) => boolean;
 }
 
-const outcomeOf = (value: unknown): Outcome => ({
-  kind: 'value',
-  json: encodeJson(value ?? null),
-});
-
 const crashOf = (error: unknown): Outcome => ({
   kind: 'crash',
   message: thrownMessage(error),
 });
+
+/**
+ * What a module gave, as its call's outcome: the crash of the call where no JSON holds it, on
+ * every path a module answers by (a value, a promise's, a resolver's), so none ends the runner.
+ */
+function outcomeOf(value: unknown): Outcome {
+  try {
+    return { kind: 'value', json: encodeJson(value ?? null) };
+  } catch (error) {
+    return crashOf(error);
+  }
+}
 
 type Extern = HostExterns[string];
 
@@ -95,14 +102,20 @@ class WatchedCalls {
       const call = given.pop() as HostCall;
       const id = this.#called(key, false, given, call);
       this.#numbers.set(call, id);
+      let value: unknown;
+      let outcome: Outcome;
       try {
-        const value = callHostExtern(extern, given, call);
-        this.#tell({ kind: 'answered', call: id, outcome: outcomeOf(value) });
-        return value;
+        value = callHostExtern(extern, given, call);
+        outcome = outcomeOf(value);
       } catch (error) {
         this.#tell({ kind: 'answered', call: id, outcome: crashOf(error) });
         throw error;
       }
+      this.#tell({ kind: 'answered', call: id, outcome });
+      if (outcome.kind === 'crash') {
+        throw new Error(outcome.message);
+      }
+      return value;
     };
   }
 

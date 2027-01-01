@@ -15,7 +15,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { orNothing } from '../../../project/errno.ts';
+import { orNothing } from '../../../../project/errno.ts';
 
 /** Random bytes in a token: more than anyone guesses, written in 32 characters of an address. */
 const tokenBytes = 24;

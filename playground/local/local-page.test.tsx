@@ -42,7 +42,6 @@ function shown() {
     },
     unsaved,
     asked,
-    dispose: () => undefined,
   };
   render(<LocalPage loadPanel={() => Promise.reject(new Error('none'))} shell={shell} />);
   script.tell(...waiting);

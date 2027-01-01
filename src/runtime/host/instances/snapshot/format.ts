@@ -202,6 +202,6 @@ export const snapshotBody = z.strictObject({
 export type Snapshot = z.output<typeof snapshotBody>;
 
 /** The format's version, bumped with every change to its shape (definition/formats/format.ts). */
-const version = 14;
+const version = 15;
 
 export const snapshotFormat = defineFormat('ista-snapshot', version, snapshotBody);

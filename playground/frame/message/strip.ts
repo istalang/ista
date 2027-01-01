@@ -34,18 +34,24 @@ export interface StripOwn {
   readonly note: string | undefined;
 }
 
+/** What refuses every start, said with why: Run, which cannot be pressed, says only that. */
 function refusedStrip(viewed: Viewed): StripShown | undefined {
   const refusal = startRefusal(viewed);
-  if (refusal?.kind !== 'standIns') {
+  if (refusal === undefined) {
     return undefined;
   }
+  // Only stand-ins may start at another try, and only they said an error to copy.
+  const actions: StripShown['actions'] =
+    refusal.kind === 'standIns'
+      ? [
+          { title: 'Try again', tone: 'plain', does: 'tryAgain' },
+          { title: 'Copy the error', tone: 'ghost', does: 'copy' },
+        ]
+      : [];
   return {
     tone: 'fail',
     words: refusal.why,
-    actions: [
-      { title: 'Try again', tone: 'plain', does: 'tryAgain' },
-      { title: 'Copy the error', tone: 'ghost', does: 'copy' },
-    ],
+    actions,
     ...(refusal.error === undefined ? {} : { copied: refusal.error }),
   };
 }

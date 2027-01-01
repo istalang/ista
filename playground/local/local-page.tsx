@@ -16,7 +16,7 @@ export function LocalPage({
   shell,
   loadPanel,
 }: {
-  /** The page's shell, made and disposed of by the page's entry. */
+  /** The page's shell, made by the page's entry. */
   readonly shell: LocalShell;
   readonly loadPanel: LoadPanel;
 }): ReactNode {

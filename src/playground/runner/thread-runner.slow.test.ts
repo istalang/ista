@@ -101,6 +101,33 @@ describe('a runner in a thread', () => {
     rmSync(scratches, { recursive: true });
   });
 
+  it('is a failed run when a host module ends its thread, and starts again clean', async () => {
+    const leaving = writtenHost(
+      '/pkg/host/leaving.ts',
+      "export default { '/pkg/main.leave()': () => process.exit(3) };",
+    );
+    const left = program(
+      'extern fn leave() -> Int',
+      'live async fn main() -> Int: leave()',
+      'live async fn other() -> Int: 7',
+    );
+    const { startMain, done, ended, until } = testing(buildOf(left, [leaving]), {
+      runners: threadRunner,
+    });
+    await startMain();
+    const failed = await ended();
+    expect(failed.run?.end).toMatchObject({
+      how: 'failed',
+      message: expect.stringContaining('exit code 3'),
+    });
+    await done({ kind: 'start', function: '/pkg/main.other()', arguments: '[]' });
+    const again = await until(
+      'the next run to end',
+      ({ run }) => run?.life === 'ended' && run.run !== failed.run?.run,
+    );
+    expect(again.run?.end).toEqual({ how: 'finished' });
+  });
+
   const looping = program(
     'live async fn main() -> Int:',
     '  let rounds = 0',

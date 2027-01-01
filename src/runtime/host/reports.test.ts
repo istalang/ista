@@ -30,6 +30,11 @@ const source = lines(
   'live async fn failing() -> Int: await runtime.run("bad") boom()',
   'ista fn plain() -> Int: 4',
   'live async fn plainly() -> Int: await runtime.once("p") plain()',
+  'ista async fn guarded() -> Bool:',
+  '  match await runtime.isolate(fn(): boom()):',
+  '    case Err(_): true',
+  '    case _: false',
+  'live async fn guarding() -> Bool: await runtime.once("g") guarded()',
 );
 
 type Program = Parameters<typeof pacedTest>[0];
@@ -171,6 +176,21 @@ describe('what a host hears of a run', () => {
     expect(commits.map(({ calls }) => calls.map(({ kind }) => kind))).toEqual([['began']]);
     // Its end answered the call: none runs on.
     expect(commits.map(({ open }) => open)).toEqual([0]);
+  });
+
+  it('is an isolated instance terminated, as the commit after the one its panic failed', async () => {
+    const { commits } = await heardOf('/pkg/main.guarding()');
+    const isolated = commits.filter(({ instance }) => instance !== 'g');
+    expect(isolated.map(({ state, waits, open }) => [state.kind, waits, open])).toEqual([
+      ['panicked', [], 0],
+      ['terminated', [], 0],
+    ]);
+    expect(isolated.at(-1)).toMatchObject({
+      parent: { kind: 'instance', name: 'g' },
+      own: true,
+      state: { message: 'no' },
+      calls: [],
+    });
   });
 
   it("is a context's panic, as the commit that failed, though a call heard it", async () => {
