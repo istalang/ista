@@ -2,7 +2,6 @@
  * Step back from a place no step came to (docs/arch/playground.md, Stepping): the session's own,
  * which is where a step over would have come from. Said of every place of a run that a step over
  * comes to, over programs drawn at random: back from it, then over, is the place again.
- *
  */
 
 import fc from 'fast-check';

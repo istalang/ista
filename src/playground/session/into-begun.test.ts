@@ -52,6 +52,20 @@ const bareCall = program(
 );
 const bareCallLine = 5;
 
+/** A context kept and never awaited, then lines that await another, or a timer alone. */
+const keptAside = (awaited: readonly string[]) =>
+  program(
+    runtimeImport,
+    "from '/std/time' import * as time",
+    'ista async fn job(n: Int) -> Int: n + 1',
+    'live async fn main() -> Int:',
+    '  const p = runtime.once("p") job(2)',
+    '  const q = 5',
+    ...awaited,
+    '  await time.delay(3h)',
+    '  q',
+  );
+
 /** A context that delegates a job it awaits lines after. */
 const delegatedForLater = program(
   runtimeImport,
@@ -127,6 +141,15 @@ describe('a step into what its stand begins', () => {
     }
   });
 
+  it('enters from a line that waits what that line awaits alone, never a context begun lines before', async () => {
+    const other = await ran(keptAside(['  const r = runtime.once("r") job(q)', '  await r']));
+    const awaited = await other.step('into', main, await other.at(main, 8));
+    expect(other.streamAt(awaited.place)).toBe('context:r');
+    const alone = await ran(keptAside([]));
+    const timed = await alone.step('into', main, await alone.at(main, 7));
+    expect(alone.streamAt(timed.place)).toBe('start:main');
+  });
+
   it('enters a job delegated for later, from its `delegate` and from the `await` it has yet to begin by', async () => {
     const { step, at, streamAt, walked } = await ran(delegatedForLater);
     const delegate = await at(order, 6);
@@ -161,30 +184,50 @@ describe('a step into what its stand begins', () => {
   });
 });
 
-it('leaves its track only for what had not begun, at the first place of that', {
+const jobWords = /delegate|await job/u;
+
+/**
+ * Whether `line`, in its own words, begins or awaits what `stream` is of: the context it names
+ * or awaits the future of, as the programs drawn name them, a job it delegates or awaits.
+ */
+const saysOf = (line: string, stream: string): boolean => {
+  const named = stream.replace('context:', '');
+  return stream.startsWith('job:')
+    ? jobWords.test(line)
+    : line.includes(`"${named}"`) || line.includes(`await ${named.replace('-', '')}`);
+};
+
+/** Each step into of a run of `text` that left its track wrongly, from every place of it. */
+async function enteredWrongly(text: string): Promise<readonly string[]> {
+  const { step, everyPlace, standAt, view, close } = await ran(text);
+  const places = await everyPlace();
+  const { moments } = view.get();
+  const streamAt = ({ moment }: Place) => moments[moment]?.stream ?? '';
+  const firstOf = (stream: string) => places.find(({ place }) => streamAt(place) === stream);
+  const wrong: string[] = [];
+  for (const { place, of } of places) {
+    // biome-ignore-start lint/performance/noAwaitInLoops: one session answers each in turn.
+    const { place: came } = await step('into', of, place);
+    const line = text.split('\n')[((await standAt(place))?.line ?? 0) - 1] ?? '';
+    // biome-ignore-end lint/performance/noAwaitInLoops: as above.
+    const entered = came && streamAt(came);
+    if (came !== undefined && entered !== undefined && !onTrack(of)(entered)) {
+      const began = moments.find(({ stream }) => stream === entered)?.moment ?? -1;
+      const isFirst = isSamePlace(firstOf(entered)?.place ?? place, came);
+      const isRight = began > place.moment && isFirst && saysOf(line, entered);
+      wrong.push(...(isRight ? [] : [`${line.trim()} into ${entered} at ${came.moment}`]));
+    }
+  }
+  close();
+  return wrong;
+}
+
+it('leaves its track only for what its line begins or awaits, not begun yet, at the first place of that', {
   timeout: longTestTimeout,
 }, async () => {
   await fc.assert(
     fc.asyncProperty(steppedProgram, async (text) => {
-      const { step, everyPlace, view, close } = await ran(text);
-      const places = await everyPlace();
-      const { moments } = view.get();
-      const streamAt = ({ moment }: Place) => moments[moment]?.stream ?? '';
-      const firstOf = (stream: string) => places.find(({ place }) => streamAt(place) === stream);
-      const wrong: string[] = [];
-      for (const { place, of } of places) {
-        // biome-ignore lint/performance/noAwaitInLoops: one session answers each in turn.
-        const { place: came } = await step('into', of, place);
-        const entered = came === undefined ? undefined : streamAt(came);
-        const left = came !== undefined && entered !== undefined && !onTrack(of)(entered);
-        const began = moments.find(({ stream }) => stream === entered)?.moment ?? -1;
-        const first = firstOf(entered ?? '')?.place;
-        if (left && (began <= place.moment || first === undefined || !isSamePlace(first, came))) {
-          wrong.push(`${JSON.stringify(place)} into ${entered} at ${JSON.stringify(came)}`);
-        }
-      }
-      expect(wrong).toEqual([]);
-      close();
+      expect(await enteredWrongly(text)).toEqual([]);
     }),
     { numRuns: 20 },
   );

@@ -50,7 +50,7 @@
  */
 
 import { among, lastMomentOf, placesOf, stoodAtEnd, stoodFrom } from '../../history/places.ts';
-import type { FrameOf } from '../../history/steps/calls-told.ts';
+import { callsIn, type FrameOf } from '../../history/steps/calls-told.ts';
 import { isOnLinesOf } from '../../history/steps/spots.ts';
 import {
   type Stand,
@@ -317,7 +317,7 @@ export class PlacesStepped {
       return undefined;
     }
     const moments = this.#seams.moments();
-    for (const isMade of this.#begunBy(stream, stand, (landed ?? last + 1) - 1)) {
+    for (const isMade of this.#begunBy(stream, standing, (landed ?? last + 1) - 1)) {
       const told = moments.filter((each) => isMade(each.stream));
       if (!told.some((each) => each.moment <= from.moment)) {
         const place = this.#standOf({ of: isMade, moment: from.moment, paths });
@@ -330,10 +330,31 @@ export class PlacesStepped {
 
   /**
    * The streams of each context and job the stand `stand` of `stream` begins, its steps going to
-   * `to`: what the run says its calls' futures are of, then what it stopped awaiting.
+   * `to`: what the run says the futures are of, of the calls made under it, then what it stopped
+   * awaiting. Under it by who called whom, never by the steps between alone: across a wait the
+   * stream runs other frames meanwhile, a context's own std code begun lines before among them.
    */
-  #begunBy(stream: string, stand: Stand, to: number): readonly OfStream[] {
-    const begun = this.#seams.begun(stream, stand.step).filter(({ step }) => step <= to);
+  #begunBy(stream: string, { stand, stack }: StoodOn, to: number): readonly OfStream[] {
+    if (stand === undefined) {
+      return [];
+    }
+    const steps = this.#seams.outline(stream);
+    const calls = callsIn(steps, stack);
+    const made = steps.filter(
+      ({ kind, step }) => kind === 'call' && step >= stand.step && step <= to,
+    );
+    const written = new Set(
+      made.flatMap((each) =>
+        each.kind === 'call' && each.parent === stand.frame ? [each.frame] : [],
+      ),
+    );
+    const frameAt = new Map(made.map(({ step, frame }) => [step, frame]));
+    const isUnder = (frame: number | undefined) =>
+      frame !== undefined &&
+      (written.has(frame) || [...calls.callersOf(frame)].some((caller) => written.has(caller)));
+    const begun = this.#seams
+      .begun(stream, stand.step)
+      .filter(({ step }) => step <= to && isUnder(frameAt.get(step)));
     const said = [...begun.map(({ of }) => of), ...this.#awaitedAt(stream, stand)];
     return said.flatMap((each) => streamsOf(each) ?? []);
   }
