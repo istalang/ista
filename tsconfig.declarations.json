@@ -27,7 +27,6 @@
     "src/playground/runner/thread-runner.ts",
     "src/playground/testing/entry.ts",
     "src/playground/testing/run-kits.test-kit.ts",
-    "src/editor/language-service/workspace.ts",
     "src/definition/formats/interface.ts",
     "src/stdlib/ista-source.d.ts",
     "src/definition/formats/avro/avsc-entry.d.ts"
