@@ -51,10 +51,7 @@ async function read<Line>(response: Response, heard: Reader<Line>): Promise<void
 }
 
 /** Settles once the page `shown` tells of is shown, or `closed` aborts, whichever is first. */
-const untilShown = (
-  shown: NonNullable<StreamSeams['shown']>,
-  closed: AbortSignal,
-): Promise<void> =>
+const untilShown = (shown: NonNullable<StreamSeams['shown']>, closed: AbortSignal): Promise<void> =>
   new Promise((resolve) => {
     const done = () => {
       stop();

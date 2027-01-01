@@ -21,7 +21,11 @@ interface Post {
 
 /** A link over a server whose streams and answers the test gives, its pauses held. */
 function scripted() {
-  const streams: { readonly name: string; readonly tell: (line: unknown) => void; readonly end: () => void }[] = [];
+  const streams: {
+    readonly name: string;
+    readonly tell: (line: unknown) => void;
+    readonly end: () => void;
+  }[] = [];
   const posts: Post[] = [];
   const waits: number[] = [];
   let release: () => void = () => undefined;
