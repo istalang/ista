@@ -10,6 +10,7 @@ import {
   type RunEnd,
   ranOfStanding,
   sameRan,
+  trackOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import { contextOwnName, contextWords, startWords } from '../kit/words/names.ts';
@@ -104,7 +105,8 @@ export function ranTree(
     shown(node) || below.length > 0 ? [node, ...below] : [];
   const under = (parent: RanBy | undefined, depth: number): RanNode[] =>
     [...contexts.values()]
-      .filter((context) => sameRan(context.parent, parent))
+      // What a job made is listed under the job's context: a job has a lane, no node.
+      .filter((context) => sameRan(context.parent && trackOf(context.parent), parent))
       .map((context) => ({
         ran: ranOfStanding(context),
         words: contextWords(context),

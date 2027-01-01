@@ -68,6 +68,6 @@ export function marksIn({ byModule, rest, words }: CodeMarks, module: string): M
     marked,
     values,
     ...(rest === undefined ? {} : { rest }),
-    ...(words?.module === module ? { words: { words: words.words, mark: words.mark } } : {}),
+    ...(words?.module === module ? { words: words.words } : {}),
   };
 }

@@ -537,6 +537,9 @@ Done when:
 - A parent hidden by the filter or by Hide returned: the lane is tied to its nearest shown
   ancestor. One function says a lane's shown parent, tested over hidden chains.
 - Lanes, marks, the cursor, the toolbar, row height and colours stay as built.
+- Who made a context names the job that made it, not its track alone: `Commit.parent` is a
+  `Ran`, so a context one of two live jobs made is tied to that job's lane with no guess
+  (added 2027-01-01, `decisions.md`).
 
 ## Close
 

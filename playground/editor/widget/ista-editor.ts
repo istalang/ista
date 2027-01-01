@@ -13,8 +13,8 @@
  * - **Its type is the page's** (`codeType`), measured again once the page's faces are fetched
  *   (../../frame/browser/fonts.ts), or the caret would stand by the fallback's widths.
  * - **The run's marks are decorations** (`mark`): whole lines by their marks' classes
- *   (../../kit/source/line-mark.ts), and what a line changed after its end.
- *   Of the document shown alone, and gone with it.
+ *   (../../kit/source/line-mark.ts), what a line changed after its end, and the step stood on,
+ *   its lines and its words on each (step-parts.ts). Of the document shown alone, and gone with it.
  * - **Its margin takes breakpoints** (breakpoint-margin.ts).
  * - **What a line's comment is, which brackets pair and where a line indents** are the
  *   toolchain's (`@istalang/ista/language-configuration`), the one file VS Code reads in the
@@ -30,14 +30,15 @@ import {
   drawnAs,
   type LineMark,
   markClasses,
+  STEP_LINE,
   STRONG_NUMBER,
+  stepPartClasses,
   strong,
   VALUE_MARK,
-  type WordsMark,
-  wordsClasses,
 } from '../../kit/source/line-mark.ts';
 import { languageId } from '../language/language-id.ts';
 import { type BreakpointMargin, breakpointMargin } from './breakpoint-margin.ts';
+import { type StepPart, stepParts } from './step-parts.ts';
 import { CODE_LABEL, tabPassesUntilEdited } from './tab-key.ts';
 
 /**
@@ -90,35 +91,65 @@ interface EditorMarks {
   readonly values: ReadonlyMap<number, readonly string[]>;
   /** The mark of every line `marked` leaves out. */
   readonly rest?: LineMark | undefined;
-  /** The words stood on, marked over their lines' own marks. */
-  readonly words?: { readonly words: SiteWords; readonly mark: WordsMark } | undefined;
+  /** The words of the step stood on: its lines are drawn as the step's, whatever their own marks. */
+  readonly words?: SiteWords | undefined;
   /** The lines are of a build older than the code: the run's marks are drawn muted (`drawnAs`). */
   readonly old: boolean;
 }
 
 /**
- * The words `marks` says are stood on, as a decoration of `model`; none of a build older than the
- * code, whose columns may have moved, nor past the text.
+ * The parts of the step `marks` says is stood on, by their lines in `model`; none of a build
+ * older than the code, whose columns may have moved, nor past the text.
  */
-function wordsDecoration(
+function stepIn(
   model: monacoEditor.ITextModel,
   { words, old }: EditorMarks,
-): monacoEditor.IModelDeltaDecoration[] {
-  if (words === undefined || old || words.words.to.line > model.getLineCount()) {
-    return [];
+): ReadonlyMap<number, StepPart> {
+  if (words === undefined || old || words.to.line > model.getLineCount()) {
+    return new Map();
   }
-  const { from, to } = words.words;
-  return [
-    {
-      range: new Range(from.line, from.column, to.line, to.column),
-      options: { className: wordsClasses[words.mark] },
-    },
-  ];
+  return new Map(
+    stepParts(words, (line) => model.getLineMaxColumn(line)).map((part) => [part.line, part]),
+  );
+}
+
+/** The marks saying the code is wrong on a line: a step's line keeps them, drawn as they are. */
+const wrong: ReadonlySet<LineMark | undefined> = new Set(['fail', 'error']);
+
+/**
+ * How a line marked `mark` is drawn over its whole width. A line of the step is the step's,
+ * with its mark's class beside it only to name it: its code is never dimmed.
+ */
+function lineOptions(
+  mark: LineMark | undefined,
+  isOfStep: boolean,
+  old: boolean,
+): monacoEditor.IModelDecorationOptions | undefined {
+  if (isOfStep && !wrong.has(mark)) {
+    const named = mark === undefined || mark === 'dim' ? [] : [drawnAs(mark, old)];
+    return {
+      isWholeLine: true,
+      className: [...named, STEP_LINE].join(' '),
+      // The line's ground runs under its number too: Monaco draws the margin apart.
+      marginClassName: STEP_LINE,
+      lineNumberClassName: STRONG_NUMBER,
+    };
+  }
+  return (
+    mark && {
+      isWholeLine: true,
+      className: drawnAs(mark, old),
+      // A line's own class is its background's: the text of a dimmed line is dimmed by the
+      // same class on the text itself.
+      ...(mark === 'dim' ? { inlineClassName: markClasses.dim } : {}),
+      ...(strong.has(mark) ? { lineNumberClassName: STRONG_NUMBER } : {}),
+    }
+  );
 }
 
 /**
  * `marks` as decorations of `model`: a line's mark over its whole width, its values after its
- * end, and the words stood on over their own stretch.
+ * end, and the step stood on over its own words on each of its lines.
  */
 function decorationsOf(
   model: monacoEditor.ITextModel,
@@ -126,24 +157,20 @@ function decorationsOf(
 ): monacoEditor.IModelDeltaDecoration[] {
   const { marked, values, rest, old } = marks;
   const lines = Array.from({ length: model.getLineCount() }, (_, at) => at + 1);
-  const ofLines = lines.flatMap((line) => {
-    const mark = marked.get(line) ?? rest;
+  const step = stepIn(model, marks);
+  return lines.flatMap((line) => {
     const end = model.getLineMaxColumn(line);
+    const part = step.get(line);
+    const ofLine = lineOptions(marked.get(line) ?? rest, part !== undefined, old);
     const written = values.get(line) ?? [];
     return [
-      ...(mark === undefined
+      ...(ofLine === undefined ? [] : [{ range: new Range(line, 1, line, end), options: ofLine }]),
+      ...(part === undefined
         ? []
         : [
             {
-              // A line's own class is its background's: the text of a dimmed line is dimmed by
-              // the same class on the text itself.
-              range: new Range(line, 1, line, end),
-              options: {
-                isWholeLine: true,
-                className: drawnAs(mark, old),
-                ...(mark === 'dim' ? { inlineClassName: markClasses.dim } : {}),
-                ...(strong.has(mark) ? { lineNumberClassName: STRONG_NUMBER } : {}),
-              },
+              range: new Range(line, part.from, line, part.to),
+              options: { className: stepPartClasses[part.shape] },
             },
           ]),
       ...written.map((value) => ({
@@ -152,7 +179,6 @@ function decorationsOf(
       })),
     ];
   });
-  return [...ofLines, ...wordsDecoration(model, marks)];
 }
 
 /** Keeps the line last given in sight as `editor` takes another size (kit/source/kept-in-sight.ts). */

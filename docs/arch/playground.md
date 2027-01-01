@@ -43,8 +43,9 @@ programs listing different hosts.
   opened, the source shown.
 - **A start and a context are two kinds,** never told apart by a name: a host names its starts
   and a program its contexts, so one name may be both. Whatever names who ran something (a call,
-  a log, a timer, a context's parent, the selection) is a ref, `{ start } | { context }`
-  (`protocol/ran-by.ts`).
+  a log, a timer, a context's parent, the selection) is a ref, `{ start } | { context }`, or
+  `{ job }` where a job's live code did it (`protocol/ran-by.ts`): a context a job made names that
+  job as its parent, and `trackOf` says whose track it is.
 - **One path for every answer.** A module's result of an asynchronous extern is told to the
   session, never given to the program: the session lets it through (`settle`), as it does a
   person's, so it paces both, and checks both against the call's type by the build's own schemas.
@@ -170,6 +171,10 @@ build always records and exports every start and every exportable public constan
   (`runsWords`, a context's rule: `test("europe")`, bounded, the function never cut), told with the
   job as a context's is (`StatementRecord`: the one call of its `delegate`'s block with its inputs,
   else the block), the whole call and where it was delegated in the name's title; each row is read off the run in `model/rows.ts` beside it.
+  A lane, and a context's row, is tied by a dotted line to the row of what made it (a job's
+  context, a context's `parent`: a start, or the very job), at the mark of the last stretch its
+  maker ran before it began, and back from its end to the stretch that went on with its result
+  (`model/links.ts`); where nothing of its maker is drawn, to the maker's maker, with no line back.
   A job whose own code stands on no line (what it was delegated gave a future back and returned)
   stands on its `delegate`'s at every moment (`Moments`, `lineWithNone`). What awaits a job says
   which (`Awaited.job`), so a future of one that made no call is read by how the job stands; and

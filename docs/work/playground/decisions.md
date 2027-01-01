@@ -756,3 +756,15 @@ away no page is rebuilt for his look; rebuilds are only what QA needs.
 
 **Where it shows.** `plan.md` § P14, P15, P16.
 
+## P16 reaches into the runtime's observer: a context's parent names the job
+
+**Question.** The commit said who made a context by its track alone, so with two live jobs of one context the page guessed which lane made it, and guessed wrong (the phase's reviewer ran it). Fix in the runtime, or keep the guess and file a debt?
+
+**Decided.** Fix it: `Commit.parent` becomes `Ran` (a run or a job), the resident keeps it, protocol 10 to 11, as a commit of its own in P16.
+
+**Why.** The runtime knows the job and dropped it; a guess in the page would draw a wrong line in exactly the case the design is for.
+
+**Alternatives.** Keep the guess and file it: a known wrong line shipped.
+
+**Where it shows.** `plan.md` § P16's last criterion; P16's report; P14 was told, since it reads who made a context.
+

@@ -15,7 +15,7 @@
 import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Answer } from '../../instance-state.ts';
-import type { RunNamed } from '../../observer/runs.ts';
+import type { Ran } from '../../observer/runs.ts';
 import { instanceSeed, seedBytes } from '../../random-draws.ts';
 import type { ContextCallEnd, InvocationEnd } from '../../run/instances/instances.ts';
 import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
@@ -36,7 +36,7 @@ import {
 import type { Residents } from './residents.ts';
 
 /** What calls into a context, and what a context it makes is the child of, where it says. */
-type Caller = CallingProgram & { readonly parent?: RunNamed | undefined };
+type Caller = CallingProgram & { readonly parent?: Ran | undefined };
 
 /** What work entering instances needs of its world. */
 export interface CallsIntoSeams {

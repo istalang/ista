@@ -111,7 +111,8 @@ export interface RowsRead extends Pick<RowsShown, 'isDrawn' | 'isStopDrawn'> {
 const columnsOf = (stretches: readonly Stretch[], stream: string): readonly number[] =>
   stretches.flatMap((stretch, column) => (stretch.stream === stream ? [column] : []));
 
-const laneKey = (context: string, lane: number): string => `lane:${context}:${lane}`;
+/** The key of the row of lane `lane` under `context` (`Track.node.key`). */
+export const laneKey = (context: string, lane: number): string => `lane:${context}:${lane}`;
 
 /** The lanes under each context of those `shown`, `now` the present's column. */
 export const lanesUnder = (
@@ -156,7 +157,7 @@ const personAnswers = ({ moments, calls }: Pick<Viewed, 'moments' | 'calls'>): r
   });
 
 /** The streams whose work `wait` is for: a context's, a job's every attempt; none for a timer or a call. */
-function streamsAwaited(wait: Awaited, { jobs }: Pick<Viewed, 'jobs'>): readonly string[] {
+export function streamsAwaited(wait: Awaited, { jobs }: Pick<Viewed, 'jobs'>): readonly string[] {
   if (wait.kind === 'instance') {
     return [streamOf({ context: wait.instance })];
   }
