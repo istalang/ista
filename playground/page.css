@@ -20,6 +20,8 @@
   --color-bg: oklch(0.15 0.011 250);
   --color-pane: oklch(0.17 0.012 250);
   --color-code: oklch(0.16 0.012 250);
+  --color-step-line: oklch(0.096 0.009 259);
+  --color-step-part: oklch(0.232 0.011 242);
   --color-card: oklch(0.19 0.013 250);
   --color-raise: oklch(0.21 0.014 250);
   --color-hover: oklch(0.24 0.014 250);
@@ -71,7 +73,9 @@
     color-scheme: light;
     --color-bg: oklch(0.965 0.005 250);
     --color-pane: oklch(0.985 0.003 250);
-    --color-code: oklch(0.995 0.002 250);
+    --color-code: oklch(0.972 0.003 248);
+    --color-step-line: oklch(1 0 0);
+    --color-step-part: oklch(0.908 0.01 253);
     --color-card: oklch(1 0 0);
     --color-raise: oklch(0.955 0.006 250);
     --color-hover: oklch(0.93 0.008 250);
@@ -117,21 +121,36 @@
     box-shadow: inset 3px 0 0 var(--color-err);
   }
 
-  .ista-line-replay {
-    background: var(--color-hover);
-    outline: 1px dashed var(--color-ink);
-    outline-offset: -1px;
+  /*
+   * A line holding a piece of the step stood on, a replay's line among them: further from the
+   * text than the code's own ground (darker in the dark theme, lighter in the light one), and
+   * after the marks above, since it is drawn over a line's own mark.
+   */
+  .ista-line-replay,
+  .ista-step-line {
+    background: var(--color-step-line);
+    box-shadow: none;
   }
 
-  /* The words stood on within their line, a call's block and all its lines with it. */
-  .ista-words-at {
-    background: color-mix(in srgb, var(--color-ice) 38%, transparent);
-    border-radius: 2px;
+  /*
+   * The step's words on one of its lines, nearer the text than the code's ground. Over several
+   * lines the parts meet, so each rounds only the corners no other part touches.
+   */
+  .ista-step-part {
+    border-radius: 3px;
+    background: var(--color-step-part);
   }
 
-  .ista-words-replay {
-    background: color-mix(in srgb, var(--color-ink) 20%, transparent);
-    border-radius: 2px;
+  .ista-step-part-first {
+    border-radius: 3px 3px 0 0;
+  }
+
+  .ista-step-part-middle {
+    border-radius: 0 3px 3px 0;
+  }
+
+  .ista-step-part-last {
+    border-radius: 0 0 3px 3px;
   }
 
   .ista-line-link {

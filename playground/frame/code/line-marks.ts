@@ -27,22 +27,13 @@ import {
   streamOf,
   type Viewed,
 } from '@istalang/ista/playground';
-import type { LineMark, WordsMark } from '../../kit/source/line-mark.ts';
+import type { LineMark } from '../../kit/source/line-mark.ts';
 import { type FutureWords, recordedWords } from '../../kit/words/recorded.ts';
 import { ranTree } from '../../view/ran.ts';
 
-/** The words stood on, and the mark they are stood on by. */
-interface WordsStood {
-  readonly words: SiteWords;
-  readonly mark: WordsMark;
-}
-
-/** The words `stood` stands on, in their module, marked as `mark`; none where it says none. */
-const wordsStood = (
-  stood: Site | undefined,
-  mark: WordsMark,
-): Pick<CodeMarks, 'words'> | undefined =>
-  stood?.words && { words: { module: stood.module, words: stood.words, mark } };
+/** The words `stood` stands on, in their module; none where it says none. */
+const wordsStood = (stood: Site | undefined): Pick<CodeMarks, 'words'> | undefined =>
+  stood?.words && { words: { module: stood.module, words: stood.words } };
 
 /** The marks of one file's lines. */
 export interface Marks {
@@ -50,15 +41,16 @@ export interface Marks {
   readonly values: ReadonlyMap<number, readonly string[]>;
   /** The mark of every line `marked` leaves out; none while the program is looked at as it stands. */
   readonly rest?: LineMark;
-  /** The words stood on, where they are this file's. */
-  readonly words?: WordsStood;
+  /** The words of the step stood on, where they are this file's. */
+  readonly words?: SiteWords;
 }
 
 /** The marks of every module's lines. */
 export interface CodeMarks {
   readonly byModule: ReadonlyMap<string, Pick<Marks, 'marked' | 'values'>>;
   readonly rest?: LineMark;
-  readonly words?: WordsStood & { readonly module: string };
+  /** The words of the step stood on, and the module they are written in. */
+  readonly words?: { readonly module: string; readonly words: SiteWords };
 }
 
 /**
@@ -144,7 +136,7 @@ export function standingMarks(viewed: Standing, stood: Site | undefined): CodeMa
       of(at.module).marked.set(at.line, 'error');
     }
   }
-  return withLink({ byModule, ...wordsStood(stood, 'at') }, viewed.source);
+  return withLink({ byModule, ...wordsStood(stood) }, viewed.source);
 }
 
 /**
@@ -210,5 +202,5 @@ export function lookedMarks(
   if (stood !== undefined) {
     of(stood.module).marked.set(stood.line, 'replay');
   }
-  return { byModule, rest: 'dim', ...wordsStood(stood, 'replay') };
+  return { byModule, rest: 'dim', ...wordsStood(stood) };
 }
