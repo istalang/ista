@@ -768,3 +768,19 @@ away no page is rebuilt for his look; rebuilds are only what QA needs.
 
 **Where it shows.** `plan.md` § P16's last criterion; P16's report; P14 was told, since it reads who made a context.
 
+## A hidden path is never stood on, the present included (P14 reopened)
+
+**Question.** After your finding (a job's return shown at the library's `once.ista:52` with `/pkg` alone shown), the fix covered places looked back at. At the present, a context paused or waiting inside a hidden library still showed the library's line. Fix that too?
+
+**Decided.** Yes, by the same rule: a stop inside a hidden path stands on the shown line that called it, and is no place where no shown line did.
+
+**Why.** Your words were that the filter decides what is stepped into and shown; a second rule for the present would be the same defect again.
+
+**Left as built, for you to overrule.**
+- Selecting something the filter hides entirely (from the Contexts panel, a breakpoint in a library) still draws that one row.
+- The call stack still lists a hidden path's frames.
+- A failure inside a library stands on the line that began its context, not on the program's line that called the library.
+- With a breakpoint between a line and the context it begins, Step into stops at the breakpoint first.
+
+**Where it shows.** `reports/p14.md`, section REOPENED.
+
