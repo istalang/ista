@@ -16,8 +16,8 @@
  *   watches, and what live code alone awaits, a host's filling and a call into a context
  *   (`Future.outside`), neither ever in a snapshot.
  *   Anything else is `other`, once per call.
- * - **A wait is the job's whose live code waits** (`WaitOf.job`): the job its call runs, or a call
- *   awaiting it does, so a run serving jobs tells its own waits and each
+ * - **A wait is the job's whose live code waits** (`WaitOf.job`): the job its call began, or was
+ *   started in (executions.ts `jobOf`), so a run serving jobs tells its own waits and each
  *   job's apart (observer/runs.ts `JobRan`). A job's is told with no written frame left in its
  *   chain too, at no line: what it delegated gave back a future and returned, and the job waits
  *   on it all the same. The reply that follows is the loop's own call, no job's (runtime.ista
@@ -34,6 +34,7 @@ import { isWritten } from '../compiled/traces/written-code.ts';
 import type { Execution, Frame } from '../objects/execution.ts';
 import { Future } from '../objects/future.ts';
 import type { Run } from '../run.ts';
+import { jobOf } from './executions.ts';
 
 /** A wait, and the job whose live code it is; none for one of the run's own code. */
 export interface WaitOf {
@@ -50,7 +51,7 @@ export function waitsWithJobs(run: Run): readonly WaitOf[] {
     const causes = causesOf(run, parked);
     const chain = [parked.frame, ...run.executions.awaitersOf(parked)];
     const own = chain.find((each) => isWritten(run.tables, each.function));
-    const job = chain.find((each) => each.execution.job !== undefined)?.execution.job;
+    const job = jobOf(parked);
     if (causes.length === 0 || (own === undefined && job === undefined)) {
       return [];
     }

@@ -84,6 +84,37 @@ const twoMakers = program(
   '  await runtime.once("k") pair()',
 );
 
+/** A job that makes a context, keeps it, waits for something else, and only then awaits it. */
+const keptThenAwaited = program(
+  "from '/std/runtime' import * as runtime",
+  "from '/std/time' import * as time",
+  'ista async fn deep(n: Int) -> Int:',
+  '  await time.delay(5s)',
+  '  n',
+  'live async fn child(n: Int) -> Int:',
+  '  const kept = runtime.once("deep") deep(n)',
+  '  await time.delay(1s)',
+  '  await kept',
+  'ista async fn holds(n: Int) -> Int:',
+  '  await runtime.delegate child(n)',
+  'live async fn main() -> Int:',
+  '  await runtime.once("k") holds(1)',
+);
+
+/** A context whose job has returned long before it awaits its result. */
+const readyBefore = program(
+  "from '/std/runtime' import * as runtime",
+  "from '/std/time' import * as time",
+  'live async fn quick(n: Int) -> Int:',
+  '  n',
+  'ista async fn late() -> Int:',
+  '  const ready = runtime.delegate quick(1)',
+  '  await time.delay(1m)',
+  '  await ready',
+  'live async fn main() -> Int:',
+  '  await runtime.once("k") late()',
+);
+
 /** A library whose context has a job make another context, which runs what it was handed. */
 const kit = program(
   "from '/std/runtime' import * as runtime",
@@ -202,6 +233,24 @@ describe('the lines of the timeline', () => {
       ]),
     );
     expect(lines.filter((line) => line.includes('context:x'))).toHaveLength(4);
+  });
+
+  it('tie a context a job made, kept and awaited only later to that job, and back to it', async () => {
+    expect(said(await laidOut(keptThenAwaited))).toEqual(
+      expect.arrayContaining([
+        'started context:deep by lane:k:0',
+        'returned context:deep to lane:k:0',
+      ]),
+    );
+  });
+
+  it('have no line back from a result ready before its maker awaits it', async () => {
+    // An await that finds its result ready stands on nothing, and nothing told says it went on.
+    expect(said(await laidOut(readyBefore))).toEqual([
+      'started context:k by start:main',
+      'started lane:k:0 by context:k',
+      'returned context:k to start:main',
+    ]);
   });
 
   it('have no line back from what its maker never awaits', async () => {

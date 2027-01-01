@@ -47,6 +47,14 @@ const source = lines(
   '  got',
   'live async fn makes() -> String:',
   '  await runtime.once("k") pair()',
+  'live async fn keeping(who: String) -> String:',
+  '  const kept = runtime.once(who) leaf(who)',
+  '  _ = await ask(who)',
+  '  await kept',
+  'ista async fn keeps() -> String:',
+  '  await runtime.delegate keeping("kept")',
+  'live async fn holds() -> String:',
+  '  await runtime.once("k") keeps()',
 );
 
 const main = { kind: 'live', name: 'main' } as const;
@@ -122,6 +130,14 @@ describe('what a host hears of a delegated job', () => {
     expect(parents.get('xa')).toEqual(first);
     expect(parents.get('xb')).toEqual(second);
     expect(parents.get('k')).toEqual(main);
+  });
+
+  it('names the job as what made a context its code started and only kept, awaiting something else first', async () => {
+    const { parents, served } = await heardOf('/pkg/main.holds()');
+    const [began] = served.flatMap(([ran, { kind }]) => (kind === 'began' ? [ran] : []));
+    expect(began).toEqual(job('k'));
+    // Nothing awaits the call that makes it while it is made: who started that call says it.
+    expect(parents.get('kept')).toEqual(began);
   });
 
   it('says of a log its live code wrote that the job did', async () => {
