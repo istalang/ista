@@ -13,8 +13,7 @@
  *   wait says where it is written, not which stand of the line it is in. A stream stops some steps
  *   after it, what it called recorded after it (`main` returning from the line that called a
  *   library).
- * - **Where a call ended, the stand that made it is stood on,** the call out of the way: a step
- *   out of a function lands there.
+ * - **Where a call ended, the stand that made it is stood on** (stood-on.ts).
  * - **Which stands a step may stand on is asked of the paths shown** (protocol/seen/paths-shown.ts),
  *   or of nothing where every one is: stood in code not shown, a step goes on through it.
  */
@@ -23,8 +22,7 @@ import { lastIndexAtMost } from '../../../foundation/structures/collections/sort
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { Site } from '../../../runtime/observer/sites.ts';
 import { isPathShown, type PathsShown } from '../../protocol/seen/paths-shown.ts';
-import { callsIn } from './calls-told.ts';
-import { atItsWords, isOnLinesOf } from './spots.ts';
+import { isOnLinesOf } from './spots.ts';
 
 /** A step of a record, as far as where it stands goes: a `RecordedStep` is one, its values left out. */
 export type StepOutline = { readonly step: number; readonly frame: number } & (
@@ -81,15 +79,6 @@ export const standsOf = (steps: readonly StepOutline[]): readonly Stand[] =>
     }),
   );
 
-/**
- * The site the place at the last of `steps` says (`standStoodOn`): its stand's, at where its
- * words begin (spots.ts `standingAt`), as a frame's is. A statement's step keeps its own place
- * beside its words, which is no line to say of a place.
- */
-export function siteStoodOn(steps: readonly StepOutline[]): Site | undefined {
-  return atItsWords(standStoodOn(steps)?.site);
-}
-
 /** The stands a step may stand on, of those among `steps`: those of the paths `paths` shows. */
 export const standsShown = (steps: readonly StepOutline[], paths: PathsShown): readonly Stand[] =>
   standsOf(steps).filter(({ site }) => isPathShown(paths, site.module));
@@ -101,45 +90,11 @@ export const standStoppedOn = (
 ): Stand | undefined =>
   site === undefined ? stands.at(-1) : stands.findLast((stand) => isOnLinesOf(stand.site, site));
 
-/**
- * The stand stood on at the last of `steps`, a step of its own and no moment: the last begun by
- * then; or, where a call ended, the stand that call returned to (`standReturnedTo`).
- */
-export function standStoodOn(steps: readonly StepOutline[]): Stand | undefined {
-  const last = steps.at(-1);
-  return last === undefined || last.kind === 'statement' || last.kind === 'call'
-    ? standsOf(steps).at(-1)
-    : standReturnedTo(steps, steps.length - 1);
-}
+/** A step's or a stand's number in its record, what either is found by (`lastIndexAtMost`). */
+export const stepOf = ({ step }: { readonly step: number }): number => step;
 
-/**
- * The stand the call that ended at `steps[at]` returned to: the last its nearest caller with one
- * had begun by then. Read of the whole record, whose calls and stands are read once
- * (calls-told.ts, `standsOf`), so asking it of many steps reads nothing anew.
- */
-export function standReturnedTo(steps: readonly StepOutline[], at: number): Stand | undefined {
-  const ended = steps[at];
-  if (ended === undefined) {
-    return undefined;
-  }
+/** The stands of `steps` begun by its step `upTo`, cut from the record's own (`standsOf`), which are read once. */
+export function standsBy(steps: readonly StepOutline[], upTo: number): readonly Stand[] {
   const stands = standsOf(steps);
-  const calls = callsIn(steps);
-  const before = lastIndexAtMost(stands, ({ step }) => step, ended.step);
-  /** The last stand `frame` had begun by then. */
-  const begunBy = (frame: number): Stand | undefined => {
-    for (let index = before; index >= 0; index -= 1) {
-      if (stands[index]?.frame === frame) {
-        return stands[index];
-      }
-    }
-    return undefined;
-  };
-  for (const caller of calls.callersOf(ended.frame)) {
-    // One that ended before waits for nothing, so its stand is none to stand on (stepping.ts).
-    const stand = calls.endOf(caller) > ended.step ? begunBy(caller) : undefined;
-    if (stand !== undefined) {
-      return stand;
-    }
-  }
-  return undefined;
+  return stands.slice(0, lastIndexAtMost(stands, stepOf, upTo) + 1);
 }

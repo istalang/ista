@@ -35,12 +35,13 @@ import { isOnLinesOf, isSameSpot } from './steps/spots.ts';
 import {
   type Stand,
   type StepOutline,
-  standReturnedTo,
   standStoppedOn,
-  standsOf,
+  standsBy,
   standsShown,
+  stepOf,
 } from './steps/stands.ts';
 import { isBegunAgain, waitedBy } from './steps/stepping.ts';
+import { standReturnedTo } from './steps/stood-on.ts';
 import { isStoodOn, linesStoppedOn } from './steps/stops.ts';
 import {
   type Moment,
@@ -69,7 +70,6 @@ export function stoodAtStop(
   stop: Moment,
   { steps, stands }: { readonly steps: readonly StepOutline[]; readonly stands: readonly Stand[] },
 ): (step: number) => boolean {
-  const stepOf = ({ step }: { readonly step: number }) => step;
   const upTo = stop.step ?? -1;
   const lastAt = lastIndexAtMost(stands, stepOf, upTo);
   const last = stands[lastAt];
@@ -86,11 +86,7 @@ export function stoodAtStop(
   // Asked of a stream that returned alone: the stand it returned on is read at the first asking.
   let returnedOn: { readonly step: number | undefined } | undefined;
   const isReturnTo = (step: number): boolean => {
-    const every = standsOf(steps);
-    returnedOn ??= {
-      step: standStoppedOn(every.slice(0, lastIndexAtMost(every, stepOf, upTo) + 1), stop.site)
-        ?.step,
-    };
+    returnedOn ??= { step: standStoppedOn(standsBy(steps, upTo), stop.site)?.step };
     const at = lastIndexAtMost(steps, stepOf, step);
     const returnedTo = steps[at]?.step === step ? standReturnedTo(steps, at) : undefined;
     return returnedTo !== undefined && returnedTo.step === returnedOn.step;

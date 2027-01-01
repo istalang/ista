@@ -6,7 +6,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { siteStoodOn } from '../history/steps/stands.ts';
+import { siteStoodOn } from '../history/steps/stood-on.ts';
 import { ownCodeShown } from '../protocol/seen/paths-shown.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';

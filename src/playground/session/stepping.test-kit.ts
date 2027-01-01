@@ -11,13 +11,8 @@
 import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import type { Site } from '../../runtime/observer/sites.ts';
-import {
-  type Stand,
-  standStoodOn,
-  standStoppedOn,
-  standsOf,
-  statementsOf,
-} from '../history/steps/stands.ts';
+import { type Stand, standStoppedOn, standsOf, statementsOf } from '../history/steps/stands.ts';
+import { standStoodOn } from '../history/steps/stood-on.ts';
 import type { Stepped, StepWay } from '../protocol/page-commands.ts';
 import { type RanBy, ranOf, streamOf } from '../protocol/ran-by.ts';
 import { everyPathShown, ownCodeShown } from '../protocol/seen/paths-shown.ts';
