@@ -292,8 +292,10 @@ is a row to press.
   jobs' are walked in the order they ran, from the stream of the place stood on. Over, out and
   back run whole a job delegated beneath the line stood on; only into enters it. Over and out
   enter no job at all: a line awaiting the future of a job delegated lines before is gone over to
-  the next line of the one stepping, where back enters a job that ran between. A start has none
-  of the lines of the jobs it serves.
+  the next line of the one stepping, and back, which is where a step over comes from, enters
+  none either: what returned is the step back into's to enter. From a job's end a step goes to
+  its context's next place, the line that awaited it woken, as a call returns to its line. A
+  start has none of the lines of the jobs it serves.
 - **Into enters what its stand begins** (`session/run/stepping/places-stepped.ts`): a stand that begins or
   awaits a context or a job which had not begun by the place stood at is entered at that one's
   first stand, the page selecting it, however many lines of the one stepping ran before it
@@ -350,7 +352,7 @@ is a row to press.
   and the examples' runs: a walk of steps, then as many back, passes the same places in reverse.
 - **From a place no step came to** (clicked, dragged or played to) **back is the session's: where
   a step over comes from,** found by the step itself, never by a rule of its own: of the places
-  before, in the stream stood in and for a context its jobs', the nearest from which a step over
+  before, in the stream stood in alone, the nearest from which a step over
   comes here, where its stand began (`PlacesStepped`, a bounded look back, it being nearly
   always the place before). Where no step over comes (a function's or a job's first line, a
   place past its stand), it is the stand before in the frame stood in or its caller's; from a
@@ -367,7 +369,9 @@ is a row to press.
   is the call its frame waited for that ended since it began, whenever that was begun (never one
   deeper), and each job and context it began or awaited that had ended by the place stood on:
   one that runs on has returned nothing. Of them the place the run came to last, in the lane
-  that ran it. Where nothing returned, as at a function's first line, the session answers no
+  that ran it: a lane's last place by the one rule of places, its return, not its last stand.
+  The page looks at that place itself: only a step forward comes to the present, which a lane
+  that ended has its last place as. Where nothing returned, as at a function's first line, the session answers no
   place and the page takes its step back, undoing a step as any. Held by properties over random
   programs and the examples' runs: a step out of where it stands is the line stood on or the
   one before; a lane stood in had ended; and a step out, then back into, then out is the same

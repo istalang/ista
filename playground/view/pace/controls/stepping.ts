@@ -155,12 +155,25 @@ export const isStanding = (viewed: Viewed, place: Place): boolean => {
   return isLast && (position === undefined || isPlaceBefore(place, position));
 };
 
-/** Stands where the step of `of` came to, as the page is by then (`now`), and says why it is short of where it went. */
-function stand(session: BaseSession, now: Viewed, of: RanBy, came: Stepped): void {
+/** A step answered: whose it is, and whether it is one forward. */
+interface StoodFor {
+  readonly of: RanBy;
+  readonly forward: boolean;
+}
+
+/**
+ * Stands where the step of `of` came to, as the page is by then, and says why it is short
+ * of where it went. Only a step `forward` comes to the present: one back is to a place gone by,
+ * which a lane that ended has its last as.
+ */
+function stand(session: BaseSession, { of, forward }: StoodFor, came: Stepped): void {
+  // What the step ran is heard by the time it is answered: what to say of it is read then.
+  const now = session.latest();
   const { place, short } = came;
   const { run } = session.now;
   const ran = place && now.moments[place.moment];
-  if (short !== undefined || (place !== undefined && isStanding(now, place))) {
+  const isPresent = forward && place !== undefined && isStanding(now, place);
+  if (short !== undefined || isPresent) {
     session.look(undefined);
     session.select(short === undefined && ran !== undefined ? ranOf(ran.stream) : of);
   } else if (place !== undefined && run !== undefined) {
@@ -194,7 +207,11 @@ function stepAsked(
  * Where the page of `session` stands by `answer`, a step's of `of`: where the session says, or
  * nowhere else with its refusal said.
  */
-function stoodBy(session: BaseSession, of: RanBy, answer: Answered<'stepTo'>): Stood | undefined {
+function stoodBy(
+  session: BaseSession,
+  stepped: StoodFor,
+  answer: Answered<'stepTo'>,
+): Stood | undefined {
   const came = resultOf(answer);
   const refusal = refusalOf(answer);
   if (came === undefined) {
@@ -203,8 +220,7 @@ function stoodBy(session: BaseSession, of: RanBy, answer: Answered<'stepTo'>): S
     }
     return undefined;
   }
-  // What the step ran is heard by the time it is answered: what to say of it is read then.
-  stand(session, session.latest(), of, came);
+  stand(session, stepped, came);
   return stoodNow(session.latest());
 }
 
@@ -233,7 +249,7 @@ async function askedOf(
   const isAnswered = resultOf(answer)?.place !== undefined || refusalOf(answer) !== undefined;
   return asked.way === 'backInto' && !isAnswered
     ? { kind: 'nothingReturned' }
-    : { kind: 'stood', came: stoodBy(session, of, answer) };
+    : { kind: 'stood', came: stoodBy(session, { of, forward: isStepForward(asked.way) }, answer) };
 }
 
 /**
