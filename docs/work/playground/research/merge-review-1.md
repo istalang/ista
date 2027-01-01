@@ -1,73 +1,71 @@
 ---
-description: the first merge review of the playground branch, verbatim, with who fixes what — read before working on a finding of it
-owner: playground
+description: the merge review of the playground branch at 7935bb937d, verbatim (reviewer noga, r152) — read before triaging or rechecking its findings
 status: active
 applies_to: playground
-last_verified: 2026-12-30
-last_updated: 2026-12-30
+last_verified: 2027-01-01
+last_updated: 2027-01-01
 tags: [playground, review]
 ---
 
-# Merge review 1 (nune, r40): changes required
 
-## Who fixes what
-
-| Finding | Phase reopened |
-|---|---|
-| Must-fix 3, 5, 6, 7; of 10: the log level, `HostAddress`, `paceLive`/`deployedStart` | P4b |
-| Must-fix 1; Integration 1, 2, 3; of 10: `hostsOf` bypassed | P2c |
-| Must-fix 2, 8, 9; of 10: the page state's store; Correctness 1, 2 | P2a |
-| Must-fix 4 and the architecture docs | the lead, after the three merge |
-
-A finding the code contradicts is said in the phase's report, not fixed.
-
-## The review, verbatim
-
-REVIEW: merge (playground, main...playground, 684 files)
+REVIEW: merge
 VERDICT: changes required
 
-A second witness, read by slices (session, runner, toolchain, kit, frame/panels, shells, ORM/docs), nothing run. Validate each finding yourself and decide; none is an instruction.
-The seams the contract spelled exactly held: both shells use `Transport`/`viewOf`, `runnerAt`, `builtFromWorkspace`, `local-addresses.ts`, `page-outputs.ts`; the paced run, the files seam, the LSP off Node, hosts composition and the authored mark each have one home.
+A second witness, not an instruction: validate each point yourself and decide. Evidence: [ran] reproduced by script, [read] traced in code. Not done: full verify, any browser run; most test bodies not read. Cohesion and citations pass.
 
-QUALITY — must fix
-1. DRY / contain complexity — "a workspace's program as a session's build" is written per shell: `src/cli/commands/dev/project-builds.ts` (every module, sha digests, alike-skip, the `source` command) and `playground/web/session/session-host.ts` + `page-program.ts` (`main.ista` alone, document version as digest, skip by identity). Same `ServedProject` → `BuildMade`; only the host list differs. One unit in `src/playground/build/` giving files, build, alike-skip and `source`.
-   cost if unfixed: every change to what a build tells a page is made twice; the web copy is already behind (Integration 1).
-2. No double standards — the built-in panels are not on the plug-in contract (design §2.6): they take `BaseSession` (`playground/view/base-session.ts`), and its members are `PanelSession`'s spelled again: `openedItem` vs `item`, `describedOf` vs `manifest` (raw `viewed.build?.taken?.interface` in 4 more files), raw `send({kind:'start', arguments: encodeJson(…)})` in `start.tsx`/`header.tsx` vs `session.start`, and the `linkedOf` adapter. Make `BaseSession` a `PanelSession` plus the whole-view extras, built by `panelSessionOf`; the three adapters go.
-   cost if unfixed: the contract is exercised by the fixture and the ORM alone, and each new member is spelled twice.
-3. No punning / one shape per concept — "a live run or an instance" has four shapes in the runtime: `Maker {instance}|{live}`, `WaitingTimer.live: boolean`, `RecordStream.durable: boolean`, and `HostCall.effect === undefined` (an idempotency key's absence read as "live", `src/playground/runner/told.ts` `runOf`). The runner holds one converter per shape. One tagged ref on all four, one converter.
-   cost if unfixed: a change to when `effect` is set mis-attributes every call, log and `fills` silently; each new report picks a fifth shape.
-4. Docs anchored to a task folder — ~135 files (banners in `src/playground`, `playground/`, the ORM, `biome.jsonc`, `tsm.json`, `dependency-layers.mjs`, `docs/reuse/playground.md`, `docs/arch/playground.md:15`) cite `docs/work/playground/{design,contracts,plan}.md`, and the plug-in contract (design §4, contracts §2, §3, §6), a public API, has no long-lived home. Promote it into `docs/arch/playground.md` (or the spec) and re-point once.
-   cost if unfixed: every citation dies when the task folder is archived; `citations` does not cover banners.
-5. One edge converts (arch invariant) — `recorded`/`recordStands` carry the runtime's raw events, bigint times included, so the session converts too: `Number(cause.until)` at `session/run/starts-and-contexts.ts:160` beside `runner/told.ts:49`. Convert `of.until` in the runner as it tells (then `awaited` takes one shape), or state the exception in the doc; the first is less code.
-6. Contain complexity — a command whose handler throws ends three ways: in-process rejects, HTTP answers 500 reworded, the worker hand-writes `{kind:'refused', why: String(error)}` (`playground/web/session/session-dispatch.ts:20`). Catch once in `Session.send` (`session.ts:141`); the dispatch's arm goes.
-7. Typed handler table (AGENTS) — how an event kind is kept is spread over `standingOf` (optional, cast), `outlivingRun` and `heldWhole` (`session/event-log.ts:33-54`): a new kind left out compiles and becomes a capped moment. One `satisfies Record<EventBody['kind'], …>`.
-8. DRY, kit — reading a `Shape` is spelled per consumer: a variant's fields (`kit/form/draft.ts:92,165,272`, `value-fields.tsx:266`, `words/values.ts:69`), an item's schema (3×), a field's first draft (3×, `leftToDefault` re-spelled as a literal). `variantFields`/`itemSchema` beside `shapeOf`, one `fieldDraft`.
-9. DRY, panels — how a call or timer stands is worded per panel ('Answered, held' 2×, 'Never answered' 2×, 'Due, held' 2×, 'Paused'/'Replay' 2×, `whoOf` vs `answeredIn`); and counting in words has five homes in two styles (`kit/words/times.ts`, `view/build.ts`, `panels/calls/calls.tsx`, `panels/debugger/status.ts`, the ORM's). One `callStanding` in `view/calls.ts`, the timer's in `view/timers.ts`, one `counted` exported by the kit.
-10. DRY, small, each a few lines: the page state's store beside `stored` (`kit/page-state.ts:30`, its debt ticked paid); the log-level union twice beside `LogLevel` (`protocol/runner-told.ts:96`, `page-events.ts:199`); `HostAddress` field by field beside `rootHost` (`src/live/standalone.ts:70`, `testing/fixture.test-kit.ts:34`, `cli/hosts/program-hosts.ts:57`); `paceLive` and `deployedStart` building the same worlds (`src/runtime/program.ts:586-628`); `hostsOf` bypassed (`website/src/playground/examples.test.ts:42`).
+QUALITY - must fix
+1. Single source of truth - design.md, the spec of this merge, describes another product. §2.1 and the `session.build` row offer a newer build ("switch or stay"); §3 has local sources read-only "with no editor". The code and docs/arch/playground.md have neither. Also false: dev.ts banner (rebuilds on change, read-only sources).
+   cost: the next plug-in is planned on a removed model. Fix: cut design.md to what docs/arch doesn't say, or correct it.
+2. Dead code from removed designs [read]:
+   - `SourceView` (kit/source/source-view.tsx, 198 lines): only a test double draws it. The session still computes `spans` per source for it (build/source-shown.ts).
+   - `sharedExports` / react-exports.json: only tests read it.
+   - `LocalShell.dispose`: no caller.
+   - Kit: `ScopedList`, `Inset`, `Heading` and several unused props.
+   - `Calls.of`, `StepWindow.newest`, `StartRefusal.until`.
+   cost: public kit surface, and frame tests asserting on a renderer no user sees. Fix: delete.
+3. DRY - who ran (`RanBy`) is rebuilt in about 6 places beside the private `ranOfKept` (session/run/streams-kept.ts): run-there, timers-due, projection, event-log, view/ran, line-marks. Move it to protocol/ and use it.
+4. DRY - "is this call the person's" is in history/person-awaited.ts and negated in run-kept.ts `answering`; the asking hosts are derived again in view/pace/controls/stepping.ts. Pacing and Next context can drift apart. One predicate.
+5. DRY - the reconnect loop is written in http-transport.ts and language-link.ts and already differs, which is half of bug 1 below. One loop in line-stream.ts.
+6. Two owners of one path - `Session.made` is public for tests only; both shells use `building`. Make it private.
 
-QUALITY — filed as debt (18 lines appended to docs/work/playground/debts.md)
-stream-steps in `protocol/`; `Awaited` as optionals; failure pair 4× and `AppRequest`; `madeByJob` by search; the page's unbounded fold; `recordingBase.hold`; no light entry for a host half or panel (Result JSON, liveness, `thrownMessage`, unwrapping `done`); `programInterface` in the playground folder; `$ref` 3×; recording inferred from `variables`; `testModulesOf`; two value writers; test kits written thrice; the ORM's names and panel path; `httpTransport.send` before a hello; `Recording.readBack`; questions on `unsettled`, a save's line and number; stale twins in debts.md.
-
-CORRECTNESS
-1. `playground/panels/debugger/contexts.tsx:34` `timerRow` matches a wait's timer by instant alone, where `view/timers.ts:20` matches `of` too: another context's due timer at that instant marks this wait "Due, held". Read `timersOf`.
-2. `kit/form/draft.ts` float: `Number(typed)` takes `0x10`, `0b1` as a Float.
+CORRECTNESS - must fix
+1. page/local/language-link.ts [ran]. `isPosting` is shared by connections: a post that fails after a new one opened leaves its `initialize` unsent, so the server looks away until the tab is hidden and shown. A refused post (413, over 8 MiB) reconnects forever with no pause. Fix: posting state per connection, and a cut connection counts as lost.
+2. Package build inherits NODE_ENV [ran]. verify's slow tier rebuilds under vitest (NODE_ENV=test), leaving a dist whose kit.js uses `jsxDEV` (undefined in production React) and holds /Users/... paths. Publishing that dist ships both. Fix: pin production in the playground build; assert it in the exports test.
+3. runner/watched-externs.ts [ran]: a promise resolving to a non-JSON value throws inside the success handler, so the run ends as a toolchain failure. The synchronous path makes it that call's crash. One encode-or-crash function.
+4. runner/thread-runner.ts [ran]: no `exit` listener, so a host module calling process.exit leaves the run busy forever.
+5. session/run/calls.ts `runEnded` [ran]: only `open` becomes `unanswered`; the protocol says open or held. After pause, answer, stop, the call stays held and `next` still offers it.
+6. session.ts `#start` [ran]: `pacing.begins` runs before the refusal, so a refused start moves an ended run's clock.
+7. dev-playground.ts [ran]: a throw between the watchers and the server (an unwritable ~/.ista/dev) skips `stop()`, and `ista dev` never exits.
+8. runtime log-lines.ts [ran]: `job` leaks into the log JSON of `ista run`, `ista test` and standalone builds, playground or not. Pick the fields.
+9. runtime commits.ts `commitTerminated` [ran]: never tells the observer, so the playground's `terminated` handling is unreachable and an isolated child reads as panicked.
+10. frame/places/panel/panel-read.tsx [read]: a plug-in's `report` or `titleOf` runs outside the error boundary, so one throw blanks the page. playground-plugins.md promises the opposite.
+11. frame/message/strip.ts [read]: an unanswered synchronous extern disables Run, and its worded reason is dropped.
+12. frame/code/line-marks.ts `lookedMarks` [steps ran, overwrite read]: values are keyed by line, so `const twice = list.map { it * 2 }` loses `twice`. Key by stand.
+13. playground/local/disk-edits.ts [logic ran, timing inferred]: a file list asked before a save and heard after it puts the old text back.
+14. ORM WebAssembly driver [ran]: 3.0 binds as an integer (`? / 2` gives 1, Node gives 1.5). Binding errors (empty SQL) become Unavailable, which a transaction retries without end. Add both cases to the shared driver kit.
+15. Snapshot shape changed (`awaitsJob`) with the version still 14, against the file's own rule; the interface format gained required fields at version 1. Bump both. No migration needed.
 
 INTEGRATION
-1. Going to a source line does nothing in the web (design §4.2 `openSource`, §10): `EditedSource` is `{editor, examples}` with no way to hand a line over, the frame only does `setSide('code')` (`frame/frame.tsx:102`), `web-shell.ts` never reads `Viewed.source`, and the web's `files` hold `main.ista` alone, so a site in another module of the example (the shop has them) has no file. Must fix, or a ruling that the web has no source links. Must-fix 1 gives the files; the shell then reveals.
-2. Question: `ista dev` takes hosts from the manifest, the web from `Example.hosts`/`linked`, ignoring the example's own `package.ista`. Likely meant (sqlite-wasm); say so in `examples.ts` and the contract.
-3. `LoadPanel(key, attempt)`: the web ignores `attempt`; check "load it again" promises nothing there.
+1. The steps-within-a-line phase made a stand the unit; `lookedMarks` still uses the line (12).
+2. Runtime to session: the observer contract includes `terminated`, which the runtime never sends (9).
+3. The plug-in contract's own example omits `place`, which the runner requires: playground-plugins.md and spec §17.3. Copied as written, every start is refused.
+4. "Timer held while paused" is decided in timeline-model.ts and debugger/contexts.tsx; the reuse index names `holdsDue`, which is gone. Make `held` a `TimerStands`.
 
-ARCHITECTURE DOC — needs these updates
-- `docs/arch/playground.md`: "the runner is the one edge that converts" (must-fix 5); "nothing is found by searching" (`madeByJob`); line 15 points at the task folder (must-fix 4).
-- `docs/arch/architecture.md`: exports omit `/language-client` and `/playground/kit`.
-- `docs/reuse/playground.md`: `createPlayground`, `stepsFixture`/`variablesFixture`, `streamOf` each listed twice.
-- `docs/spec/17-…/03-host-interface.md`: the commands taking `--constant-fuel` omit `dev`.
-- `playground/README.md:40`: "never `src/`" is untrue of three test files.
-- `design.md` §2.6 is untrue until must-fix 2.
+QUALITY - filed as debt
+15 items -> docs/work/playground/debts.md, "Filed by the merge review" (uncommitted in the worktree; commit it with your fixes).
+
+ARCHITECTURE DOC
+The architecture is as described. Needs updates:
+- architecture.md: LSP sync is Incremental, not Full.
+- definition.md frontmatter: v34 should be 35. runtime.md: `Recordings` is in host/entries/recordings.ts.
+- reuse/playground.md: `mainTabs`, `standingOf` (panels-placed) and `holdsDue` no longer exist; the `ScopedList` rule contradicts Calls.
+- playground/README.md: says the browser keeps breakpoints (not under `ista dev`) and omits editor/.
+- bottom-place.tsx banner contradicts its own wrap.
 
 ROOT CAUSES
-- The contract was exact at the transports and prose above them. Where it named types (`Transport`, `RanBy`, addresses, outputs) the partitions agree; where it said "one unit taking a workspace", "written on the plug-in contract", or nothing (the runtime's name for a run), each partition wrote its own: two builds, two sessions for a panel, four run identities.
-- The record (P4b) joined a protocol designed as "converted at the runner, types only" by letting the runtime's events and the ring's internals cross as they are.
-- The plug-in contract was treated as the task's output, not a product surface: no durable doc, and no light entry a host half or panel takes values from, so its first outside user (the ORM) re-derives liveness, the Result's JSON, counting and hear-then-publish. Several open debts are this one.
-- Panels were written one at a time: `view/` is the right home for "read once, said in each place" and holds the run and the build, not calls or timers.
-- Phases appended to shared docs with no merge pass (twin reuse entries, twin debts, a debt ticked unpaid).
+1. Designs were replaced and the losing side was not removed: the Start panel, the read-only source, offered builds, react-exports. Most of Quality 1-2 and bug 11 come from this. A phase that replaces something should end by deleting it.
+2. Failure paths got a second, weaker route: promise vs synchronous externs, held vs open calls, `exit` vs `error`, `report` vs drawing, terminated vs committed. Merge each pair into one path rather than adding a guard.
+3. State outlives what it belongs to: posting state across connections, a file list across a save. Scope it to its owner and the case disappears.
+4. Contracts live in prose twice (design, arch, plug-in doc, spec) and nothing checks examples or names against the types.
+Clean: run state is not mirrored in the page, one record ring, one stepping rule, one build maker for both shells, and recording costs nothing when off.
+
