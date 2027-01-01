@@ -11,6 +11,7 @@ import {
   ownCodeShown,
   type PathsShown,
   type RanBy,
+  ranOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import {
@@ -52,11 +53,14 @@ const slow = program(
   'live async fn noted(count: Int) -> Int:',
   '  await time.delay(1h)',
   '  count + 1',
+  'live async fn idle() -> Int:',
+  '  await time.delay(1h)',
+  '  0',
 );
 
 const imports = [
   "from '/std/runtime' import * as runtime",
-  "from '/lib/kit/slow' import attempt, noted, patient, relay, thrice, twice",
+  "from '/lib/kit/slow' import attempt, idle, noted, patient, relay, thrice, twice",
 ];
 
 /** Awaits a context of the library's, then one of its own. */
@@ -121,6 +125,19 @@ const handsOver = program(
   '  two',
   'ista async fn order() -> Int:',
   '  await runtime.delegate attempt(mine)',
+  'live async fn main() -> Int:',
+  '  await runtime.once("k") order()',
+);
+
+/** Delegates two jobs of one function of the library's: the first runs its code alone, the second a function handed to it. */
+const handsOverSecond = program(
+  ...imports,
+  'live async fn mine() -> Int:',
+  '  const two = 1 + 1',
+  '  two',
+  'ista async fn order() -> Int:',
+  '  const nothing = await runtime.delegate attempt(idle)',
+  '  nothing + await runtime.delegate attempt(mine)',
   'live async fn main() -> Int:',
   '  await runtime.once("k") order()',
 );
@@ -256,6 +273,24 @@ describe('the timeline, by the paths shown', () => {
     // Each of its own lines before a wait in the library, and its return.
     expect(whole.streams).toEqual(['start:main', 'start:main', 'start:main']);
     expect(dropped.streams).toEqual(whole.streams);
+  });
+
+  it('draws the same of a lane whichever of its jobs is selected: one shown brings no hidden one', async () => {
+    const drawn = await ran(handsOverSecond);
+    const own = await drawn(ownCodeShown);
+    const jobs = own.streams.filter((each) => each.startsWith('job:'));
+    // The job that ran the function handed over, and no stretch of the one that ran the library alone.
+    const [shown = ''] = jobs;
+    expect(new Set(jobs)).toEqual(new Set([shown]));
+    for (const selection of [ranOf(shown), { context: 'k' }, ranOf('start:main')]) {
+      // biome-ignore lint/performance/noAwaitInLoops: one session answers each in turn.
+      const selected = await drawn(ownCodeShown, selection);
+      expect([selected.rows, selected.streams, selected.columns]).toEqual([
+        own.rows,
+        own.streams,
+        own.columns,
+      ]);
+    }
   });
 
   it('draws what is selected whatever its path, all of it', async () => {
