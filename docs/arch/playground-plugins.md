@@ -195,7 +195,7 @@ The kit (`playground/kit/kit.ts`) is what the frame's own panels are built from:
 form for a value of any type of the interface (`Form`), how values, times and who ran something
 are written (`written`, `ranWords`), the links from a row to its source line and to what ran it
 (`SiteLink`, `CallLink`, `RanLink`), a call as an item of a list (`CallItem`) and a list as the
-selection splits it (`scoped`, drawn by `ScopedList`, counted for the tab by `reportOf`). The rule of
+selection splits it (`scoped`, counted for the tab by `reportOf`, what it leaves out said by `Elsewhere`). The rule of
 what a selection covers is the package's (`src/playground/page/panels/scope.ts`), so the fixture's panels,
 which cannot import the kit, count by it too. A plug-in's rows lead, count and read as the built-in
 ones do by using them.

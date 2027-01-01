@@ -103,8 +103,8 @@
 }
 
 /*
- * The marks on a line of code, the same wherever code is shown: the page's editor writes them as
- * decorations by class, and the source read only (kit/source/source-view.tsx) by the same class.
+ * The marks on a line of code: the page's editor writes them as decorations by class
+ * (kit/source/line-mark.ts).
  */
 @layer components {
   .ista-line-at {

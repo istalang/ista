@@ -19,7 +19,7 @@ What a playground is: `docs/arch/playground.md`; a plug-in and its panels:
 
 - `kit/`: what a panel is built from, the frame's own and a plug-in's alike: the blocks
   (`blocks/`), the form of a value of any type (`form/`, over `schema/`), how values, times and
-  names are written (`words/`), the read-only source viewer (`source/`), the binding of a session
+  names are written (`words/`), how code's lines are marked and coloured (`source/`), the binding of a session
   to React (`session/use-playground.ts`) and the page's own state (`page-state.ts`), of which a plug-in's
   panel gets a part of its own. `kit.ts` is
   `@istalang/ista/playground/kit`.
@@ -226,9 +226,10 @@ declarations (`vite.kit.config.ts`, `tsconfig.kit.json`).
   the build puts beside it: a browser given none asks the server's root, where nothing is served.
 - What a panel shares with the page, an entry each at a fixed name (`build/shared-modules.ts`):
   React and the kit, one instance on a page.
-- What tells `ista dev` of them (`build/page-outputs.ts`): the import map, each shared module's
-  export names and its stylesheet's source. The page's class names it reads off the built scripts and HTML.
-- `library/`: the kit for whoever imports it by name, React left to the importer.
+- What tells `ista dev` of them (`build/page-outputs.ts`): the import map and its stylesheet's
+  source. The page's class names it reads off the built scripts and HTML.
+- `library/`: the kit for whoever imports it by name, React left to the importer: `react` and
+  `react-dom` are the package's optional peer dependencies, which only the kit asks for.
 
 `npm run dev` here serves the page from its sources.
 

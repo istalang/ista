@@ -78,13 +78,6 @@ export interface Stepped {
   readonly call?: number;
 }
 
-/** A highlighted span of a source text, as the language service colours it. */
-export interface SourceSpan {
-  readonly start: number;
-  readonly end: number;
-  readonly token: string;
-}
-
 /** Each command, with what it is answered with when it is done. */
 export interface Commands {
   /**
@@ -175,10 +168,10 @@ export interface Commands {
   readonly build: { readonly command: { readonly version?: number }; readonly result: undefined };
   /** In the web: switch to an example's text and host modules, a clean start. */
   readonly example: { readonly command: { readonly id: string }; readonly result: undefined };
-  /** A source file of the build's, by the path the build names it: its text and its highlighted spans. */
+  /** A source file of the build's, by the path the build names it: its text as that build read it. */
   readonly source: {
     readonly command: { readonly file: string };
-    readonly result: { readonly text: string; readonly spans: readonly SourceSpan[] };
+    readonly result: { readonly text: string };
   };
   /**
    * Locally: the project's own files as the disk holds them now, a library's and the std's never

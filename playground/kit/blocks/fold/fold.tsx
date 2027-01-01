@@ -10,26 +10,22 @@
  * - **A section the page is led into is unfolded, once** (led-into.ts): a link to one of its
  *   rows never leads to a folded head, and what is folded after it stays folded. The frame does
  *   the same for its own sections.
- * - **Where a section's body begins is said once** (inset.ts): `Inset` here, a `List`'s rows.
+ * - **A section's rows begin under its title:** a `List` with `inset` (lists/list.tsx).
  */
 
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { usePageState } from '../../page-state.ts';
-import { INSET } from './inset.ts';
 import { foldedKey } from './led-into.ts';
 
 interface Head {
   readonly title: string;
-  /** The title is code, and this stands beside it as code: a function, then its parameters. */
-  readonly detail?: string;
   /** What it holds, counted, at the head's end. */
   readonly count?: ReactNode;
 }
 
 export function Fold({
   title,
-  detail,
   count,
   isOpen,
   onToggle,
@@ -49,14 +45,7 @@ export function Fold({
         <span aria-hidden="true" className="w-3 flex-none text-mute">
           {isOpen ? '▾' : '▸'}
         </span>
-        {detail === undefined ? (
-          <span className="min-w-0 truncate">{title}</span>
-        ) : (
-          <span className="flex min-w-0 font-mono font-normal text-[12.5px]">
-            <span className="flex-none">{title}</span>
-            <span className="truncate text-mute">{detail}</span>
-          </span>
-        )}
+        <span className="min-w-0 truncate">{title}</span>
         {count === undefined ? null : (
           <span className="ml-auto flex-none font-normal text-[12.5px] text-mute">{count}</span>
         )}
@@ -84,9 +73,4 @@ export function Section({
       {children}
     </Fold>
   );
-}
-
-/** A section's body that is no list of rows: a form, set in under the head's title. */
-export function Inset({ children }: { readonly children: ReactNode }): ReactNode {
-  return <div className={`pt-2.5 pb-3 ${INSET}`}>{children}</div>;
 }

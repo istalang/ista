@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writtenPageOutputs } from '@istalang/ista/playground';
 import type { Plugin } from 'vite';
-import { exportNamesOf, sharedFiles } from './shared-modules.ts';
+import { sharedFiles } from './shared-modules.ts';
 
 const workspace = join(import.meta.dirname, '..');
 
@@ -24,18 +24,10 @@ const stylesheet = { file: 'page.css', scanned: 'source(".")', unscanned: 'sourc
 export function pageOutputs(): Plugin {
   return {
     name: 'ista-playground-page-outputs',
-    generateBundle(_options, bundle) {
-      const files = Object.entries(sharedFiles);
-      const exportsOf = (name: string, file: string): readonly string[] => {
-        const chunk = bundle[`${file}.js`];
-        return chunk?.type === 'chunk' && chunk.facadeModuleId?.startsWith('\0') === false
-          ? chunk.exports
-          : exportNamesOf(name);
-      };
+    generateBundle() {
       const written = writtenPageOutputs({
-        imports: Object.fromEntries(files.map(([name, file]) => [name, `./${file}.js`])),
-        sharedExports: Object.fromEntries(
-          files.map(([name, file]) => [name, exportsOf(name, file)]),
+        imports: Object.fromEntries(
+          Object.entries(sharedFiles).map(([name, file]) => [name, `./${file}.js`]),
         ),
         styles: readFileSync(join(workspace, stylesheet.file), 'utf8').replace(
           stylesheet.scanned,
