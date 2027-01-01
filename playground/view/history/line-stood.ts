@@ -1,9 +1,10 @@
 /**
- * The line a place of the history stands on (docs/arch/playground.md, The record), the one home
- * of the rule for a page: **a moment stands on the line its site names, the line that really ran,** the
- * person's or a library's. A stream stops some steps after that line, its calls returned by then
- * and what they ran recorded after it (`main` returning from the line that called a library), so
- * its stack and values are read where the line began.
+ * The step of the line a place of the history stands on (docs/arch/playground.md, The record),
+ * where its stack and values are read: **a moment's are read at the line its site names, the line
+ * that really ran,** the person's or a library's. A stream stops some steps after that line, its
+ * calls returned by then and what they ran recorded after it (`main` returning from the line
+ * that called a library), so they are read where the line began. Which line the page shows it
+ * on is another matter, a hidden path's never (frame/code/code-looked.ts).
  *
  * The steps are asked as a place is resolved, never kept: a record drops its oldest, and a
  * stretch whose steps are gone stands at its moment's own step.

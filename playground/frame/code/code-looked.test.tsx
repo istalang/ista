@@ -5,11 +5,18 @@
  * they are read off changed, which is all that keeps an editor from drawing them again.
  */
 
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { everyPathShown, ownCodeShown, type RecordedStep } from '@istalang/ista/playground';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { scripted } from '../../kit/scripted.test-kit.ts';
 import { usePlayground } from '../../kit/session/use-playground.ts';
 import { waiting } from '../../panels/testing/leave.test-kit.ts';
+import { site, welcomeStop } from '../../panels/testing/leave-history.test-kit.ts';
+import {
+  awaitedInLibrary,
+  jobs,
+  waitingInLibrary,
+} from '../../panels/testing/leave-library.test-kit.ts';
 import { useCodeLooked } from './code-looked.ts';
 
 afterEach(cleanup);
@@ -25,7 +32,7 @@ it.each([
     view.look(position);
     expect(view.get().position).toEqual(position);
     const { result } = renderHook(() =>
-      useCodeLooked({ now: usePlayground(view), command: view.send }),
+      useCodeLooked({ now: usePlayground(view), command: view.send }, ownCodeShown),
     );
     const before = result.current.marks;
     const { clock = 0 } = view.get();
@@ -36,3 +43,57 @@ it.each([
     expect(result.current.marks).not.toBe(before);
   },
 );
+
+const work = '/lib/kit/jobs.work';
+const awaiting = 18;
+
+/** The context's steps up to where it waits in the library (`waitingInLibrary`): its line calling the library, then the library's. */
+const intoLibrary: readonly RecordedStep[] = [
+  { step: 0, frame: 0, kind: 'call', function: '/pkg/main.welcome', parent: undefined, inputs: [] },
+  { step: welcomeStop, frame: 0, kind: 'statement', site: site(awaiting), changed: [], over: 9 },
+  { step: welcomeStop + 1, frame: 1, kind: 'call', function: work, parent: 0, inputs: [] },
+  {
+    step: welcomeStop + 2,
+    frame: 1,
+    kind: 'statement',
+    site: { function: work, module: jobs.module, line: 3, column: 3 },
+    changed: [],
+    over: 9,
+  },
+];
+
+const libraryLine = { module: jobs.module, line: 3 };
+const looking = { run: 1, moment: awaitedInLibrary };
+
+it.each([
+  [
+    'looked back at, on the line that called it, the library hidden',
+    looking,
+    ownCodeShown,
+    site(awaiting),
+  ],
+  ['looked back at, on its own line, the library shown', looking, everyPathShown, libraryLine],
+  [
+    'at the present, on the line that called it, the library hidden',
+    undefined,
+    ownCodeShown,
+    site(awaiting),
+  ],
+  ['at the present, on its own line, the library shown', undefined, everyPathShown, libraryLine],
+])('stands a wait inside a library, %s', async (_where, position, paths, line) => {
+  const { view, tell } = scripted((command) =>
+    command.kind === 'steps'
+      ? { result: { first: 0, steps: intoLibrary.filter(({ step }) => step <= command.to) } }
+      : undefined,
+  );
+  tell(...waitingInLibrary);
+  view.look(position);
+  // While it plays, the present follows into a library only what is selected.
+  view.select({ context: 'welcome' });
+  expect(view.get().position).toEqual(position);
+  const { result } = renderHook(() =>
+    useCodeLooked({ now: usePlayground(view), command: view.send }, paths),
+  );
+  await waitFor(() => expect(result.current.isRead).toBe(true));
+  expect(result.current.at).toMatchObject({ module: line.module, line: line.line });
+});

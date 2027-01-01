@@ -10,6 +10,7 @@ import type { Place } from '../protocol/seen/place.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { a, main, session } from './stepping.test-kit.ts';
+import { nested } from './stepping-programs.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
 
@@ -33,7 +34,7 @@ const looping = program(
 
 /** The run of `text` to its end. */
 async function ran(text?: string) {
-  const tested = session(testing, text);
+  const tested = session(testing, text ?? nested);
   await tested.startMain();
   await tested.ended();
   return tested;

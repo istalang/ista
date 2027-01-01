@@ -13,6 +13,7 @@ import { writtenHost } from '../testing/fixture.test-kit.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { b, main, session } from './stepping.test-kit.ts';
+import { nested } from './stepping-programs.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
 
@@ -25,7 +26,7 @@ const isSavedBy = ({ moments }: Viewed, name: string) =>
 
 /** The program paused with both contexts at their waits. */
 async function waiting() {
-  const tested = session(testing);
+  const tested = session(testing, nested);
   await tested.done({ kind: 'pause' });
   await tested.startMain();
   const viewed = await tested.until(

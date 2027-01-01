@@ -23,8 +23,10 @@
  *   say their work is not to be seen.
  * - **What is selected is always drawn,** whole where nothing of it is shown, and a context with
  *   something drawn under it, a context or a lane: hiding it would leave the page looking at
- *   nothing, or the row under it with nothing to hang from. A job selected brings the lane it is
- *   in, which is its function's.
+ *   nothing, or the row under it with nothing to hang from. A job selected is drawn on its
+ *   function's lane, itself alone: no other job of that lane which the paths hide comes with
+ *   it, so selecting what is shown anyway changes nothing drawn (stepping into a job must not
+ *   make another appear beside it).
  *
  * Rejected: hiding by the stream alone, a row's function deciding for all it ran. A function shown
  * calls hidden code that waits, and each of those waits stood as a column of its own.
@@ -108,9 +110,7 @@ export function rowsShown(viewed: Viewed, { hideReturned, paths }: Shows): RowsS
   const isJobShown = (job: EventOf<'job'>) => isRunShown(ranOfStanding(job), job);
   const jobs = [...viewed.jobs.values()];
   const chosen = jobs.find((job) => sameRan(ranOfStanding(job), selection));
-  const isChosenLane = (job: EventOf<'job'>) =>
-    chosen?.context === job.context && chosen.function === job.function;
-  const laned = jobs.filter((job) => isJobShown(job) || isChosenLane(job));
+  const laned = jobs.filter((job) => isJobShown(job) || job === chosen);
   const isHidden = (node: RanNode) =>
     !(
       isRunShown(node.ran, node.standing) ||

@@ -713,6 +713,9 @@
       // by (a step's way, a stretch's places), and beside `Answered` its two readers and a
       // refusal's writer: the one reading and writing of how a command was answered.
       "src/playground/protocol/page-commands.ts=14",
+      // Who ran, one vocabulary: the names, their stream's spelling both ways, and each way two
+      // of them are the same (the run, the job whatever its attempt, the track).
+      "src/playground/protocol/ran-by.ts=11",
       // The tree a served form shows: one type per node kind and event, the renderer's contract.
       "examples/FormBuilder/form-builder/renderer/tree.ts=18",
       // The renderer's class recipes, one per kind of surface, so every view draws from one table.

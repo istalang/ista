@@ -55,11 +55,12 @@ export async function stepTo(given: StepAsked, pacing: Pacing): Promise<Answered
       return { place };
     }
     // What it stepped being over, its end is where a step goes, once: then nothing of it is left.
-    const last = newest();
-    const isAtEnd = (end === 'there' || isOver()) && last?.moment !== asked.from?.moment;
-    if (isAtEnd) {
-      return { place: last };
+    const ended = places.ended(of, asked.paths);
+    const isAtEnd = (end === 'there' || isOver()) && ended?.moment !== asked.from?.moment;
+    if (isAtEnd && ended !== undefined) {
+      return { place: ended };
     }
+    const last = newest();
     const call = end === 'person' ? kept.personAwaited(of)?.call : undefined;
     const short = end === 'there' ? 'nothing' : end;
     return { place: last, short, ...(call === undefined ? {} : { call }) };

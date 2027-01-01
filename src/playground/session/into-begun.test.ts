@@ -1,7 +1,8 @@
 /**
  * A step into what its stand begins (docs/arch/playground.md, Stepping), through a session: a
- * context or a job whose future the stand holds is entered at its first stand, however many
- * lines of the one stepping ran before it began, for what already ran and for a run let go on.
+ * context or a job the stand begins or awaits is entered at its first stand, however many lines
+ * of the one stepping ran before it began, for what already ran and for a run let go on; one it
+ * merely holds the future of, or that was begun lines before, never.
  */
 
 import fc from 'fast-check';
@@ -14,8 +15,8 @@ import { isSamePlace, type Place } from '../protocol/seen/place.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { hitOf, stopAt } from './breakpoints/breakpoints.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
-import { steppedProgram } from './stepped-programs.test-kit.ts';
 import { main, session } from './stepping.test-kit.ts';
+import { steppedProgram } from './stepping-programs.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
 

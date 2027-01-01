@@ -229,14 +229,14 @@ function FrameBody({ view, loadPanel, code, edits, question, title }: PageOver):
   const say = useSay(view);
   const middle = useRef<HTMLElement>(null);
   const session = baseSessionOf(view, undefined, useFrameGiven(say));
-  const looked = useCodeLooked(session);
   const panels = panelsListed(ownPanels, now);
   const placed = panelsPlaced(panels, now.standIns);
   const open = usePlacesOpen(placed, middle, code.open);
   const front = panelInFront(useSyncExternalStore(code.open.subscribe, code.open.get));
   const docked = { view, session, modules: usePlugged(panels, loadPanel, now.panels), front };
   const [paths] = usePathsKept();
-  // Asked once for the page: the timeline's tracks and every mount of the run's buttons read it.
+  const looked = useCodeLooked(session, paths);
+  // Asked once for the page, where the timeline's tracks read it.
   const places = usePlaces(session, paths);
   const actions = useRunActions(session, paths);
   const unsaved = useSyncExternalStore(code.unsaved.subscribe, code.unsaved.get);

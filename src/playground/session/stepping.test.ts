@@ -15,12 +15,13 @@ import {
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { a, main, session, times } from './stepping.test-kit.ts';
+import { nested } from './stepping-programs.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
 
 /** The program run to its end, whatever a step finds already ran. */
 async function ran() {
-  const tested = session(testing);
+  const tested = session(testing, nested);
   await tested.startMain();
   await tested.ended();
   return tested;
