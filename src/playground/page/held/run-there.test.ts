@@ -125,6 +125,7 @@ describe('a run walked back', () => {
 describe('a run looked back at, from what a page holds', () => {
   const moment = (number: number): EventOf<'moment'> => ({
     kind: 'moment',
+    ranIn: [],
     moment: number,
     stream: 'start:main',
     step: number,

@@ -44,6 +44,11 @@ const slow = program(
   '  count',
   'ista async fn relay(work: sendable ista async fn() -> Int) -> Int:',
   '  await work()',
+  'live async fn attempt(work: sendable live async fn() -> Int) -> Int:',
+  '  await time.delay(1h)',
+  '  const got = await work()',
+  '  await time.delay(1h)',
+  '  got',
   'live async fn noted(count: Int) -> Int:',
   '  await time.delay(1h)',
   '  count + 1',
@@ -51,7 +56,7 @@ const slow = program(
 
 const imports = [
   "from '/std/runtime' import * as runtime",
-  "from '/lib/kit/slow' import noted, patient, relay, thrice, twice",
+  "from '/lib/kit/slow' import attempt, noted, patient, relay, thrice, twice",
 ];
 
 /** Awaits a context of the library's, then one of its own. */
@@ -108,14 +113,38 @@ const relays = program(
   '  await runtime.once("hid") relay(block)',
 );
 
+/** Hands a function of its own to a job of the library's, which waits before and after it. */
+const handsOver = program(
+  ...imports,
+  'live async fn mine() -> Int:',
+  '  const two = 1 + 1',
+  '  two',
+  'ista async fn order() -> Int:',
+  '  await runtime.delegate attempt(mine)',
+  'live async fn main() -> Int:',
+  '  await runtime.once("k") order()',
+);
+
+/** Awaits the library before and after a loop of more steps than a small record keeps. */
+const loops = program(
+  ...imports,
+  'live async fn main() -> Int:',
+  '  const one = await noted(0)',
+  '  let sum = 0',
+  '  for each in 0..50:',
+  '    sum = sum + each',
+  '  const two = await noted(one)',
+  '  sum + two',
+);
+
 const libraryShown: PathsShown = { shown: ['/lib', '/pkg'], hidden: [] };
 
-async function ran(source: string) {
+async function ran(source: string, stepsKept?: number) {
   const made = buildOf(source, [], linkedKit({ slow }));
   if (made.kind !== 'built') {
     throw new Error(`The program did not build: ${JSON.stringify(made.diagnostics)}`);
   }
-  const session = testing(made);
+  const session = testing(made, stepsKept === undefined ? {} : { stepsKept });
   await session.startMain();
   const viewed = await session.ended();
   /** The timeline as a page that asked for `paths` draws it, `selection` selected. */
@@ -205,6 +234,28 @@ describe('the timeline, by the paths shown', () => {
   it('draws a job of a path shown under a context of a hidden one, which is kept for it', async () => {
     const own = await (await ran(relays))(ownCodeShown);
     expect(own.rows).toEqual(['start:main', 'context:hid', 'lane:hid:0']);
+  });
+
+  it('gives a job of a hidden function a lane for the lines shown it ran, and columns for those alone', async () => {
+    const drawn = await ran(handsOver);
+    const jobs = (streams: readonly string[]) => streams.filter((each) => each.startsWith('job:'));
+    const all = await drawn(libraryShown);
+    // Shown: up to its first wait, on through the function handed to it to its second, and its end.
+    expect(jobs(all.streams)).toHaveLength(3);
+    const own = await drawn(ownCodeShown);
+    expect(own.rows).toEqual(['start:main', 'context:k', 'lane:k:0']);
+    // Hidden: the stretch that ran the function handed over, and the one that ended the job.
+    expect(jobs(own.streams)).toHaveLength(2);
+    // Its end alone is a place in the library: how a row ended is never hidden.
+    expect(own.hiddenStops).toBe(1);
+  });
+
+  it('draws the same whatever steps the record dropped since', async () => {
+    const whole = await (await ran(loops))(ownCodeShown);
+    const dropped = await (await ran(loops, 5))(ownCodeShown);
+    // Each of its own lines before a wait in the library, and its return.
+    expect(whole.streams).toEqual(['start:main', 'start:main', 'start:main']);
+    expect(dropped.streams).toEqual(whole.streams);
   });
 
   it('draws what is selected whatever its path, all of it', async () => {

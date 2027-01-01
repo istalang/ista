@@ -33,6 +33,13 @@ export const rootManifest = projectModuleId(manifestModule);
 export const rootLock = projectModuleId(lockModule);
 
 /**
+ * Whether `module` is a manifest or the root's lockfile: read as modules are, and no code of the
+ * program.
+ */
+export const isManifestModule = (module: string): boolean =>
+  module === rootLock || module.endsWith(`/${manifestModule}`);
+
+/**
  * What a file under a package's root is to that package: one of its files, its lockfile, or a file
  * of another package nested in it, a folder between holding a manifest (`holdsManifest`).
  */

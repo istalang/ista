@@ -33,9 +33,12 @@ export const ownCodeShown: PathsShown = { shown: [packageRoot], hidden: [] };
 /** Every path there is, shown: the root of them all is. */
 export const everyPathShown: PathsShown = { shown: [''], hidden: [] };
 
-/** Whether `path` is `above` or lies under it. */
+/**
+ * Whether `path` is `above` or lies under it: a module of it, or of a package nested in it, whose
+ * mount is joined to its parent's with `:` (foundation/language/names/package-paths.ts).
+ */
 export const isUnderPath = (path: string, above: string): boolean =>
-  path === above || path.startsWith(`${above}/`);
+  path === above || path.startsWith(`${above}/`) || path.startsWith(`${above}:/`);
 
 /** `path` as it is asked: a module's path, or the package's own root for what has none. */
 const asked = (path: string): string => (path.startsWith('/') ? path : packageRoot);

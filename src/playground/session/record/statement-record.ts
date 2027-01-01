@@ -37,6 +37,7 @@
 
 import { isBlock } from '../../../definition/keys/spelled-names.ts';
 import { isOfLibrary, isOfStd } from '../../../foundation/language/names/code-owner.ts';
+import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { LastKept } from '../../../foundation/structures/collections/last-kept.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { RecordEvent, Shown } from '../../../runtime/observer/record.ts';
@@ -59,7 +60,7 @@ import type { TimeTold } from '../../protocol/values/time-told.ts';
 import type { FrameHeld } from '../../record/calls-held.ts';
 import { type StepsKept, type StreamState, StreamSteps } from '../../record/stream-steps.ts';
 import { fieldsLogged } from './log-fields.ts';
-import { frameSite, functionName, functionNamed } from './named.ts';
+import { frameSite, functionName, functionNamed, lineModule } from './named.ts';
 import { frameRead, outlined, stepRead } from './shown-steps.ts';
 import { type Reading, readValue } from './shown-values.ts';
 
@@ -89,6 +90,10 @@ interface Kept {
   readonly stood: LastKept<number, readonly FrameHeld[]>;
   /** Whether what its context or job runs was said, and the block's frame while its one call is to come. */
   named: 'no' | 'yes' | { readonly block: number; readonly calls: number };
+  /** The function each frame running is a call of, as heard. */
+  calls: Map<number, number>;
+  /** The modules a line of was begun in since they were last taken (`linesBegun`). */
+  readonly begun: Set<string>;
 }
 
 /** Where a stream stands: its last step, and the line of the person's code it is at. */
@@ -125,6 +130,7 @@ export class StatementRecord {
     for (const event of events) {
       kept.stream.heard(event);
       this.#names(kept, event);
+      this.#begins(kept, event);
     }
     this.#told(kept);
   }
@@ -132,8 +138,54 @@ export class StatementRecord {
   /** `of`'s stream stands as `state` says, its runs having told more than is kept meanwhile. */
   stands(of: RanBy, state: StreamState): void {
     const kept = this.#kept(of);
+    // Told whole, not event by event: the lines begun since are read off the steps it holds of
+    // them, those it dropped meanwhile unknown.
+    const { last } = kept.stream.span;
     kept.stream.stands(state);
+    kept.calls = new Map();
+    for (const { event, function: called } of kept.stream.read(last + 1, kept.stream.span.last)) {
+      if (event.kind === 'statement' && called !== undefined) {
+        this.#begun(kept, called);
+      }
+    }
+    for (const { frame, function: called } of kept.stream.running()) {
+      kept.calls.set(frame, called);
+    }
     this.#told(kept);
+  }
+
+  /**
+   * The modules a line of was begun in by the stream of `of` since this was last asked, which
+   * forgets them: asked as a moment of it happens, they are that moment's, kept with it whatever
+   * steps the stream drops later.
+   */
+  linesBegun(of: RanBy): readonly string[] {
+    const kept = this.#streams.get(streamOf(of));
+    const modules = [...(kept?.begun ?? [])].sort(compareOrdered);
+    kept?.begun.clear();
+    return modules;
+  }
+
+  /** Keeps whose line `event` begins, of `kept`'s stream. */
+  #begins(kept: Kept, event: RecordEvent): void {
+    if (event.kind === 'call') {
+      kept.calls.set(event.frame, event.function);
+    } else if (event.kind === 'return' || event.kind === 'unwound') {
+      kept.calls.delete(event.frame);
+    } else if (event.kind === 'statement') {
+      const called = kept.calls.get(event.frame);
+      if (called !== undefined) {
+        this.#begun(kept, called);
+      }
+    }
+  }
+
+  /** A line of the function numbered `called` began in `kept`'s stream. */
+  #begun(kept: Kept, called: number): void {
+    const module = lineModule(this.#seams.names, called);
+    if (module !== undefined) {
+      kept.begun.add(module);
+    }
   }
 
   /**
@@ -211,6 +263,8 @@ export class StatementRecord {
       stream,
       stood: new LastKept(this.#seams.size.authors),
       named: 'start' in of ? 'yes' : 'no',
+      calls: new Map(),
+      begun: new Set(),
     };
     this.#streams.set(name, kept);
     return kept;

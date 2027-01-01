@@ -202,6 +202,7 @@ describe('the line stood on while the program plays', () => {
     });
     const moment = (stream: string, kind: 'awaited' | 'saved', line: number, number: number) => ({
       kind: 'moment' as const,
+      ranIn: [],
       moment: number,
       stream,
       step: number,

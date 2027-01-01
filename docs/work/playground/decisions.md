@@ -616,3 +616,44 @@ event is needed; a mark that grows along a chain would not show "only the releva
 **Alternatives.** A second "step within line" button beside the line step; column breakpoints.
 
 **Where.** `plan.md` § P13, `design-next.md` § Steps within a line.
+
+## The filter where shown and hidden code meet (P12, after the final QA)
+
+**Question.** The final QA asked: (1) the person's own block run inside a hidden library's job
+(the shop's transaction block): the keys skip it, Step into enters it and the library's whole
+lane appears; (2) standing in hidden code (a breakpoint, or unticked while inside), the step
+buttons walk hidden lines.
+
+**Decided.** One answer per step, by its own path, wherever it runs: (1) a shown step is never
+skipped; a job of a hidden function gets a lane only while it holds shown steps, and the lane
+draws those alone, never the library's lines; (2) from a stop in hidden code every step button
+goes to the next shown place; only the breakpoint itself stops there.
+
+**Why.** The human's rule for `try { … }` is the same case: a block of his code handed to
+hidden code is still his to see and step into.
+
+**Alternatives.** Hiding everything a hidden job runs; letting the buttons walk hidden lines
+once inside.
+
+**Where.** P12 reopened; `research/exploratory-qa-11.md`.
+
+## The human's word on the task's end (not a decision of mine)
+
+Autopilot to the end of the task, but **no merge into main until he is back**: everything up
+to and including the merge review, then stop before `herd task done` and report. While he is
+away no page is rebuilt for his look; rebuilds are only what QA needs.
+
+## What P12's fix changed beyond the QA's findings
+
+**Question.** The dev fixing the final QA's findings on the filter (a hidden wait drawn then closed; a column lost on a long record) reported three changes of behaviour it chose on the way. Keep them?
+
+**Decided.** Kept, all three:
+- How a row ended (returned, failed, unsettled) is drawn even where it ended in hidden code.
+- The latest moment is not drawn only for being the latest: a program waiting inside hidden code shows its last shown stretch, not that wait.
+- A block that only starts a context or a job (`once("k") f()`) does not count as a line of the person's, so a library context gets a row only where it ran a shown line or its function is shown.
+
+**Why.** The first keeps a panic inside a library visible. The second is the flicker's cause itself: with the exception kept, every library wait shows while it is the newest. The third follows "hidden means absent": otherwise every library context would get a row.
+
+**Alternatives.** Draw the newest moment always (the flicker stays); hide ends in hidden code (a failure leaves no mark).
+
+**Where it shows.** The timeline with only `/pkg` ticked; protocol version 9 (`moment` carries `ranIn`). The review of this fix is the merge review's and the final QA's: the phase's reviewer was not asked again.

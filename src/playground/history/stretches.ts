@@ -41,6 +41,11 @@ export const momentsOf = ({ going: began, stop, saved }: Stretch): readonly Mome
   ...(saved === undefined ? [] : [saved]),
 ];
 
+/** The modules `stretch` began a line of (`Moment.ranIn`), each once. */
+export const modulesRanIn = (stretch: Stretch): readonly string[] => [
+  ...new Set(momentsOf(stretch).flatMap(({ ranIn }) => ranIn)),
+];
+
 /** Whether a moment of `kind` belongs to `last`, its stream's latest stretch, or opens another. */
 const extendsIt = (last: Stretch, kind: Kind): boolean =>
   last.saved === undefined && (kind === 'saved' || last.stop === undefined);

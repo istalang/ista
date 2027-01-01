@@ -75,11 +75,14 @@ describe('stepping over what already ran', () => {
     expect(await walked(['out', 'over'], main, await at(main, 17))).toEqual(['16', '19']);
   });
 
-  it('steps in a library’s frame as in any, wherever it was come to', async () => {
+  it('goes from a library’s frame not shown to the next line shown by every way, and back to the one before', async () => {
     const { at, walked } = await ran();
     const inside = await at(main, 2, true);
-    expect(await walked(['over', 'back'], main, inside)).toEqual(['kit 3', 'kit 2']);
-    expect(await walked(['out'], main, inside)).toEqual(['16']);
+    for (const way of ['over', 'into', 'out'] as const) {
+      // biome-ignore lint/performance/noAwaitInLoops: each walk reads the one run.
+      expect(await walked([way], main, inside), way).toEqual(['17']);
+    }
+    expect(await walked(['back'], main, inside)).toEqual(['16']);
   });
 
   it('goes back a line at a time, entering no call, to its context’s first', async () => {

@@ -33,6 +33,7 @@ export {
 export { Pending } from '../foundation/structures/collections/pending.ts';
 export { thrownMessage } from '../foundation/structures/thrown.ts';
 export { counted, countedInWords, things } from '../foundation/text/counted.ts';
+export { isManifestModule } from '../project/package-root.ts';
 export { type HostAddress, packageHost, rootHost } from '../runtime/host/boundary/host-modules.ts';
 export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
 export type { Site, SiteWords } from '../runtime/observer/sites.ts';
@@ -68,6 +69,7 @@ export {
 } from './history/steps/stands.ts';
 export {
   type Moment,
+  modulesRanIn,
   momentsOf,
   ownerOf,
   type Steps,

@@ -32,6 +32,7 @@ export const savedInLibrary = awaitedInLibrary + 1;
 /** A moment of the context, which waits on its timer from each but its answer. */
 const moment = (number: number, more: Pick<Moment, 'what' | 'site' | 'step'>): Moment => ({
   kind: 'moment',
+  ranIn: [],
   moment: number,
   stream: 'context:welcome',
   at: dawn,

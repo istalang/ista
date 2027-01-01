@@ -52,6 +52,7 @@ const moment = (
   more: Partial<Moment> = {},
 ): Moment => ({
   kind: 'moment',
+  ranIn: [],
   moment: number,
   stream,
   step: undefined,

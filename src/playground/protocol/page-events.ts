@@ -253,6 +253,12 @@ export type EventBody =
       readonly at: number;
       /** Where its code stood: the wait's line, and of a save with no wait its commit's. */
       readonly site: Site | undefined;
+      /**
+       * The modules its stream began a line of in the steps it is the first told at, in order of
+       * name: told with it and kept for the run's life, so what a stretch ran is known whatever
+       * steps its record drops (history/stretches.ts `modulesRanIn`).
+       */
+      readonly ranIn: readonly string[];
       readonly what: MomentWhat;
       readonly stood: Standing;
     }

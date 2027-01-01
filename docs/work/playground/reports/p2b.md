@@ -1,6 +1,26 @@
 ---
 status: done
 ---
+PHASE p2b (reopened: the favicon of `ista dev`'s page) — done
+
+SHIPPED:
+- Cause: the page linked no icon, so the browser asked `/favicon.ico` of the server's root, which bears no token and is refused. The server was not at fault: it serves an `.svg` beside the page.
+- `playground/index.html` links `../brand/symbol.svg` as its icon; the page's build puts it beside the page (`dist/playground-page/symbol.svg`) and `ista dev` serves it below the token. The brand's source itself, the one `npm run brand` copies to the website: no second copy in the repository.
+- Test: `built-page.slow.test.ts` "serves the brand's symbol as the icon the page links": the icon the served page links is answered 200 with `brand/symbol.svg`'s text. 2/2, with the quick tests of `src/cli/commands/dev`.
+- `playground/README.md` says it.
+
+DEVIATED: none.
+PLAN IMPACT: the web shell is untouched: a page embedding the playground has its own icon.
+DEFERRED: none.
+DEBT FILED: none.
+QA: skipped by the lead's brief (small change).
+REVIEW: skipped by the lead's brief (small change).
+RISK: not seen in a browser by me; the human's look confirms it.
+
+---
+
+# The reopening before (the live bundle's test)
+
 PHASE p2b (reopened again: `src/live/browser-bundle.test.ts` failing on the merged branch) — done
 
 SHIPPED:

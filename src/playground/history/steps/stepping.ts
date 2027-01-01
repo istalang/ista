@@ -8,15 +8,16 @@
  * - **Over, back and out go by the frame stood in and its callers,** so what a stand calls is run
  *   whole, a block handed to a call with it: `xs.map { … }` is one step, however many items. From a frame of code shown (protocol/seen/paths-shown.ts) a caller not shown is passed:
  *   a block of the person's that a library called is left for the line of theirs that called the
- *   library. From a frame not shown, every caller counts.
+ *   library.
  * - **Callers are read off the calls told,** never off the stack alone, which loses the callers of
  *   what a function handed on once that function returned. A frame that ended before the one it
  *   called is no caller to go out to: it gave another's future back without waiting for it, as the
  *   block that begins a context does at the context's first wait. Out goes past it, to whoever
  *   waits. Where nobody does, over from its own line goes on into what it handed on.
- * - **A line is landed on only where its path is shown,** or where code not shown is stood in, by
- *   any way (a breakpoint there, a place looked at): what a line shown calls in a path hidden is
- *   run whole.
+ * - **A stand is landed on only where its path is shown:** what a stand shown calls in a path
+ *   hidden is run whole. Stood in code not shown (a breakpoint there, a place looked at), every
+ *   way goes to the next stand shown wherever it runs, and back to the one before: no frame of
+ *   the code stood in is one to go on in.
  * - **Into goes by all a frame leads to** as well: the first stand begun under it, so a block
  *   shown that code not shown calls is entered all the same, and a call stood on is entered where
  *   its code is shown. With none to enter it is the next stand, as over.
@@ -32,7 +33,7 @@ import type { StepWay } from '../../protocol/page-commands.ts';
 import { isFunctionShown, type PathsShown } from '../../protocol/seen/paths-shown.ts';
 import { type CallsTold, callsIn, type FrameOf } from './calls-told.ts';
 import { isSameSpot } from './spots.ts';
-import { type Stand, type StepOutline, standsOf, standsShown } from './stands.ts';
+import { type Stand, type StepOutline, standsShown } from './stands.ts';
 
 /** Where a stream is stood in, among its steps. */
 export interface StoodOn {
@@ -121,13 +122,17 @@ export function stepLanded(
   paths: PathsShown,
 ): number | undefined {
   const [stoodIn] = standing.stack;
-  const isInShown = stoodIn === undefined || isFunctionShown(paths, stoodIn.function);
-  const stands = isInShown ? standsShown(steps, paths) : standsOf(steps);
+  const stands = standsShown(steps, paths);
   const next = stands.filter(({ step }) => step > standing.after);
   const isStoodOn = (stand: Stand) => isBegunAgain(stand, standing.stand);
   // Nothing begun yet: the first stand there is to stand on.
   if (stoodIn === undefined) {
     return way === 'back' ? undefined : next[0]?.step;
+  }
+  // Stood in code not shown: whatever the way, the next stand shown, and back the one before.
+  if (!isFunctionShown(paths, stoodIn.function)) {
+    const before = stands.findLast(({ step }) => step <= standing.after);
+    return (way === 'back' ? before : next[0])?.step;
   }
   const own = stoodIn.frame;
   const calls = callsIn(steps, standing.stack);
