@@ -816,7 +816,12 @@ line is what lands on the context's first place.
 
 **Question 2.** A delegated result ready before its parent awaits it had no return line.
 
-**Decided.** The return line is drawn from the return mark to where the parent goes on with the
-result, however long before it was ready (plan.md § P16, first criterion).
+**Decided.** It keeps none. An await that finds its result ready never waits, so nothing the
+runtime tells says the parent went on with it, and the page cannot tell it from a result never
+awaited, which must have no line.
 
-**Alternative.** No line when the result waited. **Shows in.** P16 and P17 reports.
+**Alternative, yours to ask for.** The runtime tells an await of a result already there (observer
+contract, runner protocol 12, a session moment): a phase of its own with a reviewer.
+`reports/p16.md` says what it takes.
+
+**Shows in.** P16 and P17 reports.
