@@ -86,12 +86,12 @@ describe('a paused run', () => {
     const { done, startMain, leftToPerson, until } = testing(buildOf(timing));
     await startMain();
     await leftToPerson(1);
-    await until('both timers to wait', (viewed) => timersOf(viewed, false).length === 2);
+    await until('both timers to wait', (viewed) => timersOf(viewed, 'atOnce').length === 2);
     await done({ kind: 'pause' });
     await done({ kind: 'clock', move: { by: 10_000 } });
     const moved = await until('the clock to move', ({ clock }) => clock === startedAt + 10_000);
     // Every timer awaited is told, by its own name, in firing order: both held, due.
-    expect(timersOf(moved, false)).toMatchObject([
+    expect(timersOf(moved, 'atOnce')).toMatchObject([
       awaitedTimer('main', 1000, 'due'),
       awaitedTimer('main', 5000, 'due'),
     ]);
@@ -100,10 +100,11 @@ describe('a paused run', () => {
     await done({ kind: 'step' });
     const first = await until(
       'the first timer to fire, the second held',
-      (viewed) => viewed.logs.length === 1 && timersOf(viewed, false)[0]?.at === startedAt + 5000,
+      (viewed) =>
+        viewed.logs.length === 1 && timersOf(viewed, 'atOnce')[0]?.at === startedAt + 5000,
     );
     expect(logged(first)).toEqual([['short', 10_000]]);
-    expect(timersOf(first, false)).toMatchObject([awaitedTimer('main', 5000, 'due')]);
+    expect(timersOf(first, 'atOnce')).toMatchObject([awaitedTimer('main', 5000, 'due')]);
   });
 });
 
@@ -128,7 +129,7 @@ describe('a playing run', () => {
     );
     // A call waits for the person: the clock stays, and the reminder's timer waits its hour.
     expect(held.clock).toBe(startedAt);
-    expect(timersOf(held, false)).toMatchObject([
+    expect(timersOf(held, 'atOnce')).toMatchObject([
       {
         of: { context: 'welcome/1' },
         timer: expect.any(Number),
@@ -152,7 +153,7 @@ describe('a playing run', () => {
       ['short', 1000],
       ['long', 5000],
     ]);
-    expect(timersOf(moved, false)).toEqual([]);
+    expect(timersOf(moved, 'atOnce')).toEqual([]);
   });
 
   it('moves the clock to a timer, firing it, and never back', async () => {
@@ -161,9 +162,9 @@ describe('a playing run', () => {
     await leftToPerson(1);
     const both = await until(
       'both timers to wait',
-      (viewed) => timersOf(viewed, false).length === 2,
+      (viewed) => timersOf(viewed, 'atOnce').length === 2,
     );
-    const [short] = timersOf(both, false);
+    const [short] = timersOf(both, 'atOnce');
     if (short === undefined) {
       throw new Error('No timer waits.');
     }
