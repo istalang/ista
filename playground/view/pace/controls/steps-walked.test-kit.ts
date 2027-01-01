@@ -141,13 +141,12 @@ export async function stepsBackInto(
     page.look(place);
     const into = await page.press('backInto');
     const [{ place: returned, stream = '' } = { place: undefined }] = page.answered();
-    // A lane's newest place is the present, looked at as no place.
-    const stoodAt = page.placeStood();
+    // The place itself is looked at, never the present: a lane that ended stands nowhere now.
     const isStood =
       returned === undefined
         ? said(into) === said(back)
-        : stoodAt !== undefined &&
-          isSamePlace(stoodAt, returned) &&
+        : into.place !== undefined &&
+          isSamePlace(into.place, returned) &&
           into.of !== undefined &&
           onTrack(into.of)(stream);
     if (!isStood) {

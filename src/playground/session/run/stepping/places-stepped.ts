@@ -10,7 +10,8 @@
  * - **A context's lines and its jobs' are walked as one** (the canvas, A job's work): a step lands
  *   in its own stream by the rule of one stream, or on the nearest line another stream of its
  *   track ran, whichever the run came to first; back, whichever it came to last. So a step from a
- *   `delegate` goes into the job's lines, and from a job's last back to its context's. A block
+ *   `delegate` goes into the job's lines, and from a job's last back to its context's next
+ *   place, the line that awaited it woken, as a call returns to its line. A block
  *   handed to the `delegate` is the job's to run, and its first step is where a step into lands,
  *   as in any block: among the call's own words, and a place of its own all the same.
  *   Never, over, out or back, into a job the line gone over delegated, itself or by what it
@@ -20,8 +21,8 @@
  * - **Back is where a step over comes from,** found by the step over itself, the one rule, never
  *   by one of its own: of the places before the one stood on, the nearest from which a step
  *   over comes to it, at the place its stand began where that stand has several (a call that
- *   returned to it). Looked for in the stream stood in, and for a context in its jobs too,
- *   since over comes from a job's end to its context's line, and into no job. Rejected: the
+ *   returned to it). Looked for in the stream stood in alone: never in a job's for its
+ *   context, which a step over passes whole (the human's ruling). Rejected: the
  *   rule read the other way, case by case (the stream's last stop, a frame resumed after its
  *   caller went on, a job between), which missed what each new shape of run added.
  *   Where no step over comes (a function's first line, a place past its stand, nothing near
@@ -67,7 +68,15 @@
  *   library's only where asked. Most jobs of a library are its own code throughout.
  */
 
-import { among, lastMomentOf, placesOf, stoodAtEnd, stoodAtStop } from '../../../history/places.ts';
+import {
+  among,
+  lastMomentOf,
+  type PlaceSought,
+  placeNearest,
+  placesOf,
+  stoodAtEnd,
+  stoodAtStop,
+} from '../../../history/places.ts';
 import type { FrameOf } from '../../../history/steps/calls-told.ts';
 import {
   type Stand,
@@ -210,8 +219,16 @@ export class PlacesStepped {
     );
     return [
       called === undefined ? undefined : this.#placeAt(stream, standsShown(steps, paths), called),
-      ...lanes.map(({ of }) => this.#standOf({ of, moment: from.moment, paths, back: true })),
+      ...lanes.map(({ of }) => this.#placeOf(of, { before: from, paths })),
     ].flatMap((place) => (place !== undefined && isPlaceBefore(place, from) ? [place] : []));
+  }
+
+  /** The place of the streams `of` says nearest `sought` (`placeNearest`), of every place of the run. */
+  #placeOf(
+    of: (stream: string) => boolean,
+    { paths, ...sought }: PlaceSought & Pick<StepAsked, 'paths'>,
+  ) {
+    return placeNearest(this.all({ after: -1, paths }), this.#seams.moments(), of, sought);
   }
 
   /**
@@ -243,9 +260,10 @@ export class PlacesStepped {
 
   /**
    * The place before the one `asked` stands on from which a step over comes to it (the banner),
-   * the nearest such among the last `placesSearched` of what it may come from: the stream stood in, and
-   * for a context its jobs too, no step over coming into a job. None where no such place is,
-   * as at a function's or a job's first line, or where it stands on no place.
+   * the nearest such among the last `placesSearched` of the stream stood in: never a job's for
+   * its context, whose line a step over passes whole (the human's ruling; entering what returned
+   * is the step back into's). None where no such place is, as at a function's or a job's first
+   * line, or where it stands on no place.
    */
   #overComesFrom({ of, from, paths }: StepAsked): Place | undefined {
     if (from === undefined) {
@@ -253,9 +271,8 @@ export class PlacesStepped {
     }
     const moments = this.#seams.moments();
     const stream = streamOf(this.stoodBy({ of, from }));
-    const isBefore = 'job' in ranOf(stream) ? (each: string) => each === stream : onTrack(of);
     const places = this.all({ after: -1, paths }).flatMap((stretch) =>
-      isBefore(moments[stretch.moment]?.stream ?? '') ? stretch.places : [],
+      moments[stretch.moment]?.stream === stream ? stretch.places : [],
     );
     const stood = places.findIndex((place) => isSamePlace(place, from));
     const before = places.slice(Math.max(0, stood - placesSearched), Math.max(0, stood));
@@ -326,6 +343,12 @@ export class PlacesStepped {
     }
     const isBeside = besideOnTrack(ranOf(stream));
     const whole = ranWhole(way, standing, landed);
+    const since = Math.max(from.moment, after?.moment ?? -1);
+    const inContext = (each: string) => isBeside(each) && !('job' in ranOf(each));
+    if ('job' in ranOf(stream) && landed === undefined) {
+      // From a job's end its context goes on at its next place: the line that awaited it, woken.
+      return this.#placeOf(inContext, { after: { moment: since }, paths });
+    }
     // Only a step into enters a job: over and out come to a line of the one stepping, or from a
     // job's end to its context's.
     return this.#standOf({
@@ -333,7 +356,7 @@ export class PlacesStepped {
         isBeside(each) &&
         (way === 'into' || !('job' in ranOf(each))) &&
         !isDelegatedIn(this.#seams, each, stream, whole),
-      moment: Math.max(from.moment, after?.moment ?? -1),
+      moment: since,
       paths,
     });
   }

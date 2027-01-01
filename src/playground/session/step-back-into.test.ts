@@ -40,7 +40,7 @@ const delegated = program(
   '  await runtime.once("k") order()',
 );
 const order: RanBy = { context: 'k' };
-const delegatedLines = { notedLast: 4, afterJob: 7 };
+const delegatedLines = { delegates: 6, afterJob: 7 };
 
 async function ran(text: string, libraries = false) {
   const { tested, places } = await ranOut(testing, text, libraries);
@@ -87,15 +87,32 @@ describe('a step back into, from the line after a call', () => {
 });
 
 describe('a step back into, where another lane returned', () => {
-  it("stands on the last line of the job awaited, in the job's lane", async () => {
+  it("stands on the last place of the job awaited, its return, in the job's lane", async () => {
     const { tested, backInto } = await ran(delegated);
     // The context's last line is where its stream stopped: the last place of the run's that is its.
     const from = (await tested.everyPlace()).findLast(({ of }) => 'context' in of)?.place;
     expect(await tested.lineAt(from)).toBe(`${delegatedLines.afterJob}.`);
     const came = await backInto(order, from ?? { moment: -1 });
-    expect(came.line).toBe(`${delegatedLines.notedLast}`);
+    // Where the job's stream stopped for good: on the line that delegated it, which it ran from.
+    expect(came.line).toBe(`${delegatedLines.delegates}.`);
     expect(came.of).toMatchObject({ job: { context: 'k' } });
   });
+
+  it.each(['over', 'out'] as const)(
+    "comes back by a step %s from the job's end to the line woken by it",
+    async (way) => {
+      const { tested, places, backInto } = await ran(delegated);
+      const { moments } = tested.view.get();
+      // The line that awaited the job, as its answer woke it.
+      const woken = places.find(
+        ({ place }) => moments[place.moment]?.what.kind === 'answered',
+      )?.place;
+      const came = await backInto(order, woken ?? { moment: -1 });
+      expect(came.of).toMatchObject({ job: { context: 'k' } });
+      const again = await tested.step(way, came.of ?? order, came.place);
+      expect(placeNamed(again.place)).toBe(placeNamed(woken));
+    },
+  );
 
   it('stands on the last line of the context awaited, in its lane', async () => {
     const { tested, backInto } = await ran(nested);
@@ -135,7 +152,7 @@ interface SteppedBackInto {
  * Why a step back into from `from`, which stood at `inside`, is not inside what returned there;
  * none where it is. In the stream stepped, a call's: a step out of it comes back to the line
  * stood on, or to the line its function ran before. In another lane, a job's or a context's:
- * that lane had ended by then, and began no line after.
+ * that lane had ended by then, and it is the lane's last place.
  */
 async function missed(
   tested: Tested,
@@ -168,14 +185,7 @@ async function missed(
     ({ place }) =>
       streamAt(place) === stream && isPlaceBefore(inside, place) && isPlaceBefore(place, from),
   );
-  const begins = await Promise.all(
-    after.map(async ({ place }) => {
-      const at = place.step;
-      const { steps } = await tested.done({ kind: 'steps', stream, from: at ?? 0, to: at ?? -1 });
-      return steps.some(({ kind }) => kind === 'statement' || kind === 'call');
-    }),
-  );
-  return begins.includes(true) ? `${said}: its lane began a line after` : undefined;
+  return after.length === 0 ? undefined : `${said}: its lane has ${after.length} places after`;
 }
 
 /**

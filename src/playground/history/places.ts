@@ -29,7 +29,7 @@ import { lastIndexAtMost } from '../../foundation/structures/collections/sorted.
 import type { Site } from '../../runtime/observer/sites.ts';
 import type { StretchPlaces } from '../protocol/page-commands.ts';
 import type { PathsShown } from '../protocol/seen/paths-shown.ts';
-import type { Place } from '../protocol/seen/place.ts';
+import { isPlaceBefore, type Place } from '../protocol/seen/place.ts';
 import { type CallsTold, callsIn } from './steps/calls-told.ts';
 import { isOnLinesOf, isSameSpot } from './steps/spots.ts';
 import {
@@ -220,3 +220,24 @@ export const lastMomentOf = (
   stream: string,
   upTo: number = moments.length - 1,
 ): Moment | undefined => moments.findLast((each) => each.stream === stream && each.moment <= upTo);
+
+/** A place sought beside one: the first after it, or the last before it. */
+export type PlaceSought = { readonly after: Place } | { readonly before: Place };
+
+/**
+ * The place nearest `sought` of those `stretches` have whose stream `of` says, `moments` the
+ * run's: a lane's return and a line woken, which begin no stand, among them.
+ */
+export function placeNearest(
+  stretches: readonly StretchPlaces[],
+  moments: readonly Moment[],
+  of: (stream: string) => boolean,
+  sought: PlaceSought,
+): Place | undefined {
+  const places = stretches
+    .filter(({ moment }) => of(moments[moment]?.stream ?? ''))
+    .flatMap((stretch) => stretch.places);
+  return 'after' in sought
+    ? places.find((place) => isPlaceBefore(sought.after, place))
+    : places.findLast((place) => isPlaceBefore(place, sought.before));
+}

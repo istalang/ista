@@ -45,8 +45,9 @@ describe("a step in a context, over its jobs' lines", () => {
   it("walks into the job's lines from its `delegate`, and back to the context's after them", async () => {
     const { walked, at, view, step } = await ran();
     const from = await at(order, lines.first);
-    // The call delegated is the job's first step, on the line of its `delegate`.
-    expect(await walked(times(5, 'into'), order, from)).toEqual(['7.', '7', '3', '4', '8.']);
+    // The call delegated is the job's first step, on the line of its `delegate`; from the job's
+    // end the context goes on where that line woke, as a call returns to its line.
+    expect(await walked(times(6, 'into'), order, from)).toEqual(['7.', '7', '3', '4', '7.', '8.']);
     // In the job it stands in the job's stream, whoever is selected.
     const delegate = await at(order, lines.delegate);
     const { place } = await step('into', order, delegate);
@@ -176,12 +177,13 @@ describe('a step into a call whose block a job runs', () => {
   it("lands on the block's first step, and walks the rest of it", async () => {
     const { wordsWalked, atWords } = await blocksRan();
     const from = await atWords(shipping, long);
-    expect(await wordsWalked(times(6, 'into'), shipping, from)).toEqual([
+    expect(await wordsWalked(times(7, 'into'), shipping, from)).toEqual([
       'bar(n)',
       'n + 1',
       'time.delay(1h)',
       'bar(q)',
       'n + 1',
+      long,
       short,
     ]);
   });
@@ -189,9 +191,10 @@ describe('a step into a call whose block a job runs', () => {
   it('lands on the one step of a block written on its line', async () => {
     const { wordsWalked, atWords } = await blocksRan();
     const from = await atWords(shipping, short);
-    expect(await wordsWalked(times(3, 'into'), shipping, from)).toEqual([
+    expect(await wordsWalked(times(4, 'into'), shipping, from)).toEqual([
       'bar(a)',
       'n + 1',
+      short,
       'a + b',
     ]);
   });
