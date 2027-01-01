@@ -10,6 +10,7 @@
  * `runner`. A page reaches the session through a `Transport`, and reads it through `viewOf`.
  */
 
+export { moduleIdOf } from '../compiler/program/module-ids.ts';
 export {
   type FieldShape,
   itemSchema,
@@ -23,6 +24,7 @@ export {
 export { functionName, modulePath } from '../definition/keys/spelled-names.ts';
 export { isOfLibrary } from '../foundation/language/names/code-owner.ts';
 export { packageRoot } from '../foundation/language/names/path-segments.ts';
+export { withoutSourceExtension } from '../foundation/language/names/source-files.ts';
 export {
   failureOf,
   isSuccess,

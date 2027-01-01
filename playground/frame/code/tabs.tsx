@@ -6,6 +6,7 @@
  */
 
 import { type ReactNode, useEffect, useRef, useSyncExternalStore } from 'react';
+import { IconButton } from '../../kit/blocks/buttons/icon-button.tsx';
 import { ActionIcon } from '../../kit/blocks/icon.tsx';
 import { fileName } from '../../kit/words/sites.ts';
 import { type MainOpen, type OpenFile, type OpenPanel, tabId } from '../places/main/main-open.ts';
@@ -71,17 +72,17 @@ export function Tab({
       >
         {children}
       </button>
-      <button
-        aria-label={`Close ${name}`}
-        className={`grid size-5 cursor-pointer place-items-center rounded border-0 bg-transparent text-mute hover:bg-line hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 small:size-9 small:opacity-100 ${isShown || isUnsaved ? '' : 'opacity-0'}`}
-        onClick={onClose}
-        type="button"
+      <IconButton
+        onPress={onClose}
+        said={`Close ${name}`}
+        shows={isShown || isUnsaved ? 'always' : 'withRow'}
+        stands="row"
       >
         {isUnsaved ? <UnsavedDot className="group-hover:hidden" /> : null}
         <span className={isUnsaved ? 'hidden group-hover:contents' : 'contents'}>
           <ActionIcon name="close" />
         </span>
-      </button>
+      </IconButton>
     </div>
   );
 }

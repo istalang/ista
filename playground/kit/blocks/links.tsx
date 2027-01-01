@@ -10,7 +10,7 @@ import type { EventOf, RanBy, Site, Viewed } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { type Ran, ranWords } from '../words/names.ts';
 import { mayHaveMoved, siteWords } from '../words/sites.ts';
-import { Button, LinkButton } from './button.tsx';
+import { Button, LinkButton } from './buttons/button.tsx';
 import { Actions } from './layout.tsx';
 
 /** What a row's links read and do: who ran things, the builds whose lines they name, and the two ways out. */

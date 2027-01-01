@@ -12,7 +12,7 @@
 
 import type { EventOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Button } from '../../kit/blocks/button.tsx';
+import { Button } from '../../kit/blocks/buttons/button.tsx';
 import { List } from '../../kit/blocks/lists/list.tsx';
 import { useChosenUntil } from '../../kit/page-state.ts';
 import type { BaseSession } from '../../view/base-session.ts';

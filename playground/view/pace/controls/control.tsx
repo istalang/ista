@@ -1,7 +1,7 @@
 /**
  * One of the run's controls: an icon, and what it does said the same to the eye, as its tooltip,
  * and to a reader, with the key that presses it from anywhere on the page
- * (../../page/tipped-button.tsx). The key is bound by whoever owns what it does (run-actions.ts):
+ * (kit/blocks/buttons/tipped-button.tsx). The key is bound by whoever owns what it does (run-actions.ts):
  * a control may be drawn twice.
  *
  * The icons are those of the drawing the human approved (playground/README.md, Page rules): in
@@ -9,7 +9,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { TippedButton } from '../../page/tipped-button.tsx';
+import { TippedButton } from '../../../kit/blocks/buttons/tipped-button.tsx';
 
 const icons = {
   play: { outline: '', fill: 'M6 3.5v13l10-6.5z' },

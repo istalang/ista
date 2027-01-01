@@ -36,7 +36,7 @@ export {
   type PillTone,
   Tick,
 } from './blocks/badge.tsx';
-export { Button, type ButtonTone, LinkButton } from './blocks/button.tsx';
+export { Button, type ButtonTone, LinkButton } from './blocks/buttons/button.tsx';
 export { Labelled, TextInput } from './blocks/fields/field.tsx';
 export { Picked } from './blocks/fields/picked.tsx';
 export { Fold, Inset, Section } from './blocks/fold/fold.tsx';

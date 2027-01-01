@@ -6,7 +6,8 @@
  */
 
 import type { ReactNode } from 'react';
-import { Button } from 'react-aria-components';
+import { IconButton } from '../../../kit/blocks/buttons/icon-button.tsx';
+import { Section } from '../../../kit/blocks/fold/fold.tsx';
 import { Icon } from '../../../kit/blocks/icon.tsx';
 import { PanelHead } from '../../../kit/blocks/layout.tsx';
 import { usePageState } from '../../../kit/page-state.ts';
@@ -41,13 +42,9 @@ function HeadButton({
   readonly onPress: () => void;
 }): ReactNode {
   return (
-    <Button
-      aria-label={title}
-      className="grid size-6 cursor-pointer place-items-center rounded border-0 bg-transparent text-mute hover:bg-hover hover:text-ink small:size-11"
-      onPress={onPress}
-    >
+    <IconButton onPress={onPress} said={title} stands="bar">
       <Icon path={headIcons[icon]} />
-    </Button>
+    </IconButton>
   );
 }
 
@@ -92,31 +89,6 @@ function withFolder(held: Unfolded, tree: string, folder: string, isUnfolded: bo
 }
 
 /** A library's files, in a section that is folded at first. */
-function Library({
-  words,
-  children,
-}: {
-  readonly words: string;
-  readonly children: ReactNode;
-}): ReactNode {
-  const [isOpen, setIsOpen] = usePageState<boolean>(`files:library:${words}`, false);
-  return (
-    <section className="border-line border-t">
-      <Button
-        aria-expanded={isOpen}
-        className="flex min-h-7 w-full cursor-pointer items-center gap-1.5 border-0 bg-transparent px-2 text-left text-[12.5px] text-text hover:bg-raise small:min-h-11"
-        onPress={() => setIsOpen(!isOpen)}
-      >
-        <span aria-hidden="true" className="w-3 text-mute">
-          {isOpen ? '▾' : '▸'}
-        </span>
-        {words}
-      </Button>
-      {isOpen ? children : null}
-    </section>
-  );
-}
-
 /** The project's files and its libraries', as the explorer lists them. */
 export function Explorer({
   session: {
@@ -166,9 +138,9 @@ export function Explorer({
           <ExplorerTree editing={editing} nodes={fileTree(files, folders)} {...rowsOf(OWN)} />
         )}
         {librariesOf(build?.project).map(({ words, files: its }) => (
-          <Library key={words} words={words}>
+          <Section key={words} name={`files:library:${words}`} startsFolded={true} title={words}>
             <ExplorerTree nodes={its} {...rowsOf(words)} />
-          </Library>
+          </Section>
         ))}
       </div>
     </>

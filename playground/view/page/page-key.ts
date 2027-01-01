@@ -4,15 +4,11 @@
  *
  * Heard before anything else on the page (`capture`): the page's editor has uses of its own for
  * most of them, a browser for F11, and stepping is done with the code in sight and often the caret
- * in it. A key held down presses once: each step is asked of the session.
- *
- * `Mod` is the platform's own modifier, ⌘ on a Mac and Ctrl elsewhere: on a Mac, Ctrl+B is the
- * caret's, one letter back.
+ * in it. A key held down presses once: each step is asked of the session. How a key is said is the kit's (kit/words/keys.ts).
  */
 
 import { useEffect, useRef } from 'react';
-
-const isMac = (): boolean => globalThis.navigator.userAgent.includes('Mac');
+import { isMac } from '../../kit/words/keys.ts';
 
 /** The keys `event` pressed, as they are asked for; none where another modifier is held. */
 function pressedKeys(event: KeyboardEvent): string | undefined {
@@ -24,10 +20,6 @@ function pressedKeys(event: KeyboardEvent): string | undefined {
   const named = key.length === 1 ? key.toUpperCase() : key;
   return `${mod ? 'Mod+' : ''}${shiftKey ? 'Shift+' : ''}${named}`;
 }
-
-/** `keys` as the person's own keyboard has them. */
-export const keyWords = (keys: string): string =>
-  keys.replace('Mod+', isMac() ? '⌘' : 'Ctrl+').replace('Shift+', '⇧');
 
 /** Does `act` as `keys` is pressed (`F10`, `Shift+F10`, `Mod+B`); with none to do the press comes to nothing. */
 export function usePageKey(keys: string | undefined, act: (() => void) | undefined): void {
