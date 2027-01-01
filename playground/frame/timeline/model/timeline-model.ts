@@ -38,7 +38,6 @@ import { awaitedWords } from '../../../view/awaited/awaited-words.ts';
 import { stretchWords } from '../../../view/history/moment-words.ts';
 import { lookedAt } from '../../../view/history/position.ts';
 import type { PlacesHeld } from '../../../view/pace/places-asked.ts';
-import { columnOf, rankOf } from '../seek.ts';
 import {
   type LabelPlaced,
   type Layout,
@@ -47,6 +46,7 @@ import {
   type PlaceRanked,
   type StretchesLaid,
 } from './columns.ts';
+import { columnOf, rankOf } from './place-order.ts';
 import { type ColumnDrawn, lanesUnder, type Mark, rowKey, type Track, tracksOf } from './rows.ts';
 import { type RowsShown, rowsShown, type Shows } from './rows-shown.ts';
 
