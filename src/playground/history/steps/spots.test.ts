@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { at, stretch } from './sites.test-kit.ts';
 import { isOnLinesOf, isSameSpot, isWithinWordsOf } from './spots.ts';
 
+const first: readonly [number, number] = [1, 1];
 const point = fc.tuple(fc.integer({ min: 1, max: 6 }), fc.integer({ min: 1, max: 12 }));
 /** A site standing on words, which end after they begin. */
 const standing = fc.tuple(point, point, point).map(([site, one, other]) => {
@@ -55,12 +56,23 @@ describe("a call's words", () => {
     expect(isWithinWordsOf(at(12, 5), at(11, 13))).toBe(false);
   });
 
-  it('hold every stretch that holds itself', () => {
+  it('hold every stretch nested in them, and what is nested in that', () => {
+    // Nested by how they are built: six points in order, each stretch between a pair of them.
+    const nested = fc
+      .array(point, { minLength: 6, maxLength: 6 })
+      .map((points) => points.toSorted((a, b) => a[0] - b[0] || a[1] - b[1]))
+      .map((points) =>
+        [0, 1, 2].map((depth) => {
+          const [from, to] = [points[depth] ?? first, points[5 - depth] ?? first];
+          return { ...at(from[0], from[1]), words: stretch(from, to) };
+        }),
+      );
     fc.assert(
-      fc.property(standing, standing, standing, (inner, middle, outer) => {
-        expect(isWithinWordsOf(inner, inner)).toBe(true);
-        fc.pre(isWithinWordsOf(inner, middle) && isWithinWordsOf(middle, outer));
-        expect(isWithinWordsOf(inner, outer)).toBe(true);
+      fc.property(nested, ([outer, middle, inner]) => {
+        expect(isWithinWordsOf(inner ?? at(1, 1), inner)).toBe(true);
+        expect(isWithinWordsOf(inner ?? at(1, 1), middle)).toBe(true);
+        expect(isWithinWordsOf(middle ?? at(1, 1), outer)).toBe(true);
+        expect(isWithinWordsOf(inner ?? at(1, 1), outer)).toBe(true);
       }),
     );
   });
