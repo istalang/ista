@@ -9,8 +9,8 @@ import { afterEach, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import type { Place } from '../protocol/seen/place.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
-import { steppedProgram } from './stepped-programs.test-kit.ts';
 import { session } from './stepping.test-kit.ts';
+import { steppedProgram } from './stepping-programs.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
 

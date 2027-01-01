@@ -18,7 +18,7 @@ export { pairedRunner } from '../runner/paired-runner.test-kit.ts';
 export { closedAfterEach } from '../session/record/statement-record.test-kit.ts';
 export { nameOf, type SessionTested, sessionTest } from '../session/session.test-kit.ts';
 // Programs drawn at random, and a session that says the line of each place, for what steps them.
-export { steppedProgram } from '../session/stepped-programs.test-kit.ts';
+export { steppedProgramOf } from '../session/stepped-programs.test-kit.ts';
 export { session as steppedSession } from '../session/stepping.test-kit.ts';
 export { buildOf, linkedKit, program } from './program-build.test-kit.ts';
 export { stood, type Waited } from './stood.ts';

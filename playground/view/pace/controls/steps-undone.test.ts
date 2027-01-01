@@ -9,7 +9,7 @@ import { everyPathShown, ownCodeShown, type RanBy, type StepWay } from '@istalan
 import {
   closedAfterEach,
   program,
-  steppedProgram,
+  steppedProgramOf,
   steppedSession,
 } from '@istalang/ista/playground/testing/run';
 import fc from 'fast-check';
@@ -23,8 +23,10 @@ const main: RanBy = { start: 'main' };
 const first: RanBy = { context: 'first' };
 
 /** Every kind of line a step goes far over: the line each statement is on is counted from 1. */
+const runtimeImport = "from '/std/runtime' import * as runtime";
+
 const far = program(
-  "from '/std/runtime' import * as runtime",
+  runtimeImport,
   "from '/std/time' import * as time",
   "from '/lib/kit/api' import each",
   'fn leaf(n: Int) -> Int:',
@@ -174,7 +176,7 @@ describe('a step back, over any run', () => {
   }, async () => {
     await fc.assert(
       fc.asyncProperty(
-        steppedProgram,
+        steppedProgramOf(runtimeImport),
         fc.boolean(),
         fc.nat(),
         fc.array(fc.constantFrom(...forward), { minLength: 1, maxLength: 8 }),

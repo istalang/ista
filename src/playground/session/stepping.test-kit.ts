@@ -1,9 +1,11 @@
 /**
  * A session stepped as a page steps it, for the tests of what already ran (stepping.test.ts) and of
- * what a step lets run (stepping-on.test.ts): the program they step, and the line of each place.
+ * what a step lets run (stepping-on.test.ts): the library their programs call, and the line of
+ * each place.
  *
  * The package's testing entry names it (../testing/run-kits.test-kit.ts), which is built from
- * `src` alone: nothing here is taken from `test/`.
+ * `src` alone: the programs stepped, which the kit of `test/` spells the runtime's import of,
+ * are beside it (stepping-programs.test-kit.ts).
  */
 
 import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
@@ -34,39 +36,13 @@ const slow = program(
   '  1',
 );
 
-/** Nested calls of the person's, a library's call given a block of theirs, and two contexts. */
-const nested = program(
-  "from '/std/runtime' import * as runtime",
-  "from '/std/time' import * as time",
-  "from '/lib/kit/api' import each",
-  'fn inner(n: Int) -> Int:',
-  '  const twice = n * 2',
-  '  twice',
-  'fn outer(n: Int) -> Int:',
-  '  const got = inner(n)',
-  '  got + 1',
-  'ista async fn job(n: Int) -> Int:',
-  '  const start = outer(n)',
-  '  await time.delay(1h)',
-  '  start + 1',
-  'live async fn main() -> Int:',
-  '  const made = outer(1)',
-  '  const lib = each(made) {',
-  '    it + 1',
-  '  }',
-  '  const a = runtime.once("a") job(lib)',
-  '  const b = runtime.once("b") job(2)',
-  '  const both = await a + await b',
-  '  both',
-);
-
 export const main: RanBy = { start: 'main' };
 export const a: RanBy = { context: 'a' };
 export const b: RanBy = { context: 'b' };
 
 export function session(
   testing: Testing,
-  text = nested,
+  text: string,
   seams = {},
   hosts: readonly HostAddress[] = [],
 ) {

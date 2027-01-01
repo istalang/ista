@@ -5,7 +5,8 @@
  * kept for later: an asynchronous function of the same stream, a context, a job delegated.
  *
  * Each is built on the stepping tests' library (stepping.test-kit.ts), so `each` is a library's
- * call given a block of the person's. Named by the package's testing entry, as that kit is.
+ * call given a block of the person's. Named by the package's testing entry, as that kit is,
+ * so the runtime's import, which the kit of `test/` spells, is given.
  */
 
 import fc from 'fast-check';
@@ -63,34 +64,38 @@ const bodyOf = (written: readonly Lines[]): string[] => [
 const kindsOf = <Kind extends string>(table: Readonly<Record<Kind, unknown>>, most: number) =>
   fc.array(fc.constantFrom(...(Object.keys(table) as Kind[])), { minLength: 1, maxLength: most });
 
-/** A program whose `main` and whose contexts' one function do a few things each, in any order. */
-export const steppedProgram: fc.Arbitrary<string> = fc
-  .record({ main: kindsOf(ofMain, 5), context: kindsOf(ofContext, 4) })
-  .map(({ main, context }) =>
-    program(
-      "from '/std/runtime' import * as runtime",
-      "from '/std/time' import * as time",
-      "from '/lib/kit/api' import each",
-      'fn leaf(n: Int) -> Int:',
-      '  const twice = n * 2',
-      '  twice',
-      'fn nest(n: Int) -> Int:',
-      '  const got = leaf(n)',
-      '  got + 1',
-      'live async fn pause(n: Int) -> Int:',
-      '  const before = nest(n)',
-      '  await time.delay(1m)',
-      '  before + 1',
-      'live async fn work(n: Int) -> Int:',
-      '  await time.delay(10m)',
-      '  n + 1',
-      'ista async fn flow(n: Int) -> Int:',
-      '  let acc = n',
-      ...bodyOf(context.map((kind, at) => ofContext[kind](at))),
-      '  acc',
-      'live async fn main() -> Int:',
-      '  let sum = 0',
-      ...bodyOf(main.map((kind, at) => ofMain[kind](at))),
-      '  sum',
-    ),
-  );
+/**
+ * A program whose `main` and whose contexts' one function do a few things each, in any order;
+ * `runtimeImport` is the line importing the std's runtime as `runtime`, its caller's to spell.
+ */
+export const steppedProgramOf = (runtimeImport: string): fc.Arbitrary<string> =>
+  fc
+    .record({ main: kindsOf(ofMain, 5), context: kindsOf(ofContext, 4) })
+    .map(({ main, context }) =>
+      program(
+        runtimeImport,
+        "from '/std/time' import * as time",
+        "from '/lib/kit/api' import each",
+        'fn leaf(n: Int) -> Int:',
+        '  const twice = n * 2',
+        '  twice',
+        'fn nest(n: Int) -> Int:',
+        '  const got = leaf(n)',
+        '  got + 1',
+        'live async fn pause(n: Int) -> Int:',
+        '  const before = nest(n)',
+        '  await time.delay(1m)',
+        '  before + 1',
+        'live async fn work(n: Int) -> Int:',
+        '  await time.delay(10m)',
+        '  n + 1',
+        'ista async fn flow(n: Int) -> Int:',
+        '  let acc = n',
+        ...bodyOf(context.map((kind, at) => ofContext[kind](at))),
+        '  acc',
+        'live async fn main() -> Int:',
+        '  let sum = 0',
+        ...bodyOf(main.map((kind, at) => ofMain[kind](at))),
+        '  sum',
+      ),
+    );

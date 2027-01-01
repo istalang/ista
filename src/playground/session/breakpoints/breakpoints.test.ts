@@ -12,6 +12,7 @@ import { ownCodeShown } from '../../protocol/seen/paths-shown.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach } from '../record/statement-record.test-kit.ts';
 import { b, main, session as stepped } from '../stepping.test-kit.ts';
+import { nested } from '../stepping-programs.test-kit.ts';
 import { hitOf, type Session, stopAt, stops } from './breakpoints.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
@@ -19,7 +20,7 @@ const module = '/pkg/main';
 
 describe('a run with breakpoints', () => {
   it('stops at one in a context, paused, and plays on to the next', async () => {
-    const tested = stepped(testing);
+    const tested = stepped(testing, nested);
     // The line after the wait of `job`, which each of the two contexts comes to an hour later.
     await stopAt(tested, [13]);
     await tested.startMain();
@@ -34,7 +35,7 @@ describe('a run with breakpoints', () => {
     const hour = 3_600_000;
     const week = 7 * 24 * hour;
     // Playing never jumps by itself here: the clock goes on by the hand's move alone.
-    const tested = stepped(testing, undefined, { lingers: week });
+    const tested = stepped(testing, nested, { lingers: week });
     await stopAt(tested, [13]);
     await tested.startMain();
     const started = tested.view.get().clock ?? 0;
@@ -50,7 +51,7 @@ describe('a run with breakpoints', () => {
 
   it('says no move was cut at a stop that cut none, after one that did', async () => {
     const week = 604_800_000;
-    const tested = stepped(testing, undefined, { lingers: week });
+    const tested = stepped(testing, nested, { lingers: week });
     await stopAt(tested, [13]);
     await tested.startMain();
     await tested.done({ kind: 'clock', move: { by: week } });
@@ -66,7 +67,7 @@ describe('a run with breakpoints', () => {
 
   it('says no move was cut where the clock is already where the move was going', async () => {
     const hour = 3_600_000;
-    const tested = stepped(testing, undefined, { lingers: hour });
+    const tested = stepped(testing, nested, { lingers: hour });
     await stopAt(tested, [13]);
     await tested.startMain();
     const started = tested.view.get().clock ?? 0;
@@ -78,7 +79,7 @@ describe('a run with breakpoints', () => {
   });
 
   it('stops twice in one stretch, and in a function a line calls', async () => {
-    const tested = stepped(testing);
+    const tested = stepped(testing, nested);
     await stopAt(tested, [5, 16]);
     await tested.startMain();
     expect(await stops(tested)).toEqual([
@@ -90,7 +91,7 @@ describe('a run with breakpoints', () => {
   });
 
   it('stops at a line of a library', async () => {
-    const tested = stepped(testing);
+    const tested = stepped(testing, nested);
     await stopAt(tested, [2], '/lib/kit/api');
     await tested.startMain();
     expect(await stops(tested)).toEqual(['start:main kit 2']);
@@ -150,7 +151,7 @@ describe('a run with breakpoints', () => {
   });
 
   it('is stepped to on the way of a step over the call that comes to it', async () => {
-    const tested = stepped(testing);
+    const tested = stepped(testing, nested);
     await tested.startMain();
     await tested.ended();
     await stopAt(tested, [5]);
@@ -163,7 +164,7 @@ describe('a run with breakpoints', () => {
     ['main', main],
     ['the other context', b],
   ])('is left by a step of %s, which stood still since before it', async (_, of) => {
-    const tested = stepped(testing);
+    const tested = stepped(testing, nested);
     await stopAt(tested, [13]);
     await tested.startMain();
     const hit = await hitOf(tested, () => true);
@@ -225,7 +226,7 @@ describe('a run with breakpoints', () => {
   });
 
   it('plays again as a run begins clean after one stopped it', async () => {
-    const tested = stepped(testing);
+    const tested = stepped(testing, nested);
     await stopAt(tested, [13]);
     await tested.startMain();
     await hitOf(tested, () => true);
