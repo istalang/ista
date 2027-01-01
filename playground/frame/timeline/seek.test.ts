@@ -17,6 +17,7 @@ import {
   buildOf,
   closedAfterEach,
   linkedKit,
+  placeNamed,
   program,
 } from '@istalang/ista/playground/testing/run';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -86,7 +87,7 @@ async function ranToItsEnd() {
   return { viewed, siteAt, stackAt, held };
 }
 
-const named = ({ moment, step }: Place): string => `${moment}:${step ?? ''}`;
+const named = placeNamed;
 
 describe('a drag of the line', () => {
   it.each([false, true])(

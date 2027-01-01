@@ -334,7 +334,7 @@ is a row to press.
   drags its line over: held to the steps by a test that explores each from each.
 - **No two places one after another show the same** (the human's ruling): line and words, lane,
   stack and values, what is awaited. A place that would is not made; no button skips one. A
-  stream's stop, its save, and the steps it stood at the stop from are one place (`isAtStop`,
+  stream's stop, its save, and the steps it stood at the stop from are one place (`stoodAtStop`,
   the one rule, for `placesOf` and for where a step lands): the last stand begun on the stop's
   lines, and, where the stream returned, the return of that stand's last call. What was
   answered to a stream that then returned on the same line with no place between is that
@@ -356,7 +356,7 @@ is a row to press.
   place past its stand), it is the stand before in the frame stood in or its caller's; from a
   stop past its stand, that stand about to run, which a step over from runs to the stop; from
   where a call returned to its stand, back from where that stand began, never the words it
-  left; and from the first of a job or a context the stand that began it, in the lane that did. Nothing is before the first place of a start, where the page has
+  left, but where nothing is before that stand (the first line of a start), which it then is; and from the first of a job or a context the stand that began it, in the lane that did. Nothing is before the first place of a start, where the page has
   both steps back off, knowing it by the places it holds. Held by a
   property: back from any place over comes to, then over, is the place again, with the
   program's own code shown and with every path.

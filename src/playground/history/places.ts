@@ -8,7 +8,7 @@
  *   as a step into stops at them.
  * - **A step where its stream stopped is that stop's place,** its save with it, which is no place
  *   of its own: nothing a person steps through ran between, so standing at either is the same
- *   (`isAtStop`, the one rule of it, for the places and for where a step lands alike). The last
+ *   (`stoodAtStop`, the one rule of it, for the places and for where a step lands alike). The last
  *   stand begun, where the stop is on its lines; and, where the stream returned, the return of
  *   the last call of the stand it returned on, since nothing is awaited there to tell the two
  *   apart. Where it stopped to wait, a call's return stays a place: the line about to wait,
@@ -59,48 +59,48 @@ export const placeGoing = ({ going }: Stretch): Moment | undefined =>
   going.find(({ what }) => what.kind !== 'began');
 
 /**
- * The step from which `stop`'s stream stood on the stand it stopped on, nothing else begun since,
- * by `stands`, those a step may stand on (`standsShown`) that it ran up to there; after every step
- * where the last stand begun is not the one the stop is on.
+ * What says whether a step of `stop`'s stream, one a step lands on, is where it stood at the stop
+ * (the banner), read once for the stop, since every step of its stretch is asked: a stand from
+ * the one it stopped on, nothing else begun since; or, the stream having returned, a call's
+ * return to the stand it returned on with no stand begun since. `steps` is all held of the
+ * stream and `stands` those of them a step may stand on (`standsShown`).
  */
-function stoodFrom(stands: readonly Stand[], stop: Moment): number {
-  const last = stands.at(-1);
-  if (last === undefined || !isOnLinesOf(last.site, stop.site)) {
-    return Number.POSITIVE_INFINITY;
-  }
-  const other = stands.findLastIndex((stand) => !isBegunAgain(stand, last));
-  return stands[other + 1]?.step ?? Number.POSITIVE_INFINITY;
-}
-
-/**
- * Whether the step `step` of `stop`'s stream, one a step lands on, is where it stood at the stop
- * (the banner): a stand from `stoodFrom` on; or, the stream having returned, a call's return
- * to the stand it returned on with no stand begun since. `steps` is all held of the stream and
- * `stands` those a step may stand on, both up to the stop.
- */
-export function isAtStop(
-  step: number,
+export function stoodAtStop(
   stop: Moment,
   { steps, stands }: { readonly steps: readonly StepOutline[]; readonly stands: readonly Stand[] },
-): boolean {
-  if (stands.some((stand) => stand.step === step)) {
-    return step >= stoodFrom(stands, stop);
+): (step: number) => boolean {
+  const stepOf = ({ step }: { readonly step: number }) => step;
+  const upTo = stop.step ?? -1;
+  const lastAt = lastIndexAtMost(stands, stepOf, upTo);
+  const last = stands[lastAt];
+  // From the first of the last stand's beginnings, one after another, where the stop is on its lines.
+  let firstAt = lastAt;
+  while (last !== undefined && isBegunAgain(last, stands[firstAt - 1])) {
+    firstAt -= 1;
   }
-  if (stop.what.kind !== 'returned' || (stands.at(-1)?.step ?? -1) > step) {
-    return false;
-  }
-  const returnedTo = standStoodOn(steps.filter((each) => each.step <= step));
-  return (
-    returnedTo !== undefined && returnedTo.step === standStoppedOn(standsOf(steps), stop.site)?.step
-  );
+  const from =
+    last !== undefined && isOnLinesOf(last.site, stop.site)
+      ? (stands[firstAt]?.step ?? Number.POSITIVE_INFINITY)
+      : Number.POSITIVE_INFINITY;
+  const isStand = (step: number) => stands[lastIndexAtMost(stands, stepOf, step)]?.step === step;
+  // Asked of a stream that returned alone, and of the few steps past its last stand.
+  let returnedOn: { readonly step: number | undefined } | undefined;
+  const isReturnTo = (step: number): boolean => {
+    const every = standsOf(steps);
+    returnedOn ??= {
+      step: standStoppedOn(every.slice(0, lastIndexAtMost(every, stepOf, upTo) + 1), stop.site)
+        ?.step,
+    };
+    const returnedTo = standStoodOn(steps.slice(0, lastIndexAtMost(steps, stepOf, step) + 1));
+    return returnedTo !== undefined && returnedTo.step === returnedOn.step;
+  };
+  return (step) => {
+    if (isStand(step)) {
+      return step >= from;
+    }
+    return stop.what.kind === 'returned' && (last?.step ?? -1) < step && isReturnTo(step);
+  };
 }
-
-/** `steps` up to the step `to`, as `isAtStop` reads them: the same list while none is past it. */
-export const ranUpTo = <Numbered extends { readonly step: number }>(
-  steps: readonly Numbered[],
-  to: number,
-): readonly Numbered[] =>
-  (steps.at(-1)?.step ?? -1) <= to ? steps : steps.filter(({ step }) => step <= to);
 
 /** Those of `numbered`, in the order of their steps, that are among `steps`: found, never gone over, since each stretch asks. */
 export function among<Numbered extends { readonly step: number }>(
@@ -211,15 +211,10 @@ interface Landing {
   readonly lineOf: ReturnType<typeof linesStoppedOn>;
 }
 
-/** The steps a step lands on among `owned`, those of `stop`'s stretch, that are places apart from it (`isAtStop`). */
-function apartFrom(
-  stop: Moment,
-  { steps, stood, landable }: Landing,
-  owned: Steps | undefined,
-): Landing['landable'] {
-  const upTo = stop.step ?? -1;
-  const ran = { steps: ranUpTo(steps, upTo), stands: ranUpTo(stood, upTo) };
-  return among(landable, owned).filter(({ step }) => !isAtStop(step, stop, ran));
+/** The steps a step lands on among `owned`, those of `stop`'s stretch, that are places apart from it (`stoodAtStop`). */
+function apartFrom(stop: Moment, landing: Landing, owned: Steps | undefined): Landing['landable'] {
+  const isAtStop = stoodAtStop(stop, { steps: landing.steps, stands: landing.stood });
+  return among(landing.landable, owned).filter(({ step }) => !isAtStop(step));
 }
 
 /** The last of `moments` that is `stream`'s, among those numbered `upTo` at most; none with nothing told of it by then. */

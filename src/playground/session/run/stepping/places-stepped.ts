@@ -27,9 +27,13 @@
  *   Where no step over comes (a function's first line, a place past its stand, nothing near
  *   enough) it is the stand before by the rule of one stream, and from the first stand of a job
  *   or a context the stand that began it, in the lane that did, where a step into enters it.
+ *   A start, which no line began, has the place before of its own stream: a wait on the line
+ *   stood on, where that is its only line.
  *   **From where a call returned to its stand it is back from where that stand began** (the
  *   human's ruling: a step back never shows the words it left): a step out came there, no
- *   step over, and the stand about to run shows all the stand returned to does. Only where a
+ *   step over, and the stand about to run shows all the stand returned to does; with nothing
+ *   before that stand, the first line of a start, it is that stand all the same, which a step
+ *   back into goes on from. Only where a
  *   stream stopped past its stand is that stand, about to run, the place before: a step over
  *   from it is what runs to the stop, which is told from it by what it awaits or gave back.
  * - **Back into is the last place inside what returned** to the place stood on: to the stand
@@ -63,14 +67,7 @@
  *   library's only where asked. Most jobs of a library are its own code throughout.
  */
 
-import {
-  among,
-  isAtStop,
-  lastMomentOf,
-  placesOf,
-  ranUpTo,
-  stoodAtEnd,
-} from '../../../history/places.ts';
+import { among, lastMomentOf, placesOf, stoodAtEnd, stoodAtStop } from '../../../history/places.ts';
 import type { FrameOf } from '../../../history/steps/calls-told.ts';
 import {
   type Stand,
@@ -227,12 +224,20 @@ export class PlacesStepped {
       const before = this.#placeAt(stream, stands, landed);
       // Where a call returned to its stand, the rule of one stream says that stand's beginning.
       const isItsStand = asked.from?.step !== undefined && landed === standing.stand?.step;
-      return isItsStand && before ? this.#back({ ...asked, from: before }) : before;
+      // With nothing before that stand, a function's first of a start, it is that stand all the same.
+      return isItsStand && before ? (this.#back({ ...asked, from: before }) ?? before) : before;
     }
+    const { from, paths } = asked;
     const began = begunAt(this.#seams, ranOf(stream));
-    return began && asked.from !== undefined
-      ? this.#beganAt(began, asked.from, asked.paths)
-      : undefined;
+    if (from === undefined || began !== undefined) {
+      return began && from && this.#beganAt(began, from, paths);
+    }
+    // A start no stand is before on: the place before of its stream, a wait on the line stood on.
+    const moments = this.#seams.moments();
+    const places = this.all({ after: -1, paths }).flatMap((stretch) =>
+      moments[stretch.moment]?.stream === stream ? stretch.places : [],
+    );
+    return places[places.findIndex((place) => isSamePlace(place, from)) - 1];
   }
 
   /**
@@ -443,11 +448,8 @@ export class PlacesStepped {
     if (owner?.step === undefined) {
       return this.newest(stream);
     }
-    const ran = {
-      steps: ranUpTo(this.#seams.outline(stream), owner.step),
-      stands: ranUpTo(stands, owner.step),
-    };
-    return isAtStop(step, owner, ran) ? this.#stoppedAt(owner) : { moment: owner.moment, step };
+    const isAtStop = stoodAtStop(owner, { steps: this.#seams.outline(stream), stands });
+    return isAtStop(step) ? this.#stoppedAt(owner) : { moment: owner.moment, step };
   }
 
   /** The last moment of the stretch `owner` is of: its save, where it saved. */

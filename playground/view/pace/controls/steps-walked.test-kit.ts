@@ -7,6 +7,7 @@
 import {
   barePlace,
   isSamePlace,
+  isStepForward,
   onTrack,
   type PathsShown,
   type Place,
@@ -16,6 +17,7 @@ import {
   type StepWay,
   type View,
 } from '@istalang/ista/playground';
+import { placeNamed } from '@istalang/ista/playground/testing/run';
 import { nothingGiven } from '../../../panels/testing/given.test-kit.ts';
 import { baseSessionOf } from '../../base-session.ts';
 import { pageSteps } from './stepping.ts';
@@ -164,20 +166,21 @@ export async function stepsBackInto(
 const backward = ['back', 'backInto'] as const;
 
 /**
- * Every move from one of `places`, all of a run in its order, to another that shows what the
- * first did (`shown`, view/history/place-shown.test-kit.ts) with nothing to account for it, each
- * said with how it was made: to the next place, as the timeline's arrows go, and by each button.
+ * Every move from one of `places`, all of a run in its order, that changes nothing a person
+ * sees (`shown`, view/history/place-shown.test-kit.ts) with nothing to account for it, each said
+ * with how it was made: to the next place, as the timeline's arrows go, and by each button.
  * A step forward may come to the words it left where it ran lines between, a place that shows
  * otherwise (the last call of a function, gone over to its end); a step back may where a step
- * over from where it lands comes to where it began, which is that step undone. None where every
- * other move changes something a person sees.
+ * over from where it lands comes to where it began, which is that step undone. A step back
+ * whose button is on (`leads`) and leaves the page on its place is one too. None where every
+ * other move changes something.
  */
 export async function movesShowingNothing(
   page: ReturnType<typeof pageStepped>,
   places: readonly Place[],
   shown: (place: Place) => Promise<string>,
 ): Promise<readonly string[]> {
-  const named = (place: Place): string => `${place.moment}:${place.step ?? ''}`;
+  const named = placeNamed;
   const at = new Map(places.map((place, index) => [named(place), index]));
   const isAlike = async (one: Place, other: Place) => (await shown(one)) === (await shown(other));
   /** Whether a place between `from` and `to`, in the run's order, shows otherwise than `from`. */
@@ -192,17 +195,20 @@ export async function movesShowingNothing(
     await page.press(way);
     return page.placeStood();
   };
-  const isBackward = (way: StepWay): boolean => backward.some((each) => each === way);
   /** Where `way` comes to from `from`, if that shows what `from` did with nothing to account for it. */
   const cameNowhere = async (way: StepWay, from: Place): Promise<Place | undefined> => {
+    page.look(from);
+    const isOn = !isStepForward(way) && (await page.leads(way));
     const to = await press(way, from);
-    if (to === undefined || isSamePlace(from, to) || !(await isAlike(from, to))) {
+    if (to === undefined || isSamePlace(from, to)) {
+      return isOn ? from : undefined;
+    }
+    if (!(await isAlike(from, to))) {
       return undefined;
     }
-    const again = isBackward(way) ? await press('over', to) : undefined;
-    const isAccounted = isBackward(way)
-      ? again !== undefined && isSamePlace(again, from)
-      : await ranBetween(from, to);
+    const isAccounted = isStepForward(way)
+      ? await ranBetween(from, to)
+      : isSamePlace((await press('over', to)) ?? to, from);
     return isAccounted ? undefined : to;
   };
   const empty: string[] = [];

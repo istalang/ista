@@ -117,3 +117,25 @@ it('steps back from where a call returned to the line before, never to the words
   const line = await tested.at(main, 6);
   expect(await tested.walked(['over', 'back'], main, line)).toEqual(['7.', '6']);
 });
+
+/** A function called on the first line of `main`: nothing is before the stand its call returns to. */
+const callingFirst = program(
+  'fn leaf(n: Int) -> Int:',
+  '  const twice = n * 2',
+  '  twice',
+  'live async fn main() -> Int:',
+  '  const got = leaf(1)',
+  '  got + 1',
+);
+
+it("steps back from where a start's first line's call returned to that line, nothing being before it", async () => {
+  const tested = session(testing, callingFirst);
+  await tested.startMain();
+  await tested.ended();
+  const { place: returned } = await tested.step('out', main, await tested.at(main, 2));
+  expect(returned?.step).toBeDefined();
+  const back = await tested.step('back', main, returned);
+  expect(back.place).toBeDefined();
+  expect(back.place).not.toEqual(returned);
+  expect(await tested.lineAt(back.place)).toBe('5');
+});
