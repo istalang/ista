@@ -118,6 +118,13 @@ export async function projectListed(view: View): Promise<ProjectOnDisk> {
 
 /** The project's files as the page holds them: its documents, one the disk lost closed with its tab. */
 const textsOf = ({ project, open }: Pick<PageCode, 'project' | 'open'>): EditedTexts => ({
+  asHeld: (text) => {
+    // A document of no address reads it as the project's own would, and is gone at once.
+    const read = monacoEditor.createModel(text);
+    const held = read.getValue();
+    read.dispose();
+    return held;
+  },
   held: () => project.held().files,
   put: project.put,
   drop: (path) => {
@@ -153,10 +160,11 @@ export function localShell(view: View, disk: ProjectOnDisk, link: LanguageLink):
   const stopAsking = askedAsDiskMoves(
     view,
     async () => {
+      const heard = edits.listing();
       const now = resultOf(await view.send({ kind: 'files' }));
       if (now !== undefined) {
         own = new Set(Object.keys(now.files));
-        edits.read(now.files);
+        heard(now.files);
       }
       const { latest } = view.get().build ?? {};
       if (latest !== attempt) {

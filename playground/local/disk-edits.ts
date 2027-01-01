@@ -14,8 +14,12 @@
  *   disk read meanwhile holding the very text being written is the save's own doing, no change
  *   of another's to ask about.
  * - **One text is compared, the page's:** a document reads a text its own way (a line's end, a
- *   byte order mark), so what a file is an edit of is the disk's text as the page holds it once
- *   put, beside the disk's own digest, never the disk's raw text.
+ *   byte order mark), so what a file is an edit of is the disk's text as the page holds it
+ *   (`asHeld`, and `put`'s answer), beside the disk's own digest, never the disk's raw text.
+ * - **A listing of the disk is as old as its asking:** one asked before a file's save was
+ *   answered knows less of that file than the page does, which holds the digest the save wrote,
+ *   so it says nothing of the file when heard (`listing`). Whatever another wrote there since is
+ *   in the listing the disk's next change brings.
  * - **A save keeps the byte order mark the disk's text began with:** the page's text never holds
  *   one, and the file differs from it only where the person edited.
  * - No editor is named: the texts are given (`EditedTexts`), the editor's documents on the page,
@@ -36,6 +40,8 @@ import type { SourceQuestion } from '../frame/message/message.tsx';
 
 /** The page's texts of the project's files, which whoever holds them gives. */
 export interface EditedTexts {
+  /** `text` as the page holds a file of it, which nothing is put by. */
+  readonly asHeld: (text: string) => string;
   /** Each file's text as the page has it. */
   readonly held: () => Readonly<Record<string, string>>;
   /**
@@ -71,8 +77,11 @@ export class DiskEdits {
   readonly #theirs = new Map<string, DiskText | undefined>();
   /** The files whose text on the disk begins with a byte order mark. */
   readonly #marked = new Set<string>();
-  /** The text of each file being written, as the disk will hold it. */
+  /** The page's text of each file being written. */
   readonly #saving = new Map<string, string>();
+  /** How many saves were answered, and the count as each file's last was. */
+  #saves = 0;
+  readonly #savedAt = new Map<string, number>();
   /** Each file's last save asked for, over once it was answered. */
   readonly #turns = new Map<string, Promise<void>>();
   readonly #unsaved: Store<ReadonlySet<string>> = stored<ReadonlySet<string>>(new Set());
@@ -113,7 +122,7 @@ export class DiskEdits {
   #rebase(path: string, text: DiskText | undefined): void {
     this.#theirs.delete(path);
     this.#noteMark(path, text);
-    this.#base.set(path, text);
+    this.#base.set(path, text && { text: this.#texts.asHeld(text.text), digest: text.digest });
   }
 
   /** Whether the disk's `text` of `path` begins with a byte order mark, kept for its saves. */
@@ -165,13 +174,29 @@ export class DiskEdits {
     };
   }
 
-  /** Takes the files as the disk holds them now. */
+  /**
+   * The disk is asked for its files now: what takes them as that listing holds them, whenever
+   * it is heard.
+   */
+  listing(): (disk: ProjectOnDisk['files']) => void {
+    const asked = this.#saves;
+    return (disk) => this.#read(disk, (path) => (this.#savedAt.get(path) ?? 0) > asked);
+  }
+
+  /** Takes the files as the disk holds them now: a listing asked and heard at once. */
   read(disk: ProjectOnDisk['files']): void {
+    this.listing()(disk);
+  }
+
+  /** Takes the files as `disk` lists them, but each the page `knowsBetter`. */
+  #read(disk: ProjectOnDisk['files'], knowsBetter: (path: string) => boolean): void {
     const held = this.#texts.held();
-    for (const path of new Set([...Object.keys(disk), ...this.#base.keys()])) {
+    const paths = new Set([...Object.keys(disk), ...this.#base.keys()]);
+    for (const path of [...paths].filter((each) => !knowsBetter(each))) {
       const [there, read] = [disk[path], this.#base.get(path)];
       const isUnedited = held[path] === read?.text;
-      const isPages = [held[path], this.#saving.get(path)].includes(there?.text);
+      const theirs = there && this.#texts.asHeld(there.text);
+      const isPages = [held[path], this.#saving.get(path)].includes(theirs);
       if (!this.#base.has(path) || (isUnedited && !sameText(there, read))) {
         this.#take(path, there);
       } else if (sameText(there, read)) {
@@ -212,7 +237,7 @@ export class DiskEdits {
       return undefined;
     }
     const written = this.#marked.has(path) ? byteOrderMark + text : text;
-    this.#saving.set(path, written);
+    this.#saving.set(path, text);
     const answer = await this.#send({ kind: 'save', file: path, text: written, of: of?.digest });
     this.#saving.delete(path);
     const saved = resultOf(answer);
@@ -222,6 +247,8 @@ export class DiskEdits {
     // The page's text, of the disk's as written: the mark it may begin with stays noted.
     this.#theirs.delete(path);
     this.#base.set(path, { text, digest: saved.digest });
+    this.#saves += 1;
+    this.#savedAt.set(path, this.#saves);
     this.#derive();
     return undefined;
   }
