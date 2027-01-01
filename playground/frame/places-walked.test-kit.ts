@@ -26,7 +26,8 @@ export interface PlaceShown {
   readonly ruler: string;
 }
 
-const replayOf = /Replay(?<ran>.+?), (?:line \d+|\w+\.ista:\d+|before its first line)/u;
+const replayOf =
+  /Replay(?<ran>.+?), (?:line \d+|\w+\.ista:\d+|before its first line|in code not shown)/u;
 const dayAndClock = /(?<day>\d+ [A-Z][a-z]{2})(?: \d{4})?, (?<clock>\d\d:\d\d)$/u;
 
 /** What the timeline says of the place looked at, now. */

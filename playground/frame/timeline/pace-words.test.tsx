@@ -81,6 +81,23 @@ describe('the line stood on, in words', () => {
       'welcome("ada@example.com"), hr.ista:9',
     );
   });
+
+  it('says of a place with no line which it is: before the first, or a stop in code not shown', () => {
+    const { view } = looking();
+    const { moments, run } = view.get();
+    const none = { at: undefined, isRead: true };
+    const wordsAt = (moment: number) => {
+      view.look({ run: run?.run ?? -1, moment });
+      return stoodWords(view.get(), ran, none);
+    };
+    const began = moments.findIndex((moment) => moment.site === undefined);
+    const stopped = moments.findIndex(
+      (moment, at) => moment.site !== undefined && at < moments.length - 1,
+    );
+    expect(wordsAt(began)).toBe('welcome("ada@example.com"), before its first line');
+    // A stop whose code stood somewhere, and no line to show it on: no shown line called it.
+    expect(wordsAt(stopped)).toBe('welcome("ada@example.com"), in code not shown');
+  });
 });
 
 describe('neighbouring places on one line', () => {
