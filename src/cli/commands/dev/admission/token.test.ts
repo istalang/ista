@@ -3,7 +3,7 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { tempProject } from '../../../../test/project.test-kit.ts';
+import { tempProject } from '../../../../../test/project.test-kit.ts';
 import { projectToken } from './token.ts';
 
 const tokenShape = /^[\w-]{32}$/u;

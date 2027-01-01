@@ -1,16 +1,18 @@
 /**
  * `ista dev [entry]`: a project's playground on this machine
  * (docs/arch/playground.md). It builds the program `entry` names, a program of the
- * package or a file's path (compile-entry.ts), again whenever a file of it changes, runs it in a
- * session in this process, on a runner in a thread of its own, and serves the page that shows and
- * drives it, with the panels of the host modules its manifest lists for it. The page shows the
- * sources read-only: they are edited in the person's own editor.
+ * package or a file's path (compile-entry.ts), runs it in a session in this process, on a runner
+ * in a thread of its own, and serves the page that shows and drives it, with the panels of the
+ * host modules its manifest lists for it. The page edits the project's own files, on a language
+ * server this process runs, and saves them to the disk; what the person's own editor writes
+ * there, the page takes in. A change there builds nothing: the page is told the disk moved, and
+ * a build is the page's to ask for.
  *
  * - **It prints the page's address and runs until it is stopped.** The address holds the
- *   project's token, the same at every run (dev/token.ts), on a port fixed unless `--port` names
+ *   project's token, the same at every run (dev/admission/token.ts), on a port fixed unless `--port` names
  *   another: a page left open finds a restarted `ista dev` where it was.
  * - **A program with errors is no reason to stop:** its diagnostics are the page's to show, and
- *   the next change builds again. Only an entry that names no program, or a port in use, stops
+ *   the next build is asked for as any is. Only an entry that names no program, or a port in use, stops
  *   it before it serves: exit code 2.
  * - **What a stand-in keeps on disk goes with it:** its runners' stand-ins are given a folder of
  *   this run's (scratch.ts), removed when it ends.

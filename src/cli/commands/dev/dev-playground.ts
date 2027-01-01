@@ -34,12 +34,12 @@ import { realTime } from '../../../playground/session/runner-link.ts';
 import { Session } from '../../../playground/session/session.ts';
 import { orNothing } from '../../../project/errno.ts';
 import type { ProjectFiles } from '../../../project/project-files.ts';
+import { projectToken } from './admission/token.ts';
 import { type LanguageServed, languageServed } from './language-served.ts';
 import { Panels } from './panels.ts';
 import { type Listening, playgroundServer, type Served } from './playground-server.ts';
 import { type ProgramNamed, ProjectBuilds } from './project/project-builds.ts';
 import { ProjectEdits } from './project/project-edits.ts';
-import { projectToken } from './token.ts';
 import { WatchedFolders } from './watched-folders.ts';
 
 /** What a project's playground is started with. */
