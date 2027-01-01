@@ -352,3 +352,28 @@ CHECKS: `test/run-path.test.ts` and `app-requests.test.ts`, 34 passed; Biome on 
 DEVIATED, PLAN IMPACT, DEFERRED, DEBT FILED, RISK: none.
 QA (legi) #235318, verbatim: P1c re-examined: pass, herd verdict p1c approve recorded. 64b1d2615d only takes runtimeImport from the kit, the test is otherwise the same; test/run-path.test.ts and all of src/playground/session pass (208), lint of that folder and the root typecheck clean. I missed this one too: my earlier runs left out test/, where the rules over every source are.
 REVIEW (rose) #235292, verbatim: rose (r20) recorded approve on p1c.
+
+---
+
+# Reopened: the merge review's fixes, session core
+
+PHASE p1c — done. Commits bb60d47591 (structure), 1a763ebe00 (the two bugs).
+
+VALIDATED: every point given holds; none refused.
+
+SHIPPED:
+- **Correctness 5.** A call whose answer was held as its run ended stood `held` for good, and `next` went on offering it. It is `unanswered` now, its `endedWhere` told, and as a run ends `next` offers nothing, a timer neither (`Pacing.over`). What it was answered with stays on the call: it was given and never passed.
+- **Correctness 6.** `pacing.begins` runs as the run begins (`#begin`), after every refusal, so a refused start moves no clock.
+- **Quality 3.** `ranOfStanding` (`protocol/ran-by.ts`), of a start, a context or a job told of itself. Users: the session, the event log, the projection, run-there, timers-due, and by your word the page's `view/ran.ts`, `line-marks.ts`, `lanes.ts`, `rows-shown.ts` and `rows.ts` (`ranOfJob` is gone). `StartedBy` moved to `page-events.ts`, whose context event carries it, as `ran-by.ts` was at the export cap.
+- **Quality 4.** `isPersons(call, standIns)` (`history/person-awaited.ts`), read by `personAwaited` and by the session's `answering`. `personAwaited` takes `standIns` in place of `asking`, so the page's `stepping.ts` no longer derives the asking hosts.
+- **Quality 6.** `Session.made` is private; `building` is the one way in. `sessionTest` gives its builds so too, a command waiting for the one being made, and has `builds` for the next.
+- **Quality 2.** `Calls.of`, `StepWindow.newest` and `StartRefusal.until` deleted.
+- **Debts paid, their lines deleted:** `startKind` in `session/run/start-kind.ts`; one `Steps`, both ends among it.
+
+TESTS: the two bugs red first, green after (`session/starting.test.ts`).
+CHECKS: quick tests of `src/playground`, `playground` and `test/run-path.test.ts` (1115), both typechecks, lint, knip, cohesion, citations on the final code; the website's playground and `ista dev`'s quick tests (with these, 1163) before the last move of one function between two files. No slow, nightly or examiner, as you said, so herd still wants a recheck or your `herd skip p1c`.
+
+DEVIATED: page files edited, as you accepted.
+PLAN IMPACT: none on the wire. `isPersons` is not exported by `/playground`: nothing outside the package asks it yet.
+DEBT FILED: none.
+RISK, found while testing, older than this and not in my list, so not fixed: a command sent after `Session.close()` is still taken, and a start then makes a new runner that nothing kills (a test that closed a session and then started got `done`). `ista dev` closes its session before its server (`dev/dev-playground.ts` `close`), so a start that lands between the two leaves a thread. Yours to say: I can make `send` refuse once closed, two lines and a test in `session.ts`.
