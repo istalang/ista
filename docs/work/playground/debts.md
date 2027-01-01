@@ -27,5 +27,3 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - ORM example tests take `src/playground` by path and test the timeline's model from the example.
 - A panel that fails to bundle is bundled again every 2 s with nothing moved (`dev/panels.ts` `changed`).
 - `DiskEdits` bases an edit on the disk's raw text in `#rebase`, against its own banner (byte order mark, line ends).
-- The kit imports React, which `package.json` declares nowhere: an optional peer dependency.
-- `@istalang/ista/playground/testing/run` publishes the repository's own test kits; `@istalang/ista/language-service` has no importer: decide what of the new exports is public.
