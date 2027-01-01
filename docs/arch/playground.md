@@ -294,7 +294,8 @@ is a row to press.
   enter no job at all: a line awaiting the future of a job delegated lines before is gone over to
   the next line of the one stepping, and back, which is where a step over comes from, enters
   none either: what returned is the step back into's to enter. From a job's end a step goes to
-  its context's next place, the line that awaited it woken, as a call returns to its line. A
+  its context's next place, a line woken among them, as a call returns to its line; a step
+  into, to another job's line where one ran first. A
   start has none of the lines of the jobs it serves.
 - **Into enters what its stand begins** (`session/run/stepping/places-stepped.ts`): a stand that begins or
   awaits a context or a job which had not begun by the place stood at is entered at that one's

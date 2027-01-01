@@ -1,7 +1,7 @@
 /**
  * A step in one stream of a track, as the run's steps read it (places-stepped.ts): where it
  * stood, where the rule of one stream lands it (../../../history/steps/stepping.ts), and what of
- * its stream it runs whole on the way.
+ * its stream it runs whole on the way; and what it looks for of the other streams of its track.
  */
 
 import type { StoodOn, WayInStream } from '../../../history/steps/stepping.ts';
@@ -37,4 +37,12 @@ export function ranWhole(
 ): Steps | undefined {
   const stood = standing.stand?.step ?? 0;
   return way === 'into' ? undefined : { from: stood, to: wholeTo(landed) };
+}
+
+/** A stand another stream began, as a step looks for one. */
+export interface StandSought extends Pick<StepAsked, 'paths'> {
+  readonly of: (stream: string) => boolean;
+  /** The moment it is sought past, or with `back` before. */
+  readonly moment: number;
+  readonly back?: boolean;
 }

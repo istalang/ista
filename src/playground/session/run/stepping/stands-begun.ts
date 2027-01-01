@@ -61,10 +61,20 @@ function laneOf(given: Awaited): LaneBegun | undefined {
   return job && { of, own: of };
 }
 
-/** Whether `lane` had ended before the moment numbered `moment`: returned, failed or left unsettled, its result there to go on with. */
-export function hadEndedBy(told: BegunTold, { own }: LaneBegun, moment: number): boolean {
-  const last = told.moments().findLast((each) => own(each.stream) && each.moment < moment);
-  return last !== undefined && isOver(last.stood);
+/**
+ * Those of `lanes` that had ended before the moment numbered `moment`: returned, failed or left
+ * unsettled, their result there to go on with. One that runs on has returned nothing.
+ */
+export function endedOf(
+  told: BegunTold,
+  lanes: readonly LaneBegun[],
+  moment: number,
+): readonly LaneBegun[] {
+  const moments = told.moments();
+  return lanes.filter(({ own }) => {
+    const last = moments.findLast((each) => own(each.stream) && each.moment < moment);
+    return last !== undefined && isOver(last.stood);
+  });
 }
 
 /** The step of the call of its context's that delegated `job`, where the record holds it. */

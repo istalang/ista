@@ -173,6 +173,62 @@ async function blocksRan() {
   return tested;
 }
 
+/** A context whose two jobs run at once: `one` ends while `other` has lines to run still. */
+const twoJobs = program(
+  runtimeImport,
+  "from '/std/time' import * as time",
+  'live async fn one(n: Int) -> Int:',
+  '  await time.delay(10m)',
+  '  n + 1',
+  'live async fn other(n: Int) -> Int:',
+  '  await time.delay(1h)',
+  '  await time.delay(1h)',
+  '  n + 2',
+  'ista async fn both() -> Int:',
+  '  const f = runtime.delegate one(1)',
+  '  const g = runtime.delegate other(1)',
+  '  const b = await g',
+  '  const a = await f',
+  '  a + b',
+  'live async fn main() -> Int:',
+  '  await runtime.once("k") both()',
+);
+const twoLines = { oneLast: 5, otherSecond: 8, awaitsOther: 13 };
+
+describe("a step from a job's end, another job of its context running still", () => {
+  /** `twoJobs` run to its end, and the place of `one`'s last line. */
+  async function atEndOfOne() {
+    const tested = session(testing, twoJobs);
+    await tested.startMain();
+    await tested.ended();
+    const places = await tested.everyPlace();
+    const lined = await Promise.all(
+      places.map(async (each) => [each, await tested.lineAt(each.place)] as const),
+    );
+    const end = lined.find(([, line]) => line === `${twoLines.oneLast}.`)?.[0];
+    if (end === undefined) {
+      throw new Error('No place on the last line of `one`.');
+    }
+    return { tested, end };
+  }
+
+  it('goes into the other job, whose line is the next the track ran', async () => {
+    const { tested, end } = await atEndOfOne();
+    const { place } = await tested.step('into', end.of, end.place);
+    // Where `other` went on and stopped again, on the very line: the stop is its place.
+    expect(await tested.lineAt(place)).toBe(`${twoLines.otherSecond}.`);
+  });
+
+  it.each(['over', 'out'] as const)(
+    "goes %s to its context's next place, entering no job",
+    async (way) => {
+      const { tested, end } = await atEndOfOne();
+      const { place } = await tested.step(way, end.of, end.place);
+      expect(await tested.lineAt(place)).toBe(`${twoLines.awaitsOther}.`);
+    },
+  );
+});
+
 describe('a step into a call whose block a job runs', () => {
   it("lands on the block's first step, and walks the rest of it", async () => {
     const { wordsWalked, atWords } = await blocksRan();
