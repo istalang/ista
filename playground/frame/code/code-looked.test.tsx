@@ -47,10 +47,16 @@ it.each([
 const work = '/lib/kit/jobs.work';
 const awaiting = 18;
 
+/** The line calling the library, on its words: said at where they begin, a site made for the asking. */
+const calling = {
+  ...site(awaiting),
+  words: { from: { line: awaiting, column: 9 }, to: { line: awaiting, column: 20 } },
+};
+
 /** The context's steps up to where it waits in the library (`waitingInLibrary`): its line calling the library, then the library's. */
 const intoLibrary: readonly RecordedStep[] = [
   { step: 0, frame: 0, kind: 'call', function: '/pkg/main.welcome', parent: undefined, inputs: [] },
-  { step: welcomeStop, frame: 0, kind: 'statement', site: site(awaiting), changed: [], over: 9 },
+  { step: welcomeStop, frame: 0, kind: 'statement', site: calling, changed: [], over: 9 },
   { step: welcomeStop + 1, frame: 1, kind: 'call', function: work, parent: 0, inputs: [] },
   {
     step: welcomeStop + 2,
@@ -96,4 +102,11 @@ it.each([
   );
   await waitFor(() => expect(result.current.isRead).toBe(true));
   expect(result.current.at).toMatchObject({ module: line.module, line: line.line });
+  // The same line and marks while nothing they are read off changed, a stand's words and all.
+  const { at, marks } = result.current;
+  const { clock = 0 } = view.get();
+  tell({ kind: 'clock', now: clock + 1 });
+  await waitFor(() => expect(view.get().clock).toBe(clock + 1));
+  expect(result.current.at).toBe(at);
+  expect(result.current.marks).toBe(marks);
 });

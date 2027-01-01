@@ -35,7 +35,7 @@ import { useAsked } from '../../kit/session/use-asked.ts';
 import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { futureWords } from '../../view/awaited/awaited.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { type Looked, lookedAt } from '../../view/history/position.ts';
+import { lookedAt } from '../../view/history/position.ts';
 import { stepsLooked } from '../../view/history/steps-read.ts';
 import { type CodeMarks, lookedMarks, standingMarks, withLink } from './line-marks.ts';
 
@@ -102,7 +102,12 @@ export function useCodeLooked(
   const back = looked && { stream: looked.moment.stream, step: looked.step };
   const steps = useStepsTo(session, back ?? (isOwn ? undefined : stop));
   const ran = steps ?? noSteps;
-  const at = isStep ? siteStoodOn(ran) : stop && lineStoppedOn(ran, stop, paths);
+  // Read once for what it is read off: a stand is said on its words, a new site at each asking,
+  // and the marks are the same object only while the line is.
+  const at = useMemo(
+    () => (isStep ? siteStoodOn(ran) : stop && linesStoppedOn(ran, paths)(stop)),
+    [isStep, ran, stop, paths],
+  );
   const marks = useMarks(now, looked === undefined ? noSteps : ran, at);
   return { marks, at, isRead: isOwn || steps !== undefined, old: mayHaveMoved(now) };
 }
@@ -110,15 +115,3 @@ export function useCodeLooked(
 /** Whether a stop whose code stood at `site` says its own line: one of a path shown, or none at all. */
 const isSiteShown = (site: Site | undefined, paths: PathsShown): boolean =>
   site === undefined || isPathShown(paths, site.module);
-
-/**
- * The line the moment `stop` stands on by the `paths` shown (`linesStoppedOn`), `ran` the steps
- * leading to it: its own whatever its record still holds, and of a hidden path the shown line
- * that called it, which only the record says.
- */
-const lineStoppedOn = (
-  ran: readonly RecordedStep[],
-  stop: Looked['moment'],
-  paths: PathsShown,
-): Site | undefined =>
-  isSiteShown(stop.site, paths) ? stop.site : linesStoppedOn(ran, paths)(stop);

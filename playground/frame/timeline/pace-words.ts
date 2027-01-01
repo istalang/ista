@@ -11,7 +11,7 @@ import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { awaitedWords } from '../../view/awaited/awaited-words.ts';
 import { openCalls } from '../../view/calls.ts';
 import { momentWords } from '../../view/history/moment-words.ts';
-import type { Looked } from '../../view/history/position.ts';
+import { type Looked, lookedAt } from '../../view/history/position.ts';
 import { canChoosePause } from '../../view/pace/pace.ts';
 import { standingWords } from '../../view/ran.ts';
 import { callWords, runEnd } from '../../view/run.ts';
@@ -87,6 +87,10 @@ function liveWords(viewed: Viewed): string {
   return next === undefined ? 'Nothing is due.' : `Moving to ${next}`;
 }
 
+/** Where a place stands that has no line: a beginning, and a stop no shown line called. */
+const BEFORE_FIRST_LINE = 'before its first line';
+const IN_HIDDEN_CODE = 'in code not shown';
+
 /** How `ran` stands at the present, where it stands on no line: `main, returned`. */
 function standsWords(viewed: Viewed, ran: RanBy): string {
   const standing = standingOf(ran, viewed);
@@ -96,8 +100,9 @@ function standsWords(viewed: Viewed, ran: RanBy): string {
 
 /**
  * The line of what `ran` ran the page stands on (`stoodLineWords`): `requestLeave, reza, line 9`; who alone while its
- * line is still read. With no line, a place looked back at is one before the first, and the present
- * is said by how `ran` stands: over, or running.
+ * line is still read. With no line, a place looked back at is one before the first, or a stop
+ * inside a path not shown that no shown line called (a job a library delegated, returned inside
+ * it: history/steps/stops.ts), and the present is said by how `ran` stands: over, or running.
  */
 export function stoodWords(viewed: Viewed, ran: RanBy, { at, isRead }: Stood): string {
   const who = ranWords(ran, viewed);
@@ -105,9 +110,13 @@ export function stoodWords(viewed: Viewed, ran: RanBy, { at, isRead }: Stood): s
     return who;
   }
   if (at === undefined) {
-    return viewed.position === undefined
-      ? standsWords(viewed, ran)
-      : `${who}, before its first line`;
+    const looked = lookedAt(viewed);
+    if (looked === undefined) {
+      return standsWords(viewed, ran);
+    }
+    // A step has a line, and a moment whose code stood somewhere one too, unless it is hidden.
+    const isHidden = looked.place.step === undefined && looked.moment.site !== undefined;
+    return `${who}, ${isHidden ? IN_HIDDEN_CODE : BEFORE_FIRST_LINE}`;
   }
   return `${who}, ${stoodLineWords(at, viewed.build)}`;
 }
