@@ -356,10 +356,11 @@ is a row to press.
   place past its stand), it is the stand before in the frame stood in or its caller's; from a
   stop past its stand, that stand about to run, which a step over from runs to the stop; from
   where a call returned to its stand, back from where that stand began, never the words it
-  left, but where nothing is before that stand (the first line of a start), which it then is; and from the first of a job or a context the stand that began it, in the lane that did. Nothing is before the first place of a start, where the page has
-  both steps back off, knowing it by the places it holds. Held by a
-  property: back from any place over comes to, then over, is the place again, with the
-  program's own code shown and with every path.
+  left, but where nothing is before that stand (the first line of a start), which it then is;
+  and from the first of a job or a context the stand that began it, in the lane that did.
+  Nothing is before the first place of a start, where the page has both steps back off, knowing
+  it by the places it holds. Held by a property: back from any place over comes to, then over,
+  is the place again, with the program's own code shown and with every path.
 - **Step back into is the last place inside what returned** to the place stood on (`stepTo`,
   way `backInto`): to the stand stood on, where the place is past its beginning, or to the
   stand before it of the same frame, the line its function ran before. What returned to a stand

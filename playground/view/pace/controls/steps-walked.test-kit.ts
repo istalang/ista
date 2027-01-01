@@ -173,15 +173,25 @@ const backward = ['back', 'backInto'] as const;
  * otherwise (the last call of a function, gone over to its end); a step back may where a step
  * over from where it lands comes to where it began, which is that step undone. A step back
  * whose button is on (`leads`) and leaves the page on its place is one too. None where every
- * other move changes something.
+ * other move changes something. The buttons are pressed from `pressedFrom` alone, a sweep's slice of
+ * the places (test/slices.ts).
  */
 export async function movesShowingNothing(
   page: ReturnType<typeof pageStepped>,
   places: readonly Place[],
   shown: (place: Place) => Promise<string>,
+  pressedFrom: readonly Place[] = places,
 ): Promise<readonly string[]> {
   const at = new Map(places.map((place, index) => [placeNamed(place), index]));
-  const isAlike = async (one: Place, other: Place) => (await shown(one)) === (await shown(other));
+  // Each place is read once: a move is compared with many.
+  const read = new Map<string, Promise<string>>();
+  const shownOnce = (place: Place): Promise<string> => {
+    const asked = read.get(placeNamed(place)) ?? shown(place);
+    read.set(placeNamed(place), asked);
+    return asked;
+  };
+  const isAlike = async (one: Place, other: Place) =>
+    (await shownOnce(one)) === (await shownOnce(other));
   /** Whether a place between `from` and `to`, in the run's order, shows otherwise than `from`. */
   const ranBetween = async (from: Place, to: Place): Promise<boolean> => {
     const [first, last] = [at.get(placeNamed(from)) ?? -1, at.get(placeNamed(to)) ?? -1];
@@ -196,11 +206,11 @@ export async function movesShowingNothing(
   };
   /** Where `way` comes to from `from`, if that shows what `from` did with nothing to account for it. */
   const cameNowhere = async (way: StepWay, from: Place): Promise<Place | undefined> => {
-    page.look(from);
-    const isOn = !isStepForward(way) && (await page.leads(way));
     const to = await press(way, from);
     if (to === undefined || isSamePlace(from, to)) {
-      return isOn ? from : undefined;
+      // Asked of the place alone, where the press left the page on it.
+      page.look(from);
+      return !isStepForward(way) && (await page.leads(way)) ? from : undefined;
     }
     if (!(await isAlike(from, to))) {
       return undefined;
@@ -211,7 +221,7 @@ export async function movesShowingNothing(
     return isAccounted ? undefined : to;
   };
   const empty: string[] = [];
-  for (const place of places) {
+  for (const place of pressedFrom) {
     for (const way of [...forward, ...backward]) {
       // biome-ignore lint/performance/noAwaitInLoops: one page moves from each place in turn.
       const to = await cameNowhere(way, place);
