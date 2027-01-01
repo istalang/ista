@@ -17,7 +17,6 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - The same popover wiring in `timeline/clock/clock-menu.tsx` and `timeline/filter/paths-filter.tsx`: one `CardDialog` beside `CardMenu`.
 - Six hand-styled icon buttons (explorer, row menu, tabs, start dialog, Logs, breakpoints), phone sizes differing: one over `TippedButton`; decide whether `view/page/`'s widgets belong to the kit.
 - The explorer's library sections fold by their own code: the kit's `Section` with `startsFolded`.
-- Folders depending on each other: `frame/code/tabs.tsx` with `places/main/`; `timeline/seek.ts` (`rankOf`, `columnOf`) with `timeline/model/`.
 - `session/builds.ts` holds how a start begins (`startKind`): a module of its own in `session/run/`.
 - `Steps` ends inclusive in `history/stretches.ts` and exclusive in `session/run/places-stepped.ts`: one meaning.
 - "Is this path inside that folder" is spelled three ways in `src/cli/commands/dev/` (`project-edits.ts`, `watched-folders.ts`, `playground-server.ts`).
