@@ -222,15 +222,21 @@ describe('a stop, as the session tells it', () => {
     expect(tested.wordsOf(own.at(-1)?.site)).toBe('bar(2)');
   });
 
-  it('says of each the words its record gives the stand it stopped on', async () => {
-    const tested = session(testing, written);
-    await tested.startMain();
-    const { moments } = await tested.ended();
-    const said = moments.filter(({ site }) => site !== undefined);
-    expect(said.length).toBeGreaterThan(0);
-    const stood = await Promise.all(
-      said.map(async ({ moment }) => (await tested.standAt({ moment }))?.words),
-    );
-    expect(said.map(({ site }) => site?.words)).toEqual(stood);
-  });
+  it.each([
+    ['that never waits', written],
+    ['that waits and is answered', waiting],
+  ])(
+    'says of each the words its record gives the stand it stopped on, in a run %s',
+    async (_, text) => {
+      const tested = session(testing, text);
+      await tested.startMain();
+      const { moments } = await tested.ended();
+      const said = moments.filter(({ site }) => site !== undefined);
+      expect(said.length).toBeGreaterThan(0);
+      const stood = await Promise.all(
+        said.map(async ({ moment }) => (await tested.standAt({ moment }))?.words),
+      );
+      expect(said.map(({ site }) => site?.words)).toEqual(stood);
+    },
+  );
 });

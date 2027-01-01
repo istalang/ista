@@ -144,6 +144,8 @@ interface Stream {
   runs: boolean;
   /** The step it stood at by its last moment. */
   step: number | undefined;
+  /** Where its last moment that said a place stood: what a wait answered since was made on. */
+  site: Site | undefined;
   /** The latest instant the session fired its timers through. */
   firedThrough: number | undefined;
   /** The save of the stretch running, told once it ends (the banner). */
@@ -158,6 +160,7 @@ const saidAt = (stood: StoodAt, said: Site | undefined): StoodAt => ({
   ...stood,
   site: said && onWordsOf(said, stood.site),
 });
+
 export class Moments {
   readonly #seams: MomentSeams;
   readonly #streams = new Map<string, Stream>();
@@ -184,6 +187,7 @@ export class Moments {
   stood(of: RanBy, stood: Stood): void {
     const stream = this.#stream(of);
     const before = { step: stream.step, site: undefined };
+    const waitedAt = { step: stream.step, site: stream.site };
     const now = this.#seams.momentAt(of, frameStoodIn(stood.waits));
     const firstReturn = stood.ran.findIndex(({ kind }) => kind === 'returned');
     const lead = firstReturn < 0 ? stood.ran : stood.ran.slice(0, firstReturn);
@@ -202,7 +206,7 @@ export class Moments {
       ...lead.map((what) => ({ what, at: before })),
       ...answered.map(({ wait, on, outcome }) => ({
         what: { kind: 'answered', on, ...(outcome === undefined ? {} : { outcome }) } as const,
-        at: saidAt(before, wait.site),
+        at: saidAt(waitedAt, wait.site),
       })),
       ...rest.map((what) => ({ what, at: now })),
     ];
@@ -271,6 +275,7 @@ export class Moments {
     const stream = this.#streams.get(name) ?? {
       runs: false,
       step: undefined,
+      site: undefined,
       firedThrough: undefined,
       saved: undefined,
     };
@@ -285,7 +290,9 @@ export class Moments {
     stood: () => Standing,
   ): void {
     // Here alone: a stream told again as it stood tells no moment, and what it ran since is still to be.
-    this.#stream(of).step = step;
+    const stream = this.#stream(of);
+    stream.step = step;
+    stream.site = site ?? stream.site;
     const stoodOn = site ?? this.#seams.lineWithNone(of);
     const at = this.#seams.now();
     this.#happened.push({ stream: streamOf(of), step, at, site: stoodOn, what, stood });
