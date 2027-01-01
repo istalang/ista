@@ -37,7 +37,7 @@ each surface (`plan-built.md`).
 
 - The playground layer sits below `cli` and above `hosting`, `live`, `runtime`, `project` and
   `editor/language-service`. The workspace imports the package by its exports only. Its tests may also import the root's `test/` kits, as the examples' do.
-- Package exports: `/compiler`, `/language-service`, `/interface` (P1a); `/language-server`
+- Package exports: `/compiler`, `/interface` (P1a; `/language-service` dropped after the merge review, no importer); `/language-server`
   (`serveLanguage`, `servedProjects`, `memoryFiles`; P1e); `/playground` (session, runner,
   page; no Node built-in, so a browser bundles it), `/playground/node` (the runner's
   worker-thread host), `/playground/testing` (P1c); `/playground/kit` is the workspace's (P2a).
