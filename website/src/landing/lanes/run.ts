@@ -3,8 +3,9 @@
  * what each did over time. Times are in units of the run's own `length`, so a picture is written in
  * whole numbers whatever its width.
  *
- * As in the playground, a call the outside answers (a delegated one, a host's) is drawn running
- * for as long as it is open, though no process runs for it: its lane is the call, not a program.
+ * A lane whose own calls the picture draws is `lives` with short `runs`. A lane drawn without
+ * them is one stretch, thick from its start to its answer, though it may only wait for somebody:
+ * at this size a thin line between two marks would not read as a call at all.
  */
 
 /** A stretch of a lane: it runs, it waits, it undoes a finished step, or the call is alive. */

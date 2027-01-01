@@ -1,4 +1,4 @@
-# The hero's program, its host functions and its tests: a purchase someone must approve in five days.
+# The program of the landing's hosting and testing section, with its host functions and its tests: a purchase someone must approve in five days.
 
 from '/std/time' import * as time
 from '/std/inbox' import Inbox

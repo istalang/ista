@@ -1,7 +1,7 @@
 /*
  * The site's palette and type, which the docs (docs.css) and the landing both draw with: dark
- * surfaces, ice for what a program does and saves, amber for what it undoes and for literals. Every text colour here reads at
- * 4.5:1 or more on every surface here.
+ * surfaces, ice for what a program does and saves, amber for what it undoes and for literals. Every
+ * text colour here reads at 4.5:1 or more on every surface here; `--on-ice` is for text on ice.
  */
 
 :root {

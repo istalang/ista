@@ -1,5 +1,4 @@
-# Each program the page shows does what the page says of it: what is undone and in which order, and
-# what a deadline does, days passing on a fake clock.
+# The rollout the page shows does what the page says of it: what is undone, and in which order.
 
 from '/std/testing' import *
 from './rollout' import * as rollout

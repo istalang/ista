@@ -24,6 +24,9 @@ const first = lineOf(file, shown);
 const lines = file.slice(first, lineOf(file, next) - 1);
 /** The clock reads the tick the run stands at. */
 const clock = leaveRun.ticks.find(([at]) => at === leaveRun.now)?.[1];
+if (clock === undefined) {
+  throw new Error('The hero’s run has no tick where it stands.');
+}
 ---
 <div class="panel run-picture">
   <div class="run-picture-still">
