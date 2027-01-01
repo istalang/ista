@@ -70,7 +70,10 @@ export async function ran() {
   const { startMain, leftToPerson, until, done, ended } = walked;
   await startMain();
   await leftToPerson(1);
-  await until('the reminder to await its hour', (viewed) => timersOf(viewed, false).length === 1);
+  await until(
+    'the reminder to await its hour',
+    (viewed) => timersOf(viewed, 'atOnce').length === 1,
+  );
   await done({ kind: 'clock', move: { by: hour } });
   await until('the reminder to return', ({ logs }) =>
     logs.some(({ text }) => text === 'reminding'),

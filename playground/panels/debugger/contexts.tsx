@@ -8,11 +8,12 @@ import {
   builtInIds,
   callAwaited,
   type EventOf,
-  isPaused,
   sameRan,
   streamOf,
   type TimerStands,
+  type TimersPass,
   timerStands,
+  timersPass,
   trackOf,
   type WaitShown,
 } from '@istalang/ista/playground';
@@ -51,22 +52,19 @@ const DUE_HELD = 'Due, held';
 const DUE = 'Due';
 const NEVER_WENT_OFF = 'Never went off';
 
-/**
- * How a timer the clock reached is said at the place `session` looks at: held at the present alone,
- * which only a paused run says. Playing, it is about to go off; of a place gone by nothing kept
- * tells which it was.
- */
-const dueWords = ({ now, looksBack }: Pick<BaseSession, 'now' | 'looksBack'>): string =>
-  !looksBack && isPaused(now) ? DUE_HELD : DUE;
-
 const timerEnds = {
-  ahead: () => ({ end: 'Clock', endTone: 'wait' }),
-  due: (session) => ({ end: dueWords(session), endTone: 'you' }),
-  missed: () => ({ end: NEVER_WENT_OFF, endTone: 'mute' }),
-} as const satisfies Record<
-  TimerStands,
-  (session: BaseSession) => Omit<WaitRow, 'title' | 'onPress'>
->;
+  ahead: { end: 'Clock', endTone: 'wait' },
+  due: { end: DUE, endTone: 'you' },
+  held: { end: DUE_HELD, endTone: 'you' },
+  missed: { end: NEVER_WENT_OFF, endTone: 'mute' },
+} as const satisfies Record<TimerStands, Omit<WaitRow, 'title' | 'onPress'>>;
+
+/**
+ * How timers pass at the place `session` looks at: as the run now has it at the present alone. Of
+ * a place gone by nothing kept tells whether it was paused there, and its run was not over.
+ */
+const timersPassThere = ({ now, looksBack }: Pick<BaseSession, 'now' | 'looksBack'>): TimersPass =>
+  looksBack ? 'atOnce' : timersPass(now);
 
 /** What a wait's row leads to that the session does not open: the clock's menu, on the timeline. */
 interface Leads {
@@ -77,7 +75,7 @@ interface Leads {
 /** The end of the row of a wait on a timer due at `until`, as that timer stands there. */
 function timerRow(session: BaseSession, until: number, leads: Leads): Omit<WaitRow, 'title'> {
   return {
-    ...timerEnds[timerStands(until, session.there.clock, isOverThere(session))](session),
+    ...timerEnds[timerStands(until, session.there.clock, timersPassThere(session))],
     onPress: leads.toClock,
   };
 }

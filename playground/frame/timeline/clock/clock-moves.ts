@@ -9,10 +9,15 @@
  *   the field; whatever else refuses a move is the session's to say.
  */
 
-import { type CommandOf, type TimerDue, timersOf, type Viewed } from '@istalang/ista/playground';
+import {
+  type CommandOf,
+  type TimerDue,
+  timersOf,
+  timersPass,
+  type Viewed,
+} from '@istalang/ista/playground';
 import { durations, TIME_TYPED, timeTyped } from '../../../kit/words/times.ts';
 import { type BaseSession, tell } from '../../../view/base-session.ts';
-import { isEnded } from '../../../view/run.ts';
 
 export type Move = CommandOf<'clock'>['move'];
 
@@ -36,7 +41,7 @@ export function moveClock(session: BaseSession, move: Move): void {
 
 /** The timer the clock would be moved to next: the first still ahead of it. */
 export const nextDue = (viewed: Viewed): TimerDue | undefined =>
-  timersOf(viewed, isEnded(viewed)).find(({ stands }) => stands === 'ahead');
+  timersOf(viewed, timersPass(viewed)).find(({ stands }) => stands === 'ahead');
 
 /** The move to the time `typed`, or why it is none, at the clock's `now`. */
 export function moveTyped(

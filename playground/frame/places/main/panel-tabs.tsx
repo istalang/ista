@@ -6,10 +6,10 @@
 
 import type { ReactNode } from 'react';
 import { PanelIcon } from '../../../kit/place/panel-icon.tsx';
-import { Tab } from '../../code/tabs.tsx';
 import { Count, PanelDrawn } from '../panel/panel-drawn.tsx';
 import { type PanelAt, usePanelRead } from '../panel/panel-read.tsx';
 import { type MainOpen, type OpenPanel, tabId } from './main-open.ts';
+import { Tab } from './tab.tsx';
 
 const GONE = 'This panel is not here any more.';
 const tabIcon = 14;
