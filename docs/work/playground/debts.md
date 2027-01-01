@@ -14,7 +14,3 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 
 ## Filed by the merge review
 
-- [x] "Is this path inside that folder" is spelled three ways in `src/cli/commands/dev/` (`project-edits.ts`, `watched-folders.ts`, `playground-server.ts`).
-- [x] The plural is still spelled by hand in `cli/report.ts`, the packages' commands and the checker's diagnostics, beside `foundation/text/counted.ts`; `stdExtension` doubles `sourceExtension`.
-- [x] A panel that fails to bundle is bundled again every 2 s with nothing moved (`dev/panels.ts` `changed`).
-- [x] `DiskEdits` bases an edit on the disk's raw text in `#rebase`, against its own banner (byte order mark, line ends).
