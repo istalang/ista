@@ -3,8 +3,8 @@
  * lane), read off the rows drawn (rows.ts): a context's to what made it, a job's to its context,
  * and back from where it ended to where that one went on with its result.
  *
- * - **Who made a lane is told, never worked out:** a context says what made it, a start or the
- *   very job whose live code did (`EventOf<'context'>.parent`), and a job is delegated by its
+ * - **Who made a lane is told, never worked out:** a context says what made it, a start, a
+ *   context that spawned it or the very job whose live code did (`EventOf<'context'>.parent`), and a job is delegated by its
  *   context's own code. So of two jobs of one context alive at once, each has what it made.
  * - **Tied at a column, never a step:** a column is a stretch and holds one mark, so the line
  *   leaves its maker at the mark of the last stretch the maker ran before the lane began.

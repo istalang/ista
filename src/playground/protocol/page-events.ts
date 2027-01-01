@@ -200,8 +200,8 @@ export type EventBody =
     } & Standing)
   /**
    * A context, as it stands by its last commit. `parent` is what of the program made it: a
-   * start, or the job whose live code did, itself and not its context (`trackOf` for whose
-   * track that is).
+   * start, a context that spawned it, or the job whose live code did, itself and not its context
+   * (`trackOf` for whose track that is).
    * `startedBy` is who asked the start that made it, where a start of the session's did and no
    * code of the program's: its name is then the session's own for it, no program's. `function`
    * and `inputs` are the function of the person's it runs and what that call was given, in
