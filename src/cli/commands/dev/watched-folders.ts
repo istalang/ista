@@ -16,9 +16,10 @@
  */
 
 import { type FSWatcher, watch } from 'node:fs';
-import { basename, dirname, relative, sep } from 'node:path';
+import { basename, dirname, sep } from 'node:path';
 import { isSystemError } from '../../../project/errno.ts';
 import { diskFiles } from '../../../project/files/disk-files.ts';
+import { isAtOrIn } from './folder-paths.ts';
 
 /** Folders below a project whose changes are none of its sources'. */
 const unwatched: ReadonlySet<string> = new Set(['node_modules', '.git']);
@@ -50,10 +51,6 @@ function foldersShowing(paths: readonly string[]): ReadonlyMap<string, Entries> 
   return folders;
 }
 
-/** Whether `folder` is `root` or below it. */
-const isWithin = (root: string, folder: string): boolean =>
-  !relative(root, folder).startsWith('..');
-
 export class WatchedFolders {
   readonly #changed: () => void;
   readonly #root: FSWatcher;
@@ -80,7 +77,7 @@ export class WatchedFolders {
    * (`showing`), those outside it.
    */
   watching(paths: readonly string[]): void {
-    const folders = foldersShowing(paths.filter((path) => !isWithin(this.#rootFolder, path)));
+    const folders = foldersShowing(paths.filter((path) => !isAtOrIn(path, this.#rootFolder)));
     this.#entries = folders;
     for (const [folder, watcher] of [...this.#outside]) {
       if (!folders.has(folder)) {

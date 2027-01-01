@@ -55,7 +55,7 @@ export {
   type WorkspaceBuild,
 } from './build/workspace-build.ts';
 export { type Position, standingLine } from './history/looking.ts';
-export { isPaused, isPlaying } from './history/pace.ts';
+export { isPaused, isPlaying, type TimersPass, timersPass } from './history/pace.ts';
 export { personAwaited } from './history/person-awaited.ts';
 export { lastMomentOf, placeGoing, stoodAtEnd } from './history/places.ts';
 export { isOnLinesOf } from './history/steps/spots.ts';
@@ -143,7 +143,6 @@ export type {
   CommandKind,
   CommandOf,
   Commands,
-  SourceSpan,
   StepAsked,
   Stepped,
   StretchPlaces,

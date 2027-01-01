@@ -17,6 +17,7 @@ import { tempProject } from '../../../../test/project.test-kit.ts';
 import { whenTestDone } from '../../../../test/teardowns.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { localAddresses, panelKey } from '../../../playground/page/local/local-addresses.ts';
+import { pairedRunner } from '../../../playground/runner/paired-runner.test-kit.ts';
 import { shopLinkingKit } from '../../../project/packages/packages.test-kit.ts';
 import { fixtureProject } from './dev.test-kit.ts';
 import { startedFixture, startedProject } from './dev-playground.test-kit.ts';
@@ -303,5 +304,28 @@ describe('a change no watch tells of', () => {
       changed: [expect.stringContaining('api.ista')],
     });
     expect(failures).toEqual([]);
+  });
+
+  it('lets go of all it started when it fails before its server listens', async () => {
+    // A folder for tokens that can't be made: its place is a file.
+    const taken = join(tempProject(), 'taken');
+    writeFileSync(taken, '');
+    let living = 0;
+    const started = startedProject(fixtureProject(), {
+      tokens: join(taken, 'dev'),
+      runners: () => {
+        const runner = pairedRunner();
+        living += 1;
+        return {
+          ...runner,
+          kill: () => {
+            living -= 1;
+            runner.kill();
+          },
+        };
+      },
+    });
+    await expect(started).rejects.toThrow();
+    expect(living).toBe(0);
   });
 });

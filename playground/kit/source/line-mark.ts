@@ -1,14 +1,13 @@
 /**
- * A mark on a line of code and how it is drawn, the same wherever code is shown: the source read
- * only (source-view.tsx) and the page's editor, which takes classes alone, both draw by these
- * classes (page.css).
+ * A mark on a line of code and how it is drawn: the page's editor takes classes alone, and draws
+ * by these (page.css).
  *
  * Where a context waits (`at`), where the program failed (`fail`), an error of the code as it is
  * typed (`error`), the line a replay stands on (`replay`), a line it already ran (`ran`), a line
  * it did not (`dim`), the line a link went to (`link`).
  *
  * The words stood on within a line, a statement or one call of several, are marked over their
- * line's mark (`wordsClasses`), by the editor alone: the source read only marks whole lines.
+ * line's mark (`wordsClasses`).
  */
 
 export type LineMark = 'at' | 'fail' | 'error' | 'replay' | 'ran' | 'dim' | 'link';

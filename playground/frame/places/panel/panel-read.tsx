@@ -2,6 +2,10 @@
  * How a panel stands now, whoever brought it (docs/arch/playground-plugins.md): what it draws
  * and counts over its session, what a tab of it is titled, and its failure. The one reading of a
  * panel, for its body and for the count that stands with it unmounted.
+ *
+ * A module's `report` and `titleOf` are its author's code run by the page, outside any drawing:
+ * what one throws is caught here and is the panel's failure, as what its drawing throws is the
+ * boundary's (panel-boundary.tsx). Uncaught, it would take the whole page down.
  */
 
 import {
@@ -35,7 +39,22 @@ interface PanelRead {
   readonly attempt: number;
   /** Why its latest load gave no module. */
   readonly failure: string | undefined;
+  /** What its `report` or its `titleOf` threw. */
+  readonly thrown: string | undefined;
   readonly reload: () => void;
+}
+
+/** What a panel's own code threw, as its failure is worded wherever it is said. */
+export const thrownWords = (error: unknown): string =>
+  error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+
+/** What `read`, a panel's own code, gives, or what it threw. */
+function guarded<Read>(read: () => Read): { readonly given?: Read; readonly thrown?: string } {
+  try {
+    return { given: read() };
+  } catch (error) {
+    return { thrown: thrownWords(error) };
+  }
 }
 
 /** `given` as a tab at `item` has it: its own item, and the opening only where it was opened at that item. */
@@ -54,10 +73,13 @@ const over = <Session extends Pick<PanelSession, 'item' | 'opening'>>(
   { panel, item }: PanelAt,
 ) => {
   const session = item === undefined ? given : atItem(given, item.of);
+  const counted = guarded(() => module?.report?.(session));
+  const titled = guarded(() => (item === undefined ? undefined : module?.titleOf?.(item.of)));
   return {
     drawn: module === undefined ? undefined : <module.default session={session} />,
-    report: module?.report?.(session),
-    title: (item === undefined ? undefined : module?.titleOf?.(item.of)) ?? panel.title,
+    report: counted.given,
+    title: titled.given ?? panel.title,
+    thrown: counted.thrown ?? titled.thrown,
   };
 };
 

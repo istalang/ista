@@ -252,6 +252,45 @@ describe('an external call', () => {
   });
 });
 
+describe("a module's answer no JSON holds", () => {
+  const unwritable = 'JSON holds no function';
+  const crashedBy = async (answer: string) => {
+    const host = writtenHost(
+      '/pkg/host/counting.ts',
+      `export default { '/pkg/main.ask(String)': ${answer} };`,
+    );
+    const { startMain, ended } = testing(buildOf(asking, [host]));
+    await startMain();
+    const { run, calls } = await ended();
+    const { outcome } = calls.get(1) ?? {};
+    return { end: run?.end, message: outcome?.kind === 'crash' && outcome.message };
+  };
+
+  it.each([
+    ['a promise gives', '() => Promise.resolve(() => 1)'],
+    ['a resolver is given', '(question, call) => { call.resolver().resolve(() => 1); }'],
+  ])('is the crash of its call, one %s', async (_, answer) => {
+    const { end, message } = await crashedBy(answer);
+    expect(end).toEqual({ how: 'crashed', call: 1 });
+    expect(message).toContain(unwritable);
+  });
+
+  it('is the crash of its call, one a synchronous call gives', async () => {
+    const host = writtenHost(
+      '/pkg/host/counting.ts',
+      "export default { '/pkg/main.count()': () => () => 1 };",
+    );
+    const counting = program('extern fn count() -> Int', 'live async fn main() -> Int: count()');
+    const { startMain, ended } = testing(buildOf(counting, [host]));
+    await startMain();
+    const { calls } = await ended();
+    expect(calls.get(1)).toMatchObject({
+      state: 'done',
+      outcome: { kind: 'crash', message: expect.stringContaining(unwritable) },
+    });
+  });
+});
+
 describe('a synchronous call a stand-in holds', () => {
   it('is refused where it is held, with why: nothing would ever wait on the hold', async () => {
     const holding = writtenHost(

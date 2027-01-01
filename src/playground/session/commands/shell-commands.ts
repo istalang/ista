@@ -5,7 +5,7 @@
  * whose shell has no such part refuses the command, saying so.
  */
 
-import type { SourceAsked } from '../../build/source-shown.ts';
+import type { SourceAsked } from '../../build/source-asked.ts';
 import type { Answered, CommandOf, Commands } from '../../protocol/page-commands.ts';
 import { refused } from '../../protocol/page-commands.ts';
 import { done } from './command-answers.ts';

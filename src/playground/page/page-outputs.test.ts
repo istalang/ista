@@ -6,17 +6,15 @@ import { type PageOutputs, readPageOutputs, writtenPageOutputs } from './page-ou
 it("reads back what a page's build wrote, each file in its format", () => {
   const outputs: PageOutputs = {
     imports: { react: './react.js', '@istalang/ista/playground/kit': './kit.js' },
-    sharedExports: { react: ['createElement', 'useState'] },
     styles: '@import "tailwindcss";\n@theme { --color-ink: #111; }',
   };
   const written = writtenPageOutputs(outputs);
   expect(written).toEqual({
     'importmap.json': JSON.stringify({ imports: outputs.imports }),
-    'react-exports.json': JSON.stringify(outputs.sharedExports),
     'styles.css': outputs.styles,
   });
   expect(readPageOutputs((file) => written[file] ?? '')).toEqual(outputs);
-  const empty = { imports: {}, sharedExports: {}, styles: '' };
+  const empty = { imports: {}, styles: '' };
   const writtenEmpty = writtenPageOutputs(empty);
   expect(readPageOutputs((file) => writtenEmpty[file] ?? '')).toEqual(empty);
 });

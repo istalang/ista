@@ -34,7 +34,7 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import type { Commands } from '../protocol/page-commands.ts';
-import { type SourceAsked, sourceShown } from './source-shown.ts';
+import type { SourceAsked } from './source-asked.ts';
 import { builtFromWorkspace, type WorkspaceBuild } from './workspace-build.ts';
 
 /** A project as a build read it. */
@@ -224,7 +224,8 @@ export class ProgramBuilds {
   }
 
   /**
-   * The text of the source `file` and its highlighted spans, as the build meant read it. A file
+   * The text of the source `file`, as the build meant read it: a tree a build read stays that
+   * build's text, so a line travels with the text it is of. A file
    * that build has none of is the other's: one only a failed attempt read is listed too.
    */
   readonly source = ({ file, of }: SourceAsked): Commands['source']['result'] => {
@@ -233,6 +234,6 @@ export class ProgramBuilds {
     if (read === undefined) {
       throw new Error(`The program holds no source file '${file}'.`);
     }
-    return sourceShown(read.tree);
+    return { text: read.tree.source.text };
   };
 }

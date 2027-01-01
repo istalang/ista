@@ -28,7 +28,7 @@ import type { Answered, CommandKind } from '../../protocol/page-commands.ts';
 import { refused } from '../../protocol/page-commands.ts';
 import type { Hello, SessionEvent } from '../../protocol/page-events.ts';
 import type { SessionLost, Transport } from '../transport.ts';
-import { type Reader, reopeningBy, type StreamSeams, streamed, untilShown } from './line-stream.ts';
+import { followed, type Reader, reopeningBy, type StreamSeams, streamed } from './line-stream.ts';
 import { localAddresses, type Sent, wrongSessionStatus } from './local-addresses.ts';
 
 /** What a transport over HTTP is given of the page it runs in. */
@@ -124,17 +124,15 @@ export function httpTransport(base: string, seams: HttpSeams): Transport {
       heard(event);
       return true;
     };
-    while (!closed.aborted) {
+    await followed(shown, closed, reopening, async () => {
       why = 'unreachable';
-      if (shown?.now() === false) {
-        // biome-ignore lint/performance/noAwaitInLoops: each stream follows the one before it.
-        await untilShown(shown, closed);
-      } else if (await streamed(seams, addressOf(localAddresses.events(last)), closed, told)) {
+      const isLost = await streamed(seams, addressOf(localAddresses.events(last)), closed, told);
+      if (isLost) {
         session.lost();
         lost(why);
-        await reopening.due();
       }
-    }
+      return isLost;
+    });
   }
 
   return {

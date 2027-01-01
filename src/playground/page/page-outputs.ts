@@ -6,8 +6,6 @@
  *
  * - `importmap.json`: an import map, each module a panel shares with the page (React, the kit) to
  *   the page's file of it, so a panel's bundle keeps those imports bare.
- * - `react-exports.json`: each shared module's name to its export names. React is CommonJS, so
- *   an ES module standing for it has to be written with its names known.
  * - `styles.css`: the page's stylesheet as Tailwind reads it, its imports of its own files
  *   written out and `@import "tailwindcss"` kept. `ista dev` compiles the one stylesheet from it,
  *   so a panel's class reads the page's own tokens; the built `page.css` holds the page's classes
@@ -30,15 +28,12 @@ export const pageFiles = {
 export interface PageOutputs {
   /** Each module a panel shares with the page, to the page's file of it. */
   readonly imports: Readonly<Record<string, string>>;
-  /** Each shared module's export names. */
-  readonly sharedExports: Readonly<Record<string, readonly string[]>>;
   /** The page's stylesheet as Tailwind reads it. */
   readonly styles: string;
 }
 
 const files = {
   imports: 'importmap.json',
-  sharedExports: 'react-exports.json',
   styles: 'styles.css',
 } as const satisfies Record<keyof PageOutputs, string>;
 
@@ -46,7 +41,6 @@ const files = {
 export function writtenPageOutputs(outputs: PageOutputs): Readonly<Record<string, string>> {
   return {
     [files.imports]: JSON.stringify({ imports: outputs.imports }),
-    [files.sharedExports]: JSON.stringify(outputs.sharedExports),
     [files.styles]: outputs.styles,
   };
 }
@@ -64,9 +58,5 @@ export function readPageOutputs(read: (file: string) => string | undefined): Pag
     return text;
   };
   const { imports } = JSON.parse(written(files.imports)) as Pick<PageOutputs, 'imports'>;
-  return {
-    imports,
-    sharedExports: JSON.parse(written(files.sharedExports)) as PageOutputs['sharedExports'],
-    styles: written(files.styles),
-  };
+  return { imports, styles: written(files.styles) };
 }

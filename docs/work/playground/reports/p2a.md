@@ -320,3 +320,39 @@ RISK:
 - Run by me at the last code commit: build, typecheck of every project, 1086 quick tests (playground, `src/playground`, `src/definition`, `src/foundation`, the ORM), 32 browser tests, the slow tier (33), the local end-to-end tests (7, the endless-loop one passing this time), lint, cohesion, knip, citations, layers. Not run: the whole package's quick suite, `verify`.
 - The reviewer's nit on the Float comment is not fixed (a code commit would stale both approvals).
 - P2c and P4b are reopened beside this: `src/playground/entry.ts` gained export names here, and `BaseSession.send` is now `command`, which a sibling's change to a built-in panel would meet at the merge.
+
+---
+
+PHASE p2a, reopened for the merge review (r152) — done
+
+Commits f122aa4315, 529098680d, bbcd05f1fb, then the refactor and the package commit after them.
+
+SHIPPED, each point validated in the code first:
+- Correctness 10, held. A plug-in's `report` or `titleOf` that throws is caught at the one reading (`panel-read.tsx`): the icon shows the failed mark, the place says "This panel stopped working" with the message and a reload, the tab is titled as the panel, the page goes on. Red first: `plugged.test.tsx` (report), `places.test.tsx` (title).
+- Correctness 2, held. The playground's build script pins `NODE_ENV=production`. Red first: built under `NODE_ENV=test`, `page-outputs.slow.test.ts` found `jsxDEV`; it now asserts no `jsxDEV` and no path of the machine in any built script.
+- Integration 3, held. The example in `playground-plugins.md` and spec §17.3 carry `place`, with its four forms.
+- Quality 2, deleted: `SourceView`; a source's `spans` (`Commands['source'].result` is `{ text }`, `SourceSpan` and `source-shown.ts` gone, `SourceAsked` in `build/source-asked.ts`); `sharedExports` and `react-exports.json`; the kit's `ScopedList`, `Inset` (with `inset.ts`, folded into `list.tsx`), `Heading`; the props `Fold`/`Section` `detail`, `Card` `you`, `Segmented` `wide`. The `ScopedList` rule of `docs/reuse/playground.md` now names `Elsewhere`, as Calls does.
+- Debts paid, lines deleted: `react` and `react-dom` are optional peer dependencies; the exports, as you ruled (#245532): `./language-service` dropped, `./playground/testing/run` kept and said to be the repository's own in `architecture.md`.
+
+NOT DONE, with why:
+- `Form` `first`: no page passes it, but `value-fields.test.tsx` shows a value in the form by it (the property "a value shown comes back as typed"). Without it the test would reach into the form's page state. Kept.
+- `Section` `startsFolded`: no caller, but an open debt names it as the fix for the explorer's library sections. Kept.
+
+OUTSIDE MY FILES, each the least the removed fields needed:
+- `src/cli/commands/dev/`: `dev.test-kit.ts`, `playground-server.test.ts`, `project/project-builds.ts` (a comment) and `.test.ts`, `dev.slow.nightly.test.ts` (p2b's).
+- `examples/orm/library/host/playground/panel-bundle.test.ts`: one line (p3's).
+- `src/playground/protocol/page-commands.ts`, `session/commands/shell-commands.ts` (an import), `entry.ts` (p1c's).
+- `docs/arch/architecture.md` line 36 only, two phrases.
+
+PLAN IMPACT:
+- `contracts.md:40` still lists `/language-service` as an export: yours to edit.
+- `package-lock.json` changed (the peers): a sibling that touched it meets it at the merge.
+
+DEBT FILED: none
+
+QA: skipped, by the brief (no examiners).
+REVIEW: skipped, by the brief.
+
+RISK:
+- Run: build, typecheck of every project, lint, layers, knip, cohesion, citations, 1201 quick tests (playground, `src/playground`, `src/cli/commands/dev`, the ORM's host, the site's playground), the one slow file. Not run: the rest of the slow tier, nightly (`dev.slow.nightly.test.ts` was edited unrun), `verify`.
+- The kit's public surface shrank: a plug-in outside this repository using `Inset`, `Heading`, `ScopedList` or `SourceView` breaks. None exists.

@@ -19,7 +19,7 @@ What a playground is: `docs/arch/playground.md`; a plug-in and its panels:
 
 - `kit/`: what a panel is built from, the frame's own and a plug-in's alike: the blocks
   (`blocks/`), the form of a value of any type (`form/`, over `schema/`), how values, times and
-  names are written (`words/`), the read-only source viewer (`source/`), the binding of a session
+  names are written (`words/`), how code's lines are marked and coloured (`source/`), the binding of a session
   to React (`session/use-playground.ts`) and the page's own state (`page-state.ts`), of which a plug-in's
   panel gets a part of its own. `kit.ts` is
   `@istalang/ista/playground/kit`.
@@ -35,9 +35,15 @@ What a playground is: `docs/arch/playground.md`; a plug-in and its panels:
 - `frame/`: the page around a session, `Frame({ view, loadPanel, source })`: header, one message
   (`message/`), the code (`code/`: the files in the explorer, the tabs open, the file shown), the
   panels at the places they say (`places/`), the side and bottom panels as large as the person
-  made them (`places/sized/`), the timeline. Its mode is what
-  `source` is: the project's files edited (a web page's), or a reader of them (`ista dev`'s).
-- `local/`: the page `ista dev` serves, and how it loads a panel.
+  made them (`places/sized/`), the timeline. What it edits is what `source` is: a project the page
+  makes and deletes files of (the web shell's), or the disk's (`ista dev`'s).
+- `editor/`: the one editor of both shells (`page-code.ts`): the project's files as Monaco's
+  documents (`project-documents.ts`), the file shown (`shown-file.ts`), the language server's
+  client (`language/`), the run's marks on the lines (`marks/`), the breakpoints in the margin
+  (`breakpoints/`) and the widget itself (`widget/`). A shell gives where the project lies, which
+  files are its own and how its language server is reached.
+- `local/`: the page `ista dev` serves: its shell over the disk's files (`local-shell.ts`), what is
+  typed beside what the disk holds (`disk-edits.ts`), and how it loads a panel.
 - `build/`: what the build writes for `ista dev`.
 
 ## What it may import
@@ -89,9 +95,11 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   Saving builds nothing.
 - **The disk is the truth under `ista dev`:** a file changed there while unedited in the page is
   taken in; while edited, the page keeps its text, says the disk's changed, and offers to load it.
-- **A breakpoint is its file's:** drawn on its line as the file's own text goes on, kept by the
-  browser with the files, set again under a file's new name and gone with a deleted one
-  (`editor/breakpoints/project-breakpoints.ts`).
+- **A breakpoint is its file's:** drawn on its line as the file's own text goes on, set again
+  under a file's new name and gone with a deleted one
+  (`editor/breakpoints/project-breakpoints.ts`). The web shell's browser keeps them with the files
+  it keeps (`web/examples/kept-code.ts`); under `ista dev` the page keeps neither, so they last as
+  long as the page is open.
 - **The page has places, and a panel says which it stands at** (`frame/places/`,
   `docs/arch/playground-plugins.md`, "Where a panel stands"): the icons of the side panels, the
   side panel open with its sections, the main area's tabs of files and panels over the code, and
@@ -218,14 +226,18 @@ The root's `npm run build` builds the package, then this workspace on it, straig
 `dist/playground-page/`: the page (`vite.config.ts`), then the kit as a library with its
 declarations (`vite.kit.config.ts`, `tsconfig.kit.json`).
 
+- Always for production, whatever environment builds it: the build script pins `NODE_ENV`,
+  since verify's slow tier builds under vitest, whose `test` would leave a `dist` with React's
+  development JSX and the builder's own paths in it.
 - The page, at fixed names: `index.html`, `page.js`, `page.css`. `index.html` carries no import
   map: `ista dev` writes it in. It links its icon, the brand's symbol (`brand/symbol.svg`), which
   the build puts beside it: a browser given none asks the server's root, where nothing is served.
 - What a panel shares with the page, an entry each at a fixed name (`build/shared-modules.ts`):
   React and the kit, one instance on a page.
-- What tells `ista dev` of them (`build/page-outputs.ts`): the import map, each shared module's
-  export names and its stylesheet's source. The page's class names it reads off the built scripts and HTML.
-- `library/`: the kit for whoever imports it by name, React left to the importer.
+- What tells `ista dev` of them (`build/page-outputs.ts`): the import map and its stylesheet's
+  source. The page's class names it reads off the built scripts and HTML.
+- `library/`: the kit for whoever imports it by name, React left to the importer: `react` and
+  `react-dom` are the package's optional peer dependencies, which only the kit asks for.
 
 `npm run dev` here serves the page from its sources.
 

@@ -513,7 +513,7 @@ behind a server on `127.0.0.1`.
 - **Panels and the page's stylesheet** (`panels.ts`): `docs/arch/playground-plugins.md`. The
   editor's stylesheet is a file of the built page, served as built.
 - **Trust is `ista run`'s:** only the listed host modules are loaded, in the runner's thread.
-- **Who is answered** (`guard.ts`, `token.ts`): the token is the first part of every address, made
+- **Who is answered** (`admission/guard.ts`, `admission/token.ts`): the token is the first part of every address, made
   once per project and kept in `~/.ista/dev/` for the user alone; the `Host` must be the server's
   own, and a foreign `Origin` or fetch site is refused. No CORS header is sent and nothing is
   cached. The port is fixed (4780) unless `--port`, so an open page finds a restarted `ista dev`,

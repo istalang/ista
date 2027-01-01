@@ -3,8 +3,9 @@
  * which it says inside itself, kit/place/in-bar.tsx), over the open panel. Its height, bar and
  * all, is dragged by its upper edge.
  *
- * The bar is one row at every width: what does not fit is scrolled to sideways. Wrapped, it took
- * a third of a phone's page from the panel under it.
+ * Short of room, the bar goes on in a row below (kit/place/in-bar.tsx, the one rule). One row
+ * scrolled sideways was tried, to keep a phone's page for the panel: it put the panel's own
+ * buttons out of sight, with nothing saying they were there.
  */
 
 import { type ReactNode, useState } from 'react';
@@ -59,7 +60,6 @@ export function BottomPlace({
       unset="h-[226px]"
     >
       <Edge part="bottom" />
-      {/* Short of room, the bar goes on in a row below (kit/place/in-bar.tsx, the one rule): nothing of it is scrolled out of sight. */}
       <div className="flex min-h-[42px] min-w-0 flex-none flex-wrap items-center gap-x-1 border-line border-b bg-pane px-2.5 small:px-2">
         <nav aria-label={LABEL} className="flex h-[41px] flex-none items-stretch gap-5 pr-1.5 pl-1">
           {panels.map((panel) => (

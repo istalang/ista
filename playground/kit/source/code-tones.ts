@@ -1,6 +1,5 @@
 /**
- * Which of the design's colours a kind of token is written in, for code wherever the page shows
- * it: the read-only source view and a page's editor colour one program alike.
+ * Which of the design's colours a kind of token is written in, wherever the page shows code.
  *
  * A kind is the language server's (`semanticTypes`, editor/language-service); one not named here
  * is plain text.

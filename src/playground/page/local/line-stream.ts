@@ -3,7 +3,7 @@
  * whatever a page follows there: its session's events (http-transport.ts), its language
  * server's messages (language-link.ts). What both do alike is here: a stream read to its end,
  * let go of while the page is hidden, and opened again after a pause that grows while the server
- * stays away.
+ * stays away, by the one loop that follows a server for as long as its reader lives (`followed`).
  *
  * The seams are the page's own `fetch`, pause and visibility, passed in, so no module names a
  * global and a test drives each.
@@ -51,10 +51,7 @@ async function read<Line>(response: Response, heard: Reader<Line>): Promise<void
 }
 
 /** Settles once the page `shown` tells of is shown, or `closed` aborts, whichever is first. */
-export const untilShown = (
-  shown: NonNullable<StreamSeams['shown']>,
-  closed: AbortSignal,
-): Promise<void> =>
+const untilShown = (shown: NonNullable<StreamSeams['shown']>, closed: AbortSignal): Promise<void> =>
   new Promise((resolve) => {
     const done = () => {
       stop();
@@ -93,15 +90,24 @@ export async function streamed<Line>(
   return !signal.aborted;
 }
 
+/** When a lost stream is opened again, and what moves it. */
+export interface Reopening {
+  /** Settles when the next stream is due. */
+  readonly due: () => Promise<void>;
+  /** The server was reached: the next loss waits as briefly as the first. */
+  readonly reached: () => void;
+  /** Makes the next stream due now. */
+  readonly now: () => void;
+}
+
 /**
  * When a lost stream is opened again: after a pause that doubles with each loss in a row, up to
  * `reopenAtMost`, and is as brief as at first once the server was reached.
  */
-export function reopeningBy(pause: StreamSeams['pause']) {
+export function reopeningBy(pause: StreamSeams['pause']): Reopening {
   let losses = 0;
   let endPause: () => void = () => undefined;
   return {
-    /** Settles when the next stream is due. */
     due: (): Promise<void> => {
       const wait = Math.min(reopenAfter * 2 ** losses, reopenAtMost);
       losses += 1;
@@ -113,7 +119,27 @@ export function reopeningBy(pause: StreamSeams['pause']) {
     reached: (): void => {
       losses = 0;
     },
-    /** Makes the next stream due now. */
     now: (): void => endPause(),
   };
+}
+
+/**
+ * Follows a server until `closed` aborts: `stream` reads one stream to its end and answers
+ * whether it was lost, each following the one before it, none while the page is hidden, and the
+ * next after a loss when `reopening` says it is due.
+ */
+export async function followed(
+  shown: StreamSeams['shown'],
+  closed: AbortSignal,
+  reopening: Reopening,
+  stream: () => Promise<boolean>,
+): Promise<void> {
+  while (!closed.aborted) {
+    if (shown?.now() === false) {
+      // biome-ignore lint/performance/noAwaitInLoops: each stream follows the one before it.
+      await untilShown(shown, closed);
+    } else if (await stream()) {
+      await reopening.due();
+    }
+  }
 }
