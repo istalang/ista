@@ -245,11 +245,7 @@ export class PlacesStepped {
       return began && from && this.#beganAt(began, from, paths);
     }
     // A start no stand is before on: the place before of its stream, a wait on the line stood on.
-    const moments = this.#seams.moments();
-    const places = this.all({ after: -1, paths }).flatMap((stretch) =>
-      moments[stretch.moment]?.stream === stream ? stretch.places : [],
-    );
-    return places[places.findIndex((place) => isSamePlace(place, from)) - 1];
+    return this.#placeOf((each) => each === stream, { before: from, paths });
   }
 
   /**
