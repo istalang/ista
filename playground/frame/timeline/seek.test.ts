@@ -7,11 +7,11 @@
 import {
   everyPathShown,
   isOfLibrary,
-  linesOf,
   ownCodeShown,
   type Place,
   type Position,
   type Site,
+  statementsOf,
 } from '@istalang/ista/playground';
 import {
   buildOf,
@@ -66,13 +66,13 @@ async function ranToItsEnd() {
   /** The line the page shows at `place`, by its moment's site or its own step's. */
   const siteAt = async ({ moment, step }: Position): Promise<Site | undefined> => {
     const { site, stream } = viewed.moments[moment] ?? {};
-    return step === undefined ? site : linesOf(await read(stream ?? '', step, step))[0]?.site;
+    return step === undefined ? site : statementsOf(await read(stream ?? '', step, step))[0]?.site;
   };
   /** The line the stack and the values are read at, looking at `place`. */
   const stackAt = async (place: Position): Promise<Site | undefined> => {
     const at = await lineStepOf(viewed, place, read);
     const stream = viewed.moments[place.moment]?.stream ?? '';
-    return at === undefined ? undefined : linesOf(await read(stream, at, at))[0]?.site;
+    return at === undefined ? undefined : statementsOf(await read(stream, at, at))[0]?.site;
   };
   /** The places held as the page holds them, a library's lines among them with `libraries`. */
   const held = async (libraries: boolean): Promise<PlacesHeld> => {

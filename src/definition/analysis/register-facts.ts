@@ -12,7 +12,7 @@
  * - **Pinned registers** take part in no transformation and share no name: a lend's reference and a
  *   transient's cell, which the run keeps by register; what a write that may not happen writes
  *   (`taken`) or a `park` resumes into; and what the instruction a `given` skips to writes, whose
- *   position traces read (codegen/program-debug.ts `bodyStart`), so it is never deleted.
+ *   position traces read (codegen/debug/program-debug.ts `bodyStart`), so it is never deleted.
  * - Derived once per entry object (each edit makes a new one), never kept beside it.
  */
 

@@ -96,6 +96,12 @@ export type RecordedStep = {
       readonly kind: 'call';
       readonly function: string;
       readonly parent: number | undefined;
+      /**
+       * Where its caller's code wrote it, where a step stands on it there
+       * (history/steps/stands.ts); none for a call nobody wrote, and for one that is its
+       * statement's own stand.
+       */
+      readonly site?: Site | undefined;
       /** What it was given; none for a frame told late, when they may have changed. */
       readonly inputs: readonly RecordedValue[] | undefined;
     }
@@ -136,7 +142,7 @@ export interface FrameShown {
   readonly site: Site | undefined;
   /**
    * Some line waits for it to return, which a step out goes to: a stack may no more hold whose,
-   * and one that holds a caller may hold one that waits for nothing (history/stepping.ts).
+   * and one that holds a caller may hold one that waits for nothing (history/steps/stepping.ts).
    */
   readonly isWaitedFor?: true;
   readonly variables: readonly RecordedField[];

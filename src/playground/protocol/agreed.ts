@@ -8,7 +8,7 @@
  * The version of what crosses between a page and its session, commands and events alike: one more
  * at each change a page or a session of the version before would misread.
  */
-export const protocolVersion = 9;
+export const protocolVersion = 10;
 
 /** How many of the events telling a passing thing (a log line) are held, the latest that many. */
 export const passingKept = 10_000;

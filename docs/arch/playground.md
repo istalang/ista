@@ -244,7 +244,23 @@ A step of a debugger is one command, `stepTo`: from a place, in one stream, `bac
 or `out`, or to the next line another context runs (`context`). The session answers where it
 stands, for what already ran and for what the step lets run alike.
 
-- **One rule of where a step lands** (`src/playground/history/stepping.ts`), over the record's
+- **A step stands on a statement or on a call written in it, never on a line** (a *stand*,
+  `src/playground/history/steps/stands.ts`): `foo(bar(1), baz(2))` is three, in the order they run, a
+  chain one per call, two statements of a line two. A call is stood on in the frame that wrote
+  it, about to be made, so over passes it whole, the block handed to it with it, and into enters
+  it: its own code where its path is shown, else the block's. An operator is no call anyone
+  wrote, so no stand. A statement stands on the first call it wrote, which is no second stand.
+  Which words a stand is of, the build says (docs/arch/codegen.md, "Recording"); a `Site` carries
+  them (`words`), and the editor marks them over the line's mark, every line of a call's block,
+  the line marked being the one they begin on.
+- **One rule says whether two stands are the same spot** (`isSameSpot`, `history/steps/spots.ts`), and beside it what a
+  call's words hold (`isWithinWordsOf`) and which lines a wait may be on (`isOnLinesOf`): nothing
+  else compares lines. A breakpoint stays a line's, and stops at its first statement.
+- **A stop says its words too,** said once, where the session makes a moment
+  (`session/record/named.ts` `frameSite`): a frame stands on the last stand it began, and a wait
+  or an end, which say their own place, take the words of the frame they are in (`onWordsOf`). A
+  page reads `Moment.site` and a frame's `site` as they are, the present and looking back alike.
+- **One rule of where a step lands** (`src/playground/history/steps/stepping.ts`), over the record's
   calls and lines: over, back and out go by the frame stood in and its callers, into by the first
   line begun under it. A block of a path shown that code of a hidden one calls is entered by into,
   and left for the shown line that called the hidden code. Out lands on the line that made the
@@ -273,8 +289,8 @@ stands, for what already ran and for what the step lets run alike.
   (`PathsShown`, `src/playground/protocol/seen/paths-shown.ts`): the paths a person ticked, as prefixes
   of module paths, the nearest said deciding, and at first the program's own (`/pkg`) alone. The
   page keeps it (the browser, as the zoom) and sends it with `stepTo`, `places` and `variables`;
-  the session holds none. It is one answer per step, by the step's own path, wherever it runs. The lines of a hidden
-  path are no places (`linesStood`, history/lines.ts): stood in one, by a breakpoint, every step
+  the session holds none. It is one answer per step, by the step's own path, wherever it runs. The stands of a hidden
+  path are no places (`standsShown`, history/steps/stands.ts): stood in one, by a breakpoint, every step
   goes to the next line shown and back to the one before. Each moment says the modules its
   stream began a line of (`ranIn`, heard as the record is and kept with the moment, so it needs
   no later question and outlives the steps a record drops). On the timeline a context or job has
@@ -337,7 +353,7 @@ answers to the runner, at every line. Rejected: a page deciding a hit, which two
 ## The record
 
 `session/record/` keeps what a recording build's runs told, statement by statement: each statement
-with the values it changed, each call and return, in every `.ista` file alike: the person's, a
+with the values it changed, each call (one its caller's code wrote, with where: `at`) and return, in every `.ista` file alike: the person's, a
 library's, the std's. Whose a file is, its path says (`isOfLibrary`,
 `foundation/language/names/code-owner.ts`: `/pkg` is the person's), where it matters and nowhere
 in the record: which lines a step stands on, and which window a step is kept in. A function

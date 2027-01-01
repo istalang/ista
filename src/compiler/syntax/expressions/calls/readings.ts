@@ -31,6 +31,23 @@ export function calledMember(node: Call): MemberAccess | undefined {
   return name.kind === 'MemberAccess' ? name : undefined;
 }
 
+/**
+ * How far past its start the words of `node` begin that are its own: at the name of the member
+ * it calls, where what holds the member is another expression's to give, `map(…)` of
+ * `xs.filter(…).map(…)` and `run(…)` of `made(1).run(…)`; at its start (0) for any other, a
+ * member of a name or of a path included (`xs.map(…)`, `time.delay(…)`), which is read with it.
+ */
+export function ownWordsFrom(node: Call): number {
+  const called = calledMember(node);
+  const isOfName =
+    called === undefined || qualifiedPath(unparenthesized(called.target)) !== undefined;
+  return isOfName ? 0 : called.member.span.from - node.span.from;
+}
+
+/** Whether what `node` calls is the value another call gives, `f(x)(y)` and `try { … } catch …`. */
+export const callsValueOfCall = (node: Call): boolean =>
+  unparenthesized(writtenName(node)).kind === 'Call';
+
 /** What `node` calls as written, without the type arguments after it (`calledName`). */
 function writtenName({ callee, isOptional }: Call): Expression {
   return callee.kind === 'TypeApplication' && !isOptional ? callee.target : callee;

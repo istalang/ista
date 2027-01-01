@@ -191,7 +191,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
   },
   unreachable: () => 'throw unreachableHere();',
   statement: (_, __, at) => statementTold(at),
-  call: (scope, i) => `${callAnnounced(scope, i)}${callLine(scope, i)}`,
+  call: (scope, i, at) => `${callAnnounced(scope, i, at)}${callLine(scope, i)}`,
   currentCall: (scope, i) =>
     `${scope.nameOf(i.dst)} = ${startsExecution(scope.entry) ? 'frame.execution' : 'currentExecution()'};`,
   given: (scope, i, __, edges) =>

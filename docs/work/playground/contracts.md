@@ -604,9 +604,9 @@ The session holds no position: replay is the page's (design §2.4).
   and the page.
 - **The places are the session's to say** (`places`): every one a step over, into or out can stand
   on, by stretch, so the drag and the steps come to the same ones. A save and what it saved are one.
-- **A step looked at is a line:** a `statement` alone (`linesOf` in
-  `src/playground/history/lines.ts`), or the `return` a step out landed on, which stands on the
-  line that made the call. Never `step ± 1`: the steps a record holds may have gaps.
+- **A step looked at is a stand:** a `statement`, or a `call` its caller's code wrote (`standsOf`
+  in `src/playground/history/steps/stands.ts`), or the `return` a step out landed on, which stands on
+  the call that was made. Never `step ± 1`: the steps a record holds may have gaps.
 - **The last moment is the present:** a page asked to look at it looks at the present, whoever ran
   it selected. Paused at the present with nothing ever selected, whoever ran last is.
 - **Selecting a context** changes which stream's stack and variables are read, at that stream's

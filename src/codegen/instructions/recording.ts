@@ -32,7 +32,7 @@ import type { Definition } from '../../definition/tables/index.ts';
 import { hasRole } from '../../definition/tables/type-facts.ts';
 import { nodesReachedFrom } from '../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
-import { showsFrame } from '../program-debug.ts';
+import { showsFrame } from '../debug/program-debug.ts';
 import type { EntryScope, Records } from './entry-scope.ts';
 
 /** What `entry` of `definition` tells; nothing in a program that doesn't record. */
@@ -79,12 +79,13 @@ export function returnTold(scope: Pick<EntryScope, 'records' | 'onFrames'>, valu
     : `rec === undefined ? ${value} : rec.leave(F, ${value})`;
 }
 
-/** What goes before a call's line: that its author wrote it, where lowering says so. */
+/** What goes before the line of the call at `at`: that its author wrote it, where lowering says so. */
 export function callAnnounced(
   scope: Pick<EntryScope, 'records'>,
   call: { readonly written?: true | undefined },
+  at: number,
 ): string {
-  return scope.records === 'statements' && call.written === true ? 'rec?.calls(F); ' : '';
+  return scope.records === 'statements' && call.written === true ? `rec?.calls(F, ${at}); ` : '';
 }
 
 /** The line of a `statement` at `at`. */

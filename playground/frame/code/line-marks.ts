@@ -9,22 +9,42 @@
  * - **Looking at what already ran:** the line stood on, the lines its stream ran before it with
  *   what each changed (code-looked.ts says why the whole stream's), and every
  *   other line dimmed.
+ * - **The words stood on are marked over their line's mark** (`words`): the statement, or the one
+ *   call of it a step stands on, every line of its block with it. A line whose step says no
+ *   words has its line's mark alone.
  * - **By module, all at once:** whoever shows a file reads its own (`marksIn`), so a file shown
  *   beside the one stood in is dimmed or marked by the same reading.
  */
 
 import {
-  linesOf,
   type RecordedStep,
   type Site,
+  type SiteWords,
   type SourceLine,
   scopeOf,
+  statementsOf,
   streamOf,
   type Viewed,
 } from '@istalang/ista/playground';
-import type { LineMark } from '../../kit/source/line-mark.ts';
+import type { LineMark, WordsMark } from '../../kit/source/line-mark.ts';
 import { type FutureWords, recordedWords } from '../../kit/words/recorded.ts';
 import { ranTree } from '../../view/ran.ts';
+
+/** The words stood on, and the mark they are stood on by. */
+export interface WordsStood {
+  readonly words: SiteWords;
+  readonly mark: WordsMark;
+}
+
+/** The line `stood` is marked on: where the words it stands on begin, its own where it says none. */
+const lineOf = (stood: Site): number => stood.words?.from.line ?? stood.line;
+
+/** The words `stood` stands on, in their module, marked as `mark`; none where it says none. */
+const wordsStood = (
+  stood: Site | undefined,
+  mark: WordsMark,
+): Pick<CodeMarks, 'words'> | undefined =>
+  stood?.words && { words: { module: stood.module, words: stood.words, mark } };
 
 /** The marks of one file's lines. */
 export interface Marks {
@@ -32,12 +52,15 @@ export interface Marks {
   readonly values: ReadonlyMap<number, readonly string[]>;
   /** The mark of every line `marked` leaves out; none while the program is looked at as it stands. */
   readonly rest?: LineMark;
+  /** The words stood on, where they are this file's. */
+  readonly words?: WordsStood;
 }
 
 /** The marks of every module's lines. */
 export interface CodeMarks {
-  readonly byModule: ReadonlyMap<string, Omit<Marks, 'rest'>>;
+  readonly byModule: ReadonlyMap<string, Pick<Marks, 'marked' | 'values'>>;
   readonly rest?: LineMark;
+  readonly words?: WordsStood & { readonly module: string };
 }
 
 /**
@@ -115,7 +138,7 @@ export function standingMarks(viewed: Standing, stood: Site | undefined): CodeMa
   const gathered = gathering();
   const { byModule, of } = gathered;
   if (stood !== undefined) {
-    of(stood.module).marked.set(stood.line, 'at');
+    of(stood.module).marked.set(lineOf(stood), 'at');
   }
   markStanding(viewed, gathered);
   for (const { at, severity } of viewed.build?.diagnostics ?? []) {
@@ -123,7 +146,7 @@ export function standingMarks(viewed: Standing, stood: Site | undefined): CodeMa
       of(at.module).marked.set(at.line, 'error');
     }
   }
-  return withLink({ byModule }, viewed.source);
+  return withLink({ byModule, ...wordsStood(stood, 'at') }, viewed.source);
 }
 
 /**
@@ -140,7 +163,7 @@ export function lookedMarks(
 ): CodeMarks {
   const { byModule, of } = gathering();
   const by = steps.at(-1)?.step ?? -1;
-  for (const { site, changed, over } of linesOf(steps)) {
+  for (const { site, changed, over } of statementsOf(steps)) {
     const lines = of(site.module);
     lines.marked.set(site.line, 'ran');
     lines.values.set(
@@ -151,7 +174,7 @@ export function lookedMarks(
     );
   }
   if (stood !== undefined) {
-    of(stood.module).marked.set(stood.line, 'replay');
+    of(stood.module).marked.set(lineOf(stood), 'replay');
   }
-  return { byModule, rest: 'dim' };
+  return { byModule, rest: 'dim', ...wordsStood(stood, 'replay') };
 }

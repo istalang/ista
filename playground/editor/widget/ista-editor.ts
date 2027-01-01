@@ -23,6 +23,7 @@
  */
 
 import { languageConfiguration } from '@istalang/ista/language-configuration';
+import type { SiteWords } from '@istalang/ista/playground';
 import { type IPosition, languages, editor as monacoEditor, Range } from 'monaco-editor';
 import { keptInSight } from '../../kit/source/kept-in-sight.ts';
 import {
@@ -32,6 +33,8 @@ import {
   STRONG_NUMBER,
   strong,
   VALUE_MARK,
+  type WordsMark,
+  wordsClasses,
 } from '../../kit/source/line-mark.ts';
 import { languageId } from '../language/language-id.ts';
 import { type BreakpointMargin, breakpointMargin } from './breakpoint-margin.ts';
@@ -88,17 +91,43 @@ interface EditorMarks {
   readonly values: ReadonlyMap<number, readonly string[]>;
   /** The mark of every line `marked` leaves out. */
   readonly rest?: LineMark | undefined;
+  /** The words stood on, marked over their lines' own marks. */
+  readonly words?: { readonly words: SiteWords; readonly mark: WordsMark } | undefined;
   /** The lines are of a build older than the code: the run's marks are drawn muted (`drawnAs`). */
   readonly old: boolean;
 }
 
-/** `marks` as decorations of `model`: a line's mark over its whole width, its values after its end. */
+/**
+ * The words `marks` says are stood on, as a decoration of `model`; none of a build older than the
+ * code, whose columns may have moved, nor past the text.
+ */
+function wordsDecoration(
+  model: monacoEditor.ITextModel,
+  { words, old }: EditorMarks,
+): monacoEditor.IModelDeltaDecoration[] {
+  if (words === undefined || old || words.words.to.line > model.getLineCount()) {
+    return [];
+  }
+  const { from, to } = words.words;
+  return [
+    {
+      range: new Range(from.line, from.column, to.line, to.column),
+      options: { className: wordsClasses[words.mark] },
+    },
+  ];
+}
+
+/**
+ * `marks` as decorations of `model`: a line's mark over its whole width, its values after its
+ * end, and the words stood on over their own stretch.
+ */
 function decorationsOf(
   model: monacoEditor.ITextModel,
-  { marked, values, rest, old }: EditorMarks,
+  marks: EditorMarks,
 ): monacoEditor.IModelDeltaDecoration[] {
+  const { marked, values, rest, old } = marks;
   const lines = Array.from({ length: model.getLineCount() }, (_, at) => at + 1);
-  return lines.flatMap((line) => {
+  const ofLines = lines.flatMap((line) => {
     const mark = marked.get(line) ?? rest;
     const end = model.getLineMaxColumn(line);
     const written = values.get(line) ?? [];
@@ -124,6 +153,7 @@ function decorationsOf(
       })),
     ];
   });
+  return [...ofLines, ...wordsDecoration(model, marks)];
 }
 
 /** Keeps the line last given in sight as `editor` takes another size (kit/source/kept-in-sight.ts). */

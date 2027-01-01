@@ -10,9 +10,9 @@
  */
 
 import {
-  lineStoppedOn,
-  linesOf,
   type Place,
+  standStoppedOn,
+  standsOf,
   stepsLeadingTo,
   stretchesOf,
   type Viewed,
@@ -34,10 +34,10 @@ export async function lineStepOf(
     return step;
   }
   const from = stepsLeadingTo(stretchesOf(moments), place.moment)?.from ?? 0;
-  const near = lineStoppedOn(linesOf(await read(moment.stream, from, step)), moment.site);
+  const near = standStoppedOn(standsOf(await read(moment.stream, from, step)), moment.site);
   if (near !== undefined || from === 0) {
     return near?.step ?? step;
   }
   // A wait may stand on a line of an earlier stretch, a `select`'s timer waited for again.
-  return lineStoppedOn(linesOf(await read(moment.stream, 0, step)), moment.site)?.step ?? step;
+  return standStoppedOn(standsOf(await read(moment.stream, 0, step)), moment.site)?.step ?? step;
 }

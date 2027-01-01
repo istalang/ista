@@ -6,6 +6,9 @@
  * Where a context waits (`at`), where the program failed (`fail`), an error of the code as it is
  * typed (`error`), the line a replay stands on (`replay`), a line it already ran (`ran`), a line
  * it did not (`dim`), the line a link went to (`link`).
+ *
+ * The words stood on within a line, a statement or one call of several, are marked over their
+ * line's mark (`wordsClasses`), by the editor alone: the source read only marks whole lines.
  */
 
 export type LineMark = 'at' | 'fail' | 'error' | 'replay' | 'ran' | 'dim' | 'link';
@@ -20,6 +23,14 @@ export const markClasses: Readonly<Record<LineMark, string>> = {
   ran: 'ista-line-ran',
   dim: 'ista-line-dim',
   link: 'ista-line-link',
+};
+
+/** The marks words within a line are stood on by: as the program stands, or in a replay. */
+export type WordsMark = Extract<LineMark, 'at' | 'replay'>;
+
+export const wordsClasses: Readonly<Record<WordsMark, string>> = {
+  at: 'ista-words-at',
+  replay: 'ista-words-replay',
 };
 
 /** A marked line of a build older than the code: its line may have moved. */

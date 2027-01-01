@@ -5,7 +5,7 @@
  * host in process makes it from the emitted text (in-process.ts).
  */
 
-import type { CompiledCode } from '../../../codegen/program-debug.ts';
+import type { CompiledCode } from '../../../codegen/debug/program-debug.ts';
 import type { Run } from '../run.ts';
 
 /**

@@ -169,6 +169,27 @@ describe('a run with breakpoints', () => {
     expect(await stops(tested)).toEqual(['start:main 2']);
   });
 
+  it("stops once on a line that wrote several calls, at the line's first step", async () => {
+    const tested = stepped(
+      testing,
+      program(
+        'fn bar(n: Int) -> Int: n + 1',
+        'fn foo(a: Int, b: Int) -> Int: a + b',
+        'live async fn main() -> Int:',
+        '  const x = foo(bar(1), bar(2))',
+        '  x',
+      ),
+    );
+    await stopAt(tested, [4]);
+    await tested.startMain();
+    const hit = await hitOf(tested, () => true);
+    expect((await tested.standAt(hit))?.words).toEqual({
+      from: { line: 4, column: 17 },
+      to: { line: 4, column: 23 },
+    });
+    expect(await stops(tested)).toEqual(['start:main 4']);
+  });
+
   it('passes one switched off, and all with them switched off', async () => {
     const tested = stepped(testing, looping);
     const at = [

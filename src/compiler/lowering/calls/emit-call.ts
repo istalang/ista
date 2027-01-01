@@ -38,7 +38,7 @@ import { handedArgument } from '../functions/owned-parameters.ts';
 import { ownEntryOf } from '../tables/instances/own-entries.ts';
 import { arrayOf } from '../values/array-values.ts';
 import { buildVariant, constructedOf } from '../values/variant-values.ts';
-import { emitCall, emitPrimitive } from './call-instructions.ts';
+import { emitCall, emitPrimitive, type WrittenCall } from './call-instructions.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from './closed-calls.ts';
 import { type ContextGiven, withContext } from './contexts.ts';
 import { packElements, packElementsOf } from './packs.ts';
@@ -56,8 +56,8 @@ export interface FunctionCallToEmit {
   readonly caller?: (() => string | undefined) | undefined;
   /** What the call fills its callee's context with but its caller's key (§6.1). */
   readonly context?: ContextGiven | undefined;
-  /** Whether its code's author wrote it as a call (call-instructions.ts `CallToEmit.written`). */
-  readonly written?: boolean | undefined;
+  /** Set where its code's author wrote it as a call (call-instructions.ts `CallToEmit.written`). */
+  readonly written?: WrittenCall | undefined;
 }
 
 /**

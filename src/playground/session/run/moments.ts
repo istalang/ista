@@ -38,6 +38,8 @@
  *   whose line it is told to have ended on.
  */
 
+import type { Site } from '../../../runtime/observer/sites.ts';
+import { onWordsOf } from '../../history/steps/spots.ts';
 import { waitStoodOn } from '../../history/waits-stood.ts';
 import {
   type Awaited,
@@ -144,11 +146,22 @@ interface Stream {
   runs: boolean;
   /** The step it stood at by its last moment. */
   step: number | undefined;
+  /** Where its last moment that said a place stood: what a wait answered since was made on. */
+  site: Site | undefined;
   /** The latest instant the session fired its timers through. */
   firedThrough: number | undefined;
   /** The save of the stretch running, told once it ends (the banner). */
   saved: MomentWhat | undefined;
 }
+
+/**
+ * `stood`, at the place `said` of it, a wait's or an end's own, on the words its stream stands on
+ * there (../../history/steps/spots.ts `onWordsOf`): every moment says its words one way.
+ */
+const saidAt = (stood: StoodAt, said: Site | undefined): StoodAt => ({
+  ...stood,
+  site: said && onWordsOf(said, stood.site),
+});
 
 export class Moments {
   readonly #seams: MomentSeams;
@@ -176,6 +189,7 @@ export class Moments {
   stood(of: RanBy, stood: Stood): void {
     const stream = this.#stream(of);
     const before = { step: stream.step, site: undefined };
+    const waitedAt = { step: stream.step, site: stream.site };
     const now = this.#seams.momentAt(of, frameStoodIn(stood.waits));
     const firstReturn = stood.ran.findIndex(({ kind }) => kind === 'returned');
     const lead = firstReturn < 0 ? stood.ran : stood.ran.slice(0, firstReturn);
@@ -194,7 +208,7 @@ export class Moments {
       ...lead.map((what) => ({ what, at: before })),
       ...answered.map(({ wait, on, outcome }) => ({
         what: { kind: 'answered', on, ...(outcome === undefined ? {} : { outcome }) } as const,
-        at: { ...before, site: wait.site },
+        at: saidAt(waitedAt, wait.site),
       })),
       ...rest.map((what) => ({ what, at: now })),
     ];
@@ -220,9 +234,9 @@ export class Moments {
   ): void {
     const stream = this.#stream(of);
     const stoodOn = waitStoodOn(waits.map(({ wait }) => wait));
-    const at = { ...now, site: stoodOn?.site ?? now.site };
+    const at = saidAt(now, stoodOn?.site ?? now.site);
     if (end !== undefined) {
-      const ended = end.at === undefined ? now : { ...now, site: end.at.site };
+      const ended = end.at === undefined ? now : saidAt(now, end.at.site);
       this.#happens(of, ended, () => ({ kind: end.what }), left);
     } else if (stops) {
       this.#happens(of, at, () => ({ kind: 'awaited' }), left);
@@ -263,6 +277,7 @@ export class Moments {
     const stream = this.#streams.get(name) ?? {
       runs: false,
       step: undefined,
+      site: undefined,
       firedThrough: undefined,
       saved: undefined,
     };
@@ -282,6 +297,7 @@ export class Moments {
     const ranIn =
       step !== undefined && step > (stream.step ?? -1) ? this.#seams.linesBegun(of) : [];
     stream.step = step;
+    stream.site = site ?? stream.site;
     const stoodOn = site ?? this.#seams.lineWithNone(of);
     const at = this.#seams.now();
     this.#happened.push({ stream: streamOf(of), step, at, site: stoodOn, ranIn, what, stood });

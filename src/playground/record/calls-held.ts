@@ -41,6 +41,8 @@ export interface FrameHeld {
   callees: number;
   /** The instruction of the statement it stands at; none before its first. */
   at: number | undefined;
+  /** The instruction of the last call its code wrote since that statement began; none before one. */
+  wrote: number | undefined;
   /** What each variable holds, by its position among its function's. */
   readonly variables: Map<number, Shown>;
 }
@@ -66,6 +68,7 @@ export function applied(
       const caller = parent === undefined ? undefined : frames.get(parent);
       if (caller !== undefined) {
         caller.callees += 1;
+        caller.wrote = event.at ?? caller.wrote;
       }
       frames.set(frame, {
         frame,
@@ -74,6 +77,7 @@ export function applied(
         inputs,
         callees: 0,
         at: undefined,
+        wrote: undefined,
         variables: new Map(),
       });
       return;
@@ -82,6 +86,7 @@ export function applied(
       const held = frames.get(event.frame);
       if (held !== undefined) {
         held.at = event.at;
+        held.wrote = undefined;
       }
       return;
     }

@@ -1,5 +1,5 @@
 /**
- * Step out over a real run (stepping.ts, ../../../../src/playground/history/stepping.ts): a
+ * Step out over a real run (stepping.ts, ../../../../src/playground/history/steps/stepping.ts): a
  * context's own function, the one `runtime.once` began, stepped out of where it first waits and
  * on the line after. The page offers Step out by the stack it reads at the place (`isWaitedFor`),
  * and the session lands it by the stack it reads there itself: both are asked here as the page

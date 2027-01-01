@@ -44,9 +44,9 @@ import type { RecordEvent, Shown } from '../../../runtime/observer/record.ts';
 import type { Site } from '../../../runtime/observer/sites.ts';
 import type { WaitCause } from '../../../runtime/observer/waits.ts';
 import type { RecordNames } from '../../build/record-names.ts';
-import type { FrameOf } from '../../history/calls-told.ts';
-import type { StepOutline } from '../../history/lines.ts';
-import { framesWaitedFor } from '../../history/stepping.ts';
+import type { FrameOf } from '../../history/steps/calls-told.ts';
+import type { StepOutline } from '../../history/steps/stands.ts';
+import { framesWaitedFor } from '../../history/steps/stepping.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
@@ -60,7 +60,7 @@ import type { TimeTold } from '../../protocol/values/time-told.ts';
 import type { FrameHeld } from '../../record/calls-held.ts';
 import { type StepsKept, type StreamState, StreamSteps } from '../../record/stream-steps.ts';
 import { fieldsLogged } from './log-fields.ts';
-import { functionName, functionNamed, lineModule, statementSite } from './named.ts';
+import { frameSite, functionName, functionNamed, lineModule } from './named.ts';
 import { frameRead, outlined, stepRead } from './shown-steps.ts';
 import { type Reading, readValue } from './shown-values.ts';
 
@@ -108,8 +108,8 @@ export interface StoodAt {
  */
 function siteShown(stack: readonly FrameHeld[], names: RecordNames): Site | undefined {
   return stack
-    .flatMap(({ function: called, at }) =>
-      at === undefined ? [] : [statementSite(names, called, at)],
+    .flatMap(({ function: called, at, wrote }) =>
+      at === undefined ? [] : [frameSite(names, called, { at, wrote })],
     )
     .find((site) => site !== undefined && !isOfStd(site.module));
 }
@@ -333,7 +333,8 @@ export class StatementRecord {
 
   /**
    * The steps held of the stream `stream`, their values left out: what a step goes by. The same
-   * list while the stream stands as it does, so what is read of it is read once (history/calls-told.ts).
+   * list while the stream stands as it does, so what is read of it is read once
+   * (history/steps/calls-told.ts).
    */
   outline(stream: string): readonly StepOutline[] {
     return memo(this.#outlines, this.#streams.get(stream)?.stream.standing ?? notHeld, () =>

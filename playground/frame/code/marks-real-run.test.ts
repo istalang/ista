@@ -7,7 +7,12 @@
  * statement, also what it wrote steps later, once the wait on its line was answered.
  */
 
-import { linesOf, ownCodeShown, type Position, type RecordedStep } from '@istalang/ista/playground';
+import {
+  ownCodeShown,
+  type Position,
+  type RecordedStep,
+  statementsOf,
+} from '@istalang/ista/playground';
 import { buildOf, closedAfterEach, program } from '@istalang/ista/playground/testing/run';
 import { afterEach, expect, it } from 'vitest';
 import { lineStepOf } from '../../view/history/line-stood.ts';
@@ -79,7 +84,7 @@ async function writtenEarly({ session, viewed, read }: Ran, place: Position): Pr
     stream: moment.stream,
     at: at ?? step,
   });
-  return linesOf(steps).flatMap(({ frame, site }) => {
+  return statementsOf(steps).flatMap(({ frame, site }) => {
     // A frame that returned by then is no more on the stack: its lines keep what they wrote.
     const held = stack.find((each) => each.frame === frame);
     const holds = new Set(

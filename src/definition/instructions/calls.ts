@@ -47,6 +47,17 @@ const call = defineInstruction('call', {
    * an iteration's, a conversion's, is the language's own, told only where it runs their code.
    */
   written: z.literal(true).optional(),
+  /**
+   * With `written`: how far past its span's start its own words begin, where they don't begin it:
+   * the name of the member it calls, what holds the member being another expression's to give. A
+   * step of a record stands on a call's own words, so a chain's calls are stood on one by one.
+   */
+  wordsFrom: z.number().int().positive().optional(),
+  /**
+   * With `written`: what it calls is the value of the written call its span begins with, `f(x)`
+   * of `f(x)(y)`, `try { … }` of `try { … } catch …`. A step of a record stands on both as one.
+   */
+  continuesCall: z.literal(true).optional(),
 });
 
 /** The running execution's call, borrowed: the handle its waits belong to (§15.2). */

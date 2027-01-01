@@ -97,13 +97,15 @@ export type RecordEvent =
   /**
    * `frame` begins, a call of `function` made by `parent`'s code. `inputs` are what it was given,
    * absent of a frame told late, as code told by statement first ran beneath it, when they may
-   * have changed.
+   * have changed. `at` is the instruction of `parent`'s function that wrote the call, where its
+   * author wrote one there: none for a call the language made, nor for one told late.
    */
   | {
       readonly kind: 'call';
       readonly frame: number;
       readonly function: number;
       readonly parent?: number;
+      readonly at?: number;
       readonly inputs?: readonly Shown[];
     }
   /** The statement at instruction `at` of `frame`'s function begins. */

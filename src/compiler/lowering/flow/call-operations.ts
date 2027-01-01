@@ -16,8 +16,10 @@ import type {
   ValueId,
 } from '../../checker/surface/flow/flow-ir.ts';
 import type { ParameterSlot, Type } from '../../checker/types/type/index.ts';
+import type { Call } from '../../syntax/expressions/calls/index.ts';
+import { callsValueOfCall, ownWordsFrom } from '../../syntax/expressions/calls/readings.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import { emitCall } from '../calls/call-instructions.ts';
+import { emitCall, type WrittenCall } from '../calls/call-instructions.ts';
 import { type ContextGiven, withContext } from '../calls/contexts.ts';
 import { emitFunctionCall } from '../calls/emit-call.ts';
 import { emitWitnessCallInto } from '../calls/fitted-calls.ts';
@@ -39,11 +41,19 @@ function calleeParameters(type: Type): readonly ParameterSlot[] {
 }
 
 /**
- * Whether a call the flow says its author wrote is marked so (definition/instructions/calls.ts
- * `written`): in an entry told as it runs.
+ * What marks a call the flow says its author wrote (definition/instructions/calls.ts `written`),
+ * in an entry told as it runs; nothing in any other, nor for a call nobody wrote.
  */
-function isToldWritten(writer: FlowWriter, { written }: { readonly written: boolean }): boolean {
-  return written && writer.context.recorded;
+function toldWritten(
+  writer: FlowWriter,
+  { written, site }: Pick<OperationOf<'call' | 'callValue'>, 'written' | 'site'>,
+): WrittenCall | undefined {
+  if (!(written && writer.context.recorded)) {
+    return undefined;
+  }
+  return site.kind === 'Call'
+    ? { wordsFrom: ownWordsFrom(site as Call), continuesCall: callsValueOfCall(site as Call) }
+    : { wordsFrom: 0, continuesCall: false };
 }
 
 export function called(writer: FlowWriter, operation: OperationOf<'call'>): void {
@@ -65,7 +75,7 @@ export function called(writer: FlowWriter, operation: OperationOf<'call'>): void
     arguments: arguments_,
     caller: () => context.checker.keys.callerAt(context.module, site),
     context: contextGiven(writer, operation.context, span),
-    written: isToldWritten(writer, operation),
+    written: toldWritten(writer, operation),
   };
   const result = writer.typeOf(into);
   // A call's value has the type the checker gave it, a literal perhaps, laid out as what the callee
@@ -148,7 +158,7 @@ export function calledValue(writer: FlowWriter, operation: OperationOf<'callValu
         span,
         callee: target,
         arguments: laidOut(arguments_),
-        written: isToldWritten(writer, operation),
+        written: toldWritten(writer, operation),
       },
       result,
     ),

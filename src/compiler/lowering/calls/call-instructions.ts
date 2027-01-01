@@ -13,6 +13,26 @@ import type { TypeReference } from '../../../definition/tables/types.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
 
+/**
+ * A call its code's author wrote as one, in an entry told as it runs (`records`): how far past
+ * its span's start its own words begin (definition/instructions/calls.ts `wordsFrom`).
+ */
+export interface WrittenCall {
+  readonly wordsFrom: number;
+  /** Whether what it calls is another written call's value (`continuesCall`). */
+  readonly continuesCall: boolean;
+}
+
+/** What marks `written` on a call's instruction; nothing for one nobody wrote. */
+const writtenMarks = (written: WrittenCall | undefined) =>
+  written === undefined
+    ? {}
+    : {
+        written: true as const,
+        ...(written.wordsFrom > 0 ? { wordsFrom: written.wordsFrom } : {}),
+        ...(written.continuesCall ? { continuesCall: true as const } : {}),
+      };
+
 /** A call to write: where it is written, what it calls, and its arguments. */
 interface CallToEmit {
   readonly span: AnchoredSpan;
@@ -20,8 +40,8 @@ interface CallToEmit {
   readonly callee: FunctionId | Callee;
   /** Each argument: a register, passed by value, or an argument as the Definition writes it. */
   readonly arguments: readonly (Register | Argument)[];
-  /** Whether the code's author wrote it as a call, which an entry told as it runs says (`records`). */
-  readonly written?: boolean | undefined;
+  /** Set where the code's author wrote it as a call, which an entry told as it runs says. */
+  readonly written?: WrittenCall | undefined;
 }
 
 /** A primitive operation to write inline: where it is written, which, and its operands. */
@@ -47,7 +67,7 @@ export function emitCall(
     arguments: call.arguments.map((each) =>
       typeof each === 'number' ? { kind: 'value', register: each } : each,
     ),
-    ...(call.written === true ? { written: true } : {}),
+    ...writtenMarks(call.written),
   });
   return dst;
 }

@@ -18,7 +18,6 @@
  */
 
 import type { Site } from '../../runtime/observer/sites.ts';
-import { isSameLine } from '../history/lines.ts';
 import {
   lookingAt,
   nothingChosen,
@@ -26,6 +25,7 @@ import {
   selectionOf,
   standingLine,
 } from '../history/looking.ts';
+import { isSameSpot } from '../history/steps/spots.ts';
 import type { Hello, SessionEvent } from '../protocol/page-events.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
 import { nothingProjected, type Projected, projected } from './held/projection.ts';
@@ -82,7 +82,7 @@ const nothingViewed: Viewed = {
 };
 
 const isSameSite = (one: Site | undefined, other: Site | undefined): boolean =>
-  one === undefined ? other === undefined : isSameLine(one, other);
+  one === undefined ? other === undefined : isSameSpot(one, other);
 
 /** The place a run stopped at a breakpoint, where that is what was `heard`. */
 const stoppedAt = (heard: Hello | SessionEvent, run: Viewed['run']): Position | undefined =>

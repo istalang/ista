@@ -1,6 +1,6 @@
 /**
  * The one walk up a chain of callers: for the calls a stream holds (calls-held.ts), and for those
- * its steps tell (history/calls-told.ts).
+ * its steps tell (history/steps/calls-told.ts).
  *
  * A frame is numbered after the one that called it (runtime `Recording.frame`), so a chain's
  * numbers fall, and the walk ends where one would not: no record read wrong goes round for good.
