@@ -62,7 +62,12 @@ export function editorMarks(
 }
 
 /** The marks `code` has for the lines of `module`. */
-export function marksIn({ byModule, rest }: CodeMarks, module: string): Marks {
+export function marksIn({ byModule, rest, words }: CodeMarks, module: string): Marks {
   const { marked = new Map(), values = new Map() } = byModule.get(module) ?? {};
-  return { marked, values, ...(rest === undefined ? {} : { rest }) };
+  return {
+    marked,
+    values,
+    ...(rest === undefined ? {} : { rest }),
+    ...(words?.module === module ? { words: { words: words.words, mark: words.mark } } : {}),
+  };
 }

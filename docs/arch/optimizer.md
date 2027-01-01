@@ -50,7 +50,7 @@ the optimized.
   disposable (`reachesDisposable`) is never deleted or moved: disposal order is semantics.
 - **Pinned registers are untouched:** lend and transient registers, what a write that may not
   happen (`taken`) or a `park` writes, and what the instruction a `given` skips to writes, whose
-  position traces read as a body's start (`codegen/program-debug.ts`). No release moves across a
+  position traces read as a body's start (`codegen/debug/program-debug.ts`). No release moves across a
   label.
 - **Parameters an entry owns** (`ownsParameters`) start every analysis as owned.
 - **Deterministic and settled:** each entry is optimized alone, so order changes nothing, and

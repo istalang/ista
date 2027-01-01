@@ -4,7 +4,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { linesOf } from '../history/lines.ts';
+import { statementsOf } from '../history/steps/stands.ts';
 import { ranOf, streamOf } from '../protocol/ran-by.ts';
 import {
   everyPathShown,
@@ -177,7 +177,7 @@ describe('stepping through the std', () => {
     await tested.ended();
     const stream = streamOf(main);
     const { steps } = await tested.done({ kind: 'steps', stream, from: 0, to: 10_000 });
-    const moduleAt = new Map(linesOf(steps).map(({ step, site }) => [step, site.module]));
+    const moduleAt = new Map(statementsOf(steps).map(({ step, site }) => [step, site.module]));
     const modulesIn = async (paths: PathsShown) => {
       const { stretches } = await tested.done({ kind: 'places', after: -1, paths });
       const stood = stretches.flatMap(({ places }) => places.map(({ step }) => step));

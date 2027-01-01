@@ -123,6 +123,17 @@
     outline-offset: -1px;
   }
 
+  /* The words stood on within their line, a call's block and all its lines with it. */
+  .ista-words-at {
+    background: color-mix(in srgb, var(--color-ice) 38%, transparent);
+    border-radius: 2px;
+  }
+
+  .ista-words-replay {
+    background: color-mix(in srgb, var(--color-ink) 20%, transparent);
+    border-radius: 2px;
+  }
+
   .ista-line-link {
     background: var(--color-hover);
     box-shadow: inset 3px 0 0 var(--color-mute);

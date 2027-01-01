@@ -7,13 +7,13 @@
 
 import {
   lastMomentOf,
-  lineStoodOn,
   type PathsShown,
   type Place,
   type RanBy,
   resultOf,
   type Site,
   type Standing,
+  standStoodOn,
   streamOf,
   type VariablesAnswer,
   type Viewed,
@@ -29,8 +29,10 @@ import { type StepsRead, stepsLooked } from './steps-read.ts';
 
 /**
  * Where a stack is read in a stream: at a step of it, or in a frame as it stands. At a step that
- * ended a frame, the line of its caller `caller` is stood on: the stack is the caller's, read where
- * that line began if the step's holds the caller no more (it waited while what it called ran on).
+ * ended a frame, the stand of its caller `caller` is stood on: the stack is the caller's, read where
+ * that stand began if the step's holds the caller no more (it waited while what it called ran on).
+ * At a call stood on, about to be made, the stack is its caller's too: the frame it began is not
+ * there yet.
  */
 export type StackPlace =
   | {
@@ -71,10 +73,13 @@ async function stoodPlace(
     return undefined;
   }
   const [step] = await read(streamOf(ran), at, at);
+  if (step?.kind === 'call' && step.site !== undefined && step.parent !== undefined) {
+    return { at, caller: { frame: step.parent, step: at } };
+  }
   if (step?.kind !== 'return') {
     return { at };
   }
-  const line = lineStoodOn(await read(streamOf(ran), 0, at));
+  const line = standStoodOn(await read(streamOf(ran), 0, at));
   return line === undefined ? { at } : { at, caller: line };
 }
 

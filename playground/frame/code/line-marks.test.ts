@@ -124,3 +124,32 @@ describe('a value beside a line', () => {
     expect(values.get(4)).toEqual(['n = 7']);
   });
 });
+
+describe('the words stood on', () => {
+  const words = { from: { line: 5, column: 13 }, to: { line: 8, column: 4 } };
+  const stood: Site = { ...site(5), words };
+
+  it('are marked in their own file over its lines, as the program stands and in a replay', () => {
+    const standing = standingMarks(viewedAfter(), stood);
+    expect(marksIn(standing, module).words).toEqual({ words, mark: 'at' });
+    expect(marksIn(standing, module).marked.get(5)).toBe('at');
+    const replayed = lookedMarks([], stood, () => 'a future');
+    expect(marksIn(replayed, module).words).toEqual({ words, mark: 'replay' });
+    expect(marksIn(replayed, module).marked.get(5)).toBe('replay');
+    expect(marksIn(replayed, '/pkg/other').words).toBeUndefined();
+  });
+
+  it('are none where the step stood on says no words: its line alone is marked', () => {
+    const replayed = lookedMarks([], site(5), () => 'a future');
+    expect(marksIn(replayed, module).words).toBeUndefined();
+    expect(marksIn(replayed, module).marked.get(5)).toBe('replay');
+  });
+
+  it('stay as the line a link went to is marked', () => {
+    const linked = withLink(
+      lookedMarks([], stood, () => 'a future'),
+      { module, line: 9, column: 1 },
+    );
+    expect(marksIn(linked, module).words).toEqual({ words, mark: 'replay' });
+  });
+});

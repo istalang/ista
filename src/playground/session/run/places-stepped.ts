@@ -1,7 +1,7 @@
 /**
  * Where a step of the person's stands, over what a run told so far (docs/arch/playground.md,
- * Stepping): the rule of one stream (../../history/stepping.ts) over the run's moments and its
- * record, given as the place a page looks at. A step let run is asked again as the run goes on,
+ * Stepping): the rule of one stream (../../history/steps/stepping.ts) over the run's moments and
+ * its record, given as the place a page looks at. A step let run is asked again as the run goes on,
  * so what already ran and what is run by the step are stepped alike.
  *
  * - **A place is a moment and a step it owns** (../../history/stretches.ts `ownerOf`). Where the
@@ -14,7 +14,8 @@
  *   in its own stream by the rule of one stream, or on the nearest line another stream of its
  *   track ran, whichever the run came to first; back, whichever it came to last. So a step from a
  *   `delegate` goes into the job's lines, and from a job's last back to its context's. Never to
- *   the line stood on: a job that runs what its `delegate`'s own line wrote is no step from it.
+ *   the words stood on (../../history/steps/spots.ts `isWithinWordsOf`): a job that runs what its
+ *   `delegate`'s own call wrote is no step from it.
  *   Nor, over, out or back, into a job the line gone over delegated, itself or by what it
  *   calls: a line is run whole, its jobs with it, and only a step into enters them. Nor, over or
  *   out, into any job at all: a line that awaits the future of a job delegated lines before is
@@ -30,18 +31,18 @@
  */
 
 import type { Site } from '../../../runtime/observer/sites.ts';
-import type { FrameOf } from '../../history/calls-told.ts';
-import {
-  isSameLine,
-  type LineOf,
-  lineStoodOn,
-  lineStoppedOn,
-  linesOf,
-  linesStood,
-  type StepOutline,
-} from '../../history/lines.ts';
 import { among, lastMomentOf, placesOf, stoodAtEnd, stoodFrom } from '../../history/places.ts';
-import { type StoodOn, stepLanded } from '../../history/stepping.ts';
+import type { FrameOf } from '../../history/steps/calls-told.ts';
+import { isWithinWordsOf } from '../../history/steps/spots.ts';
+import {
+  type Stand,
+  type StepOutline,
+  standStoodOn,
+  standStoppedOn,
+  standsOf,
+  standsShown,
+} from '../../history/steps/stands.ts';
+import { type StoodOn, stepLanded } from '../../history/steps/stepping.ts';
 import {
   type Moment,
   ownerOf,
@@ -86,7 +87,7 @@ interface Steps {
  * nothing whole.
  */
 function ranWhole(way: StepWay, standing: StoodOn, landed: number | undefined): Steps | undefined {
-  const stood = standing.line?.step ?? 0;
+  const stood = standing.stand?.step ?? 0;
   if (way === 'into') {
     return undefined;
   }
@@ -101,11 +102,11 @@ interface LineSought extends Pick<StepAsked, 'paths'> {
   /** The moment it is sought past, or with `back` before. */
   readonly moment: number;
   readonly back?: boolean;
-  /** The line stood on, which is no line to go to. */
+  /** The words stood on, none of which is a place to go to. */
   readonly not?: Site | undefined;
 }
 
-const nowhere: StoodOn = { line: undefined, after: -1, stack: [] };
+const nowhere: StoodOn = { stand: undefined, after: -1, stack: [] };
 
 /** A step in one stream of a track: where it stood, and the step of that stream it landed on. */
 interface OwnStep {
@@ -136,8 +137,8 @@ export class PlacesStepped {
       return began && this.#lineOf({ of: onTrack(of), moment: began.moment - 1, paths });
     }
     const landed = stepLanded(steps, standing, way, paths);
-    const lines = linesStood(steps, paths);
-    const own = landed === undefined ? undefined : this.#placeAt(stream, lines, landed);
+    const stands = standsShown(steps, paths);
+    const own = landed === undefined ? undefined : this.#placeAt(stream, stands, landed);
     const beside = this.#beside(asked, { way, stream, standing, landed });
     if (own === undefined || beside === undefined) {
       return own ?? beside;
@@ -168,7 +169,7 @@ export class PlacesStepped {
       moment: back ? from.moment : Math.max(from.moment, after?.moment ?? -1),
       paths,
       back,
-      not: standing.line?.site,
+      not: standing.stand?.site,
     });
   }
 
@@ -210,24 +211,31 @@ export class PlacesStepped {
       return nowhere;
     }
     const ran = steps.filter(({ step }) => step <= after);
-    const line =
-      from?.step === undefined ? lineStoppedOn(linesOf(ran), moment?.site) : lineStoodOn(ran);
-    return {
-      line,
-      after,
-      stack: line === undefined ? [] : this.#seams.stackAt(stream, line.step),
-    };
+    const stand =
+      from?.step === undefined ? standStoppedOn(standsOf(ran), moment?.site) : standStoodOn(ran);
+    return { stand, after, stack: stand === undefined ? [] : this.#stackOf(stream, stand) };
   }
 
-  /** The place of the step `step` of `stream` (the banner), `lines` those a step may stand on. */
-  #placeAt(stream: string, lines: readonly LineOf<StepOutline>[], step: number): Place | undefined {
+  /**
+   * The stack of the frame `stand` is stood in, innermost first: at a call stood on, what its
+   * step holds but the frame the call began, which a place standing before the call has not.
+   */
+  #stackOf(stream: string, stand: Stand): readonly FrameOf[] {
+    const stack = this.#seams.stackAt(stream, stand.step);
+    const from = stack.findIndex(({ frame }) => frame === stand.frame);
+    return from === -1 ? stack : stack.slice(from);
+  }
+
+  /** The place of the step `step` of `stream` (the banner), `stands` those a step may stand on. */
+  #placeAt(stream: string, stands: readonly Stand[], step: number): Place | undefined {
     const owner = ownerOf(this.#seams.moments(), stream, step);
     if (owner?.step === undefined) {
       return this.newest(stream);
     }
     const { step: stopped } = owner;
-    const ran = lines.filter((line) => line.step <= stopped);
-    const isWhereItStops = step >= stoodFrom(ran, owner) && ran.some((line) => line.step === step);
+    const ran = stands.filter((stand) => stand.step <= stopped);
+    const isWhereItStops =
+      step >= stoodFrom(ran, owner) && ran.some((stand) => stand.step === step);
     return isWhereItStops ? this.#stoppedAt(owner) : { moment: owner.moment, step };
   }
 
@@ -244,13 +252,13 @@ export class PlacesStepped {
   #lineOf({ of, moment, paths, back = false, not }: LineSought): Place | undefined {
     const stretches = stretchesOf(this.#seams.moments());
     const owned = stepsOwned(stretches);
-    const streams = new Map<string, readonly LineOf<StepOutline>[]>();
+    const streams = new Map<string, readonly Stand[]>();
     const lines = (stretch: Stretch) => {
       const stood =
-        streams.get(stretch.stream) ?? linesStood(this.#seams.outline(stretch.stream), paths);
+        streams.get(stretch.stream) ?? standsShown(this.#seams.outline(stretch.stream), paths);
       streams.set(stretch.stream, stood);
       const its = among(stood, owned.get(stretch));
-      return not === undefined ? its : its.filter(({ site }) => !isSameLine(site, not));
+      return not === undefined ? its : its.filter(({ site }) => !isWithinWordsOf(site, not));
     };
     const sought = { of, ran: (stretch: Stretch) => lines(stretch).length > 0 };
     const found = back

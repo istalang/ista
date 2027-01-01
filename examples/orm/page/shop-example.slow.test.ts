@@ -15,7 +15,7 @@ import { placeNear } from '../../../playground/frame/timeline/model/columns.ts';
 import { allShown } from '../../../playground/frame/timeline/model/rows-shown.ts';
 import { timelineOf } from '../../../playground/frame/timeline/model/timeline-model.ts';
 import { ownStarts } from '../../../src/playground/build/own-starts.ts';
-import { linesOf } from '../../../src/playground/history/lines.ts';
+import { statementsOf } from '../../../src/playground/history/steps/stands.ts';
 import { ranOf } from '../../../src/playground/protocol/ran-by.ts';
 import type { Place } from '../../../src/playground/protocol/seen/place.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
@@ -88,7 +88,7 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
     Promise.all(
       places.map(async ({ moment, step }) => {
         const { stream = '' } = viewed.moments[moment] ?? {};
-        const [line] = step === undefined ? [] : linesOf(await read(stream, step));
+        const [line] = step === undefined ? [] : statementsOf(await read(stream, step));
         return line !== undefined && isOfLibrary(line.site.module);
       }),
     );

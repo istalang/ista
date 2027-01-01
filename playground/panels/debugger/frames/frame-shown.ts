@@ -1,6 +1,6 @@
 /** The frame the debugger shows of a stack: the one whose line and values are shown. */
 
-import { type FrameShown, isSameLine } from '@istalang/ista/playground';
+import { type FrameShown, isOnLinesOf } from '@istalang/ista/playground';
 import type { StackShown } from '../../../view/history/stack-there.ts';
 
 /**
@@ -9,6 +9,6 @@ import type { StackShown } from '../../../view/history/stack-there.ts';
  */
 export function shownFrame(stack: StackShown | undefined): FrameShown | undefined {
   const { stack: frames = [], at } = stack ?? {};
-  const onLine = at && frames.find(({ site }) => site !== undefined && isSameLine(site, at));
+  const onLine = at && frames.find(({ site }) => site !== undefined && isOnLinesOf(site, at));
   return onLine ?? frames.find(({ site }) => site !== undefined) ?? frames[0];
 }

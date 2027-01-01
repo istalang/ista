@@ -5,7 +5,7 @@
  * and codegen prints control as the code says.
  *
  * - A `given` keeps its target: traces find where an entry's body begins from it
- *   (codegen/program-debug.ts `bodyStart`).
+ *   (codegen/debug/program-debug.ts `bodyStart`).
  * - A chain of jumps closing on itself, a loop doing nothing, keeps its last step.
  * - Rejected: a jump to a `return` releasing nothing made that `return`, as the structured print
  *   then needs no block to leave: 0.5% of the supplier form's release code, measured.

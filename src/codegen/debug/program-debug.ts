@@ -15,8 +15,9 @@
  *   it imports types alone.
  */
 
-import { type CodeFunction, isToldByStatement } from '../definition/tables/functions.ts';
-import type { Definition } from '../definition/tables/index.ts';
+import { type CodeFunction, isToldByStatement } from '../../definition/tables/functions.ts';
+import type { Definition } from '../../definition/tables/index.ts';
+import { type Stand, standsOf } from './stands.ts';
 
 /** The frame a line shows: its entry, its instruction, and whether that is a call (1) or not (0). */
 export type LineFrame = readonly [entry: number, instruction: number, calling: 0 | 1];
@@ -32,6 +33,8 @@ interface FunctionSource {
   readonly bodyStart: number;
   /** The names of its variables, where it is the person's code in a build that records. */
   readonly variables?: readonly string[];
+  /** Where each step of it stands (stands.ts), with `variables`. */
+  readonly stands?: readonly Stand[];
 }
 
 export interface ProgramDebug {
@@ -79,7 +82,12 @@ export function sourcesOf(
       offset: entry.span.start,
       offsets: entry.kind === 'code' ? entry.spans.map(({ start }) => start) : [],
       bodyStart: entry.kind === 'code' ? bodyStart(entry) : 0,
-      ...(isToldByStatement(definition, entry) ? { variables: variableNames(entry) } : {}),
+      ...(isToldByStatement(definition, entry)
+        ? {
+            variables: variableNames(entry),
+            stands: standsOf(entry, definition.modules[entry.module]?.lineStarts ?? []),
+          }
+        : {}),
     })),
     lineStarts: definition.modules.map(({ lineStarts }) => lineStarts),
   };

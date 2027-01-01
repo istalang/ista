@@ -4,9 +4,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { ownCodeShown } from '../protocol/seen/paths-shown.ts';
+import { ownCodeShown } from '../../protocol/seen/paths-shown.ts';
 import { callsIn, type FrameOf } from './calls-told.ts';
-import type { StepOutline } from './lines.ts';
+import type { StepOutline } from './stands.ts';
 import { framesWaitedFor, waitedBy } from './stepping.ts';
 
 /** The person's `main` calls a library's function, which calls another and returns before it. */

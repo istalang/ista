@@ -5,8 +5,8 @@
  *
  * - **Made with the build, kept by its session:** the record is read where it is kept, after its
  *   runner is gone, so the names can't be the runner's to give.
- * - A function's source is the trace's own (codegen/program-debug.ts `sourcesOf`), so a step and a
- *   trace name a function and place a line alike.
+ * - A function's source is the trace's own (codegen/debug/program-debug.ts `sourcesOf`), so a step
+ *   and a trace name a function and place a line alike.
  * - **A struct's fields are shown as declared.** The Definition holds a row's fields in its own
  *   canonical order, where a declaration's order is the author's, so it is read from the program
  *   (compiler/program/declared-fields.ts). Rejected: the Definition carrying the declared order, a
@@ -15,7 +15,7 @@
  *   past the build reads a type's key for what it says.
  */
 
-import { type ProgramDebug, sourcesOf } from '../../codegen/program-debug.ts';
+import { type ProgramDebug, sourcesOf } from '../../codegen/debug/program-debug.ts';
 import {
   declaredFieldNames,
   inDeclaredOrder,

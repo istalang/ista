@@ -35,7 +35,7 @@ export { thrownMessage } from '../foundation/structures/thrown.ts';
 export { counted, countedInWords, things } from '../foundation/text/counted.ts';
 export { type HostAddress, packageHost, rootHost } from '../runtime/host/boundary/host-modules.ts';
 export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
-export type { Site } from '../runtime/observer/sites.ts';
+export type { Site, SiteWords } from '../runtime/observer/sites.ts';
 export type { TraceLine } from '../runtime/observer/traces.ts';
 export { linesMoved } from './build/lines-moved.ts';
 export { ownStarts } from './build/own-starts.ts';
@@ -53,17 +53,19 @@ export {
   builtFromWorkspace,
   type WorkspaceBuild,
 } from './build/workspace-build.ts';
-export {
-  isSameLine,
-  type LineOf,
-  lineStoodOn,
-  lineStoppedOn,
-  linesOf,
-} from './history/lines.ts';
 export { type Position, standingLine } from './history/looking.ts';
 export { isPaused, isPlaying } from './history/pace.ts';
 export { personAwaited } from './history/person-awaited.ts';
 export { lastMomentOf, placeGoing, stoodAtEnd } from './history/places.ts';
+export { isOnLinesOf } from './history/steps/spots.ts';
+export {
+  type Stand,
+  type StatementOf,
+  standStoodOn,
+  standStoppedOn,
+  standsOf,
+  statementsOf,
+} from './history/steps/stands.ts';
 export {
   type Moment,
   momentsOf,

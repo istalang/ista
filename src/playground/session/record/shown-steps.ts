@@ -3,12 +3,12 @@
  * their numbers named (named.ts) and their values read (shown-values.ts).
  *
  * **One walk of a step** (`outlined`): what a step is of and where it stands is said once, for a
- * step read whole and for the outline a session steps by (history/lines.ts), which is the same
- * step with its values left out.
+ * step read whole and for the outline a session steps by (history/steps/stands.ts), which is the
+ * same step with its values left out.
  */
 
 import type { RecordNames } from '../../build/record-names.ts';
-import type { StepOutline } from '../../history/lines.ts';
+import type { StepOutline } from '../../history/steps/stands.ts';
 import type {
   FrameShown,
   RecordedField,
@@ -16,23 +16,29 @@ import type {
 } from '../../protocol/record/record-protocol.ts';
 import type { FrameHeld } from '../../record/calls-held.ts';
 import type { StepRead } from '../../record/steps-read.ts';
-import { functionName, functionNamed, statementSite, variableName } from './named.ts';
+import { functionName, functionNamed, standSite, statementSite, variableName } from './named.ts';
 import { type Reading, readValue } from './shown-values.ts';
 
 /** `read` with its values left out: what a step goes by. Nothing is placed with no build's names. */
 export function outlined(
-  { step, event, function: called }: StepRead,
+  { step, event, function: called, writtenIn }: StepRead,
   names: RecordNames | undefined,
 ): StepOutline {
   const at = { step, frame: event.frame };
   switch (event.kind) {
-    case 'call':
+    case 'call': {
+      const written =
+        names === undefined || writtenIn === undefined || event.at === undefined
+          ? undefined
+          : standSite(names, writtenIn, event.at);
       return {
         ...at,
         kind: 'call',
         parent: event.parent,
         function: functionNamed(names, event.function),
+        ...(written === undefined ? {} : { site: written }),
       };
+    }
     case 'statement': {
       const isNamed = names !== undefined && called !== undefined;
       return {

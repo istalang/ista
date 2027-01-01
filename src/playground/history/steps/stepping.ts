@@ -2,8 +2,11 @@
  * Where each step of a debugger lands in one stream's record (docs/arch/playground.md, Stepping):
  * the one home of the rule, for what already ran and for what a step lets run alike.
  *
- * - **Over, back and out go by the frame stood in and its callers,** so what a line calls is run
- *   whole. From a frame of code shown (protocol/seen/paths-shown.ts) a caller not shown is passed:
+ * - **A step goes from stand to stand** (stands.ts): a statement, or a call its author wrote,
+ *   stood on in the frame that wrote it. So a line's statements and the calls of one are stepped
+ *   one by one, in the order they ran.
+ * - **Over, back and out go by the frame stood in and its callers,** so what a stand calls is run
+ *   whole, a block handed to a call with it: `xs.map { … }` is one step, however many items. From a frame of code shown (protocol/seen/paths-shown.ts) a caller not shown is passed:
  *   a block of the person's that a library called is left for the line of theirs that called the
  *   library. From a frame not shown, every caller counts.
  * - **Callers are read off the calls told,** never off the stack alone, which loses the callers of
@@ -14,27 +17,30 @@
  * - **A line is landed on only where its path is shown,** or where code not shown is stood in, by
  *   any way (a breakpoint there, a place looked at): what a line shown calls in a path hidden is
  *   run whole.
- * - **Into goes by all a frame leads to** as well: the first line begun under it, so a block shown that code not shown calls is
- *   entered all the same. With none to enter it is the next line, as over.
+ * - **Into goes by all a frame leads to** as well: the first stand begun under it, so a block
+ *   shown that code not shown calls is entered all the same, and a call stood on is entered where
+ *   its code is shown. With none to enter it is the next stand, as over.
  * - **Out lands as the call ends,** on the line that made it (lines.ts), the call's work done.
- * - **No step stays on its line:** what one line runs over and over (a loop written on it, a
- *   block called for each item) is one line to go over, and one to come back to, where it began.
+ * - **No step stays on its place:** what a frame begins over and over with nothing else of its
+ *   own between (a loop's header whose body is empty, or is another frame's) is one place to go
+ *   over, and one to come back to, where it began.
  * - **A wait is no stop of its own:** the line awaited on is, before and after.
  * - None where the record holds no such line, yet or any more.
  */
 
-import type { StepWay } from '../protocol/page-commands.ts';
-import { isFunctionShown, type PathsShown } from '../protocol/seen/paths-shown.ts';
+import type { StepWay } from '../../protocol/page-commands.ts';
+import { isFunctionShown, type PathsShown } from '../../protocol/seen/paths-shown.ts';
 import { type CallsTold, callsIn, type FrameOf } from './calls-told.ts';
-import { isSameLine, type LineOf, linesOf, linesStood, type StepOutline } from './lines.ts';
+import { isSameSpot } from './spots.ts';
+import { type Stand, type StepOutline, standsOf, standsShown } from './stands.ts';
 
 /** Where a stream is stood in, among its steps. */
 export interface StoodOn {
-  /** The line stood on; none where it has begun none. */
-  readonly line: LineOf<StepOutline> | undefined;
+  /** The stand stood on; none where it has begun none. */
+  readonly stand: Stand | undefined;
   /** The last step that ran by then: what is after it is still to come. */
   readonly after: number;
-  /** The stack at that line, innermost first. */
+  /** The stack of the frame stood in, innermost first: a call stood on has not begun. */
   readonly stack: readonly FrameOf[];
 }
 
@@ -87,26 +93,23 @@ export function framesWaitedFor(
   );
 }
 
-/** Whether `line` is the one stood on, begun again. */
-const isStoodOn = ({ line: stood }: StoodOn, line: LineOf<StepOutline>): boolean =>
-  stood !== undefined && stood.frame === line.frame && isSameLine(line.site, stood.site);
+/** Whether `one` and `other` are one spot of one frame: the same begun again. */
+export const isBegunAgain = (one: Stand, other: Stand | undefined): boolean =>
+  one.frame === other?.frame && isSameSpot(one.site, other.site);
 
 function back(
-  lines: readonly LineOf<StepOutline>[],
-  standing: StoodOn,
+  stands: readonly Stand[],
+  { stand: stood }: StoodOn,
   frames: ReadonlySet<number>,
 ): number | undefined {
-  const { line: stood } = standing;
-  const before = lines.filter(({ step, frame }) => step < (stood?.step ?? 0) && frames.has(frame));
-  const last = before.findLastIndex((line) => !isStoodOn(standing, line));
+  const before = stands.filter(({ step, frame }) => step < (stood?.step ?? 0) && frames.has(frame));
+  const last = before.findLastIndex((stand) => !isBegunAgain(stand, stood));
   const landed = before[last];
   if (landed === undefined) {
     return undefined;
   }
-  // Where that line was first begun, of the times it ran in a row.
-  const other = before
-    .slice(0, last)
-    .findLastIndex((line) => line.frame !== landed.frame || !isSameLine(line.site, landed.site));
+  // Where that place was first begun, of the times it was in a row.
+  const other = before.slice(0, last).findLastIndex((stand) => !isBegunAgain(stand, landed));
   return before[other + 1]?.step;
 }
 
@@ -119,9 +122,10 @@ export function stepLanded(
 ): number | undefined {
   const [stoodIn] = standing.stack;
   const isInShown = stoodIn === undefined || isFunctionShown(paths, stoodIn.function);
-  const lines = isInShown ? linesStood(steps, paths) : linesOf(steps);
-  const next = lines.filter(({ step }) => step > standing.after);
-  // Nothing begun yet: the first line there is to stand on.
+  const stands = isInShown ? standsShown(steps, paths) : standsOf(steps);
+  const next = stands.filter(({ step }) => step > standing.after);
+  const isStoodOn = (stand: Stand) => isBegunAgain(stand, standing.stand);
+  // Nothing begun yet: the first stand there is to stand on.
   if (stoodIn === undefined) {
     return way === 'back' ? undefined : next[0]?.step;
   }
@@ -129,7 +133,7 @@ export function stepLanded(
   const calls = callsIn(steps, standing.stack);
   const callers = [...calls.callersOf(own)].filter((frame) => counts(own, frame, calls, paths));
   if (way === 'back') {
-    return back(lines, standing, new Set([own, ...callers]));
+    return back(stands, standing, new Set([own, ...callers]));
   }
   const waited = waitedBy(own, calls, paths);
   // Where nobody waits for it, what it handed on is all that goes on: no call to run whole.
@@ -137,7 +141,7 @@ export function stepLanded(
     (frame) => calls.endOf(frame) > calls.endOf(own),
   );
   const isOwn = new Set([own, ...callers, ...handedOn]);
-  const over = () => next.find((line) => isOwn.has(line.frame) && !isStoodOn(standing, line))?.step;
+  const over = () => next.find((stand) => isOwn.has(stand.frame) && !isStoodOn(stand))?.step;
   if (way === 'over') {
     return over();
   }
@@ -148,12 +152,13 @@ export function stepLanded(
         frame === waited?.called &&
         (kind === 'return' || kind === 'unwound'),
     );
-    // Called by no line, or left with nothing returned to one: the next line is all there is.
+    // Called by no stand, or left with nothing returned to one: the next stand is all there is.
     return waited === undefined || ended?.kind === 'unwound' ? over() : ended?.step;
   }
   return next.find(
-    (line) =>
-      !isStoodOn(standing, line) &&
-      (isOwn.has(line.frame) || [...calls.callersOf(line.frame)].some((frame) => isOwn.has(frame))),
+    (stand) =>
+      !isStoodOn(stand) &&
+      (isOwn.has(stand.frame) ||
+        [...calls.callersOf(stand.frame)].some((frame) => isOwn.has(frame))),
   )?.step;
 }

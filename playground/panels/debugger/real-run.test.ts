@@ -14,11 +14,11 @@ import {
   contextOf,
   functionName,
   isOfLibrary,
-  linesOf,
   modulePath,
   ownCodeShown,
   type RecordedStep,
   type Standing,
+  statementsOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import { buildOf, closedAfterEach, program } from '@istalang/ista/playground/testing/run';
@@ -36,7 +36,7 @@ const testing = closedAfterEach(afterEach);
 
 /** The lines of the program's own files among `steps`. */
 const ownLines = (steps: readonly RecordedStep[]) =>
-  linesOf(steps).filter(({ site }) => !isOfLibrary(site.module));
+  statementsOf(steps).filter(({ site }) => !isOfLibrary(site.module));
 
 /** The line each statement of `leave` is on is counted from 1, the import first. */
 const leave = program(

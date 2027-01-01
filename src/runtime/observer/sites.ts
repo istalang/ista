@@ -21,11 +21,35 @@ export interface Site {
   /** One-based, as a trace writes them. */
   readonly line: number;
   readonly column: number;
+  /**
+   * The words a step of the record stands on there (codegen/debug/stands.ts), which may begin past
+   * the site itself, a statement's at the call it begins with: one-based, `to` past their last
+   * character. A trace's frame says none.
+   */
+  readonly words?: SiteWords;
+}
+
+/** A stretch of a module's text, by where it begins and what it ends before. */
+export interface SiteWords {
+  readonly from: SitePoint;
+  readonly to: SitePoint;
+}
+
+/** A place in a module's text, one-based. */
+export interface SitePoint {
+  readonly line: number;
+  readonly column: number;
 }
 
 /** The site at `line` and `column`, one-based, of the module `module`, in the function `named`. */
 export function siteOf(named: string, module: string, line: number, column: number): Site {
   return { function: named, module, line, column };
+}
+
+/** The point of the offset `at` in a module whose lines start at `lineStarts`. */
+function pointAt(lineStarts: readonly number[], at: number): SitePoint {
+  const { line, column } = positionIn(lineStarts, at);
+  return { line: line + 1, column: column + 1 };
 }
 
 /** The site of `offset` in the module `module`, whose lines start at `lineStarts`, in `named`. */
@@ -35,6 +59,13 @@ export function siteAt(
   lineStarts: readonly number[],
   offset: number,
 ): Site {
-  const { line, column } = positionIn(lineStarts, offset);
-  return siteOf(named, module, line + 1, column + 1);
+  const { line, column } = pointAt(lineStarts, offset);
+  return siteOf(named, module, line, column);
 }
+
+/** `site`, standing on the words from the offset `start` to `end` of its module. */
+export const standingOn = (
+  site: Site,
+  lineStarts: readonly number[],
+  [start, end]: readonly [start: number, end: number],
+): Site => ({ ...site, words: { from: pointAt(lineStarts, start), to: pointAt(lineStarts, end) } });

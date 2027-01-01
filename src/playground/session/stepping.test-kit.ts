@@ -6,7 +6,8 @@
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
-import { lineStoodOn, linesOf } from '../history/lines.ts';
+import type { Site } from '../../runtime/observer/sites.ts';
+import { standStoodOn, standStoppedOn, standsOf, statementsOf } from '../history/steps/stands.ts';
 import type { Stepped, StepWay } from '../protocol/page-commands.ts';
 import { type RanBy, streamOf } from '../protocol/ran-by.ts';
 import { everyPathShown, ownCodeShown } from '../protocol/seen/paths-shown.ts';
@@ -87,11 +88,49 @@ export function session(
       const { steps: before } = await done({ kind: 'steps', stream, from: 0, to: number });
       return ended === undefined
         ? stack.find((each) => each.site !== undefined)?.site
-        : lineStoodOn(before)?.site;
+        : standStoodOn(before)?.site;
     };
     const site = place.step === undefined ? moment.site : await siteAt(place.step);
     const whose = isOfLibrary(site?.module ?? '') ? 'kit ' : '';
     return `${whose}${site?.line ?? '-'}${place.step === undefined ? '.' : ''}`;
+  };
+  /** The steps of `stream` up to its step `to`. */
+  const stepsTo = async (stream: string, to: number) =>
+    (await done({ kind: 'steps', stream, from: 0, to })).steps;
+  /**
+   * Where `place` stands, as a page reads it: a step's stand, or at a stop the stand it stopped on;
+   * none where the record says no stand.
+   */
+  const standAt = async (place: Place | undefined): Promise<Site | undefined> => {
+    const moment = place && view.get().moments[place.moment];
+    if (place === undefined || moment === undefined) {
+      return undefined;
+    }
+    return place.step === undefined
+      ? standStoppedOn(standsOf(await stepsTo(moment.stream, moment.step ?? -1)), moment.site)?.site
+      : standStoodOn(await stepsTo(moment.stream, place.step))?.site;
+  };
+  /**
+   * The words `place` stands on, as the program wrote them, a line break said `⏎`; of another
+   * module than the program's, the module and the line.
+   */
+  const wordsAt = async (place: Place | undefined): Promise<string> => {
+    const site = await standAt(place);
+    if (site?.words === undefined) {
+      return 'nowhere';
+    }
+    const { from, to } = site.words;
+    if (site.module !== '/pkg/main') {
+      return `${site.module}:${from.line}`;
+    }
+    const lines = text.split('\n').slice(from.line - 1, to.line);
+    const last = lines.length - 1;
+    return lines
+      .map((line, index) =>
+        line.slice(index === 0 ? from.column - 1 : 0, index === last ? to.column - 1 : undefined),
+      )
+      .map((line) => line.trim())
+      .join('⏎');
   };
   const step = (
     way: StepWay | 'context',
@@ -110,7 +149,7 @@ export function session(
   const at = async (of: RanBy, line: number, library = false): Promise<Place> => {
     const stream = streamOf(of);
     const { steps } = await done({ kind: 'steps', stream, from: 0, to: 9999 });
-    const found = linesOf(steps).find(
+    const found = statementsOf(steps).find(
       ({ site }) => site.line === line && isOfLibrary(site.module) === library,
     );
     const { moments } = view.get();
@@ -135,7 +174,40 @@ export function session(
     }
     return lines;
   };
-  return { ...tested, step, at, lineAt, walked };
+  /** The words `ways` stand on, one after another from `from`. */
+  const wordsWalked = async (
+    ways: readonly StepWay[],
+    of: RanBy,
+    from: Place | undefined,
+    libraries = false,
+  ): Promise<string[]> => {
+    const words: string[] = [];
+    let place = from;
+    for (const way of ways) {
+      // biome-ignore lint/performance/noAwaitInLoops: each step is from where the last one stands.
+      ({ place } = await step(way, of, place, libraries));
+      words.push(await wordsAt(place));
+    }
+    return words;
+  };
+  /** The place of the stand of `of` on the words `words` of the program, its first. */
+  const atWords = async (of: RanBy, words: string): Promise<Place> => {
+    const stream = streamOf(of);
+    const stands = standsOf(await stepsTo(stream, 9999));
+    const { moments } = view.get();
+    for (const stand of stands) {
+      const owner = moments.find(
+        (moment) => moment?.stream === stream && (moment.step ?? -1) >= stand.step,
+      );
+      const place = { moment: owner?.moment ?? -1, step: stand.step };
+      // biome-ignore lint/performance/noAwaitInLoops: the first such stand ends the search.
+      if ((await wordsAt(place)) === words) {
+        return place;
+      }
+    }
+    throw new Error(`No step stands on ${words}`);
+  };
+  return { ...tested, step, at, atWords, standAt, lineAt, walked, wordsWalked };
 }
 
 export const times = <Way>(count: number, way: Way): Way[] =>

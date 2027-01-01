@@ -3,9 +3,9 @@
  * where a step lands (stepping.ts) and the line a call that ended leaves stood on (lines.ts).
  */
 
-import { memo } from '../../foundation/structures/memo/index.ts';
-import { callersOf } from '../record/callers.ts';
-import type { StepOutline } from './lines.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
+import { callersOf } from '../../record/callers.ts';
+import type { StepOutline } from './stands.ts';
 
 /** A frame of a stack, innermost first, with the function called by its name, which begins with its module's path. */
 export interface FrameOf {

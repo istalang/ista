@@ -38,7 +38,6 @@
  */
 
 import type { RunTables } from '../../../../definition/run/run-tables.ts';
-import { exhaustedHere } from '../../../natives/panic.ts';
 import type { Shown } from '../../../observer/record.ts';
 import type { JobRan } from '../../../observer/runs.ts';
 import type { WaitCause } from '../../../observer/waits.ts';
@@ -50,6 +49,7 @@ import { Future } from '../../objects/future.ts';
 import type { Reference } from '../../objects/reference.ts';
 import type { Run } from '../../run.ts';
 import { isWritten } from '../traces/written-code.ts';
+import { hook } from './hook.ts';
 import {
   type FrameNote,
   isUnderTold,
@@ -64,20 +64,6 @@ type Told = FrameNote | undefined;
 
 /** The stream a job's frames are told in; none where it is not recorded. */
 type StreamOfJob = (job: JobRan) => Recording | undefined;
-
-/**
- * `tell`, as code of the program calls it: the host's stack running out beneath it, in telling or
- * in whoever listens, is said from its call, where a trace finds the program's frames.
- */
-function hook<Given extends unknown[], Answer>(tell: (...given: Given) => Answer) {
-  return (...given: Given): Answer => {
-    try {
-      return tell(...given);
-    } catch (error) {
-      throw exhaustedHere(error);
-    }
-  };
-}
 
 export class Recorder {
   readonly #to: Recording;
@@ -96,6 +82,8 @@ export class Recorder {
   #top: Told;
   /** The frame whose code said its next call is one its author wrote; none once that call began. */
   #announced: Told;
+  /** The instruction of that frame's function that wrote the call. */
+  #announcedAt = 0;
 
   /** The recorder of `run`, telling the stream `to`, and `streamOf` each job it serves, if any. */
   constructor(to: Recording, run: Run, streamOf: StreamOfJob = () => undefined) {
@@ -148,9 +136,10 @@ export class Recorder {
 
   // What a recording build's code calls.
 
-  /** `frame`'s next call is one its author wrote. */
-  readonly calls = (frame: Told): void => {
+  /** `frame`'s next call is one its author wrote, at instruction `at` of its function. */
+  readonly calls = (frame: Told, at: number): void => {
     this.#announced = frame?.toldAt === undefined ? undefined : frame;
+    this.#announcedAt = at;
   };
 
   /** A plain entry begins: its frame, a call of `called` given `inputs`. */
@@ -393,15 +382,18 @@ export class Recorder {
     const serving = called === this.#jobServer || (top?.serving === true && !makes);
     const frame = this.#running().frame(called, top, { makes, serving });
     if (!serving && (frame.makes || this.#written() || (lines && isUnderTold(frame)))) {
-      this.#told(frame, inputs);
+      this.#told(frame, inputs, this.#written() ? this.#announcedAt : undefined);
     }
     this.#announced = undefined;
     return frame;
   }
 
-  /** Tells `frame`'s call, given `inputs`, as made by the nearest frame told that called it. */
-  #told(frame: FrameNote, inputs: readonly unknown[]): void {
-    this.#toldUnder(frame, this.#caller(frame), inputs);
+  /**
+   * Tells `frame`'s call, given `inputs`, as made by the nearest frame told that called it: at its
+   * instruction `at`, where its code wrote the call.
+   */
+  #told(frame: FrameNote, inputs: readonly unknown[], at?: number): void {
+    this.#toldUnder(frame, this.#caller(frame), inputs, at);
   }
 
   /**
@@ -437,12 +429,14 @@ export class Recorder {
     return nearest;
   }
 
-  #toldUnder(frame: FrameNote, caller: Told, inputs?: readonly unknown[]): void {
+  /** Tells `frame`'s call under `caller`, written at its instruction `at` where that is said. */
+  #toldUnder(frame: FrameNote, caller: Told, inputs?: readonly unknown[], at?: number): void {
     frame.toldAt = frame.stream.tell({
       kind: 'call',
       frame: frame.id,
       function: frame.function,
       ...(caller === undefined ? {} : { parent: caller.id }),
+      ...(at === undefined || caller === undefined ? {} : { at }),
       ...(inputs === undefined
         ? {}
         : { inputs: inputs.map((each) => this.#shown(each, frame.stream)) }),

@@ -13,7 +13,7 @@
  * - A frame standing at its `rebound` handed its call over to the function bound to its slot
  *   (§18), whose frames stand for it, a `wrapping` entry only converts a widened function value's
  *   arguments and result (§8.1), and an `untraced` one is the language's own machinery
- *   (`FunctionDefinition.untraced`): none shows (codegen/program-debug.ts `lineFrameOf`).
+ *   (`FunctionDefinition.untraced`): none shows (codegen/debug/program-debug.ts `lineFrameOf`).
  * - A panic is a thrown `Panic`, or a host limit `panicOf` names (a stack overflow is the recursion
  *   panic); anything else thrown is a bug. A run's failure says which panic it was (`failureOf`):
  *   one out of fuel (`OutOfFuel`) or refusing a call (`CallRefused`) is its own variant.
@@ -26,17 +26,17 @@
  *   location. A runtime has no source text, so a location comes from an offset and its module's
  *   line starts (docs/arch/definition.md, "Types and locations"); lines and columns count from 1,
  *   as editors show them.
- * - What a trace reads of the program is its code's debug information (codegen/program-debug.ts):
- *   which frame each line shows, names, offsets and line starts. A release build keeps none, so its
- *   traces are empty (§12), and the stack is never read for one; a location it still names is its
- *   module's.
+ * - What a trace reads of the program is its code's debug information
+ *   (codegen/debug/program-debug.ts): which frame each line shows, names, offsets and line starts.
+ *   A release build keeps none, so its traces are empty (§12), and the stack is never read for one;
+ *   a location it still names is its module's.
  * - A run says when it prints one (`RunSeams.traced`): a trace is the one thing a run gives that
  *   names lines of its source, so the build keeps a run that printed none wherever its code moves
  *   (definition/run/side-programs.ts `SideEnd`). A panic raised again with its trace was printed
  *   when that was made.
  */
 
-import type { ProgramDebug } from '../../../../codegen/program-debug.ts';
+import type { ProgramDebug } from '../../../../codegen/debug/program-debug.ts';
 import type { Label } from '../../../../definition/operands.ts';
 import { entryPath } from '../../../../definition/run/entry-paths.ts';
 import type { RunTables } from '../../../../definition/run/run-tables.ts';

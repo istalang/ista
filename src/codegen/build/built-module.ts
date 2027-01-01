@@ -5,7 +5,8 @@
  * parsed with the module, so a start runs no decoder of its own, and a page whose policy forbids
  * evaluating text runs it.
  *
- * - A debug build keeps the code's debug information (../program-debug.ts), which traces read.
+ * - A debug build keeps the code's debug information (../debug/program-debug.ts), which traces
+ *   read.
  * - A release build (§17.3) keeps none, and is minified: its traces are empty (§12). The minifier
  *   is swc, a native addon, so it is release-module.ts's alone and handed in here: a debug build
  *   is then made wherever JavaScript runs, a browser too, which loads no addon. Its
@@ -28,9 +29,9 @@ import type { ProgramMain } from '../../definition/run/program-main.ts';
 import { type EmbeddedTables, runTablesFormat } from '../../definition/run/run-tables.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
+import type { CompiledCode } from '../debug/program-debug.ts';
 import { emitProgram } from '../emit.ts';
 import { literal } from '../literal.ts';
-import type { CompiledCode } from '../program-debug.ts';
 
 /**
  * The module of a debug build of `definition`, its code keeping its debug information and naming

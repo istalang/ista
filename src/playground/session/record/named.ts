@@ -8,8 +8,9 @@
  *   nothing of its build, so one is a bug to see, not to hide.
  */
 
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { Site } from '../../../runtime/observer/sites.ts';
-import { siteAt } from '../../../runtime/observer/sites.ts';
+import { siteAt, standingOn } from '../../../runtime/observer/sites.ts';
 import type { RecordNames } from '../../build/record-names.ts';
 
 /** The name of function `index`, as a trace names it. */
@@ -24,14 +25,59 @@ export const functionNamed = (names: RecordNames | undefined, index: number): st
 export const variableName = ({ sources }: RecordNames, index: number, position: number): string =>
   sources.functions[index]?.variables?.[position] ?? `variable ${position}`;
 
-/** Where instruction `at` of function `index` stands; none for one that is no code. */
-export function statementSite(names: RecordNames, index: number, at: number): Site | undefined {
+type Stands = NonNullable<RecordNames['sources']['functions'][number]['stands']>;
+
+/** By a function's stands, which a build never changes: each by its instruction. */
+const standsByInstruction = new WeakMap<Stands, ReadonlyMap<number, Stands[number]>>();
+
+const standAt = (stands: Stands, at: number): Stands[number] | undefined =>
+  memo(standsByInstruction, stands, () => new Map(stands.map((stand) => [stand[0], stand]))).get(
+    at,
+  );
+
+/** What places a step of function `index`: its name, its module's and that module's line starts. */
+function placing(names: RecordNames, index: number) {
   const source = names.sources.functions[index];
   const module = names.functionModules[index];
   const lineStarts = module === undefined ? undefined : names.sources.lineStarts[module];
   const id = module === undefined ? undefined : names.modules[module];
-  if (source === undefined || lineStarts === undefined || id === undefined) {
+  return source === undefined || lineStarts === undefined || id === undefined
+    ? undefined
+    : { source, lineStarts, id };
+}
+
+/** The site of `offset` of what `placed` places, standing on `stand`'s words where one is given. */
+function sitedAt(
+  { source, lineStarts, id }: NonNullable<ReturnType<typeof placing>>,
+  offset: number,
+  stand: Stands[number] | undefined,
+): Site {
+  const site = siteAt(source.name, id, lineStarts, offset);
+  return stand === undefined ? site : standingOn(site, lineStarts, [stand[1], stand[2]]);
+}
+
+/**
+ * Where the call written at instruction `at` of function `index` is stood on, at its own words
+ * (codegen/debug/stands.ts); none for a call no step stands at: one its statement or another call
+ * stands for.
+ */
+export function standSite(names: RecordNames, index: number, at: number): Site | undefined {
+  const placed = placing(names, index);
+  const stand = placed?.source.stands && standAt(placed.source.stands, at);
+  return placed === undefined || stand === undefined ? undefined : sitedAt(placed, stand[1], stand);
+}
+
+/**
+ * Where the statement at instruction `at` of function `index` is, as a breakpoint and a line's
+ * values are placed by it, with the words a step stands on there, where the build says them;
+ * none for one that is no code.
+ */
+export function statementSite(names: RecordNames, index: number, at: number): Site | undefined {
+  const placed = placing(names, index);
+  if (placed === undefined) {
     return undefined;
   }
-  return siteAt(source.name, id, lineStarts, source.offsets[at] ?? source.offset);
+  const { source } = placed;
+  const stand = source.stands && standAt(source.stands, at);
+  return sitedAt(placed, source.offsets[at] ?? source.offset, stand);
 }

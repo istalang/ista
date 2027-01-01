@@ -4,7 +4,7 @@
  * too, and what a `case` binds beside that `case`, the arm a step stands on.
  */
 
-import { linesOf, ownCodeShown, type RecordedStep } from '@istalang/ista/playground';
+import { ownCodeShown, type RecordedStep, statementsOf } from '@istalang/ista/playground';
 import { buildOf, closedAfterEach, program } from '@istalang/ista/playground/testing/run';
 import { afterEach, describe, expect, it } from 'vitest';
 import { lookedMarks } from './line-marks.ts';
@@ -64,7 +64,7 @@ const writtenAt = (steps: readonly RecordedStep[], at: number, line: number) =>
 
 /** The step of the statement of `steps` on `line`. */
 const stepOn = (steps: readonly RecordedStep[], line: number): number =>
-  linesOf(steps).find(({ site }) => site.module === module && site.line === line)?.step ?? -1;
+  statementsOf(steps).find(({ site }) => site.module === module && site.line === line)?.step ?? -1;
 
 describe("a function's last statement", () => {
   it('has what it wrote beside it once the function returned, and not while it stands on it', async () => {
@@ -87,7 +87,7 @@ describe("a function's last statement", () => {
 describe('a `case` that binds', () => {
   it('is a line a step stands on, with what it binds beside it and not beside its `select`', async () => {
     const { session, steps } = await ran(choosing, '7');
-    const own = linesOf(steps).filter(({ site }) => site.module === module);
+    const own = statementsOf(steps).filter(({ site }) => site.module === module);
     expect(own.map(({ site }) => site.line)).toEqual([3, 4, 5, 6]);
     const [onCase, inArm] = [stepOn(steps, 4), stepOn(steps, 5)];
     // The arm taken is a place of the walk, its own.

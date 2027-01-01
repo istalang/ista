@@ -5,7 +5,7 @@
 
 import { expect, it } from 'vitest';
 import type { Site } from '../../../runtime/observer/sites.ts';
-import type { StepOutline } from '../../history/lines.ts';
+import type { StepOutline } from '../../history/steps/stands.ts';
 import type { Moment } from '../../history/stretches.ts';
 import type { RunKept } from '../run/run-kept.ts';
 import { Hits, type StopsAt } from './hits.ts';

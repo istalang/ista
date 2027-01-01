@@ -27,12 +27,17 @@ import {
   plainArityOf,
   runsOnFrames,
 } from './calling-convention.ts';
+import {
+  type LineFrame,
+  lineFrameOf,
+  type ProgramDebug,
+  sourcesOf,
+} from './debug/program-debug.ts';
 import { type EmittedEntry, emitEntry } from './entry.ts';
 import { dictionaryTableLines, itemsOf } from './instructions/dictionaries.ts';
 import { byNumber, type TableSpelling } from './instructions/entry-scope.ts';
 import { recordsOf } from './instructions/recording.ts';
 import { constantLines, literal } from './literal.ts';
-import { type LineFrame, lineFrameOf, type ProgramDebug, sourcesOf } from './program-debug.ts';
 import type { RegisterNaming } from './registers/names.ts';
 import { writtenOnce } from './written-functions.ts';
 
