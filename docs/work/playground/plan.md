@@ -541,6 +541,35 @@ Done when:
   `Ran`, so a context one of two live jobs made is tied to that job's lane with no guess
   (added 2027-01-01, `decisions.md`).
 
+## P17 · Step back into
+
+The opposite of Step into, as Step back is of Step over. Own worktree. Reviewer: yes. QA: the
+final QA's.
+
+Done when:
+
+- A button, first of the step buttons, with Step into's icon turned as Step back's is Step
+  over's, and a key beside Step into's as Step back's is beside Step over's.
+- From a place where something returned (a call, a block, a job or another context whose
+  result this line goes on with), it goes to the last place inside what returned: the other
+  lane is stood on when it ran on one. Hidden paths are never stood on (`linesStoppedOn`).
+- Where nothing returned here, it is Step back.
+- Step into, then Step back into's opposite holds as a property over the examples: after
+  Step back into from a place P onto Q, Step out (or Step over at Q's end) comes back to P.
+- Disabled exactly where Step back is.
+
+## P18 · Toolbar words, the clock with no run, the bottom panel's key
+
+Small changes; no reviewer, no QA (the final QA's round covers them). Own worktree.
+
+Done when:
+
+- The timeline toolbar's words say the action alone: "awaiting askManager", never the
+  function and line before it.
+- With no run (nothing started), "Move the clock" is disabled as the other buttons are and
+  no time is drawn after it.
+- Control+` opens and closes the bottom panel, in both shells.
+
 ## Close
 
 ## P6 · Debts
