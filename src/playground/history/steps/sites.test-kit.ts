@@ -2,7 +2,7 @@
 
 import type { Site, SiteWords } from '../../../runtime/observer/sites.ts';
 
-export const module = '/pkg/main';
+const module = '/pkg/main';
 
 /** A site of `main` at `line` and `column`, standing on `words` where given. */
 export const at = (line: number, column: number, words?: SiteWords): Site => ({

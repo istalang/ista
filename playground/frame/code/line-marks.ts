@@ -31,7 +31,7 @@ import { type FutureWords, recordedWords } from '../../kit/words/recorded.ts';
 import { ranTree } from '../../view/ran.ts';
 
 /** The words stood on, and the mark they are stood on by. */
-export interface WordsStood {
+interface WordsStood {
   readonly words: SiteWords;
   readonly mark: WordsMark;
 }

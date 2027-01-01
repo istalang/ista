@@ -9,7 +9,7 @@ import { isPathsShown, ownCodeShown, type PathsShown } from '@istalang/ista/play
 import { useKept } from '../../layout/kept-state.ts';
 
 /** Where the browser keeps the paths shown (frame/layout/kept-state.ts). */
-export const pathsShownKey = 'ista-playground-paths-shown';
+const pathsShownKey = 'ista-playground-paths-shown';
 
 /** The paths shown, and how the choice is changed: to what follows from the one held. */
 export const usePathsKept = (): readonly [
