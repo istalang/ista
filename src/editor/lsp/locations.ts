@@ -24,7 +24,8 @@ import {
 import { programModule } from '../../compiler/program/modules.ts';
 import type { Program } from '../../compiler/program/program.ts';
 import { type AnchoredSpan, spanIn } from '../../compiler/syntax/tree/positions.ts';
-import { stdDocumentOf, stdExtension } from '../../foundation/language/well-known/std-paths.ts';
+import { withoutSourceExtension } from '../../foundation/language/names/source-files.ts';
+import { stdDocumentOf } from '../../foundation/language/well-known/std-paths.ts';
 import { type LineMap, lineMapOf } from '../../foundation/text/line-map.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { Span } from '../../foundation/text/span.ts';
@@ -88,10 +89,7 @@ export function projectDocuments(
       }
       const url = new URL(uri);
       if (url.protocol === stdProtocol) {
-        const { pathname } = url;
-        return stdModuleId(
-          pathname.endsWith(stdExtension) ? pathname.slice(0, -stdExtension.length) : pathname,
-        );
+        return stdModuleId(withoutSourceExtension(url.pathname));
       }
       return unnamedModuleId(uri);
     },
