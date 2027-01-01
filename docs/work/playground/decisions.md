@@ -675,3 +675,27 @@ away no page is rebuilt for his look; rebuilds are only what QA needs.
 **Alternatives.** Mark every chain call without its receiver (the plan's wording); give the statement a stand of its own before its first call (a double step on one place).
 
 **Where it shows.** Stepping in the editor; `src/playground/session/steps-within-a-line.test.ts`. Known rough edge left: stopped inside `f(1)` of `a() + b() + f(1)(2)`, the caller's frame shows the statement's words, not `b()`.
+
+## Which of the new package exports are public (merge review)
+
+**Question.** The merge review found `@istalang/ista/language-service` exported with no importer, and `@istalang/ista/playground/testing/run` publishing the repository's own test kits. Keep, drop or document?
+
+**Decided.** `language-service` is dropped as an export (it was in the plan's P1a contract). `playground/testing/run` stays, said in `architecture.md` to be the repository's own test kit with no public contract.
+
+**Why.** The package is unreleased, so an export nobody imports is only surface to keep stable; it returns the day a shell needs `Workspace`. The workspaces' tests (`playground/`, `website/`) must import the test kit by name, so it cannot go.
+
+**Alternatives.** Keep both as public contract; move the test kit into a workspace of its own.
+
+**Where it shows.** `package.json` exports, `tsconfig.declarations.json`, `docs/arch/architecture.md`.
+
+## Where the shop's record test lives (merge review)
+
+**Question.** An ORM example test built a record by hand from `src/playground/record/stream-steps.ts`, which no package entry exports.
+
+**Decided.** The test moves beside the record code (`src/playground/record/shop-stacks.slow.test.ts`), the shop as its corpus; the timeline-model assertions leave the ORM tests, being covered in the timeline's own tests and the nightly page test.
+
+**Why.** What it asserts is the record; an export used by one test would widen the package for nothing.
+
+**Alternatives.** Export `StreamSteps`; leave the import by path.
+
+**Where it shows.** `examples/orm/page/`, `src/playground/record/`.
