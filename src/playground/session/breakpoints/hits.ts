@@ -1,6 +1,6 @@
 /**
  * The breakpoints a run came to (docs/arch/playground.md, Breakpoints), read off its record: each
- * time a statement one is on began, in the order the run's stretches ran.
+ * time a stand one is on began, in the order the run's stretches ran.
  *
  * - **Found once a stretch is over,** as all of a record is: the code between two awaits runs
  *   whole before anything is heard of it. So a run stops after the stretch, and a page stands at
@@ -15,15 +15,15 @@
  */
 
 import type { Site } from '../../../runtime/observer/sites.ts';
-import { statementsOf } from '../../history/steps/stands.ts';
+import { standsOf } from '../../history/steps/stands.ts';
 import { momentsOf, ownerOf, stretchesOf } from '../../history/stretches.ts';
 import type { Place } from '../../protocol/seen/place.ts';
 import type { RunKept } from '../run/run-kept.ts';
 
 /** What a build is stopped at. */
 export interface StopsAt {
-  /** Whether a statement at `site` is. */
-  readonly line: (site: Site) => boolean;
+  /** Whether the stand at `site` is: where it begins, or its words do. */
+  readonly stand: (site: Site) => boolean;
   /** Whether a line of the author's is, and one of a library's. */
   readonly authors: boolean;
   readonly libraries: boolean;
@@ -122,8 +122,8 @@ export class Hits {
   #places(stream: string, from: number, stopsAt: StopsAt): readonly Place[] {
     const { record, moments } = this.#kept;
     const { told } = moments;
-    return statementsOf(record.outlineFrom(stream, from))
-      .filter(({ site }) => stopsAt.line(site))
+    return standsOf(record.outlineFrom(stream, from))
+      .filter(({ site }) => stopsAt.stand(site))
       .flatMap(({ step }) => {
         const owner = ownerOf(told, stream, step);
         return owner === undefined ? [] : [{ moment: owner.moment, step }];

@@ -266,14 +266,14 @@ describe('the line a place says', () => {
     const { moments } = await tested.ended();
     const { step, standAt, done } = tested;
     /** The lines said of `place`: where its words begin, and by the frame stood in there. */
-    const linesAt = async (place: { moment: number; step?: number } | undefined) => {
+    const linesAt = async (stood: { moment: number; step?: number } | undefined) => {
       const stream = 'start:main';
-      const at = place?.step ?? moments[place?.moment ?? -1]?.step ?? -1;
+      const at = stood?.step ?? moments[stood?.moment ?? -1]?.step ?? -1;
       const { stack } = await done({ kind: 'variables', paths: ownCodeShown, stream, at });
       const frame = stack.find(({ site }) => site?.module === '/pkg/main');
-      return [(await standAt(place))?.words?.from.line, frame?.site?.line];
+      return [(await standAt(stood))?.words?.from.line, frame?.site?.line];
     };
-    let place = (await step('over', main, undefined)).place;
+    let { place } = await step('over', main, undefined);
     const said: (number | undefined)[][] = [];
     for (const _ of times(4, 'over')) {
       // biome-ignore lint/performance/noAwaitInLoops: each step is from where the last one stands.

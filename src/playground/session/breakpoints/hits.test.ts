@@ -18,7 +18,7 @@ const site: Site = {
 };
 const stream = 'start:main';
 
-const everywhere: StopsAt = { line: () => true, authors: true, libraries: false };
+const everywhere: StopsAt = { stand: () => true, authors: true, libraries: false };
 
 /** A loop's run, each of its `passes` a stretch of one line and the await after it. */
 function looped(passes: number): Pick<RunKept, 'record' | 'moments'> {

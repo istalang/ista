@@ -9,48 +9,13 @@ import { sessionTransport } from '../../page/session-transport.ts';
 import { viewOf } from '../../page/view.ts';
 import { streamOf } from '../../protocol/ran-by.ts';
 import { ownCodeShown } from '../../protocol/seen/paths-shown.ts';
-import type { Place } from '../../protocol/seen/place.ts';
 import { buildOf, program } from '../../testing/program-build.test-kit.ts';
 import { closedAfterEach } from '../record/statement-record.test-kit.ts';
 import { b, main, session as stepped } from '../stepping.test-kit.ts';
+import { hitOf, type Session, stopAt, stops } from './breakpoints.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
 const module = '/pkg/main';
-
-type Session = ReturnType<typeof stepped>;
-
-/** Has `tested`'s run stop at `lines` of the program, or of the module `of`. */
-const stopAt = ({ done }: Pick<Session, 'done'>, lines: readonly number[], of = module) =>
-  done({
-    kind: 'breakpoints',
-    at: lines.map((line) => ({ module: of, line, on: true })),
-    on: true,
-  });
-
-/** The place of the hit numbered `count`, once told. */
-const hitOf = async ({ until, view }: Pick<Session, 'until' | 'view'>, isIt: () => boolean) => {
-  await until('a breakpoint to be come to', ({ hit }) => hit !== undefined && isIt());
-  return view.get().hit;
-};
-
-/** The lines the run stops at, played on from each to the next, until it goes on past them all. */
-async function stops(tested: Session): Promise<string[]> {
-  const { done, view, lineAt, until } = tested;
-  const lines: string[] = [];
-  let place: Place | undefined = await hitOf(tested, () => true);
-  while (place !== undefined) {
-    const last: Place = place;
-    // biome-ignore lint/performance/noAwaitInLoops: each is played on to from the last.
-    lines.push(`${view.get().moments[last.moment]?.stream} ${await lineAt(last)}`);
-    await done({ kind: 'play', from: last });
-    const { hit } = await until(
-      'the next breakpoint, or the end',
-      ({ hit: now, run }) => (now !== undefined && now !== last) || run?.life === 'ended',
-    );
-    place = hit === last ? undefined : hit;
-  }
-  return lines;
-}
 
 describe('a run with breakpoints', () => {
   it('stops at one in a context, paused, and plays on to the next', async () => {
@@ -167,27 +132,6 @@ describe('a run with breakpoints', () => {
     await stopAt(tested, [2]);
     await tested.startMain();
     expect(await stops(tested)).toEqual(['start:main 2']);
-  });
-
-  it("stops once on a line that wrote several calls, at the line's first step", async () => {
-    const tested = stepped(
-      testing,
-      program(
-        'fn bar(n: Int) -> Int: n + 1',
-        'fn foo(a: Int, b: Int) -> Int: a + b',
-        'live async fn main() -> Int:',
-        '  const x = foo(bar(1), bar(2))',
-        '  x',
-      ),
-    );
-    await stopAt(tested, [4]);
-    await tested.startMain();
-    const hit = await hitOf(tested, () => true);
-    expect((await tested.standAt(hit))?.words).toEqual({
-      from: { line: 4, column: 17 },
-      to: { line: 4, column: 23 },
-    });
-    expect(await stops(tested)).toEqual(['start:main 4']);
   });
 
   it('passes one switched off, and all with them switched off', async () => {

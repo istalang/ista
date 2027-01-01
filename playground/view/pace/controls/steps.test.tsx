@@ -95,18 +95,6 @@ describe('the steps, as the session is asked', () => {
     expect(lit()).toMatch(contextLit);
   });
 
-  it('select the context a step into came into, which the session says is another than the one stepped', async () => {
-    // A step into a call that made a context lands in that context's block (places-stepped.ts).
-    const script = looking(noPanel, ({ kind }) =>
-      kind === 'stepTo' ? { result: { place: { moment: 1 } } } : undefined,
-    );
-    act(() => script.view.select({ start: 'requestLeave#1' }));
-    press(stepInto);
-    await waitFor(() => expect(place()).toBe('1'));
-    expect(script.view.get().selection).toEqual({ context: 'welcome' });
-    expect(lit()).toMatch(contextLit);
-  });
-
   it('come to no place where one stopped short: the present, its context selected, and why', async () => {
     const script = looking(noPanel, ({ kind }) =>
       kind === 'stepTo' ? { result: { place: { moment: 3 }, short: 'person' } } : undefined,
@@ -130,6 +118,20 @@ describe('the steps, as the session is asked', () => {
     expect(script.sentOf('stepTo')).toMatchObject([
       { way: 'context', of: { context: 'welcome' }, from: { moment: 3 } },
     ]);
+  });
+});
+
+describe('a step into a context it makes', () => {
+  it('selects the context come into, which the session says is another than the one stepped', async () => {
+    // A step into a call that made a context lands in that context's block (places-stepped.ts).
+    const script = looking(noPanel, ({ kind }) =>
+      kind === 'stepTo' ? { result: { place: { moment: 1 } } } : undefined,
+    );
+    act(() => script.view.select({ start: 'requestLeave#1' }));
+    press(stepInto);
+    await waitFor(() => expect(place()).toBe('1'));
+    expect(script.view.get().selection).toEqual({ context: 'welcome' });
+    expect(lit()).toMatch(contextLit);
   });
 });
 
