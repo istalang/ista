@@ -13,7 +13,7 @@ import type { Ask } from '../protocol/runner/runner-turns.ts';
 export interface RunnerPlace {
   readonly post: (ask: Ask) => void;
   readonly onTold: (heard: (told: Told) => void) => void;
-  /** The place itself failed: its module did not load, or it threw outside any turn. */
+  /** The place itself failed: its module did not load, it threw outside any turn, or it ended. */
   readonly onFailed?: (failed: (message: string) => void) => void;
   /** Ends the place, with all it was doing. */
   readonly end: () => void;
