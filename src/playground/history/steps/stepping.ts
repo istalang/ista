@@ -145,7 +145,7 @@ export function lastCalledBy(
   };
   // Of those a line had back one after another, the one that ended last, not the one stood in last.
   const had = standsShown(steps, paths).filter(({ step, frame }) => step <= to && isBack(frame));
-  const last = Math.max(...had.map(({ frame }) => calls.endOf(frame)));
+  const last = had.reduce((end, { frame }) => Math.max(end, calls.endOf(frame)), -1);
   return had.findLast(({ frame }) => calls.endOf(frame) === last)?.step;
 }
 

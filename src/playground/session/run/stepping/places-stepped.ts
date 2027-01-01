@@ -29,8 +29,9 @@
  *   or a context the stand that began it, in the lane that did, where a step into enters it.
  * - **Back into is the last place inside what returned** to the place stood on: to the stand
  *   stood on, where the place is past its beginning (a call returned to it, it woke from what it
- *   awaited), or to the stand before it of the same frame, the line the function ran before. What returned to a stand is the call it made that its frame waited for, by the rule
- *   of one stream (`lastCalledBy`), and each context and job it began or awaited, as a step
+ *   awaited), or to the stand before it of the same frame, the line the function ran before.
+ *   What returned to a stand is the call it made that its frame waited for, by the rule of
+ *   one stream (`lastCalledBy`), and each context and job it began or awaited, as a step
  *   into enters them (`begunBy`, stands-begun.ts), that had ended by the place stood on
  *   (`hadEndedBy`): one that runs on still has returned nothing. Of them the place the run came
  *   to last, so it is the other lane where a job or a context returned. None where nothing

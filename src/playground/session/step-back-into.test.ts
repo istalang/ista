@@ -15,6 +15,7 @@ import { everyPathShown, ownCodeShown } from '../protocol/seen/paths-shown.ts';
 import { isPlaceBefore, type Place } from '../protocol/seen/place.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
+import { isOver } from './run/streams-kept.ts';
 import { main, placeNamed, ranOut } from './stepping.test-kit.ts';
 import { nested, steppedProgram } from './stepping-programs.test-kit.ts';
 
@@ -123,8 +124,6 @@ describe('a step back into, where nothing returned', () => {
 type Tested = Awaited<ReturnType<typeof ran>>['tested'];
 type PlaceOf = Awaited<ReturnType<typeof ran>>['places'][number];
 
-const ended: readonly string[] = ['returned', 'failed', 'unsettled'];
-
 /** A step back into from `from`, which stood at `inside`, a library's places shown with `libraries`. */
 interface SteppedBackInto {
   readonly from: PlaceOf;
@@ -162,7 +161,7 @@ async function missed(
       : `${said}: out of it is ${between.length + 1} lines back`;
   }
   const last = moments.findLast((each) => each.stream === stream && each.moment < from.moment);
-  if (!ended.includes(last?.stood.state ?? '')) {
+  if (last === undefined || !isOver(last.stood)) {
     return `${said}: that lane had not ended, it stood ${last?.stood.state}`;
   }
   const after = places.filter(

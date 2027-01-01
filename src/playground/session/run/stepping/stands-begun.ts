@@ -24,6 +24,7 @@ import {
   trackOf,
 } from '../../../protocol/ran-by.ts';
 import type { Begun } from '../../record/statement-record.ts';
+import { isOver } from '../streams-kept.ts';
 
 /** What a run told that says what its stands began. */
 export interface BegunTold {
@@ -63,8 +64,7 @@ function laneOf(given: Awaited): LaneBegun | undefined {
 /** Whether `lane` had ended before the moment numbered `moment`: returned, failed or left unsettled, its result there to go on with. */
 export function hadEndedBy(told: BegunTold, { own }: LaneBegun, moment: number): boolean {
   const last = told.moments().findLast((each) => own(each.stream) && each.moment < moment);
-  const state = last?.stood.state;
-  return state === 'returned' || state === 'failed' || state === 'unsettled';
+  return last !== undefined && isOver(last.stood);
 }
 
 /** The step of the call of its context's that delegated `job`, where the record holds it. */
