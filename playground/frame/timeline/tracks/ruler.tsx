@@ -1,12 +1,12 @@
 /**
- * The timeline's ruler of times, with the handle its line is moved by (seek.ts): dragged, brought
- * by a press on the ruler, or moved by the keys of a slider, which it is.
+ * The timeline's ruler of times, with the handle its line is moved by (../seek.ts): dragged,
+ * brought by a press on the ruler, or moved by the keys of a slider, which it is.
  */
 
 import type { ReactNode } from 'react';
+import type { Timeline } from '../model/timeline-model.ts';
+import type { Seek, SeekKey } from '../seek.ts';
 import type { useDragging } from './dragging.ts';
-import type { Timeline } from './model/timeline-model.ts';
-import type { Seek, SeekKey } from './seek.ts';
 
 const slides: ReadonlyMap<string, SeekKey> = new Map([
   ['ArrowLeft', 'before'],

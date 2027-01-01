@@ -47,9 +47,10 @@ import {
   type PlaceRanked,
   type StretchesLaid,
 } from './columns.ts';
+import { rowKey } from './lanes.ts';
 import { type LaneLink, linksOf } from './links.ts';
 import { columnOf, rankOf } from './place-order.ts';
-import { type ColumnDrawn, lanesUnder, type Mark, rowKey, type Track, tracksOf } from './rows.ts';
+import { type ColumnDrawn, lanesUnder, type Mark, type Track, tracksOf } from './rows.ts';
 import { type RowsShown, rowsShown, type Shows } from './rows-shown.ts';
 
 /** Where the line stands. */

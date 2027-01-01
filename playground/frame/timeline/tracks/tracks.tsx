@@ -15,18 +15,18 @@
 import type { RunEnd } from '@istalang/ista/playground';
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Button } from 'react-aria-components';
-import { Glyph } from '../../kit/blocks/badge.tsx';
-import { runsWhole } from '../../kit/words/names.ts';
-import { NOT_SAVED, standingState, standingWords } from '../../view/ran.ts';
-import { useWidth } from '../layout/use-width.ts';
+import { Glyph } from '../../../kit/blocks/badge.tsx';
+import { runsWhole } from '../../../kit/words/names.ts';
+import { NOT_SAVED, standingState, standingWords } from '../../../view/ran.ts';
+import { useWidth } from '../../layout/use-width.ts';
+import { type Column, type Layout, labelWidth } from '../model/columns.ts';
+import type { Mark, MarkPress, Track } from '../model/rows.ts';
+import type { Timeline } from '../model/timeline-model.ts';
+import type { Seek } from '../seek.ts';
 import { inSight, sightOf, useDragging } from './dragging.ts';
 import { GAP, gapsIn, linksDrawn } from './link-paths.ts';
 import { Links } from './links.tsx';
-import { type Column, type Layout, labelWidth } from './model/columns.ts';
-import type { Mark, MarkPress, Track } from './model/rows.ts';
-import type { Timeline } from './model/timeline-model.ts';
 import { Ruler } from './ruler.tsx';
-import type { Seek } from './seek.ts';
 
 const indent = 14;
 const rowHeight = 26;

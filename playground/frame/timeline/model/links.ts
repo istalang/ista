@@ -38,7 +38,8 @@ import {
   trackOf,
   type Viewed,
 } from '@istalang/ista/playground';
-import { type Lanes, laneKey, streamsAwaited, type Track } from './rows.ts';
+import { type Lanes, laneKey } from './lanes.ts';
+import { streamsAwaited, type Track } from './rows.ts';
 
 /** A row of the tracks, by its place among them, at a column. */
 interface RowAt {
