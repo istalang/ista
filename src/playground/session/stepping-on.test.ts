@@ -6,14 +6,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import type { Viewed } from '../page/view.ts';
-import type { RanBy } from '../protocol/ran-by.ts';
+import { type RanBy, ranOf } from '../protocol/ran-by.ts';
 import { ownCodeShown } from '../protocol/seen/paths-shown.ts';
 import type { Place } from '../protocol/seen/place.ts';
 import { writtenHost } from '../testing/fixture.test-kit.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { b, main, session } from './stepping.test-kit.ts';
-import { nested } from './stepping-programs.test-kit.ts';
+import { nested, twoJobsAwaiting, twoLines } from './stepping-programs.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
 
@@ -207,5 +207,41 @@ describe('stepping where the record ends', () => {
     await done({ kind: 'pause' });
     expect((await stepping).short).toBe('left');
     expect(view.get().run).toMatchObject({ paused: true });
+  });
+
+  describe.each([
+    ['goes on later', twoJobsAwaiting()],
+    [
+      'never goes on, awaiting the person',
+      twoJobsAwaiting('await runtime.delegate ask("How many?")'),
+    ],
+  ])("from a job's end, where its context %s", (_when, text) => {
+    /** The jobs told awaiting, in the order they began. */
+    const jobsAwaiting = ({ moments }: Viewed) => [
+      ...new Set(
+        moments.flatMap(({ stream, what }) =>
+          stream.startsWith('job:') && what.kind === 'awaited' ? [stream] : [],
+        ),
+      ),
+    ];
+
+    it('goes into the other job no further than where it next stops', async () => {
+      const { step, startMain, until, lineAt, view } = session(testing, text);
+      await startMain();
+      const viewed = await until('both jobs to wait', (each) => jobsAwaiting(each).length > 1);
+      const { moments } = viewed;
+      const [one = '', other = ''] = jobsAwaiting(viewed);
+      const waits = { moment: moments.findLast(({ stream }) => stream === one)?.moment ?? -1 };
+      expect(await lineAt(waits)).toBe(`${twoLines.oneFirst}.`);
+      const ended = await step('over', ranOf(one), waits);
+      expect(await lineAt(ended.place)).toBe(`${twoLines.oneLast}.`);
+      const into = await step('into', ranOf(one), ended.place);
+      expect(into.short).toBeUndefined();
+      expect(await lineAt(into.place)).toBe(`${twoLines.otherSecond}.`);
+      // Its one wait more is still to come: the run was let no further than the line stood on.
+      const told = view.get().moments.filter(({ stream }) => stream === other);
+      expect(told.filter(({ what }) => what.kind === 'awaited')).toHaveLength(2);
+      expect(told.some(({ what }) => what.kind === 'returned')).toBe(false);
+    });
   });
 });

@@ -13,6 +13,7 @@ import type { RanBy } from '../protocol/ran-by.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { main, session, times } from './stepping.test-kit.ts';
+import { twoJobs, twoLines } from './stepping-programs.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
 
@@ -172,28 +173,6 @@ async function blocksRan() {
   await tested.ended();
   return tested;
 }
-
-/** A context whose two jobs run at once: `one` ends while `other` has lines to run still. */
-const twoJobs = program(
-  runtimeImport,
-  "from '/std/time' import * as time",
-  'live async fn one(n: Int) -> Int:',
-  '  await time.delay(10m)',
-  '  n + 1',
-  'live async fn other(n: Int) -> Int:',
-  '  await time.delay(1h)',
-  '  await time.delay(1h)',
-  '  n + 2',
-  'ista async fn both() -> Int:',
-  '  const f = runtime.delegate one(1)',
-  '  const g = runtime.delegate other(1)',
-  '  const b = await g',
-  '  const a = await f',
-  '  a + b',
-  'live async fn main() -> Int:',
-  '  await runtime.once("k") both()',
-);
-const twoLines = { oneLast: 5, otherSecond: 8, awaitsOther: 13 };
 
 describe("a step from a job's end, another job of its context running still", () => {
   /** `twoJobs` run to its end, and the place of `one`'s last line. */

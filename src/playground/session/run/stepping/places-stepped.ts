@@ -355,8 +355,9 @@ export class PlacesStepped {
     // woken, as a call returns to its line); into, in another job where one ran a line first.
     const inContext = (each: string) => isBeside(each) && !('job' in ranOf(each));
     const next = this.#placeOf(inContext, { after: { moment: since }, paths });
-    const isFirst = way === 'into' && stand !== undefined && next !== undefined;
-    return isFirst && isPlaceBefore(stand, next) ? stand : next;
+    // While the context has not gone on, the other job's line is the first there is.
+    const isFirst = way === 'into' && stand && (next === undefined || isPlaceBefore(stand, next));
+    return isFirst ? stand : next;
   }
 
   /**
