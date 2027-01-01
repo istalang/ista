@@ -53,5 +53,8 @@ describe('a line of the tracks', () => {
     const lines = linksDrawn([link('started', 1, 0), link('returned', 1, 2)], placed);
     expect(gapsIn(lines, 1)).toEqual([50, 170]);
     expect(gapsIn(lines, 2)).toEqual([]);
+    // Two lanes one stretch started pass a row at one place: one gap.
+    const twice = linksDrawn([link('started', 1, 0), link('started', 2, 0)], placed);
+    expect(gapsIn(twice, 1)).toEqual([50]);
   });
 });

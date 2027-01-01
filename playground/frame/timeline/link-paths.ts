@@ -74,6 +74,10 @@ export const linksDrawn = (links: readonly LaneLink[], placed: Placed): readonly
     return { kind, inScope, over, ...pathOf(link, placed) };
   });
 
-/** Where the row numbered `row` is left open: under each of `lines` that goes over it. */
-export const gapsIn = (lines: readonly LinkDrawn[], row: number): readonly number[] =>
-  lines.flatMap(({ over, crossesAt }) => (over.includes(row) ? [crossesAt] : []));
+/**
+ * Where the row numbered `row` is left open: under each of `lines` that goes over it, a place
+ * once, since the lanes one stretch started go over a row at one place.
+ */
+export const gapsIn = (lines: readonly LinkDrawn[], row: number): readonly number[] => [
+  ...new Set(lines.flatMap(({ over, crossesAt }) => (over.includes(row) ? [crossesAt] : []))),
+];

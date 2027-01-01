@@ -4,7 +4,12 @@
  * a line goes over, and that what no code made has none.
  */
 
-import { ownCodeShown, type PathsShown, type RanBy, streamOf } from '@istalang/ista/playground';
+import {
+  ownCodeShown,
+  type PathsShown,
+  type RanBy,
+  type Viewed,
+} from '@istalang/ista/playground';
 import {
   buildOf,
   closedAfterEach,
@@ -63,6 +68,27 @@ const neverAwaited = program(
   '  1',
 );
 
+/** A context with two jobs alive at once, each making a context of its own. */
+const twoMakers = program(
+  "from '/std/runtime' import * as runtime",
+  "from '/std/time' import * as time",
+  'ista async fn leaf() -> Int:',
+  '  await time.delay(1h)',
+  '  1',
+  'live async fn one() -> Int:',
+  '  await time.delay(1m)',
+  '  await runtime.once("xa") leaf()',
+  'live async fn two() -> Int:',
+  '  await time.delay(2m)',
+  '  await runtime.once("xb") leaf()',
+  'ista async fn pair() -> Int:',
+  '  const first = runtime.delegate one()',
+  '  const second = runtime.delegate two()',
+  '  await first + await second',
+  'live async fn main() -> Int:',
+  '  await runtime.once("k") pair()',
+);
+
 /** A library whose context has a job make another context, which runs what it was handed. */
 const kit = program(
   "from '/std/runtime' import * as runtime",
@@ -103,7 +129,12 @@ const ends = ({ links, layout }: Timeline): readonly (readonly (string | undefin
     layout.stretches[parent.column]?.stream,
   ]);
 
-async function laidOut(source: string, shows: Shows = allShown, start?: string): Promise<Timeline> {
+/** The timeline of `source`, its `main` or `start` run to the end, or until `stands`. */
+async function laidOut(
+  source: string,
+  shows: Shows = allShown,
+  { start, stands }: { start?: string; stands?: (told: Viewed) => boolean } = {},
+): Promise<Timeline> {
   const made = buildOf(source, [], linkedKit({ kit }));
   if (made.kind !== 'built') {
     throw new Error(`The program did not build: ${JSON.stringify(made.diagnostics)}`);
@@ -120,7 +151,7 @@ async function laidOut(source: string, shows: Shows = allShown, start?: string):
       arguments: '[]',
     });
   }
-  const viewed = await session.ended();
+  const viewed = await (stands === undefined ? session.ended() : session.until('it', stands));
   return timelineOf(viewed, new Map(), shows);
 }
 
@@ -164,17 +195,47 @@ describe('the lines of the timeline', () => {
     ]);
   });
 
+  it('tie what each of two jobs alive at once made to that job, and back to it', async () => {
+    const lines = said(await laidOut(twoMakers));
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        // Each down from its own job, over what lives between, and back to it.
+        'started context:xa by lane:k:0 lane:k:1',
+        'started context:xb by lane:k:1 context:xa',
+        'returned context:xa to lane:k:0 lane:k:1',
+        'returned context:xb to lane:k:1',
+      ]),
+    );
+    expect(lines.filter((line) => line.includes('context:x'))).toHaveLength(4);
+  });
+
   it('have no line back from what its maker never awaits', async () => {
     expect(said(await laidOut(neverAwaited))).toEqual(['started context:made by start:main']);
   });
 
   it('give what was started on its own no line, at the top of the list, and tie what it makes to it', async () => {
-    const timeline = await laidOut(delegates, allShown, 'rollout');
+    const timeline = await laidOut(delegates, allShown, { start: 'rollout' });
     const [own] = timeline.tracks;
     expect(own?.node).toMatchObject({ depth: 0, isStart: false });
     const key = own?.node.key ?? '';
     const lane = key.replace('context:', 'lane:');
     expect(said(timeline)).toEqual([`started ${lane}:0 by ${key}`, `returned ${lane}:0 to ${key}`]);
+  });
+
+  it('tie a row with nothing drawn yet to its maker, at the present', async () => {
+    // The library's context waits, none of its work shown: its row is at the present.
+    const { tracks, links, now } = await laidOut(
+      throughLibrary,
+      { hideReturned: false, paths: ownCodeShown },
+      {
+        stands: ({ moments }) =>
+          moments.some(({ stream, what }) => stream === 'context:inner' && what.kind === 'saved'),
+      },
+    );
+    const outer = tracks.findIndex(({ node }) => node.key === 'context:outer');
+    expect(links).toContainEqual(
+      expect.objectContaining({ kind: 'started', lane: { row: outer, column: now } }),
+    );
   });
 
   it('tie a lane to the nearest row with a stretch drawn, where a path hides what its maker ran', async () => {
@@ -190,58 +251,43 @@ describe('the lines of the timeline', () => {
       'start:main',
     ]);
     expect(said(own)).toEqual([
-      'started context:inner by start:main',
       'started context:outer by start:main',
+      'started context:inner by start:main',
       // The job that awaited the inner one is not drawn: no line back from it.
       'returned context:outer to start:main',
     ]);
   });
 });
 
-/** A chain of contexts, each made by the one before it, under a start; some with rows, some stretches. */
+/** A chain of contexts, each made by the one before it, under a start; some with something drawn. */
 const chains = fc.integer({ min: 1, max: 6 }).chain((length) =>
   fc.record({
     length: fc.constant(length),
-    /** Which of the start and the contexts have a row: the start is 0. */
-    rows: fc.array(fc.boolean(), { minLength: length + 1, maxLength: length + 1 }),
-    /** Whose each stretch is, in the order they ran. */
-    stretches: fc.array(fc.nat(length), { maxLength: 12 }),
+    /** Which of the start and the contexts have something drawn: the start is 0. */
+    drawn: fc.array(fc.boolean(), { minLength: length + 1, maxLength: length + 1 }),
   }),
 );
 
 const member = (at: number): RanBy => (at === 0 ? { start: 'main' } : { context: `c${at}` });
+const placeOf = (ran: RanBy): number => ('context' in ran ? Number(ran.context.slice(1)) : 0);
 
-describe('the row a lane is tied to', () => {
-  it('is the nearest maker above it with a stretch drawn, at its last', () => {
+describe('what a lane is tied to', () => {
+  it('is its nearest maker with something drawn, and none where none has', () => {
     fc.assert(
-      fc.property(chains, ({ length, rows, stretches }) => {
-        const before = stretches.map((of, column) => ({
-          column,
-          ran: member(of),
-          row: rows[of] === true ? of : undefined,
-        }));
-        const maker = (ran: RanBy) => {
-          const at = 'context' in ran ? Number(ran.context.slice(1)) : 0;
-          return at === 0 ? undefined : member(at - 1);
-        };
-        const tied = tiedTo(member(length), before, maker);
-        const drawn = before.filter(({ row }) => row !== undefined && row < length);
-        const nearest = Math.max(-1, ...drawn.map(({ row }) => row ?? -1));
-        expect(tied).toBe(drawn.findLast(({ row }) => row === nearest));
+      fc.property(chains, ({ length, drawn }) => {
+        const tied = tiedTo(
+          member(length),
+          (by) => (drawn[placeOf(by)] === true ? placeOf(by) : undefined),
+          (ran) => (placeOf(ran) === 0 ? undefined : member(placeOf(ran) - 1)),
+        );
+        const nearest = drawn.slice(0, length).lastIndexOf(true);
+        expect(tied).toBe(nearest < 0 ? undefined : nearest);
       }),
     );
   });
 
-  it("is a job's context by its own stretches alone, never another job's of it", () => {
-    const job = (number: number): RanBy => ({ job: { context: 'k', number, attempt: 0 } });
-    const own = { ran: { context: 'k' } as RanBy, row: 1 };
-    const sibling = { ran: job(0), row: 2 };
-    const maker = (ran: RanBy): RanBy | undefined =>
-      'job' in ran ? { context: ran.job.context } : undefined;
-    expect(tiedTo(job(1), [own, sibling], maker)).toBe(own);
-    // A context is tied to whichever of its maker's track ran last: the job that made it.
-    const made: RanBy = { context: 'made' };
-    const under = (ran: RanBy) => (streamOf(ran) === streamOf(made) ? own.ran : maker(ran));
-    expect(tiedTo(made, [own, sibling], under)).toBe(sibling);
+  it('is none where the makers told so far go round', () => {
+    const other = (ran: RanBy): RanBy => member(placeOf(ran) === 1 ? 2 : 1);
+    expect(tiedTo(member(1), () => undefined, other)).toBeUndefined();
   });
 });

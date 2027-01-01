@@ -282,6 +282,6 @@ export function timelineOf(viewed: Viewed, places: PlacesHeld, shows: Shows, sca
   const placed = labelsPlaced(laid.columns);
   const written = labelsOf(placed.map(({ column }) => times[column] ?? 0));
   const ruler = placed.map((label, at) => ({ ...label, words: written[at] ?? '' }));
-  const links = linksOf({ viewed, stretches, lanes, tracks, now });
+  const links = linksOf({ viewed, stretches, lanes, tracks });
   return { labels: labelsOf(times), ruler, tracks, links, now, layout, line, leftOut };
 }
