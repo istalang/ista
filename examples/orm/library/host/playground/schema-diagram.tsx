@@ -12,6 +12,7 @@
 
 import type { ReactNode } from 'react';
 import type { TableDeclared } from './discovered.ts';
+import { declaredColumns, kindBrief } from './tables-listed.ts';
 
 const boxWidth = 200;
 const lineHeight = 22;
@@ -128,17 +129,6 @@ function linesOf(boxes: readonly Placed[]): readonly Line[] {
   );
 }
 
-/** What a column is, beside its name: its type, that it is of the key, that it points elsewhere. */
-function kindOf(table: TableDeclared, column: TableDeclared['columns'][number]): string {
-  const parts = [
-    table.primaryKey.includes(column.name)
-      ? 'key'
-      : `${column.type.toLowerCase()}${column.optional ? '?' : ''}`,
-    ...(column.references === undefined ? [] : ['ref']),
-  ];
-  return parts.join(', ');
-}
-
 function Box({ table, x, y, height }: Placed): ReactNode {
   return (
     <g transform={`translate(${x}, ${y})`}>
@@ -147,13 +137,13 @@ function Box({ table, x, y, height }: Placed): ReactNode {
         {table.name}
       </text>
       <line className="stroke-line" x1={0} x2={boxWidth} y1={headHeight} y2={headHeight} />
-      {table.columns.map((column, at) => (
+      {declaredColumns(table).map((column, at) => (
         <g key={column.name} transform={`translate(0, ${headHeight + at * lineHeight + baseline})`}>
           <text className="fill-ink font-mono text-[12px]" x={inset}>
             {column.name}
           </text>
           <text className="fill-mute font-mono text-[12px]" textAnchor="end" x={boxWidth - inset}>
-            {kindOf(table, column)}
+            {kindBrief(column)}
           </text>
         </g>
       ))}
