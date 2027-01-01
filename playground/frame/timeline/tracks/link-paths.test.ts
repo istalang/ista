@@ -4,8 +4,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import type { LaneLink } from '../model/links.ts';
 import { gapsIn, linksDrawn } from './link-paths.ts';
-import type { LaneLink } from './model/links.ts';
 
 const columns = [
   { left: 10, mark: 50 },

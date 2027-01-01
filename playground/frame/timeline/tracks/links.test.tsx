@@ -7,10 +7,10 @@
 
 import { cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { looking } from '../looking.test-kit.tsx';
+import { allShown } from '../model/rows-shown.ts';
+import { timelineOf } from '../model/timeline-model.ts';
 import { linksDrawn } from './link-paths.ts';
-import { looking } from './looking.test-kit.tsx';
-import { allShown } from './model/rows-shown.ts';
-import { timelineOf } from './model/timeline-model.ts';
 
 afterEach(cleanup);
 

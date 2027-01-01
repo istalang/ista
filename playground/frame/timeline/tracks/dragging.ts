@@ -1,6 +1,6 @@
 /**
- * The timeline's line under the pointer (seek.ts says where it goes): from the press on the ruler
- * to its end, held whole by the ruler however far the pointer strays.
+ * The timeline's line under the pointer (../seek.ts says where it goes): from the press on the
+ * ruler to its end, held whole by the ruler however far the pointer strays.
  *
  * **The box scrolls by the drag alone.** Near an edge it goes on under a pointer held still, the
  * faster the nearer, so a run wider than the box is dragged over in one go. The line kept in sight
@@ -8,7 +8,7 @@
  */
 
 import { type PointerEvent, type RefObject, useEffect, useRef } from 'react';
-import type { Seek } from './seek.ts';
+import type { Seek } from '../seek.ts';
 
 /** How far inside the box the line is kept, and the box scrolled under a drag, in pixels. */
 export const inSight = 48;

@@ -23,7 +23,6 @@ import {
   type Moment,
   momentsOf,
   type RanBy,
-  ranOf,
   ranOfStanding,
   type Stretch,
   sameRan,
@@ -33,7 +32,7 @@ import {
   type Viewed,
 } from '@istalang/ista/playground';
 import type { RanNode } from '../../../view/ran.ts';
-import { type JobLaid, jobLanes } from './lanes.ts';
+import { type JobLaid, jobLanes, type Lanes, laneKey } from './lanes.ts';
 import type { RowsShown } from './rows-shown.ts';
 
 /** What a press on a mark does. */
@@ -92,9 +91,6 @@ export interface Track {
   readonly marks: readonly Mark[];
 }
 
-/** The lanes of each context's jobs, by its name. */
-export type Lanes = ReadonlyMap<string, readonly (readonly JobLaid[])[]>;
-
 /** What the rows are read off. */
 export interface RowsRead extends Pick<RowsShown, 'isDrawn' | 'isStopDrawn'> {
   readonly viewed: Viewed;
@@ -110,9 +106,6 @@ export interface RowsRead extends Pick<RowsShown, 'isDrawn' | 'isStopDrawn'> {
 
 const columnsOf = (stretches: readonly Stretch[], stream: string): readonly number[] =>
   stretches.flatMap((stretch, column) => (stretch.stream === stream ? [column] : []));
-
-/** The key of the row of lane `lane` under `context` (`Track.node.key`). */
-export const laneKey = (context: string, lane: number): string => `lane:${context}:${lane}`;
 
 /** The lanes under each context of those `shown`, `now` the present's column. */
 export const lanesUnder = (
@@ -137,17 +130,6 @@ export const lanesUnder = (
         : [],
     ),
   );
-
-/** The key of the row `stream` is drawn on (`Track.node.key`): its own, or a job's lane's. */
-export function rowKey(lanes: Lanes, stream: string): string {
-  const ran = ranOf(stream);
-  if (!('job' in ran)) {
-    return stream;
-  }
-  const { context } = ran.job;
-  const lane = lanes.get(context)?.findIndex((jobs) => jobs.some((job) => sameRan(job.ran, ran)));
-  return lane === undefined || lane < 0 ? stream : laneKey(context, lane);
-}
 
 /** The moments at which a person's answer let something run on. */
 const personAnswers = ({ moments, calls }: Pick<Viewed, 'moments' | 'calls'>): readonly number[] =>

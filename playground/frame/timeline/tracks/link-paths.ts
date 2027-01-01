@@ -9,8 +9,8 @@
  *   lane beginning a few pixels after its maker's mark.
  */
 
-import type { Layout } from './model/columns.ts';
-import type { LaneLink } from './model/links.ts';
+import type { Layout } from '../model/columns.ts';
+import type { LaneLink } from '../model/links.ts';
 
 /** How round a line turns. */
 const corner = 9;

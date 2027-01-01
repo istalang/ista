@@ -254,7 +254,7 @@
         "playground/kit/blocks/row.tsx",
         "playground/kit/place/side-row.tsx",
         "playground/frame/places/sized/sized.tsx",
-        "playground/frame/timeline/{ruler,tracks}.tsx",
+        "playground/frame/timeline/tracks/{ruler,tracks}.tsx",
         "playground/frame/timeline/filter/paths-filter.tsx"
       ],
       "linter": { "rules": { "style": { "noInlineStyles": "off" } } }

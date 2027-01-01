@@ -14,6 +14,8 @@
  *   function whatever is alive, which draws two calls of it, alive at once, on top of each other.
  * - A job whose record has not said what it runs yet is laid by the line of its `delegate`, which
  *   delegates one thing, until it does.
+ * - **A lane's row is named here** (`laneKey`, `rowKey`): by its context and its place under it,
+ *   the one key the rows, the line and the lines between lanes find it by.
  * - **A job is called by the function it runs,** as a context is and in the same words
  *   (`runsWords`): the session tells it with the job. Where it was delegated is said beside the
  *   name, never as it: two `delegate`s of one function are one thing run twice. Until its record
@@ -23,7 +25,9 @@
 import {
   type EventOf,
   type RanBy,
+  ranOf,
   ranOfStanding,
+  sameRan,
   streamOf,
   type Viewed,
 } from '@istalang/ista/playground';
@@ -104,4 +108,21 @@ export function jobLanes(
     };
   });
   return lanesOf(laid, ({ standing, delegatedAt }) => standing.function ?? delegatedAt ?? '');
+}
+
+/** The lanes of each context's jobs, by its name. */
+export type Lanes = ReadonlyMap<string, readonly (readonly JobLaid[])[]>;
+
+/** The key of the row of lane `lane` under `context` (`Track.node.key`). */
+export const laneKey = (context: string, lane: number): string => `lane:${context}:${lane}`;
+
+/** The key of the row `stream` is drawn on (`Track.node.key`): its own, or a job's lane's. */
+export function rowKey(lanes: Lanes, stream: string): string {
+  const ran = ranOf(stream);
+  if (!('job' in ran)) {
+    return stream;
+  }
+  const { context } = ran.job;
+  const lane = lanes.get(context)?.findIndex((jobs) => jobs.some((job) => sameRan(job.ran, ran)));
+  return lane === undefined || lane < 0 ? stream : laneKey(context, lane);
 }
