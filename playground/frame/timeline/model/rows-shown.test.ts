@@ -26,8 +26,9 @@ import { timelineOf } from './timeline-model.ts';
 
 const testing = closedAfterEach(afterEach);
 
-/** What a library gives: a context's function that waits twice, and live ones that wait three times and once. */
+/** What a library gives: a context's function that waits twice, live ones that wait three times and once, and a context's that delegates a function handed to it between two waits. */
 const slow = program(
+  "from '/std/runtime' import * as runtime",
   "from '/std/time' import * as time",
   'ista async fn twice() -> Int:',
   '  await time.delay(1h)',
@@ -56,11 +57,16 @@ const slow = program(
   'live async fn idle() -> Int:',
   '  await time.delay(1h)',
   '  0',
+  'ista async fn hands(esc work: sendable live async fn() -> Int) -> Int:',
+  '  await time.delay(1h)',
+  '  const got = await runtime.delegate work()',
+  '  await time.delay(1h)',
+  '  got',
 );
 
 const imports = [
   "from '/std/runtime' import * as runtime",
-  "from '/lib/kit/slow' import attempt, idle, noted, patient, relay, thrice, twice",
+  "from '/lib/kit/slow' import attempt, hands, idle, noted, patient, relay, thrice, twice",
 ];
 
 /** Awaits a context of the library's, then one of its own. */
@@ -140,6 +146,18 @@ const handsOverSecond = program(
   '  nothing + await runtime.delegate attempt(mine)',
   'live async fn main() -> Int:',
   '  await runtime.once("k") order()',
+);
+
+/** Has a context of the library's, which waits before and after, delegate a job of its own function. */
+const delegatedByLibrary = program(
+  ...imports,
+  "from '/std/time' import * as time",
+  'live async fn mine() -> Int:',
+  '  const two = 1 + 1',
+  '  await time.delay(1h)',
+  '  two',
+  'live async fn main() -> Int:',
+  '  await runtime.once("m") hands(mine)',
 );
 
 /** Awaits the library before and after a loop of more steps than a small record keeps. */
@@ -291,6 +309,21 @@ describe('the timeline, by the paths shown', () => {
         own.columns,
       ]);
     }
+  });
+
+  it('draws the same with a shown job selected as with nothing: its hidden context brings none of its waits', async () => {
+    const drawn = await ran(delegatedByLibrary);
+    const own = await drawn(ownCodeShown);
+    const [job = ''] = own.streams.filter((each) => each.startsWith('job:'));
+    expect(job).not.toBe('');
+    expect(own.hiddenStops).toBe(0);
+    const selected = await drawn(ownCodeShown, ranOf(job));
+    expect([selected.rows, selected.streams, selected.columns, selected.hiddenStops]).toEqual([
+      own.rows,
+      own.streams,
+      own.columns,
+      0,
+    ]);
   });
 
   it('draws what is selected whatever its path, all of it', async () => {
