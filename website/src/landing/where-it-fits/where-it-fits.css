@@ -51,6 +51,8 @@
 }
 
 .replaced s {
+  /* Each is one word that never breaks, so the line may break between two of them. */
+  display: inline-block;
   margin-right: 14px;
   font-family: var(--font-code);
   font-size: 13px;
