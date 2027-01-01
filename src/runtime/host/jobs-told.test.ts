@@ -34,6 +34,19 @@ const source = lines(
   '  const got = await first',
   '  _ = await second',
   '  got',
+  'ista async fn leaf(who: String) -> String:',
+  '  who',
+  'live async fn making(who: String) -> String:',
+  '  const got = await ask(who)',
+  '  await runtime.once(who) leaf(got)',
+  'ista async fn pair() -> String:',
+  '  const one = runtime.delegate making("xa")',
+  '  const two = runtime.delegate making("xb")',
+  '  const got = await one',
+  '  _ = await two',
+  '  got',
+  'live async fn makes() -> String:',
+  '  await runtime.once("k") pair()',
 );
 
 const main = { kind: 'live', name: 'main' } as const;
@@ -49,6 +62,8 @@ async function heardOf(
 ) {
   const served: (readonly [JobRan, JobLife])[] = [];
   const waits: (readonly [Ran, readonly Wait[]])[] = [];
+  /** What made each instance, as its first commit said. */
+  const parents = new Map<string, Ran | undefined>();
   const { streams, observer: kept } = keptStreams();
   const observer = {
     ...kept,
@@ -62,12 +77,17 @@ async function heardOf(
         ...observer,
         served: (ran, life) => served.push([ran, life]),
         waiting: (of, where) => waits.push([of, where]),
+        committed: ({ instance, parent }) => {
+          if (!parents.has(instance)) {
+            parents.set(instance, parent);
+          }
+        },
       }),
     },
   );
   run.start('main', { function: start });
   await run.drive(byClockAndHost());
-  return { served, waits, logs, streams };
+  return { served, waits, logs, streams, parents };
 }
 
 const kinds = (where: readonly Wait[]) => where.map(({ kind }) => kind);
@@ -92,6 +112,16 @@ describe('what a host hears of a delegated job', () => {
     // The run serving it awaits its context and nothing else.
     expect(of(main).flat()).not.toContain('call');
     expect(of(main)).toContainEqual(['instance']);
+  });
+
+  it('names the job itself as what made a context its live code called into, two of one context alive at once each its own', async () => {
+    const { parents, served } = await heardOf('/pkg/main.makes()');
+    const [first, second] = served.flatMap(([ran, { kind }]) => (kind === 'began' ? [ran] : []));
+    expect([first?.job, second?.job]).toEqual([0, 1]);
+    // Both had begun before either made its context.
+    expect(parents.get('xa')).toEqual(first);
+    expect(parents.get('xb')).toEqual(second);
+    expect(parents.get('k')).toEqual(main);
   });
 
   it('says of a log its live code wrote that the job did', async () => {

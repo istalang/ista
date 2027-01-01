@@ -62,11 +62,12 @@ export type JobEnd = 'returned' | 'stopped' | { readonly failed: RunFailure };
 export interface Commit {
   readonly instance: string;
   /**
-   * What made the instance: the instance that spawned it, or whose job called into its context
-   * first, else the live run that did; none for one a host's call made or the store gave back
-   * unspawned.
+   * What made the instance: the instance that spawned it, or the job whose live code called into
+   * its context first, else the live run that did; none for one a host's call made or the store
+   * gave back unspawned. The job itself, never its instance alone: two jobs of one instance alive
+   * at once each make their own, and a host that wants whose track it is asks the job's instance.
    */
-  readonly parent: RunNamed | undefined;
+  readonly parent: Ran | undefined;
   /**
    * Whether the program's own work ran in the segment (a call into the instance no job loop made,
    * or code of its packages resumed, its author's or a library's), or the segment ended the

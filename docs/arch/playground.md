@@ -43,8 +43,9 @@ programs listing different hosts.
   opened, the source shown.
 - **A start and a context are two kinds,** never told apart by a name: a host names its starts
   and a program its contexts, so one name may be both. Whatever names who ran something (a call,
-  a log, a timer, a context's parent, the selection) is a ref, `{ start } | { context }`
-  (`protocol/ran-by.ts`).
+  a log, a timer, a context's parent, the selection) is a ref, `{ start } | { context }`, or
+  `{ job }` where a job's live code did it (`protocol/ran-by.ts`): a context a job made names that
+  job as its parent, and `trackOf` says whose track it is.
 - **One path for every answer.** A module's result of an asynchronous extern is told to the
   session, never given to the program: the session lets it through (`settle`), as it does a
   person's, so it paces both, and checks both against the call's type by the build's own schemas.
