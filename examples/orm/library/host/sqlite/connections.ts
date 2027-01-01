@@ -168,6 +168,17 @@ async function begun(
 /** What may follow a statement: white space, comments and `;`. */
 const nothing = /^(?:[\s;]|--[^\n]*(?:\n|$)|\/\*(?:[^*]|\*(?!\/))*\*\/)*$/u;
 
+/**
+ * `text`, refused where it holds no statement: an engine has its own way to refuse one, neither an error of SQLite's,
+ * so it is refused here, as the statement's own, before either is asked.
+ */
+function stated(text: string): string {
+  if (nothing.test(text)) {
+    throw new DriverError({ kind: 'invalid', message: 'It holds no statement' });
+  }
+  return text;
+}
+
 function alone(rest: string): void {
   if (!nothing.test(rest)) {
     throw new DriverError({
@@ -205,7 +216,9 @@ function connectionOver(
     });
   return {
     execute: (text, parameters) =>
-      asked('unavailable', () => database.run(text, parameters as readonly SqliteCell[], alone)),
+      asked('unavailable', () =>
+        database.run(stated(text), parameters as readonly SqliteCell[], alone),
+      ),
     begin: async () => {
       // Its own from here on: whatever ends the connection ends the turn.
       endTurn = await turns.next();

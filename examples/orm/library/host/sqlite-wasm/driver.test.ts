@@ -2,6 +2,7 @@
 import { expect, it } from 'vitest';
 import { whenTestDone } from '../../../../../test/teardowns.ts';
 import { failing, testDriver } from '../driver.test-kit.ts';
+import { testSqliteEngine } from '../sqlite/engine.test-kit.ts';
 import { memoryDriver } from './driver.ts';
 
 testDriver({
@@ -23,12 +24,7 @@ testDriver({
   },
 });
 
-it('gives a float as a number, a whole one too, and an integer past 2^53 exact', async () => {
-  const connection = await (await memoryDriver()).connect();
-  expect((await connection.execute('select 1.5, 3.0, 9007199254740993', [])).rows).toEqual([
-    [1.5, 3, 9007199254740993n],
-  ]);
-});
+testSqliteEngine('SQLite in WebAssembly', () => memoryDriver());
 
 it('refuses a read while another writes, as busy', async () => {
   const driver = await memoryDriver({ timeout: 20 });
