@@ -11,7 +11,8 @@
 
 html {
   color-scheme: dark;
-  scroll-padding-top: 2rem;
+  /* A section scrolled to stands clear of the bar at the top. */
+  scroll-padding-top: 5rem;
 }
 
 body {

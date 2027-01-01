@@ -1,7 +1,13 @@
 /* The bar at the top. */
 
 .navigation {
+  position: sticky;
+  z-index: 20;
+  top: 0;
   border-bottom: 1px solid var(--line);
+  /* The page shows through, blurred, so the bar stays readable over anything. */
+  background: color-mix(in oklch, var(--ground) 78%, transparent);
+  backdrop-filter: blur(14px);
   font-size: 15px;
 }
 
