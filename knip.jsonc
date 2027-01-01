@@ -13,7 +13,8 @@
     "templates/**",
     "docs/work/**/design-next/**",
     "docs/work/**/design-run/**",
-    "docs/work/**/design-filter/**"
+    "docs/work/**/design-filter/**",
+    "docs/work/**/design-edit/**"
   ],
   "workspaces": {
     ".": {

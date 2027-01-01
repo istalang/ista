@@ -11,6 +11,7 @@
       "!docs/work/**/design-next",
       "!docs/work/**/design-run",
       "!docs/work/**/design-filter",
+      "!docs/work/**/design-edit",
       "!examples/hosted-app/uikit/styles/tokens.css",
       "!examples/hosted-app/uikit/styles/theme.css",
       "!examples/hosted-app/uikit/styles/motion.css",
