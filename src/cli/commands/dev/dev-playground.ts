@@ -214,19 +214,24 @@ export async function startedPlayground(given: DevPlayground): Promise<Listening
     session.close();
   }
 
-  await built(session, builds);
-  await moved();
-  const token = projectToken(builds.root, given.tokens);
-  const server = await playgroundServer(
-    {
-      session,
-      language,
-      panels: watchedPanels(panels, watchRead),
-      page: { folder: given.page, outputs },
-      token,
-    },
-    given.port,
-  ).catch((error: unknown) => {
+  /** The first build, the files watched, and the server over them, listening. */
+  const listening = async () => {
+    await built(session, builds);
+    await moved();
+    return playgroundServer(
+      {
+        session,
+        language,
+        panels: watchedPanels(panels, watchRead),
+        page: { folder: given.page, outputs },
+        token: projectToken(builds.root, given.tokens),
+      },
+      given.port,
+    );
+  };
+  // Whatever fails before a server listens, what was started by then is let go of: a watch or a
+  // runner left would keep the process alive with nothing to serve.
+  const server = await listening().catch((error: unknown) => {
     stop();
     throw error;
   });
