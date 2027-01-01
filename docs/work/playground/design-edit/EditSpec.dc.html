@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The editor while debugging</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ista.css">
+<link rel="stylesheet" href="./next.css">
+<link rel="stylesheet" href="./editor-debugging.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ista sp" data-theme="dark" style="min-height: 100vh">
+<h1>The editor while debugging</h1>
+<section><h2>What changes</h2><ul>
+<li>The dashed border around the active line is removed.</li>
+<li>Every line that holds a piece of the highlight gets the same look: its own background over its full width, and its code is not muted. No line among them is special.</li>
+<li>The highlight itself has another background on top, so it stands out.</li>
+<li>Dark: the line is darker than the editor, the highlight lighter. Editor <code>#090e12</code>, line <code>#020305</code>, highlight <code>#191e22</code>.</li>
+<li>Light is the opposite: the line is lighter, the highlight darker. Editor <code>#f4f6f8</code> (was <code>#fcfdff</code>), line <code>#ffffff</code>, highlight <code>#dce1e7</code>.</li></ul></section>
+<section><h2>A highlight over several lines</h2><ul>
+<li>On the first line it starts where the code of the step starts.</li>
+<li>On every line after that it starts at the very beginning of the line, indent included.</li>
+<li>On each line it ends with the text.</li></ul></section>
+<section><h2>Leave as built</h2><ul>
+<li>The cursor’s line and its highlight, line numbers, muted code on the other lines, values beside a line, type hints and all other colours.</li></ul></section>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 700, "height": 574}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

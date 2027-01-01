@@ -1,0 +1,9 @@
+/* Editor while debugging: the rows of a step, and the part that runs */
+.ista.ed{--step-line:#020305;--step-part:#191e22}
+.ista.ed[data-theme="light"]{--code:#f4f6f8;--step-line:#ffffff;--step-part:#dce1e7}
+.ista.ed{box-sizing:border-box;min-height:100vh;background:var(--code);overflow:hidden}
+.ista.ed .cde{min-width:0;padding:10px 0;line-height:23px} .ed .cl{height:23px;padding-right:0} .ed .cl .n{width:58px;padding-right:22px} .ed .cl .c{flex:1;height:23px;opacity:.72}
+.ed .cl.lit .c,.ed .cl.stp .c{opacity:1} .ed .cl.stp{background:var(--step-line)} .ed .prt{display:inline-block;height:23px;vertical-align:top;background:var(--step-part);border-radius:3px}
+.ed .prt.pa1{border-radius:3px 3px 0 0} .ed .prt.pm{border-radius:0 3px 3px 0} .ed .prt.pz{border-radius:0 0 3px 3px}
+.ed .gd{display:inline-block;height:23px;vertical-align:top;box-shadow:inset 1px 0 0 var(--line2)} .ed .ht{color:var(--mute);opacity:.8}
+.ed .cl.cur{background:color-mix(in oklab,var(--ink) 4%,transparent)} .ed .cl.cur .n{color:var(--ink);opacity:1} .ed .crt{display:inline-block;width:2px;height:21px;margin-top:1px;vertical-align:top;background:var(--ink)}

@@ -3,8 +3,8 @@ description: what is left of the playground task — the quality refactor and ev
 owner: toolchain
 status: active
 applies_to: playground base
-last_verified: 2026-12-31
-last_updated: 2026-12-31
+last_verified: 2027-01-01
+last_updated: 2027-01-01
 tags: [playground, plan]
 ---
 
@@ -483,6 +483,60 @@ Done when:
   and Next context work over the finer places unchanged.
 - One rule says whether two steps are the same place, in one home; nothing compares lines
   beside it.
+
+## P14 · Step into a new context, and Step back to where a step began
+
+The human's words of 2027-01-01 (`decisions.md` has the reading of them). Own worktree, after
+P13's last reopening is merged. Reviewer: yes. QA: the final QA's, on the rebuilt pages.
+
+Done when:
+
+- Step into, at a step that makes a new context (a job, a delegate, a `once`, any context the
+  step starts), stands at the new context's first step and selects that context, live and
+  looking back. Step over stays in the context it was in. Step out is as built.
+- The Next context button is gone, its key and every word of it too; nothing else of the
+  debugger's controls moves.
+- Step back undoes a step forward: after Step over, Step into or Step out took the person from
+  a place to another, Step back stands exactly at the place they began, its context selected,
+  however much later the other place happened and whatever ran between. With no step before it
+  (a place clicked, dragged to, or reached by Play), Step back goes to the place Step over
+  would have come from. It is disabled only where no such place is kept.
+- A property says it over generated programs and over the examples' runs: from every place a
+  step forward leaves, that step then Step back is the place it began; and a walk of steps
+  forward followed by as many steps back passes the same places in reverse. Named cases beside
+  it: a step over an `await` that returns much later, over a delegate, over a job another
+  context runs, into a new context, out of a callee, and across a path the filter hides.
+- One home decides where each step goes, forward and back; no second rule for the past.
+
+## P15 · The step's lines in the editor
+
+`design-edit/` (`EditSpec.dc.html` first). Own worktree. Reviewer: no, QA: no (a restyle; the
+human looks, and the final QA's round covers it).
+
+Done when the editor, while debugging, is the artboards' in both themes: no dashed border; every
+line holding a piece of the step has the line's background over its full width and unmuted
+code; the step's portion has its own background on top, starting on a first line where the
+step's code starts, on every later line at the line's very beginning, ending with the text,
+with the corners of `editor-debugging.css`; the light theme's editor is `#f4f6f8`. The cursor's
+line, line numbers, muted code elsewhere, values beside a line and type hints stay as built.
+
+## P16 · Who started a lane
+
+`design-edit/` (`LaneSpec.dc.html` first). Own worktree. Reviewer: yes. QA: the final QA's.
+
+Done when:
+
+- A lane another lane's code started is tied to it by the dotted line of the artboards: from
+  the parent at the step that started it, down, round a corner, to where the lane begins; and
+  from its return mark up to where the parent goes on with the result, only once the parent
+  has gone on with it.
+- A lane started on its own has no line, sits at the list's top level, and ties its own
+  children the same way.
+- Where a line passes a lane it does not belong to, that lane has the artboard's gap; none
+  where that lane has ended or not begun.
+- A parent hidden by the filter or by Hide returned: the lane is tied to its nearest shown
+  ancestor. One function says a lane's shown parent, tested over hidden chains.
+- Lanes, marks, the cursor, the toolbar, row height and colours stay as built.
 
 ## Close
 

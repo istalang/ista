@@ -1,0 +1,9 @@
+/* Timeline lanes: the line from a lane to the one it started */
+.ista.lanes{min-height:100vh;background:var(--code);overflow:hidden} .lanes svg{display:block}
+.ln-link{fill:none;stroke:var(--ice);stroke-opacity:.7;stroke-width:1.5;stroke-dasharray:1.5 3.5;stroke-linecap:round} .ln-link.ln-dim{stroke:var(--mute);stroke-opacity:.8}
+.ln-cut{stroke:var(--code);stroke-width:10;fill:none}
+.ln-sel{fill:var(--ice-t)} .ln-rule{stroke:var(--line);fill:none} .ln-time{fill:var(--mute);font-size:13px} .ln-name{fill:var(--ink);font-size:14px} .ln-name.ln-dim{fill:var(--mute)}
+.ln-bar{fill:color-mix(in oklab,var(--ice) 13%,var(--code));stroke:var(--ice-l)} .ln-wait{stroke:var(--ice-l);stroke-width:1.5;fill:none} .ln-run{stroke:var(--ice);stroke-width:4;stroke-linecap:round;fill:none}
+.ln-save{fill:var(--ice)} .ln-await{fill:var(--code);stroke:var(--ice);stroke-width:2.5} .ln-done{fill:var(--ok)}
+.ln-wait.ln-dim,.ln-run.ln-dim,.ln-await.ln-dim{stroke:var(--line3)}
+.ln-head{stroke:var(--ink);stroke-width:2} .ln-flag{fill:var(--ink)} .ln-at{fill:var(--ink);stroke:var(--code);stroke-width:2.5}

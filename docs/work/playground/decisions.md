@@ -741,3 +741,18 @@ away no page is rebuilt for his look; rebuilds are only what QA needs.
 
 - `playground/package.json` pins production with `export NODE_ENV=…`, which Windows' cmd lacks. Left: the package is built on macOS and Linux only. Say so if it must build on Windows.
 
+## Three phases from your message of 2027-01-01 (new design, Step into, Step back)
+
+**Question.** How to read "Step back goes exactly to the point it started", and how much process three more changes get.
+
+**Decided.**
+- Step back undoes the last step forward, whichever it was (over, into, out): it returns to the place that step began. With no step before it (a place clicked or dragged to), it goes to the place Step over would have come from.
+- Step into a step that starts a context stands in the new context and selects it; Step over stays; Step out unchanged; Next context removed with its key.
+- P14 (stepping) after P13's open fix, with a reviewer; P15 (editor restyle) with no examiner; P16 (lane lines) with a reviewer. One more round of the final QA and of the merge review covers all three.
+
+**Why.** You named Step over alone, but a Step back that undoes over and not into would feel as broken as now. P15 is a restyle you judge by eye.
+
+**Alternatives.** Step back as the inverse of Step over only; one phase for all three (they touch different folders, so they run in parallel).
+
+**Where it shows.** `plan.md` § P14, P15, P16.
+
