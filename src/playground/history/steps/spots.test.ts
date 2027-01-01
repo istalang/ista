@@ -5,21 +5,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { Site, SiteWords } from '../../../runtime/observer/sites.ts';
+import { at, stretch } from './sites.test-kit.ts';
 import { isOnLinesOf, isSameSpot, isWithinWordsOf } from './spots.ts';
-
-const module = '/pkg/main';
-const at = (line: number, column: number, words?: SiteWords): Site => ({
-  function: `${module}.main`,
-  module,
-  line,
-  column,
-  ...(words === undefined ? {} : { words }),
-});
-const stretch = (from: readonly [number, number], to: readonly [number, number]): SiteWords => ({
-  from: { line: from[0], column: from[1] },
-  to: { line: to[0], column: to[1] },
-});
 
 const point = fc.tuple(fc.integer({ min: 1, max: 6 }), fc.integer({ min: 1, max: 12 }));
 /** A site standing on words, which end after they begin. */

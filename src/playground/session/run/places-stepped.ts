@@ -96,8 +96,8 @@ function ranWhole(way: StepWay, standing: StoodOn, landed: number | undefined): 
     : { from: stood, to: landed ?? Number.POSITIVE_INFINITY };
 }
 
-/** A line another stream ran, as a step looks for one. */
-interface LineSought extends Pick<StepAsked, 'paths'> {
+/** A stand another stream began, as a step looks for one. */
+interface StandSought extends Pick<StepAsked, 'paths'> {
   readonly of: (stream: string) => boolean;
   /** The moment it is sought past, or with `back` before. */
   readonly moment: number;
@@ -127,14 +127,14 @@ export class PlacesStepped {
   of(asked: StepAsked): Place | undefined {
     const { way, of, from, paths } = asked;
     if (way === 'context') {
-      return this.#lineOf({ of: ofAnotherTrack(of), moment: from?.moment ?? -1, paths });
+      return this.#standOf({ of: ofAnotherTrack(of), moment: from?.moment ?? -1, paths });
     }
     const stream = streamOf(this.stoodBy(asked));
     const steps = this.#seams.outline(stream);
     const standing = this.#standing(stream, steps, from);
     if (standing === nowhere && way !== 'back' && 'job' in ranOf(stream)) {
       const began = from ?? this.#seams.moments().find((each) => each.stream === stream);
-      return began && this.#lineOf({ of: onTrack(of), moment: began.moment - 1, paths });
+      return began && this.#standOf({ of: onTrack(of), moment: began.moment - 1, paths });
     }
     const landed = stepLanded(steps, standing, way, paths);
     const stands = standsShown(steps, paths);
@@ -147,7 +147,7 @@ export class PlacesStepped {
     return own.moment < beside.moment === (way === 'back') ? beside : own;
   }
 
-  /** The nearest line another stream of the track ran, for the step `own` of one (the banner). */
+  /** The nearest stand another stream of the track began, for the step `own` of one (the banner). */
   #beside(
     { from, after, paths }: StepAsked,
     { way, stream, standing, landed }: OwnStep,
@@ -161,7 +161,7 @@ export class PlacesStepped {
     // Forward, only a step into enters a job: over and out come to a line of the one stepping,
     // or from a job's end to its context's.
     const enters = back || way === 'into';
-    return this.#lineOf({
+    return this.#standOf({
       of: (each) =>
         isBeside(each) &&
         (enters || !('job' in ranOf(each))) &&
@@ -246,27 +246,27 @@ export class PlacesStepped {
   }
 
   /**
-   * The first line of the next stretch, of the streams `of` says, that ran one past the moment
-   * numbered `moment`; with `back`, the last line of the last such stretch before it.
+   * The first stand of the next stretch, of the streams `of` says, that began one past the moment
+   * numbered `moment`; with `back`, the last stand of the last such stretch before it.
    */
-  #lineOf({ of, moment, paths, back = false, not }: LineSought): Place | undefined {
+  #standOf({ of, moment, paths, back = false, not }: StandSought): Place | undefined {
     const stretches = stretchesOf(this.#seams.moments());
     const owned = stepsOwned(stretches);
     const streams = new Map<string, readonly Stand[]>();
-    const lines = (stretch: Stretch) => {
+    const begun = (stretch: Stretch) => {
       const stood =
         streams.get(stretch.stream) ?? standsShown(this.#seams.outline(stretch.stream), paths);
       streams.set(stretch.stream, stood);
       const its = among(stood, owned.get(stretch));
       return not === undefined ? its : its.filter(({ site }) => !isWithinWordsOf(site, not));
     };
-    const sought = { of, ran: (stretch: Stretch) => lines(stretch).length > 0 };
+    const sought = { of, ran: (stretch: Stretch) => begun(stretch).length > 0 };
     const found = back
       ? stretchBefore(stretches, moment, sought)
       : nextStretch(stretches, moment, sought);
-    const line = found === undefined ? undefined : lines(found).at(back ? -1 : 0);
-    return found === undefined || line === undefined
+    const stand = found === undefined ? undefined : begun(found).at(back ? -1 : 0);
+    return found === undefined || stand === undefined
       ? undefined
-      : this.#placeAt(found.stream, streams.get(found.stream) ?? [], line.step);
+      : this.#placeAt(found.stream, streams.get(found.stream) ?? [], stand.step);
   }
 }

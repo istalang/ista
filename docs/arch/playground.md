@@ -251,11 +251,15 @@ stands, for what already ran and for what the step lets run alike.
   it: its own code where its path is shown, else the block's. An operator is no call anyone
   wrote, so no stand. A statement stands on the first call it wrote, which is no second stand.
   Which words a stand is of, the build says (docs/arch/codegen.md, "Recording"); a `Site` carries
-  them (`words`), and the editor marks them over the line's mark, every line of a call's block.
+  them (`words`), and the editor marks them over the line's mark, every line of a call's block,
+  the line marked being the one they begin on.
 - **One rule says whether two stands are the same spot** (`isSameSpot`, `history/steps/spots.ts`), and beside it what a
   call's words hold (`isWithinWordsOf`) and which lines a wait may be on (`isOnLinesOf`): nothing
   else compares lines. A breakpoint stays a line's, and stops at its first statement.
-
+- **A stop says its words too,** said once, where the session makes a moment
+  (`session/record/named.ts` `frameSite`): a frame stands on the last stand it began, and a wait
+  or an end, which say their own place, take the words of the frame they are in (`onWordsOf`). A
+  page reads `Moment.site` and a frame's `site` as they are, the present and looking back alike.
 - **One rule of where a step lands** (`src/playground/history/steps/stepping.ts`), over the record's
   calls and lines: over, back and out go by the frame stood in and its callers, into by the first
   line begun under it. A block of a path shown that code of a hidden one calls is entered by into,

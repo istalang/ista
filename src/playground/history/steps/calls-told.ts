@@ -1,6 +1,6 @@
 /**
  * Who called whom in a stream, read off the steps held of it: the one reading of its calls, for
- * where a step lands (stepping.ts) and the line a call that ended leaves stood on (lines.ts).
+ * where a step lands (stepping.ts) and the stand a call that ended leaves stood on (stands.ts).
  */
 
 import { memo } from '../../../foundation/structures/memo/index.ts';

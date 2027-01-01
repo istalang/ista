@@ -59,7 +59,7 @@ import type { TimeTold } from '../../protocol/values/time-told.ts';
 import type { FrameHeld } from '../../record/calls-held.ts';
 import { type StepsKept, type StreamState, StreamSteps } from '../../record/stream-steps.ts';
 import { fieldsLogged } from './log-fields.ts';
-import { functionName, functionNamed, statementSite } from './named.ts';
+import { frameSite, functionName, functionNamed } from './named.ts';
 import { frameRead, outlined, stepRead } from './shown-steps.ts';
 import { type Reading, readValue } from './shown-values.ts';
 
@@ -103,8 +103,8 @@ export interface StoodAt {
  */
 function siteShown(stack: readonly FrameHeld[], names: RecordNames): Site | undefined {
   return stack
-    .flatMap(({ function: called, at }) =>
-      at === undefined ? [] : [statementSite(names, called, at)],
+    .flatMap(({ function: called, at, wrote }) =>
+      at === undefined ? [] : [frameSite(names, called, { at, wrote })],
     )
     .find((site) => site !== undefined && !isOfStd(site.module));
 }

@@ -16,8 +16,9 @@
  *   was rejected: a stand would move once the call after it is told.
  * - **A call whose value is what the next call calls is no stand:** `try { … }` of
  *   `try { … } catch fn(e): …`, `f(x)` of `f(x)(y)`. The call of its value stands for both, on
- *   all their words: one construct to a reader, stepped once. Told by their spans: the outer call
- *   begins where the inner does and is no method's, whose receiver would begin it too.
+ *   all their words: one construct to a reader, stepped once. Lowering says which call continues
+ *   another (`continuesCall`): guessing it from spans that begin alike took a call of a field
+ *   (`made(1).run(2)`) for one.
  * - **Any other statement stands on its first line alone:** the body of an `if` or a loop is
  *   other statements'.
  */
@@ -54,24 +55,24 @@ function firstCallOf({ instructions }: CodeFunction, at: number): number | undef
 }
 
 /**
- * The call standing for the written call at `at` of `entry`: the outermost of those calling its
- * value in turn (the banner), itself where none does.
+ * By each written call of `entry` another continues (`continuesCall`), the call continuing it:
+ * the written call before it whose span begins where its own does.
  */
-function standingFor({ instructions, spans }: CodeFunction, at: number): number {
-  let standing = at;
-  for (let next = at + 1; next < instructions.length; next += 1) {
-    const [inner, outer, call] = [spans[standing], spans[next], instructions[next]];
-    if (
-      isWrittenCall(call) &&
-      call.wordsFrom === undefined &&
-      inner !== undefined &&
-      outer?.start === inner.start &&
-      outer.end > inner.end
-    ) {
-      standing = next;
+function continuations({ instructions, spans }: CodeFunction): ReadonlyMap<number, number> {
+  const continuedBy = new Map<number, number>();
+  /** By where a span begins, the last written call of it so far. */
+  const lastFrom = new Map<number, number>();
+  for (const [at, instruction] of instructions.entries()) {
+    const start = spans[at]?.start;
+    if (isWrittenCall(instruction) && start !== undefined) {
+      const continued = instruction.continuesCall ? lastFrom.get(start) : undefined;
+      if (continued !== undefined) {
+        continuedBy.set(continued, at);
+      }
+      lastFrom.set(start, at);
     }
   }
-  return standing;
+  return continuedBy;
 }
 
 /** Each stand of `entry`, by its instruction; `lineStarts` are its module's. */
@@ -87,21 +88,25 @@ export function standsOf(entry: CodeFunction, lineStarts: readonly number[]): St
     const next = lineStarts[lastIndexAtMost(lineStarts, (start) => start, offset) + 1];
     return next === undefined ? Number.POSITIVE_INFINITY : next - 1;
   };
+  const continuedBy = continuations(entry);
+  /** The call standing for the written call at `at`: the last of those continuing it in turn. */
+  const standingFor = (at: number): number => {
+    let standing = at;
+    for (let by = continuedBy.get(at); by !== undefined; by = continuedBy.get(by)) {
+      standing = by;
+    }
+    return standing;
+  };
   /** By statement: the call it stands on. */
   const first = new Map<number, number>();
   /** The calls that are no stand of their own: a statement's, or one another stands for. */
-  const stoodFor = new Set<number>();
+  const stoodFor = new Set<number>(continuedBy.keys());
   for (const [at, instruction] of instructions.entries()) {
-    if (isWrittenCall(instruction)) {
-      const standing = standingFor(entry, at);
-      if (standing !== at) {
-        stoodFor.add(at);
-      }
-    }
     const call = instruction.kind === 'statement' ? firstCallOf(entry, at) : undefined;
     if (call !== undefined) {
-      first.set(at, standingFor(entry, call));
-      stoodFor.add(call).add(standingFor(entry, call));
+      const standing = standingFor(call);
+      first.set(at, standing);
+      stoodFor.add(standing);
     }
   }
   return instructions.flatMap((instruction, at): Stand[] => {

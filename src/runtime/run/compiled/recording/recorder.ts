@@ -82,7 +82,7 @@ export class Recorder {
   #top: Told;
   /** The frame whose code said its next call is one its author wrote; none once that call began. */
   #announced: Told;
-  /** The instruction of that frame's function that wrote the call. */
+  /** The instruction of that frame's function that wrote the call: a field beside it, so a call allocates nothing to say it. */
   #announcedAt = 0;
 
   /** The recorder of `run`, telling the stream `to`, and `streamOf` each job it serves, if any. */

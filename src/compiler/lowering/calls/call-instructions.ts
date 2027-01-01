@@ -19,6 +19,8 @@ import type { CodeContext } from '../context.ts';
  */
 export interface WrittenCall {
   readonly wordsFrom: number;
+  /** Whether what it calls is another written call's value (`continuesCall`). */
+  readonly continuesCall: boolean;
 }
 
 /** What marks `written` on a call's instruction; nothing for one nobody wrote. */
@@ -28,6 +30,7 @@ const writtenMarks = (written: WrittenCall | undefined) =>
     : {
         written: true as const,
         ...(written.wordsFrom > 0 ? { wordsFrom: written.wordsFrom } : {}),
+        ...(written.continuesCall ? { continuesCall: true as const } : {}),
       };
 
 /** A call to write: where it is written, what it calls, and its arguments. */

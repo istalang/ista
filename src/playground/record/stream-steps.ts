@@ -344,6 +344,7 @@ export class StreamSteps {
       }
       for (const frame of this.#before.values()) {
         frame.at = undefined;
+        frame.wrote = undefined;
         frame.variables.clear();
       }
     }

@@ -177,3 +177,60 @@ describe('a step out and a step back, within a line', () => {
     ]);
   });
 });
+
+/** A chain on a name, a call of a function a field holds, a wait, and two calls an operator joins. */
+const waiting = program(
+  "from '/std/time' import * as time",
+  'struct Maker { run: fn(Int) -> Int }',
+  'fn bar(n: Int) -> Int: n + 1',
+  'fn made(n: Int) -> Maker: Maker{run: fn x: x + n}',
+  'live async fn main() -> Int:',
+  '  const xs = [1, 2]',
+  '  const n = xs.map { it + 1 }.length()',
+  '  const m = made(1).run(2)',
+  '  await time.delay(1h)',
+  '  bar(1) + bar(2) + n + m',
+);
+
+describe('what a call is called on', () => {
+  it('is read with the call where it is a name, and is a step of its own where it is a call', async () => {
+    const tested = session(testing, waiting);
+    await tested.startMain();
+    await tested.ended();
+    expect(await tested.wordsWalked(times(8, 'over'), main, undefined)).toEqual([
+      'const xs = [1, 2]',
+      'xs.map { it + 1 }',
+      'length()',
+      // A function a field holds, called on what another call gave: two steps, as a method's.
+      'made(1)',
+      'run(2)',
+      'time.delay(1h)',
+      'bar(1)',
+      'bar(2)',
+    ]);
+  });
+});
+
+describe('a stop, as the session tells it', () => {
+  it('says the words it stands on: a wait its call, an end the last call made', async () => {
+    const tested = session(testing, waiting);
+    await tested.startMain();
+    const { moments } = await tested.ended();
+    const own = moments.filter((moment) => moment.stream === 'start:main');
+    const awaited = own.find(({ what }) => what.kind === 'awaited');
+    expect(tested.wordsOf(awaited?.site)).toBe('time.delay(1h)');
+    expect(tested.wordsOf(own.at(-1)?.site)).toBe('bar(2)');
+  });
+
+  it('says of each the words its record gives the stand it stopped on', async () => {
+    const tested = session(testing, written);
+    await tested.startMain();
+    const { moments } = await tested.ended();
+    const said = moments.filter(({ site }) => site !== undefined);
+    expect(said.length).toBeGreaterThan(0);
+    const stood = await Promise.all(
+      said.map(async ({ moment }) => (await tested.standAt({ moment }))?.words),
+    );
+    expect(said.map(({ site }) => site?.words)).toEqual(stood);
+  });
+});

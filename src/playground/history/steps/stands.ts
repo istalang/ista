@@ -19,6 +19,7 @@
  *   or of nothing where every one is: stood in code not shown, a step goes on through it.
  */
 
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { Site } from '../../../runtime/observer/sites.ts';
 import { isPathShown, type PathsShown } from '../../protocol/seen/paths-shown.ts';
 import { callsIn } from './calls-told.ts';
@@ -63,22 +64,17 @@ export interface Stand {
 const standsRead = new WeakMap<readonly StepOutline[], readonly Stand[]>();
 
 /** The stands among `steps`, in their order. */
-export function standsOf(steps: readonly StepOutline[]): readonly Stand[] {
-  const known = standsRead.get(steps);
-  if (known !== undefined) {
-    return known;
-  }
-  const read = steps.flatMap((each): Stand[] => {
-    if (each.kind === 'statement' && each.site !== undefined) {
-      return [{ step: each.step, frame: each.frame, site: each.site }];
-    }
-    return each.kind === 'call' && each.site !== undefined && each.parent !== undefined
-      ? [{ step: each.step, frame: each.parent, site: each.site }]
-      : [];
-  });
-  standsRead.set(steps, read);
-  return read;
-}
+export const standsOf = (steps: readonly StepOutline[]): readonly Stand[] =>
+  memo(standsRead, steps, () =>
+    steps.flatMap((each): Stand[] => {
+      if (each.kind === 'statement' && each.site !== undefined) {
+        return [{ step: each.step, frame: each.frame, site: each.site }];
+      }
+      return each.kind === 'call' && each.site !== undefined && each.parent !== undefined
+        ? [{ step: each.step, frame: each.parent, site: each.site }]
+        : [];
+    }),
+  );
 
 /** The stands a step may stand on, of those among `steps`: those of the paths `paths` shows. */
 export const standsShown = (steps: readonly StepOutline[], paths: PathsShown): readonly Stand[] =>

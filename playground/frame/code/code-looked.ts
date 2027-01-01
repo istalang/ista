@@ -19,8 +19,6 @@ import {
   type Site,
   standingLine,
   standStoodOn,
-  standStoppedOn,
-  standsOf,
   streamOf,
   type Viewed,
 } from '@istalang/ista/playground';
@@ -82,18 +80,6 @@ function useMarks(now: Viewed, ran: readonly RecordedStep[], at: Site | undefine
   return lookedAt(now) === undefined ? standing : replayed;
 }
 
-/**
- * Where what `ran` leads to stood: at a moment the line it says, `said`, with the words of the
- * stand it stopped on; at a step, its stand.
- */
-function stoodThen(said: Site | undefined, ran: readonly RecordedStep[]): Site | undefined {
-  if (said === undefined) {
-    return standStoodOn(ran)?.site;
-  }
-  const { words } = standStoppedOn(standsOf(ran), said)?.site ?? {};
-  return words === undefined ? said : { ...said, words };
-}
-
 /** The code as `session`'s page looks at it now. */
 export function useCodeLooked(session: Pick<BaseSession, 'command' | 'now'>): CodeLooked {
   const { now } = session;
@@ -103,7 +89,7 @@ export function useCodeLooked(session: Pick<BaseSession, 'command' | 'now'>): Co
   // A step stands on its line, or where it ended a call on its caller's; a moment says its own, whatever its record still holds.
   const said = position?.step === undefined ? looked?.moment.site : undefined;
   const ran = steps ?? noSteps;
-  const at = looked === undefined ? standingLine(now) : stoodThen(said, ran);
+  const at = looked === undefined ? standingLine(now) : (said ?? standStoodOn(ran)?.site);
   const marks = useMarks(now, ran, at);
   const isRead = position?.step === undefined || steps !== undefined;
   return { marks, at, isRead, old: mayHaveMoved(now) };

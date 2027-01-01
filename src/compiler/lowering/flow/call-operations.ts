@@ -17,7 +17,7 @@ import type {
 } from '../../checker/surface/flow/flow-ir.ts';
 import type { ParameterSlot, Type } from '../../checker/types/type/index.ts';
 import type { Call } from '../../syntax/expressions/calls/index.ts';
-import { ownWordsFrom } from '../../syntax/expressions/calls/readings.ts';
+import { callsValueOfCall, ownWordsFrom } from '../../syntax/expressions/calls/readings.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { emitCall, type WrittenCall } from '../calls/call-instructions.ts';
 import { type ContextGiven, withContext } from '../calls/contexts.ts';
@@ -46,15 +46,14 @@ function calleeParameters(type: Type): readonly ParameterSlot[] {
  */
 function toldWritten(
   writer: FlowWriter,
-  operation: OperationOf<'call' | 'callValue'>,
+  { written, site }: Pick<OperationOf<'call' | 'callValue'>, 'written' | 'site'>,
 ): WrittenCall | undefined {
-  const { written, site } = operation;
   if (!(written && writer.context.recorded)) {
     return undefined;
   }
-  // A method's alone: a function named through its module (`time.delay`) has no receiver to pass.
-  const isMethod = operation.op === 'call' && operation.call.receiver !== undefined;
-  return { wordsFrom: isMethod && site.kind === 'Call' ? ownWordsFrom(site as Call) : 0 };
+  return site.kind === 'Call'
+    ? { wordsFrom: ownWordsFrom(site as Call), continuesCall: callsValueOfCall(site as Call) }
+    : { wordsFrom: 0, continuesCall: false };
 }
 
 export function called(writer: FlowWriter, operation: OperationOf<'call'>): void {

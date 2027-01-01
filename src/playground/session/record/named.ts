@@ -81,3 +81,19 @@ export function statementSite(names: RecordNames, index: number, at: number): Si
   const stand = source.stands && standAt(source.stands, at);
   return sitedAt(placed, source.offsets[at] ?? source.offset, stand);
 }
+
+/**
+ * Where a frame of function `index` stands, at the statement at its instruction `at`, having
+ * written the call at `wrote` since, if any: where that statement is, on the words of the last
+ * stand it began, that call's or else the statement's own. The one answer of where a frame, and
+ * so a stop, stands.
+ */
+export function frameSite(
+  names: RecordNames,
+  index: number,
+  { at, wrote }: { readonly at: number; readonly wrote: number | undefined },
+): Site | undefined {
+  const statement = statementSite(names, index, at);
+  const { words } = (wrote === undefined ? undefined : standSite(names, index, wrote)) ?? {};
+  return statement === undefined || words === undefined ? statement : { ...statement, words };
+}

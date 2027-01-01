@@ -49,3 +49,10 @@ export const isOnLinesOf = (stand: Site, at: Site | undefined): boolean =>
   stand.module === at?.module &&
   at.line >= Math.min(stand.line, wordsOf(stand).from.line) &&
   at.line <= (stand.words?.to.line ?? stand.line);
+
+/**
+ * `said`, where a wait says it is, on the words of the stand `stood` its frame stands on, where
+ * it is on a line of them: a wait says its own place, and no words.
+ */
+export const onWordsOf = (said: Site, stood: Site | undefined): Site =>
+  stood?.words !== undefined && isOnLinesOf(stood, said) ? { ...said, words: stood.words } : said;

@@ -38,6 +38,8 @@
  *   whose line it is told to have ended on.
  */
 
+import type { Site } from '../../../runtime/observer/sites.ts';
+import { onWordsOf } from '../../history/steps/spots.ts';
 import { waitStoodOn } from '../../history/waits-stood.ts';
 import {
   type Awaited,
@@ -148,6 +150,14 @@ interface Stream {
   saved: MomentWhat | undefined;
 }
 
+/**
+ * `stood`, at the place `said` of it, a wait's or an end's own, on the words its stream stands on
+ * there (../../history/steps/spots.ts `onWordsOf`): every moment says its words one way.
+ */
+const saidAt = (stood: StoodAt, said: Site | undefined): StoodAt => ({
+  ...stood,
+  site: said && onWordsOf(said, stood.site),
+});
 export class Moments {
   readonly #seams: MomentSeams;
   readonly #streams = new Map<string, Stream>();
@@ -192,7 +202,7 @@ export class Moments {
       ...lead.map((what) => ({ what, at: before })),
       ...answered.map(({ wait, on, outcome }) => ({
         what: { kind: 'answered', on, ...(outcome === undefined ? {} : { outcome }) } as const,
-        at: { ...before, site: wait.site },
+        at: saidAt(before, wait.site),
       })),
       ...rest.map((what) => ({ what, at: now })),
     ];
@@ -218,9 +228,9 @@ export class Moments {
   ): void {
     const stream = this.#stream(of);
     const stoodOn = waitStoodOn(waits.map(({ wait }) => wait));
-    const at = { ...now, site: stoodOn?.site ?? now.site };
+    const at = saidAt(now, stoodOn?.site ?? now.site);
     if (end !== undefined) {
-      const ended = end.at === undefined ? now : { ...now, site: end.at.site };
+      const ended = end.at === undefined ? now : saidAt(now, end.at.site);
       this.#happens(of, ended, () => ({ kind: end.what }), left);
     } else if (stops) {
       this.#happens(of, at, () => ({ kind: 'awaited' }), left);

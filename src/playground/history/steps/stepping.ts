@@ -20,7 +20,7 @@
  * - **Into goes by all a frame leads to** as well: the first stand begun under it, so a block
  *   shown that code not shown calls is entered all the same, and a call stood on is entered where
  *   its code is shown. With none to enter it is the next stand, as over.
- * - **Out lands as the call ends,** on the line that made it (lines.ts), the call's work done.
+ * - **Out lands as the call ends,** on the stand that made it (stands.ts), the call's work done.
  * - **No step stays on its place:** what a frame begins over and over with nothing else of its
  *   own between (a loop's header whose body is empty, or is another frame's) is one place to go
  *   over, and one to come back to, where it began.

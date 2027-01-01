@@ -16,7 +16,14 @@ import type {
 } from '../../protocol/record/record-protocol.ts';
 import type { FrameHeld } from '../../record/calls-held.ts';
 import type { StepRead } from '../../record/steps-read.ts';
-import { functionName, functionNamed, standSite, statementSite, variableName } from './named.ts';
+import {
+  frameSite,
+  functionName,
+  functionNamed,
+  standSite,
+  statementSite,
+  variableName,
+} from './named.ts';
 import { type Reading, readValue } from './shown-values.ts';
 
 /** `read` with its values left out: what a step goes by. Nothing is placed with no build's names. */
@@ -89,7 +96,10 @@ export function frameRead(held: FrameHeld, reading: Reading): FrameShown {
   return {
     frame: held.frame,
     function: functionName(names, held.function),
-    site: held.at === undefined ? undefined : statementSite(names, held.function, held.at),
+    site:
+      held.at === undefined
+        ? undefined
+        : frameSite(names, held.function, { at: held.at, wrote: held.wrote }),
     variables: [...held.variables]
       .sort(([first], [second]) => first - second)
       .map(([variable, value]) => ({

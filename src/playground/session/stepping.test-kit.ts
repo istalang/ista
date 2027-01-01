@@ -111,11 +111,10 @@ export function session(
       : standStoodOn(await stepsTo(moment.stream, place.step))?.site;
   };
   /**
-   * The words `place` stands on, as the program wrote them, a line break said `⏎`; of another
+   * The words `site` stands on, as the program wrote them, a line break said `⏎`; of another
    * module than the program's, the module and the line.
    */
-  const wordsAt = async (place: Place | undefined): Promise<string> => {
-    const site = await standAt(place);
+  const wordsOf = (site: Site | undefined): string => {
     if (site?.words === undefined) {
       return 'nowhere';
     }
@@ -132,6 +131,7 @@ export function session(
       .map((line) => line.trim())
       .join('⏎');
   };
+  const wordsAt = async (place: Place | undefined) => wordsOf(await standAt(place));
   const step = (
     way: StepWay | 'context',
     of: RanBy,
@@ -207,7 +207,7 @@ export function session(
     }
     throw new Error(`No step stands on ${words}`);
   };
-  return { ...tested, step, at, atWords, standAt, lineAt, walked, wordsWalked };
+  return { ...tested, step, at, atWords, standAt, lineAt, walked, wordsOf, wordsWalked };
 }
 
 export const times = <Way>(count: number, way: Way): Way[] =>
