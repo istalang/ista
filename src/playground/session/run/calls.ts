@@ -8,7 +8,7 @@
  *   synchronous call is done as it is told answered: the program never waited for the session.
  * - **Checked before it is held** (build/input-check.ts): a module's answer that doesn't fit its
  *   call's type is held as the crash it would be.
- * - **Unanswered:** a call open as the run ended was never answered, and so is one the
+ * - **Unanswered:** a call open or held as the run ended was never answered, and so is one the
  *   program let go of once a crash was let through: that is the crash unwinding what awaited
  *   beside it, not the program choosing.
  * - **Who made it** is whose code called: a start's, a context's own, or a job's
@@ -239,10 +239,11 @@ export class Calls {
     );
   }
 
-  /** The run ended: every call still open was never answered. */
+  /** The run ended: every call still open was never answered, nor one whose answer never passed. */
   runEnded(): void {
+    this.#held.length = 0;
     for (const { call, state } of [...this.#calls.values()]) {
-      if (state === 'open') {
+      if (state === 'open' || state === 'held') {
         this.#change(call, () => ({
           state: 'unanswered',
           endedWhere: this.#seams.where(undefined),

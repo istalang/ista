@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { fixtureBuild } from '../testing/fixture.test-kit.ts';
 import { buildOf, program } from '../testing/program-build.test-kit.ts';
 import { int } from './record/statement-record.test-kit.ts';
-import { nameOf, sessionTest } from './session.test-kit.ts';
+import { nameOf, sessionTest, startedAt } from './session.test-kit.ts';
 
 let tested: ReturnType<typeof sessionTest> | undefined;
 
@@ -225,6 +225,37 @@ describe('a call open when its run crashed', () => {
     expect(calls.get(2)?.outcome).toBeUndefined();
     const late = await send({ kind: 'answer', call: 2, outcome: { kind: 'value', json: '1' } });
     expect(late).toMatchObject({ kind: 'refused' });
+  });
+});
+
+describe('an answer held as its run ended', () => {
+  it('never passed: its call stands as never answered, and nothing is offered to let through', async () => {
+    const { done, startMain, leftToPerson, callIs, ended } = testing(buildOf(asking));
+    await startMain();
+    await leftToPerson(2);
+    await done({ kind: 'pause' });
+    await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '40' } });
+    await callIs(1, 'held');
+    await done({ kind: 'stop' });
+    const { calls, next } = await ended();
+    expect(calls.get(1)).toMatchObject({ state: 'unanswered', toAnswer: false });
+    expect(calls.get(1)?.endedWhere).toBeDefined();
+    expect(next).toMatchObject({ held: [] });
+    expect(next?.step).toBeUndefined();
+  });
+});
+
+describe('a start that is refused', () => {
+  it('leaves the clock of the run that ended where it ended', async () => {
+    let now = startedAt;
+    const { send, startMain, ended, view } = testing(buildOf(counting(1)), { realNow: () => now });
+    await startMain();
+    const { clock } = await ended();
+    now += 60_000;
+    expect(
+      await send({ kind: 'start', function: '/pkg/main.missing()', arguments: '[]' }),
+    ).toMatchObject({ kind: 'refused' });
+    expect(view.get().clock).toBe(clock);
   });
 });
 

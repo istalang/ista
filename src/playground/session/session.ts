@@ -241,9 +241,6 @@ export class Session {
 
   async #start(asked: CommandOf<'start'>, by: StartedBy): Promise<Answered<'start'>> {
     const isLive = this.#run.life === 'live';
-    if (!isLive) {
-      this.#pacing.begins(this.#seams.realNow());
-    }
     const { taken, isMaking } = this.#builds;
     const check = this.#kept.checks?.arguments;
     const kind = startKind(taken, asked, { by, isLive, isMaking, check });
@@ -279,6 +276,7 @@ export class Session {
     by: StartedBy,
   ): Answered<'start'> {
     if (this.#run.life !== 'live') {
+      this.#pacing.begins(this.#seams.realNow());
       this.#run = { life: 'live', runner, starts: 0, isServing: false };
     }
     const live = this.#run;
@@ -418,6 +416,7 @@ export class Session {
     }
     // Last: a step under way comes to where the run ended before it is left.
     this.#letGo(run);
+    this.#pacing.over();
     this.#tellRun();
   }
 
