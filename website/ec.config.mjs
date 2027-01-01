@@ -1,5 +1,5 @@
 /**
- * How code blocks are drawn, in the docs and on the landing. Expressive Code reads its options from
+ * How the docs' code blocks are drawn. Expressive Code reads its options from
  * here, since a plugin can't be passed to its component through Astro's own configuration.
  *
  * `ista` blocks are coloured by the compiler (src/code-blocks/); Shiki, which knows the other

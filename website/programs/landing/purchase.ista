@@ -19,7 +19,6 @@ ista fn decide(verdict: Verdict): verdicts.send(verdict)
 ista fn cancel(reason: String): cancels.send(reason)
 # end
 
-# part: purchase
 ista async fn purchase(req: Purchase) -> String:
   askForReview("cfo", req)
   const deadline = time.delay(5d)
@@ -36,18 +35,3 @@ ista async fn purchase(req: Purchase) -> String:
   match chargeCard(req.id, req.amount):
     case Ok(receipt): `paid: ${receipt}`
     case Err(error): `failed: ${error.message}`
-
-# end
-
-# part: race
-ista async fn outcome(req: Purchase) -> String:
-  askForReview("cfo", req)
-  const deadline = time.delay(5d)
-
-  # whichever is first; the others are let go of
-  await select:
-    case verdicts.receive() as verdict:
-      `answered by ${verdict.role}`
-    case cancels.receive() as reason: `cancelled: ${reason}`
-    case deadline: "expired"
-# end

@@ -1,6 +1,6 @@
 /*
  * The landing's look, over the palette and type of styles/theme.css: its text, its width, a panel
- * and its bar. A tone (`data-tone`) colours a marked line of code.
+ * and its bar, and the button it most wants pressed.
  */
 
 *,
@@ -91,14 +91,6 @@ em {
   border-radius: 6px;
 }
 
-[data-tone="ice"] {
-  --tone: var(--ice);
-}
-
-[data-tone="error"] {
-  --tone: var(--error);
-}
-
 .wide {
   width: 100%;
   max-width: 1264px;
@@ -127,6 +119,25 @@ em {
   border-radius: 14px;
   background: var(--surface);
   overflow: hidden;
+}
+
+.main-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 0 24px;
+  border-radius: 11px;
+  background: var(--ice);
+  /* Dark on ice, hovered or not: a link's own hover colour must never reach it. */
+  color: var(--on-ice);
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.main-button:hover {
+  background: var(--ice-light);
 }
 
 .panel-bar {

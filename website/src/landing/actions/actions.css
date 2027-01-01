@@ -6,25 +6,6 @@
   gap: 12px;
 }
 
-.main-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 54px;
-  padding: 0 24px;
-  border-radius: 11px;
-  background: var(--ice);
-  /* Dark on ice, hovered or not: a link's own hover colour must never reach it. */
-  color: oklch(0.2 0.03 230);
-  font-size: 17px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.main-button:hover {
-  background: oklch(0.86 0.09 220);
-}
-
 .install {
   display: inline-flex;
   align-items: center;

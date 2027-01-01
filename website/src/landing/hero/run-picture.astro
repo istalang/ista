@@ -9,7 +9,7 @@ import './run-picture.css';
 import leave from '../../playground/programs/leave.ista?raw';
 import { CodeLines } from '../code/code-lines.tsx';
 import { coloredLines } from '../code/colored-lines.ts';
-import { marksIn } from '../code/lines.ts';
+import { lineOf } from '../code/lines.ts';
 import { Lanes } from '../lanes/lanes.tsx';
 import { leaveRun } from './leave-run.ts';
 
@@ -19,10 +19,11 @@ const next = 'fn finish(';
 const stoodOn = 'case reply as decision';
 
 const file = coloredLines(leave);
-const marks = marksIn(file, [shown, next, stoodOn]);
-const line = (words: string) => marks.get(words) ?? 0;
+const first = lineOf(file, shown);
 // A blank line stands between two functions.
-const lines = file.slice(line(shown), line(next) - 1);
+const lines = file.slice(first, lineOf(file, next) - 1);
+/** The clock reads the tick the run stands at. */
+const clock = leaveRun.ticks.find(([at]) => at === leaveRun.now)?.[1];
 ---
 <div class="panel run-picture">
   <div class="run-picture-still">
@@ -31,9 +32,9 @@ const lines = file.slice(line(shown), line(next) - 1);
       <span class="run-picture-hint">Open in playground</span>
     </div>
     <div class="run-picture-body">
-      <CodeLines lines={lines} first={line(shown) + 1} marked={line(stoodOn) - line(shown)} isStill />
+      <CodeLines lines={lines} first={first + 1} marked={lineOf(lines, stoodOn)} isStill />
       <div class="run-picture-now">
-        <p class="run-picture-clock">Mon 14:20</p>
+        <p class="run-picture-clock">{clock}</p>
         <p class="run-picture-says">
           Sara’s manager approves. Her request carries on from where it was saved.
         </p>

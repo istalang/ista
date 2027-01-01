@@ -21,7 +21,8 @@ tags: [reuse, documentation, examples, highlighting]
 - print a function's or a declared type's declaration as code to read, at a glance or whole for documentation → `signatureCode`, `typeDeclarationCode` (`src/editor/language-service/signatures/declaration-code.ts`)
 
 - show a program, or a named part of its file, on a page of the site or the landing → `::program{file="…" part="…"}` in a page (`website/README.md`), `programPart` (`website/src/docs/program-parts.ts`); never a copy of its code
-- draw `ista` code on the site, coloured by the compiler → a fence in a page, `CodeLines` (`website/src/landing/code/code-lines.tsx`) on the landing
+- draw `ista` code on the site, coloured by the compiler → a fence in a page, `CodeLines` (`website/src/landing/code/code-lines.tsx`) on the landing, over `coloredLines`, or `scriptLines` (`website/src/landing/code/script-lines.ts`) for JavaScript; point at a line by its words → `lineOf` (`website/src/landing/code/lines.ts`)
+- draw a run on the landing as the playground's timeline does, still → `Lanes` (`website/src/landing/lanes/lanes.tsx`) over a written `Run` (`website/src/landing/lanes/run.ts`)
 
 ## One-way rules
 

@@ -1,26 +1,19 @@
 /** A program's lines, numbered, with the one the page is talking about marked. */
 
 import type { ColoredPiece } from './colored-lines.ts';
-import type { Lines, Tone } from './lines.ts';
+import type { Lines } from './lines.ts';
 
 interface CodeLinesProps {
   readonly lines: Lines;
   /** The index of the marked line. */
   readonly marked?: number | undefined;
-  readonly tone?: Tone | undefined;
   /** The number of the first line, where the lines are a piece of a file. */
   readonly first?: number | undefined;
   /** Drawn as a still of the playground's editor, which nothing scrolls. */
   readonly isStill?: boolean | undefined;
 }
 
-export function CodeLines({
-  lines,
-  marked,
-  tone = 'ice',
-  first = 1,
-  isStill = false,
-}: CodeLinesProps) {
+export function CodeLines({ lines, marked, first = 1, isStill = false }: CodeLinesProps) {
   return (
     // Code wider than its box scrolls, so the keyboard must reach it.
     <pre class={isStill ? 'program still' : 'program'} tabIndex={isStill ? undefined : 0}>
@@ -29,7 +22,7 @@ export function CodeLines({
           const { indent, statement } = indented(pieces);
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: a program's lines never move.
-            <span key={index} class="program-line" data-tone={index === marked ? tone : undefined}>
+            <span key={index} class="program-line" data-marked={index === marked}>
               <span class="program-number" aria-hidden="true">
                 {first + index}
               </span>

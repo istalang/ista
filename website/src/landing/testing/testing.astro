@@ -2,7 +2,7 @@
 /** Hosting and testing: what a program declares, the JavaScript that answers it, and its test, passed. */
 import './testing.css';
 import { CodeLines } from '../code/code-lines.tsx';
-import { marksIn } from '../code/lines.ts';
+import { lineOf } from '../code/lines.ts';
 import { scriptLines } from '../code/script-lines.ts';
 import { landingLines, landingProgram } from '../landing-programs.ts';
 import Section from '../section.astro';
@@ -36,7 +36,7 @@ const passed = [
     </div>
     <div class="panel">
       <div class="panel-bar">purchase.test.ista</div>
-      <CodeLines lines={test} marked={marksIn(test, [clockMoves]).get(clockMoves)} />
+      <CodeLines lines={test} marked={lineOf(test, clockMoves)} />
     </div>
     <div class="panel">
       <div class="panel-bar">ista test</div>

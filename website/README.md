@@ -61,6 +61,6 @@ A program that its page builds goes to `builds/` in its folder. Git ignores it, 
 
 - `src/playground/`: the playground page (`src/pages/playground.astro`), the UI workspace's web shell (`playground/README.md`, "The web shell") with the site's examples: each a program in `programs/`, its host modules in `hosts/`, listed in `examples.ts` and held by `runner.worker.ts` at the same addresses. React, where the rest of the site is Preact, so a TypeScript project of its own.
 - `src/docs/`: how a page becomes what its readers get (`page-text.ts`), the std's pages (`std/`), the Markdown twins, and Starlight's replaced components.
-- `src/landing/`: the landing, a folder per section with its styles; all of it is still, but the copy button and the choice of a use case. Its programs are in `programs/`, and each marked line is found by its words (`marksIn`), so a program edited past them stops the build. A run is drawn by `lanes/` from a written `Run`, with the playground's marks.
+- `src/landing/`: the landing, a folder per section with its styles; all of it is still, but the copy button and the choice of a use case. Its programs are in `programs/`, and each marked line is found by its words (`lineOf`), so a program edited past them stops the build. A run is drawn by `lanes/` from a written `Run`, with the playground's marks.
 - `src/code-blocks/`: `ista` code coloured by the compiler, for both.
 - The std's text is the std's own docstrings. Fix it there.

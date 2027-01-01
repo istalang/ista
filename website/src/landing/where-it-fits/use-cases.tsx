@@ -9,7 +9,7 @@ import type { UseCase } from './cases.ts';
 /** A use case with its program read: the lines, and the index of the marked one. */
 export interface ShownCase extends Omit<UseCase, 'program'> {
   readonly lines: Lines;
-  readonly marked: number | undefined;
+  readonly marked: number;
 }
 
 export function UseCases({ cases }: { readonly cases: readonly [ShownCase, ...ShownCase[]] }) {

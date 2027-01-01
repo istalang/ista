@@ -32,7 +32,7 @@
 }
 
 .run-picture-cover .main-button {
-  box-shadow: 0 8px 30px oklch(0.1 0.01 250 / 0.5);
+  box-shadow: 0 8px 30px color-mix(in oklch, var(--deep) 50%, transparent);
 }
 
 /* Where nothing hovers, the bar says what a touch does. */

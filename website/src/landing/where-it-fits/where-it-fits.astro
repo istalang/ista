@@ -1,7 +1,7 @@
 ---
 import '../lanes/lanes.css';
 import './where-it-fits.css';
-import { marksIn } from '../code/lines.ts';
+import { lineOf } from '../code/lines.ts';
 import { landingLines } from '../landing-programs.ts';
 import Section from '../section.astro';
 import { useCases } from './cases.ts';
@@ -13,7 +13,7 @@ const shown = useCases.map(({ program, ...rest }): ShownCase => {
     ...(index === 0 ? [] : [[]]),
     ...landingLines(program.file, part),
   ]);
-  return { ...rest, lines, marked: marksIn(lines, [program.marked]).get(program.marked) };
+  return { ...rest, lines, marked: lineOf(lines, program.marked) };
 });
 const [first, ...others] = shown;
 if (first === undefined) {

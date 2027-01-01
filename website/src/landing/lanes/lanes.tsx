@@ -4,26 +4,12 @@
  * written `Run`. Row heights are the stylesheet's (lanes.css), which places what crosses rows.
  */
 
-import type { Crossing, Run } from './run.ts';
+import { crossingsOf, type Run } from './run.ts';
 
 const indentPerDepth = 14;
 
 export function Lanes({ run }: { readonly run: Run }) {
   const at = (time: number) => `${(time / run.length) * 100}%`;
-  const crossings = (way: 'out' | 'back', all: readonly Crossing[]) =>
-    all.map(([caller, called, from, to]) => (
-      <span
-        key={`${way} ${called} ${from}`}
-        class="crossing"
-        data-way={way}
-        style={{
-          left: at(from),
-          width: at(to - from),
-          top: rowMiddle(caller),
-          height: `calc(${called - caller} * var(--lane-height))`,
-        }}
-      />
-    ));
   return (
     <div class="lanes" aria-hidden="true">
       <div class="lanes-grid">
@@ -61,8 +47,19 @@ export function Lanes({ run }: { readonly run: Run }) {
               )}
             </div>
           ))}
-          {crossings('out', run.calls)}
-          {crossings('back', run.returns)}
+          {crossingsOf(run).map(({ way, caller, called, from, to }) => (
+            <span
+              key={`${way} ${called} ${from}`}
+              class="crossing"
+              data-way={way}
+              style={{
+                left: at(from),
+                width: at(to - from),
+                top: rowMiddle(caller),
+                height: `calc(${called - caller} * var(--lane-height))`,
+              }}
+            />
+          ))}
           {run.lanes.flatMap(({ marks }, row) =>
             marks.map(([kind, time]) => (
               <span

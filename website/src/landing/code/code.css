@@ -26,9 +26,9 @@
   box-shadow: inset 2px 0 transparent;
 }
 
-.program-line[data-tone] {
-  background: color-mix(in oklab, var(--tone) 15%, transparent);
-  box-shadow: inset 2px 0 var(--tone);
+.program-line[data-marked="true"] {
+  background: color-mix(in oklab, var(--ice) 15%, transparent);
+  box-shadow: inset 2px 0 var(--ice);
 }
 
 .program-number {
@@ -51,12 +51,12 @@
   font-size: 13px;
 }
 
-.still .program-line[data-tone] {
-  background: oklch(0.1 0.008 250);
+.still .program-line[data-marked="true"] {
+  background: var(--deep);
   box-shadow: none;
 }
 
-.still [data-tone] .program-statement {
+.still [data-marked="true"] .program-statement {
   border-radius: 3px;
-  background: oklch(0.24 0.014 250);
+  background: var(--inset);
 }
