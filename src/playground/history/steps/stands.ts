@@ -53,11 +53,15 @@ export function statementsOf<Step extends StepOutline>(
   );
 }
 
-/** A step a place may stand on: the frame stood in, a call's caller's, and the words stood on. */
+/**
+ * A step a place may stand on: the frame stood in, a call's caller's, the words stood on, and
+ * whether it is a call under a statement, which begins where its statement does.
+ */
 export interface Stand {
   readonly step: number;
   readonly frame: number;
   readonly site: Site;
+  readonly isCall: boolean;
 }
 
 /** By the steps, which never change: every step of a walk asks of the same tens of thousands. */
@@ -68,10 +72,10 @@ export const standsOf = (steps: readonly StepOutline[]): readonly Stand[] =>
   memo(standsRead, steps, () =>
     steps.flatMap((each): Stand[] => {
       if (each.kind === 'statement' && each.site !== undefined) {
-        return [{ step: each.step, frame: each.frame, site: each.site }];
+        return [{ step: each.step, frame: each.frame, site: each.site, isCall: false }];
       }
       return each.kind === 'call' && each.site !== undefined && each.parent !== undefined
-        ? [{ step: each.step, frame: each.parent, site: each.site }]
+        ? [{ step: each.step, frame: each.parent, site: each.site, isCall: true }]
         : [];
     }),
   );

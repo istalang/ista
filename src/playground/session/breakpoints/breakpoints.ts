@@ -13,7 +13,8 @@
  *   what it kept, of code that may hold an error, has the only text there is.
  * - Kept by line, not by stand: a person sets a line, and its first stand is the one stopped
  *   at, once (`standLinesOf`), by where it begins or by where its words do: a statement's line
- *   and its first call's, both set, are one stop.
+ *   and its first call's, both set, are one stop. A call whose words begin where a statement
+ *   does is no stop of its own: a bare call (`xs.push(f())`) is one stop, its statement's.
  */
 
 import { isOfLibrary } from '../../../foundation/language/names/code-owner.ts';
@@ -31,32 +32,43 @@ import { Hits, type StopsAt } from './hits.ts';
 
 type BreakpointShown = EventOf<'breakpoints'>['at'][number];
 
-const standLines = new WeakMap<RecordNames, ReadonlyMap<string, ReadonlyMap<number, number>>>();
+/** What begins on the lines of a module: by line, the column of its first stand, and where its statements begin. */
+interface StandLines {
+  readonly firsts: Map<number, number>;
+  readonly statements: Set<string>;
+}
+
+const standLines = new WeakMap<RecordNames, ReadonlyMap<string, StandLines>>();
+
+const pointKey = ({ line, column }: Pick<Site, 'line' | 'column'>): string => `${line}:${column}`;
 
 /**
  * The lines a stand begins on, by module, each with the column of its first: where a statement
  * begins, and where the words of a stand do, a statement's or a call's under it. What a debugger
  * stops at of a line, whatever else begins there too.
  */
-const standLinesOf = (names: RecordNames): ReadonlyMap<string, ReadonlyMap<number, number>> =>
+const standLinesOf = (names: RecordNames): ReadonlyMap<string, StandLines> =>
   memo(standLines, names, () => {
-    const lines = new Map<string, Map<number, number>>();
-    const begins = (site: Site | undefined) => {
+    const lines = new Map<string, StandLines>();
+    const begins = (site: Site | undefined, isStatement: boolean) => {
       if (site !== undefined) {
         const { module, line, column } = site;
-        const its = lines.get(module) ?? new Map<number, number>();
-        its.set(line, Math.min(column, its.get(line) ?? column));
+        const its = lines.get(module) ?? { firsts: new Map(), statements: new Set() };
+        its.firsts.set(line, Math.min(column, its.firsts.get(line) ?? column));
+        if (isStatement) {
+          its.statements.add(pointKey(site));
+        }
         lines.set(module, its);
       }
     };
     for (const [index, statements] of names.statements.entries()) {
       for (const at of statements) {
-        begins(statementSite(names, index, at));
+        begins(statementSite(names, index, at), true);
       }
     }
     for (const [index, { stands = [] }] of names.sources.functions.entries()) {
       for (const [at] of stands) {
-        begins(standSite(names, index, at));
+        begins(standSite(names, index, at), false);
       }
     }
     return lines;
@@ -71,7 +83,7 @@ const textIn = (build: BuildHeld | undefined, module: string): string | undefine
 /** `asked` on the first line from its own that a statement of `build` begins on. */
 function placed(asked: Breakpoint, build: BuildHeld | undefined): BreakpointShown {
   const { module, line, on } = asked;
-  const next = [...(linesIn(build, module)?.keys() ?? [])]
+  const next = [...(linesIn(build, module)?.firsts.keys() ?? [])]
     .filter((each) => each >= line)
     .reduce((least, each) => Math.min(least, each), Number.POSITIVE_INFINITY);
   return Number.isFinite(next)
@@ -187,13 +199,22 @@ export class Breakpoints {
     if (this.#stops === undefined) {
       /** The column stopped at of each line, by its module. */
       const columns = new Map(
-        set.map((each) => [breakpointKey(each), linesIn(build, each.module)?.get(each.line)]),
+        set.map((each) => [
+          breakpointKey(each),
+          linesIn(build, each.module)?.firsts.get(each.line),
+        ]),
       );
       const isAt = (point: Pick<Site, 'line' | 'column'>, module: string) =>
         columns.get(breakpointKey({ module, line: point.line })) === point.column;
+      const isStatementAt = (point: Pick<Site, 'line' | 'column'>, module: string) =>
+        linesIn(build, module)?.statements.has(pointKey(point)) === true;
       this.#stops = {
-        stand: ({ module, words, ...begun }) =>
-          isAt(begun, module) || (words !== undefined && isAt(words.from, module)),
+        // A call whose words begin where a statement does (a bare call, `xs.push(f())`) is no
+        // stop of its own: the statement, that line's first stand, stopped there.
+        stand: ({ site: { module, words, ...begun }, isCall }) =>
+          isCall
+            ? words !== undefined && isAt(words.from, module) && !isStatementAt(words.from, module)
+            : isAt(begun, module) || (words !== undefined && isAt(words.from, module)),
         authors: set.some(({ module }) => !isOfLibrary(module)),
         libraries: set.some(({ module }) => isOfLibrary(module)),
       };

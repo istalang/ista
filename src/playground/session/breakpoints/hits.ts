@@ -14,16 +14,15 @@
  *   finding them as the code runs, which would have it hold what a page asks and a stack for each.
  */
 
-import type { Site } from '../../../runtime/observer/sites.ts';
-import { standsOf } from '../../history/steps/stands.ts';
+import { type Stand, standsOf } from '../../history/steps/stands.ts';
 import { momentsOf, ownerOf, stretchesOf } from '../../history/stretches.ts';
 import type { Place } from '../../protocol/seen/place.ts';
 import type { RunKept } from '../run/run-kept.ts';
 
 /** What a build is stopped at. */
 export interface StopsAt {
-  /** Whether the stand at `site` is: where it begins, or its words do. */
-  readonly stand: (site: Site) => boolean;
+  /** Whether `stand` is: a line's first stand (breakpoints.ts). */
+  readonly stand: (stand: Pick<Stand, 'site' | 'isCall'>) => boolean;
   /** Whether a line of the author's is, and one of a library's. */
   readonly authors: boolean;
   readonly libraries: boolean;
@@ -123,7 +122,7 @@ export class Hits {
     const { record, moments } = this.#kept;
     const { told } = moments;
     return standsOf(record.outlineFrom(stream, from))
-      .filter(({ site }) => stopsAt.stand(site))
+      .filter((stand) => stopsAt.stand(stand))
       .flatMap(({ step }) => {
         const owner = ownerOf(told, stream, step);
         return owner === undefined ? [] : [{ moment: owner.moment, step }];
