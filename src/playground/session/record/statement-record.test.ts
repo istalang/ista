@@ -248,11 +248,12 @@ describe('a wait in a statement written over several lines', () => {
     expect(wait).toMatchObject({ kind: 'call', call: 1, site: { line: 4 } });
     const waitedIn = wait?.frame ?? -1;
     const { stack } = await done({ ...ownVariables, stream: 'start:main', frame: waitedIn });
-    // The innermost of three calls of one function, each standing at a line of its own.
+    // The innermost of three calls of one function, each standing at a line of its own: the line
+    // of the call it stands on, which its statement began two lines before.
     expect(stack.map((frame) => [frame.function, frame.site?.line])).toEqual([
       ['/pkg/main.count', 4],
-      ['/pkg/main.count', 5],
-      ['/pkg/main.count', 5],
+      ['/pkg/main.count', 7],
+      ['/pkg/main.count', 7],
       ['/pkg/main.main', 11],
     ]);
     expect(stack.map((frame) => named(frame.variables).depth)).toEqual([

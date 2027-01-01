@@ -6,6 +6,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { ownCodeShown } from '../protocol/seen/paths-shown.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { main, session, times } from './stepping.test-kit.ts';
@@ -239,4 +240,54 @@ describe('a stop, as the session tells it', () => {
       expect(said.map(({ site }) => site?.words)).toEqual(stood);
     },
   );
+});
+
+/** A statement whose calls are written on the lines after the one it begins on, and a wait among them. */
+const spread = program(
+  "from '/std/time' import * as time",
+  'fn bar(n: Int) -> Int:',
+  '  n + 1',
+  'fn add(a: Int, b: Int) -> Int: a + b',
+  'live async fn main() -> Int:',
+  '  const sum = add(',
+  '    bar(1),',
+  '    bar(2),',
+  '  )',
+  '  await time.delay(',
+  '    1h,',
+  '  )',
+  '  sum',
+);
+
+describe('the line a place says', () => {
+  it('is the line its words begin on, in its stack and its moment as in the editor', async () => {
+    const tested = session(testing, spread);
+    await tested.startMain();
+    const { moments } = await tested.ended();
+    const { step, standAt, done } = tested;
+    /** The lines said of `place`: where its words begin, and by the frame stood in there. */
+    const linesAt = async (stood: { moment: number; step?: number } | undefined) => {
+      const stream = 'start:main';
+      const at = stood?.step ?? moments[stood?.moment ?? -1]?.step ?? -1;
+      const { stack } = await done({ kind: 'variables', paths: ownCodeShown, stream, at });
+      const frame = stack.find(({ site }) => site?.module === '/pkg/main');
+      return [(await standAt(stood))?.words?.from.line, frame?.site?.line];
+    };
+    let { place } = await step('over', main, undefined);
+    const said: (number | undefined)[][] = [];
+    for (const _ of times(4, 'over')) {
+      // biome-ignore lint/performance/noAwaitInLoops: each step is from where the last one stands.
+      said.push(await linesAt(place));
+      ({ place } = await step('over', main, place));
+    }
+    // `bar(1)`, `bar(2)`, `add(`, then the wait, whose call begins on the line of its statement.
+    expect(said).toEqual([
+      [7, 7],
+      [8, 8],
+      [6, 6],
+      [10, 10],
+    ]);
+    const awaited = moments.find(({ what }) => what.kind === 'awaited');
+    expect(awaited?.site?.line).toBe(awaited?.site?.words?.from.line);
+  });
 });

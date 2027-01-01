@@ -130,8 +130,10 @@ describe("a library's lines in the record", () => {
       frame: wait?.frame ?? -1,
     });
     expect(stack[0]).toMatchObject({ function: wait?.site?.function });
-    // The frame's statement is where the wait says, with the words a step stands on there.
-    expect(stack[0]?.site).toMatchObject({ ...wait?.site });
+    // The frame stands on the line the wait says, at the words a step stands on there.
+    const { column: _, ...line } = wait?.site ?? {};
+    expect(stack[0]?.site).toMatchObject(line);
+    expect(stack[0]?.site?.column).toBe(stack[0]?.site?.words?.from.column);
   });
 
   it("are where a context running the library's function alone waits, named by it, to its end", async () => {

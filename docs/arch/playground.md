@@ -252,10 +252,13 @@ stands, for what already ran and for what the step lets run alike.
   wrote, so no stand. A statement stands on the first call it wrote, which is no second stand.
   Which words a stand is of, the build says (docs/arch/codegen.md, "Recording"); a `Site` carries
   them (`words`), and the editor marks them over the line's mark, every line of a call's block,
-  the line marked being the one they begin on.
-- **One rule says whether two stands are the same spot** (`isSameSpot`, `history/steps/spots.ts`), and beside it what a
-  call's words hold (`isWithinWordsOf`) and which lines a wait may be on (`isOnLinesOf`): nothing
-  else compares lines. A breakpoint stays a line's, and stops at its first statement.
+  the line marked being the one they begin on. That line is the one a place says everywhere: a
+  frame's site, and so a stop's, is at where its words begin (`standingAt`), whatever line its
+  statement began on; a statement's step alone keeps its own place, which a line's values and a
+  breakpoint are placed by.
+- **One rule says whether two stands are the same spot** (`isSameSpot`, `history/steps/spots.ts`), and beside it
+  which lines a wait may be on (`isOnLinesOf`): nothing else compares lines. What a call's block
+  wrote is among the call's words and a place of its own all the same, whoever runs it. A breakpoint stays a line's, and stops at its first stand.
 - **A stop says its words too,** said once, where the session makes a moment
   (`session/record/named.ts` `frameSite`): a frame stands on the last stand it began, and a wait
   or an end, which say their own place, take the words of the frame they are in (`onWordsOf`). A
@@ -284,7 +287,9 @@ stands, for what already ran and for what the step lets run alike.
   back run whole a job delegated beneath the line stood on; only into enters it. Over and out
   enter no job at all: a line awaiting the future of a job delegated lines before is gone over to
   the next line of the one stepping, where back enters a job that ran between. A start has none
-  of the lines of the jobs it serves.
+  of the lines of the jobs it serves. Into lands on the first step of a block a job runs, as of
+  any block, and enters a context its step makes (`runtime.once("k") { … }`) at that block's
+  first step, the page selecting it; a context made before is passed, as over and out pass both.
 - **One answer, "is this path shown", decides what a step enters and what the timeline draws**
   (`PathsShown`, `src/playground/protocol/seen/paths-shown.ts`): the paths a person ticked, as prefixes
   of module paths, the nearest said deciding, and at first the program's own (`/pkg`) alone. The
@@ -331,9 +336,11 @@ code and lists them in the Debugger.
   build of it works, one no build has had yet), so every margin draws and sets one through the same reading, from the build's
   text (`built`) to the one shown. A press builds nothing: on text that went on from the build it
   lands on the nearest line the build has.
-- **It stands on a line a statement begins on,** the next that is where it was set on another, and is
-  that line's first statement: a block written on the line, run for each item, is no stop. Where no
-  statement follows it stands on nothing, kept and drawn so.
+- **It stands on a line a stand begins on,** a statement or the words of one, as a call written on
+  a line under its statement's; the next that is where it was set on another, and is that line's
+  first stand, once: a block written on the line, run for each item, is no stop, and a
+  statement's line and its first call's, both set, are one. Where none follows it stands on
+  nothing, kept and drawn so.
 - **A run stops after the stretch the hit is in.** Code between two awaits runs whole before anything
   is heard of it (The record), so nothing more passes and the page stands at the line, every panel of
   that place; what follows the line in its stretch has run, its calls made. A hit in a run's last

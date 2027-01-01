@@ -121,6 +121,20 @@ describe('the steps, as the session is asked', () => {
   });
 });
 
+describe('a step into a context it makes', () => {
+  it('selects the context come into, which the session says is another than the one stepped', async () => {
+    // A step into a call that made a context lands in that context's block (places-stepped.ts).
+    const script = looking(noPanel, ({ kind }) =>
+      kind === 'stepTo' ? { result: { place: { moment: 1 } } } : undefined,
+    );
+    act(() => script.view.select({ start: 'requestLeave#1' }));
+    press(stepInto);
+    await waitFor(() => expect(place()).toBe('1'));
+    expect(script.view.get().selection).toEqual({ context: 'welcome' });
+    expect(lit()).toMatch(contextLit);
+  });
+});
+
 describe('a step to the next context', () => {
   it('leave the context of the place looked at for the next, whoever is selected', async () => {
     const script = looking();

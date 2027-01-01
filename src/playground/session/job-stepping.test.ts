@@ -3,7 +3,8 @@
  * a session: a step into a `delegate` walks the job's lines and comes back to the context's, a
  * step over runs the job whole with its line, as a step back from where that line returned does,
  * a step over a line awaiting a job's future enters no job, and the start that serves the job has
- * none of its lines.
+ * none of its lines. A block handed to `delegate` or `once` is entered at its first step, as any
+ * block is (steps-within-a-line.test.ts), whoever runs it.
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
@@ -11,7 +12,7 @@ import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
-import { main, session } from './stepping.test-kit.ts';
+import { main, session, times } from './stepping.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
 
@@ -44,12 +45,8 @@ describe("a step in a context, over its jobs' lines", () => {
   it("walks into the job's lines from its `delegate`, and back to the context's after them", async () => {
     const { walked, at, view, step } = await ran();
     const from = await at(order, lines.first);
-    expect(await walked(['into', 'into', 'into', 'into'], order, from)).toEqual([
-      '7.',
-      '3',
-      '4',
-      '8.',
-    ]);
+    // The call delegated is the job's first step, on the line of its `delegate`.
+    expect(await walked(times(5, 'into'), order, from)).toEqual(['7.', '7', '3', '4', '8.']);
     // In the job it stands in the job's stream, whoever is selected.
     const delegate = await at(order, lines.delegate);
     const { place } = await step('into', order, delegate);
@@ -67,12 +64,12 @@ describe("a step in a context, over its jobs' lines", () => {
   it('comes back from the job to the line that delegated it', async () => {
     const { walked, step, at } = await ran();
     const { place } = await step('into', order, await at(order, lines.delegate));
-    expect(await walked(['back'], order, place)).toEqual(['7']);
+    expect(await walked(['back'], order, place)).toEqual(['7.']);
   });
 
   it('leaves the start that served the job none of its lines', async () => {
     const { walked, done } = await ran();
-    expect(await walked(['into', 'into'], main, undefined)).toEqual(['10.', '11.']);
+    expect(await walked(['into', 'over'], main, undefined)).toEqual(['10.', '11.']);
     const { steps } = await done({ kind: 'steps', stream: 'start:main', from: 0, to: 999 });
     const functions = steps.flatMap((step) => (step.kind === 'call' ? [step.function] : []));
     expect(functions.filter((name) => name.startsWith('/pkg/'))).toEqual(['/pkg/main.main']);
@@ -137,5 +134,93 @@ describe("a step over a line that awaits a job's future", () => {
     const awaiting = await tested.at(order, 11);
     expect(await tested.walked(['over'], order, awaiting)).toEqual(['12.']);
     expect(await tested.walked(['into'], order, awaiting)).toEqual(['5']);
+  });
+});
+
+/** A context made with a block, which delegates two jobs with blocks: of several lines, and of one. */
+const blocks = program(
+  runtimeImport,
+  "from '/std/time' import * as time",
+  'fn bar(n: Int) -> Int:',
+  '  n + 1',
+  'ista async fn ship(n: Int) -> Int:',
+  '  const a = await runtime.delegate {',
+  '    const q = bar(n)',
+  '    await time.delay(1h)',
+  '    bar(q)',
+  '  }',
+  '  const b = await runtime.delegate { bar(a) }',
+  '  a + b',
+  'live async fn main() -> Int:',
+  '  const r = await runtime.once("s") {',
+  '    const k = bar(5)',
+  '    await ship(k)',
+  '  }',
+  '  const again = await runtime.once("s") { bar(7) }',
+  '  r + again',
+);
+const shipping: RanBy = { context: 's' };
+const long = 'runtime.delegate {⏎const q = bar(n)⏎await time.delay(1h)⏎bar(q)⏎}';
+const short = 'runtime.delegate { bar(a) }';
+const made = 'runtime.once("s") {⏎const k = bar(5)⏎await ship(k)⏎}';
+
+/** `blocks` run to its end. */
+async function blocksRan() {
+  const tested = session(testing, blocks);
+  await tested.startMain();
+  await tested.ended();
+  return tested;
+}
+
+describe('a step into a call whose block a job runs', () => {
+  it("lands on the block's first step, and walks the rest of it", async () => {
+    const { wordsWalked, atWords } = await blocksRan();
+    const from = await atWords(shipping, long);
+    expect(await wordsWalked(times(6, 'into'), shipping, from)).toEqual([
+      'bar(n)',
+      'n + 1',
+      'time.delay(1h)',
+      'bar(q)',
+      'n + 1',
+      short,
+    ]);
+  });
+
+  it('lands on the one step of a block written on its line', async () => {
+    const { wordsWalked, atWords } = await blocksRan();
+    const from = await atWords(shipping, short);
+    expect(await wordsWalked(times(3, 'into'), shipping, from)).toEqual([
+      'bar(a)',
+      'n + 1',
+      'a + b',
+    ]);
+  });
+
+  it('is passed whole by a step over, and come back to by a step back', async () => {
+    const { wordsWalked, atWords } = await blocksRan();
+    expect(await wordsWalked(['over', 'over'], shipping, await atWords(shipping, long))).toEqual([
+      short,
+      'a + b',
+    ]);
+    expect(await wordsWalked(['back'], shipping, await atWords(shipping, short))).toEqual([long]);
+  });
+});
+
+describe('a step into a call whose block another context runs', () => {
+  it("enters the block's first step where the step is what makes the context", async () => {
+    const { wordsWalked, wordsOf, standAt, atWords, step, view } = await blocksRan();
+    const from = await atWords(main, made);
+    const { place } = await step('into', main, from);
+    expect(view.get().moments[place?.moment ?? -1]?.stream).toBe('context:s');
+    expect(wordsOf(await standAt(place))).toBe('bar(5)');
+    // The page selects the context come to, and steps on in it.
+    expect(await wordsWalked(['into', 'into'], shipping, place)).toEqual(['n + 1', 'ship(k)']);
+  });
+
+  it('passes it over and out, and where the context was made before', async () => {
+    const { wordsWalked, atWords } = await blocksRan();
+    const again = 'runtime.once("s") { bar(7) }';
+    expect(await wordsWalked(['over'], main, await atWords(main, made))).toEqual([again]);
+    expect(await wordsWalked(['into'], main, await atWords(main, again))).toEqual(['r + again']);
   });
 });

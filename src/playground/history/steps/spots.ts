@@ -4,7 +4,7 @@
  * (`Site.words`), or where it says none, as a trace's frame and a wait, at its own place.
  */
 
-import type { Site, SitePoint } from '../../../runtime/observer/sites.ts';
+import type { Site, SitePoint, SiteWords } from '../../../runtime/observer/sites.ts';
 
 /** Where the words `site` stands on begin and what they end before: its own place, saying none. */
 const wordsOf = (site: Site): { readonly from: SitePoint; readonly to: SitePoint | undefined } =>
@@ -13,10 +13,6 @@ const wordsOf = (site: Site): { readonly from: SitePoint; readonly to: SitePoint
 const isSamePoint = (one: SitePoint | undefined, other: SitePoint | undefined): boolean =>
   one?.line === other?.line && one?.column === other?.column;
 
-/** Whether the point `one` comes before `other` in their module's text. */
-const isBefore = (one: SitePoint, other: SitePoint): boolean =>
-  one.line < other.line || (one.line === other.line && one.column < other.column);
-
 /** Whether `one` and `other` are of the same words: the one rule of where a step stands. */
 export function isSameSpot(one: Site, other: Site | undefined): boolean {
   if (other === undefined || one.module !== other.module) {
@@ -24,21 +20,6 @@ export function isSameSpot(one: Site, other: Site | undefined): boolean {
   }
   const [its, others] = [wordsOf(one), wordsOf(other)];
   return isSamePoint(its.from, others.from) && isSamePoint(its.to, others.to);
-}
-
-/**
- * Whether `inner` is among the words `outer` is of, itself included: what the block handed to a
- * call wrote is that call's own words. Of an `outer` that says no words, on its line.
- */
-export function isWithinWordsOf(inner: Site, outer: Site | undefined): boolean {
-  if (outer === undefined || inner.module !== outer.module) {
-    return false;
-  }
-  const [its, around] = [wordsOf(inner), wordsOf(outer)];
-  if (around.to === undefined) {
-    return its.from.line === around.from.line;
-  }
-  return !(isBefore(its.from, around.from) || isBefore(around.to, its.to ?? its.from));
 }
 
 /**
@@ -51,8 +32,21 @@ export const isOnLinesOf = (stand: Site, at: Site | undefined): boolean =>
   at.line <= (stand.words?.to.line ?? stand.line);
 
 /**
+ * `site` as a place says it, standing on `words`: at where they begin, so the line a place says
+ * is the line its words are marked on, whatever line its statement began on. A statement's step
+ * keeps its own place beside its words (a breakpoint and a line's values are placed by it); a
+ * frame, and so a stop, is said through this alone.
+ */
+export const standingAt = (site: Site, words: SiteWords): Site => ({
+  ...site,
+  line: words.from.line,
+  column: words.from.column,
+  words,
+});
+
+/**
  * `said`, where a wait says it is, on the words of the stand `stood` its frame stands on, where
  * it is on a line of them: a wait says its own place, and no words.
  */
 export const onWordsOf = (said: Site, stood: Site | undefined): Site =>
-  stood?.words !== undefined && isOnLinesOf(stood, said) ? { ...said, words: stood.words } : said;
+  stood?.words !== undefined && isOnLinesOf(stood, said) ? standingAt(said, stood.words) : said;

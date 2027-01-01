@@ -5,53 +5,65 @@
  * - **A line is of the text of the build in use,** the one a run runs in (builds.ts). As another
  *   is taken each goes where its line went (build/lines-moved.ts), so an editor open anywhere, the
  *   page's or the person's own, moves them alike.
- * - **It is a line some statement begins on,** the next that is where it was set on another.
- *   Where none follows it stands on nothing, kept: the code may yet have one there.
+ * - **It is a line some stand begins on** (../../history/steps/stands.ts), a statement or the
+ *   words of one, as a call written on a line under its statement's (the lead's ruling, for the
+ *   human); the next that is where it was set on another. Where none follows it stands on
+ *   nothing, kept: the code may yet have one there.
  * - **Before a build has the file, it is of the text it was given with** (`given`): a page restoring
  *   what it kept, of code that may hold an error, has the only text there is.
- * - Kept by line, not by statement: a person sets a line, and its first statement is the one
- *   stopped at (`statementLinesOf`).
+ * - Kept by line, not by stand: a person sets a line, and its first stand is the one stopped
+ *   at, once (`standLinesOf`), by where it begins or by where its words do: a statement's line
+ *   and its first call's, both set, are one stop.
  */
 
 import { isOfLibrary } from '../../../foundation/language/names/code-owner.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
+import type { Site } from '../../../runtime/observer/sites.ts';
 import { linesMoved } from '../../build/lines-moved.ts';
 import type { RecordNames } from '../../build/record-names.ts';
 import { type Breakpoint, breakpointKey, type CommandOf } from '../../protocol/page-commands.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import type { BuildHeld } from '../builds.ts';
 import { done, heldOr } from '../commands/command-answers.ts';
-import { statementSite } from '../record/named.ts';
+import { standSite, statementSite } from '../record/named.ts';
 import type { RunKept } from '../run/run-kept.ts';
 import { Hits, type StopsAt } from './hits.ts';
 
 type BreakpointShown = EventOf<'breakpoints'>['at'][number];
 
-const statementLines = new WeakMap<RecordNames, ReadonlyMap<string, ReadonlyMap<number, number>>>();
+const standLines = new WeakMap<RecordNames, ReadonlyMap<string, ReadonlyMap<number, number>>>();
 
 /**
- * The lines statements begin on, by module, each with the column of its first: what a debugger
- * stops at of a line, whatever a block written on it begins there too.
+ * The lines a stand begins on, by module, each with the column of its first: where a statement
+ * begins, and where the words of a stand do, a statement's or a call's under it. What a debugger
+ * stops at of a line, whatever else begins there too.
  */
-const statementLinesOf = (names: RecordNames): ReadonlyMap<string, ReadonlyMap<number, number>> =>
-  memo(statementLines, names, () => {
+const standLinesOf = (names: RecordNames): ReadonlyMap<string, ReadonlyMap<number, number>> =>
+  memo(standLines, names, () => {
     const lines = new Map<string, Map<number, number>>();
+    const begins = (site: Site | undefined) => {
+      if (site !== undefined) {
+        const { module, line, column } = site;
+        const its = lines.get(module) ?? new Map<number, number>();
+        its.set(line, Math.min(column, its.get(line) ?? column));
+        lines.set(module, its);
+      }
+    };
     for (const [index, statements] of names.statements.entries()) {
       for (const at of statements) {
-        const site = statementSite(names, index, at);
-        if (site !== undefined) {
-          const { module, line, column } = site;
-          const its = lines.get(module) ?? new Map<number, number>();
-          its.set(line, Math.min(column, its.get(line) ?? column));
-          lines.set(module, its);
-        }
+        begins(statementSite(names, index, at));
+      }
+    }
+    for (const [index, { stands = [] }] of names.sources.functions.entries()) {
+      for (const [at] of stands) {
+        begins(standSite(names, index, at));
       }
     }
     return lines;
   });
 
 const linesIn = (build: BuildHeld | undefined, module: string) =>
-  build === undefined ? undefined : statementLinesOf(build.record).get(module);
+  build === undefined ? undefined : standLinesOf(build.record).get(module);
 
 const textIn = (build: BuildHeld | undefined, module: string): string | undefined =>
   build?.project?.files.find((file) => file.module === module)?.text;
@@ -177,8 +189,11 @@ export class Breakpoints {
       const columns = new Map(
         set.map((each) => [breakpointKey(each), linesIn(build, each.module)?.get(each.line)]),
       );
+      const isAt = (point: Pick<Site, 'line' | 'column'>, module: string) =>
+        columns.get(breakpointKey({ module, line: point.line })) === point.column;
       this.#stops = {
-        line: (stood) => columns.get(breakpointKey(stood)) === stood.column,
+        stand: ({ module, words, ...begun }) =>
+          isAt(begun, module) || (words !== undefined && isAt(words.from, module)),
         authors: set.some(({ module }) => !isOfLibrary(module)),
         libraries: set.some(({ module }) => isOfLibrary(module)),
       };

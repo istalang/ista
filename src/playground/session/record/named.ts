@@ -12,6 +12,7 @@ import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { Site } from '../../../runtime/observer/sites.ts';
 import { siteAt, standingOn } from '../../../runtime/observer/sites.ts';
 import type { RecordNames } from '../../build/record-names.ts';
+import { standingAt } from '../../history/steps/spots.ts';
 
 /** The name of function `index`, as a trace names it. */
 export const functionName = ({ sources }: RecordNames, index: number): string =>
@@ -94,9 +95,9 @@ export function statementSite(names: RecordNames, index: number, at: number): Si
 
 /**
  * Where a frame of function `index` stands, at the statement at its instruction `at`, having
- * written the call at `wrote` since, if any: where that statement is, on the words of the last
- * stand it began, that call's or else the statement's own. The one answer of where a frame, and
- * so a stop, stands.
+ * written the call at `wrote` since, if any: on the words of the last stand it began, that call's
+ * or else the statement's own, and at where they begin (`standingAt`). The one answer of where a
+ * frame, and so a stop, stands.
  */
 export function frameSite(
   names: RecordNames,
@@ -104,6 +105,7 @@ export function frameSite(
   { at, wrote }: { readonly at: number; readonly wrote: number | undefined },
 ): Site | undefined {
   const statement = statementSite(names, index, at);
-  const { words } = (wrote === undefined ? undefined : standSite(names, index, wrote)) ?? {};
-  return statement === undefined || words === undefined ? statement : { ...statement, words };
+  const written = wrote === undefined ? undefined : standSite(names, index, wrote);
+  const words = written?.words ?? statement?.words;
+  return statement === undefined || words === undefined ? statement : standingAt(statement, words);
 }
