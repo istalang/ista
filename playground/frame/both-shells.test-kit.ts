@@ -209,8 +209,12 @@ export function bothShellsTests(shell: ShellOpened): void {
     await selected(page, 'welcome("ada@example.com")');
     const places = await placesBack(page);
     expect(new Set(places.map(({ of }) => of)).size).toBeGreaterThan(2);
+    // A place a job ran lights the job's own lane, named as the call its context delegated
+    // (`send(…)`), under the context the bar says.
+    const isLit = (track: string | undefined, of: string) =>
+      track?.startsWith(of) === true || track?.startsWith('send(') === true;
     for (const { of, selected: track } of places) {
-      expect(track?.startsWith(of), `'${track}' selected in the replay of ${of}`).toBe(true);
+      expect(isLit(track, of), `'${track}' selected in the replay of ${of}`).toBe(true);
     }
     // Another chosen by hand holds where the page stands, and gives way as the place moves.
     await selected(page, 'welcome("ada@example.com")');

@@ -6,6 +6,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { siteStoodOn } from '../history/steps/stands.ts';
 import { ownCodeShown } from '../protocol/seen/paths-shown.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
@@ -260,18 +261,24 @@ const spread = program(
 );
 
 describe('the line a place says', () => {
-  it('is the line its words begin on, in its stack and its moment as in the editor', async () => {
+  it('is the line its words begin on, in its stack, the bar and its moment as in the editor', async () => {
     const tested = session(testing, spread);
     await tested.startMain();
     const { moments } = await tested.ended();
     const { step, standAt, done } = tested;
-    /** The lines said of `place`: where its words begin, and by the frame stood in there. */
+    /** The lines said of `place`: where its words begin, by the frame stood in there, and by the bar. */
     const linesAt = async (stood: { moment: number; step?: number } | undefined) => {
       const stream = 'start:main';
       const at = stood?.step ?? moments[stood?.moment ?? -1]?.step ?? -1;
       const { stack } = await done({ kind: 'variables', paths: ownCodeShown, stream, at });
       const frame = stack.find(({ site }) => site?.module === '/pkg/main');
-      return [(await standAt(stood))?.words?.from.line, frame?.site?.line];
+      // What the timeline's bar says of a step looked at is read off its steps (`siteStoodOn`).
+      const { steps } = await done({ kind: 'steps', stream, from: 0, to: at });
+      return [
+        (await standAt(stood))?.words?.from.line,
+        frame?.site?.line,
+        siteStoodOn(steps)?.line,
+      ];
     };
     let { place } = await step('over', main, undefined);
     const said: (number | undefined)[][] = [];
@@ -282,10 +289,10 @@ describe('the line a place says', () => {
     }
     // `bar(1)`, `bar(2)`, `add(`, then the wait, whose call begins on the line of its statement.
     expect(said).toEqual([
-      [7, 7],
-      [8, 8],
-      [6, 6],
-      [10, 10],
+      [7, 7, 7],
+      [8, 8, 8],
+      [6, 6, 6],
+      [10, 10, 10],
     ]);
     const awaited = moments.find(({ what }) => what.kind === 'awaited');
     expect(awaited?.site?.line).toBe(awaited?.site?.words?.from.line);

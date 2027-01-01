@@ -37,9 +37,6 @@ interface WordsStood {
   readonly mark: WordsMark;
 }
 
-/** The line `stood` is marked on: where the words it stands on begin, its own where it says none. */
-const lineOf = (stood: Site): number => stood.words?.from.line ?? stood.line;
-
 /** The words `stood` stands on, in their module, marked as `mark`; none where it says none. */
 const wordsStood = (
   stood: Site | undefined,
@@ -139,7 +136,7 @@ export function standingMarks(viewed: Standing, stood: Site | undefined): CodeMa
   const gathered = gathering();
   const { byModule, of } = gathered;
   if (stood !== undefined) {
-    of(stood.module).marked.set(lineOf(stood), 'at');
+    of(stood.module).marked.set(stood.line, 'at');
   }
   markStanding(viewed, gathered);
   for (const { at, severity } of viewed.build?.diagnostics ?? []) {
@@ -211,7 +208,7 @@ export function lookedMarks(
     }
   }
   if (stood !== undefined) {
-    of(stood.module).marked.set(lineOf(stood), 'replay');
+    of(stood.module).marked.set(stood.line, 'replay');
   }
   return { byModule, rest: 'dim', ...wordsStood(stood, 'replay') };
 }

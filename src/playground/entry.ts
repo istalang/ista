@@ -64,6 +64,7 @@ export { isOnLinesOf } from './history/steps/spots.ts';
 export {
   type Stand,
   type StatementOf,
+  siteStoodOn,
   standStoodOn,
   standStoppedOn,
   standsOf,

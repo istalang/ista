@@ -17,6 +17,7 @@ import {
   type PanelSession,
   panelKey,
   panelSessionOf,
+  trackOf,
   type Viewed,
 } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
@@ -146,7 +147,12 @@ describe("ista dev on the shop's playground program", { timeout: 2 * longTestTim
     expect(insert?.words, 'what it gave').toMatchObject({ noun: 'statement' });
     expect(insert?.words?.result, 'what it gave').toMatch(gave);
     expect(insert?.words?.failed).toBeUndefined();
-    expect(insert?.by, 'the context that ran it').toEqual({ context: 'purchase' });
+    // Written in the transaction's block, which a job of the purchase runs: its track is the context's.
+    expect(insert === undefined || 'standIn' in insert.by ? undefined : trackOf(insert.by)).toEqual(
+      {
+        context: 'purchase',
+      },
+    );
     for (const call of statements) {
       // Run at one line of the library's, and led to by a line of the shop's own, which is what its row shows.
       expect(

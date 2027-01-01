@@ -49,6 +49,22 @@ const workFrame = /^work.*jobs\.ista:4$/u;
 const mainFrame = /^main\s*main\.ista:4$/u;
 
 /** Registers the tests of the code's place, on pages opened by `linked`: the project, nothing run. */
+/** Steps into until the tab `file` is open in front, a few presses at most: then it throws. */
+async function steppedInto(page: Page, file: string): Promise<void> {
+  const presses = 6;
+  for (const _ of Array.from({ length: presses })) {
+    // biome-ignore lint/performance/noAwaitInLoops: each step goes on from the one before.
+    await control(page, stepInto).click();
+    await page.waitForTimeout(settled);
+    if ((await tabsOpen(page)).includes(file)) {
+      return;
+    }
+  }
+  throw new Error(
+    `No step of ${presses} into opened ${file}: ${(await tabsOpen(page)).join(', ')}.`,
+  );
+}
+
 export function codeInShellsTests(linked: () => Promise<Page>): void {
   it('lists the files, opens one pressed in the preview tab, and keeps it at a second press', {
     timeout,
@@ -107,11 +123,11 @@ export function codeInShellsTests(linked: () => Promise<Page>): void {
     await expect.poll(placesHeld).toBeGreaterThan(own);
     await lineHandle(page).focus();
     await page.keyboard.press('Home');
-    // `main`, then the library's `work`, then the std's `time.delay` it calls.
+    // `main`, then the library's `work`, then the std's `time.delay` it calls: each some steps
+    // in, a step being a call written and the std's own calls on the way being shown too.
     for (const file of ['[~jobs.ista~]', '[~time.ista~]']) {
       // biome-ignore lint/performance/noAwaitInLoops: each step goes on from the one before.
-      await control(page, stepInto).click();
-      await expect.poll(() => tabsOpen(page)).toContain(file);
+      await steppedInto(page, file);
     }
     const code = codeRegion(page);
     await code.getByText('library std').waitFor();
