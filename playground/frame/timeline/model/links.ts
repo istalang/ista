@@ -16,7 +16,8 @@
  * - **Back only to what went on with the result:** a stretch of the maker's track that an answer
  *   of the lane's set going (`MomentWhat.answered`), from the lane's end before it. A maker that
  *   has not gone on, or never awaits it, has no line back; nor has what awaits a lane it did not
- *   start. Nor a lane whose maker is not drawn: the row it is tied to in its place never awaited
+ *   start. Nor a result ready before it was awaited (the lead's ruling): that await stands on
+ *   nothing, so no answer is told, and the tracks cannot tell it from one never awaited. Nor a lane whose maker is not drawn: the row it is tied to in its place never awaited
  *   it, and a line back would say it went on with a result it never had.
  * - **A line goes over a row it passes** that lives there (`over`): the row is drawn with a gap,
  *   so a line that touches a row belongs to it.
