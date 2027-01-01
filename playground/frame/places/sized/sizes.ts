@@ -14,6 +14,8 @@ export interface Division {
   readonly sidePanel?: string;
   /** Whether the side panel is shut, where it stands beside the main area. */
   readonly isSideShut?: boolean;
+  /** Whether the bottom panel is shut: its bar alone is drawn. */
+  readonly isBottomShut?: boolean;
 }
 
 /** What may be dragged. */
@@ -35,11 +37,11 @@ function isDivision(value: unknown): value is Division {
   if (value === null || typeof value !== 'object') {
     return false;
   }
-  const { side, bottom, sidePanel, isSideShut } = value as Record<string, unknown>;
+  const { side, bottom, sidePanel, isSideShut, isBottomShut } = value as Record<string, unknown>;
   return (
     [side, bottom].every(isSize) &&
     (sidePanel === undefined || typeof sidePanel === 'string') &&
-    (isSideShut === undefined || typeof isSideShut === 'boolean')
+    [isSideShut, isBottomShut].every((shut) => shut === undefined || typeof shut === 'boolean')
   );
 }
 

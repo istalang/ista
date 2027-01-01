@@ -69,6 +69,9 @@ export const control = (name: string | RegExp): HTMLElement =>
   screen.getByRole('button', { name });
 export const press = (name: string | RegExp) => fireEvent.click(control(name));
 export const timeline = () => screen.getByRole('region', { name: 'Timeline' }).textContent ?? '';
+/** The timeline's one line of the pace, as its bar draws it whole. */
+export const paceLine = () =>
+  screen.getByRole('region', { name: 'Timeline' }).querySelector('span[title]')?.textContent ?? '';
 export const marksOf = (mark: string) =>
   [...document.querySelectorAll(`[data-mark="${mark}"]`)].map((marked) =>
     marked.getAttribute('data-line'),
@@ -77,6 +80,8 @@ export const marksOf = (mark: string) =>
 export const line = () => document.querySelector('[data-line="present"], [data-line="position"]');
 /** The place the line stands at, by its moment and step; undefined at the present. */
 export const place = () => line()?.getAttribute('data-place') ?? undefined;
+/** Whose place the line stands at and its line, as the line says itself. */
+export const stoodSaid = () => slider().getAttribute('aria-valuetext') ?? '';
 export const slider = () => screen.getByRole('slider', { name: 'Where you look in the run' });
 /** Moves the line back `times` times, each once the move before it arrived. */
 export async function movedBack(times: number) {

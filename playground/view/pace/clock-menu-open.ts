@@ -11,17 +11,15 @@
 import { framePanelIds, type Viewed } from '@istalang/ista/playground';
 import { usePageState } from '../../kit/page-state.ts';
 import type { BaseSession } from '../base-session.ts';
-import { isEnded } from '../run.ts';
 
 const clockMenuKey = 'clock:menu';
 
-/** What it was opened in: a run, or the time before any. */
-type OpenedIn = number | 'beforeARun';
-
-const standsIn = ({ run }: Viewed): OpenedIn => run?.run ?? 'beforeARun';
-
-/** Whether the clock can be moved by hand: it tells a time, and the run is not over. */
-const canMoveClock = (viewed: Viewed): boolean => viewed.clock !== undefined && !isEnded(viewed);
+/**
+ * Whether the clock can be moved by hand: it tells a time to a run that is live. Before a first
+ * start no program reads it, as once the run is over.
+ */
+const canMoveClock = ({ clock, run }: Viewed): boolean =>
+  clock !== undefined && run?.life === 'live';
 
 export interface ClockMenu {
   readonly canMove: boolean;
@@ -35,12 +33,12 @@ export interface ClockMenu {
 }
 
 export function useClockMenu({ open, now }: Pick<BaseSession, 'open' | 'now'>): ClockMenu {
-  const [openedIn, setOpenedIn] = usePageState<OpenedIn | undefined>(clockMenuKey, undefined);
+  const [openedIn, setOpenedIn] = usePageState<number | undefined>(clockMenuKey, undefined);
   const canMove = canMoveClock(now);
-  const setIsOpen = (isOpen: boolean) => setOpenedIn(isOpen ? standsIn(now) : undefined);
+  const setIsOpen = (isOpen: boolean) => setOpenedIn(isOpen ? now.run?.run : undefined);
   return {
     canMove,
-    isOpen: canMove && openedIn === standsIn(now),
+    isOpen: canMove && openedIn === now.run?.run,
     setIsOpen,
     ask: canMove
       ? () => {

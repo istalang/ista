@@ -99,10 +99,11 @@ function standsWords(viewed: Viewed, ran: RanBy): string {
 }
 
 /**
- * The line of what `ran` ran the page stands on (`stoodLineWords`): `requestLeave, reza, line 9`; who alone while its
- * line is still read. With no line, a place looked back at is one before the first, or a stop
- * inside a path not shown that no shown line called (a job a library delegated, returned inside
- * it: history/steps/stops.ts), and the present is said by how `ran` stands: over, or running.
+ * The line of what `ran` ran the page stands on (`stoodLineWords`), as the timeline's line says
+ * itself: `requestLeave, reza, line 9`; who alone while its line is still read. With no line, a
+ * place looked back at is one before the first, or a stop inside a path not shown that no shown
+ * line called (a job a library delegated, returned inside it: history/steps/stops.ts), and the
+ * present is said by how `ran` stands: over, or running.
  */
 export function stoodWords(viewed: Viewed, ran: RanBy, { at, isRead }: Stood): string {
   const who = ranWords(ran, viewed);
@@ -122,9 +123,9 @@ export function stoodWords(viewed: Viewed, ran: RanBy, { at, isRead }: Stood): s
 }
 
 /**
- * What the place `looked` is, after its line: a stop by what it was (`awaiting approve`), a step by
- * its number, never of how many (one undone or dropped is no other's). Neighbouring places often
- * stand on one line, and with nothing else said a key pressed there would seem to do nothing.
+ * What the place `looked` is: a stop by what it was (`awaiting approve`), a step by its number,
+ * never of how many (one undone or dropped is no other's). Neighbouring places often stand on one
+ * line, and with nothing else said a key pressed there would seem to do nothing.
  */
 function placeWords(viewed: Viewed, { place, moment, step }: Looked): string | undefined {
   if (place.step === undefined) {
@@ -145,27 +146,29 @@ function withCut({ cutMove, clock }: Viewed, words: string): string {
     : `The clock's move to ${dayAndTime(cutMove, yearOf(clock ?? cutMove))} ended at the breakpoint. ${words}`;
 }
 
-/** The place `replayed` in what already ran, on the line `stood` says: whose, its line, what it is. */
-function lookedWords(viewed: Viewed, replayed: Looked, stood: Stood): string {
-  const what = stood.isRead ? placeWords(viewed, replayed) : undefined;
-  const line = stoodWords(viewed, replayed.ran, stood);
-  const there = what === undefined ? line : `${line}, ${what}`;
+/**
+ * The place `replayed` in what already ran: what it is, alone. Whose it is and its line are the
+ * selected track's and the editor's to show, and the line's own words (`stoodWords`): said here
+ * too, they left the one thing that differs between neighbouring places last, cut off by the bar.
+ */
+function lookedWords(viewed: Viewed, replayed: Looked): string {
+  const what = placeWords(viewed, replayed) ?? '';
   if (!isAtHit(viewed, replayed)) {
-    return there;
+    return what;
   }
   // A breakpoint puts the page at its place: said there, where the move ended, and what became
   // of the run since, which nothing else at that place tells.
-  const since = sinceWords(viewed);
-  return withCut(viewed, since === undefined ? there : `${there}. ${since}`);
+  const said = [what, sinceWords(viewed)].filter((words) => words !== undefined && words !== '');
+  return withCut(viewed, said.join('. '));
 }
 
 /**
- * The timeline's line: where the page stands, on the line `stood` says, in what already ran, or how
- * the run and its pace stand.
+ * The timeline's line: what the place the page stands at is, in what already ran, or how the run
+ * and its pace stand.
  */
-export function paceWords(viewed: Viewed, replayed: Looked | undefined, stood: Stood): string {
+export function paceWords(viewed: Viewed, replayed: Looked | undefined): string {
   if (replayed !== undefined) {
-    return lookedWords(viewed, replayed, stood);
+    return lookedWords(viewed, replayed);
   }
   const over = overWords(viewed);
   if (over !== undefined) {
@@ -179,10 +182,5 @@ export function paceWords(viewed: Viewed, replayed: Looked | undefined, stood: S
   if (viewed.run.busySince !== undefined) {
     return 'Time stands still while a line runs.';
   }
-  const { selection, run } = viewed;
-  const live =
-    run.paused && selection !== undefined && stood.at !== undefined
-      ? `${stoodWords(viewed, selection, stood)}. ${liveWords(viewed)}`
-      : liveWords(viewed);
-  return withCut(viewed, live);
+  return withCut(viewed, liveWords(viewed));
 }

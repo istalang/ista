@@ -109,7 +109,8 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   the bottom panel's one bar of tabs with what the tab shown puts in it.
 - **The page is divided by hand:** the side panel and the bottom panel by their edges, or by the
   arrow keys on one; a second press gives the page's own size back. The browser keeps the sizes
-  (`frame/places/sized/sizes.ts`) and which side panel is open. Narrow,
+  (`frame/places/sized/sizes.ts`) and which side panel is open. Control+` shuts the bottom panel
+  to its bar, where the run's buttons are, and opens it again; a tab pressed opens it too. Narrow,
   the side panel is shut until asked for, and under a tablet's width it is a drawer over the code.
 - **The code is always the line stood on,** the present's too, the person's or a library's: a
   library's file is read only and says whose it is (`library orm 0.3.1`), as a row of a save or an

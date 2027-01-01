@@ -570,6 +570,23 @@ Done when:
   no time is drawn after it.
 - Control+` opens and closes the bottom panel, in both shells.
 
+## P19 · No place that changes nothing
+
+`research/steps-that-change-nothing.md` lists the four situations. After P17: the same units.
+Own worktree. Reviewer: yes. QA: the final QA's.
+
+Done when:
+
+- A delegated extern's answer and its job's return are one place, the return (situation 1).
+- Step back never lands twice on the same words of one line with nothing between (situation
+  2): the cause is found and fixed where places are made, not skipped by the button.
+- A context's save is no place: it stays a mark on the timeline (situation 3).
+- An answer followed by the same line awaiting another stays two places (situation 4).
+- A property over the examples, the ORM shop included: no two consecutive places, by any
+  Step button or the timeline's arrows, are equal in line and words, lane, variables, call
+  stack and what is awaited.
+- Step back still returns exactly to where each forward step began (P14's property).
+
 ## Close
 
 ## P6 · Debts

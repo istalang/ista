@@ -1,7 +1,7 @@
 /**
  * The bottom panel: one bar, its tabs and then what the open one does (the panel's own buttons,
  * which it says inside itself, kit/place/in-bar.tsx), over the open panel. Its height, bar and
- * all, is dragged by its upper edge.
+ * all, is dragged by its upper edge; shut (places-open.ts), its bar alone is left.
  *
  * Short of room, the bar goes on in a row below (kit/place/in-bar.tsx, the one rule). One row
  * scrolled sideways was tried, to keep a phone's page for the panel: it put the panel's own
@@ -42,10 +42,10 @@ function Tab({
 
 export function BottomPlace({
   panels,
-  open: { bottom, chooseBottom },
+  open: { bottom, isBottomShut, chooseBottom },
 }: {
   readonly panels: readonly PanelShown[];
-  readonly open: Pick<PlacesOpen, 'bottom' | 'chooseBottom'>;
+  readonly open: Pick<PlacesOpen, 'bottom' | 'isBottomShut' | 'chooseBottom'>;
 }): ReactNode {
   const [bar, setBar] = useState<Element | null>(null);
   if (bottom === undefined) {
@@ -55,16 +55,17 @@ export function BottomPlace({
     <Sized
       // On a phone its edge is hidden, so a height dragged on a wide page is not kept there.
       className="relative flex min-w-0 flex-col border-line2 border-t bg-bg small:h-auto! small:max-h-[60%]"
+      isShut={isBottomShut}
       label={bottom.title}
       part="bottom"
       unset="h-[226px]"
     >
-      <Edge part="bottom" />
+      {isBottomShut ? null : <Edge part="bottom" />}
       <div className="flex min-h-[42px] min-w-0 flex-none flex-wrap items-center gap-x-1 border-line border-b bg-pane px-2.5 small:px-2">
         <nav aria-label={LABEL} className="flex h-[41px] flex-none items-stretch gap-5 pr-1.5 pl-1">
           {panels.map((panel) => (
             <Tab
-              isShown={panel === bottom}
+              isShown={panel === bottom && !isBottomShut}
               key={panel.key}
               onPress={() => chooseBottom(panel.key)}
               panel={panel}
@@ -76,7 +77,8 @@ export function BottomPlace({
       <BarGiven value={bar}>
         <PanelDrawn
           at={{ panel: bottom }}
-          className="flex-1 small:h-[132px] small:flex-none"
+          // Shut, it is drawn still and out of sight: the bar's buttons are the open panel's own.
+          className={isBottomShut ? 'hidden' : 'flex-1 small:h-[132px] small:flex-none'}
           key={bottom.key}
           stands="bottom"
         />
