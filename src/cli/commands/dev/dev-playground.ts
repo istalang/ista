@@ -177,6 +177,16 @@ async function toldMoved(parts: {
   }
 }
 
+/** Lists in `panels` each panel a stand-in of `session` tells of; what stops it. */
+const panelsListed = (session: Session, panels: Panels): (() => void) =>
+  session.listen(undefined, (event) => {
+    if (event.kind === 'standIn') {
+      for (const { id, page } of event.panels) {
+        panels.listed(panelKey(event.standIn, id), page);
+      }
+    }
+  });
+
 /** Starts the playground of a project; its server, listening. */
 export async function startedPlayground(given: DevPlayground): Promise<Listening> {
   const builds = new ProjectBuilds(given.program, given.files, given.sideRunner);
@@ -187,13 +197,7 @@ export async function startedPlayground(given: DevPlayground): Promise<Listening
   const language = languageServed(() =>
     servedProjects(builds.root, { files: given.files, sideRunner: given.sideRunner }),
   );
-  const stopListening = session.listen(undefined, (event) => {
-    if (event.kind === 'standIn') {
-      for (const { id, page } of event.panels) {
-        panels.listed(panelKey(event.standIn, id), page);
-      }
-    }
-  });
+  const stopListening = panelsListed(session, panels);
 
   const settling = settled(() => {
     moved().catch((error: unknown) => given.failed(thrownMessage(error)));

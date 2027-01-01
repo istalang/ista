@@ -88,12 +88,11 @@ export class DiskEdits {
   readonly #asked: Store<SourceQuestion | undefined> = stored<SourceQuestion | undefined>(
     undefined,
   );
-  readonly #stopListening: () => void;
 
   constructor(texts: EditedTexts, send: View['send']) {
     this.#texts = texts;
     this.#send = send;
-    this.#stopListening = texts.onChange(() => this.#derive());
+    texts.onChange(() => this.#derive());
   }
 
   /** The files edited and not saved. */
@@ -251,11 +250,5 @@ export class DiskEdits {
     this.#savedAt.set(path, this.#saves);
     this.#derive();
     return undefined;
-  }
-
-  stop(): void {
-    this.#stopListening();
-    this.#unsaved.clear();
-    this.#asked.clear();
   }
 }

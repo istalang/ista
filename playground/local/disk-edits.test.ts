@@ -80,9 +80,9 @@ function edited(files: Readonly<Record<string, string>>) {
     },
     /** The disk is asked for its files now; what the page hears the answer with, whenever. */
     asked: () => {
-      const files = listed();
+      const there = listed();
       const heard = edits.listing();
-      return () => heard(files);
+      return () => heard(there);
     },
     whileSaving: (typed: () => void) => {
       meanwhile = typed;
