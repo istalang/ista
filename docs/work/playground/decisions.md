@@ -657,3 +657,21 @@ away no page is rebuilt for his look; rebuilds are only what QA needs.
 **Alternatives.** Draw the newest moment always (the flicker stays); hide ends in hidden code (a failure leaves no mark).
 
 **Where it shows.** The timeline with only `/pkg` ticked; protocol version 9 (`moment` carries `ranIn`). The review of this fix is the merge review's and the final QA's: the phase's reviewer was not asked again.
+
+## What P13 built differently from its plan
+
+**Question.** The dev of "Steps within a line" reported choices the plan did not state. Keep them?
+
+**Decided.** Kept:
+- A statement whose first act is a written call stands on that call, with no second stand for the statement (one place is not stepped twice).
+- A call is marked without its receiver only where the receiver is another expression's value (`[1, 2].map { … }`, `made(1).run(2)`); on a name or a path it is marked with it (`xs.map { … }`, `time.delay(1h)`).
+- A statement that is no call is marked on its first line only (an `if` or a loop's body is other statements').
+- Step out lands on the call that returned; the next Step over goes to the line's next call.
+- The read-only source view marks whole lines; the editor alone draws the words.
+- The Definition format went 34 to 35 and the protocol to 10 (P12's fix and P13 each took 9; the merge took the next).
+
+**Why.** Each follows the human's words on the phase: operators are no step, a call with its block is one step marked whole, a chain is several calls. Marking `xs.map` with its receiver reads as the call a person wrote; cutting a name off would mark half a word.
+
+**Alternatives.** Mark every chain call without its receiver (the plan's wording); give the statement a stand of its own before its first call (a double step on one place).
+
+**Where it shows.** Stepping in the editor; `src/playground/session/steps-within-a-line.test.ts`. Known rough edge left: stopped inside `f(1)` of `a() + b() + f(1)(2)`, the caller's frame shows the statement's words, not `b()`.
