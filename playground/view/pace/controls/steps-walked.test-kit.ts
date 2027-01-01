@@ -159,3 +159,69 @@ export async function stepsBackInto(
   }
   return { inside, lanes, missed };
 }
+
+/** The ways back a person moves from a place by a button. */
+const backward = ['back', 'backInto'] as const;
+
+/**
+ * Every move from one of `places`, all of a run in its order, to another that shows what the
+ * first did (`shown`, view/history/place-shown.test-kit.ts) with nothing to account for it, each
+ * said with how it was made: to the next place, as the timeline's arrows go, and by each button.
+ * A step forward may come to the words it left where it ran lines between, a place that shows
+ * otherwise (the last call of a function, gone over to its end); a step back may where a step
+ * over from where it lands comes to where it began, which is that step undone. None where every
+ * other move changes something a person sees.
+ */
+export async function movesShowingNothing(
+  page: ReturnType<typeof pageStepped>,
+  places: readonly Place[],
+  shown: (place: Place) => Promise<string>,
+): Promise<readonly string[]> {
+  const named = (place: Place): string => `${place.moment}:${place.step ?? ''}`;
+  const at = new Map(places.map((place, index) => [named(place), index]));
+  const isAlike = async (one: Place, other: Place) => (await shown(one)) === (await shown(other));
+  /** Whether a place between `from` and `to`, in the run's order, shows otherwise than `from`. */
+  const ranBetween = async (from: Place, to: Place): Promise<boolean> => {
+    const [first, last] = [at.get(named(from)) ?? -1, at.get(named(to)) ?? -1];
+    const between = places.slice(Math.min(first, last) + 1, Math.max(first, last));
+    const alike = await Promise.all(between.map((each) => isAlike(from, each)));
+    return first >= 0 && last >= 0 && alike.includes(false);
+  };
+  const press = async (way: StepWay, from: Place): Promise<Place | undefined> => {
+    page.look(from);
+    await page.press(way);
+    return page.placeStood();
+  };
+  const isBackward = (way: StepWay): boolean => backward.some((each) => each === way);
+  /** Where `way` comes to from `from`, if that shows what `from` did with nothing to account for it. */
+  const cameNowhere = async (way: StepWay, from: Place): Promise<Place | undefined> => {
+    const to = await press(way, from);
+    if (to === undefined || isSamePlace(from, to) || !(await isAlike(from, to))) {
+      return undefined;
+    }
+    const again = isBackward(way) ? await press('over', to) : undefined;
+    const isAccounted = isBackward(way)
+      ? again !== undefined && isSamePlace(again, from)
+      : await ranBetween(from, to);
+    return isAccounted ? undefined : to;
+  };
+  const empty: string[] = [];
+  for (const place of places) {
+    for (const way of [...forward, ...backward]) {
+      // biome-ignore lint/performance/noAwaitInLoops: one page moves from each place in turn.
+      const to = await cameNowhere(way, place);
+      if (to !== undefined) {
+        empty.push(`${way} from ${named(place)} to ${named(to)}`);
+      }
+    }
+  }
+  const next = await Promise.all(
+    places.slice(1).map(async (place, before) => {
+      const from = places[before];
+      return from !== undefined && (await isAlike(from, place))
+        ? [`the next place from ${named(from)} to ${named(place)}`]
+        : [];
+    }),
+  );
+  return [...next.flat(), ...empty];
+}

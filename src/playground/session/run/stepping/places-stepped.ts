@@ -27,6 +27,11 @@
  *   Where no step over comes (a function's first line, a place past its stand, nothing near
  *   enough) it is the stand before by the rule of one stream, and from the first stand of a job
  *   or a context the stand that began it, in the lane that did, where a step into enters it.
+ *   **From where a call returned to its stand it is back from where that stand began** (the
+ *   human's ruling: a step back never shows the words it left): a step out came there, no
+ *   step over, and the stand about to run shows all the stand returned to does. Only where a
+ *   stream stopped past its stand is that stand, about to run, the place before: a step over
+ *   from it is what runs to the stop, which is told from it by what it awaits or gave back.
  * - **Back into is the last place inside what returned** to the place stood on: to the stand
  *   stood on, where the place is past its beginning (a call returned to it, it woke from what it
  *   awaited), or to the stand before it of the same frame, the line the function ran before.
@@ -58,7 +63,14 @@
  *   library's only where asked. Most jobs of a library are its own code throughout.
  */
 
-import { among, lastMomentOf, placesOf, stoodAtEnd, stoodFrom } from '../../../history/places.ts';
+import {
+  among,
+  isAtStop,
+  lastMomentOf,
+  placesOf,
+  ranUpTo,
+  stoodAtEnd,
+} from '../../../history/places.ts';
 import type { FrameOf } from '../../../history/steps/calls-told.ts';
 import {
   type Stand,
@@ -78,7 +90,6 @@ import { isStoodOn, linesStoppedOn } from '../../../history/steps/stops.ts';
 import {
   type Moment,
   ownerOf,
-  type Steps,
   type Stretch,
   stepsOwned,
   stretchesOf,
@@ -94,6 +105,7 @@ import type { StepAsked, StepForward, StretchPlaces } from '../../../protocol/pa
 import { type RanBy, ranOf, streamOf, trackOf } from '../../../protocol/ran-by.ts';
 import type { PathsShown } from '../../../protocol/seen/paths-shown.ts';
 import { isPlaceBefore, isSamePlace, type Place } from '../../../protocol/seen/place.ts';
+import { type InStream, nowhere, type OwnStep, ranWhole, wholeTo } from './own-step.ts';
 import {
   type BegunAt,
   type BegunTold,
@@ -114,41 +126,12 @@ interface Seams extends BegunTold {
  */
 const placesSearched = 64;
 
-/** The last step a stand runs whole, a step over it landing on the step `landed`: all there is where it lands on none. */
-const wholeTo = (landed: number | undefined): number => (landed ?? Number.POSITIVE_INFINITY) - 1;
-
-/**
- * What `way` runs whole of its own stream, from `standing` to the step `landed` on: the line
- * stood on and all it calls. Into runs nothing whole.
- */
-function ranWhole(
-  way: StepForward,
-  standing: StoodOn,
-  landed: number | undefined,
-): Steps | undefined {
-  const stood = standing.stand?.step ?? 0;
-  return way === 'into' ? undefined : { from: stood, to: wholeTo(landed) };
-}
-
 /** A stand another stream began, as a step looks for one. */
 interface StandSought extends Pick<StepAsked, 'paths'> {
   readonly of: (stream: string) => boolean;
   /** The moment it is sought past, or with `back` before. */
   readonly moment: number;
   readonly back?: boolean;
-}
-
-const nowhere: StoodOn = { stand: undefined, after: -1, stack: [] };
-
-/** A step asked in the way `Way`. */
-type InStream<Way extends WayInStream> = StepAsked & { readonly way: Way };
-
-/** A step in one stream of a track: where it stood, and the step of that stream it landed on. */
-interface OwnStep<Way extends WayInStream = WayInStream> {
-  readonly way: Way;
-  readonly stream: string;
-  readonly standing: StoodOn;
-  readonly landed: number | undefined;
 }
 
 export class PlacesStepped {
@@ -238,9 +221,13 @@ export class PlacesStepped {
    * by the rule of one stream, and from the first of a job or a context the stand that began it.
    */
   #before(asked: InStream<'back'>): Place | undefined {
-    const { stream, landed } = this.#ownStep(asked);
+    const { stream, standing, landed } = this.#ownStep(asked);
     if (landed !== undefined) {
-      return this.#placeAt(stream, standsShown(this.#seams.outline(stream), asked.paths), landed);
+      const stands = standsShown(this.#seams.outline(stream), asked.paths);
+      const before = this.#placeAt(stream, stands, landed);
+      // Where a call returned to its stand, the rule of one stream says that stand's beginning.
+      const isItsStand = asked.from?.step !== undefined && landed === standing.stand?.step;
+      return isItsStand && before ? this.#back({ ...asked, from: before }) : before;
     }
     const began = begunAt(this.#seams, ranOf(stream));
     return began && asked.from !== undefined
@@ -456,11 +443,11 @@ export class PlacesStepped {
     if (owner?.step === undefined) {
       return this.newest(stream);
     }
-    const { step: stopped } = owner;
-    const ran = stands.filter((stand) => stand.step <= stopped);
-    const isWhereItStops =
-      step >= stoodFrom(ran, owner) && ran.some((stand) => stand.step === step);
-    return isWhereItStops ? this.#stoppedAt(owner) : { moment: owner.moment, step };
+    const ran = {
+      steps: ranUpTo(this.#seams.outline(stream), owner.step),
+      stands: ranUpTo(stands, owner.step),
+    };
+    return isAtStop(step, owner, ran) ? this.#stoppedAt(owner) : { moment: owner.moment, step };
   }
 
   /** The last moment of the stretch `owner` is of: its save, where it saved. */

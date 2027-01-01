@@ -332,6 +332,17 @@ is a row to press.
 - **Every place a step can stand on is one place of the run** (`placesOf`,
   `src/playground/history/places.ts`), which the page asks for as the run goes on (`places`) and
   drags its line over: held to the steps by a test that explores each from each.
+- **No two places one after another show the same** (the human's ruling): line and words, lane,
+  stack and values, what is awaited. A place that would is not made; no button skips one. A
+  stream's stop, its save, and the steps it stood at the stop from are one place (`isAtStop`,
+  the one rule, for `placesOf` and for where a step lands): the last stand begun on the stop's
+  lines, and, where the stream returned, the return of that stand's last call. What was
+  answered to a stream that then returned on the same line with no place between is that
+  return's place, so a job that is one call left to a host has one place for its answer and
+  its return. An answer followed by the same line awaiting another stays two places. Held by a
+  property over the examples and the ORM shop (`movesShowingNothing`): every move, by a button
+  or the timeline's arrows, changes what is shown, but a step over a function's last call,
+  which ran lines between, and that step undone.
 - **Step back undoes the step forward** (`playground/view/pace/controls/steps-taken.ts`): the
   page keeps where each step over, into or out began, and goes back there, that context selected,
   one step after another, while it stands where its steps left it. Two ways lead to one place, so
@@ -342,9 +353,10 @@ is a row to press.
   before, in the stream stood in and for a context its jobs', the nearest from which a step over
   comes here, where its stand began (`PlacesStepped`, a bounded look back, it being nearly
   always the place before). Where no step over comes (a function's or a job's first line, a
-  place past its stand), it is the stand before in the frame stood in or its caller's, the
-  stand stood past about to run, and from the first of a job or a context the stand that began
-  it, in the lane that did. Nothing is before the first place of a start, where the page has
+  place past its stand), it is the stand before in the frame stood in or its caller's; from a
+  stop past its stand, that stand about to run, which a step over from runs to the stop; from
+  where a call returned to its stand, back from where that stand began, never the words it
+  left; and from the first of a job or a context the stand that began it, in the lane that did. Nothing is before the first place of a start, where the page has
   both steps back off, knowing it by the places it holds. Held by a
   property: back from any place over comes to, then over, is the place again, with the
   program's own code shown and with every path.

@@ -62,7 +62,7 @@ function useStoodPlace(
   );
 }
 
-async function stoodPlace(
+export async function stoodPlace(
   now: Pick<Viewed, 'moments'>,
   ran: RanBy,
   place: Place,
@@ -123,15 +123,16 @@ function useStack(
   );
 }
 
-async function stackAt(
-  session: Pick<BaseSession, 'command' | 'now'>,
-  ran: RanBy,
+/** Reads the stack of a stream where asked, by the paths a page shows. */
+type StackRead = (
+  asked: { readonly at: number } | { readonly frame: number },
+) => Promise<StackShown['stack']>;
+
+/** The stack at `place`, by `read`: at a caller's stand, its own frames, read where it began if the step's holds it no more. */
+export async function stackOfPlace(
+  read: StackRead,
   place: StackPlace,
-  paths: PathsShown,
 ): Promise<StackShown['stack']> {
-  const stream = streamOf(ran);
-  const read = async (asked: { readonly at: number } | { readonly frame: number }) =>
-    resultOf(await askedOnce(session, { kind: 'variables', stream, paths, ...asked }))?.stack ?? [];
   if ('frame' in place) {
     return await read({ frame: place.frame });
   }
@@ -142,6 +143,21 @@ async function stackAt(
   }
   const from = stack.findIndex(({ frame }) => frame === caller.frame);
   return from < 0 ? await read({ at: caller.step }) : stack.slice(from);
+}
+
+function stackAt(
+  session: Pick<BaseSession, 'command' | 'now'>,
+  ran: RanBy,
+  place: StackPlace,
+  paths: PathsShown,
+): Promise<StackShown['stack']> {
+  const stream = streamOf(ran);
+  return stackOfPlace(
+    async (asked) =>
+      resultOf(await askedOnce(session, { kind: 'variables', stream, paths, ...asked }))?.stack ??
+      [],
+    place,
+  );
 }
 
 /**
