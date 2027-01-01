@@ -28,10 +28,15 @@ export class Execution extends RunObject {
    */
   awaiting: Value[] = [];
   /**
-   * The delegated job it began running, a job loop's call (runtime.ista `_runJob`): what it calls
-   * and awaits runs that job (executions.ts `jobRunning`). Never an instance's, so no snapshot's.
+   * The delegated job it began running, a job loop's call (runtime.ista `_runJob`): what it
+   * starts from then on runs that job (`startedIn`). Never an instance's, so no snapshot's.
    */
   job: JobRan | undefined;
+  /**
+   * The job whose code started it (executions.ts `start`), which it runs wherever it resumes,
+   * awaited or only kept. Never an instance's, so no snapshot's.
+   */
+  startedIn: JobRan | undefined;
   /**
    * The job it delegated and awaits the result of, by its number in the instance (runtime.ista
    * `_decoded`): what its wait is told as (executions/waits.ts). A snapshot keeps it, the wait outliving a segment.

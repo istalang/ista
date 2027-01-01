@@ -70,6 +70,9 @@ interface ExecutionSeams {
   };
 }
 
+/** The delegated job `execution` runs: the one it began, else the one whose code started it. */
+export const jobOf = ({ job, startedIn }: Execution): JobRan | undefined => job ?? startedIn;
+
 export class Executions {
   readonly #seams: ExecutionSeams;
   /** The executions started and not yet ended. */
@@ -125,8 +128,8 @@ export class Executions {
   }
 
   /**
-   * Has the call running now begin `job`, which it and what it calls and awaits then run: what it
-   * calls from here on is told the job's stream of the record, where one is kept.
+   * Has the call running now begin `job`, which it and what it starts from here on then run, and
+   * are told the job's stream of the record, where one is kept.
    */
   beganJob(job: JobRan): void {
     const running = this.current();
@@ -137,16 +140,14 @@ export class Executions {
   }
 
   /**
-   * The delegated job the code running now runs: that of the nearest call that began one, among
-   * those running, innermost first, then those awaiting the outermost. Read from the chain when
-   * asked, as a trace is (`awaitersOf`), so no call pays for a link to its caller.
+   * The delegated job the code running now runs (`jobOf`). Who started a call is a fact of its
+   * start, so a call says it wherever it resumes. Rejected: the job read off who awaits the
+   * running call; a call whose future is only kept has no awaiter while it runs on, and what it
+   * did then was told the run's own.
    */
   jobRunning(): JobRan | undefined {
-    const [outermost] = this.#running;
-    const awaiting = outermost === undefined ? [] : this.awaitersOf(outermost);
-    return [...this.#running.toReversed(), ...awaiting.map(({ execution }) => execution)].find(
-      ({ job }) => job !== undefined,
-    )?.job;
+    const running = this.current();
+    return running && jobOf(running);
   }
 
   /**
@@ -209,6 +210,7 @@ export class Executions {
       lifetimes.hold(value);
     }
     execution.transients = startedTransients();
+    execution.startedIn = this.jobRunning();
     this.#live.add(execution);
     const registers: (Value | undefined)[] = Array.from({ length: entry.registers.length });
     passed.forEach((value, at) => {
@@ -309,6 +311,7 @@ export class Executions {
   asCall<Result>(run: () => Result): Result | undefined {
     const { instance, newId, guarded, recorder } = this.#seams;
     const call = new Execution(newId(), newId(), instance);
+    call.startedIn = this.jobRunning();
     const outer = recorder?.top();
     this.#running.push(call);
     try {
