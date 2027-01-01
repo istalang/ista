@@ -131,10 +131,10 @@ describe('the words stood on', () => {
 
   it('are marked in their own file over its lines, as the program stands and in a replay', () => {
     const standing = standingMarks(viewedAfter(), stood);
-    expect(marksIn(standing, module).words).toEqual({ words, mark: 'at' });
+    expect(marksIn(standing, module).words).toEqual(words);
     expect(marksIn(standing, module).marked.get(5)).toBe('at');
     const replayed = lookedMarks([], stood, () => 'a future');
-    expect(marksIn(replayed, module).words).toEqual({ words, mark: 'replay' });
+    expect(marksIn(replayed, module).words).toEqual(words);
     expect(marksIn(replayed, module).marked.get(5)).toBe('replay');
     expect(marksIn(replayed, '/pkg/other').words).toBeUndefined();
   });
@@ -150,7 +150,7 @@ describe('the words stood on', () => {
       lookedMarks([], stood, () => 'a future'),
       { module, line: 9, column: 1 },
     );
-    expect(marksIn(linked, module).words).toEqual({ words, mark: 'replay' });
+    expect(marksIn(linked, module).words).toEqual(words);
   });
 });
 

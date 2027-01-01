@@ -6,8 +6,9 @@
  * typed (`error`), the line a replay stands on (`replay`), a line it already ran (`ran`), a line
  * it did not (`dim`), the line a link went to (`link`).
  *
- * The words stood on within a line, a statement or one call of several, are marked over their
- * line's mark (`wordsClasses`).
+ * The step stood on, a statement or one call of several, is drawn the same on every line it
+ * holds a piece of, whatever that line's own mark: the line by `STEP_LINE`, and the step's words
+ * on it over that (`stepPartClasses`). A replay's line is a step's line, so it is drawn as one.
  */
 
 export type LineMark = 'at' | 'fail' | 'error' | 'replay' | 'ran' | 'dim' | 'link';
@@ -17,6 +18,7 @@ export const markClasses: Readonly<Record<LineMark, string>> = {
   fail: 'ista-line-fail',
   // Drawn as a failure is: both say the code is wrong on this line.
   error: 'ista-line-fail',
+  // Named as a replay's, drawn as the step's line it is (page.css).
   replay: 'ista-line-replay',
   // Drawn by its bright number alone: the class only names the line as run.
   ran: 'ista-line-ran',
@@ -24,12 +26,18 @@ export const markClasses: Readonly<Record<LineMark, string>> = {
   link: 'ista-line-link',
 };
 
-/** The marks words within a line are stood on by: as the program stands, or in a replay. */
-export type WordsMark = Extract<LineMark, 'at' | 'replay'>;
+/** A line holding a piece of the step stood on, over its full width. */
+export const STEP_LINE = 'ista-step-line';
 
-export const wordsClasses: Readonly<Record<WordsMark, string>> = {
-  at: 'ista-words-at',
-  replay: 'ista-words-replay',
+/** Where the step's words on one line stand among those of its other lines: their corners differ. */
+export type StepPartShape = 'only' | 'first' | 'middle' | 'last';
+
+/** The step's words on one line, drawn over the line. */
+export const stepPartClasses: Readonly<Record<StepPartShape, string>> = {
+  only: 'ista-step-part',
+  first: 'ista-step-part ista-step-part-first',
+  middle: 'ista-step-part ista-step-part-middle',
+  last: 'ista-step-part ista-step-part-last',
 };
 
 /** A marked line of a build older than the code: its line may have moved. */
