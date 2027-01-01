@@ -4,7 +4,8 @@
  * on them, and a line where the page looks: the present, or a place in what already ran. It scrolls in its own box, the names of the tracks and the
  * times of the columns staying in sight, and follows the line and the track selected.
  *
- * The line is moved by its handle, on the ruler of times (ruler.tsx).
+ * The line is moved by its handle, on the ruler of times (ruler.tsx). A lane is tied to the row
+ * whose code started it by a dotted line over the rows (links.tsx).
  *
  * A mark is a button named by what it is: a round one a save, an open square an await that
  * saved nothing, a filled square how it ended, a diamond a timer to come, a filled amber diamond
@@ -19,6 +20,8 @@ import { runsWhole } from '../../kit/words/names.ts';
 import { NOT_SAVED, standingState, standingWords } from '../../view/ran.ts';
 import { useWidth } from '../layout/use-width.ts';
 import { inSight, sightOf, useDragging } from './dragging.ts';
+import { GAP, gapsIn, linksDrawn } from './link-paths.ts';
+import { Links } from './links.tsx';
 import { type Column, type Layout, labelWidth } from './model/columns.ts';
 import type { Mark, MarkPress, Track } from './model/rows.ts';
 import type { Timeline } from './model/timeline-model.ts';
@@ -27,6 +30,8 @@ import type { Seek } from './seek.ts';
 
 const indent = 14;
 const rowHeight = 26;
+/** A row's middle, from its top: where its line and its marks are. */
+const middle = 12.5;
 
 const isSaid = (step: number | undefined) => step !== undefined;
 
@@ -118,11 +123,14 @@ function TrackRow({
   layout: { columns, present },
   end,
   looked,
+  gaps,
   isReplay,
   onSelect,
   onPress,
 }: {
   readonly track: Track;
+  /** Where a line of another row goes over this one, which is left open there (links.tsx). */
+  readonly gaps: readonly number[];
   readonly now: number;
   readonly layout: Layout;
   /** How the run ended, if it has. */
@@ -162,6 +170,17 @@ function TrackRow({
       <div className={`relative min-w-0 flex-1 border-line border-b ${lit}`}>
         <Lived layout={{ columns, present }} now={now} track={track} />
         <Ran columns={columns} inScope={inScope} ran={track.ran} />
+        {gaps.map((left) => (
+          <i
+            aria-hidden="true"
+            className="absolute top-[5px] h-[15px] bg-bg"
+            data-gap=""
+            key={left}
+            style={{ left: left - GAP / 2, width: GAP }}
+          >
+            <i className={`absolute inset-0 ${lit}`} />
+          </i>
+        ))}
         <span
           className="absolute top-3 border-line3 border-t border-dashed"
           style={{ left: present, width: comingWidth }}
@@ -255,7 +274,8 @@ export function Tracks({
   readonly seek: Seek;
   readonly onPress: (press: MarkPress) => void;
 }): ReactNode {
-  const { ruler, tracks, now, line, layout } = timeline;
+  const { ruler, tracks, links, now, line, layout } = timeline;
+  const lines = linksDrawn(links, { layout, rowHeight, middle });
   const { left: at } = line;
   const box = useRef<HTMLDivElement>(null);
   const dragging = useDragging(box, seek);
@@ -293,9 +313,10 @@ export function Tracks({
             <div className={`${head} text-mute`}>{none}</div>
           </div>
         ) : null}
-        {tracks.map((track) => (
+        {tracks.map((track, row) => (
           <TrackRow
             end={end}
+            gaps={gapsIn(lines, row)}
             isReplay={line.stream !== undefined}
             key={track.node.key}
             layout={layout}
@@ -306,6 +327,7 @@ export function Tracks({
             track={track}
           />
         ))}
+        <Links drawn={lines} height={tracks.length * rowHeight} width={layout.width} />
         {tracks.length === 0 ? null : (
           <div
             aria-hidden="true"

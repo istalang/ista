@@ -30,7 +30,7 @@ import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Answer, LogRecord, StartOptions } from '../instance-state.ts';
 import type { ContextCall } from '../natives/instance-capabilities.ts';
-import type { RunNamed } from '../observer/runs.ts';
+import type { Ran } from '../observer/runs.ts';
 import { Instance, instanceEnding } from '../run/instances/instances.ts';
 import type { Spawning, TestingWorld, World } from '../run/instances/world.ts';
 import type { Future } from '../run/objects/future.ts';
@@ -199,9 +199,8 @@ export class DurableWorld implements World {
     // Only a live run calls into a context, the call rule keeping ista code from its natives
     // (proposal 8, Rule 2), which it makes with the run's program and options (§17.1, §18).
     const calling = this.#live.of(caller) ?? unreachable('A context call of no live run.');
-    const job = caller.executions.jobRunning();
-    const parent: RunNamed =
-      job === undefined ? caller.instance.named : { kind: 'instance', name: job.instance };
+    // The job whose code calls, where one does: a context is its maker's, not its maker's instance's.
+    const parent: Ran = caller.executions.jobRunning() ?? caller.instance.named;
     const withdraw = this.into.invoke({ ...calling, parent }, key, into, (end) =>
       caller.arrivals.arrive(future, (run, answered) =>
         run.settleArrived(answered, instanceEnding(end)),

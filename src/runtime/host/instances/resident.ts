@@ -9,7 +9,7 @@ import type { InstanceReference } from '../../../definition/tables/instance-refe
 import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { InstanceEnd, LogRecord, StartOptions } from '../../instance-state.ts';
-import type { RunNamed } from '../../observer/runs.ts';
+import type { Ran, RunNamed } from '../../observer/runs.ts';
 import type { Invocation } from '../../run/instances/invocations.ts';
 import type { Run } from '../../run/run.ts';
 import type { WorldProgram } from '../programs/program.ts';
@@ -42,7 +42,7 @@ export type ResidentMade =
        * What made it (observer/observer.ts `Commit.parent`); a spawned one's is its lineage's
        * nearest.
        */
-      readonly parent?: RunNamed | undefined;
+      readonly parent?: Ran | undefined;
     }
   | { readonly name: string; readonly program: WorldProgram; readonly committed: Snapshot };
 
@@ -61,7 +61,7 @@ export class Resident {
   /** The instances it was spawned from, nearest first (§17.1). */
   readonly lineage: readonly string[];
   /** What made it, as a host hears with its commits (observer/observer.ts `Commit.parent`). */
-  readonly parent: RunNamed | undefined;
+  readonly parent: Ran | undefined;
   crashEveryAwait: boolean;
   /** The instance encoding its outcome, a spawned instance's whose type a codec writes (§17.4). */
   encoder: InstanceReference | undefined;
