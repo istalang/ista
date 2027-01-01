@@ -22,6 +22,9 @@
  *   shown that code not shown calls is entered all the same, and a call stood on is entered where
  *   its code is shown. With none to enter it is the next stand, as over.
  * - **Out lands as the call ends,** on the stand that made it (stands.ts), the call's work done.
+ * - **Back is where over comes from:** the stand before in the frame stood in, or in a caller's
+ *   from a frame's first. Stood past a stand, what it called having stood since (where its call
+ *   returned, or a stop after it), back is that stand about to run: over from there comes here.
  * - **No step stays on its place:** what a frame begins over and over with nothing else of its
  *   own between (a loop's header whose body is empty, or is another frame's) is one place to go
  *   over, and one to come back to, where it began.
@@ -98,20 +101,61 @@ export function framesWaitedFor(
 export const isBegunAgain = (one: Stand, other: Stand | undefined): boolean =>
   one.frame === other?.frame && isSameSpot(one.site, other.site);
 
-function back(
+/** The frame a step back is from, and those it goes on in. */
+interface BackIn {
+  readonly own: number;
+  /** The frame stood in and its callers that count. */
+  readonly frames: ReadonlySet<number>;
+  readonly calls: CallsTold;
+}
+
+/**
+ * The stand before `stood` a step over comes from, among `before`, those of the frames stood in:
+ * the last of them that is another place. Over from the very last comes elsewhere where that is
+ * the same place begun before (a loop's header, what it calls shown between), or a caller's that
+ * went on while the frame stood in waited (an asynchronous call nobody awaited yet). Here over
+ * then comes from the last stand of what the frame called since; with none, from nothing, and
+ * the frame's own stand before is the place, a caller's only from the frame's first.
+ */
+function cameFrom(
   stands: readonly Stand[],
-  { stand: stood }: StoodOn,
-  frames: ReadonlySet<number>,
-): number | undefined {
-  const before = stands.filter(({ step, frame }) => step < (stood?.step ?? 0) && frames.has(frame));
-  const last = before.findLastIndex((stand) => !isBegunAgain(stand, stood));
-  const landed = before[last];
+  before: readonly Stand[],
+  stood: Stand | undefined,
+  { own, calls }: BackIn,
+): Stand | undefined {
+  const isOther = (stand: Stand) => !isBegunAgain(stand, stood);
+  const other = before.findLast(isOther);
+  const last = before.at(-1);
+  if (stood === undefined || last === undefined || (last.frame === own && isOther(last))) {
+    return other;
+  }
+  const called = stands.findLast(
+    ({ step, frame }) =>
+      step > last.step && step < stood.step && [...calls.callersOf(frame)].includes(own),
+  );
+  return called ?? before.findLast((stand) => stand.frame === own && isOther(stand)) ?? other;
+}
+
+/** The step back lands on from `standing`, among `stands`: where a step over comes from. */
+function back(stands: readonly Stand[], standing: StoodOn, within: BackIn): number | undefined {
+  const { stand: stood, after } = standing;
+  const before = stands.filter(
+    ({ step, frame }) => step < (stood?.step ?? 0) && within.frames.has(frame),
+  );
+  // Stood past its stand, what it called having stood since (a call that returned, a stop after
+  // one): that stand, about to run, is the place before.
+  const isPast =
+    stood !== undefined && stands.some(({ step }) => step > stood.step && step <= after);
+  const landed = isPast ? stood : cameFrom(stands, before, stood, within);
   if (landed === undefined) {
     return undefined;
   }
   // Where that place was first begun, of the times it was in a row.
-  const other = before.slice(0, last).findLastIndex((stand) => !isBegunAgain(stand, landed));
-  return before[other + 1]?.step;
+  const other = before.findLastIndex(
+    (stand) => stand.step < landed.step && !isBegunAgain(stand, landed),
+  );
+  const first = before[other + 1];
+  return (first !== undefined && first.step < landed.step ? first : landed).step;
 }
 
 /** The step `way` lands on from `standing`, among `steps`, by the `paths` shown; none where none is held. */
@@ -138,7 +182,7 @@ export function stepLanded(
   const calls = callsIn(steps, standing.stack);
   const callers = [...calls.callersOf(own)].filter((frame) => counts(own, frame, calls, paths));
   if (way === 'back') {
-    return back(stands, standing, new Set([own, ...callers]));
+    return back(stands, standing, { own, frames: new Set([own, ...callers]), calls });
   }
   const waited = waitedBy(own, calls, paths);
   // Where nobody waits for it, what it handed on is all that goes on: no call to run whole.

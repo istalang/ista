@@ -1,8 +1,8 @@
 /**
  * Programs drawn at random for the properties of stepping (step-back.test.ts, and the page's
  * steps undone): every shape a step crosses, in any order. Calls that call, a loop, a block a
- * library calls, waits, contexts begun and awaited at once or kept for later, and jobs
- * delegated the same two ways.
+ * library calls, waits, and what runs beside the line that began it, each awaited at once or
+ * kept for later: an asynchronous function of the same stream, a context, a job delegated.
  *
  * Each is built on the stepping tests' library (stepping.test-kit.ts), so `each` is a library's
  * call given a block of the person's.
@@ -19,6 +19,13 @@ const ofMain = {
   loop: () => ({ lines: ['  for one in [1, 2]:', '    sum += one'] }),
   library: () => ({ lines: ['  sum += each(sum) {', '    it + 1', '  }'] }),
   delay: () => ({ lines: ['  await time.delay(5m)'] }),
+  waited: (at: number) => ({
+    lines: [`  const waited${at} = await pause(sum)`, `  sum += waited${at}`],
+  }),
+  begun: (at: number) => ({
+    lines: [`  const begun${at} = pause(${at})`],
+    later: [`  const ended${at} = await begun${at}`, `  sum += ended${at}`],
+  }),
   once: (at: number) => ({
     lines: [`  const now${at} = await runtime.once("now-${at}") flow(${at})`, `  sum += now${at}`],
   }),
@@ -71,6 +78,10 @@ export const steppedProgram: fc.Arbitrary<string> = fc
       'fn nest(n: Int) -> Int:',
       '  const got = leaf(n)',
       '  got + 1',
+      'live async fn pause(n: Int) -> Int:',
+      '  const before = nest(n)',
+      '  await time.delay(1m)',
+      '  before + 1',
       'live async fn work(n: Int) -> Int:',
       '  await time.delay(10m)',
       '  n + 1',

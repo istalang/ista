@@ -12,5 +12,7 @@ tags: [playground, debts]
 
 Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `plan.md` that pays each.
 
-None open.
+## P14
+
+- [ ] With a library's code shown, Step back from a place no step came to misses where Step over comes from at one place found: the std's own line a context comes to from its job's end (`10:195 back 3:162 over 10:270` in a context that delegates and awaits a job; `src/playground/session/step-back.test.ts` holds the property over own code alone). Back lands on the context's own line before, where the job's end is the place. Found by the property with every path shown; not looked into further.
 
