@@ -4,7 +4,12 @@
  */
 
 import type { ReactNode } from 'react';
-import { INSET_ROWS } from '../fold/inset.ts';
+
+/**
+ * Rows set in under a section's head (blocks/fold/fold.tsx): under its title, past the head's
+ * padding, its mark and the gap after it. Each row's own sides give way to these.
+ */
+const INSET_ROWS = '[&>li]:pr-3.5 [&>li]:pl-[26px]';
 
 /** The rows of a card or of a section (`inset`), a rule between each. */
 export function List({

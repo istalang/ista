@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-09
-last_updated: 2026-12-27
+last_updated: 2027-01-01
 tags: [language, spec]
 ---
 
@@ -34,7 +34,7 @@ Communication across this boundary takes only four forms: the program calls an `
 
 Two options stand in for what a real host provides:
 - `--store <dir>` is the host's store: it keeps the compiled program and every commit of the run's contexts in a directory, so a run can stop, and running a program again on the same store resumes the contexts it left, each on the program it started with. A run with a store prints its name, the key of `main`'s context, to the error stream.
-- **A host module's playground part.** A host module may also export `playground`, which only a playground reads (`ista dev`, a page): `{ id, summary?, connect?(base), panels? }`, `id` naming the stand-in among the program's, each panel `{ id, title, page }` with `page` the address of its module, relative to the host module's. A playground calls `connect` once, before the program starts, with what the module then publishes its state through, takes a person's commands on, leaves a call for the person with, and starts or calls the program by. Every other run (`ista run`, `ista test`, a standalone build, a host of its own) ignores the export and never calls `connect`, so the module's externs must work without it.
+- **A host module's playground part.** A host module may also export `playground`, which only a playground reads (`ista dev`, a page): `{ id, summary?, connect?(base), panels? }`, `id` naming the stand-in among the program's, each panel `{ id, title, place, page }` with `place` where the page draws it (`{ at: 'side', icon }`, `{ at: 'side', under }`, `{ at: 'bottom' }` or `{ at: 'main', icon? }`) and `page` the address of its module, relative to the host module's; a panel without a place is refused, and with it every start. A playground calls `connect` once, before the program starts, with what the module then publishes its state through, takes a person's commands on, leaves a call for the person with, and starts or calls the program by. Every other run (`ista run`, `ista test`, a standalone build, a host of its own) ignores the export and never calls `connect`, so the module's externs must work without it.
 
 - `--host <module>` loads one module in place of the program's hosts, as a test needs. Its keys are the program's, as the root's own modules' are. In every host module, each extern takes and returns JSON values, and one for an `extern live async fn` may return a promise, which resolves the future when it settles, or panics the code waiting on it when it rejects. A run that waits on nothing left to wake it, no timer and no promise that can still settle, reports where it waits and fails.
 

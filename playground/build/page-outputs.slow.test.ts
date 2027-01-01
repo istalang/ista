@@ -4,10 +4,13 @@
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { pageFiles, readPageOutputs } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import { distRoot } from '../../test/built-modules.test-kit.ts';
 
+/** The names an ES module exports, as the build writes them. */
+const exportList = /export\s*\{[^}]*\}/u;
 const importedChunk = /from\s*"\.\/(?<chunk>[^"]+)"/gu;
 const builtPage = new URL('playground-page/', distRoot());
 
@@ -37,20 +40,17 @@ describe('what the package ships of the page', () => {
     expect(read(pageFiles.page)).not.toContain('importmap');
   });
 
-  it('leads each module a panel shares with the page to a file of the page, with its export names', () => {
-    const { imports, sharedExports } = readPageOutputs(read);
+  it('leads each module a panel shares with the page to a file of the page, its names exported', () => {
+    const { imports } = readPageOutputs(read);
     expect(Object.keys(imports)).toEqual(shared);
     for (const file of Object.values(imports)) {
       expect(read(file)).not.toBe('');
     }
-    expect(Object.keys(sharedExports)).toEqual(shared);
-    expect(sharedExports.react).toEqual(expect.arrayContaining(['useState', 'createElement']));
-    expect(sharedExports['react/jsx-runtime']).toEqual(
-      expect.arrayContaining(['jsx', 'jsxs', 'Fragment']),
-    );
-    expect(sharedExports['@istalang/ista/playground/kit']).toEqual(
-      expect.arrayContaining(['Button', 'Form', 'usePlayground']),
-    );
+    // React is CommonJS: the page's file of it is an ES module written with its names.
+    const exported = (name: string) => exportList.exec(read(imports[name] ?? ''))?.[0];
+    expect(exported('react')).toContain('useState');
+    expect(exported('react/jsx-runtime')).toContain('jsxs');
+    expect(exported('@istalang/ista/playground/kit')).toContain('usePlayground');
   });
 
   it('shares one React between the page and what it gives a panel', () => {
@@ -77,6 +77,17 @@ describe('what the package ships of the page', () => {
       expect(carried).not.toContain(theirs);
     }
     expect(carried.length).toBeLessThan(pageBudget);
+  });
+
+  it('is built for production whatever environment built it: no development JSX, no path of the machine', () => {
+    const built = readdirSync(builtPage, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.js'))
+      .map(read)
+      .join('\n');
+    // The development transform calls `jsxDEV`, which a production React leaves undefined, and
+    // writes each element's source file beside it.
+    expect(built).not.toContain('jsxDEV');
+    expect(built).not.toContain(fileURLToPath(new URL('..', distRoot())));
   });
 
   it('ships the kit as a library that brings no React of its own, with its declarations', () => {

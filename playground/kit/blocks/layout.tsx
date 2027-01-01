@@ -87,21 +87,6 @@ export function Blocks({ children }: { readonly children: ReactNode }): ReactNod
   return <div className={BLOCKS}>{children}</div>;
 }
 
-export function Heading({
-  children,
-  badge,
-}: {
-  readonly children: ReactNode;
-  readonly badge?: ReactNode;
-}): ReactNode {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <h4 className="m-0 font-semibold text-[13.5px] text-ink">{children}</h4>
-      {badge}
-    </div>
-  );
-}
-
 export function Text({
   children,
   muted = false,
@@ -118,20 +103,10 @@ export function Text({
   );
 }
 
-/** A bordered box of rows or of a form; `you` where it is the person's to fill in for the outside. */
-export function Card({
-  children,
-  you = false,
-}: {
-  readonly children: ReactNode;
-  readonly you?: boolean;
-}): ReactNode {
+/** A bordered box of rows or of a form. */
+export function Card({ children }: { readonly children: ReactNode }): ReactNode {
   return (
-    <div
-      className={`overflow-hidden rounded-[10px] border bg-card ${you ? 'border-amber-l' : 'border-line2'}`}
-    >
-      {children}
-    </div>
+    <div className="overflow-hidden rounded-[10px] border border-line2 bg-card">{children}</div>
   );
 }
 

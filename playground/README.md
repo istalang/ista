@@ -19,7 +19,7 @@ What a playground is: `docs/arch/playground.md`; a plug-in and its panels:
 
 - `kit/`: what a panel is built from, the frame's own and a plug-in's alike: the blocks
   (`blocks/`), the form of a value of any type (`form/`, over `schema/`), how values, times and
-  names are written (`words/`), the read-only source viewer (`source/`), the binding of a session
+  names are written (`words/`), how code's lines are marked and coloured (`source/`), the binding of a session
   to React (`session/use-playground.ts`) and the page's own state (`page-state.ts`), of which a plug-in's
   panel gets a part of its own. `kit.ts` is
   `@istalang/ista/playground/kit`.
@@ -226,14 +226,18 @@ The root's `npm run build` builds the package, then this workspace on it, straig
 `dist/playground-page/`: the page (`vite.config.ts`), then the kit as a library with its
 declarations (`vite.kit.config.ts`, `tsconfig.kit.json`).
 
+- Always for production, whatever environment builds it: the build script pins `NODE_ENV`,
+  since verify's slow tier builds under vitest, whose `test` would leave a `dist` with React's
+  development JSX and the builder's own paths in it.
 - The page, at fixed names: `index.html`, `page.js`, `page.css`. `index.html` carries no import
   map: `ista dev` writes it in. It links its icon, the brand's symbol (`brand/symbol.svg`), which
   the build puts beside it: a browser given none asks the server's root, where nothing is served.
 - What a panel shares with the page, an entry each at a fixed name (`build/shared-modules.ts`):
   React and the kit, one instance on a page.
-- What tells `ista dev` of them (`build/page-outputs.ts`): the import map, each shared module's
-  export names and its stylesheet's source. The page's class names it reads off the built scripts and HTML.
-- `library/`: the kit for whoever imports it by name, React left to the importer.
+- What tells `ista dev` of them (`build/page-outputs.ts`): the import map and its stylesheet's
+  source. The page's class names it reads off the built scripts and HTML.
+- `library/`: the kit for whoever imports it by name, React left to the importer: `react` and
+  `react-dom` are the package's optional peer dependencies, which only the kit asks for.
 
 `npm run dev` here serves the page from its sources.
 

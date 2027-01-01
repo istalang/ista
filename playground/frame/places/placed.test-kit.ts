@@ -41,6 +41,9 @@ export const crowding: EventOf<'standIn'> = {
   ],
 };
 
+/** An item the item panel's `titleOf` throws at. */
+export const tornItem = 'torn';
+
 const modules: Readonly<Record<string, PanelModule<PanelSession>>> = {
   'places/own': {
     default: OwnSide,
@@ -54,7 +57,15 @@ const modules: Readonly<Record<string, PanelModule<PanelSession>>> = {
     default: Below,
     report: () => ({ count: 4, elsewhere: 0, attention: false }),
   },
-  'places/item': { default: Item, titleOf: (item) => `Item ${String(item)}` },
+  'places/item': {
+    default: Item,
+    titleOf: (item) => {
+      if (item === tornItem) {
+        throw new Error('the title is torn');
+      }
+      return `Item ${String(item)}`;
+    },
+  },
   'places/lost': { default: Lost },
   'crowd/first': { default: Long },
   'crowd/second': { default: Long },

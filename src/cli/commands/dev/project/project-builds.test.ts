@@ -190,19 +190,11 @@ describe("a project's builds", () => {
 });
 
 describe('a source of the last build', () => {
-  it('is read by the path the build names it, with its spans as an editor colours it', () => {
+  it('is read by the path the build names it', () => {
     const { cwd, builds } = fixtureBuilds();
     builds.pending()?.();
-    const { text, spans } = builds.source({ file: 'main.ista', of: 'inUse' });
+    const { text } = builds.source({ file: 'main.ista', of: 'inUse' });
     expect(text).toBe(readFileSync(join(cwd, 'main.ista'), 'utf8'));
-    const coloured = spans.map(({ start, end, token }) => [text.slice(start, end), token]);
-    expect(coloured).toContainEqual(['struct', 'keyword']);
-    expect(coloured).toContainEqual(['"Welcome"', 'string']);
-    expect(
-      spans.every(
-        ({ start, end }, index) => start < end && end <= (spans[index + 1]?.start ?? end),
-      ),
-    ).toBe(true);
   });
 
   it('is refused for a file the build holds none of, whatever the disk does', () => {

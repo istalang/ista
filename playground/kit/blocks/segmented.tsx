@@ -19,7 +19,6 @@ export function Segmented<Id extends string>({
   choices,
   chosen,
   onChoose,
-  wide = false,
 }: {
   /** What is being chosen, for a reader that sees no layout. */
   readonly label: string;
@@ -27,13 +26,11 @@ export function Segmented<Id extends string>({
   /** None while nothing is chosen yet. */
   readonly chosen: Id | undefined;
   readonly onChoose: (id: Id) => void;
-  /** Takes its box's width, each choice an equal share. */
-  readonly wide?: boolean;
 }): ReactNode {
   return (
     <ToggleButtonGroup
       aria-label={label}
-      className={`${wide ? 'flex w-full' : 'inline-flex self-start'} max-w-full gap-0.5 overflow-x-auto rounded-[9px] border border-line bg-bg p-[3px]`}
+      className="inline-flex max-w-full gap-0.5 self-start overflow-x-auto rounded-[9px] border border-line bg-bg p-[3px]"
       disallowEmptySelection={true}
       onSelectionChange={(keys) => {
         const [next] = keys;
@@ -46,7 +43,7 @@ export function Segmented<Id extends string>({
     >
       {choices.map(({ id, title }) => (
         <ToggleButton
-          className={`cursor-pointer whitespace-nowrap rounded-md border-0 px-2.5 py-1 text-[12.5px] small:min-h-11 ${wide ? 'flex-1' : ''} ${id === chosen ? 'bg-hover text-ink' : 'bg-transparent text-mute hover:text-ink'}`}
+          className={`cursor-pointer whitespace-nowrap rounded-md border-0 px-2.5 py-1 text-[12.5px] small:min-h-11 ${id === chosen ? 'bg-hover text-ink' : 'bg-transparent text-mute hover:text-ink'}`}
           id={id}
           key={id}
         >

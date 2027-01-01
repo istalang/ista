@@ -14,7 +14,6 @@ describe("the library's Database panel, bundled for a page", () => {
   it('loads: every value it imports is its own, React or the kit', async () => {
     const page = {
       imports: Object.fromEntries(Object.keys(sharedFiles).map((name) => [name, `./${name}.js`])),
-      sharedExports: {},
       styles: '@import "tailwindcss";',
     };
     const panels = new Panels(page, []);

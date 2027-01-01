@@ -29,7 +29,7 @@ const prefix = '\0shared:';
 const require = createRequire(import.meta.url);
 
 /** The export names of the installed CommonJS module `name`, its default left out. */
-export const exportNamesOf = (name: string): readonly string[] =>
+const exportNamesOf = (name: string): readonly string[] =>
   Object.keys(require(name) as object).filter((exported) => exported !== 'default');
 
 /** The shared modules written here: every one but the workspace's own. */

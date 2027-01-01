@@ -1,6 +1,6 @@
 /**
- * A breakpoint's dot in the margin of code and how it is drawn, the same wherever code is shown:
- * the source read only (source-view.tsx) and the page's editor, by these classes (page.css).
+ * A breakpoint's dot in the margin of code and how it is drawn: the page's editor takes classes
+ * alone, and draws by these (page.css).
  */
 
 /** Stopped at, switched off, or on a line nothing runs on. */
