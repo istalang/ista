@@ -846,3 +846,20 @@ run, told apart by what is awaited.
 
 **Alternative.** Give up exact Step back for fewer places. **Shows in.** `reports/p19.md`,
 `docs/arch/playground.md`.
+
+## Final QA round 15: two rulings
+
+**Question 1.** Should plain Step back still enter a returned job, now that Step back into does?
+
+**Decided.** No. Step back undoes the last forward step; from a place reached otherwise it goes
+where Step over would have come from, and Step over does not enter a job. Entering what
+returned is Step back into's.
+
+**Question 2.** In a job whose context waits elsewhere, "awaiting timer" and "answered: timer"
+differ only in the timeline's bar. One place or two?
+
+**Decided.** Two. Time passed between them and the bar and clock show it; it is the fourth
+situation of the research, which you kept.
+
+**Alternative.** Enter on Step back as before; one place. **Shows in.** `reports/p17.md`,
+`reports/p19.md`.
