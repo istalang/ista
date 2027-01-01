@@ -825,3 +825,24 @@ contract, runner protocol 12, a session moment): a phase of its own with a revie
 `reports/p16.md` says what it takes.
 
 **Shows in.** P16 and P17 reports.
+
+## P19: three readings of "no place that changes nothing"
+
+**Question.** The criterion said no two consecutive places by any Step button are equal. That
+cannot hold with P14's rule (Step back returns exactly to where a step began).
+
+**Decided, as built.**
+1. A forward step may come onto the same words where a place showing otherwise lies between
+   (Step over a function's last call ends on the words it left, having run the call), and a
+   Step back that a Step over reverses may too. Every other move, the timeline's arrows
+   included, changes what is shown; a property over the four site examples and the shop holds it.
+2. The duplicate Step back stop (situation 2) is fixed in Step back, not by removing the place
+   where a call returned: Step out lands there.
+3. Step back from where the call of a start's first line returned stands on that line.
+
+**Left as built.** The toolbar still says "saved" at a stop that saved (the place is the
+stretch's last moment); Step back from an awaited stop past a call lands on that line about to
+run, told apart by what is awaited.
+
+**Alternative.** Give up exact Step back for fewer places. **Shows in.** `reports/p19.md`,
+`docs/arch/playground.md`.
