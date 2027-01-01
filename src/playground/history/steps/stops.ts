@@ -9,7 +9,7 @@ import type { Site } from '../../../runtime/observer/sites.ts';
 import { isPathShown, type PathsShown } from '../../protocol/seen/paths-shown.ts';
 import { callsIn } from './calls-told.ts';
 import { atItsWords } from './spots.ts';
-import { type StepOutline, standStoppedOn, standsOf, standsShown } from './stands.ts';
+import { type StepOutline, standStoppedOn, standsBy, standsShown } from './stands.ts';
 
 /** Where a stream stopped: the step it had run by then, and where its code stood. */
 export interface Stopped {
@@ -39,10 +39,7 @@ export function linesStoppedOn(
       return site;
     }
     const by = step ?? Number.NEGATIVE_INFINITY;
-    const stood = standStoppedOn(
-      standsOf(steps).filter((stand) => stand.step <= by),
-      site,
-    );
+    const stood = standStoppedOn(standsBy(steps, by), site);
     const callers = stood === undefined ? [] : [...callsIn(steps).callersOf(stood.frame)];
     const begunBy = (caller: number) =>
       shown.findLast((stand) => stand.frame === caller && stand.step <= by);
