@@ -1,9 +1,11 @@
 /**
  * A session stepped as a page steps it, for the tests of what already ran (stepping.test.ts) and of
  * what a step lets run (stepping-on.test.ts): the program they step, and the line of each place.
+ *
+ * The package's testing entry names it (../testing/run-kits.test-kit.ts), which is built from
+ * `src` alone: nothing here is taken from `test/`.
  */
 
-import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import type { Site } from '../../runtime/observer/sites.ts';
@@ -34,7 +36,7 @@ const slow = program(
 
 /** Nested calls of the person's, a library's call given a block of theirs, and two contexts. */
 const nested = program(
-  runtimeImport,
+  "from '/std/runtime' import * as runtime",
   "from '/std/time' import * as time",
   "from '/lib/kit/api' import each",
   'fn inner(n: Int) -> Int:',

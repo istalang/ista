@@ -7,6 +7,7 @@
  */
 
 import {
+  type Answered,
   barePlace,
   isPlaceBefore,
   lastMomentOf,
@@ -19,13 +20,14 @@ import {
   resultOf,
   type StepAsked,
   type Stepped,
+  type StepWay,
   sameRan,
   streamOf,
   thrownMessage,
   trackOf,
   type Viewed,
 } from '@istalang/ista/playground';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { latestAsked } from '../../../kit/session/latest-asked.ts';
 import { ranWords, standingOf } from '../../../kit/words/names.ts';
 import type { BaseSession } from '../../base-session.ts';
@@ -35,9 +37,7 @@ import { useStackThere } from '../../history/stack-there.ts';
 import { stoodThen } from '../../history/stood-then.ts';
 import { standingState } from '../../ran.ts';
 import { callWords } from '../../run.ts';
-import { type StepTaken, stepTaken, stepUndone, stoodNow } from './steps-taken.ts';
-
-type Way = StepAsked['way'];
+import { lastUndone, noSteps, type Stood, stepTaken, stepUndone, stoodNow } from './steps-taken.ts';
 
 /** Where a step goes from: a context, and the place it stands at; none where it has none yet. */
 export interface SteppedFrom {
@@ -80,7 +80,7 @@ function leads(
   stepped: SteppedFrom | undefined,
   isCalled: boolean,
   isUndone: boolean,
-): Readonly<Record<Way, boolean>> {
+): Readonly<Record<StepWay, boolean>> {
   if (stepped === undefined) {
     return { back: isUndone, over: false, into: false, out: false };
   }
@@ -151,70 +151,120 @@ function stand(session: BaseSession, now: Viewed, of: RanBy, came: Stepped): voi
   }
 }
 
+/** What the step `way` from `stepped` asks of the session, as the page stands (`now`). */
+function stepAsked(
+  now: Viewed,
+  paths: PathsShown,
+  way: StepWay,
+  { of, from }: SteppedFrom,
+): StepAsked {
+  const looked = lookedAt(now)?.place ?? newestPlace(now);
+  return {
+    way,
+    of,
+    paths,
+    ...(from === undefined ? {} : { from: barePlace(from) }),
+    // Another context may have run since this one stood: what it came to is behind.
+    ...(looked === undefined ? {} : { after: barePlace(looked) }),
+  };
+}
+
+/**
+ * Where the page of `session` stands by `answer`, a step's of `of`: where the session says, or
+ * nowhere else with its refusal said.
+ */
+function stoodBy(session: BaseSession, of: RanBy, answer: Answered<'stepTo'>): Stood | undefined {
+  const came = resultOf(answer);
+  const refusal = refusalOf(answer);
+  if (came === undefined) {
+    if (refusal !== undefined) {
+      session.say(refusal);
+    }
+    return undefined;
+  }
+  // What the step ran is heard by the time it is answered: what to say of it is read then.
+  stand(session, session.latest(), of, came);
+  return stoodNow(session.latest());
+}
+
+/**
+ * The steps a page takes, over whatever session it is given at each: the steps forward it took
+ * (steps-taken.ts) and which of its asks is the latest. One for a page, which React keeps and a
+ * test of a real run drives with no component.
+ */
+export function pageSteps() {
+  let taken = noSteps;
+  const asks = latestAsked();
+  /** The step forward a step back undoes as `viewed` stands; none where it asks the session. */
+  const undone = (viewed: Viewed) => stepUndone(taken, stoodNow(viewed));
+  /** Asks the session for the step `way` from `stepped`, and stands where it answers. */
+  async function ask(
+    session: BaseSession,
+    paths: PathsShown,
+    way: StepWay,
+    stepped: SteppedFrom,
+  ): Promise<void> {
+    const { now } = session;
+    const isLatest = asks();
+    const asked = stepAsked(now, paths, way, stepped);
+    const answer = await session.command({ kind: 'stepTo', ...asked });
+    // A step is under way for as long as the run takes: the page may look elsewhere by now, or
+    // have asked for another, and is not taken from there.
+    if (!isLatest() || session.latest().position !== now.position) {
+      return;
+    }
+    const came = stoodBy(session, stepped.of, answer);
+    // Begun where the page looked; at the present, where the one stepped stood then.
+    const place = lookedAt(now)?.place ?? stepped.from;
+    const before = stoodNow(now);
+    if (way !== 'back' && came !== undefined && place !== undefined && before !== undefined) {
+      taken = stepTaken(taken, { before, came }, { place, of: stepped.of });
+    }
+  }
+  return {
+    undone,
+    /** Which steps lead anywhere as `viewed` stands; `isCalled` where a line called the frame stood in. */
+    leads: (viewed: Viewed, isCalled: boolean) =>
+      leads(viewed, steppedFrom(viewed), isCalled, undone(viewed) !== undefined),
+    /** The step `way` of `session`'s page, by the `paths` shown; settled once the page stands. */
+    step(session: BaseSession, paths: PathsShown, way: StepWay): Promise<void> {
+      const { now } = session;
+      const last = undone(now);
+      if (way === 'back' && last !== undefined && now.run !== undefined) {
+        lookBack(session, { ...last.place, run: now.run.run });
+        session.select(last.of);
+        taken = lastUndone(taken, stoodNow(session.latest()));
+        return Promise.resolve();
+      }
+      if (way === 'back') {
+        // Come here by no step: every step before is of somewhere else.
+        taken = noSteps;
+      }
+      const stepped = steppedFrom(now);
+      return stepped === undefined
+        ? Promise.resolve()
+        : ask(session, paths, way, stepped).catch((error: unknown) =>
+            session.say(thrownMessage(error)),
+          );
+    },
+  };
+}
+
 /**
  * The steps of `session`'s page, each with whether it leads anywhere; `paths` are those the
  * person asked to see: what a step stands on, and goes out to.
  */
 export function useStepping(session: BaseSession, paths: PathsShown) {
   const { now } = session;
-  const [asks] = useState(latestAsked);
-  // The steps forward taken (steps-taken.ts): the page's own, as the place it looks at is.
-  const taken = useRef<readonly StepTaken[]>([]);
+  const [steps] = useState(pageSteps);
   const stepped = steppedFrom(now);
   const then = lookedAt(now) && { place: stepped?.from };
   const { stack } = useStackThere(session, stepped?.of, then, paths);
-  const undone = stepUndone(taken.current, stoodNow(now));
-  const ask = (way: Way, { of, from }: SteppedFrom) => {
-    const isLatest = asks();
-    const looked = lookedAt(now)?.place ?? newestPlace(now);
-    const asked = {
-      ...(from === undefined ? {} : { from: barePlace(from) }),
-      // Another context may have run since this one stood: what it came to is behind.
-      ...(looked === undefined ? {} : { after: barePlace(looked) }),
-    };
-    session
-      .command({ kind: 'stepTo', way, of, paths, ...asked })
-      .then((answer) => {
-        // A step is under way for as long as the run takes: the page may look elsewhere by now, or
-        // have asked for another, and is not taken from there.
-        if (!isLatest() || session.latest().position !== now.position) {
-          return;
-        }
-        const came = resultOf(answer);
-        const refusal = refusalOf(answer);
-        if (came !== undefined) {
-          // What the step ran is heard by the time it is answered: what to say of it is read then.
-          stand(session, session.latest(), of, came);
-          const stood = stoodNow(session.latest());
-          // Begun where the page looked; at the present, where the one stepped stood then.
-          const began = lookedAt(now)?.place ?? from;
-          if (way !== 'back' && began !== undefined && stood !== undefined) {
-            taken.current = stepTaken(taken.current, { began: { place: began, of }, came: stood });
-          }
-        } else if (refusal !== undefined) {
-          session.say(refusal);
-        }
-      })
-      .catch((error: unknown) => session.say(thrownMessage(error)));
-  };
-  const step = (way: Way) => {
-    const { run } = now;
-    if (way === 'back' && undone !== undefined && run !== undefined) {
-      taken.current = taken.current.slice(0, -1);
-      lookBack(session, { ...undone.began.place, run: run.run });
-      session.select(undone.began.of);
-      return;
-    }
-    if (way === 'back') {
-      // Come here by no step: every step before is of somewhere else.
-      taken.current = [];
-    }
-    if (stepped !== undefined) {
-      ask(way, stepped);
-    }
-  };
+  const isCalled = stack?.stack[0]?.isWaitedFor === true;
   return {
-    step,
-    leads: leads(now, stepped, stack?.stack[0]?.isWaitedFor === true, undone !== undefined),
+    step: (way: StepWay) => {
+      steps.step(session, paths, way);
+    },
+    leads: steps.leads(now, isCalled),
   };
 }

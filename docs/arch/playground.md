@@ -328,10 +328,16 @@ is a row to press.
   drags its line over: held to the steps by a test that explores each from each.
 - **Step back undoes the step forward** (`playground/view/pace/controls/steps-taken.ts`): the
   page keeps where each step over, into or out began, and goes back there, that context selected,
-  while it stands where the step came to. Two ways lead to one place, so no rule of the record
-  can say where a step came from. From a place no step came to (clicked, dragged or played to)
-  back is the session's: the stand before, in the frame stood in, which is where a step over
-  would have come from.
+  one step after another, while it stands where its steps left it. Two ways lead to one place, so
+  no rule of the record can say where a step came from. Held by a property over random programs
+  and the examples' runs: a walk of steps, then as many back, passes the same places in reverse.
+- **From a place no step came to** (clicked, dragged or played to) **back is the session's: where
+  a step over comes from,** the rule of the steps read the other way. The stand before in the
+  frame stood in; a stand whose call returned or which stopped after it, that stand about to
+  run; a function that waited while its caller went on, where the stream stood still before it
+  went on, else its own line before; in a job, the job's own steps, then the stand that
+  delegated it. Held by a property too: back from any place over comes to, then over, is the
+  place again (own code shown; `docs/work/playground/debts.md` for a library's).
 - **The page stands where the answer says** (`playground/view/pace/controls/stepping.ts`),
   that context selected. A step stopped short leaves it at the present, saying why in a note over the
   page, which moves nothing under it and is gone once the page is of another place, run or build.

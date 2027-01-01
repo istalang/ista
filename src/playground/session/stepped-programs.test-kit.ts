@@ -5,11 +5,10 @@
  * kept for later: an asynchronous function of the same stream, a context, a job delegated.
  *
  * Each is built on the stepping tests' library (stepping.test-kit.ts), so `each` is a library's
- * call given a block of the person's.
+ * call given a block of the person's. Named by the package's testing entry, as that kit is.
  */
 
 import fc from 'fast-check';
-import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 
 /** What a line of `main` does; a context is named by the line's number. */
@@ -69,7 +68,7 @@ export const steppedProgram: fc.Arbitrary<string> = fc
   .record({ main: kindsOf(ofMain, 5), context: kindsOf(ofContext, 4) })
   .map(({ main, context }) =>
     program(
-      runtimeImport,
+      "from '/std/runtime' import * as runtime",
       "from '/std/time' import * as time",
       "from '/lib/kit/api' import each",
       'fn leaf(n: Int) -> Int:',

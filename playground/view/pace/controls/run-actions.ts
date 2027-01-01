@@ -7,7 +7,7 @@
  * once per mount, and a step asked by each would answer over another's.
  */
 
-import { isPlaying, type PathsShown } from '@istalang/ista/playground';
+import { isPlaying, type PathsShown, type StepWay } from '@istalang/ista/playground';
 import { createContext, useContext } from 'react';
 import { type BaseSession, tell } from '../../base-session.ts';
 import { lookedAt } from '../../history/position.ts';
@@ -20,7 +20,6 @@ import { useStepping } from './stepping.ts';
 type RunAction = Omit<ControlProps, 'look' | 'size'>;
 
 /** The steps that stay in the context selected, in their order. */
-type StepWay = 'back' | 'over' | 'into' | 'out';
 
 export interface RunActions {
   readonly play: RunAction;

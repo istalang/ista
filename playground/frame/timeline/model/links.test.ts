@@ -4,12 +4,7 @@
  * a line goes over, and that what no code made has none.
  */
 
-import {
-  ownCodeShown,
-  type PathsShown,
-  type RanBy,
-  type Viewed,
-} from '@istalang/ista/playground';
+import { ownCodeShown, type PathsShown, type RanBy, type Viewed } from '@istalang/ista/playground';
 import {
   buildOf,
   closedAfterEach,

@@ -1,15 +1,19 @@
 /**
  * The steps forward a page took, which Step back undoes (docs/arch/playground.md, Stepping): the
- * place each began at, kept while the page still stands where the step came to.
+ * place each began at, kept while the page still stands where its steps left it.
  *
  * - **Step back is the step forward undone,** whichever it was: over an `await` that returned
  *   an hour later, into a context another line made, out of a callee. No rule of the record
  *   says where a step came from (two ways lead to one place), so the page keeps it: the
- *   session's own step back (the line before, in the frame stood in) is for a place nobody
- *   stepped to, one clicked, dragged to or played to.
- * - **Kept only while it is true:** the last step counts where the page stands where it came
- *   to, in the run it was taken in, nothing told of the run since where that was the present.
- *   Anywhere else the person went by themselves, and every step before is forgotten with it.
+ *   session's own step back (where a step over comes from) is for a place nobody stepped to,
+ *   one clicked, dragged to or played to.
+ * - **Kept only while it is true:** the steps count where the page stands where the last of them
+ *   left it, a step forward or a step back, in the run they were taken in, nothing told of the
+ *   run since where that was the present. Anywhere else the person went by themselves, and
+ *   every step before is forgotten: the next step forward begins anew.
+ * - **Where the page was left is kept apart from where each step began:** a step from the
+ *   present runs the program on, so undone it stands at the place the present then was, a place
+ *   looked at now. The step before it is undone from there all the same.
  * - Rejected: a step back of the session that inverts its step over. Over and into come to the
  *   same place from two, so one of them would not come back to where it began.
  */
@@ -29,13 +33,19 @@ export interface Stood {
   readonly told: number;
 }
 
-/** A step forward a page took. */
-export interface StepTaken {
-  /** Where it began: the place the page looked at (at the present, where the one stepped stood), and the context it was taken in. */
-  readonly began: { readonly place: Place; readonly of: RanBy };
-  /** Where the page stood by its answer. */
-  readonly came: Stood;
+/** Where a step forward began: the place the page looked at (at the present, where the one stepped stood), and the context it was taken in. */
+export interface StepBegun {
+  readonly place: Place;
+  readonly of: RanBy;
 }
+
+/** The steps forward a page took, the last last, and where the last of them or of their undoing left it. */
+export interface StepsTaken {
+  readonly begun: readonly StepBegun[];
+  readonly left: Stood | undefined;
+}
+
+export const noSteps: StepsTaken = { begun: [], left: undefined };
 
 /** As many as anyone steps back through; the oldest is dropped past it. */
 const KEPT = 1000;
@@ -46,38 +56,43 @@ export function stoodNow({
   position,
   moments,
 }: Pick<Viewed, 'run' | 'position' | 'moments'>): Stood | undefined {
-  return (
-    run && {
-      run: run.run,
-      place: position && barePlace(position),
-      told: moments.length,
-    }
-  );
+  return run && { run: run.run, place: position && barePlace(position), told: moments.length };
 }
 
-/** Whether a page at `now` stands where `came` says: the same place, or the same present. */
-function isStoodAt(now: Stood, came: Stood): boolean {
-  if (now.run !== came.run) {
+/** Whether a page at `now` stands where `left` says: the same place, or the same present. */
+function isStoodAt(now: Stood | undefined, left: Stood | undefined): boolean {
+  if (now === undefined || left === undefined || now.run !== left.run) {
     return false;
   }
-  if (now.place === undefined || came.place === undefined) {
-    return now.place === came.place && now.told === came.told;
+  if (now.place === undefined || left.place === undefined) {
+    return now.place === left.place && now.told === left.told;
   }
-  return isSamePlace(now.place, came.place);
+  return isSamePlace(now.place, left.place);
 }
 
-/** `taken` with `step` the last of them; a step that left the page where it began is none. */
-export function stepTaken(taken: readonly StepTaken[], step: StepTaken): readonly StepTaken[] {
-  const { began, came } = step;
-  const stayed = came.place !== undefined && isSamePlace(came.place, began.place);
-  return stayed ? taken : [...taken, step].slice(-KEPT);
+/**
+ * `taken` with a step more, begun at `begun` where the page stood `before` and leaving it at
+ * `came`; one that left the page where it stood is none, and one begun where no step left the
+ * page is the first.
+ */
+export function stepTaken(
+  taken: StepsTaken,
+  { before, came }: { readonly before: Stood; readonly came: Stood },
+  begun: StepBegun,
+): StepsTaken {
+  if (isStoodAt(before, came)) {
+    return taken;
+  }
+  const kept = isStoodAt(before, taken.left) ? taken.begun : [];
+  return { begun: [...kept, begun].slice(-KEPT), left: came };
 }
 
-/** The step Step back undoes from `now`: the last of `taken`, where the page stands where it came to. */
-export function stepUndone(
-  taken: readonly StepTaken[],
-  now: Stood | undefined,
-): StepTaken | undefined {
-  const last = taken.at(-1);
-  return last !== undefined && now !== undefined && isStoodAt(now, last.came) ? last : undefined;
-}
+/** Where the step that Step back undoes from `now` began: the last of `taken`, where the page stands where they left it. */
+export const stepUndone = (taken: StepsTaken, now: Stood | undefined): StepBegun | undefined =>
+  isStoodAt(now, taken.left) ? taken.begun.at(-1) : undefined;
+
+/** `taken` with its last step undone, the page left at `now`. */
+export const lastUndone = (taken: StepsTaken, now: Stood | undefined): StepsTaken => ({
+  begun: taken.begun.slice(0, -1),
+  left: now,
+});
