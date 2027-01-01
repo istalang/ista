@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { databasePath } from '../../library.test-kit.ts';
 import { failing, testDriver } from '../driver.test-kit.ts';
 import { sqliteDriver } from './driver.ts';
+import { testSqliteEngine } from './engine.test-kit.ts';
 import { newDrivers } from './files.test-kit.ts';
 
 testDriver({
@@ -22,10 +23,7 @@ testDriver({
   },
 });
 
-it('gives a float as a number, a whole one too', async () => {
-  const connection = await sqliteDriver(databasePath()).connect();
-  expect((await connection.execute('select 1.5, 3.0', [])).rows).toEqual([[1.5, 3]]);
-});
+testSqliteEngine('SQLite', () => sqliteDriver(databasePath()));
 
 describe('a transaction', () => {
   it('waits for its turn in its process, and for another process only so long', async () => {

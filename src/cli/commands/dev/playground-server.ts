@@ -3,7 +3,7 @@
  * up, its editor's language server both ways, the panels' modules and the one stylesheet, on this
  * machine alone. The addresses and what crosses them are the package's
  * (playground/page/local/local-addresses.ts), which the page's transport reads too; who is answered
- * is guard.ts's.
+ * is admission/guard.ts's.
  *
  * - **Node's own server:** seven routes and a folder of files need no framework, and the
  *   toolchain ships to every project that installs it.
@@ -16,7 +16,7 @@
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { extname, join, normalize, sep } from 'node:path';
+import { extname, join, normalize } from 'node:path';
 import { thrownMessage } from '../../../foundation/structures/thrown.ts';
 import type { LanguageOpened } from '../../../playground/page/local/language-link.ts';
 import {
@@ -30,7 +30,8 @@ import {
 } from '../../../playground/page/local/local-addresses.ts';
 import { type PageOutputs, pageFiles } from '../../../playground/page/page-outputs.ts';
 import type { Session } from '../../../playground/session/session.ts';
-import { type Admitted, admitted } from './guard.ts';
+import { type Admitted, admitted } from './admission/guard.ts';
+import { isAtOrIn } from './folder-paths.ts';
 import type { LanguageServed } from './language-served.ts';
 import type { Panels } from './panels.ts';
 
@@ -227,7 +228,7 @@ function pageFile({ folder, outputs }: Served['page'], path: string): Body | und
   }
   const file = normalize(join(folder, named === '' ? pageFiles.page : named));
   // Only what is below the page's folder: a path may hold `..`.
-  if (!(file.startsWith(folder + sep) && existsSync(file) && statSync(file).isFile())) {
+  if (!(isAtOrIn(file, folder) && existsSync(file) && statSync(file).isFile())) {
     return undefined;
   }
   return file === join(folder, pageFiles.page)

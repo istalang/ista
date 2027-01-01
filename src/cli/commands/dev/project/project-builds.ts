@@ -83,7 +83,7 @@ export class ProjectBuilds {
     return this.#project().workspace.pathsRead;
   }
 
-  /** The text of the source the last build names by a path, and its highlighted spans. */
+  /** The text of the source the last build names by a path. */
   get source(): ProgramBuilds['source'] {
     return this.#builds.source;
   }

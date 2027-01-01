@@ -12,8 +12,8 @@
  *   bundler finds it.
  * - **Its type is the page's** (`codeType`), measured again once the page's faces are fetched
  *   (../../frame/browser/fonts.ts), or the caret would stand by the fallback's widths.
- * - **The run's marks are decorations** (`mark`): whole lines by the classes the source read
- *   only is drawn by (../../kit/source/source-view.tsx), and what a line changed after its end.
+ * - **The run's marks are decorations** (`mark`): whole lines by their marks' classes
+ *   (../../kit/source/line-mark.ts), and what a line changed after its end.
  *   Of the document shown alone, and gone with it.
  * - **Its margin takes breakpoints** (breakpoint-margin.ts).
  * - **What a line's comment is, which brackets pair and where a line indents** are the
@@ -41,8 +41,7 @@ import { type BreakpointMargin, breakpointMargin } from './breakpoint-margin.ts'
 import { CODE_LABEL, tabPassesUntilEdited } from './tab-key.ts';
 
 /**
- * The type code is set in, as the page's read-only source is (../../kit/source/source-view.tsx):
- * the design's mono family by its variable, since Monaco writes the family into its own styles,
+ * The type code is set in: the design's mono family by its variable, since Monaco writes the family into its own styles,
  * and a line height below 8 is Monaco's multiple of the size.
  */
 const codeType = { fontFamily: 'var(--font-mono)', fontSize: 13, lineHeight: 1.75 } as const;

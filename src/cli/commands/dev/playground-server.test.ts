@@ -24,7 +24,7 @@ const fixtureHost = new URL('../../../playground/testing/fixture/host/', import.
 /** A server of a session holding the fixture's build, at `port`, with what drives the session. */
 async function served(port = 0) {
   const tested = sessionTest(fixtureBuild(), {
-    shell: { source: ({ file }) => ({ text: `text of ${file}`, spans: [] }) },
+    shell: { source: ({ file }) => ({ text: `text of ${file}` }) },
   });
   const panels = new Panels(pageOutputs, [pageScript]);
   panels.listed(panelKey('mail', 'outbox'), new URL('outbox-panel.ts', fixtureHost).href);
@@ -66,7 +66,7 @@ describe("ista dev's server", () => {
     });
     expect(await page.view.send({ kind: 'source', file: 'main.ista' })).toEqual({
       kind: 'done',
-      result: { text: 'text of main.ista', spans: [] },
+      result: { text: 'text of main.ista' },
     });
   });
 

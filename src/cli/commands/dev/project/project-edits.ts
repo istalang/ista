@@ -17,13 +17,14 @@
  */
 
 import { lstatSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, resolve, sep } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isOfLibrary } from '../../../../foundation/language/names/code-owner.ts';
 import { digestOfText } from '../../../../playground/build/program-builds.ts';
 import type { DiskText, ProjectOnDisk } from '../../../../playground/protocol/build-shown.ts';
 import type { Commands } from '../../../../playground/protocol/page-commands.ts';
 import { orNothing } from '../../../../project/errno.ts';
+import { isAtOrIn } from '../folder-paths.ts';
 import type { ProjectBuilds } from './project-builds.ts';
 
 /** `path` with every link in it followed; undefined where nothing is there. */
@@ -32,11 +33,7 @@ const realOf = (path: string): string | undefined => orNothing(() => realpathSyn
 /** Whether `path`, links followed, is the folder `root` or lies under it, links followed. */
 function liesIn(path: string, root: string): boolean {
   const [real, realRoot] = [realOf(path), realOf(root)];
-  return (
-    real !== undefined &&
-    realRoot !== undefined &&
-    (real === realRoot || real.startsWith(realRoot + sep))
-  );
+  return real !== undefined && realRoot !== undefined && isAtOrIn(real, realRoot);
 }
 
 /**

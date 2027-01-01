@@ -20,7 +20,7 @@ import {
   sectionHead,
   showSide,
 } from '../framed.test-kit.tsx';
-import { loadPlaced, placed } from './placed.test-kit.ts';
+import { loadPlaced, placed, tornItem } from './placed.test-kit.ts';
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -91,6 +91,17 @@ describe("a plug-in's panel, at the place it says it stands at", () => {
     expect(text('Item')).toBe('item a, drawn');
     expect(pressed(mainTab('Item a'))).toBe(true);
     expect(pressed(mainTab('main.ista'))).toBe(false);
+  });
+});
+
+describe("a plug-in's panel whose title throws", () => {
+  it('keeps a title that throws its own failure: the tab is titled as the panel and marked, its place says why', async () => {
+    const { script } = plugged();
+    await waitFor(() => expect(button('Open a')).toBeDefined());
+    act(() => script.view.open('places/item', tornItem));
+    await waitFor(() => expect(mainTabs()).toEqual(['main.ista', 'ItemError']));
+    expect(text('Item')).toContain('This panel stopped working');
+    expect(text('Item')).toContain('the title is torn');
   });
 });
 

@@ -20,7 +20,12 @@
  *   only where its module is another, so the page loads none again for a file written as it
  *   was. A panel nobody opened costs nothing.
  * - **A bundle that fails is a module that throws its error,** so it reaches the panel's own
- *   place in the page by the way any load error does.
+ *   place in the page by the way any load error does. It stands as a good one does, while all it
+ *   read and all it looked for and didn't find stand: where an import leads nowhere, the place it
+ *   names and the folder that would hold it are noted as asked (`missed`), so the file made there
+ *   mends the panel, and nothing is bundled again while nothing moved.
+ *   Rejected: a failed bundle never current, bundled again at every look at the disk, one every
+ *   two seconds for as long as a panel stays broken.
  * - **One stylesheet,** Tailwind's, compiled from the page's own source over the page's classes
  *   and those of every panel bundled so far. A sheet per panel would outrank the page's own
  *   rules (a later `.hidden` over its `sm:block`).
@@ -35,7 +40,7 @@
 
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rolldown } from 'rolldown';
 import { esmExternalRequirePlugin } from 'rolldown/plugins';
@@ -45,16 +50,16 @@ import type { PageOutputs } from '../../../playground/page/page-outputs.ts';
 import { diskFiles } from '../../../project/files/disk-files.ts';
 import type { Readings } from '../../../project/project-files.ts';
 
-/** A panel bundled: its module's text, and each file it read, noted as it was read. */
+/** A panel bundled: its module's text, and each file it asked for, noted as it was asked. */
 interface Bundled {
+  /** Its module, one that throws why where it didn't bundle. */
   readonly code: string;
-  readonly read: readonly string[];
-  /** Whether those files stand as they were read. */
+  /** Every path it asked of, found or not. */
+  readonly read: Readings['paths'];
+  /** Whether all of them stand as they were asked. */
   readonly isCurrent: Readings['isCurrent'];
   /** Whatever in its sources could be a class name. */
   readonly candidates: readonly string[];
-  /** Whether it didn't bundle, its code a module that throws why. */
-  readonly failed: boolean;
 }
 
 const between = /[\s"'`]+/u;
@@ -89,22 +94,41 @@ function refusal(source: string, shared: readonly string[]): string | undefined 
 
 const stackBegins = /\n\s+at /u;
 
+/** The folder of packages a folder may hold, and the deepest a project's files lie. */
+const installed = 'node_modules';
+const relativeOrRooted = /^\.{1,2}(?:[\\/]|$)/u;
+
+/**
+ * Where the import of `source` by the file `importer` looked and found nothing: a change at one
+ * of them is what may mend it. A file's is the place it names and the folder holding it, which
+ * an ending the import left out is made in; a package's is its folder among each folder of
+ * installed packages from the importer's up.
+ */
+function missed(source: string, importer: string): readonly string[] {
+  const from = dirname(importer);
+  if (relativeOrRooted.test(source) || isAbsolute(source)) {
+    const place = resolve(from, source);
+    return [place, dirname(place)];
+  }
+  const [first = '', second = ''] = source.split('/');
+  const named = first.startsWith('@') ? join(first, second) : first;
+  const folders: string[] = [];
+  for (let folder = from; dirname(folder) !== folder; folder = dirname(folder)) {
+    folders.push(join(folder, installed, named));
+  }
+  return folders;
+}
+
 /** The module at `file` bundled, the modules named `shared` left as imports. */
 async function bundled(file: string, shared: readonly string[]): Promise<Bundled> {
   const reading = diskFiles.readings();
-  const read: string[] = [];
-  const noted = (path: string) => {
-    reading.note(path);
-    read.push(path);
-  };
-  noted(file);
+  reading.note(file);
   const candidates: string[] = [];
-  const made = (code: string, failed: boolean): Bundled => ({
+  const made = (code: string): Bundled => ({
     code,
-    read,
+    read: reading.paths,
     isCurrent: reading.isCurrent,
     candidates,
-    failed,
   });
   try {
     const bundle = await rolldown({
@@ -120,16 +144,20 @@ async function bundled(file: string, shared: readonly string[]): Promise<Bundled
       plugins: [
         {
           name: 'ista-dev-panel-sources',
-          resolveId(source, importer) {
+          async resolveId(source, importer, options) {
+            const by = importer ?? file;
             const why = refusal(source, shared);
             if (why !== undefined) {
-              this.error(`${why} Imported by ${importer ?? file}.`);
+              this.error(`${why} Imported by ${by}.`);
+            }
+            if ((await this.resolve(source, importer, { ...options, skipSelf: true })) === null) {
+              missed(source, by).forEach(reading.note);
             }
           },
           transform: (code, id) => {
             // An id of rolldown's own making, never a file's, begins with a null character.
             if (!id.startsWith('\0')) {
-              noted(id);
+              reading.note(id);
               candidates.push(...candidatesOf(code));
             }
           },
@@ -143,14 +171,14 @@ async function bundled(file: string, shared: readonly string[]): Promise<Bundled
         codeSplitting: false,
         sourcemap: 'inline',
       });
-      return made(output[0].code, false);
+      return made(output[0].code);
     } finally {
       await bundle.close();
     }
   } catch (error) {
     // A refusal of this module's own is told by rolldown with the stack it was thrown at.
     const [said = ''] = thrownMessage(error).split(stackBegins);
-    return made(throwing(said), true);
+    return made(throwing(said));
   }
 }
 
@@ -221,7 +249,7 @@ export class Panels {
   /** Every file a bundled panel read: what its bundle is of. */
   async read(): Promise<readonly string[]> {
     const bundles = await Promise.all(this.#bundles.values());
-    return bundles.flatMap(({ read }) => read);
+    return bundles.flatMap(({ read }) => read());
   }
 
   /**
@@ -232,10 +260,7 @@ export class Panels {
     const bundles = await Promise.all(
       [...this.#bundles].map(async ([key, bundle]) => [key, bundle, await bundle] as const),
     );
-    // A bundle that failed is of what it read and of what it asked for and didn't find, which
-    // rolldown tells nobody (an import of a file not made yet): it is never current, so it is
-    // tried again whenever anything moved, never kept as a good one is.
-    const stale = bundles.filter(([, , { isCurrent, failed }]) => failed || !isCurrent());
+    const stale = bundles.filter(([, , { isCurrent }]) => !isCurrent());
     const changed = await Promise.all(
       stale.map(async ([key, bundle, { code }]) => {
         // One asked for again meanwhile is another bundle, of the files as they now stand.

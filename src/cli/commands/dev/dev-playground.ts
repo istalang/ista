@@ -34,12 +34,12 @@ import { realTime } from '../../../playground/session/runner-link.ts';
 import { Session } from '../../../playground/session/session.ts';
 import { orNothing } from '../../../project/errno.ts';
 import type { ProjectFiles } from '../../../project/project-files.ts';
+import { projectToken } from './admission/token.ts';
 import { type LanguageServed, languageServed } from './language-served.ts';
 import { Panels } from './panels.ts';
 import { type Listening, playgroundServer, type Served } from './playground-server.ts';
 import { type ProgramNamed, ProjectBuilds } from './project/project-builds.ts';
 import { ProjectEdits } from './project/project-edits.ts';
-import { projectToken } from './token.ts';
 import { WatchedFolders } from './watched-folders.ts';
 
 /** What a project's playground is started with. */
@@ -177,6 +177,16 @@ async function toldMoved(parts: {
   }
 }
 
+/** Lists in `panels` each panel a stand-in of `session` tells of; what stops it. */
+const panelsListed = (session: Session, panels: Panels): (() => void) =>
+  session.listen(undefined, (event) => {
+    if (event.kind === 'standIn') {
+      for (const { id, page } of event.panels) {
+        panels.listed(panelKey(event.standIn, id), page);
+      }
+    }
+  });
+
 /** Starts the playground of a project; its server, listening. */
 export async function startedPlayground(given: DevPlayground): Promise<Listening> {
   const builds = new ProjectBuilds(given.program, given.files, given.sideRunner);
@@ -187,13 +197,7 @@ export async function startedPlayground(given: DevPlayground): Promise<Listening
   const language = languageServed(() =>
     servedProjects(builds.root, { files: given.files, sideRunner: given.sideRunner }),
   );
-  const stopListening = session.listen(undefined, (event) => {
-    if (event.kind === 'standIn') {
-      for (const { id, page } of event.panels) {
-        panels.listed(panelKey(event.standIn, id), page);
-      }
-    }
-  });
+  const stopListening = panelsListed(session, panels);
 
   const settling = settled(() => {
     moved().catch((error: unknown) => given.failed(thrownMessage(error)));
@@ -214,19 +218,24 @@ export async function startedPlayground(given: DevPlayground): Promise<Listening
     session.close();
   }
 
-  await built(session, builds);
-  await moved();
-  const token = projectToken(builds.root, given.tokens);
-  const server = await playgroundServer(
-    {
-      session,
-      language,
-      panels: watchedPanels(panels, watchRead),
-      page: { folder: given.page, outputs },
-      token,
-    },
-    given.port,
-  ).catch((error: unknown) => {
+  /** The first build, the files watched, and the server over them, listening. */
+  const listening = async () => {
+    await built(session, builds);
+    await moved();
+    return playgroundServer(
+      {
+        session,
+        language,
+        panels: watchedPanels(panels, watchRead),
+        page: { folder: given.page, outputs },
+        token: projectToken(builds.root, given.tokens),
+      },
+      given.port,
+    );
+  };
+  // Whatever fails before a server listens, what was started by then is let go of: a watch or a
+  // runner left would keep the process alive with nothing to serve.
+  const server = await listening().catch((error: unknown) => {
     stop();
     throw error;
   });

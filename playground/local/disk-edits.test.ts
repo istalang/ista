@@ -28,6 +28,7 @@ function edited(files: Readonly<Record<string, string>>) {
   const disk = new Map(Object.entries(files));
   const changed = listeners();
   const texts: EditedTexts = {
+    asHeld,
     held: () => Object.fromEntries(page),
     put: (path, text) => {
       page.set(path, asHeld(text));
@@ -77,6 +78,12 @@ function edited(files: Readonly<Record<string, string>>) {
       }
       edits.read(listed());
     },
+    /** The disk is asked for its files now; what the page hears the answer with, whenever. */
+    asked: () => {
+      const there = listed();
+      const heard = edits.listing();
+      return () => heard(there);
+    },
     whileSaving: (typed: () => void) => {
       meanwhile = typed;
     },
@@ -110,6 +117,27 @@ describe('a file edited on the page', () => {
     // Saved again with nothing typed, nothing is asked of the server.
     await edits.save('main.ista');
     expect(sent).toHaveLength(1);
+  });
+
+  it('keeps its saved text when the disk, asked before the save, is heard after it', async () => {
+    const { edits, page, type, asked, unsaved } = edited({ 'main.ista': 'one', 'b.ista': 'b' });
+    type('main.ista', 'two');
+    const heard = asked();
+    await edits.save('main.ista');
+    heard();
+    expect(page.get('main.ista')).toBe('two');
+    expect(unsaved()).toEqual([]);
+    expect(edits.asked.get()).toBeUndefined();
+  });
+
+  it('is saved once typed into the text kept over the disk’s, read as a document reads it', () => {
+    const { type, written, answer, unsaved } = edited({ 'main.ista': 'one' });
+    type('main.ista', 'mine');
+    written('main.ista', '\uFEFFa\r\nb');
+    answer('Keep mine');
+    expect(unsaved()).toEqual(['main.ista']);
+    type('main.ista', 'a\nb');
+    expect(unsaved()).toEqual([]);
   });
 
   it('stays unsaved by what was typed while it was written', async () => {

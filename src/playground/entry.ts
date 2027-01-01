@@ -143,7 +143,6 @@ export type {
   CommandKind,
   CommandOf,
   Commands,
-  SourceSpan,
   StepAsked,
   Stepped,
   StretchPlaces,

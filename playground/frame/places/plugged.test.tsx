@@ -133,6 +133,24 @@ describe("a plug-in's panel that fails", () => {
     await waitFor(() => expect(text()).toContain(SENT));
   });
 
+  it('keeps a report that throws its own failure: said on its icon and in its place, the page going on', async () => {
+    const torn: PanelModule<PanelSession<Mail>> = {
+      default: Outbox,
+      report: () => {
+        throw new Error('the count is torn');
+      },
+    };
+    const { loadPanel } = loading(torn as PanelModule<never>);
+    const script = framed(loadPanel);
+    await waitFor(() => expect(outboxIcon().textContent).toBe('!'));
+    expect(showSide('Debugger').textContent).toContain('Everything');
+    fireEvent.click(outboxIcon());
+    expect(text()).toContain('This panel stopped working');
+    expect(text()).toContain('the count is torn');
+    press(stop);
+    expect(script.sentOf('stop')).toHaveLength(1);
+  });
+
   it('shows what it last held once the run is over, none of it out of reach', async () => {
     const { loadPanel } = loading(outbox as PanelModule<never>);
     framed(loadPanel, ended.stopped);

@@ -2,22 +2,24 @@
  * The shop as a page's example (shop-example.ts): its program builds as a page builds it, among the files the example
  * gives, and its `main`, started as a page starts it on the library's host for a page, migrates the database in memory
  * and sells once, the playground part publishing what it holds. Its history is a run most of
- * whose lines are the library's: every place a step stands on is one the page's line is dragged to.
+ * whose lines are the library's: a person's places are their own lines, and a step stands on one of them. That the
+ * page's line is dragged to each is the page's to show (page.nightly.test.ts).
  *
  * Slow: the library is a hundred modules to build, and the session reads the record of every statement of them.
  */
 
-import { everyPathShown, isOfLibrary, ownCodeShown } from '@istalang/ista/playground';
+import {
+  everyPathShown,
+  isOfLibrary,
+  ownCodeShown,
+  ownStarts,
+  type Place,
+  ranOf,
+  statementsOf,
+} from '@istalang/ista/playground';
 import { exampleBuild } from 'ista-playground/web/page-program';
 import { exampleStarted } from 'ista-playground/web/testing/example-started.test-kit';
 import { expect, it } from 'vitest';
-import { placeNear } from '../../../playground/frame/timeline/model/columns.ts';
-import { allShown } from '../../../playground/frame/timeline/model/rows-shown.ts';
-import { timelineOf } from '../../../playground/frame/timeline/model/timeline-model.ts';
-import { ownStarts } from '../../../src/playground/build/own-starts.ts';
-import { statementsOf } from '../../../src/playground/history/steps/stands.ts';
-import { ranOf } from '../../../src/playground/protocol/ran-by.ts';
-import type { Place } from '../../../src/playground/protocol/seen/place.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import type { DatabaseState } from '../library/host/playground/shown.ts';
 import { hosts } from './hosts.ts';
@@ -96,13 +98,11 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
   const all = await heldPlaces(true);
   expect([...all.values()].flatMap(({ places }) => places).length).toBeGreaterThan(1000);
 
-  // Every place a step stands on is one a slow drag comes to, stepped over and into from the first.
-  const { layout } = timelineOf(viewed, own, allShown);
-  const dragged = new Set(
-    Array.from({ length: Math.ceil(layout.width) }, (_, left) => {
-      const { moment, step } = placeNear(layout, left)?.place ?? {};
-      return `${moment}:${step}`;
-    }),
+  // Every place a step stands on, over and into from the first, is one of the person's places.
+  const held = new Set(
+    [...own.values()].flatMap(({ places }) =>
+      places.map(({ moment, step }) => `${moment}:${step}`),
+    ),
   );
   /** The places `way` stands on, one after another in `stream`, from its first. */
   const stepped = async (stream: string, way: 'over' | 'into'): Promise<readonly Place[]> => {
@@ -129,6 +129,6 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
     began.flatMap(({ stream }) => [stepped(stream, 'over'), stepped(stream, 'into')]),
   );
   expect(come.flat().length).toBeGreaterThan(20);
-  const isMet = ({ moment, step }: Place) => dragged.has(`${moment}:${step}`);
+  const isMet = ({ moment, step }: Place) => held.has(`${moment}:${step}`);
   expect(come.flat().filter((place) => !isMet(place))).toEqual([]);
 });
