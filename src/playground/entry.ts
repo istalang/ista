@@ -56,7 +56,7 @@ export {
   builtFromWorkspace,
   type WorkspaceBuild,
 } from './build/workspace-build.ts';
-export { type Position, standingLine } from './history/looking.ts';
+export { type Position, standingStop } from './history/looking.ts';
 export { isPaused, isPlaying, type TimersPass, timersPass } from './history/pace.ts';
 export { lastMomentOf, placeGoing, stoodAtEnd } from './history/places.ts';
 export { isOnLinesOf } from './history/steps/spots.ts';

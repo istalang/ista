@@ -62,18 +62,35 @@ const intoLibrary: readonly RecordedStep[] = [
   },
 ];
 
+const libraryLine = { module: jobs.module, line: 3 };
+const looking = { run: 1, moment: awaitedInLibrary };
+
 it.each([
-  ['the line of the program that called it, the library hidden', ownCodeShown, site(awaiting)],
-  ['its own line, the library shown', everyPathShown, { module: jobs.module, line: 3 }],
-])('stands a wait inside a library on %s', async (_where, paths, line) => {
+  [
+    'looked back at, on the line that called it, the library hidden',
+    looking,
+    ownCodeShown,
+    site(awaiting),
+  ],
+  ['looked back at, on its own line, the library shown', looking, everyPathShown, libraryLine],
+  [
+    'at the present, on the line that called it, the library hidden',
+    undefined,
+    ownCodeShown,
+    site(awaiting),
+  ],
+  ['at the present, on its own line, the library shown', undefined, everyPathShown, libraryLine],
+])('stands a wait inside a library, %s', async (_where, position, paths, line) => {
   const { view, tell } = scripted((command) =>
     command.kind === 'steps'
       ? { result: { first: 0, steps: intoLibrary.filter(({ step }) => step <= command.to) } }
       : undefined,
   );
   tell(...waitingInLibrary);
-  view.look({ run: 1, moment: awaitedInLibrary });
-  expect(view.get().position).toBeDefined();
+  view.look(position);
+  // While it plays, the present follows into a library only what is selected.
+  view.select({ context: 'welcome' });
+  expect(view.get().position).toEqual(position);
   const { result } = renderHook(() =>
     useCodeLooked({ now: usePlayground(view), command: view.send }, paths),
   );

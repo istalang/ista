@@ -3,9 +3,11 @@
  * and the line stood on, following the position (view/history/position.ts). Read once by the
  * frame and given to all that shows it: the page's editor, and the timeline.
  *
- * **The line stood on is never of a path the filter hides:** a moment that stopped inside one (a
- * wait, a return, a failure) stands on the shown line that called it, and on none where no shown
- * line did (`linesStoppedOn`, the one rule, which the session's places go by too).
+ * **The line stood on is never of a path the filter hides,** looking back or at the present: a
+ * moment that stopped inside one (a wait, a return, a failure) stands on the shown line that
+ * called it, and on none where no shown line did (`linesStoppedOn`, the one rule, which the
+ * session's places go by too). Only such a stop's line is asked of the record at the present,
+ * once for each stop: what plays tells its record on, and would send the whole of it each time.
  *
  * The steps leading to the place are asked of the record, held no longer than it stands so:
  * every one its stream's record still holds, so the lines marked as run, and the values written
@@ -25,8 +27,7 @@ import {
   runThere,
   type Site,
   siteStoodOn,
-  standingLine,
-  streamOf,
+  standingStop,
   type Viewed,
 } from '@istalang/ista/playground';
 import { useMemo } from 'react';
@@ -50,13 +51,12 @@ export interface CodeLooked {
   readonly old: boolean;
 }
 
-/** The steps of its stream leading to what `looked` stands on, that one the last; none at the present. */
-function useLookedSteps(
+/** The steps of `read.stream` up to its step `read.step`, that one the last; undefined while asked, and with none to read. */
+function useStepsTo(
   session: Pick<BaseSession, 'command' | 'now'>,
-  looked: Looked | undefined,
+  read: { readonly stream: string; readonly step: number | undefined } | undefined,
 ): readonly RecordedStep[] | undefined {
-  const { step } = looked ?? {};
-  const stream = looked && streamOf(looked.ran);
+  const { stream, step } = read ?? { stream: undefined, step: undefined };
   // From the first step there ever was: the record gives those it holds, which may have gaps.
   return useAsked(
     stream === undefined || step === undefined
@@ -93,18 +93,18 @@ export function useCodeLooked(
   paths: PathsShown,
 ): CodeLooked {
   const { now } = session;
-  const { position } = now;
   const looked = lookedAt(now);
-  const steps = useLookedSteps(session, looked);
+  // A moment looked at stands where it stopped, as the present does; a step on its words, or where it ended a call on its caller's.
+  const isStep = looked !== undefined && now.position?.step !== undefined;
+  const stop = looked === undefined ? standingStop(now) : looked.moment;
+  const isOwn = !isStep && (stop === undefined || isSiteShown(stop.site, paths));
+  // The present says its own line without its record, which a program that plays tells on and on.
+  const back = looked && { stream: looked.moment.stream, step: looked.step };
+  const steps = useStepsTo(session, back ?? (isOwn ? undefined : stop));
   const ran = steps ?? noSteps;
-  // A moment looked at stands where it stopped; a step on its words, or where it ended a call on its caller's.
-  const stop = position?.step === undefined ? looked?.moment : undefined;
-  const isOwn = stop !== undefined && isSiteShown(stop.site, paths);
-  const there = stop === undefined ? siteStoodOn(ran) : lineStoppedOn(ran, stop, paths);
-  const at = looked === undefined ? standingLine(now) : there;
-  const marks = useMarks(now, ran, at);
-  const isRead = looked === undefined || isOwn || steps !== undefined;
-  return { marks, at, isRead, old: mayHaveMoved(now) };
+  const at = isStep ? siteStoodOn(ran) : stop && lineStoppedOn(ran, stop, paths);
+  const marks = useMarks(now, looked === undefined ? noSteps : ran, at);
+  return { marks, at, isRead: isOwn || steps !== undefined, old: mayHaveMoved(now) };
 }
 
 /** Whether a stop whose code stood at `site` says its own line: one of a path shown, or none at all. */

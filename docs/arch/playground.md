@@ -316,7 +316,7 @@ is a row to press.
   goes to the next line shown and back to the one before. Nor is a hidden path stood on where a
   stream stopped inside one: a wait, a return or a failure there stands on the shown line that
   called it, and is no place where none did, a job a library delegates returning inside it
-  (`linesStoppedOn`, history/steps/stops.ts, the one rule: `places`, where a step ends and the line the page shows all
+  (`linesStoppedOn`, history/steps/stops.ts, the one rule: `places`, where a step ends and the line the page shows, looking back or at the present, all
   go by it). Each moment says the modules its
   stream began a line of (`ranIn`, heard as the record is and kept with the moment, so it needs
   no later question and outlives the steps a record drops). On the timeline a context or job has

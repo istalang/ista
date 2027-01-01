@@ -1,7 +1,8 @@
 /**
  * A path hidden is never stood on (docs/arch/playground.md, Stepping), through a session: with
  * the program's own code alone shown, no place of a run stands on a library's line, whatever kind
- * of place it is (a stand, a wait, a return, a failure), and no step comes to one. A stop inside
+ * of place it is (a stand, a wait, a return, a failure), no step comes to one, and the present
+ * stands on none either. A stop inside
  * a library stands on the line of the program's that called it (history/steps/stops.ts
  * `linesStoppedOn`); where none did it is no place, which the shop's record shows
  * (examples/orm/page/shop-places.slow.test.ts): a job a library delegates.
@@ -10,6 +11,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
+import type { Site } from '../../runtime/observer/sites.ts';
+import { standingStop } from '../history/looking.ts';
 import { linesStoppedOn } from '../history/steps/stops.ts';
 import { ranOf, trackOf } from '../protocol/ran-by.ts';
 import { ownCodeShown } from '../protocol/seen/paths-shown.ts';
@@ -54,25 +57,28 @@ async function ran(): Promise<Tested> {
   return tested;
 }
 
-/** The line `place` stands on as a page shows it, by the program's own code alone: `kit` for a library's, `-` for none. */
-async function lineShown({ view, done, standAt }: Tested, place: Place): Promise<string> {
-  const moment = view.get().moments[place.moment];
+type Stop = ReturnType<Tested['view']['get']>['moments'][number];
+
+/** `site` said as a line: `kit` for a library's, `-` for none. */
+const lineSaid = (site: Site | undefined): string =>
+  site === undefined ? '-' : `${isOfLibrary(site.module) ? 'kit ' : ''}${site.line}`;
+
+/** The line the stop `moment` stands on as a page shows it, by the program's own code alone. */
+async function lineStopped({ done }: Tested, moment: Stop): Promise<string> {
+  const { stream, step = -1 } = moment;
+  const { steps } = await done({ kind: 'steps', stream, from: 0, to: step });
+  return `${stream} ${moment.what.kind} ${lineSaid(linesStoppedOn(steps, ownCodeShown)(moment))}`;
+}
+
+/** The line `place` stands on as a page shows it, by the program's own code alone. */
+async function lineShown(tested: Tested, place: Place): Promise<string> {
+  const moment = tested.view.get().moments[place.moment];
   if (moment === undefined) {
     return 'nowhere';
   }
-  const stopped = async () => {
-    const { steps } = await done({
-      kind: 'steps',
-      stream: moment.stream,
-      from: 0,
-      to: moment.step ?? -1,
-    });
-    return linesStoppedOn(steps, ownCodeShown)(moment);
-  };
-  const site = place.step === undefined ? await stopped() : await standAt(place);
-  const kind = place.step === undefined ? moment.what.kind : 'stand';
-  const line = site === undefined ? '-' : `${isOfLibrary(site.module) ? 'kit ' : ''}${site.line}`;
-  return `${moment.stream} ${kind} ${line}`;
+  return place.step === undefined
+    ? await lineStopped(tested, moment)
+    : `${moment.stream} stand ${lineSaid(await tested.standAt(place))}`;
 }
 
 const ways = ['over', 'into', 'out', 'back'] as const;
@@ -120,5 +126,21 @@ describe("a run looked at with the program's own code alone shown", () => {
     }
     expect(steps.length).toBeGreaterThan(100);
     expect(hidden).toEqual([]);
+  });
+
+  it('stands on no line of a library at any present of the run, paused there, whoever is selected', async () => {
+    const tested = await ran();
+    const { moments } = tested.view.get();
+    const run = { life: 'live', paused: true };
+    const stops = moments.flatMap((moment, at) =>
+      [undefined, ranOf(moment.stream)].flatMap(
+        (selection) => standingStop({ moments: moments.slice(0, at + 1), run, selection }) ?? [],
+      ),
+    );
+    const lines = await Promise.all(stops.map((stop) => lineStopped(tested, stop)));
+    expect(lines.filter(isHidden)).toEqual([]);
+    // Each of them stood somewhere: the context waiting inside `twice`, on the line awaiting it.
+    expect(lines.length).toBeGreaterThanOrEqual(moments.length);
+    expect(lines).toContain('context:k saved 7');
   });
 });
