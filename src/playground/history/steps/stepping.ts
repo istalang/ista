@@ -123,6 +123,16 @@ function back(
   return (isPast ? stood : before.findLast((stand) => !isBegunAgain(stand, stood)))?.step;
 }
 
+/** The stand shown before `stand` of its frame, the line its function ran before: none at its first. */
+export const standBeforeIn = (
+  steps: readonly StepOutline[],
+  stand: Stand,
+  paths: PathsShown,
+): Stand | undefined =>
+  standsShown(steps, paths).findLast(
+    ({ step, frame }) => frame === stand.frame && step < stand.step,
+  );
+
 /**
  * The last stand shown of what returned to the stand `standing` is on by the step `to`: a frame
  * that ended after the stand began, by then, and that its frame waits for, whenever it was begun
