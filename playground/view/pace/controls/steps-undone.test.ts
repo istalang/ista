@@ -15,7 +15,13 @@ import {
 import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
-import { forward, type PageStood, pageStepped, stepsNotUndone } from './steps-walked.test-kit.ts';
+import {
+  forward,
+  type PageStood,
+  pageStepped,
+  stepsBackInto,
+  stepsNotUndone,
+} from './steps-walked.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
 
@@ -114,6 +120,33 @@ describe('a step back, after a step forward', () => {
   });
 });
 
+describe('a step back, from the first place of what ran', () => {
+  /** The first place of `of` in a run of `far` to its end, looked at. */
+  async function atFirstOf(of: RanBy) {
+    const { tested, page } = await ran(far);
+    const places = await tested.everyPlace();
+    const began = places.find((each) => JSON.stringify(each.of) === JSON.stringify(of));
+    if (began === undefined) {
+      throw new Error(`No place of ${JSON.stringify(of)}.`);
+    }
+    page.look(began.place);
+    return { tested, page };
+  }
+
+  it("leads nowhere from a run's first place, and a step back into with it", async () => {
+    const { page } = await atFirstOf(main);
+    expect([await page.leads('back'), await page.leads('backInto')]).toEqual([false, false]);
+  });
+
+  it("goes from a context's first place to the line that began it, in the lane that did", async () => {
+    const { tested, page } = await atFirstOf(first);
+    expect(await page.leads('back')).toBe(true);
+    const back = await page.press('back');
+    expect(back.of).toEqual(main);
+    expect(await tested.lineAt(back.place)).toBe(`${lines.once}`);
+  });
+});
+
 describe('a step forward of a paused run', () => {
   /** `far` paused as `main` first waits, a page over it with `main` selected. */
   async function waiting() {
@@ -131,11 +164,11 @@ describe('a step forward of a paused run', () => {
     const { tested, page } = await waiting();
     const began: PageStood[] = [];
     const most = 20;
-    while (page.leads('over') && began.length < most) {
+    // biome-ignore lint/performance/noAwaitInLoops: each step is from where the last one stands.
+    while ((await page.leads('over')) && began.length < most) {
       const { moments } = tested.view.get();
       const stoodAt = moments.findLast((each) => each?.stream === 'start:main')?.moment ?? -1;
       const before = page.stood();
-      // biome-ignore lint/performance/noAwaitInLoops: each step is from where the last one stands.
       const after = await page.press('over');
       // Where `main` awaits its contexts, their waits pass within the one press.
       const told = tested.view.get().moments.length;
@@ -205,5 +238,19 @@ describe('a step back, over any run', () => {
     const { tested, page } = await ran(far);
     const places = (await tested.everyPlace()).map(({ place }) => place);
     expect(await stepsNotUndone(page, places)).toEqual([]);
+  });
+});
+
+describe('a step back into, over a real run', () => {
+  it('stands inside what returned, from where a step out or over comes back, or in the lane that returned', {
+    timeout: longTestTimeout,
+  }, async () => {
+    const { tested, page } = await ran(far);
+    const places = (await tested.everyPlace()).map(({ place }) => place);
+    const { inside, lanes, missed } = await stepsBackInto(page, places);
+    expect(missed).toEqual([]);
+    // The calls, the block and the jobs of the program returned somewhere, and its two contexts.
+    expect(inside).toBeGreaterThan(0);
+    expect(lanes).toBeGreaterThan(0);
   });
 });

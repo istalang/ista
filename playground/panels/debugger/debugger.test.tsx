@@ -80,6 +80,7 @@ describe('the debugger, by its head', () => {
       .map((button) => button.getAttribute('aria-label') ?? button.textContent ?? '');
     const first = names.slice(0, names.indexOf('▾Contexts'));
     expect(first.map((name) => name.split(':')[0])).toEqual([
+      'Step back into',
       'Step back',
       'Pause',
       'Step over',

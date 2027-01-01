@@ -25,11 +25,14 @@
  * - **Back, in one stream, is the stand before** in the frame stood in, or in a caller's from a
  *   frame's first; stood past a stand, what it called having stood since (where its call
  *   returned, or a stop after it), that stand about to run. Where a step over really comes
- *   from is not said here: the session finds it by stepping over (session/run/places-stepped.ts),
+ *   from is not said here: the session finds it by stepping over (session/run/stepping/places-stepped.ts),
  *   and asks this only where no step over comes.
  * - **No step forward stays on its place:** what a frame begins over and over with nothing else
  *   of its own between (a loop's header whose body is empty, or is another frame's) is one
  *   place to go over (history/places.ts keeps it one place, where it began).
+ * - **Back into, in one stream, is the last stand of what a stand called** (`lastCalledBy`): of
+ *   the frames its frame waits for, as out goes to the one that waits, so out from there comes
+ *   back to the stand. Never a frame deeper: that one returned to its own caller, not here.
  * - **A wait is no stop of its own:** the line awaited on is, before and after.
  * - None where the record holds no such line, yet or any more.
  */
@@ -120,11 +123,40 @@ function back(
   return (isPast ? stood : before.findLast((stand) => !isBegunAgain(stand, stood)))?.step;
 }
 
+/**
+ * The last stand shown of what returned to the stand `standing` is on by the step `to`: a frame
+ * that ended after the stand began, by then, and that its frame waits for, whenever it was begun
+ * (a call that gave a future back is awaited by a later line). None where none of code shown did,
+ * or what it called goes on still.
+ */
+export function lastCalledBy(
+  steps: readonly StepOutline[],
+  { stand, stack }: StoodOn,
+  to: number,
+  paths: PathsShown,
+): number | undefined {
+  if (stand === undefined) {
+    return undefined;
+  }
+  const calls = callsIn(steps, stack);
+  const isBack = (frame: number): boolean => {
+    const end = calls.endOf(frame);
+    return end > stand.step && end <= to && waitedBy(frame, calls, paths)?.caller === stand.frame;
+  };
+  // Of those a line had back one after another, the one that ended last, not the one stood in last.
+  const had = standsShown(steps, paths).filter(({ step, frame }) => step <= to && isBack(frame));
+  const last = had.reduce((end, { frame }) => Math.max(end, calls.endOf(frame)), -1);
+  return had.findLast(({ frame }) => calls.endOf(frame) === last)?.step;
+}
+
+/** A way of stepping the rule of one stream says alone; back into is said over the run's streams. */
+export type WayInStream = Exclude<StepWay, 'backInto'>;
+
 /** The step `way` lands on from `standing`, among `steps`, by the `paths` shown; none where none is held. */
 export function stepLanded(
   steps: readonly StepOutline[],
   standing: StoodOn,
-  way: StepWay,
+  way: WayInStream,
   paths: PathsShown,
 ): number | undefined {
   const [stoodIn] = standing.stack;

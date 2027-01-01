@@ -22,12 +22,14 @@ import {
   savedMark,
   startLit,
   stepBack,
+  stepBackInto,
   stepInto,
   stepOut,
   stepOver,
   toStop,
   toTheEnd,
 } from '../../../frame/timeline/looking.test-kit.tsx';
+import { isMac } from '../../../kit/words/keys.ts';
 
 afterEach(cleanup);
 
@@ -174,6 +176,58 @@ describe('a step back', () => {
     await waitFor(() =>
       expect(script.sentOf('stepTo').map(({ way }) => way)).toEqual(['into', 'back']),
     );
+  });
+});
+
+describe('a step back into', () => {
+  /** The page looking at a step, a step back into answered `inside` and any other step `place`. */
+  function stoodWhere(inside?: Place, landed: Place = { moment: 1 }) {
+    const script = looking(noPanel, (command) => {
+      if (command.kind !== 'stepTo') {
+        return;
+      }
+      return { result: { place: command.way === 'backInto' ? inside : landed } };
+    });
+    const { moments, run } = script.view.get();
+    const began = { run: run?.run ?? -1, moment: moments.length - 1, step: 0 };
+    act(() => script.view.look(began));
+    return { script, began };
+  }
+  const ways = (script: ReturnType<typeof looking>) =>
+    script.sentOf('stepTo').map(({ way }) => way);
+
+  it('asks the session what returned there, by button and by key, and stands inside it', async () => {
+    const { script } = stoodWhere({ moment: 2, step: 1 });
+    press(stepBackInto);
+    await waitFor(() => expect(script.view.get().position).toMatchObject({ moment: 2, step: 1 }));
+    fireEvent.keyDown(document.body, { key: 'F11', [isMac() ? 'metaKey' : 'ctrlKey']: true });
+    await waitFor(() => expect(ways(script)).toEqual(['backInto', 'backInto']));
+  });
+
+  it('is the step back where nothing returned: the step forward undone, the session asked no more', async () => {
+    const { script, began } = stoodWhere();
+    press(stepOver);
+    await waitFor(() => expect(place()).toBe('1'));
+    press(stepBackInto);
+    await waitFor(() => expect(script.view.get().position).toEqual(began));
+    expect(ways(script)).toEqual(['over', 'backInto']);
+  });
+
+  it('is the step back of the session from a place no step came to', async () => {
+    const { script } = stoodWhere();
+    press(stepBackInto);
+    await waitFor(() => expect(ways(script)).toEqual(['backInto', 'back']));
+  });
+
+  it('is no step forward: a step back after it asks the session, undoing nothing', async () => {
+    const { script, began } = stoodWhere({ moment: 2, step: 1 });
+    press(stepOver);
+    await waitFor(() => expect(place()).toBe('1'));
+    act(() => script.view.look({ run: began.run, moment: 3 }));
+    press(stepBackInto);
+    await waitFor(() => expect(script.view.get().position).toMatchObject({ moment: 2, step: 1 }));
+    press(stepBack);
+    await waitFor(() => expect(ways(script)).toEqual(['over', 'backInto', 'back']));
   });
 });
 

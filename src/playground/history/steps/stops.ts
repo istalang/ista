@@ -1,7 +1,7 @@
 /**
  * The line a stream that stopped stands on, by the paths shown (docs/arch/playground.md,
  * Stepping): the one rule that a hidden path is never stood on where a stream stopped inside
- * one, which the places of a run (../places.ts), where a step ends (session/run/places-stepped.ts)
+ * one, which the places of a run (../places.ts), where a step ends (session/run/stepping/places-stepped.ts)
  * and the line a page shows (playground/frame/code/code-looked.ts) all go by.
  */
 

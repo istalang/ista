@@ -13,6 +13,7 @@ import { type BaseSession, tell } from '../../base-session.ts';
 import { lookedAt } from '../../history/position.ts';
 import { usePageKey } from '../../page/page-key.ts';
 import { playOn } from '../breakpoints.ts';
+import type { PlacesHeld } from '../places-asked.ts';
 import type { ControlProps } from './control.tsx';
 import { useStepping } from './stepping.ts';
 
@@ -29,6 +30,11 @@ const said = {
     title: 'Step back',
     about: 'where the last step began, or the line before',
     keys: 'Shift+F10',
+  },
+  backInto: {
+    title: 'Step back into',
+    about: 'the last line of what returned here, or the step back',
+    keys: 'Mod+F11',
   },
   over: {
     title: 'Step over',
@@ -77,10 +83,14 @@ function playAction(session: BaseSession): RunAction {
   };
 }
 
-/** The run's buttons over `session`; `paths` are those a step stands on. */
-export function useRunActions(session: BaseSession, paths: PathsShown): RunActions {
+/** The run's buttons over `session`; `paths` are those a step stands on, `places` those held of the run. */
+export function useRunActions(
+  session: BaseSession,
+  paths: PathsShown,
+  places: PlacesHeld,
+): RunActions {
   const { now } = session;
-  const { step, leads } = useStepping(session, paths);
+  const { step, leads } = useStepping(session, paths, places);
   const isBusy = now.run?.busySince !== undefined;
   const stepOf = (way: StepWay): RunAction => ({
     ...said[way],
@@ -90,7 +100,13 @@ export function useRunActions(session: BaseSession, paths: PathsShown): RunActio
   });
   return {
     play: playAction(session),
-    steps: { back: stepOf('back'), over: stepOf('over'), into: stepOf('into'), out: stepOf('out') },
+    steps: {
+      back: stepOf('back'),
+      backInto: stepOf('backInto'),
+      over: stepOf('over'),
+      into: stepOf('into'),
+      out: stepOf('out'),
+    },
   };
 }
 
@@ -104,6 +120,7 @@ function useKeyOf({ keys, isDisabled, onPress }: RunAction): void {
 export function useRunKeys({ play, steps }: RunActions): void {
   useKeyOf(play);
   useKeyOf(steps.back);
+  useKeyOf(steps.backInto);
   useKeyOf(steps.over);
   useKeyOf(steps.into);
   useKeyOf(steps.out);

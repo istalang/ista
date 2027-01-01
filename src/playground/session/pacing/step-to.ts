@@ -3,10 +3,12 @@
  * where what already ran holds it, nothing run; else the run is let go on until it does
  * (index.ts, `stepUntil`). Decided here, never by a page letting one thing through after another:
  * what passes meanwhile is the session's order, and a page's look in between would be late.
+ * A step that looks back runs nothing and stops at no breakpoint: back with no place is refused,
+ * back into with none is answered so, nothing having returned there (protocol/page-commands.ts).
  */
 
 import type { Answered, StepAsked, Stepped } from '../../protocol/page-commands.ts';
-import { refused } from '../../protocol/page-commands.ts';
+import { isStepForward, refused } from '../../protocol/page-commands.ts';
 import { streamOf, trackOf } from '../../protocol/ran-by.ts';
 import type { Place } from '../../protocol/seen/place.ts';
 import { done } from '../commands/command-answers.ts';
@@ -27,7 +29,9 @@ export async function stepTo(given: StepAsked, pacing: Pacing): Promise<Answered
    */
   const landed = (waits = true): Place | undefined => {
     const place = places.of(asked, waits);
-    const hit = way === 'back' ? undefined : pacing.hits.after(asked.after ?? asked.from, place);
+    const hit = isStepForward(way)
+      ? pacing.hits.after(asked.after ?? asked.from, place)
+      : undefined;
     if (hit !== undefined) {
       pacing.standAt(hit, 'paused');
     }
@@ -39,6 +43,9 @@ export async function stepTo(given: StepAsked, pacing: Pacing): Promise<Answered
   }
   if (way === 'back') {
     return refused('This is the first line it ran.');
+  }
+  if (way === 'backInto') {
+    return done({ place: undefined });
   }
   const newest = () => places.newest(streamOf(of));
   /**

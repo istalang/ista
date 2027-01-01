@@ -710,9 +710,10 @@
       // is read; a field's draft apart would be a cycle of two types.
       "playground/kit/form/draft.ts=12",
       // The commands' one table with the types indexing it and those its commands ask and answer
-      // by (a step's way, a stretch's places), and beside `Answered` its two readers and a
-      // refusal's writer: the one reading and writing of how a command was answered.
-      "src/playground/protocol/page-commands.ts=14",
+      // by (a step's way, with the ways that go on and what tells them, a stretch's places), and
+      // beside `Answered` its two readers and a refusal's writer: the one reading and writing of
+      // how a command was answered.
+      "src/playground/protocol/page-commands.ts=16",
       // Who ran, one vocabulary: the names, their stream's spelling both ways, and each way two
       // of them are the same (the run, the job whatever its attempt, the track).
       "src/playground/protocol/ran-by.ts=11",

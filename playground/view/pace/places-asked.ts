@@ -10,6 +10,7 @@
 import {
   isPlaying,
   type PathsShown,
+  type Place,
   resultOf,
   type StretchPlaces,
   type Viewed,
@@ -18,6 +19,21 @@ import { useEffect, useRef, useState } from 'react';
 import type { BaseSession } from '../base-session.ts';
 
 export type PlacesHeld = ReadonlyMap<number, StretchPlaces>;
+
+/** The first place `stream` ran, of those `held`; none while none of it is held. */
+export function firstPlaceOf(
+  held: PlacesHeld,
+  { moments }: Pick<Viewed, 'moments'>,
+  stream: string,
+): Place | undefined {
+  for (const moment of moments) {
+    const first = moment.stream === stream ? held.get(moment.moment)?.places[0] : undefined;
+    if (first !== undefined) {
+      return first;
+    }
+  }
+  return undefined;
+}
 
 interface Held {
   /** The run and the reading they are of. */
@@ -29,7 +45,10 @@ interface Held {
   readonly places: PlacesHeld;
 }
 
-const nothing: Held = { of: '', gone: '', upTo: -1, places: new Map() };
+/** No place held: of a run none was asked of yet, or a page that asks for none. */
+export const noPlaces: PlacesHeld = new Map();
+
+const nothing: Held = { of: '', gone: '', upTo: -1, places: noPlaces };
 
 /** From where each record holds its steps. */
 const goneOf = ({ records }: Viewed): string =>

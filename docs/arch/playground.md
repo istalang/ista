@@ -276,7 +276,7 @@ is a row to press.
   call, the call's work done. A frame that ended
   before the one it called waits for nothing, as the block that begins a context: out goes past
   it, and out of a context's own function is not offered (`FrameShown.isWaitedFor`).
-- **What already ran answers at once,** nothing passing (`session/run/places-stepped.ts`). Where
+- **What already ran answers at once,** nothing passing (`session/run/stepping/places-stepped.ts`). Where
   the record ends, the pace plays until the same rule finds its place, then pauses there
   (`Pacing.stepUntil`): held answers and due timers pass in order, others running meanwhile, and
   the clock goes to the next timer. Decided in the session, never by a page letting one thing
@@ -288,13 +288,13 @@ is a row to press.
   timer, or a context reminded for ever would run the clock on for ever. The page names that call.
   It stops short too where nothing is left to
   let through, or as the person does something else to the pace, a pause among it.
-- **A track is stepped as one** (`session/run/places-stepped.ts`): a context's lines and its
+- **A track is stepped as one** (`session/run/stepping/places-stepped.ts`): a context's lines and its
   jobs' are walked in the order they ran, from the stream of the place stood on. Over, out and
   back run whole a job delegated beneath the line stood on; only into enters it. Over and out
   enter no job at all: a line awaiting the future of a job delegated lines before is gone over to
   the next line of the one stepping, where back enters a job that ran between. A start has none
   of the lines of the jobs it serves.
-- **Into enters what its stand begins** (`session/run/places-stepped.ts`): a stand that begins or
+- **Into enters what its stand begins** (`session/run/stepping/places-stepped.ts`): a stand that begins or
   awaits a context or a job which had not begun by the place stood at is entered at that one's
   first stand, the page selecting it, however many lines of the one stepping ran before it
   began. So `runtime.once("k") f()` and `runtime.delegate f()` are entered, with a block or
@@ -343,9 +343,22 @@ is a row to press.
   comes here, where its stand began (`PlacesStepped`, a bounded look back, it being nearly
   always the place before). Where no step over comes (a function's or a job's first line, a
   place past its stand), it is the stand before in the frame stood in or its caller's, the
-  stand stood past about to run, and from a job's first the stand that delegated it. Held by a
+  stand stood past about to run, and from the first of a job or a context the stand that began
+  it, in the lane that did. Nothing is before the first place of a start, where the page has
+  both steps back off, knowing it by the places it holds. Held by a
   property: back from any place over comes to, then over, is the place again, with the
   program's own code shown and with every path.
+- **Step back into is the last place inside what returned** to the place stood on (`stepTo`,
+  way `backInto`): to the stand stood on, where the place is past its beginning, or to the
+  stand before it of the same frame, the line its function ran before. What returned to a stand
+  is the call its frame waited for that ended since it began, whenever that was begun (never one
+  deeper), and each job and context it began or awaited that had ended by the place stood on:
+  one that runs on has returned nothing. Of them the place the run came to last, in the lane
+  that ran it. Where nothing returned, as at a function's first line, the session answers no
+  place and the page takes its step back, undoing a step as any. Held by properties over random
+  programs and the examples' runs: a step out of where it stands is the line stood on or the
+  one before; a lane stood in had ended; and a step out, then back into, then out is the same
+  place.
 - **The page stands where the answer says** (`playground/view/pace/controls/stepping.ts`),
   that context selected. A step stopped short leaves it at the present, saying why in a note over the
   page, which moves nothing under it and is gone once the page is of another place, run or build.

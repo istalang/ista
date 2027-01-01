@@ -30,8 +30,8 @@ import type { BuildHeld } from '../builds.ts';
 import { StatementRecord } from '../record/statement-record.ts';
 import { Calls } from './calls.ts';
 import { Moments } from './moments.ts';
-import { PlacesStepped } from './places-stepped.ts';
 import { StartsAndContexts } from './starts-and-contexts.ts';
+import { PlacesStepped } from './stepping/places-stepped.ts';
 
 type Loaded = Extract<Told, { kind: 'loaded' }>;
 
