@@ -863,3 +863,17 @@ situation of the research, which you kept.
 
 **Alternative.** Enter on Step back as before; one place. **Shows in.** `reports/p17.md`,
 `reports/p19.md`.
+
+## Two places on one line that look alike stay two (QA round 15, W3)
+
+**Question.** The shop's `it.name in names` (`purchase.ista:72`) is stood on twice in a row with
+nothing at first glance different.
+
+**Decided.** They stay two places. The library calls that block twice (`numbered`, at level 0 and
+1); `it` differs deep inside (its alias number) and so does `level` in the library's frames.
+
+**Why.** A place never depends on values; merging would make Step into skip a real call of a
+callback.
+
+**Alternatives.** Merge stands whose variables look equal as the Debugger opens them; or make
+the ORM example's `numbered` call its block once. **Shows in.** `reports/p19.md`.
