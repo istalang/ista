@@ -3,8 +3,8 @@ description: how the run executes compiled code — one Run per instance, the Wo
 owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
-last_verified: 2026-12-09
-last_updated: 2026-12-31
+last_verified: 2027-01-01
+last_updated: 2027-01-01
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -249,7 +249,7 @@ check costs the same either way. A host's `Budget` also caps a committed snapsho
 
 ## The record (`run/compiled/recording/`)
 
-A recording build's run tells what it does to whoever listens: an observer (`RunObserver.recording`, "The observer") is asked once per stream, by whose it is, a `RunNamed`. A runtime keeps the streams (`Recordings`, `host/entries/entry-worlds.ts`) across its worlds; a record begun afresh is a new runtime's. A stream's state (`Recording`: its count of events, the frames of calls a snapshot keeps) is its own, and each run writes into it through its `Recorder`. A run nobody listens to has no recorder: the run and the code of a recording build ask for it by `?.`. `observer/record.ts` is the contract. A future of a host's call is told with that future's id in its run (`WaitCause`, kind `call`), which the host's extern is given too (`HostCall.future`), so a host ties a wait or a recorded future to the call it watched. A wait names the frame of the author's call it stands in (`Wait.frame`), which leads to its stack in the record.
+A recording build's run tells what it does to whoever listens: an observer (`RunObserver.recording`, "The observer") is asked once per stream, by whose it is, a `RunNamed`. A runtime keeps the streams (`Recordings`, `host/entries/recordings.ts`) across its worlds; a record begun afresh is a new runtime's. A stream's state (`Recording`: its count of events, the frames of calls a snapshot keeps) is its own, and each run writes into it through its `Recorder`. A run nobody listens to has no recorder: the run and the code of a recording build ask for it by `?.`. `observer/record.ts` is the contract. A future of a host's call is told with that future's id in its run (`WaitCause`, kind `call`), which the host's extern is given too (`HostCall.future`), so a host ties a wait or a recorded future to the call it watched. A wait names the frame of the author's call it stands in (`Wait.frame`), which leads to its stack in the record.
 
 - **Streams.** One per instance and kind of run: an instance's durable runs follow each other in one stream; its live run is another, since an activation serves a context's jobs in a live run of the same name. Each attempt of a delegated job is a stream of its own (`JobRan`: the instance, the job's number, and the attempt, numbered among all its runtime began), whatever run serves it: from the code it was delegated down every call, under no frame of the loop serving it. That loop (the program's job server and what it calls of the std) is told in no stream.
 - **Events.** `call` (a frame begins: its function, the frame that called it, the instruction of that frame's function that wrote the call where its code did, its inputs), `statement` (a frame, an instruction of its function, which the debug information turns into a line), `set` (a variable holds a value, told after the statement that wrote it), `return`, `unwound` (a frame stopped or left by a panic, with no return), `of` (code in a frame of the std's made a future of a timer, an external call or a context), `restored`. A frame's stack is its chain of callers.

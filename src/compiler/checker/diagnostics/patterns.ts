@@ -3,6 +3,8 @@
  * (§11.3, §12, §10.4): a part of the checker's one catalog (index.ts).
  */
 
+import { counted } from '../../../foundation/text/counted.ts';
+
 export const patternTemplates = {
   nonExhaustiveMatch: {
     code: 5400,
@@ -153,7 +155,7 @@ export const patternTemplates = {
   callPatternArity: {
     code: 5427,
     message: (variant: string, maximum: number, found: number) =>
-      `'${variant}' has ${maximum} field${maximum === 1 ? '' : 's'} to match by position, found ${found} (§11.3).`,
+      `'${variant}' has ${counted(maximum, 'field')} to match by position, found ${found} (§11.3).`,
   },
   callPatternMissing: {
     code: 5428,

@@ -9,6 +9,7 @@
  */
 
 import type { CopyPath } from '../../../foundation/language/names/package-paths.ts';
+import { things } from '../../../foundation/text/counted.ts';
 import { packageFolderOf } from '../../../packages/hash.ts';
 import type { Locked } from '../../../packages/lock.ts';
 import { lockFileName, packageRootOf } from '../../../project/package-root.ts';
@@ -62,7 +63,7 @@ function verify(environment: CliEnvironment, reading: PackageReading): ExitCode 
   if (problems.length > 0) {
     throw new PackageError(problems.join('\n'));
   }
-  environment.write(`Verified ${folders.size} vendored package${folders.size === 1 ? '' : 's'}.\n`);
+  environment.write(`Verified ${folders.size} vendored ${things(folders.size, 'package')}.\n`);
   return exitCodes.clean;
 }
 

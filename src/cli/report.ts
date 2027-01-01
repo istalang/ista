@@ -8,6 +8,7 @@
 
 import { isError, isProblem } from '../foundation/diagnostics/diagnostic.ts';
 import { type Diagnosed, renderDiagnostics } from '../foundation/diagnostics/render.ts';
+import { counted } from '../foundation/text/counted.ts';
 import type { Unloadable } from '../project/project.ts';
 
 /** Writes every problem of `results`, each module's by its id, through `write`; how many of them are errors. */
@@ -46,6 +47,5 @@ const unloadableMessages = {
 } satisfies Record<Unloadable['reason'], (path: string) => string>;
 
 function summary(errors: number, warnings: number): string {
-  const counted = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
   return `${counted(errors, 'error')}, ${counted(warnings, 'warning')}.`;
 }
