@@ -47,3 +47,30 @@ export function pageStepped(view: View, paths: PathsShown) {
     },
   };
 }
+
+/** The steps forward a person takes. */
+export const forward = ['over', 'into', 'out'] as const;
+
+/**
+ * Every step forward from each of `places` that Step back does not undo, each said with where
+ * it began and where back left the page: none where every step comes back.
+ */
+export async function stepsNotUndone(
+  page: ReturnType<typeof pageStepped>,
+  places: readonly Place[],
+): Promise<readonly string[]> {
+  const said = (stood: PageStood): string => JSON.stringify(stood);
+  const missed: string[] = [];
+  for (const place of places) {
+    for (const way of forward) {
+      const began = page.look(place);
+      // biome-ignore lint/performance/noAwaitInLoops: one page steps from each place in turn.
+      const came = await page.press(way);
+      const again = said(came) === said(began) ? began : await page.press('back');
+      if (said(again) !== said(began)) {
+        missed.push(`${way} from ${said(began)}: back at ${said(again)}`);
+      }
+    }
+  }
+  return missed;
+}

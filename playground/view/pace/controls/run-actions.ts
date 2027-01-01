@@ -19,8 +19,6 @@ import { useStepping } from './stepping.ts';
 /** A button of the run: what `Control` draws, but for how. */
 type RunAction = Omit<ControlProps, 'look' | 'size'>;
 
-/** The steps that stay in the context selected, in their order. */
-
 export interface RunActions {
   readonly play: RunAction;
   readonly steps: Readonly<Record<StepWay, RunAction>>;

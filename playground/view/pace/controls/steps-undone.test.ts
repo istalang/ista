@@ -15,13 +15,12 @@ import {
 import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
-import { type PageStood, pageStepped } from './steps-walked.test-kit.ts';
+import { forward, type PageStood, pageStepped, stepsNotUndone } from './steps-walked.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
 
 const main: RanBy = { start: 'main' };
 const first: RanBy = { context: 'first' };
-const forward = ['over', 'into', 'out'] as const;
 
 /** Every kind of line a step goes far over: the line each statement is on is counted from 1. */
 const far = program(
@@ -101,6 +100,15 @@ describe('a step back, after a step forward', () => {
     expect(came.of).toEqual(first);
     expect(await tested.lineAt(came.place)).toBe(`${lines.once}`);
     expect(await page.press('back')).toEqual(began);
+  });
+
+  it('is of the context selected since, as every step is: no step of another is undone', async () => {
+    const { tested, page } = await ran(far);
+    page.look(await tested.at(main, lines.once));
+    await page.press('over');
+    expect(page.undoes()).toBe(true);
+    tested.view.select(first);
+    expect(page.undoes()).toBe(false);
   });
 });
 
@@ -193,19 +201,7 @@ describe('a step back, over any run', () => {
     timeout: longTestTimeout,
   }, async () => {
     const { tested, page } = await ran(far);
-    const missed: string[] = [];
-    for (const { place } of await tested.everyPlace()) {
-      for (const way of forward) {
-        const began = page.look(place);
-        // biome-ignore lint/performance/noAwaitInLoops: one page steps from each place in turn.
-        const came = await page.press(way);
-        const moved = JSON.stringify(came) !== JSON.stringify(began);
-        const again = moved ? await page.press('back') : began;
-        if (JSON.stringify(again) !== JSON.stringify(began)) {
-          missed.push(`${way} from ${JSON.stringify(began)}: back at ${JSON.stringify(again)}`);
-        }
-      }
-    }
-    expect(missed).toEqual([]);
+    const places = (await tested.everyPlace()).map(({ place }) => place);
+    expect(await stepsNotUndone(page, places)).toEqual([]);
   });
 });

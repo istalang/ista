@@ -8,8 +8,9 @@
  *   session's own step back (where a step over comes from) is for a place nobody stepped to,
  *   one clicked, dragged to or played to.
  * - **Kept only while it is true:** the steps count where the page stands where the last of them
- *   left it, a step forward or a step back, in the run they were taken in, nothing told of the
- *   run since where that was the present. Anywhere else the person went by themselves, and
+ *   left it, a step forward or a step back, in the run they were taken in, the context it
+ *   selected still selected (every step is of the one selected, a step back as the others),
+ *   nothing told of the run since where that was the present. Anywhere else the person went by themselves, and
  *   every step before is forgotten: the next step forward begins anew.
  * - **Where the page was left is kept apart from where each step began:** a step from the
  *   present runs the program on, so undone it stands at the place the present then was, a place
@@ -23,13 +24,15 @@ import {
   isSamePlace,
   type Place,
   type RanBy,
+  sameRan,
   type Viewed,
 } from '@istalang/ista/playground';
 
-/** Where a page stands: the run, the place looked at or none at the present, and how much was told of the run. */
+/** Where a page stands: the run, the place looked at or none at the present, the context selected, and how much was told of the run. */
 export interface Stood {
   readonly run: number;
   readonly place: Place | undefined;
+  readonly selected: RanBy | undefined;
   readonly told: number;
 }
 
@@ -54,14 +57,28 @@ const KEPT = 1000;
 export function stoodNow({
   run,
   position,
+  selection,
   moments,
-}: Pick<Viewed, 'run' | 'position' | 'moments'>): Stood | undefined {
-  return run && { run: run.run, place: position && barePlace(position), told: moments.length };
+}: Pick<Viewed, 'run' | 'position' | 'selection' | 'moments'>): Stood | undefined {
+  return (
+    run && {
+      run: run.run,
+      place: position && barePlace(position),
+      selected: selection,
+      told: moments.length,
+    }
+  );
 }
 
-/** Whether a page at `now` stands where `left` says: the same place, or the same present. */
+const isSameSelected = (one: RanBy | undefined, other: RanBy | undefined): boolean =>
+  one === undefined || other === undefined ? one === other : sameRan(one, other);
+
+/** Whether a page at `now` stands where `left` says: the same place, or the same present, the same context selected. */
 function isStoodAt(now: Stood | undefined, left: Stood | undefined): boolean {
   if (now === undefined || left === undefined || now.run !== left.run) {
+    return false;
+  }
+  if (!isSameSelected(now.selected, left.selected)) {
     return false;
   }
   if (now.place === undefined || left.place === undefined) {
