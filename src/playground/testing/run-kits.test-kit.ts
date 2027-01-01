@@ -11,6 +11,8 @@
  *   inside the package imports through it: a test beside a kit imports the kit.
  */
 
+// A stream's record as a session keeps it, for a test that reads one whole from what a runner tells.
+export { StreamSteps } from '../record/stream-steps.ts';
 export { filedTextModules } from '../runner/filed-text-modules.test-kit.ts';
 export { pairedRunner } from '../runner/paired-runner.test-kit.ts';
 export { closedAfterEach } from '../session/record/statement-record.test-kit.ts';
