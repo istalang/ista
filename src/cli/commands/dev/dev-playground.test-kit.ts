@@ -14,16 +14,24 @@ import { diskFiles, keptDiskFiles } from '../../../project/files/disk-files.ts';
 import { testSideRunner } from '../../../runtime/host/side-program.test-kit.ts';
 import { entryLocation } from '../../compile-entry.ts';
 import { builtPage, fixtureProject, pageAt } from './dev.test-kit.ts';
-import { startedPlayground } from './dev-playground.ts';
+import { type DevPlayground, startedPlayground } from './dev-playground.ts';
 
 /** The fixture project's playground started over the built page in `page`, and its page. */
 export const startedFixture = (page = builtPage()) => startedProject(fixtureProject(), { page });
 
+/** What a test names of the playground it starts; the rest is the fixture's. */
+interface Started extends Partial<Pick<DevPlayground, 'page' | 'runners' | 'tokens'>> {
+  readonly entry?: string;
+}
+
 /** The playground of the program `entry` names in the project at `cwd`, started, and its page. */
-export async function startedProject(
-  cwd: string,
-  { entry, page = builtPage() }: { readonly entry?: string; readonly page?: string } = {},
-) {
+export async function startedProject(cwd: string, started: Started = {}) {
+  const {
+    entry,
+    page = builtPage(),
+    runners = pairedRunner,
+    tokens = join(tempProject(), 'dev'),
+  } = started;
   const located = entryLocation({ cwd, files: diskFiles }, entry, testSideRunner);
   if (located.kind !== 'located') {
     throw new Error(`The project at ${cwd} names no program: ${located.kind}.`);
@@ -34,9 +42,9 @@ export async function startedProject(
     files: keptDiskFiles,
     sideRunner: testSideRunner,
     port: 0,
-    runners: pairedRunner,
+    runners,
     page,
-    tokens: join(tempProject(), 'dev'),
+    tokens,
     failed: (message) => failures.push(message),
   });
   whenTestDone(() => playground.close());

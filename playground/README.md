@@ -35,9 +35,15 @@ What a playground is: `docs/arch/playground.md`; a plug-in and its panels:
 - `frame/`: the page around a session, `Frame({ view, loadPanel, source })`: header, one message
   (`message/`), the code (`code/`: the files in the explorer, the tabs open, the file shown), the
   panels at the places they say (`places/`), the side and bottom panels as large as the person
-  made them (`places/sized/`), the timeline. Its mode is what
-  `source` is: the project's files edited (a web page's), or a reader of them (`ista dev`'s).
-- `local/`: the page `ista dev` serves, and how it loads a panel.
+  made them (`places/sized/`), the timeline. What it edits is what `source` is: a project the page
+  makes and deletes files of (the web shell's), or the disk's (`ista dev`'s).
+- `editor/`: the one editor of both shells (`page-code.ts`): the project's files as Monaco's
+  documents (`project-documents.ts`), the file shown (`shown-file.ts`), the language server's
+  client (`language/`), the run's marks on the lines (`marks/`), the breakpoints in the margin
+  (`breakpoints/`) and the widget itself (`widget/`). A shell gives where the project lies, which
+  files are its own and how its language server is reached.
+- `local/`: the page `ista dev` serves: its shell over the disk's files (`local-shell.ts`), what is
+  typed beside what the disk holds (`disk-edits.ts`), and how it loads a panel.
 - `build/`: what the build writes for `ista dev`.
 
 ## What it may import
@@ -89,9 +95,11 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   Saving builds nothing.
 - **The disk is the truth under `ista dev`:** a file changed there while unedited in the page is
   taken in; while edited, the page keeps its text, says the disk's changed, and offers to load it.
-- **A breakpoint is its file's:** drawn on its line as the file's own text goes on, kept by the
-  browser with the files, set again under a file's new name and gone with a deleted one
-  (`editor/breakpoints/project-breakpoints.ts`).
+- **A breakpoint is its file's:** drawn on its line as the file's own text goes on, set again
+  under a file's new name and gone with a deleted one
+  (`editor/breakpoints/project-breakpoints.ts`). The web shell's browser keeps them with the files
+  it keeps (`web/examples/kept-code.ts`); under `ista dev` the page keeps neither, so they last as
+  long as the page is open.
 - **The page has places, and a panel says which it stands at** (`frame/places/`,
   `docs/arch/playground-plugins.md`, "Where a panel stands"): the icons of the side panels, the
   side panel open with its sections, the main area's tabs of files and panels over the code, and
