@@ -38,11 +38,11 @@ import type { Shown } from '../../../runtime/observer/record.ts';
 import type { WaitCause } from '../../../runtime/observer/waits.ts';
 import { type Awaiting, waitStoodOn } from '../../history/waits-stood.ts';
 import type { Awaited, WaitShown } from '../../protocol/awaited.ts';
-import type { EventBody, EventOf } from '../../protocol/page-events.ts';
+import type { EventBody, EventOf, StartedBy } from '../../protocol/page-events.ts';
 import {
   type JobNamed,
   type RanBy,
-  type StartedBy,
+  ranOfStanding,
   sameRan,
   sameTrack,
   streamOf,
@@ -62,7 +62,7 @@ import {
   returnedWith,
   startEnded,
 } from './standing-told.ts';
-import { isDone, isOver, type Kept, type KeptOf, ranOfKept } from './streams-kept.ts';
+import { isDone, isOver, type Kept, type KeptOf } from './streams-kept.ts';
 import { awaitedBy, heardNow, waitFailedAt, waitShown } from './waits-heard.ts';
 
 type Committed = Extract<Told, { kind: 'committed' }>;
@@ -140,13 +140,13 @@ export class StartsAndContexts {
     const failed = [...this.#streams.values()].find(
       (kept) => kept.kind === 'job' && kept.by === by && kept.state === 'failed',
     );
-    return failed && ranOfKept(failed);
+    return failed && ranOfStanding(failed);
   }
 
   /** Every start, context and job with what it waits for now. */
   get awaiting(): readonly Awaiting[] {
     return [...this.#streams.values()].map((kept) => {
-      const of = ranOfKept(kept);
+      const of = ranOfStanding(kept);
       return { of, waits: this.awaitedBy(of) };
     });
   }
@@ -224,9 +224,10 @@ export class StartsAndContexts {
     const by = { context: name };
     const known = this.#context(name);
     const crashed = this.#seams.calls.crashed?.by;
-    if (known?.state === 'failed' && crashed !== undefined && sameTrack(crashed, by)) {
-      // A crash failed it, and its run ends: another start may serve its job again before that,
-      // and what it commits then is nothing. It failed, once.
+    const isCrashed = crashed !== undefined && sameTrack(crashed, by);
+    if (known?.state === 'failed' && (isCrashed || state.kind === 'terminated')) {
+      // It failed, once. One an isolation ends commits its panic, then its termination; one a crash
+      // failed may be served its job again by another start, before its run ends.
       return;
     }
     const { shown, functionCalled } = this.#seams;
@@ -267,7 +268,7 @@ export class StartsAndContexts {
     const open = [...this.#streams.values()].filter((kept) => !isOver(kept));
     for (const kept of open) {
       if (kept.kind === 'job') {
-        this.#stopped(ranOfKept(kept), kept);
+        this.#stopped(ranOfStanding(kept), kept);
       }
     }
     for (const kept of open) {
@@ -346,7 +347,7 @@ export class StartsAndContexts {
     const jobs = [...this.#streams.values()].filter(
       (kept) => kept.kind === 'job' && kept.by === start && !isOver(kept),
     );
-    return [{ start }, ...jobs.map(ranOfKept)];
+    return [{ start }, ...jobs.map(ranOfStanding)];
   }
 
   /** Where the calls of the live code of `of` wait now: a start's own, or a job's. */
@@ -404,7 +405,7 @@ export class StartsAndContexts {
 
   #set(kept: Kept): void {
     const { heard, ...standing } = kept;
-    const by = ranOfKept(kept);
+    const by = ranOfStanding(kept);
     this.#streams.set(streamOf(by), kept);
     const waits = heard.map((each) => this.shown(by, each));
     if (kept.kind === 'start') {

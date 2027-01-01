@@ -7,6 +7,7 @@
 import type { TimersPass } from '../../history/pace.ts';
 import { timersWaiting } from '../../history/waits-stood.ts';
 import type { TimerWaiting, WaitShown } from '../../protocol/awaited.ts';
+import { ranOfStanding } from '../../protocol/ran-by.ts';
 import type { RunThere } from './run-there.ts';
 
 /**
@@ -44,9 +45,8 @@ export function timersOf(
   { starts, contexts, jobs, clock }: Pick<RunThere, 'starts' | 'contexts' | 'jobs' | 'clock'>,
   pass: TimersPass,
 ): readonly TimerDue[] {
-  return timersWaiting([
-    ...[...starts].map(([name, { waits }]) => ({ of: { start: name }, waits })),
-    ...[...contexts].map(([name, { waits }]) => ({ of: { context: name }, waits })),
-    ...[...jobs.values()].map((job) => ({ of: { job }, waits: job.waits })),
-  ]).map((timer) => ({ ...timer, stands: timerStands(timer.at, clock, pass) }));
+  const streams = [...starts.values(), ...contexts.values(), ...jobs.values()];
+  return timersWaiting(
+    streams.map((stream) => ({ of: ranOfStanding(stream), waits: stream.waits })),
+  ).map((timer) => ({ ...timer, stands: timerStands(timer.at, clock, pass) }));
 }

@@ -42,6 +42,7 @@ import {
   modulesRanIn,
   type PathsShown,
   type RanBy,
+  ranOfStanding,
   type Stretch,
   sameRan,
   streamOf,
@@ -75,11 +76,6 @@ export interface RowsShown {
   readonly leftOut: readonly ('path' | 'returned')[];
 }
 
-/** Who ran `job`'s work: that attempt of it. */
-export const ranOfJob = ({ context, number, attempt }: EventOf<'job'>): RanBy => ({
-  job: { context, number, attempt },
-});
-
 /** The kinds of stop that end a stream: drawn wherever they happened, or how it ended would be lost. */
 const ends: ReadonlySet<Moment['what']['kind']> = new Set(['returned', 'failed', 'unsettled']);
 
@@ -109,9 +105,9 @@ export function rowsShown(viewed: Viewed, { hideReturned, paths }: Shows): RowsS
   const holding = streamsHolding(viewed, ranShown);
   const isRunShown = (ran: RanBy, { function: called }: { readonly function?: string }) =>
     called === undefined || isFunctionShown(paths, called) || holding.has(streamOf(ran));
-  const isJobShown = (job: EventOf<'job'>) => isRunShown(ranOfJob(job), job);
+  const isJobShown = (job: EventOf<'job'>) => isRunShown(ranOfStanding(job), job);
   const jobs = [...viewed.jobs.values()];
-  const chosen = jobs.find((job) => sameRan(ranOfJob(job), selection));
+  const chosen = jobs.find((job) => sameRan(ranOfStanding(job), selection));
   const isChosenLane = (job: EventOf<'job'>) =>
     chosen?.context === job.context && chosen.function === job.function;
   const laned = jobs.filter((job) => isJobShown(job) || isChosenLane(job));
@@ -125,12 +121,12 @@ export function rowsShown(viewed: Viewed, { hideReturned, paths }: Shows): RowsS
     ? ranTree(viewed, (node) => isHidden(node) || hasReturned(node), kept)
     : byPath;
   const contexts = new Set(byPath.map(({ ran }) => streamOf(ran)));
-  const drawn = new Set([...contexts, ...laned.map((job) => streamOf(ranOfJob(job)))]);
+  const drawn = new Set([...contexts, ...laned.map((job) => streamOf(ranOfStanding(job)))]);
   // Drawn for being selected, with nothing shown of it: all of it, or it would be bare.
   const whole = new Set(
     [
       ...byPath.filter((node) => sameRan(node.ran, kept) && !isRunShown(node.ran, node.standing)),
-      ...laned.filter((job) => !isJobShown(job)).map((job) => ({ ran: ranOfJob(job) })),
+      ...laned.filter((job) => !isJobShown(job)).map((job) => ({ ran: ranOfStanding(job) })),
     ].map(({ ran }) => streamOf(ran)),
   );
   const isStopDrawn = ({ site, stream, what }: Moment) =>

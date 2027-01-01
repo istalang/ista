@@ -28,6 +28,20 @@ export type RanBy =
   | { readonly context: string }
   | { readonly job: JobNamed };
 
+/** What names itself as the session's events do: a start or a context by name, a job by its own. */
+type StandingNamed =
+  | { readonly kind: 'start' | 'context'; readonly name: string }
+  | ({ readonly kind: 'job' } & JobNamed);
+
+/** Who `standing` is of: what a start, a context or a job told of itself names. */
+export function ranOfStanding(standing: StandingNamed): RanBy {
+  if (standing.kind === 'job') {
+    const { context, number, attempt } = standing;
+    return { job: { context, number, attempt } };
+  }
+  return standing.kind === 'start' ? { start: standing.name } : { context: standing.name };
+}
+
 /**
  * The name of the statement record's stream of what `ran`: a start's live run, a context's durable
  * runs, or one attempt of a job (docs/arch/playground.md, The record). A context's name, the one
@@ -63,9 +77,6 @@ export function sameRan(first: RanBy | undefined, second: RanBy | undefined): bo
   }
   return streamOf(first) === streamOf(second);
 }
-
-/** Who asked a start the session made: the person at a page, or a stand-in's host half. */
-export type StartedBy = 'person' | { readonly standIn: string };
 
 /** A start or a context: what has a track of its own. */
 export type Track = Exclude<RanBy, { readonly job: JobNamed }>;

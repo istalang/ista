@@ -14,12 +14,26 @@ import { type RanBy, streamOf } from '../protocol/ran-by.ts';
 
 type Call = Pick<EventOf<'call'>, 'call' | 'state' | 'toAnswer' | 'host' | 'by'>;
 
+/** A stand-in, as it says whether something of its own waits for the person. */
+export interface Asking {
+  readonly host: string;
+  readonly needsPerson: boolean;
+}
+
+/**
+ * Whether `call`, while it is open, is the person's to end: left for them to answer, or of a host
+ * whose stand-in, one of `standIns`, waits for them. Any other its module answers by itself.
+ */
+export const isPersons = (
+  { toAnswer, host }: Pick<Call, 'toAnswer' | 'host'>,
+  standIns: readonly Asking[],
+): boolean => toAnswer || standIns.some((each) => each.needsPerson && each.host === host);
+
 /** What of a run says what waits for whom. */
 interface Waiting {
   readonly awaitedBy: (of: RanBy) => readonly Awaited[];
   readonly calls: ReadonlyMap<number, Call>;
-  /** The hosts whose stand-in says it waits for the person: a call of theirs is the person's. */
-  readonly asking: readonly string[];
+  readonly standIns: readonly Asking[];
 }
 
 /** The first of the person's calls that `awaited`, what a context reached by `within` waits for, leads to. */
@@ -29,9 +43,7 @@ function callIn(awaited: Awaited, waiting: Waiting, within: readonly string[]): 
   }
   const open = callAwaited(awaited);
   const call = open === undefined ? undefined : waiting.calls.get(open);
-  const isPersons =
-    call?.toAnswer === true || (call?.host !== undefined && waiting.asking.includes(call.host));
-  return call?.state === 'open' && isPersons ? call : undefined;
+  return call?.state === 'open' && isPersons(call, waiting.standIns) ? call : undefined;
 }
 
 /** The first of the person's calls that `of`, awaited by another, waits for. */

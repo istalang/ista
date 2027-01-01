@@ -18,7 +18,7 @@
  */
 
 import { type InputChecks, inputChecksOf } from '../../build/input-check.ts';
-import { personAwaited } from '../../history/person-awaited.ts';
+import { type Asking, isPersons, personAwaited } from '../../history/person-awaited.ts';
 import type { TimerNamed } from '../../protocol/awaited.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
@@ -191,19 +191,18 @@ export class RunKept {
     return [...this.#standIns.values()].some(({ needsPerson }) => needsPerson);
   }
 
-  /** The hosts whose stand-in says it waits for the person. */
-  get #asking(): readonly string[] {
-    return [...this.#standIns.values()]
-      .filter(({ needsPerson }) => needsPerson)
-      .map(({ listed }) => listed.host);
+  /** What each stand-in says of waiting for the person. */
+  get #asking(): readonly Asking[] {
+    return [...this.#standIns.values()].map(({ listed, needsPerson }) => ({
+      host: listed.host,
+      needsPerson,
+    }));
   }
 
-  /** The calls a module may be answering by itself, its stand-in not waiting for the person. */
+  /** The calls a module may be answering by itself, none of them the person's. */
   get answering(): readonly number[] {
     const asking = this.#asking;
-    return this.calls.withModules
-      .filter(({ host }) => host === undefined || !asking.includes(host))
-      .map(({ call }) => call);
+    return this.calls.open.filter((call) => !isPersons(call, asking)).map(({ call }) => call);
   }
 
   /** The person's call that holds back a step of `of`, by itself or through the contexts it awaits. */
@@ -211,7 +210,7 @@ export class RunKept {
     return personAwaited(of, {
       awaitedBy: (each) => this.standing.awaitedBy(each),
       calls: this.calls.all,
-      asking: this.#asking,
+      standIns: this.#asking,
     });
   }
 

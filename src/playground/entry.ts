@@ -163,6 +163,7 @@ export {
   type JobNamed,
   type RanBy,
   ranOf,
+  ranOfStanding,
   sameRan,
   sameTrack,
   streamOf,

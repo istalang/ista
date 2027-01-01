@@ -105,9 +105,7 @@ function nextContext(viewed: Viewed, { of }: SteppedFrom, places: PlacesHeld): R
   const asked = personAwaited(of, {
     awaitedBy: (each) => standingOf(each, viewed)?.waits ?? [],
     calls,
-    asking: [...viewed.standIns.values()].flatMap(({ needsPerson, host }) =>
-      needsPerson ? [host] : [],
-    ),
+    standIns: [...viewed.standIns.values()],
   });
   if (asked !== undefined && !sameTrack(asked.by, of)) {
     return asked.by;

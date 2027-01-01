@@ -34,7 +34,7 @@ import { memo, SequenceMemo, weakly } from '../../../foundation/structures/memo/
 import type { Position } from '../../history/looking.ts';
 import type { WaitShown } from '../../protocol/awaited.ts';
 import type { EventOf, Standing } from '../../protocol/page-events.ts';
-import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
+import { ranOfStanding, streamOf } from '../../protocol/ran-by.ts';
 import type { Where } from '../../protocol/seen/place.ts';
 import type { Projected } from './projection.ts';
 
@@ -112,9 +112,9 @@ function stoodAt(held: Read, place: Place): RunThere {
       .map(([number, call]) => [number, callThere(call, had)]),
   );
   const there = { last, place, isAsked: (call: number) => calls.has(call) };
-  const starts = standingThere(held.starts, ({ name }) => ({ start: name }), there);
-  const contexts = standingThere(held.contexts, ({ name }) => ({ context: name }), there);
-  const jobs = standingThere(held.jobs, (job) => ({ job }), there);
+  const starts = standingThere(held.starts, there);
+  const contexts = standingThere(held.contexts, there);
+  const jobs = standingThere(held.jobs, there);
   const clock = place.moment.at;
   return {
     clock,
@@ -185,14 +185,13 @@ function waitThere(wait: WaitShown, isAsked: There['isAsked']): WaitShown {
 }
 
 /** Each of `told` that was there by the place of `there`, as it stood (the banner), in the order held. */
-function standingThere<Told extends Standing>(
+function standingThere<Told extends EventOf<'start'> | EventOf<'context'> | EventOf<'job'>>(
   told: ReadonlyMap<string, Told>,
-  ranOf: (told: Told) => RanBy,
   { last, place: { moment, step }, isAsked }: There,
 ): ReadonlyMap<string, Told> {
   const there = new Map<string, Told>();
   for (const [name, known] of told) {
-    const stream = streamOf(ranOf(known));
+    const stream = streamOf(ranOfStanding(known));
     const stood =
       step !== undefined && moment.stream === stream ? running : last.get(stream)?.stood;
     if (stood !== undefined) {

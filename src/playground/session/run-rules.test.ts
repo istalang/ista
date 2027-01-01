@@ -168,6 +168,28 @@ describe('a context that panics', () => {
     expect(over.starts.get('main')?.returned).toEqual(int(3));
   });
 
+  it('fails once where it was isolated, though its panic and its termination each commit', async () => {
+    const guarded = program(
+      runtimeImport,
+      'ista async fn failing() -> Int:',
+      '  panic("broken")',
+      'ista async fn guarded() -> Bool:',
+      '  match await runtime.isolate(fn(): failing()):',
+      '    case Err(_): true',
+      '    case _: false',
+      'live async fn main() -> Bool: await runtime.once("guard") guarded()',
+    );
+    const { startMain, ended } = testing(buildOf(guarded));
+    await startMain();
+    const { run, contexts, moments, starts } = await ended();
+    expect(run?.end).toEqual({ how: 'finished' });
+    expect(starts.get('main')?.returned).toBe(true);
+    const child = [...contexts.values()].find(({ name }) => name !== 'guard');
+    expect(child).toMatchObject({ state: 'failed', error: { message: 'broken' } });
+    const its = moments.filter(({ stream }) => stream === `context:${child?.name}`);
+    expect(its.map(({ what }) => what.kind)).toEqual(['began', 'failed']);
+  });
+
   it('panics main with it where main awaits it, which ends the run', async () => {
     const awaited = program(
       ...failing,
