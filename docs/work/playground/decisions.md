@@ -711,3 +711,16 @@ away no page is rebuilt for his look; rebuilds are only what QA needs.
 **Alternatives.** Keep Next context as the only way into another context's block; breakpoints on a statement's first line only.
 
 **Where it shows.** Step into on the shop's `db.transaction {` and on `once`; the breakpoint gutter.
+
+## What the last round on steps within a line left (final QA, round 12)
+
+**Question.** The dev fixing the QA's findings reported what follows from the rulings and three rough notes it did not fix. Accept?
+
+**Decided.** Accepted as built:
+- `runtime.delegate f(x)` and `once("k") f(x)` written without braces are entered at `f(x)` first, then its body: one press more, the same rule as a block.
+- A frame in a statement of several lines says the line of the call it stands on, in the editor, the timeline's bar and the call stack alike.
+- Left as they are, for the human to rule: Step back from a returned row (where an end stands); marks and values after the code was edited (they would have to move with the lines); the arrow keys over the shop's hidden places.
+
+**Why.** The first two follow from one rule of where a step stands; an exception for the brace-less form would be a second rule. The three notes are each a product choice, not a defect of this phase.
+
+**Where it shows.** `docs/work/playground/research/exploratory-qa-12.md` (the rough notes), `reports/p13.md` (last section).
