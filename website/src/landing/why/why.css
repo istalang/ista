@@ -1,41 +1,50 @@
-/* The reasons, in a grid drawn by its gaps. */
+/* The reasons, numbered, in one ruled grid. */
 
 .reasons {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px;
-  margin-top: 3.5rem;
+  margin-top: 56px;
   border: 1px solid var(--line);
-  border-radius: 1rem;
+  border-radius: 16px;
+  /* The gaps show this through, as the grid's rules. */
   background: var(--line);
   overflow: hidden;
   counter-reset: reason;
 }
 
 .reasons li {
-  padding: 1.6rem 1.5rem;
+  padding: 26px 24px 30px;
   background: var(--ground);
 }
 
 .reasons li::before {
-  counter-increment: reason;
   content: counter(reason);
   font-family: var(--font-code);
-  font-size: 0.78rem;
+  font-size: 13px;
   color: var(--ice);
+  counter-increment: reason;
 }
 
 .reasons h3 {
-  margin: 0.6rem 0;
-  font-size: 1.15rem;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
+  margin: 10px 0;
 }
 
 .reasons p {
-  font-size: 0.93rem;
+  font-size: 15px;
   line-height: 1.55;
-  color: var(--soft);
+  color: var(--quiet);
   text-wrap: pretty;
+}
+
+@media (max-width: 1100px) {
+  .reasons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .reasons {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

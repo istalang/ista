@@ -1,7 +1,8 @@
 /* The last word, and the footer. */
 
 .closing {
-  padding: 8rem 0 7rem;
+  padding-block: 140px 130px;
+  border-top: 1px solid var(--line);
   background: radial-gradient(
     ellipse 60% 80% at 50% 110%,
     color-mix(in oklch, var(--ice) 16%, transparent),
@@ -10,34 +11,43 @@
 }
 
 .closing .wide {
-  display: grid;
-  gap: 2.5rem;
-  justify-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  align-items: center;
   text-align: center;
+}
+
+.closing h2 {
+  font-size: clamp(36px, 5vw, 72px);
+}
+
+.closing .actions {
+  justify-content: center;
 }
 
 .footer {
   border-top: 1px solid var(--line);
-  font-size: 0.85rem;
+  font-size: 15px;
   color: var(--quiet);
 }
 
 .footer .wide {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 1rem 2rem;
-  padding-block: 1.75rem;
+  gap: 4px 28px;
+  align-items: center;
+  padding-block: 20px;
 }
 
-.footer ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.4rem;
+.footer p {
+  margin-right: auto;
 }
 
 .footer a {
-  color: var(--soft);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .footer a:hover {

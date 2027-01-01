@@ -331,9 +331,16 @@
       "linter": { "rules": { "style": { "useFilenamingConvention": "off" } } }
     },
     {
-      // The landing's components are Preact, held to React's rules. What moves in them is data: when
-      // each step of an animation starts and where a thing stands, which only a style attribute can
-      // hold as it changes. Their words are the page's text.
+      // A run drawn on the landing is written as the times of its lanes: numbers that are the data.
+      "includes": [
+        "website/src/landing/hero/leave-run.ts",
+        "website/src/landing/where-it-fits/cases.ts"
+      ],
+      "linter": { "rules": { "style": { "noMagicNumbers": "off" } } }
+    },
+    {
+      // The landing's components are Preact, held to React's rules. Where a thing of a picture
+      // stands is data, which only a style attribute can hold. Their words are the page's text.
       "includes": ["website/src/landing/**/*.tsx"],
       "linter": {
         "domains": { "react": "all" },

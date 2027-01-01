@@ -23,6 +23,7 @@
     "ista-playground": "file:../playground",
     "preact": "11.3.0",
     "react": "19.3.1",
+    "shiki": "4.8.2",
     "util": "0.12.5"
   },
   "devDependencies": {

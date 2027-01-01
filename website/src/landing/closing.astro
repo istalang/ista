@@ -1,26 +1,28 @@
 ---
 import './closing.css';
 import { site } from '../site.ts';
-import { InstallCommand } from './hero/install-command.tsx';
+import Actions from './actions/actions.astro';
+
+const links = [
+  { href: '/playground/', name: 'Playground' },
+  { href: '/start/tour/', name: 'Tour' },
+  { href: '/concepts/overview/', name: 'Concepts' },
+  { href: '/tutorials/approval/', name: 'Tutorials' },
+  { href: '/reference/files-and-names/', name: 'Reference' },
+  { href: '/llms.txt', name: 'llms.txt' },
+  { href: '/skill.md', name: 'Agent skill' },
+  { href: site.repository, name: 'GitHub' },
+];
 ---
 <div class="closing">
   <div class="wide">
-    <h2>Write the workflow. <em>Let it wait.</em></h2>
-    <InstallCommand client:visible />
+    <h2>Write the workflow.<br /><em>Let it wait.</em></h2>
+    <Actions />
   </div>
 </div>
 <footer class="footer">
   <div class="wide">
-    <span>{site.name}. Apache-2.0, with the LLVM exception.</span>
-    <ul>
-      <li><a href="/playground/">Playground</a></li>
-      <li><a href="/start/tour/">Tour</a></li>
-      <li><a href="/concepts/overview/">Concepts</a></li>
-      <li><a href="/tutorials/approval/">Tutorials</a></li>
-      <li><a href="/reference/files-and-names/">Reference</a></li>
-      <li><a href="/llms.txt">llms.txt</a></li>
-      <li><a href="/skill.md">Agent skill</a></li>
-      <li><a href={site.repository}>GitHub</a></li>
-    </ul>
+    <p>{site.name}. Apache-2.0, with the LLVM exception.</p>
+    {links.map(({ href, name }) => <a href={href}>{name}</a>)}
   </div>
 </footer>

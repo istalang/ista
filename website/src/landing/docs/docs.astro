@@ -62,7 +62,7 @@ const shown = await Promise.all(
 ---
 <Section
   id="docs"
-  number="06"
+  number="05"
   label="Documentation"
   lead="Build something, understand why it works, then look up the exact rule."
 >
@@ -73,7 +73,9 @@ const shown = await Promise.all(
       <strong>Give your agent the skill</strong>
       One file teaches it the language. The docs are Markdown too, listed in llms.txt.
     </span>
-    <span aria-hidden="true">→</span>
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3.5 10h13M11.5 5l5 5-5 5" />
+    </svg>
   </a>
   <ul class="ways">
     {shown.map(({ title, body, pages }) => (

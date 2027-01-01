@@ -21,8 +21,10 @@
 
   --ice: oklch(0.8 0.11 220);
   --ice-light: oklch(0.88 0.07 220);
+  --ice-dim: oklch(0.5 0.07 220);
   --amber: oklch(0.8 0.11 70);
   --error: oklch(0.72 0.14 25);
+  --done: oklch(0.82 0.12 150);
 
   --code-keyword: var(--ice);
   --code-literal: var(--amber);

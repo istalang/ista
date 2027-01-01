@@ -1,5 +1,8 @@
 ---
-/** A numbered section of the landing: its label, its heading, and what it says before its content. */
+/**
+ * A numbered section of the landing: its label, then its heading beside what it says first. A
+ * section that lays its heading out itself gives no `lead`, and names its heading `<id>-heading`.
+ */
 import './section.css';
 
 interface Props {
@@ -13,10 +16,12 @@ const { id, number, label, lead } = Astro.props;
 <section id={id} class="section" aria-labelledby={`${id}-heading`}>
   <div class="wide">
     <p class="section-label">{number} · {label}</p>
-    <div class="section-head">
-      <h2 id={`${id}-heading`}><slot name="heading" /></h2>
-      {lead && <p class="lead">{lead}</p>}
-    </div>
+    {lead && (
+      <div class="section-head">
+        <h2 id={`${id}-heading`}><slot name="heading" /></h2>
+        <p>{lead}</p>
+      </div>
+    )}
     <slot />
   </div>
 </section>

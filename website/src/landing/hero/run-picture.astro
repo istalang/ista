@@ -1,0 +1,48 @@
+---
+/**
+ * The hero's picture: the playground stopped in the middle of its leave example, and one link over
+ * all of it that opens the real one. The code is the example's own file, so its line numbers are
+ * the playground's.
+ */
+import '../lanes/lanes.css';
+import './run-picture.css';
+import leave from '../../playground/programs/leave.ista?raw';
+import { CodeLines } from '../code/code-lines.tsx';
+import { coloredLines } from '../code/colored-lines.ts';
+import { marksIn } from '../code/lines.ts';
+import { Lanes } from '../lanes/lanes.tsx';
+import { leaveRun } from './leave-run.ts';
+
+/** The function shown, the one after it, and the line the run stands on. */
+const shown = 'fn requestLeave';
+const next = 'fn finish(';
+const stoodOn = 'case reply as decision';
+
+const file = coloredLines(leave);
+const marks = marksIn(file, [shown, next, stoodOn]);
+const line = (words: string) => marks.get(words) ?? 0;
+// A blank line stands between two functions.
+const lines = file.slice(line(shown), line(next) - 1);
+---
+<div class="panel run-picture">
+  <div class="run-picture-still">
+    <div class="panel-bar">
+      <span>main.ista</span>
+      <span class="run-picture-hint">Open in playground</span>
+    </div>
+    <div class="run-picture-body">
+      <CodeLines lines={lines} first={line(shown) + 1} marked={line(stoodOn) - line(shown)} isStill />
+      <div class="run-picture-now">
+        <p class="run-picture-clock">Mon 14:20</p>
+        <p class="run-picture-says">
+          Sara’s manager approves. Her request carries on from where it was saved.
+        </p>
+        <p class="run-picture-aside">Reza’s request still waits, and nothing has to run for it.</p>
+      </div>
+    </div>
+    <Lanes run={leaveRun} />
+  </div>
+  <a class="run-picture-cover" href="/playground/">
+    <span class="main-button">Open in playground</span>
+  </a>
+</div>

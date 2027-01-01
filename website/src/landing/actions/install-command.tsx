@@ -1,4 +1,4 @@
-/** The install command, copied by pressing it. */
+/** The install command, and the button that copies it. */
 
 import { useState } from 'preact/hooks';
 import { site } from '../../site.ts';
@@ -13,14 +13,16 @@ export function InstallCommand() {
     setTimeout(() => setCopied(false), shownFor);
   };
   return (
-    <button type="button" class="install" onClick={copy}>
-      <span class="install-prompt" aria-hidden="true">
-        $
+    <div class="install">
+      <span>
+        <span class="install-prompt" aria-hidden="true">
+          $
+        </span>
+        {site.install}
       </span>
-      <span>{site.install}</span>
-      <span class="install-copy" aria-live="polite">
+      <button type="button" class="install-copy" aria-live="polite" onClick={copy}>
         {isCopied ? 'copied' : 'copy'}
-      </span>
-    </button>
+      </button>
+    </div>
   );
 }

@@ -4,14 +4,12 @@ import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import '../styles/theme.css';
 import '../landing/landing.css';
-import '../landing/code/panels.css';
 import '../landing/code/code.css';
-import Capabilities from '../landing/capabilities/capabilities.astro';
 import Closing from '../landing/closing.astro';
 import Docs from '../landing/docs/docs.astro';
 import Hero from '../landing/hero/hero.astro';
-import HowItWorks from '../landing/how-it-works/how-it-works.astro';
 import Navigation from '../landing/navigation.astro';
+import Replaces from '../landing/replaces/replaces.astro';
 import Testing from '../landing/testing/testing.astro';
 import WhereItFits from '../landing/where-it-fits/where-it-fits.astro';
 import Why from '../landing/why/why.astro';
@@ -50,9 +48,8 @@ const sharedDescription =
     <Navigation />
     <main id="main">
       <Hero />
-      <HowItWorks />
+      <Replaces />
       <Why />
-      <Capabilities />
       <WhereItFits />
       <Testing />
       <Docs />

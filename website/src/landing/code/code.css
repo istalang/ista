@@ -1,37 +1,42 @@
-/* A program's lines, and the choice of what to show. */
+/* A program's lines. */
 
 .program {
   margin: 0;
-  padding: 1.1rem 0;
+  padding: 18px 0;
   overflow-x: auto;
   font-family: var(--font-code);
-  font-size: 0.82rem;
-  line-height: 1.85;
+  font-size: 13.5px;
+  line-height: 24px;
+  tab-size: 2;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 .program code {
   display: block;
   width: max-content;
   min-width: 100%;
+  font: inherit;
 }
 
 .program-line {
   display: flex;
-  gap: 1.1rem;
-  padding: 0 1.1rem 0 0.6rem;
-  border-left: 2px solid transparent;
+  min-height: 24px;
+  padding-right: 20px;
+  box-shadow: inset 2px 0 transparent;
 }
 
 .program-line[data-tone] {
-  border-color: var(--tone);
-  background: color-mix(in oklch, var(--tone) 12%, transparent);
+  background: color-mix(in oklab, var(--tone) 15%, transparent);
+  box-shadow: inset 2px 0 var(--tone);
 }
 
 .program-number {
   flex: none;
-  width: 1.4rem;
+  width: 50px;
+  padding-right: 18px;
   text-align: right;
-  color: var(--quiet);
+  color: var(--muted);
   user-select: none;
 }
 
@@ -40,38 +45,18 @@
   color: var(--code-punctuation);
 }
 
-.choice {
-  display: flex;
-  gap: 0.25rem;
-  width: fit-content;
-  min-width: 0;
-  padding: 0.25rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 0.65rem;
-  background: var(--raised);
-  font-family: var(--font-code);
-  font-size: 0.8rem;
+/* A still of the playground's editor: the line a run stands on is dark, its statement lit. */
+.program.still {
+  overflow: hidden;
+  font-size: 13px;
 }
 
-.choice span {
-  display: block;
-  padding: 0.4rem 0.9rem;
-  border-radius: 0.45rem;
-  color: var(--quiet);
-  cursor: pointer;
+.still .program-line[data-tone] {
+  background: oklch(0.1 0.008 250);
+  box-shadow: none;
 }
 
-.choice span:hover {
-  color: var(--ink);
-}
-
-.choice input:checked + span {
-  background: var(--ice);
-  color: var(--ground);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .program-line {
-    transition: background 0.25s;
-  }
+.still [data-tone] .program-statement {
+  border-radius: 3px;
+  background: oklch(0.24 0.014 250);
 }

@@ -1,0 +1,75 @@
+/* What a reader is asked to do: open the playground, or install. */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.main-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 0 24px;
+  border-radius: 11px;
+  background: var(--ice);
+  /* Dark on ice, hovered or not: a link's own hover colour must never reach it. */
+  color: oklch(0.2 0.03 230);
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.main-button:hover {
+  background: oklch(0.86 0.09 220);
+}
+
+.install {
+  display: inline-flex;
+  align-items: center;
+  min-height: 54px;
+  padding-left: 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  font-family: var(--font-code);
+  font-size: 14px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.install-prompt {
+  margin-right: 12px;
+  color: var(--amber);
+}
+
+.install-copy {
+  min-height: 52px;
+  margin-left: 8px;
+  padding: 0 18px;
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.install-copy:hover {
+  color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  .actions,
+  .main-button,
+  .install {
+    width: 100%;
+  }
+
+  .install {
+    justify-content: space-between;
+    padding-left: 14px;
+    font-size: 13px;
+  }
+
+  .install-copy {
+    margin-left: auto;
+    padding: 0 12px;
+  }
+}

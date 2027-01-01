@@ -1,0 +1,9 @@
+---
+/** The two things the page asks for, under its first heading and its last. */
+import './actions.css';
+import { InstallCommand } from './install-command.tsx';
+---
+<div class="actions">
+  <a class="main-button" href="/playground/">Try in playground</a>
+  <InstallCommand client:visible />
+</div>

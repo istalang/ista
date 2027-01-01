@@ -1,61 +1,78 @@
 /* The bar at the top. */
 
 .navigation {
-  position: sticky;
-  z-index: 20;
-  top: 0;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in oklch, var(--ground) 94%, transparent);
+  font-size: 15px;
 }
 
 .navigation nav {
   display: flex;
   align-items: center;
-  gap: 1.4rem;
-  padding-block: 0.85rem;
-  font-size: 0.9rem;
+  gap: 8px 28px;
+  min-height: 68px;
 }
 
-.home img {
+.navigation img {
   display: block;
-  height: 1.75rem;
-  /* The i's dot stands above the letters: this centers the letters, not the dot, on the text beside them. */
-  margin-bottom: 0.4rem;
+  width: auto;
+  height: 28px;
+  margin-right: 8px;
 }
 
-.navigation-sections {
-  display: flex;
-  flex: 1;
-  gap: 1.4rem;
+.navigation a:not(.outlined) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--quiet);
 }
 
-.navigation a:not(.button) {
-  color: var(--soft);
-}
-
-.navigation a:not(.button):hover {
+.navigation a:not(.outlined):hover {
   color: var(--ink);
 }
 
-.button {
-  padding: 0.5rem 0.9rem;
-  border-radius: 0.5rem;
-  background: var(--ink);
-  color: var(--ground);
+.navigation-end {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin-left: auto;
+}
+
+/* An icon alone: its target is 44px wide, and it stands as far from its neighbours as a word. */
+.navigation .repository {
+  justify-content: center;
+  min-width: 44px;
+  margin-inline: -11px;
+}
+
+.outlined {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  color: var(--ink);
   font-weight: 500;
 }
 
-.button:hover {
-  background: var(--ice);
-  color: var(--ground);
+.outlined:hover {
+  border-color: var(--quiet);
 }
 
-@media (max-width: 52rem) {
-  .navigation-sections {
+@media (max-width: 760px) {
+  .navigation nav {
+    gap: 8px;
+  }
+
+  .navigation-end {
+    gap: 12px;
+  }
+
+  .navigation a.on-wide {
     display: none;
   }
 
-  .navigation-docs {
-    margin-left: auto;
+  .outlined {
+    padding: 0 12px;
   }
 }

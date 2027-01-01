@@ -1,20 +1,52 @@
 ---
+/** Hosting and testing: what a program declares, the JavaScript that answers it, and its test, passed. */
 import './testing.css';
-import { Code } from '@astrojs/starlight/components';
+import { CodeLines } from '../code/code-lines.tsx';
+import { marksIn } from '../code/lines.ts';
+import { scriptLines } from '../code/script-lines.ts';
 import { landingLines, landingProgram } from '../landing-programs.ts';
 import Section from '../section.astro';
-import { TestRun } from './test-run.tsx';
+
+/** The line of the test where five days pass. */
+const clockMoves = 'clock.advance';
+const test = landingLines('landing/purchase.test.ista', 'test');
+
+/** What the test did, as `ista test` would tell it. */
+const passed = [
+  'the purchase waits for a verdict',
+  'five days pass, and the deadline is reached',
+  'it returned "expired"',
+];
 ---
 <Section
   id="testing"
-  number="05"
+  number="04"
   label="Hosting and testing"
   lead="A program declares what it needs from outside, and your JavaScript answers. A test answers in its place, and moves the clock."
 >
   <Fragment slot="heading">Fits your stack. Tests a week <em>in a moment.</em></Fragment>
-  <div class="columns host">
-    <Code lang="ista" title="purchase.ista" code={landingProgram('landing/purchase.ista', 'externs')} />
-    <Code lang="js" title="host.mjs" code={landingProgram('landing/host.mjs', 'host')} />
+  <div class="host-and-test">
+    <div class="panel">
+      <div class="panel-bar">purchase.ista</div>
+      <CodeLines lines={landingLines('landing/purchase.ista', 'externs')} />
+    </div>
+    <div class="panel">
+      <div class="panel-bar">host.mjs</div>
+      <CodeLines lines={await scriptLines(landingProgram('landing/host.mjs', 'host'))} />
+    </div>
+    <div class="panel">
+      <div class="panel-bar">purchase.test.ista</div>
+      <CodeLines lines={test} marked={marksIn(test, [clockMoves]).get(clockMoves)} />
+    </div>
+    <div class="panel">
+      <div class="panel-bar">ista test</div>
+      <div class="test-passed">
+        <p class="test-day">day 5.0</p>
+        <ul>
+          {passed.map((step) => <li>{step}</li>)}
+        </ul>
+        <p class="test-result">1 passed, 0 failed, 0 skipped.</p>
+      </div>
+    </div>
   </div>
-  <TestRun client:visible lines={landingLines('landing/purchase.test.ista', 'test')} />
 </Section>

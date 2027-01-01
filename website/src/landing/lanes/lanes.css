@@ -1,0 +1,216 @@
+/* A run's lanes, with the playground's marks: thick where a lane runs, thin where it waits. */
+
+.lanes {
+  --lane-height: 30px;
+  --ruler-height: 26px;
+
+  padding: 14px 32px 20px 20px;
+}
+
+.lanes-grid {
+  display: grid;
+  grid-template-columns: 164px minmax(0, 1fr);
+  column-gap: 20px;
+}
+
+.lane-names {
+  padding-top: var(--ruler-height);
+}
+
+.lane-names span {
+  display: flex;
+  align-items: center;
+  height: var(--lane-height);
+  font-family: var(--font-code);
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.lanes-track {
+  position: relative;
+}
+
+.ruler {
+  position: relative;
+  height: var(--ruler-height);
+  font-family: var(--font-code);
+  font-size: 12px;
+  color: var(--quiet);
+}
+
+.ruler span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+
+.lane {
+  position: relative;
+  height: var(--lane-height);
+}
+
+.lane::before {
+  content: "";
+  position: absolute;
+  inset: 0 -12px auto;
+  border-top: 1px solid var(--line);
+}
+
+.segment {
+  position: absolute;
+  top: 50%;
+}
+
+.segment[data-kind="runs"],
+.segment[data-kind="undoes"] {
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: var(--ice);
+}
+
+.segment[data-kind="undoes"] {
+  background: var(--amber);
+}
+
+.segment[data-kind="waits"] {
+  margin-top: -1px;
+  border-top: 2px solid var(--ice-dim);
+}
+
+.segment[data-kind="lives"] {
+  height: 10px;
+  margin-top: -5px;
+  border: 1px solid var(--ice-dim);
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--ice) 11%, var(--surface));
+}
+
+/* Past marks stand over the veil on what is later; the rest stand under it. */
+.mark {
+  position: absolute;
+  z-index: 0;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border-radius: 3px;
+}
+
+.mark[data-past="true"] {
+  z-index: 2;
+}
+
+.mark[data-kind="saved"] {
+  border-radius: 50%;
+  background: var(--ice);
+}
+
+.mark[data-kind="asked"] {
+  border: 2.5px solid var(--ice);
+  background: var(--surface);
+}
+
+.mark[data-kind="done"] {
+  background: var(--done);
+}
+
+.mark[data-kind="failed"] {
+  background: var(--error);
+}
+
+.mark[data-kind="undone"] {
+  background: var(--amber);
+}
+
+.mark[data-kind="withdrawn"] {
+  border: 2px solid var(--quiet);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.lane-note {
+  position: absolute;
+  top: 50%;
+  padding: 0 6px;
+  background: var(--surface);
+  font-family: var(--font-code);
+  font-size: 12px;
+  color: var(--quiet);
+  white-space: nowrap;
+  transform: translate(14px, -50%);
+}
+
+.crossing {
+  position: absolute;
+  border: 0 dotted color-mix(in oklab, var(--ice) 80%, var(--surface));
+  pointer-events: none;
+}
+
+.crossing[data-way="out"] {
+  border-width: 0 0 2px 2px;
+  border-bottom-left-radius: 8px;
+}
+
+.crossing[data-way="back"] {
+  border-width: 0 2px 2px 0;
+  border-bottom-right-radius: 8px;
+}
+
+.later {
+  position: absolute;
+  top: var(--ruler-height);
+  right: -12px;
+  bottom: 0;
+  background: color-mix(in oklab, var(--surface) 52%, transparent);
+  pointer-events: none;
+}
+
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: -6px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+.playhead::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -6px;
+  width: 14px;
+  height: 18px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+}
+
+/* Too narrow for a run: it keeps its width and scrolls under its names. */
+@media (max-width: 760px) {
+  .lanes {
+    padding: 14px 20px 18px 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
+  .lanes-grid {
+    width: 840px;
+    grid-template-columns: 158px minmax(0, 1fr);
+    column-gap: 16px;
+  }
+
+  .lane-names {
+    position: sticky;
+    z-index: 3;
+    left: 0;
+    padding-left: 14px;
+    background: var(--surface);
+  }
+
+  .lane-names span {
+    font-size: 12px;
+  }
+}

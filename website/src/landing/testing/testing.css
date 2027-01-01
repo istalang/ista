@@ -1,56 +1,56 @@
-/* The host's two files, and the test's run. */
+/* The host's files and the test's, and what the test reports. */
 
-/* The host's file has the longer lines. */
-@media (min-width: 62rem) {
-  .columns.host {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
-  }
+.host-and-test {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 44px;
 }
 
-.host .expressive-code pre > code {
-  font-size: 0.75rem;
+/* Four files share the width of one. */
+.host-and-test .program {
+  font-size: 12.5px;
+  line-height: 22px;
 }
 
-/* Both boxes are as tall as the longer file. */
-.host .expressive-code,
-.host .frame {
-  height: 100%;
-}
-
-.host .frame {
+.test-passed {
   display: flex;
   flex-direction: column;
+  gap: 14px;
+  padding: 28px;
 }
 
-.host .frame pre {
-  flex: 1;
+.test-day {
+  font-family: var(--font-code);
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--ink);
 }
 
-.host + astro-island > .columns {
-  margin-top: 1.25rem;
+.test-passed li {
+  display: flex;
+  gap: 12px;
 }
 
-.checks {
-  display: grid;
-  gap: 0.5rem;
-  font-size: 0.9rem;
+.test-passed li::before {
+  content: "";
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin-top: 8px;
+  border-radius: 3px;
+  background: var(--done);
 }
 
-.checks li {
-  color: var(--muted);
+.test-result {
+  font-family: var(--font-code);
+  font-size: 13px;
+  color: var(--done);
 }
 
-.checks li::before {
-  content: "·";
-  display: inline-block;
-  width: 1.4rem;
-}
-
-.checks li[data-done="true"] {
-  color: var(--text);
-}
-
-.checks li[data-done="true"]::before {
-  content: "✓";
-  color: var(--ice);
+@media (max-width: 760px) {
+  .host-and-test {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

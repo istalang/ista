@@ -1,0 +1,74 @@
+---
+/** What Ista replaces: an order process built the usual way, drawn as the parts it is spread over. */
+import './replaces.css';
+import Section from '../section.astro';
+
+/** The parts, placed in percent of the drawing; a fragile one is where such a process breaks. */
+const parts = [
+  { name: 'checkout API', x: 10, y: 50 },
+  { name: 'API gateway', x: 28, y: 26 },
+  { name: 'order queue', x: 28, y: 76 },
+  { name: 'onOrder()', x: 48, y: 12 },
+  { name: 'onApproval()', x: 48, y: 38 },
+  { name: 'onTimeout()', x: 48, y: 62 },
+  { name: 'onCharge()', x: 48, y: 88 },
+  { name: 'state machine', x: 70, y: 28 },
+  { name: 'state table', x: 70, y: 64, isFragile: true },
+  { name: 'cron, every 5 min', x: 88, y: 10, isFragile: true },
+  { name: 'dead letters', x: 90, y: 48, isFragile: true },
+  { name: 'event bus', x: 90, y: 86 },
+] as const;
+
+type PartName = (typeof parts)[number]['name'];
+
+const wires: readonly (readonly [PartName, PartName])[] = [
+  ['checkout API', 'API gateway'],
+  ['checkout API', 'order queue'],
+  ['API gateway', 'onOrder()'],
+  ['API gateway', 'onApproval()'],
+  ['order queue', 'onTimeout()'],
+  ['order queue', 'onCharge()'],
+  ['onOrder()', 'state machine'],
+  ['onApproval()', 'state machine'],
+  ['onTimeout()', 'state table'],
+  ['onCharge()', 'state table'],
+  ['onOrder()', 'state table'],
+  ['onApproval()', 'state table'],
+  ['state machine', 'state table'],
+  ['cron, every 5 min', 'state table'],
+  ['cron, every 5 min', 'onTimeout()'],
+  ['onCharge()', 'dead letters'],
+  ['onTimeout()', 'dead letters'],
+  ['state machine', 'event bus'],
+  ['event bus', 'onApproval()'],
+  ['state table', 'dead letters'],
+  ['state machine', 'cron, every 5 min'],
+];
+
+const placeOf = (name: PartName) => parts.find((part) => part.name === name) ?? parts[0];
+---
+<Section id="replaces" number="01" label="What it replaces">
+  <div class="replaces">
+    <div>
+      <h2 id="replaces-heading">{parts.length} parts, and the process is <em>in none of them.</em></h2>
+      <p>
+        That is an order process, built the usual way. In Ista the language is the workflow engine,
+        and it does the work of the queues, cron jobs and state tables you would wire together.
+      </p>
+    </div>
+    <div class="tangle">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {wires.map(([from, to]) => (
+          <line x1={placeOf(from).x} y1={placeOf(from).y} x2={placeOf(to).x} y2={placeOf(to).y} />
+        ))}
+      </svg>
+      <ul aria-label="The parts of the usual way">
+        {parts.map((part) => (
+          <li style={`left: ${part.x}%; top: ${part.y}%`} data-fragile={'isFragile' in part}>
+            {part.name}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</Section>

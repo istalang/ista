@@ -1,24 +1,16 @@
 ---
 import './hero.css';
-import { landingLines } from '../landing-programs.ts';
-import { InstallCommand } from './install-command.tsx';
-import { OldAndNew } from './old-and-new.tsx';
+import Actions from '../actions/actions.astro';
+import RunPicture from './run-picture.astro';
 ---
-<div class="hero">
-  <div class="wide">
-    <p class="badge">saved at every await</p>
-    <h1>Durable workflows, written as <em>ordinary code.</em></h1>
-    <p class="lead">
+<div class="hero wide">
+  <h1>Durable workflows,<br />written as <em>ordinary code.</em></h1>
+  <div class="hero-lead">
+    <p>
       Ista is a typed language, shaped like Python, where an <code>await</code> survives a crash or
-      restart. Its programs wait for days and clean up after themselves. The language is the workflow
-      engine, and it does the work of the queues, cron jobs and state tables you would wire together.
-      Run one in your browser, and step through it forwards and back.
+      restart. Its programs wait for days and clean up after themselves.
     </p>
-    <div class="hero-actions">
-      <a class="primary-link" href="/playground/">Try it in the Playground →</a>
-      <InstallCommand client:load />
-      <a class="quiet-link" href="/start/what-is-ista/">Read the docs →</a>
-    </div>
-    <OldAndNew client:visible lines={landingLines('landing/purchase.ista', 'purchase')} />
+    <Actions />
   </div>
+  <RunPicture />
 </div>

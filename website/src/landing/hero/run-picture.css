@@ -1,0 +1,154 @@
+/* The hero's picture of a run, and the link that covers it. */
+
+.run-picture {
+  position: relative;
+  margin-top: 44px;
+  border-color: var(--ice-dim);
+}
+
+.run-picture:hover {
+  border-color: var(--ice);
+}
+
+.run-picture:hover .run-picture-still,
+.run-picture:focus-within .run-picture-still {
+  opacity: 0.38;
+}
+
+.run-picture-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  background: color-mix(in oklab, var(--ice) 13%, transparent);
+  opacity: 0;
+}
+
+.run-picture-cover:hover,
+.run-picture-cover:focus-visible {
+  opacity: 1;
+}
+
+.run-picture-cover .main-button {
+  box-shadow: 0 8px 30px oklch(0.1 0.01 250 / 0.5);
+}
+
+/* Where nothing hovers, the bar says what a touch does. */
+.run-picture-hint {
+  display: none;
+  margin-left: auto;
+  padding-right: 12px;
+  font-family: var(--font-text);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ice);
+}
+
+.run-picture-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+
+.run-picture-now {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 24px 28px;
+  border-left: 1px solid var(--line);
+}
+
+.run-picture-clock {
+  font-family: var(--font-code);
+  font-size: 34px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.run-picture-says {
+  min-height: 4.2em;
+  font-size: 21px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.run-picture-aside {
+  margin-top: auto;
+  font-size: 16px;
+  color: var(--quiet);
+}
+
+.run-picture .lanes {
+  border-top: 1px solid var(--line);
+}
+
+/* Room for the playhead's flag before a label. */
+.run-picture .ruler span {
+  margin-left: 14px;
+}
+
+@media (hover: none) {
+  .run-picture-hint {
+    display: inline;
+  }
+}
+
+/* A picture, not a run to read: it keeps to the width it has, without its names. */
+@media (max-width: 760px) {
+  .run-picture-hint {
+    display: inline;
+  }
+
+  .run-picture-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .run-picture .program {
+    mask-image: linear-gradient(90deg, black 82%, transparent);
+  }
+
+  .run-picture-now {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .run-picture-says {
+    min-height: 0;
+  }
+
+  .run-picture-aside {
+    margin-top: 0;
+  }
+
+  .run-picture .lanes {
+    padding: 14px 22px 18px;
+    overflow: hidden;
+  }
+
+  .run-picture .lanes-grid {
+    width: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .run-picture .lane-names {
+    display: none;
+  }
+
+  .run-picture .mark {
+    width: 9px;
+    height: 9px;
+    margin: -4.5px 0 0 -4.5px;
+    border-width: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .run-picture-still,
+  .run-picture-cover {
+    transition: opacity 0.18s;
+  }
+}
