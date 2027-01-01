@@ -91,7 +91,9 @@ function handedOn(lost: CallsLost, ended: FrameLost, call: RecordEventOf<'call'>
   const { parent } = call;
   for (const held of lost.values()) {
     if (held.call?.parent === call.frame) {
-      const { parent: _, ...own } = held.call;
+      // Where the ended caller's code wrote it (`at`) is no place in the code of the one it is
+      // handed to, which a frame would else be read as standing on.
+      const { parent: _, at: __, ...own } = held.call;
       held.call = parent === undefined ? own : { ...own, parent };
       counted(lost, parent, 1);
     }

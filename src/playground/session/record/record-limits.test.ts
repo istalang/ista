@@ -51,7 +51,11 @@ describe('a wait whose stream passed its size', () => {
       stream: 'context:job',
       frame: wait?.frame ?? -1,
     });
-    expect(stack[0]).toMatchObject({ function: '/pkg/main.work', site: { line: 7 } });
+    // It stands on the `delegate` it wrote, whatever calls beneath that one were handed on to it.
+    expect(stack[0]).toMatchObject({
+      function: '/pkg/main.work',
+      site: { line: 7, words: { from: { line: 7, column: 24 }, to: { line: 7, column: 53 } } },
+    });
     expect(named(stack[0]?.variables ?? [])).toMatchObject({ n: int(20), total: int(190) });
     // Main's wait too, in the frame it names.
     const [mains] = viewed.starts.get('main')?.waits ?? [];

@@ -4,7 +4,7 @@
  * (`Site.words`), or where it says none, as a trace's frame and a wait, at its own place.
  */
 
-import type { Site, SitePoint } from '../../../runtime/observer/sites.ts';
+import type { Site, SitePoint, SiteWords } from '../../../runtime/observer/sites.ts';
 
 /** Where the words `site` stands on begin and what they end before: its own place, saying none. */
 const wordsOf = (site: Site): { readonly from: SitePoint; readonly to: SitePoint | undefined } =>
@@ -32,8 +32,21 @@ export const isOnLinesOf = (stand: Site, at: Site | undefined): boolean =>
   at.line <= (stand.words?.to.line ?? stand.line);
 
 /**
+ * `site` as a place says it, standing on `words`: at where they begin, so the line a place says
+ * is the line its words are marked on, whatever line its statement began on. A statement's step
+ * keeps its own place beside its words (a breakpoint and a line's values are placed by it); a
+ * frame, and so a stop, is said through this alone.
+ */
+export const standingAt = (site: Site, words: SiteWords): Site => ({
+  ...site,
+  line: words.from.line,
+  column: words.from.column,
+  words,
+});
+
+/**
  * `said`, where a wait says it is, on the words of the stand `stood` its frame stands on, where
  * it is on a line of them: a wait says its own place, and no words.
  */
 export const onWordsOf = (said: Site, stood: Site | undefined): Site =>
-  stood?.words !== undefined && isOnLinesOf(stood, said) ? { ...said, words: stood.words } : said;
+  stood?.words !== undefined && isOnLinesOf(stood, said) ? standingAt(said, stood.words) : said;
