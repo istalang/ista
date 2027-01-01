@@ -64,7 +64,11 @@ describe('ista dev', { timeout: longTestTimeout }, () => {
     const built = await page.until('the build asked for', ({ build }) => build?.latest === 2);
     expect(built.build?.taken).toMatchObject({
       number: 2,
-      files: [{ path: 'main.ista', module: '/pkg/main' }, { path: 'package.ista' }],
+      // The project's own, among its libraries' and the std's, which a step may be shown in too.
+      files: expect.arrayContaining([
+        { path: 'main.ista', module: '/pkg/main' },
+        expect.objectContaining({ path: 'package.ista' }),
+      ]),
     });
     const second = await ranMain();
     expect(second?.run?.build).toBe(2);

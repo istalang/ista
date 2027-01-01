@@ -26,13 +26,9 @@ export const functionNamed = (names: RecordNames | undefined, index: number): st
 export const variableName = ({ sources }: RecordNames, index: number, position: number): string =>
   sources.functions[index]?.variables?.[position] ?? `variable ${position}`;
 
-/**
- * The module a line of function `index` is of, as a site names one; none for one of no module
- * known, and for a block that is one call alone (`soleCalls`): what begins a context or a job is
- * written on the line that started it, and is no line of what the context or job runs.
- */
+/** The module a line of function `index` is of, as a site names one; none for one of no module known. */
 export function lineModule(names: RecordNames | undefined, index: number): string | undefined {
-  const module = names?.soleCalls[index] === undefined ? names?.functionModules[index] : undefined;
+  const module = names?.functionModules[index];
   return module === undefined ? undefined : names?.modules[module];
 }
 

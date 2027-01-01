@@ -46,7 +46,7 @@ import {
 } from './frame-driven.test-kit.ts';
 import { draggedTo } from './line-dragged.test-kit.ts';
 import { loopStopped } from './loop-stopped.test-kit.ts';
-import { placesBack } from './places-walked.test-kit.ts';
+import { isOfItsContext, placesBack } from './places-walked.test-kit.ts';
 import { topButton } from './top-button.test-kit.ts';
 
 const timeout = longTestTimeout;
@@ -209,9 +209,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     await selected(page, 'welcome("ada@example.com")');
     const places = await placesBack(page);
     expect(new Set(places.map(({ of }) => of)).size).toBeGreaterThan(2);
-    for (const { of, selected: track } of places) {
-      expect(track?.startsWith(of), `'${track}' selected in the replay of ${of}`).toBe(true);
-    }
+    expect(places.filter((place) => !isOfItsContext(place))).toEqual([]);
     // Another chosen by hand holds where the page stands, and gives way as the place moves.
     await selected(page, 'welcome("ada@example.com")');
     expect(await paceLine(page)).toContain('Replaymain');

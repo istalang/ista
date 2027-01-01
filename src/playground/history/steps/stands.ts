@@ -23,7 +23,7 @@ import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { Site } from '../../../runtime/observer/sites.ts';
 import { isPathShown, type PathsShown } from '../../protocol/seen/paths-shown.ts';
 import { callsIn } from './calls-told.ts';
-import { isOnLinesOf } from './spots.ts';
+import { isOnLinesOf, standingAt } from './spots.ts';
 
 /** A step of a record, as far as where it stands goes: a `RecordedStep` is one, its values left out. */
 export type StepOutline = { readonly step: number; readonly frame: number } & (
@@ -75,6 +75,16 @@ export const standsOf = (steps: readonly StepOutline[]): readonly Stand[] =>
         : [];
     }),
   );
+
+/**
+ * The site the place at the last of `steps` says (`standStoodOn`): its stand's, at where its
+ * words begin (spots.ts `standingAt`), as a frame's is. A statement's step keeps its own place
+ * beside its words, which is no line to say of a place.
+ */
+export function siteStoodOn(steps: readonly StepOutline[]): Site | undefined {
+  const site = standStoodOn(steps)?.site;
+  return site?.words === undefined ? site : standingAt(site, site.words);
+}
 
 /** The stands a step may stand on, of those among `steps`: those of the paths `paths` shows. */
 export const standsShown = (steps: readonly StepOutline[], paths: PathsShown): readonly Stand[] =>

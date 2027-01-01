@@ -115,6 +115,13 @@ function nextContext(viewed: Viewed, { of }: SteppedFrom, places: PlacesHeld): R
   return waiting.find((each) => !sameTrack(each, of));
 }
 
+/** Whether `ran` runs or waits still, in a run that is not over. */
+function isGoing(viewed: Viewed, ran: RanBy): boolean {
+  const standing = standingOf(ran, viewed);
+  const state = standing && standingState(standing, viewed.run?.life !== 'live');
+  return state === 'running' || state === 'waiting';
+}
+
 /** Which steps lead anywhere from `stepped`, as far as the page can tell without asking. */
 function leads(
   viewed: Viewed,
@@ -127,11 +134,7 @@ function leads(
   }
   const { of, from } = stepped;
   // A job is its context's to step: its track goes on while either does, from the first of either.
-  const isLive = (each: RanBy) => {
-    const standing = standingOf(each, viewed);
-    const state = standing && standingState(standing, viewed.run?.life !== 'live');
-    return state === 'running' || state === 'waiting';
-  };
+  const isLive = (each: RanBy) => isGoing(viewed, each);
   const itsOwn = onTrack(of);
   const moments = viewed.moments.filter(({ stream }) => itsOwn(stream));
   const isAtNewest = from?.step === undefined && from?.moment === moments.at(-1)?.moment;
@@ -165,14 +168,22 @@ function shortWords(viewed: Viewed, { short, call: held }: Stepped): string | un
  * from the present, or from a place after it. The page looks at the present, and says the program
  * is paused: a step never takes it back in time, and one gone to where it waits, having run
  * nothing since the place looked at, stands at the present. A job's last place is no present of
- * its context, which went on: asked of the job alone, every job's end would be one.
+ * its context, which went on: asked of the job alone, every job's end would be one. One that
+ * runs or waits still is: its context only waits for it, whatever it was told since (a context
+ * gone to for the question its job asks the person).
  */
 export const isStanding = (viewed: Viewed, place: Place): boolean => {
   const { position, moments } = viewed;
   const stream = moments[place.moment]?.stream;
-  const itsOwn = stream === undefined ? undefined : onTrack(ranOf(stream));
-  const last = itsOwn && moments.findLast((each) => itsOwn(each.stream));
-  const isLast = place.step === undefined && last?.moment === place.moment;
+  if (stream === undefined || place.step !== undefined) {
+    return false;
+  }
+  const ran = ranOf(stream);
+  const isLastOf = (its: (stream: string) => boolean) =>
+    moments.findLast((each) => its(each.stream))?.moment === place.moment;
+  const isLast =
+    isLastOf(onTrack(ran)) ||
+    ('job' in ran && isGoing(viewed, ran) && isLastOf((each) => each === stream));
   return isLast && (position === undefined || isPlaceBefore(place, position));
 };
 

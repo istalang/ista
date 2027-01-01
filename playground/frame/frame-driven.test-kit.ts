@@ -240,8 +240,9 @@ const NOT_READ: readonly (string | undefined)[] = [
   'Reading the record',
 ];
 
-/** The handle the timeline's line is moved by. */
-export const lineHandle = (page: Page): Locator => timeline(page).getByRole('slider');
+/** The handle the timeline's line is moved by: its slider by name, the scale being another. */
+export const lineHandle = (page: Page): Locator =>
+  timeline(page).getByRole('slider', { name: 'Where you look in the run' });
 
 /** The place the timeline's line stands at, as the page names it; undefined at the present. */
 export const placeLooked = (page: Page): Promise<string | undefined> =>

@@ -34,6 +34,7 @@ import {
   selected,
   showPath,
 } from './frame-driven.test-kit.ts';
+import { lookedAtFirst } from './places-walked.test-kit.ts';
 
 const timeout = longTestTimeout;
 
@@ -49,6 +50,20 @@ const workFrame = /^work.*jobs\.ista:4$/u;
 const mainFrame = /^main\s*main\.ista:4$/u;
 
 /** Registers the tests of the code's place, on pages opened by `linked`: the project, nothing run. */
+/** Presses the step `named` until the tab `file` is open in front, a few presses at most: then it throws. */
+async function steppedTo(page: Page, named: RegExp, file: string): Promise<void> {
+  const presses = 4;
+  for (const _ of Array.from({ length: presses })) {
+    // biome-ignore lint/performance/noAwaitInLoops: each step goes on from the one before.
+    await control(page, named).click();
+    await page.waitForTimeout(settled);
+    if ((await tabsOpen(page)).includes(file)) {
+      return;
+    }
+  }
+  throw new Error(`No step of ${presses} opened ${file}: ${(await tabsOpen(page)).join(', ')}.`);
+}
+
 export function codeInShellsTests(linked: () => Promise<Page>): void {
   it('lists the files, opens one pressed in the preview tab, and keeps it at a second press', {
     timeout,
@@ -105,14 +120,11 @@ export function codeInShellsTests(linked: () => Promise<Page>): void {
     await showPath(page, '/std');
     // The std's lines are places once the session said them.
     await expect.poll(placesHeld).toBeGreaterThan(own);
-    await lineHandle(page).focus();
-    await page.keyboard.press('Home');
-    // `main`, then the library's `work`, then the std's `time.delay` it calls.
-    for (const file of ['[~jobs.ista~]', '[~time.ista~]']) {
-      // biome-ignore lint/performance/noAwaitInLoops: each step goes on from the one before.
-      await control(page, stepInto).click();
-      await expect.poll(() => tabsOpen(page)).toContain(file);
-    }
+    // Back from where `main` waits, inside the std's `delay`, to the library's line that called
+    // it; then into it again: each some steps, a step being a call written, the std's too.
+    await lookedAtFirst(page);
+    await steppedTo(page, stepInto, '[~jobs.ista~]');
+    await steppedTo(page, stepInto, '[~time.ista~]');
     const code = codeRegion(page);
     await code.getByText('library std').waitFor();
     await code.getByText('read only').waitFor();

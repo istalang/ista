@@ -88,7 +88,6 @@ function withFolder(held: Unfolded, tree: string, folder: string, isUnfolded: bo
   return new Map([...held, [tree, folders]]);
 }
 
-/** A library's files, in a section that is folded at first. */
 /** The project's files and its libraries', as the explorer lists them. */
 export function Explorer({
   session: {

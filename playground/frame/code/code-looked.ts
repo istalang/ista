@@ -17,8 +17,8 @@ import {
   type RecordedStep,
   runThere,
   type Site,
+  siteStoodOn,
   standingLine,
-  standStoodOn,
   streamOf,
   type Viewed,
 } from '@istalang/ista/playground';
@@ -86,10 +86,10 @@ export function useCodeLooked(session: Pick<BaseSession, 'command' | 'now'>): Co
   const { position } = now;
   const looked = lookedAt(now);
   const steps = useLookedSteps(session, looked);
-  // A step stands on its line, or where it ended a call on its caller's; a moment says its own, whatever its record still holds.
+  // A step stands on its words, said at where they begin as a frame's are, or where it ended a call on its caller's; a moment says its own, whatever its record still holds.
   const said = position?.step === undefined ? looked?.moment.site : undefined;
   const ran = steps ?? noSteps;
-  const at = looked === undefined ? standingLine(now) : (said ?? standStoodOn(ran)?.site);
+  const at = looked === undefined ? standingLine(now) : (said ?? siteStoodOn(ran));
   const marks = useMarks(now, ran, at);
   const isRead = position?.step === undefined || steps !== undefined;
   return { marks, at, isRead, old: mayHaveMoved(now) };
