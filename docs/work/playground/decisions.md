@@ -692,11 +692,11 @@ away no page is rebuilt for his look; rebuilds are only what QA needs.
 
 **Question.** An ORM example test built a record by hand from `src/playground/record/stream-steps.ts`, which no package entry exports.
 
-**Decided.** The test moves beside the record code (`src/playground/record/shop-stacks.slow.test.ts`), the shop as its corpus; the timeline-model assertions leave the ORM tests, being covered in the timeline's own tests and the nightly page test.
+**Decided.** The test stays in the example and takes `StreamSteps` from the repository's own test-kit entry (`@istalang/ista/playground/testing/run`); the timeline-model assertions leave the ORM tests, being covered in the timeline's own tests and the nightly page test.
 
-**Why.** What it asserts is the record; an export used by one test would widen the package for nothing.
+**Why.** Moving the test beside the record was tried and does not typecheck: the shop's page example needs the examples project's vite types, which the root project lacks. The test-kit entry is already no public contract, so the export widens nothing.
 
-**Alternatives.** Export `StreamSteps`; leave the import by path.
+**Alternatives.** Move the test into `src/` (fails typecheck); leave the import by path (the debt stays).
 
 **Where it shows.** `examples/orm/page/`, `src/playground/record/`.
 
