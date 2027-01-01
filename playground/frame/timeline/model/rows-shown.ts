@@ -25,8 +25,9 @@
  *   something drawn under it, a context or a lane: hiding it would leave the page looking at
  *   nothing, or the row under it with nothing to hang from. A job selected is drawn on its
  *   function's lane, itself alone: no other job of that lane which the paths hide comes with
- *   it, so selecting what is shown anyway changes nothing drawn (stepping into a job must not
- *   make another appear beside it).
+ *   it, nor the waits of its context where that is hidden and has its row by the lane, so
+ *   selecting what is shown anyway changes nothing drawn (stepping into a job must not make
+ *   another appear beside it, nor its context's hidden stretches).
  *
  * Rejected: hiding by the stream alone, a row's function deciding for all it ran. A function shown
  * calls hidden code that waits, and each of those waits stood as a column of its own.
@@ -122,10 +123,13 @@ export function rowsShown(viewed: Viewed, { hideReturned, paths }: Shows): RowsS
     : byPath;
   const contexts = new Set(byPath.map(({ ran }) => streamOf(ran)));
   const drawn = new Set([...contexts, ...laned.map((job) => streamOf(ranOfStanding(job)))]);
-  // Drawn for being selected, with nothing shown of it: all of it, or it would be bare.
+  // Drawn for being selected, with nothing shown of it: all of it, or it would be bare. Itself
+  // alone: the context of a job selected has its row by the job's lane, and no wait of its own.
   const whole = new Set(
     [
-      ...byPath.filter((node) => sameRan(node.ran, kept) && !isRunShown(node.ran, node.standing)),
+      ...byPath.filter(
+        (node) => sameRan(node.ran, selection) && !isRunShown(node.ran, node.standing),
+      ),
       ...laned.filter((job) => !isJobShown(job)).map((job) => ({ ran: ranOfStanding(job) })),
     ].map(({ ran }) => streamOf(ran)),
   );
