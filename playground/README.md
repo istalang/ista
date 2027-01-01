@@ -77,9 +77,11 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   `awaiting`, `running`, `returned`, `failed`; once the run is over, `awaiting, ended`, and a
   context of a run that failed is `at its last save`.
 - **Stepping is a debugger's,** in the context selected, by the buttons and the keys debuggers share
-  (F8 plays and pauses, F10 over, Shift+F10 back, F11 into, Shift+F11 out), wherever
+  (F8 plays and pauses, F10 over, Shift+F10 back, F11 into, Shift+F11 out, Ctrl+F11 or ⌘F11
+  back into), wherever
   on the page the keyboard is. Into enters the context or job a line starts, the page selecting
-  it; back undoes the step that brought the page where it stands. The timeline's one filter, a tree of the paths the program uses,
+  it; back undoes the step that brought the page where it stands; back into, the first button,
+  goes to the last line of what returned here, in its lane, and is the step back where nothing did. The timeline's one filter, a tree of the paths the program uses,
   says which are stepped into and drawn (at first the program's own); what returned is hidden from
   the same card. A step that stopped short says why in the page's one message.
 - **Files open as in VS Code** (`frame/places/main/main-open.ts`): one looked at (pressed once, or a line

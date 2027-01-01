@@ -18,6 +18,12 @@ const icons = {
     outline: 'M16 9.5a6 6 0 0 0-11.2-2M4.2 3.6v4.2h4.2',
     fill: 'M8.1 14.6a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0-3.8 0',
   },
+  // Step into's turned over, as the step back is the step over's turned round: the line stood
+  // on is above, come to from below. Step out's has it below.
+  backInto: {
+    outline: 'M10 17.2v-8M6.6 12.4 10 9l3.4 3.4',
+    fill: 'M8.1 4.6a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0-3.8 0',
+  },
   over: {
     outline: 'M4 9.5a6 6 0 0 1 11.2-2M15.8 3.6v4.2h-4.2',
     fill: 'M8.1 14.6a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0-3.8 0',

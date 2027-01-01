@@ -33,10 +33,10 @@ describe("the run's buttons, drawn in two places", () => {
     expect(script.sentOf('stepTo')).toHaveLength(2);
   });
 
-  it('stand in one order, step back before play', async () => {
+  it('stand in one order, the steps back before play, back into first', async () => {
     twice();
     await waitFor(() => expect(screen.getAllByRole('button', { name: over })).toHaveLength(2));
-    const order = ['Step back', 'Play', 'Step over', 'Step into', 'Step out'];
+    const order = ['Step back into', 'Step back', 'Play', 'Step over', 'Step into', 'Step out'];
     const names = screen
       .getAllByRole('button')
       .slice(0, order.length)

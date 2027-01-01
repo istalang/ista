@@ -15,7 +15,13 @@ import {
 import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
-import { forward, type PageStood, pageStepped, stepsNotUndone } from './steps-walked.test-kit.ts';
+import {
+  forward,
+  type PageStood,
+  pageStepped,
+  stepsBackInto,
+  stepsNotUndone,
+} from './steps-walked.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
 
@@ -205,5 +211,19 @@ describe('a step back, over any run', () => {
     const { tested, page } = await ran(far);
     const places = (await tested.everyPlace()).map(({ place }) => place);
     expect(await stepsNotUndone(page, places)).toEqual([]);
+  });
+});
+
+describe('a step back into, over a real run', () => {
+  it('stands inside what returned, from where a step out or over comes back, or in the lane that returned', {
+    timeout: longTestTimeout,
+  }, async () => {
+    const { tested, page } = await ran(far);
+    const places = (await tested.everyPlace()).map(({ place }) => place);
+    const { inside, lanes, missed } = await stepsBackInto(page, places);
+    expect(missed).toEqual([]);
+    // The calls, the block and the jobs of the program returned somewhere, and its two contexts.
+    expect(inside).toBeGreaterThan(0);
+    expect(lanes).toBeGreaterThan(0);
   });
 });

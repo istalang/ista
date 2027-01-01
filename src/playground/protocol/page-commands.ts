@@ -65,7 +65,7 @@ export interface StepAsked {
 
 /** Where a step stands. */
 export interface Stepped {
-  /** None where nothing of what was stepped ran at all. */
+  /** None where nothing of what was stepped ran at all, or a step back into found nothing returned. */
   readonly place: Place | undefined;
   /**
    * Why it stopped short of where it was going, standing at the newest place of what it stepped:
@@ -244,5 +244,15 @@ export const refusalOf = (answered: Answered): string | undefined =>
 /** A command refused as `why` says: by its session, or by a transport that could not reach one. */
 export const refused = (why: string) => ({ kind: 'refused', why }) as const;
 
-/** The ways of stepping that stay in a stream. */
-export type StepWay = 'back' | 'over' | 'into' | 'out';
+/**
+ * The ways of stepping. Two look back and run nothing: `back`, and `backInto`, the last place
+ * inside what returned to the place stood on, answered with no place where nothing returned
+ * there (a step back is what is left, which is the page's to take: it may undo a step of its own).
+ */
+export type StepWay = 'back' | 'backInto' | 'over' | 'into' | 'out';
+
+/** The ways that go on through the run. */
+export type StepForward = Exclude<StepWay, 'back' | 'backInto'>;
+
+export const isStepForward = (way: StepWay): way is StepForward =>
+  way !== 'back' && way !== 'backInto';

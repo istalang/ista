@@ -1,12 +1,15 @@
 /**
- * Step back over the examples' runs (ista-playground's steps-taken.ts): each example played to
- * its end as a person plays it, then from every place of it and by every step forward, that step
- * then Step back is the place it began, its context selected.
+ * The steps back over the examples' runs (ista-playground's steps-taken.ts and stepping.ts): each
+ * example played to its end as a person plays it, then from every place of it and by every step
+ * forward, that step then Step back is the place it began, its context selected; and from every
+ * place, Step back into stands where a step out or over comes back from, or in the lane that
+ * returned.
  */
 
 import { ownCodeShown, type Place } from '@istalang/ista/playground';
 import {
   pageStepped,
+  stepsBackInto,
   stepsNotUndone,
 } from 'ista-playground/view/pace/controls/steps-walked.test-kit';
 import { exampleBuild } from 'ista-playground/web/page-program';
@@ -29,5 +32,6 @@ it.each(examples)(
     expect(places.length).toBeGreaterThan(0);
     const page = pageStepped(session.view, ownCodeShown);
     expect(await stepsNotUndone(page, places)).toEqual([]);
+    expect((await stepsBackInto(page, places)).missed).toEqual([]);
   },
 );

@@ -30,6 +30,11 @@ const said = {
     about: 'where the last step began, or the line before',
     keys: 'Shift+F10',
   },
+  backInto: {
+    title: 'Step back into',
+    about: 'the last line of what returned here, or the step back',
+    keys: 'Mod+F11',
+  },
   over: {
     title: 'Step over',
     about: 'the next line in this context, calls on the line run whole',
@@ -90,7 +95,13 @@ export function useRunActions(session: BaseSession, paths: PathsShown): RunActio
   });
   return {
     play: playAction(session),
-    steps: { back: stepOf('back'), over: stepOf('over'), into: stepOf('into'), out: stepOf('out') },
+    steps: {
+      back: stepOf('back'),
+      backInto: stepOf('backInto'),
+      over: stepOf('over'),
+      into: stepOf('into'),
+      out: stepOf('out'),
+    },
   };
 }
 
@@ -104,6 +115,7 @@ function useKeyOf({ keys, isDisabled, onPress }: RunAction): void {
 export function useRunKeys({ play, steps }: RunActions): void {
   useKeyOf(play);
   useKeyOf(steps.back);
+  useKeyOf(steps.backInto);
   useKeyOf(steps.over);
   useKeyOf(steps.into);
   useKeyOf(steps.out);
