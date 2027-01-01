@@ -11,7 +11,7 @@
  * - **The session decides whether it starts:** a refusal is said in the form and the dialog
  *   stays; a start shuts it, and what began is what the page looks at next.
  * - **What was typed is there the next time,** by the function's key: shutting drops nothing.
- * - **Drawn inside the frame** (view/page/frame-portal.ts), over all of it: a page of anyone's
+ * - **Drawn inside the frame** (kit/place/frame-portal.ts), over all of it: a page of anyone's
  *   keeps the rest of itself.
  *
  * Rejected: the Start panel this replaces, a side panel of sections, one per function. Starting
@@ -21,13 +21,14 @@
 import type { InterfaceStart, JsonValue, ProgramInterface } from '@istalang/ista/interface';
 import { refusalOf, resultOf } from '@istalang/ista/playground';
 import { type ReactNode, useEffect } from 'react';
-import { Button as AriaButton, Dialog, Modal, ModalOverlay } from 'react-aria-components';
-import { Button } from '../../../kit/blocks/button.tsx';
+import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
+import { Button } from '../../../kit/blocks/buttons/button.tsx';
+import { IconButton } from '../../../kit/blocks/buttons/icon-button.tsx';
 import { ActionIcon } from '../../../kit/blocks/icon.tsx';
 import { Form } from '../../../kit/form/form.tsx';
 import { usePageState } from '../../../kit/page-state.ts';
+import { useFramePortal } from '../../../kit/place/frame-portal.ts';
 import type { BaseSession } from '../../../view/base-session.ts';
-import { useFramePortal } from '../../../view/page/frame-portal.ts';
 import { startsAnother, topAction } from '../top-action.ts';
 import { signature, startAsked, startAskedKey } from './starts.ts';
 
@@ -70,13 +71,9 @@ function Asked({
       <header className="flex h-[46px] items-center border-line border-b pr-2.5 pl-[18px] font-mono text-[13.5px]">
         <span className="flex-none text-ink">{start.name}</span>
         <span className="min-w-0 flex-1 truncate text-mute">{signature(start, types)}</span>
-        <AriaButton
-          aria-label={CLOSE}
-          className="grid size-8 flex-none cursor-pointer place-items-center rounded-md border-0 bg-transparent text-mute hover:bg-raise hover:text-ink small:size-11"
-          onPress={onShut}
-        >
+        <IconButton onPress={onShut} said={CLOSE} stands="corner">
           <ActionIcon name="close" />
-        </AriaButton>
+        </IconButton>
       </header>
       <div className="px-[18px] py-4">
         <Form

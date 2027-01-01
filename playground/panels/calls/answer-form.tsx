@@ -22,7 +22,7 @@ import {
   successOf,
 } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import type { ButtonTone } from '../../kit/blocks/button.tsx';
+import type { ButtonTone } from '../../kit/blocks/buttons/button.tsx';
 import { Text } from '../../kit/blocks/layout.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { Form } from '../../kit/form/form.tsx';

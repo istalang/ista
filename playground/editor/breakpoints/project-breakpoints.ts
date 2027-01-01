@@ -14,16 +14,37 @@
  *   lines as they stand; deleted, it has none.
  */
 
-import { type Commands, linesMoved, type View, type Viewed } from '@istalang/ista/playground';
+import {
+  type Commands,
+  isUnderPath,
+  linesMoved,
+  moduleIdOf,
+  packageRoot,
+  type View,
+  type Viewed,
+  withoutSourceExtension,
+} from '@istalang/ista/playground';
 import { isAtOrIn, movedPath } from '../../frame/code/project-files.ts';
 import { latestAsked } from '../../kit/session/latest-asked.ts';
 import type { ProjectDocuments, ProjectHeld } from '../project-documents.ts';
 import { builtText } from './margin-dots.ts';
 
-const extension = /\.ista$/u;
+/**
+ * The module the project's file at `path` is, as a build names it, whether one has it yet or not;
+ * none for a file that is no module's, which has no line to stop at. A loader's own reading of a
+ * file (the toolchain's `file-loader.ts`), by the same two units.
+ */
+export const projectModule = (path: string): string | undefined =>
+  moduleIdOf(`${packageRoot}/${withoutSourceExtension(path)}`);
 
-/** The module the project's file at `path` is, as a build names it, whether one has it yet or not. */
-export const projectModule = (path: string): string => `/pkg/${path.replace(extension, '')}`;
+/** `files` of the project that are modules, each by its module. */
+const byModule = (files: readonly string[]): Map<string, string> =>
+  new Map(
+    files.flatMap((file) => {
+      const module = projectModule(file);
+      return module === undefined ? [] : [[module, file] as const];
+    }),
+  );
 
 type Breakpoints = Viewed['breakpoints'];
 
@@ -63,9 +84,9 @@ const textsOf = (
 ): Readonly<Record<string, string>> => {
   const named = new Set(at.map(({ module }) => module));
   return Object.fromEntries(
-    Object.entries(files)
-      .map(([file, text]) => [projectModule(file), text] as const)
-      .filter(([module]) => named.has(module)),
+    [...byModule(Object.keys(files))]
+      .filter(([module]) => named.has(module))
+      .map(([module, file]) => [module, files[file] ?? '']),
   );
 };
 
@@ -131,7 +152,7 @@ function kept(
   { breakpoints: { at, on }, built }: Read,
   project: ProjectDocuments,
 ): BreakpointsKept {
-  const files = new Map(project.get().files.map((file) => [projectModule(file), file]));
+  const files = byModule(project.get().files);
   const lineNow = new Map<string, (line: number) => number>();
   for (const [module, file] of files) {
     const text = project.documentOf(file)?.getValue() ?? '';
@@ -141,7 +162,7 @@ function kept(
   }
   return {
     at: at
-      .filter(({ module }) => files.has(module) || !module.startsWith(projectModule('')))
+      .filter(({ module }) => files.has(module) || !isUnderPath(module, packageRoot))
       .map(({ module, line, on: isOn }) => ({
         module,
         line: lineNow.get(module)?.(line) ?? line,
@@ -167,13 +188,7 @@ export function projectBreakpoints(
 ) {
   const { read, reads, held, sets } = reading(view, left, seams);
   /** The files at `path`, and beneath it where a folder is, by the module each is. */
-  const at = (path: string) =>
-    new Map(
-      project
-        .get()
-        .files.filter((file) => isAtOrIn(file, path))
-        .map((file) => [projectModule(file), file]),
-    );
+  const at = (path: string) => byModule(project.get().files.filter((file) => isAtOrIn(file, path)));
   /** Sets, in place of those of `files`, those `instead`, whose lines are of `texts`. */
   const replaced = (
     files: ReadonlyMap<string, string>,
@@ -204,15 +219,19 @@ export function projectBreakpoints(
     /** The files at `from` are about to lie at `to`: their breakpoints are set again there. */
     renamed: (from: string, to: string) => {
       const files = at(from);
+      // One renamed to what is no module's file takes none along.
       const moduleThen = (file: string) => projectModule(movedPath(file, from, to));
       const instead = kept(read(), project).at.flatMap((each) => {
         const file = files.get(each.module);
-        return file === undefined ? [] : [{ ...each, module: moduleThen(file) }];
+        const module = file === undefined ? undefined : moduleThen(file);
+        return module === undefined ? [] : [{ ...each, module }];
       });
-      const texts = [...files.values()].map((file) => [
-        moduleThen(file),
-        project.documentOf(file)?.getValue() ?? '',
-      ]);
+      const texts = [...files.values()].flatMap((file) => {
+        const module = moduleThen(file);
+        return module === undefined
+          ? []
+          : [[module, project.documentOf(file)?.getValue() ?? ''] as const];
+      });
       replaced(files, instead, Object.fromEntries(texts));
     },
     /** The files at `path` are about to be no more, and their breakpoints with them. */

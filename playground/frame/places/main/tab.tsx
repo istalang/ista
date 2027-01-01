@@ -5,6 +5,7 @@
  */
 
 import { type ReactNode, useEffect, useRef } from 'react';
+import { IconButton } from '../../../kit/blocks/buttons/icon-button.tsx';
 import { ActionIcon } from '../../../kit/blocks/icon.tsx';
 
 /** A tab of the main area, whatever it shows: what names it, and the cross that closes it. */
@@ -65,17 +66,17 @@ export function Tab({
       >
         {children}
       </button>
-      <button
-        aria-label={`Close ${name}`}
-        className={`grid size-5 cursor-pointer place-items-center rounded border-0 bg-transparent text-mute hover:bg-line hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 small:size-9 small:opacity-100 ${isShown || mark !== undefined ? '' : 'opacity-0'}`}
-        onClick={onClose}
-        type="button"
+      <IconButton
+        onPress={onClose}
+        said={`Close ${name}`}
+        shows={isShown || mark !== undefined ? 'always' : 'withRow'}
+        stands="row"
       >
         {mark === undefined ? null : <span className="contents group-hover:hidden">{mark}</span>}
         <span className={mark === undefined ? 'contents' : 'hidden group-hover:contents'}>
           <ActionIcon name="close" />
         </span>
-      </button>
+      </IconButton>
     </div>
   );
 }

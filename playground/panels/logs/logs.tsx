@@ -19,7 +19,8 @@
 import { things } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
-import { Button } from '../../kit/blocks/button.tsx';
+import { Button } from '../../kit/blocks/buttons/button.tsx';
+import { IconButton } from '../../kit/blocks/buttons/icon-button.tsx';
 import { TextInput } from '../../kit/blocks/fields/field.tsx';
 import { Picked } from '../../kit/blocks/fields/picked.tsx';
 import { ActionIcon } from '../../kit/blocks/icon.tsx';
@@ -31,7 +32,6 @@ import { capital } from '../../kit/words/capital.ts';
 import { mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
 import { clockTime, dayAndTime } from '../../kit/words/times.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { TippedButton } from '../../view/page/tipped-button.tsx';
 import { hasRan } from '../../view/ran.ts';
 import { PlacePanel } from '../shared/place-panel.tsx';
 import { type Among, type LineShown, LOGGED, lineShown, soughtIn } from './line-shown.ts';
@@ -214,14 +214,14 @@ function LogsBar({
           label="Show"
           onChoose={(chosen) => setFilter({ ...filter, show: chosen })}
         />
-        <TippedButton
-          className="grid h-[26px] w-[26px] flex-none cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-mute hover:bg-hover hover:text-ink small:h-11 small:w-11"
+        <IconButton
           isDisabled={clear === undefined}
           onPress={() => clear?.()}
           said={CLEAR}
+          stands="bar"
         >
           <ActionIcon name="clear" />
-        </TippedButton>
+        </IconButton>
       </div>
     </InBar>
   );

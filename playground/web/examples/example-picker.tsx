@@ -13,7 +13,7 @@
 
 import { type ReactNode, useSyncExternalStore } from 'react';
 import { Text } from 'react-aria-components';
-import { Button } from '../../kit/blocks/button.tsx';
+import { Button } from '../../kit/blocks/buttons/button.tsx';
 import { CardMenu, CardMenuItem } from '../../view/page/card-menu.tsx';
 import type { WebShell } from '../web-shell.ts';
 

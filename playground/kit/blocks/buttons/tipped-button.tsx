@@ -1,13 +1,17 @@
 /**
  * A button that says what it does in a tooltip, with the key that presses it from anywhere on the
- * page: one for the run's controls and the side panels' icons, so a third says it the same way.
- * The key is said here and bound by whoever owns what it does (`usePageKey`).
+ * page: one for the run's controls, the side panels' icons and every button that is an icon alone
+ * (icon-button.tsx), so another says it the same way. The key is said here and bound by whoever
+ * owns what it does (`usePageKey`).
+ *
+ * In the kit, not the page's own widgets: the panels draw with it, and a panel is built from the
+ * kit alone.
  */
 
 import type { ReactNode } from 'react';
 import { Button, Tooltip, TooltipTrigger } from 'react-aria-components';
-import { useFramePortal } from './frame-portal.ts';
-import { keyWords } from './page-key.ts';
+import { useFramePortal } from '../../place/frame-portal.ts';
+import { keyWords } from '../../words/keys.ts';
 
 /** How long the pointer rests on a button before its tooltip is shown, in milliseconds. */
 const rest = 500;
@@ -37,7 +41,8 @@ export function TippedButton({
   readonly isPressed?: boolean;
   /** Whether what it opens over the page is open, for one that opens something. */
   readonly isExpanded?: boolean;
-  readonly onPress: () => void;
+  /** None for one that opens a menu: the menu hears the press (`CardMenu`). */
+  readonly onPress?: () => void;
   readonly children: ReactNode;
 }): ReactNode {
   const { placed, portal } = useFramePortal();
@@ -47,8 +52,8 @@ export function TippedButton({
         aria-label={said}
         className={className}
         isDisabled={isDisabled}
-        onPress={onPress}
         ref={placed}
+        {...(onPress === undefined ? {} : { onPress })}
         {...(from === undefined ? {} : { 'aria-description': `From ${from}` })}
         {...(isPressed === undefined ? {} : { 'aria-pressed': isPressed })}
         {...(isExpanded === undefined ? {} : { 'aria-expanded': isExpanded })}

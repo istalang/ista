@@ -63,6 +63,9 @@
       // the frame and drawn by whoever wants them, the timeline today and the Debugger panel beside
       // it (docs/arch/playground-plugins.md, Where a panel stands).
       "playground/view/pace/places-asked.ts",
+      // The page's one card that is no menu, beside its menu and the card both draw in: whoever
+      // opens one takes it here. Its users today are the timeline's two, the clock's and the filter's.
+      "playground/view/page/card-dialog.tsx",
       // The kit, `@istalang/ista/playground/kit`: what a plug-in's panel is built from, whoever
       // writes one. Its users here are the frame's own panels, the first of them.
       "playground/kit/**",

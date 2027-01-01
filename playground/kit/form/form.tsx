@@ -18,7 +18,7 @@ import type { JsonValue } from '@istalang/ista/interface';
 import type { Typed } from '@istalang/ista/playground';
 import { thrownMessage } from '@istalang/ista/playground';
 import type { ReactNode, SyntheticEvent } from 'react';
-import { Button, type ButtonTone } from '../blocks/button.tsx';
+import { Button, type ButtonTone } from '../blocks/buttons/button.tsx';
 import { Actions, Text } from '../blocks/layout.tsx';
 import { usePageState } from '../page-state.ts';
 import { type Draft, emptyDraft, filled, type Problems } from './draft.ts';

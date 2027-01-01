@@ -11,8 +11,8 @@
 
 import type { ReactNode } from 'react';
 import { Menu, MenuItem, MenuTrigger, type PopoverProps } from 'react-aria-components';
+import { useFramePortal } from '../../kit/place/frame-portal.ts';
 import { CardPopover } from './card-popover.tsx';
-import { useFramePortal } from './frame-portal.ts';
 
 const marked = 'cursor-pointer outline-none data-[focused]:bg-hover data-[hovered]:bg-hover';
 

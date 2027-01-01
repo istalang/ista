@@ -5,8 +5,8 @@
  */
 
 import type { ReactNode } from 'react';
+import { TippedButton } from '../../../kit/blocks/buttons/tipped-button.tsx';
 import { PanelIcon } from '../../../kit/place/panel-icon.tsx';
-import { TippedButton } from '../../../view/page/tipped-button.tsx';
 import { Count } from '../panel/panel-drawn.tsx';
 import type { SidePanel } from '../panels-placed.ts';
 import { type PlacesOpen, panelKeysOf } from '../places-open.ts';

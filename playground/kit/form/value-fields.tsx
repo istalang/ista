@@ -30,7 +30,7 @@ import {
   within,
 } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Button } from '../blocks/button.tsx';
+import { Button } from '../blocks/buttons/button.tsx';
 import { Labelled, TextInput } from '../blocks/fields/field.tsx';
 import { typeWords } from '../schema/type-words.ts';
 import {

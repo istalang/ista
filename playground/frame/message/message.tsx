@@ -1,7 +1,7 @@
 /** The page's one message, drawn under the header with its answers (the canvas, Messages). */
 
 import type { ReactNode } from 'react';
-import { Button, type ButtonTone } from '../../kit/blocks/button.tsx';
+import { Button, type ButtonTone } from '../../kit/blocks/buttons/button.tsx';
 import type { StripShown } from './strip.ts';
 
 /** A message drawn under the header: what it says, and what can be done about it. */

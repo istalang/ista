@@ -12,7 +12,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { Button, type ButtonTone } from '../../../kit/blocks/button.tsx';
+import { Button, type ButtonTone } from '../../../kit/blocks/buttons/button.tsx';
 import { Icon } from '../../../kit/blocks/icon.tsx';
 import { usePageState } from '../../../kit/page-state.ts';
 import type { BaseSession } from '../../../view/base-session.ts';

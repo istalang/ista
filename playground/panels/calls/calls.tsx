@@ -13,7 +13,7 @@
 import type { EventOf, Viewed } from '@istalang/ista/playground';
 import { countedInWords, panelKey, things } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Button } from '../../kit/blocks/button.tsx';
+import { Button } from '../../kit/blocks/buttons/button.tsx';
 import { Section } from '../../kit/blocks/fold/fold.tsx';
 import { useLedInto } from '../../kit/blocks/fold/led-into.ts';
 import { Aside } from '../../kit/blocks/layout.tsx';

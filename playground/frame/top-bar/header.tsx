@@ -16,7 +16,7 @@
 
 import type { ReactNode } from 'react';
 import { Badge } from '../../kit/blocks/badge.tsx';
-import { Button } from '../../kit/blocks/button.tsx';
+import { Button } from '../../kit/blocks/buttons/button.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { type BaseSession, saying, tell } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
