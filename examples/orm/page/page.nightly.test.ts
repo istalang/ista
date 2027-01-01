@@ -221,6 +221,7 @@ const awaitInside = /^\d+\s*Awaiting .* \w+\.ista:\d+, library orm /u;
 const ofLibrary = /^library (?:orm|std)\b/u;
 const stoodOn = /:(?:replay|at)$/u;
 const boxedInLibrary = /^library \d+:(?:replay|at)$/u;
+const boxedInTheShop = /^\d+:(?:replay|at)$/u;
 /** A line of a file that is neither of the shop's. */
 const ofLibraryFile = /^(?!main\.|purchase\.)\w+\.ista:\d+$/u;
 const everyAwait = /^At every await/u;
@@ -242,14 +243,14 @@ it('moves over the shop’s own lines, both ways, whatever its library ran', {
   const page = await opened();
   await ranToTheEnd(page);
   // Back over everything the record holds: the program's own file or the purchase's, and of the
-  // library's none but where a job that is its function ended (`runtime.once`'s, in once.ista):
-  // an end is said where it is, whatever is shown.
+  // library's none, hidden as it is: a job that is its function ends inside it (once.ista), which
+  // is no place, no line of the shop's having called it.
   const back = await walkedBack(page);
   expect(back.length).toBeGreaterThan(20);
   // Where a context had only begun it stands on no line, which the page says in words.
   const lines = back.flatMap(({ stack }) => stack.slice(0, 1).map(([, at]) => at));
   const files = lines.filter((at) => at !== '').map((at) => at.split(':')[0]);
-  expect(new Set(files)).toEqual(new Set(['main.ista', 'purchase.ista', 'once.ista']));
+  expect(new Set(files)).toEqual(new Set(['main.ista', 'purchase.ista']));
   expect(await inLibrary(page)).toBe(false);
   // The way on shows the same again.
   expect(await walkedOn(page, back.length - 1)).toEqual(back.toReversed().slice(1));
@@ -257,10 +258,13 @@ it('moves over the shop’s own lines, both ways, whatever its library ran', {
   const stepped = await placesStepped(page, ['F10', 'F11'], 12);
   const dragged = await draggedSlowly(page);
   expect([...stepped].filter((place) => !dragged.has(place))).toEqual([]);
-  // A save made in the library is gone to from its row, whatever the line passes over.
+  // A save made in the library is gone to from its row, whatever the line passes over: it stands
+  // on the shop's line that called the library while that is hidden, and on its own once shown.
   await selected(page, 'main');
   const inside = (await panel(page, 'Debugger')).getByRole('button', { name: awaitInside }).first();
   await inside.click();
+  await expect.poll(() => lineShown(page)).toMatch(boxedInTheShop);
+  await showPath(page, '/lib');
   await expect.poll(() => lineShown(page)).toMatch(boxedInLibrary);
 });
 
@@ -281,8 +285,9 @@ it('steps the shop from its beginning, into its library only when asked, and out
     }
     return at;
   };
-  // Paused where `main` first waits, inside the library: out leads to the shop's own line.
-  await expect.poll(() => lineShown(page)).toMatch(boxedInLibrary);
+  // Paused where `main` first waits, inside the library, which is hidden: the present stands on
+  // the shop's own line that called it, and out leads to one too.
+  await expect.poll(() => lineShown(page)).toMatch(boxedInTheShop);
   const first = await until('Shift+F11', ofTheShop);
   expect(first).toMatch(ofTheShop);
   // Over: the shop's own lines alone, what the library does for each let through.
