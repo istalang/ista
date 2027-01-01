@@ -12,6 +12,7 @@ import { Component, type ReactNode } from 'react';
 import { Button } from '../../../kit/blocks/button.tsx';
 import { Blocks, ErrorBox } from '../../../kit/blocks/layout.tsx';
 import { copyText } from '../../browser/clipboard.ts';
+import { thrownWords } from './panel-read.tsx';
 
 interface Props {
   readonly onReload: () => void;
@@ -48,12 +49,23 @@ export function PanelFailure({
   );
 }
 
+/** A panel whose own code threw `message`, in its place. */
+export function PanelStopped({
+  message,
+  onReload,
+}: {
+  readonly message: string;
+  readonly onReload: () => void;
+}): ReactNode {
+  return <PanelFailure message={message} onReload={onReload} title="This panel stopped working" />;
+}
+
 // biome-ignore lint/style/useReactFunctionComponents: only a class catches what its children throw while rendering; React has no hook for it.
 export class PanelBoundary extends Component<Props, State> {
   override state: State = { thrown: undefined };
 
   static getDerivedStateFromError(error: unknown): State {
-    return { thrown: error instanceof Error ? `${error.name}: ${error.message}` : String(error) };
+    return { thrown: thrownWords(error) };
   }
 
   override render(): ReactNode {
@@ -61,11 +73,7 @@ export class PanelBoundary extends Component<Props, State> {
     return thrown === undefined ? (
       this.props.children
     ) : (
-      <PanelFailure
-        message={thrown}
-        onReload={this.props.onReload}
-        title="This panel stopped working"
-      />
+      <PanelStopped message={thrown} onReload={this.props.onReload} />
     );
   }
 }
