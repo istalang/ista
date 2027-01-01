@@ -17,7 +17,6 @@ import {
   control,
   debuggerShows,
   marksDrawn,
-  paceLine,
   paceSays,
   panel,
   ready,
@@ -26,6 +25,7 @@ import {
   selectedTrack,
   standCounts,
   steppedByKey,
+  stoodSaid,
   timelineShown,
 } from 'ista-playground/frame/frame-driven.test-kit';
 import { draggedSlowly, placesStepped } from 'ista-playground/frame/line-dragged.test-kit';
@@ -154,7 +154,7 @@ it('steps a run paused before its first start, one timer at a time', { timeout }
     // biome-ignore lint/performance/noAwaitInLoops: a person steps one at a time.
     await timelineShown(page);
     await control(page, over).click();
-    await expect.poll(() => paceLine(page)).toContain(`main, ${line}`);
+    await expect.poll(() => stoodSaid(page)).toContain(`main, ${line}`);
     await panel(page, 'Logs');
     await logs.getByText('3 minutes left').waitFor();
     expect(await logs.getByText('2 minutes left').count()).toBe(0);

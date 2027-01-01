@@ -1,7 +1,8 @@
 /**
  * The frame with a plug-in's panel at every place (placed.html beside it), over a scripted
  * session: what only a browser's layout shows of them (places.nightly.test.ts). `?crowded` adds
- * two sections longer than the page under Files.
+ * two sections longer than the page under Files. Its run is live, so the bar of the timeline is
+ * at its widest: the clock's time drawn and its menu there to open.
  */
 
 import '../../page.css';
@@ -25,4 +26,9 @@ createRoot(place).render(
     view={script.view}
   />,
 );
-script.tell(...ready, placed, ...(isCrowded ? [crowding] : []));
+script.tell(
+  ...ready,
+  { kind: 'run', run: 1, life: 'live', paused: false, build: 1 },
+  placed,
+  ...(isCrowded ? [crowding] : []),
+);

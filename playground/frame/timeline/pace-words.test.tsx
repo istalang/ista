@@ -11,10 +11,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ended, over, waiting } from '../../panels/testing/leave.test-kit.ts';
 import { site, traceAt } from '../../panels/testing/leave-history.test-kit.ts';
 import { lookedAt } from '../../view/history/position.ts';
-import { looking, timeline } from './looking.test-kit.tsx';
+import { looking, paceLine, timeline } from './looking.test-kit.tsx';
 import { paceWords, stoodWords } from './pace-words.ts';
 
 afterEach(cleanup);
+
+/** How a run paused at the present begins its line: with what a step lets through. */
+const whatIsNext = /^(?:Next is|Nothing to let through)/u;
 
 const welcomeJob = { context: 'welcome', number: 0, attempt: 0 };
 /** The line of the job's `delegate`, and the one that panicked in what it ran. */
@@ -105,11 +108,9 @@ describe('neighbouring places on one line', () => {
     const script = looking();
     const run = script.view.get().run?.run ?? -1;
     script.view.look({ run, moment: 1 });
-    await waitFor(() =>
-      expect(timeline()).toContain('welcome("ada@example.com"), before its first line, began'),
-    );
+    await waitFor(() => expect(paceLine()).toBe('began'));
     script.view.look({ run, moment: 1, step: 0 });
-    await waitFor(() => expect(timeline()).toContain(', step 1'));
+    await waitFor(() => expect(paceLine()).toBe('step 1'));
   });
 
   it('says what a stop awaited by its name, as its mark does, never how that stands', () => {
@@ -124,8 +125,15 @@ describe('neighbouring places on one line', () => {
       ...viewed,
       position: { run: viewed.run?.run ?? -1, moment: awaited?.moment ?? -1 },
     };
-    const words = paceWords(there, lookedAt(there), { at: undefined, isRead: true });
-    expect(words).toContain(', awaiting approve');
-    expect(words).not.toContain('no answer yet');
+    // The place alone: whose it is and its line are the track's and the editor's to show.
+    expect(paceWords(there, lookedAt(there))).toBe('awaiting approve');
+  });
+
+  it('says of a run paused at the present what is next, never the line selected', async () => {
+    const script = looking();
+    const { run } = script.view.get();
+    script.tell({ ...run, paused: true } as EventBody);
+    script.view.select({ context: 'welcome' });
+    await waitFor(() => expect(paceLine()).toMatch(whatIsNext));
   });
 });

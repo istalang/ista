@@ -8,8 +8,8 @@ import type { Page } from 'playwright';
 import {
   firstPlace,
   lineHandle,
-  paceLine,
   placeLooked,
+  stoodSaid,
   timeline,
   until,
 } from './frame-driven.test-kit.ts';
@@ -26,8 +26,7 @@ export interface PlaceShown {
   readonly ruler: string;
 }
 
-const replayOf =
-  /Replay(?<ran>.+?), (?:line \d+|\w+\.ista:\d+|before its first line|in code not shown)/u;
+const stoodOf = /^(?<ran>.+?), (?:line \d+|\w+\.ista:\d+|before its first line|in code not shown)/u;
 const dayAndClock = /(?<day>\d+ [A-Z][a-z]{2})(?: \d{4})?, (?<clock>\d\d:\d\d)$/u;
 
 /** What the timeline says of the place looked at, now. */
@@ -47,7 +46,7 @@ async function placeShown(page: Page): Promise<PlaceShown> {
   const label = read.labels.at(-1) ?? '';
   const dated = read.labels.findLast((each) => each.includes(','));
   return {
-    of: replayOf.exec(await paceLine(page))?.groups?.ran ?? '',
+    of: stoodOf.exec(await stoodSaid(page))?.groups?.ran ?? '',
     within: await selectedWithin(page),
     time: `${day}, ${clock}`,
     ruler: label.includes(',') ? label : `${dated?.split(',')[0]}, ${label}`,

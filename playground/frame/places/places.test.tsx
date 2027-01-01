@@ -334,6 +334,34 @@ describe('the edges of the page', () => {
   });
 });
 
+describe('the bottom panel', () => {
+  it('is shut to its bar at Control+`, and opened at the key or a tab', () => {
+    plugged();
+    const bottom = () =>
+      screen.getByRole('navigation', { name: 'Bottom panels' }).closest('[data-part]');
+    const isShut = () => bottom()?.querySelector('[role=separator]') === null;
+    const toggled = () => fireEvent.keyDown(document.body, { key: '`', ctrlKey: true });
+    expect(isShut()).toBe(false);
+    toggled();
+    expect(isShut()).toBe(true);
+    // Its bar is left: the run's buttons and its tabs, none of them pressed.
+    expect(
+      within(bottom() as HTMLElement).queryByRole('group', { name: 'Run control' }),
+    ).not.toBeNull();
+    expect(pressed(bottomTab('Timeline'))).toBe(false);
+    // Shut is a person's choice, kept as the side panel's is.
+    cleanup();
+    plugged();
+    expect(isShut()).toBe(true);
+    toggled();
+    expect(isShut()).toBe(false);
+    toggled();
+    fireEvent.click(bottomTab('Logs'));
+    expect(isShut()).toBe(false);
+    expect(pressed(bottomTab('Logs'))).toBe(true);
+  });
+});
+
 describe('an edge of the page, read', () => {
   it('tell the size their part is drawn at, never set or set, and the most it may be', () => {
     const drawn = 272;

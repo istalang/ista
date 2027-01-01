@@ -41,6 +41,7 @@ import {
   startAwait,
   startLit,
   stepNames,
+  stoodSaid,
   timeline,
   toLineBefore,
   toStop,
@@ -61,7 +62,7 @@ describe('the line, as a slider', () => {
     looking();
     await movedBack(toLineBefore);
     const at = (name: string) => slider().getAttribute(`aria-${name}`);
-    await waitFor(() => expect(at('valuetext')).toContain(OF_CONTEXT));
+    await waitFor(() => expect(stoodSaid()).toContain(OF_CONTEXT));
     expect(Number(at('valuenow'))).toBeLessThan(Number(at('valuemax')));
     fireEvent.keyDown(slider(), { key: 'PageUp' });
     await waitFor(() => expect(place()).toBeUndefined());
@@ -148,7 +149,7 @@ describe('the position looked at', () => {
     // The present is the start's stop: the moment before is another stream's.
     await movedBack(1);
     await waitFor(() => expect(timeline()).toContain('Replay'));
-    expect(timeline()).toContain(OF_CONTEXT);
+    expect(stoodSaid()).toContain(OF_CONTEXT);
     expect(line()?.getAttribute('data-line')).toBe('position');
   });
 
@@ -233,7 +234,7 @@ describe('the context selected, as the place looked at moves', () => {
     act(() => script.view.select({ context: 'welcome' }));
     fireEvent.click(await screen.findByRole('button', { name: saveRow }));
     expect(lit()).toMatch(contextLit);
-    expect(timeline()).toContain(OF_CONTEXT);
+    expect(stoodSaid()).toContain(OF_CONTEXT);
   });
 
   it('is again what was selected before looking back, at the present', async () => {
@@ -262,9 +263,9 @@ describe('the position looked at, as something else is selected', () => {
     const script = looking();
     await movedBack(1);
     act(() => script.view.select({ start: 'requestLeave#1' }));
-    expect(timeline()).toContain(OF_CONTEXT);
+    expect(stoodSaid()).toContain(OF_CONTEXT);
     fireEvent.click(screen.getByRole('button', { name: 'Everything' }));
-    expect(timeline()).toContain(OF_CONTEXT);
+    expect(stoodSaid()).toContain(OF_CONTEXT);
   });
 
   it("stays where it is at a selection made from a plug-in's panel", async () => {
@@ -273,7 +274,7 @@ describe('the position looked at, as something else is selected', () => {
     press(outboxTab);
     fireEvent.click(await screen.findByRole('button', { name: SELECT_MAIN }));
     expect(script.view.get().selection).toEqual({ start: 'main' });
-    expect(timeline()).toContain(OF_CONTEXT);
+    expect(stoodSaid()).toContain(OF_CONTEXT);
   });
 
   it('reads what is selected as it stood at the position', async () => {
@@ -296,7 +297,7 @@ describe('the position looked at, as something else is selected', () => {
   it('is set by a press on a mark of the past, which stands as the replay there', async () => {
     looking();
     press(savedMark);
-    expect(timeline()).toContain(OF_CONTEXT);
+    expect(stoodSaid()).toContain(OF_CONTEXT);
     await waitFor(() => expect(marksOf('replay')).toEqual(['18']));
   });
 });

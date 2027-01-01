@@ -31,6 +31,7 @@ export function Sized({
   label,
   className,
   unset,
+  isShut = false,
   ref,
   children,
 }: {
@@ -40,17 +41,19 @@ export function Sized({
   readonly className: string;
   /** The classes giving its size until a person sets one. */
   readonly unset: string;
+  /** Shut, it is as small as what is left drawn in it: no size of a person's or the page's holds. */
+  readonly isShut?: boolean;
   readonly ref?: Ref<HTMLDivElement>;
   readonly children: ReactNode;
 }): ReactNode {
   const [{ [part]: size }] = useDivision();
   return (
     <div
-      className={`${className} ${size === undefined ? unset : ''}`}
+      className={`${className} ${size === undefined && !isShut ? unset : ''}`}
       data-part={part}
       {...(ref === undefined ? {} : { ref })}
       {...(label === undefined ? {} : { 'aria-label': label, role: 'region' })}
-      style={styles[part](part, size)}
+      {...(isShut ? {} : { style: styles[part](part, size) })}
     >
       {children}
     </div>
