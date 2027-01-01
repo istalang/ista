@@ -87,8 +87,6 @@ async function ranToItsEnd() {
   return { viewed, siteAt, stackAt, held };
 }
 
-const named = placeNamed;
-
 describe('a drag of the line', () => {
   it.each([false, true])(
     'comes to every place, a library’s lines among them: %s',
@@ -100,10 +98,10 @@ describe('a drag of the line', () => {
       for (let left = 0; left <= layout.width; left += 1) {
         const near = placeNear(layout, left);
         if (near !== undefined) {
-          met.add(named(near.place));
+          met.add(placeNamed(near.place));
         }
       }
-      const all = [...places.values()].flatMap((stretch) => stretch.places).map(named);
+      const all = [...places.values()].flatMap((stretch) => stretch.places).map(placeNamed);
       expect(all.length).toBeGreaterThan(libraries ? 25 : 10);
       expect(all.filter((place) => !met.has(place))).toEqual([]);
     },
@@ -116,7 +114,10 @@ describe('a drag of the line', () => {
     const run = viewed.run?.run ?? 0;
     for (const { place, left } of layout.places.slice(0, -1)) {
       const { line } = timelineOf({ ...viewed, position: { ...place, run } }, places, allShown);
-      expect({ place: named(place), left: line.left }).toEqual({ place: named(place), left });
+      expect({ place: placeNamed(place), left: line.left }).toEqual({
+        place: placeNamed(place),
+        left,
+      });
       expect(placeNear(layout, left)?.place).toEqual(place);
     }
     // The newest is the present, where the line stands with no place looked at.

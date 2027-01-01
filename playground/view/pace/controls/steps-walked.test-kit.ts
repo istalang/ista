@@ -180,12 +180,11 @@ export async function movesShowingNothing(
   places: readonly Place[],
   shown: (place: Place) => Promise<string>,
 ): Promise<readonly string[]> {
-  const named = placeNamed;
-  const at = new Map(places.map((place, index) => [named(place), index]));
+  const at = new Map(places.map((place, index) => [placeNamed(place), index]));
   const isAlike = async (one: Place, other: Place) => (await shown(one)) === (await shown(other));
   /** Whether a place between `from` and `to`, in the run's order, shows otherwise than `from`. */
   const ranBetween = async (from: Place, to: Place): Promise<boolean> => {
-    const [first, last] = [at.get(named(from)) ?? -1, at.get(named(to)) ?? -1];
+    const [first, last] = [at.get(placeNamed(from)) ?? -1, at.get(placeNamed(to)) ?? -1];
     const between = places.slice(Math.min(first, last) + 1, Math.max(first, last));
     const alike = await Promise.all(between.map((each) => isAlike(from, each)));
     return first >= 0 && last >= 0 && alike.includes(false);
@@ -217,7 +216,7 @@ export async function movesShowingNothing(
       // biome-ignore lint/performance/noAwaitInLoops: one page moves from each place in turn.
       const to = await cameNowhere(way, place);
       if (to !== undefined) {
-        empty.push(`${way} from ${named(place)} to ${named(to)}`);
+        empty.push(`${way} from ${placeNamed(place)} to ${placeNamed(to)}`);
       }
     }
   }
@@ -225,7 +224,7 @@ export async function movesShowingNothing(
     places.slice(1).map(async (place, before) => {
       const from = places[before];
       return from !== undefined && (await isAlike(from, place))
-        ? [`the next place from ${named(from)} to ${named(place)}`]
+        ? [`the next place from ${placeNamed(from)} to ${placeNamed(place)}`]
         : [];
     }),
   );

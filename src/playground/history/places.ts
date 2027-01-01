@@ -35,7 +35,7 @@ import { isOnLinesOf, isSameSpot } from './steps/spots.ts';
 import {
   type Stand,
   type StepOutline,
-  standStoodOn,
+  standReturnedTo,
   standStoppedOn,
   standsOf,
   standsShown,
@@ -83,7 +83,7 @@ export function stoodAtStop(
       ? (stands[firstAt]?.step ?? Number.POSITIVE_INFINITY)
       : Number.POSITIVE_INFINITY;
   const isStand = (step: number) => stands[lastIndexAtMost(stands, stepOf, step)]?.step === step;
-  // Asked of a stream that returned alone, and of the few steps past its last stand.
+  // Asked of a stream that returned alone: the stand it returned on is read at the first asking.
   let returnedOn: { readonly step: number | undefined } | undefined;
   const isReturnTo = (step: number): boolean => {
     const every = standsOf(steps);
@@ -91,7 +91,8 @@ export function stoodAtStop(
       step: standStoppedOn(every.slice(0, lastIndexAtMost(every, stepOf, upTo) + 1), stop.site)
         ?.step,
     };
-    const returnedTo = standStoodOn(steps.slice(0, lastIndexAtMost(steps, stepOf, step) + 1));
+    const at = lastIndexAtMost(steps, stepOf, step);
+    const returnedTo = steps[at]?.step === step ? standReturnedTo(steps, at) : undefined;
     return returnedTo !== undefined && returnedTo.step === returnedOn.step;
   };
   return (step) => {
