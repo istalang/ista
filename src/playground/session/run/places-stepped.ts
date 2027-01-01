@@ -27,8 +27,8 @@
  *   Where no step over comes (a function's first line, a place past its stand, nothing near
  *   enough) it is the stand before by the rule of one stream, and from a job's first stand the
  *   stand that delegated it, where a step into enters it.
- *   A step forward lands on no line behind the place looked at (`StepAsked.after`): a context
- *   stepped from where it waits goes on by its own wait, whatever its job ran since.
+ * - **A step forward lands on no line behind the place looked at** (`StepAsked.after`): a
+ *   context stepped from where it waits goes on by its own wait, whatever its job ran since.
  * - **A step into enters what its stand begins** (the human's ruling): a stand that begins or
  *   awaits a context or a job which had not begun by the place stood at is entered at the
  *   first stand that context or job begins, however many lines of the one stepping ran before
@@ -78,7 +78,14 @@ import {
 } from '../../history/track-stretches.ts';
 import type { Awaited } from '../../protocol/awaited.ts';
 import type { StepAsked, StepWay, StretchPlaces } from '../../protocol/page-commands.ts';
-import { type JobNamed, type RanBy, ranOf, streamOf, trackOf } from '../../protocol/ran-by.ts';
+import {
+  type JobNamed,
+  type RanBy,
+  ranOf,
+  sameJob,
+  streamOf,
+  trackOf,
+} from '../../protocol/ran-by.ts';
 import type { PathsShown } from '../../protocol/seen/paths-shown.ts';
 import { isSamePlace, type Place } from '../../protocol/seen/place.ts';
 import type { Begun } from '../record/statement-record.ts';
@@ -112,7 +119,7 @@ function streamsOf(given: Awaited): OfStream | undefined {
     job &&
     ((stream) => {
       const ran = ranOf(stream);
-      return 'job' in ran && ran.job.context === job.context && ran.job.number === job.number;
+      return 'job' in ran && sameJob(ran.job, job);
     })
   );
 }
@@ -276,7 +283,7 @@ export class PlacesStepped {
   #delegatedBy(job: JobNamed): number | undefined {
     return this.#seams
       .begun(streamOf({ context: job.context }))
-      .findLast(({ of }) => of.kind === 'job' && of.job?.number === job.number)?.step;
+      .findLast(({ of }) => of.kind === 'job' && sameJob(of.job, job))?.step;
   }
 
   /**

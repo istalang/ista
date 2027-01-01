@@ -93,7 +93,7 @@ interface Kept {
   /** The function each frame running is a call of, as heard. */
   calls: Map<number, number>;
   /** The modules a line of was begun in since they were last taken (`linesBegun`). */
-  readonly begun: Set<string>;
+  readonly lines: Set<string>;
 }
 
 /** A call of a stream's and what it began: a context, a job, anything its future is of. */
@@ -151,7 +151,7 @@ export class StatementRecord {
     kept.calls = new Map();
     for (const { event, function: called } of kept.stream.read(last + 1, kept.stream.span.last)) {
       if (event.kind === 'statement' && called !== undefined) {
-        this.#begun(kept, called);
+        this.#lineOf(kept, called);
       }
     }
     for (const { frame, function: called } of kept.stream.running()) {
@@ -167,8 +167,8 @@ export class StatementRecord {
    */
   linesBegun(of: RanBy): readonly string[] {
     const kept = this.#streams.get(streamOf(of));
-    const modules = [...(kept?.begun ?? [])].sort(compareOrdered);
-    kept?.begun.clear();
+    const modules = [...(kept?.lines ?? [])].sort(compareOrdered);
+    kept?.lines.clear();
     return modules;
   }
 
@@ -188,16 +188,16 @@ export class StatementRecord {
       const called = kept.calls.get(event.frame);
       const isItsBlock = typeof kept.named === 'object' && kept.named.block === event.frame;
       if (called !== undefined && !isItsBlock) {
-        this.#begun(kept, called);
+        this.#lineOf(kept, called);
       }
     }
   }
 
   /** A line of the function numbered `called` began in `kept`'s stream. */
-  #begun(kept: Kept, called: number): void {
+  #lineOf(kept: Kept, called: number): void {
     const module = lineModule(this.#seams.names, called);
     if (module !== undefined) {
-      kept.begun.add(module);
+      kept.lines.add(module);
     }
   }
 
@@ -277,7 +277,7 @@ export class StatementRecord {
       stood: new LastKept(this.#seams.size.authors),
       named: 'start' in of ? 'yes' : 'no',
       calls: new Map(),
-      begun: new Set(),
+      lines: new Set(),
     };
     this.#streams.set(name, kept);
     return kept;

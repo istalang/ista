@@ -78,6 +78,16 @@ export function sameRan(first: RanBy | undefined, second: RanBy | undefined): bo
   return streamOf(first) === streamOf(second);
 }
 
+/** Whether `one` and `other` name the same job of one context, whatever attempt of it; never where either is none. */
+export const sameJob = (
+  one: Pick<JobNamed, 'context' | 'number'> | undefined,
+  other: Pick<JobNamed, 'context' | 'number'> | undefined,
+): boolean =>
+  one !== undefined &&
+  other !== undefined &&
+  one.context === other.context &&
+  one.number === other.number;
+
 /** A start or a context: what has a track of its own. */
 export type Track = Exclude<RanBy, { readonly job: JobNamed }>;
 

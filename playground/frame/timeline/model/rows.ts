@@ -25,6 +25,7 @@ import {
   type RanBy,
   ranOfStanding,
   type Stretch,
+  sameJob,
   sameRan,
   scopeOf,
   streamOf,
@@ -143,9 +144,9 @@ export function streamsAwaited(wait: Awaited, { jobs }: Pick<Viewed, 'jobs'>): r
   if (wait.kind === 'instance') {
     return [streamOf({ context: wait.instance })];
   }
-  const { context, number } = (wait.kind === 'job' ? wait.job : undefined) ?? {};
+  const awaited = wait.kind === 'job' ? wait.job : undefined;
   return [...jobs.values()]
-    .filter((job) => job.context === context && job.number === number)
+    .filter((job) => sameJob(job, awaited))
     .map((job) => streamOf(ranOfStanding(job)));
 }
 
