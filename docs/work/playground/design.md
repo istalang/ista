@@ -302,7 +302,7 @@ design: the ORM needs its schema constant exportable, which a compiler defect re
 | The language server off Node built-ins, taking files through the files seam | `editor/lsp/` |
 | A program with its host modules, which is `ista run`'s today, below the CLI behind the files seam | from `cli/hosts/` |
 | A `playground` layer: both protocols, the session core, the runner | `src/playground/` |
-| `ista dev`: watch, rebuild, the local server, bundling the panels with rolldown | `cli/commands/` |
+| `ista dev`: watch, build on command, save, the local server, bundling the panels with rolldown | `cli/commands/` |
 | A host module's `playground` export read beside its default | `runtime/host/boundary/`, spec §17.3 |
 | The call site and function name, as the person's nearest line, on host calls, logs and waits | `runtime/host/` |
 | An event on every commit, on every wait of a context or of live code, and on a context's panic | `hosting/`, `runtime/host/` |
