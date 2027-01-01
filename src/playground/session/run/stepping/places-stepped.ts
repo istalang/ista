@@ -72,8 +72,8 @@ import type { FrameOf } from '../../../history/steps/calls-told.ts';
 import {
   type Stand,
   type StepOutline,
-  standStoodOn,
   standStoppedOn,
+  standsBy,
   standsOf,
   standsShown,
 } from '../../../history/steps/stands.ts';
@@ -83,6 +83,7 @@ import {
   stepLanded,
   type WayInStream,
 } from '../../../history/steps/stepping.ts';
+import { standStoodAt } from '../../../history/steps/stood-on.ts';
 import { isStoodOn, linesStoppedOn } from '../../../history/steps/stops.ts';
 import {
   type Moment,
@@ -426,9 +427,10 @@ export class PlacesStepped {
     if (after === undefined) {
       return nowhere;
     }
-    const ran = steps.filter(({ step }) => step <= after);
     const stand =
-      from?.step === undefined ? standStoppedOn(standsOf(ran), moment?.site) : standStoodOn(ran);
+      from?.step === undefined
+        ? standStoppedOn(standsBy(steps, after), moment?.site)
+        : standStoodAt(steps, after);
     return { stand, after, stack: stand === undefined ? [] : this.#stackOf(stream, stand) };
   }
 
