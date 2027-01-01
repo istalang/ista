@@ -29,6 +29,12 @@ export const kindWords = ({ type, keyed, optional, to }: ColumnListed): string =
     ...(to === undefined ? [] : [`to ${to}`]),
   ].join(', ');
 
+/** The same in the width of a box of the schema's diagram: the key for its type, what may hold nothing marked. */
+export const kindBrief = ({ type, keyed, optional, to }: ColumnListed): string =>
+  [keyed ? 'key' : `${type}${optional ? '?' : ''}`, ...(to === undefined ? [] : ['ref'])].join(
+    ', ',
+  );
+
 export interface TableListed extends Omit<TableShown, 'columns'> {
   readonly columns: readonly ColumnListed[];
   /** Whether the database has it; false for one declared that no migration made yet. */
@@ -37,7 +43,8 @@ export interface TableListed extends Omit<TableShown, 'columns'> {
 
 const TIME = 'Time';
 
-function declaredColumns({ columns, primaryKey }: TableDeclared): readonly ColumnListed[] {
+/** The columns `table` declares, each with what the declaration says of it. */
+export function declaredColumns({ columns, primaryKey }: TableDeclared): readonly ColumnListed[] {
   return columns.map(({ name, type, optional, references }) => ({
     name,
     type: type.toLowerCase(),
