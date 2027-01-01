@@ -19,6 +19,7 @@
  *   or of nothing where every one is: stood in code not shown, a step goes on through it.
  */
 
+import { lastIndexAtMost } from '../../../foundation/structures/collections/sorted.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { Site } from '../../../runtime/observer/sites.ts';
 import { isPathShown, type PathsShown } from '../../protocol/seen/paths-shown.ts';
@@ -102,19 +103,43 @@ export const standStoppedOn = (
 
 /**
  * The stand stood on at the last of `steps`, a step of its own and no moment: the last begun by
- * then; or, where a call ended, the last its nearest caller with one had begun.
+ * then; or, where a call ended, the stand that call returned to (`standReturnedTo`).
  */
 export function standStoodOn(steps: readonly StepOutline[]): Stand | undefined {
   const last = steps.at(-1);
-  const stands = standsOf(steps);
-  if (last === undefined || last.kind === 'statement' || last.kind === 'call') {
-    return stands.at(-1);
+  return last === undefined || last.kind === 'statement' || last.kind === 'call'
+    ? standsOf(steps).at(-1)
+    : standReturnedTo(steps, steps.length - 1);
+}
+
+/**
+ * The stand the call that ended at `steps[at]` returned to: the last its nearest caller with one
+ * had begun by then. Read of the whole record, whose calls and stands are read once
+ * (calls-told.ts, `standsOf`), so asking it of many steps reads nothing anew.
+ */
+export function standReturnedTo(steps: readonly StepOutline[], at: number): Stand | undefined {
+  const ended = steps[at];
+  if (ended === undefined) {
+    return undefined;
   }
+  const stands = standsOf(steps);
   const calls = callsIn(steps);
-  // One that ended before waits for nothing, so its stand is none to stand on (stepping.ts).
-  const waiting = [...calls.callersOf(last.frame)].filter(
-    (frame) => calls.endOf(frame) === Number.POSITIVE_INFINITY,
-  );
-  const stood = waiting.find((caller) => stands.some(({ frame }) => frame === caller));
-  return stands.findLast(({ frame }) => frame === stood);
+  const before = lastIndexAtMost(stands, ({ step }) => step, ended.step);
+  /** The last stand `frame` had begun by then. */
+  const begunBy = (frame: number): Stand | undefined => {
+    for (let index = before; index >= 0; index -= 1) {
+      if (stands[index]?.frame === frame) {
+        return stands[index];
+      }
+    }
+    return undefined;
+  };
+  for (const caller of calls.callersOf(ended.frame)) {
+    // One that ended before waits for nothing, so its stand is none to stand on (stepping.ts).
+    const stand = calls.endOf(caller) > ended.step ? begunBy(caller) : undefined;
+    if (stand !== undefined) {
+      return stand;
+    }
+  }
+  return undefined;
 }

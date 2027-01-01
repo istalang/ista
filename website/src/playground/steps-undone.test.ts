@@ -3,11 +3,14 @@
  * example played to its end as a person plays it, then from every place of it and by every step
  * forward, that step then Step back is the place it began, its context selected; and from every
  * place, Step back into stands where a step out or over comes back from, or in the lane that
- * returned.
+ * returned. And no move from a place, by a button or the timeline's arrows, shows what the
+ * place did with nothing run between (`movesShowingNothing`).
  */
 
 import { ownCodeShown, type Place } from '@istalang/ista/playground';
+import { placesShown } from 'ista-playground/view/history/place-shown.test-kit';
 import {
+  movesShowingNothing,
   pageStepped,
   stepsBackInto,
   stepsNotUndone,
@@ -33,5 +36,7 @@ it.each(examples)(
     const page = pageStepped(session.view, ownCodeShown);
     expect(await stepsNotUndone(page, places)).toEqual([]);
     expect((await stepsBackInto(page, places)).missed).toEqual([]);
+    const shown = placesShown(session, ownCodeShown);
+    expect(await movesShowingNothing(page, places, shown)).toEqual([]);
   },
 );

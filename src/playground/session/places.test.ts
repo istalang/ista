@@ -9,12 +9,10 @@ import { everyPathShown, ownCodeShown } from '../protocol/seen/paths-shown.ts';
 import type { Place } from '../protocol/seen/place.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
-import { a, main, session } from './stepping.test-kit.ts';
+import { a, main, placeNamed, session } from './stepping.test-kit.ts';
 import { nested } from './stepping-programs.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
-
-const named = ({ moment, step }: Place): string => `${moment}:${step ?? ''}`;
 
 /** A loop of one line and of two, a block called for each item, and calls that call. */
 const looping = program(
@@ -50,8 +48,8 @@ async function stepped({ step, view }: ReturnType<typeof session>, libraries: bo
       for (const way of ['over', 'into', 'out'] as const) {
         // biome-ignore lint/performance/noAwaitInLoops: each is stepped from a place come to before.
         const { place } = await step(way, ranOf(stream), at, libraries);
-        if (place !== undefined && !reached.has(named(place))) {
-          reached.set(named(place), place);
+        if (place !== undefined && !reached.has(placeNamed(place))) {
+          reached.set(placeNamed(place), place);
           from.push(place);
         }
       }
@@ -73,7 +71,7 @@ describe('the places of what ran', () => {
         after: -1,
         paths: libraries ? everyPathShown : ownCodeShown,
       });
-      const places = stretches.flatMap((stretch) => stretch.places).map(named);
+      const places = stretches.flatMap((stretch) => stretch.places).map(placeNamed);
       const reached = await stepped(tested, libraries);
       expect(reached.length).toBeGreaterThan(libraries ? 20 : 15);
       expect(reached.filter((place) => !places.includes(place))).toEqual([]);

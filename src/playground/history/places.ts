@@ -6,23 +6,40 @@
  *   stand begun (steps/stands.ts), none twice running in one frame, where it first began; and where
  *   a call returned to a stand that waits for it. The stands of a path only where `paths` shows it,
  *   as a step into stops at them.
- * - **A step where its stream stopped is that stop's place,** its save with it: nothing a person
- *   steps through ran between, so standing at either is the same: the last stand begun, where
- *   the stop is on its lines. What a path not shown ran between is part of the stand that called
- *   it.
- * - What set a stretch going is a place too, but for a beginning, which stands on no line.
+ * - **A step where its stream stopped is that stop's place,** its save with it, which is no place
+ *   of its own: nothing a person steps through ran between, so standing at either is the same
+ *   (`stoodAtStop`, the one rule of it, for the places and for where a step lands alike). The last
+ *   stand begun, where the stop is on its lines; and, where the stream returned, the return of
+ *   the last call of the stand it returned on, since nothing is awaited there to tell the two
+ *   apart. Where it stopped to wait, a call's return stays a place: the line about to wait,
+ *   then waiting. What a path not shown ran between is part of the stand that called it.
+ * - What set a stretch going is a place too, but for a beginning, which stands on no line, and
+ *   for what was answered to a stream that then returned with no place between, on the line it
+ *   was answered on: a job whose whole work is one call left to a host shows nothing between
+ *   its answer and its return, so the two are one place, the return.
+ * - **No two places one after another show the same** (the human's ruling): line and words,
+ *   lane, stack and values, what is awaited. A place that would is not made here; nothing
+ *   skips one afterwards.
  * - **A stop in a path not shown is a place where a shown line called what stopped,** which it
  *   stands on (steps/stops.ts `linesStoppedOn`), and no place where none did: a hidden path is
  *   never stood on, a return and a failure no more than a wait.
  */
 
 import { lastIndexAtMost } from '../../foundation/structures/collections/sorted.ts';
+import type { Site } from '../../runtime/observer/sites.ts';
 import type { StretchPlaces } from '../protocol/page-commands.ts';
 import type { PathsShown } from '../protocol/seen/paths-shown.ts';
 import type { Place } from '../protocol/seen/place.ts';
 import { type CallsTold, callsIn } from './steps/calls-told.ts';
-import { isOnLinesOf } from './steps/spots.ts';
-import { type Stand, type StepOutline, standsShown } from './steps/stands.ts';
+import { isOnLinesOf, isSameSpot } from './steps/spots.ts';
+import {
+  type Stand,
+  type StepOutline,
+  standReturnedTo,
+  standStoppedOn,
+  standsOf,
+  standsShown,
+} from './steps/stands.ts';
 import { isBegunAgain, waitedBy } from './steps/stepping.ts';
 import { isStoodOn, linesStoppedOn } from './steps/stops.ts';
 import {
@@ -42,17 +59,48 @@ export const placeGoing = ({ going }: Stretch): Moment | undefined =>
   going.find(({ what }) => what.kind !== 'began');
 
 /**
- * The step from which `stop`'s stream stood on the stand it stopped on, nothing else begun since,
- * by `stands`, those a step may stand on (`standsShown`) that it ran up to there; after every step
- * where the last stand begun is not the one the stop is on.
+ * What says whether a step of `stop`'s stream, one a step lands on, is where it stood at the stop
+ * (the banner), read once for the stop, since every step of its stretch is asked: a stand from
+ * the one it stopped on, nothing else begun since; or, the stream having returned, a call's
+ * return to the stand it returned on with no stand begun since. `steps` is all held of the
+ * stream and `stands` those of them a step may stand on (`standsShown`).
  */
-export function stoodFrom(stands: readonly Stand[], stop: Moment): number {
-  const last = stands.at(-1);
-  if (last === undefined || !isOnLinesOf(last.site, stop.site)) {
-    return Number.POSITIVE_INFINITY;
+export function stoodAtStop(
+  stop: Moment,
+  { steps, stands }: { readonly steps: readonly StepOutline[]; readonly stands: readonly Stand[] },
+): (step: number) => boolean {
+  const stepOf = ({ step }: { readonly step: number }) => step;
+  const upTo = stop.step ?? -1;
+  const lastAt = lastIndexAtMost(stands, stepOf, upTo);
+  const last = stands[lastAt];
+  // From the first of the last stand's beginnings, one after another, where the stop is on its lines.
+  let firstAt = lastAt;
+  while (last !== undefined && isBegunAgain(last, stands[firstAt - 1])) {
+    firstAt -= 1;
   }
-  const other = stands.findLastIndex((stand) => !isBegunAgain(stand, last));
-  return stands[other + 1]?.step ?? Number.POSITIVE_INFINITY;
+  const from =
+    last !== undefined && isOnLinesOf(last.site, stop.site)
+      ? (stands[firstAt]?.step ?? Number.POSITIVE_INFINITY)
+      : Number.POSITIVE_INFINITY;
+  const isStand = (step: number) => stands[lastIndexAtMost(stands, stepOf, step)]?.step === step;
+  // Asked of a stream that returned alone: the stand it returned on is read at the first asking.
+  let returnedOn: { readonly step: number | undefined } | undefined;
+  const isReturnTo = (step: number): boolean => {
+    const every = standsOf(steps);
+    returnedOn ??= {
+      step: standStoppedOn(every.slice(0, lastIndexAtMost(every, stepOf, upTo) + 1), stop.site)
+        ?.step,
+    };
+    const at = lastIndexAtMost(steps, stepOf, step);
+    const returnedTo = steps[at]?.step === step ? standReturnedTo(steps, at) : undefined;
+    return returnedTo !== undefined && returnedTo.step === returnedOn.step;
+  };
+  return (step) => {
+    if (isStand(step)) {
+      return step >= from;
+    }
+    return stop.what.kind === 'returned' && (last?.step ?? -1) < step && isReturnTo(step);
+  };
 }
 
 /** Those of `numbered`, in the order of their steps, that are among `steps`: found, never gone over, since each stretch asks. */
@@ -109,6 +157,7 @@ export function placesOf(
     const steps = outline(stream);
     const stood = standsShown(steps, paths);
     const made = {
+      steps,
       stood,
       landable: stepsLandable(steps, stood, paths),
       lineOf: linesStoppedOn(steps, paths),
@@ -128,19 +177,19 @@ export function placesOf(
     // A stop in a hidden path no shown line called is no place (steps/stops.ts `linesStoppedOn`).
     const stoodOn = (moment: Moment | undefined): Place[] =>
       moment !== undefined && isStoodOn(moment, landing.lineOf) ? [{ moment: moment.moment }] : [];
-    const its = {
-      stood: among(landing.stood, owned.get(stretch)),
-      landable: among(landing.landable, owned.get(stretch)),
-    };
+    const apart = stop === undefined ? [] : apartFrom(stop, landing, owned.get(stretch));
+    // Answered, then returned on that very line with no place between: one place, the return.
+    const isItsReturn =
+      stop?.what.kind === 'returned' &&
+      apart.length === 0 &&
+      isSameLine(going && landing.lineOf(going), landing.lineOf(stop));
     return [
       {
         moment: first.moment,
-        ran: its.stood.length > 0,
+        ran: among(landing.stood, owned.get(stretch)).length > 0,
         places: [
-          ...stoodOn(going),
-          ...(stop === undefined
-            ? []
-            : apartFrom(stop, its).map(({ step }) => ({ moment: stop.moment, step }))),
+          ...(isItsReturn ? [] : stoodOn(going)),
+          ...apart.map(({ step }) => ({ moment: stop?.moment ?? first.moment, step })),
           ...(stop === undefined ? [] : stoodOn(last)),
         ],
       },
@@ -148,8 +197,14 @@ export function placesOf(
   });
 }
 
+/** Whether two stops are shown on the same line and words, or both on none. */
+const isSameLine = (one: Site | undefined, other: Site | undefined): boolean =>
+  one === undefined ? other === undefined : isSameSpot(one, other);
+
 /** What is read of a stream for its places, each in the order of its steps. */
 interface Landing {
+  /** All held of it. */
+  readonly steps: readonly StepOutline[];
   /** The stands begun a step may stand on. */
   readonly stood: readonly Stand[];
   readonly landable: readonly { readonly step: number }[];
@@ -157,14 +212,10 @@ interface Landing {
   readonly lineOf: ReturnType<typeof linesStoppedOn>;
 }
 
-/** The `landable` steps of `stop`'s stretch that are places apart from it, `stood` the stands it began. */
-function apartFrom(
-  stop: Moment,
-  { stood, landable }: Pick<Landing, 'stood' | 'landable'>,
-): Landing['landable'] {
-  const atStop = stoodFrom(stood, stop);
-  const isStand = new Set(stood.map(({ step }) => step));
-  return landable.filter(({ step }) => !(step >= atStop && isStand.has(step)));
+/** The steps a step lands on among `owned`, those of `stop`'s stretch, that are places apart from it (`stoodAtStop`). */
+function apartFrom(stop: Moment, landing: Landing, owned: Steps | undefined): Landing['landable'] {
+  const isAtStop = stoodAtStop(stop, { steps: landing.steps, stands: landing.stood });
+  return among(landing.landable, owned).filter(({ step }) => !isAtStop(step));
 }
 
 /** The last of `moments` that is `stream`'s, among those numbered `upTo` at most; none with nothing told of it by then. */
