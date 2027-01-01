@@ -60,9 +60,22 @@ export function sessionTest(
     ...seams,
   });
   const view = viewOf(sessionTransport(session));
+  /** The build being made of those a test gave, until it stands: a command waits for it. */
+  let making: Promise<unknown> | undefined;
+  /** Gives the session `made`, as a shell does; settles once its pages are told. */
+  const builds = async (made: BuildMade): Promise<void> => {
+    const one = session.building(() => made);
+    making = one;
+    await one;
+    if (making === one) {
+      making = undefined;
+    }
+  };
   if (build !== undefined) {
-    session.made(build);
+    builds(build);
   }
+  const send: typeof view.send = (command) =>
+    making === undefined ? view.send(command) : making.then(() => view.send(command));
   /** Resolves with the view once `stands` holds of it; fails saying what it waited for. */
   const until = (what: string, stands: (viewed: Viewed) => boolean): Promise<Viewed> =>
     stood(view, what, stands, { held: heldOf, ...(patience !== undefined && { patience }) });
@@ -70,21 +83,23 @@ export function sessionTest(
   const done = async <Kind extends CommandKind>(
     command: CommandOf<Kind>,
   ): Promise<Commands[Kind]['result']> => {
-    const answer: Answered<Kind> = await view.send(command);
+    const answer: Answered<Kind> = await send(command);
     if (answer.kind !== 'done') {
       throw new Error(`'${command.kind}' was ${answer.kind}: ${'why' in answer ? answer.why : ''}`);
     }
     return answer.result;
   };
   /** Starts the build's `main`. */
-  const startMain = () => {
+  const startMain = async () => {
+    await making;
     const main = view.get().build?.taken?.main ?? '';
     return done({ kind: 'start', function: main, arguments: '[]' });
   };
   return {
     session,
     view,
-    send: view.send,
+    builds,
+    send,
     done,
     startMain,
     until,

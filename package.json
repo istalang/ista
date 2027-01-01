@@ -129,10 +129,6 @@
       "types": "./dist/compiler/entry.d.ts",
       "default": "./dist/compiler/entry.js"
     },
-    "./language-service": {
-      "types": "./dist/editor/language-service/workspace.d.ts",
-      "default": "./dist/editor/language-service/workspace.js"
-    },
     "./interface": {
       "types": "./dist/definition/formats/interface.d.ts",
       "default": "./dist/definition/formats/interface.js"
@@ -210,6 +206,18 @@
     "vscode-languageserver": "10.1.2",
     "vscode-languageserver-protocol": "3.18.4",
     "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
   },
   "publishConfig": {
     "access": "public"

@@ -9,6 +9,7 @@
  */
 
 import { defineDiagnostics } from '../../../foundation/diagnostics/catalog.ts';
+import { counted } from '../../../foundation/text/counted.ts';
 import { boundaryTemplates } from './boundary.ts';
 import { callTemplates } from './calls.ts';
 import { choosingTemplates } from './choosing.ts';
@@ -49,7 +50,7 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
   argumentCount: {
     code: 5004,
     message: (name: string, expected: number, found: number, atLeast: boolean) =>
-      `'${name}' takes ${atLeast ? 'at least ' : ''}${expected} argument${expected === 1 ? '' : 's'}, found ${found}.`,
+      `'${name}' takes ${atLeast ? 'at least ' : ''}${counted(expected, 'argument')}, found ${found}.`,
   },
   branchTypes: {
     code: 5005,
@@ -146,7 +147,7 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
   typeArgumentCount: {
     code: 5020,
     message: (name: string, expected: number, found: number) =>
-      `'${name}' takes ${expected} type argument${expected === 1 ? '' : 's'}, found ${found}.`,
+      `'${name}' takes ${counted(expected, 'type argument')}, found ${found}.`,
   },
   awaitOutsideAsync: {
     code: 5022,

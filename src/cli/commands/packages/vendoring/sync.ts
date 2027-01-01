@@ -31,6 +31,7 @@ import {
   mountsOf,
 } from '../../../../foundation/language/names/package-paths.ts';
 import { sourceExtension } from '../../../../foundation/language/names/source-files.ts';
+import { counted } from '../../../../foundation/text/counted.ts';
 import { applyEdits } from '../../../../foundation/text/edits.ts';
 import { type PackageGraph, resolveGraph } from '../../../../packages/graph/graph.ts';
 import { lockOf } from '../../../../packages/graph/lock-state.ts';
@@ -250,7 +251,7 @@ function writeOutcome(environment: CliEnvironment, { read, final, lock, pending 
   );
   const fetched = [...lock.values()].filter(({ source }) => source.kind === 'git').length;
   environment.write(
-    `Locked ${lock.size} package${lock.size === 1 ? '' : 's'}; vendored ${fetched}${pruned.length > 0 ? `, pruned ${pruned.length}` : ''}.\n`,
+    `Locked ${counted(lock.size, 'package')}; vendored ${fetched}${pruned.length > 0 ? `, pruned ${pruned.length}` : ''}.\n`,
   );
 }
 

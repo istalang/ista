@@ -71,7 +71,7 @@ describe('ista dev', { timeout: longTestTimeout }, () => {
     expect(second?.starts.get('main')?.returned).toEqual(int(42));
   });
 
-  it('tells a program that stopped checking, keeps the last good build running, and reads a source with its spans', async () => {
+  it('tells a program that stopped checking, keeps the last good build running, and reads a source', async () => {
     const { page, rewrite, ranMain } = await running();
     await page.until('the first build', ({ build }) => build?.taken !== undefined);
     rewrite('main.ista', (was) => was.replace('id + sent()', 'id + missing'));
@@ -87,11 +87,7 @@ describe('ista dev', { timeout: longTestTimeout }, () => {
     if (source.kind !== 'done') {
       throw new Error(`The source was ${source.kind}.`);
     }
-    const { text, spans } = source.result;
-    expect(text).toContain('id + missing');
-    const coloured = spans.map(({ start, end, token }) => `${token} ${text.slice(start, end)}`);
-    expect(coloured).toContain('keyword struct');
-    expect(coloured).toContain('string "Welcome"');
+    expect(source.result.text).toContain('id + missing');
     expect(await page.view.send({ kind: 'source', file: '../main.ista' })).toMatchObject({
       kind: 'refused',
     });

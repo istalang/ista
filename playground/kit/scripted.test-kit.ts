@@ -52,7 +52,7 @@ const scriptedSource = Array.from({ length: 24 }, (_, at) => `line ${at + 1}`).j
 
 /** What a kind is always answered with here; the steps asked for, of the record fixture's. */
 const results: { readonly [Kind in CommandKind]?: (command: CommandOf<Kind>) => unknown } = {
-  source: () => ({ text: scriptedSource, spans: [] }),
+  source: () => ({ text: scriptedSource }),
   steps: ({ from, to }) => ({
     ...stepsFixture,
     steps: stepsFixture.steps.filter(({ step }) => step >= from && step <= to),

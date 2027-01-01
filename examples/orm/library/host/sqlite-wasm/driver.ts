@@ -78,7 +78,12 @@ function opened(sqlite3: Sqlite3Static, database: Database): SqliteDatabase {
       return work();
     } catch (error) {
       if (error instanceof sqlite3.SQLite3Error && database.isOpen()) {
-        Object.assign(error, { extended: capi.sqlite3_extended_errcode(database) });
+        // None where the build refused what it was given before asking SQLite (a parameter with no place): its own
+        // code for that stands, which says the statement is the trouble.
+        const extended = capi.sqlite3_extended_errcode(database);
+        if (extended !== capi.SQLITE_OK) {
+          Object.assign(error, { extended });
+        }
       }
       throw error;
     }
@@ -94,9 +99,9 @@ function opened(sqlite3: Sqlite3Static, database: Database): SqliteDatabase {
         const statement = database.prepare(text);
         try {
           accept(text.slice(capi.sqlite3_sql(statement).length));
-          if (parameters.length > 0) {
-            statement.bind(parameters as SqliteCell[]);
-          }
+          parameters.forEach((parameter, at) => {
+            bound(sqlite3, database, { statement, place: at + 1 }, parameter);
+          });
           return ran(sqlite3, database, statement);
         } finally {
           statement.finalize();
@@ -107,6 +112,24 @@ function opened(sqlite3: Sqlite3Static, database: Database): SqliteDatabase {
 }
 
 type Statement = ReturnType<Database['prepare']>;
+
+/**
+ * Binds `cell` as the parameter `place` of `statement`: a number as a float, a whole one too. The build's own `bind`
+ * takes a whole number for an integer, so `3.0 / 2` would be 1 here and 1.5 on Node's SQLite; an integer is a bigint.
+ */
+function bound(
+  { capi }: Sqlite3Static,
+  database: Database,
+  { statement, place }: { readonly statement: Statement; readonly place: number },
+  cell: SqliteCell,
+): void {
+  if (typeof cell === 'number') {
+    // A place the statement hasn't is the database's error, as it is the build's own `bind`'s.
+    database.checkRc(capi.sqlite3_bind_double(statement, place, cell));
+  } else {
+    statement.bind(place, cell);
+  }
+}
 
 function ran(sqlite3: Sqlite3Static, database: Database, statement: Statement): StatementResult {
   if (statement.columnCount === 0) {

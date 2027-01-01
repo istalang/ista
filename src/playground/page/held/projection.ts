@@ -15,7 +15,7 @@
 import { withLast } from '../../../foundation/structures/collections/last-kept.ts';
 import { passingKept, standInStatesKept } from '../../protocol/agreed.ts';
 import type { EventOf, Hello, SessionEvent } from '../../protocol/page-events.ts';
-import { streamOf } from '../../protocol/ran-by.ts';
+import { ranOfStanding, streamOf } from '../../protocol/ran-by.ts';
 
 /** What a run told, dropped with it. */
 interface RunHeld {
@@ -147,7 +147,7 @@ function folded(held: Projected, event: SessionEvent): Projected {
     case 'context':
       return { ...held, contexts: withEntry(held.contexts, event.name, event) };
     case 'job':
-      return { ...held, jobs: withEntry(held.jobs, streamOf({ job: event }), event) };
+      return { ...held, jobs: withEntry(held.jobs, streamOf(ranOfStanding(event)), event) };
     case 'moment':
       return { ...held, moments: withMoment(held.moments, event) };
     case 'call':

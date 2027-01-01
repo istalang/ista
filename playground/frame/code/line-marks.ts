@@ -18,6 +18,7 @@
 
 import {
   type RecordedStep,
+  ranOfStanding,
   type Site,
   type SiteWords,
   type SourceLine,
@@ -101,7 +102,7 @@ function markStanding(viewed: Standing, { of }: Gathering) {
   // A context's jobs stand with it: where one awaits is a line of its context's work.
   const all = [
     ...ranTree(viewed),
-    ...[...viewed.jobs.values()].map((job) => ({ ran: { job }, standing: job })),
+    ...[...viewed.jobs.values()].map((job) => ({ ran: ranOfStanding(job), standing: job })),
   ];
   const inScope = all.filter(({ ran }) => scope(ran));
   for (const { site } of inScope.flatMap(({ standing }) => standing.waits)) {
@@ -150,11 +151,51 @@ export function standingMarks(viewed: Standing, stood: Site | undefined): CodeMa
 }
 
 /**
+ * What each statement among `steps` wrote by the step `by`, as it last ran, by the line it is
+ * written on and in the order written there. By statement, never by line: a line holds several
+ * (`let a = 1; let b = 2`, a statement and the block it hands on), and the last to begin would
+ * hide what the others wrote. A statement is read with all it wrote, also what it wrote many
+ * steps later (`const id = await …`, once answered), and says the step that ended it (`over`):
+ * only one over by `by` had written it all by then.
+ */
+function valuesWritten(
+  steps: readonly RecordedStep[],
+  by: number,
+  futures: FutureWords,
+): ReadonlyMap<string, ReadonlyMap<number, readonly string[]>> {
+  /** By module, then by where a statement is written: what it last wrote. */
+  const last = new Map<string, Map<string, { readonly site: Site; readonly words: string[] }>>();
+  for (const { site, changed, over } of statementsOf(steps)) {
+    const ofModule = last.get(site.module) ?? new Map();
+    last.set(site.module, ofModule);
+    ofModule.set(`${site.line}:${site.column}`, {
+      site,
+      words:
+        over !== undefined && over <= by
+          ? changed.map(({ name, value }) =>
+              shortened(`${name} = ${recordedWords(value, futures)}`),
+            )
+          : [],
+    });
+  }
+  return new Map(
+    [...last].map(([module, statements]) => {
+      const inOrder = [...statements.values()].sort(
+        (one, other) => one.site.column - other.site.column,
+      );
+      const byLine = Map.groupBy(inOrder, ({ site }) => site.line);
+      return [
+        module,
+        new Map([...byLine].map(([line, its]) => [line, its.flatMap(({ words }) => words)])),
+      ];
+    }),
+  );
+}
+
+/**
  * The marks looking at the line `stood`, `steps` those of its stream by then: that line, the
- * others they ran with what each had changed by then, and every other line dimmed. A statement
- * is read with all it wrote, also what it wrote many steps later (`const id = await …`, once
- * answered), and says the step that ended it (`over`): only one over by the last of `steps` had
- * written it all by then.
+ * others they ran with what each of their statements had written by then (`valuesWritten`), and
+ * every other line dimmed.
  */
 export function lookedMarks(
   steps: readonly RecordedStep[],
@@ -162,16 +203,12 @@ export function lookedMarks(
   futures: FutureWords,
 ): CodeMarks {
   const { byModule, of } = gathering();
-  const by = steps.at(-1)?.step ?? -1;
-  for (const { site, changed, over } of statementsOf(steps)) {
-    const lines = of(site.module);
-    lines.marked.set(site.line, 'ran');
-    lines.values.set(
-      site.line,
-      over !== undefined && over <= by
-        ? changed.map(({ name, value }) => shortened(`${name} = ${recordedWords(value, futures)}`))
-        : [],
-    );
+  for (const [module, values] of valuesWritten(steps, steps.at(-1)?.step ?? -1, futures)) {
+    const lines = of(module);
+    for (const [line, words] of values) {
+      lines.marked.set(line, 'ran');
+      lines.values.set(line, words);
+    }
   }
   if (stood !== undefined) {
     of(stood.module).marked.set(lineOf(stood), 'replay');

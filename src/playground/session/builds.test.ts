@@ -38,35 +38,35 @@ describe('the builds', () => {
   });
 
   it('take no build of the texts and host modules of the one in use, whose run is kept', async () => {
-    const { session, startMain, ended, view } = testing();
+    const { builds, startMain, ended, view } = testing();
     // A build as a shell's maker gives one, with what it tells builds apart by.
     const ofText = (count: number, told: string) => ({ ...buildOf(counting(count)), told });
-    session.made(ofText(1, 'one'));
+    await builds(ofText(1, 'one'));
     await startMain();
     await ended();
-    session.made(ofText(1, 'one'));
+    await builds(ofText(1, 'one'));
     expect(view.get()).toMatchObject({ build: { taken: { number: 1 } }, run: { life: 'ended' } });
-    session.made(ofText(2, 'two'));
+    await builds(ofText(2, 'two'));
     expect(view.get()).toMatchObject({ build: { taken: { number: 3 } }, run: { life: 'none' } });
   });
 
   it('take each good one as it is made, a clean state on it', async () => {
-    const { session, startMain, ended, send, view } = testing();
+    const { builds, startMain, ended, send, view } = testing();
     expect(view.get().build).toBeUndefined();
     expect(
       await send({ kind: 'start', function: '/pkg/main.main()', arguments: '[]' }),
     ).toMatchObject({
       kind: 'refused',
     });
-    session.made(buildOf(counting(1)));
+    await builds(buildOf(counting(1)));
     expect(view.get().build).toMatchObject({ taken: { number: 1 }, texts: 'built', changed: [] });
-    session.made(buildOf(counting(2)));
+    await builds(buildOf(counting(2)));
     expect(view.get().build).toMatchObject({ taken: { number: 2 }, latest: 2 });
     await startMain();
     const first = await ended();
     expect(first.starts.get('main')?.returned).toEqual(int(2));
     // What the ended run told is of the build it ran in, and goes with it.
-    session.made(buildOf(counting(3)));
+    await builds(buildOf(counting(3)));
     const taken = view.get();
     expect(taken.build).toMatchObject({ taken: { number: 3 }, texts: 'built' });
     expect(taken.run).toMatchObject({ life: 'none', build: 3 });
@@ -167,8 +167,8 @@ describe('the builds', () => {
   });
 
   it('keep the last good one when a build fails, the texts said failed, with the diagnostics', async () => {
-    const { session, startMain, ended, view } = testing(buildOf(counting(1)));
-    session.made(buildOf(program('live async fn main() -> Int: "one"')));
+    const { builds, startMain, ended, view } = testing(buildOf(counting(1)));
+    await builds(buildOf(program('live async fn main() -> Int: "one"')));
     const { build } = view.get();
     expect(build).toMatchObject({
       taken: { number: 1 },

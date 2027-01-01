@@ -39,7 +39,7 @@ export {
 export { Button, type ButtonTone, LinkButton } from './blocks/buttons/button.tsx';
 export { Labelled, TextInput } from './blocks/fields/field.tsx';
 export { Picked } from './blocks/fields/picked.tsx';
-export { Fold, Inset, Section } from './blocks/fold/fold.tsx';
+export { Fold, Section } from './blocks/fold/fold.tsx';
 export { useLedInto } from './blocks/fold/led-into.ts';
 export { Icon } from './blocks/icon.tsx';
 export {
@@ -49,7 +49,6 @@ export {
   Card,
   Empty,
   ErrorBox,
-  Heading,
   Panel,
   PanelHead,
   Text,
@@ -57,7 +56,6 @@ export {
 export { CallLink, Elsewhere, type Linked, RanLink, SiteLink } from './blocks/links.tsx';
 export { CallItem } from './blocks/lists/call-item.tsx';
 export { type Column, Item, List, Table } from './blocks/lists/list.tsx';
-export { ScopedList } from './blocks/lists/scoped-list.tsx';
 export { Row, type RowTone } from './blocks/row.tsx';
 export { type Choice, Segmented } from './blocks/segmented.tsx';
 export {
@@ -78,7 +76,6 @@ export { typeWords } from './schema/type-words.ts';
 export { useAsked } from './session/use-asked.ts';
 export { usePlayground } from './session/use-playground.ts';
 export type { LineMark } from './source/line-mark.ts';
-export { SourceView } from './source/source-view.tsx';
 export { ranWords } from './words/names.ts';
 export { clockTime, dayAndTime, span, stamp, yearOf } from './words/times.ts';
 export { decoded, written, writtenValue } from './words/values.ts';

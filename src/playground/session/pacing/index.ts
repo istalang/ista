@@ -242,6 +242,12 @@ export class Pacing {
     this.#seams.paceChanged();
   }
 
+  /** The run is over: no timer of it goes off any more, and nothing is left to let through. */
+  over(): void {
+    this.#timers = [];
+    this.tell();
+  }
+
   /** Nothing more is paced: a step under way ends as left, and what the pace stayed for is called off. */
   close(): void {
     this.#stepEnded('left');

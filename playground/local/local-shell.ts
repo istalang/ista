@@ -9,6 +9,8 @@
  *   build was made, and never edited.
  * - **Which files there are is the disk's:** the page makes, renames and deletes none.
  * - **Leaving the page asks first while a file is unsaved** (leaving-asked.ts).
+ * - **It lives as long as its page:** made once by the page's entry and let go of with the tab, so
+ *   nothing here stops what it started.
  */
 
 import {
@@ -32,9 +34,7 @@ import { leavingAsked } from './leaving-asked.ts';
 export interface LocalShell
   extends EditorHeld,
     Pick<EditedSource, 'files' | 'open' | 'look' | 'save'>,
-    Pick<DiskEdits, 'unsaved' | 'asked'> {
-  readonly dispose: () => void;
-}
+    Pick<DiskEdits, 'unsaved' | 'asked'> {}
 
 /** The text the page holds of the document at `uri`, as a link says it again to a server. */
 export const documentText = (uri: string): string | undefined =>
@@ -64,13 +64,13 @@ function linkTransport(link: LanguageLink): ClientTransport {
 
 /**
  * Calls `ask` whenever `view` says the disk moved or another build was made, one asking at a
- * time, `failed` told why one threw; what stops it.
+ * time, `failed` told why one threw.
  */
 function askedAsDiskMoves(
   view: View,
   ask: () => Promise<void>,
   failed: (why: string) => void,
-): () => void {
+): void {
   const stands = () => `${view.get().disk} ${view.get().build?.latest}`;
   let told = stands();
   let asking: Promise<void> | undefined;
@@ -92,7 +92,7 @@ function askedAsDiskMoves(
   };
   // At once too: the disk may have moved since the project was first listed.
   asked();
-  return view.subscribe(() => {
+  view.subscribe(() => {
     if (stands() !== told) {
       told = stands();
       asked();
@@ -118,6 +118,13 @@ export async function projectListed(view: View): Promise<ProjectOnDisk> {
 
 /** The project's files as the page holds them: its documents, one the disk lost closed with its tab. */
 const textsOf = ({ project, open }: Pick<PageCode, 'project' | 'open'>): EditedTexts => ({
+  asHeld: (text) => {
+    // A document of no address reads it as the project's own would, and is gone at once.
+    const read = monacoEditor.createModel(text);
+    const held = read.getValue();
+    read.dispose();
+    return held;
+  },
   held: () => project.held().files,
   put: project.put,
   drop: (path) => {
@@ -142,7 +149,7 @@ export function localShell(view: View, disk: ProjectOnDisk, link: LanguageLink):
   const { project, open, shown } = code;
   const edits = new DiskEdits(textsOf(code), view.send);
   edits.read(disk.files);
-  const stops = breakpointsInEditor(view, {
+  breakpointsInEditor(view, {
     project,
     left: undefined,
     open,
@@ -150,13 +157,14 @@ export function localShell(view: View, disk: ProjectOnDisk, link: LanguageLink):
     moved: () => undefined,
   });
   let attempt = view.get().build?.latest;
-  const stopAsking = askedAsDiskMoves(
+  askedAsDiskMoves(
     view,
     async () => {
+      const heard = edits.listing();
       const now = resultOf(await view.send({ kind: 'files' }));
       if (now !== undefined) {
         own = new Set(Object.keys(now.files));
-        edits.read(now.files);
+        heard(now.files);
       }
       const { latest } = view.get().build ?? {};
       if (latest !== attempt) {
@@ -166,7 +174,7 @@ export function localShell(view: View, disk: ProjectOnDisk, link: LanguageLink):
     },
     code.unread,
   );
-  const stopAskingToLeave = leavingAsked(edits.unsaved);
+  leavingAsked(edits.unsaved);
   return {
     view,
     editor: code.editor,
@@ -177,12 +185,5 @@ export function localShell(view: View, disk: ProjectOnDisk, link: LanguageLink):
     save: (file) => edits.save(file),
     unsaved: edits.unsaved,
     asked: edits.asked,
-    dispose: () => {
-      for (const done of [stopAsking, stopAskingToLeave, stops.stop, () => edits.stop()]) {
-        done();
-      }
-      link.close();
-      code.dispose();
-    },
   };
 }

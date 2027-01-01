@@ -8,7 +8,7 @@
  *   synchronous call is done as it is told answered: the program never waited for the session.
  * - **Checked before it is held** (build/input-check.ts): a module's answer that doesn't fit its
  *   call's type is held as the crash it would be.
- * - **Unanswered:** a call open as the run ended was never answered, and so is one the
+ * - **Unanswered:** a call open or held as the run ended was never answered, and so is one the
  *   program let go of once a crash was let through: that is the crash unwinding what awaited
  *   beside it, not the program choosing.
  * - **Who made it** is whose code called: a start's, a context's own, or a job's
@@ -122,9 +122,9 @@ export class Calls {
     return this.#count('open') > 0;
   }
 
-  /** The calls open and not left for the person: their module may still answer each. */
-  get withModules(): readonly CallShown[] {
-    return [...this.#calls.values()].filter(({ state, toAnswer }) => state === 'open' && !toAnswer);
+  /** The calls open, whoever may still answer each. */
+  get open(): readonly CallShown[] {
+    return [...this.#calls.values()].filter(({ state }) => state === 'open');
   }
 
   /** Every call of the run, by its number. */
@@ -134,7 +134,7 @@ export class Calls {
 
   /** Whether a call is left for the person to answer. */
   get anyForPerson(): boolean {
-    return [...this.#calls.values()].some(({ state, toAnswer }) => state === 'open' && toAnswer);
+    return this.open.some(({ toAnswer }) => toAnswer);
   }
 
   /** Whether every call has ended: done, let go of, or never answered. */
@@ -150,10 +150,6 @@ export class Calls {
   passed(call: number): Outcome | undefined {
     const known = this.#calls.get(call);
     return known?.state === 'done' ? known.outcome : undefined;
-  }
-
-  of(call: number): CallShown | undefined {
-    return this.#calls.get(call);
   }
 
   /** The call filling the future `future` of the runs of `of`: what a wait on it, or a value, names. */
@@ -243,10 +239,11 @@ export class Calls {
     );
   }
 
-  /** The run ended: every call still open was never answered. */
+  /** The run ended: every call still open was never answered, nor one whose answer never passed. */
   runEnded(): void {
+    this.#held.length = 0;
     for (const { call, state } of [...this.#calls.values()]) {
-      if (state === 'open') {
+      if (state === 'open' || state === 'held') {
         this.#change(call, () => ({
           state: 'unanswered',
           endedWhere: this.#seams.where(undefined),

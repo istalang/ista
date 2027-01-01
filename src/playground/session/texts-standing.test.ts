@@ -39,10 +39,10 @@ function shell(text: string, others: Readonly<Record<string, string>> = {}) {
       return standing();
     },
     /** Builds the texts as they stand, as the `build` command does; whether anything was made. */
-    built: () => {
+    built: async () => {
       const make = builds.pending(asked);
       if (make !== undefined) {
-        session.made(make());
+        await session.building(make);
       }
       return make !== undefined;
     },
@@ -50,9 +50,9 @@ function shell(text: string, others: Readonly<Record<string, string>> = {}) {
 }
 
 describe('the texts beside the build in use', () => {
-  it('are its own once built, and ahead of it once edited, with nothing built of the edit', () => {
+  it('are its own once built, and ahead of it once edited, with nothing built of the edit', async () => {
     const { edited, built, standing } = shell(returning('1'));
-    built();
+    await built();
     expect(standing()).toMatchObject({ taken: { number: 1 }, texts: 'built', changed: [] });
     expect(edited(returning('2'))).toMatchObject({
       taken: { number: 1 },
@@ -62,18 +62,18 @@ describe('the texts beside the build in use', () => {
     });
   });
 
-  it('are built again once put back, with no build made', () => {
+  it('are built again once put back, with no build made', async () => {
     const { edited, built } = shell(returning('1'));
-    built();
+    await built();
     edited(returning('2'));
     expect(edited(returning('1'))).toMatchObject({ latest: 1, texts: 'built', changed: [] });
   });
 
-  it('are said failed only while they are the texts the failed attempt was of', () => {
+  it('are said failed only while they are the texts the failed attempt was of', async () => {
     const { edited, built, standing } = shell(returning('1'));
-    built();
+    await built();
     edited(returning('"no"'));
-    built();
+    await built();
     expect(standing()).toMatchObject({ taken: { number: 1 }, latest: 2, texts: 'failed' });
     expect(errorsOf(standing()?.diagnostics ?? [])).toBe(1);
     // Another text: no build of it was tried, though the last attempt's errors are all there are.
@@ -81,21 +81,21 @@ describe('the texts beside the build in use', () => {
     expect(edited(returning('"no"'))).toMatchObject({ texts: 'failed' });
   });
 
-  it('show the errors of the build in use, none, once a failed text is put back', () => {
+  it('show the errors of the build in use, none, once a failed text is put back', async () => {
     const { edited, built } = shell(returning('1'));
-    built();
+    await built();
     edited(returning('"no"'));
-    built();
+    await built();
     const back = edited(returning('1'));
     expect(back).toMatchObject({ taken: { number: 1 }, latest: 2, texts: 'built', changed: [] });
     expect(errorsOf(back?.diagnostics ?? [])).toBe(0);
   });
 
-  it('forget a failed attempt once put back: a later edit has none of its errors', () => {
+  it('forget a failed attempt once put back: a later edit has none of its errors', async () => {
     const { edited, built } = shell(returning('1'));
-    built();
+    await built();
     edited(returning('"no"'));
-    built();
+    await built();
     edited(returning('1'));
     const later = edited(returning('3'));
     expect(later).toMatchObject({ taken: { number: 1 }, texts: 'ahead', changed: ['main.ista'] });
@@ -104,26 +104,26 @@ describe('the texts beside the build in use', () => {
     expect(edited(returning('"no"'))).toMatchObject({ texts: 'ahead', diagnostics: [] });
   });
 
-  it('take the build of an edit when it is asked for, and are its own then', () => {
+  it('take the build of an edit when it is asked for, and are its own then', async () => {
     const { edited, built, standing } = shell(returning('1'));
-    built();
+    await built();
     edited(returning('2'));
-    expect(built()).toBe(true);
+    expect(await built()).toBe(true);
     expect(standing()).toMatchObject({ taken: { number: 2 }, texts: 'built', changed: [] });
     // Back to the first build's text: it is no more the one in use.
     expect(edited(returning('1'))).toMatchObject({ texts: 'ahead', changed: ['main.ista'] });
   });
 
-  it('fail with no build in use, and are ahead of none before any attempt', () => {
+  it('fail with no build in use, and are ahead of none before any attempt', async () => {
     const { edited, built, standing } = shell(returning('"no"'));
-    built();
+    await built();
     expect(standing()).toMatchObject({ taken: undefined, texts: 'failed' });
     expect(edited(returning('1'))).toMatchObject({ taken: undefined, texts: 'ahead' });
   });
 
-  it('name each file whose text is another than the build read, one it imports since among them', () => {
+  it('name each file whose text is another than the build read, one it imports since among them', async () => {
     const { edited, built, standing } = shell(returning('1'), { prices: 'const price = 4\n' });
-    built();
+    await built();
     expect(standing()?.changed).toEqual([]);
     const importing = program("from './prices' import price", 'live async fn main() -> Int: price');
     expect(edited(importing)?.changed).toEqual(['main.ista']);

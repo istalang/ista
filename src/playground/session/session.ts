@@ -31,11 +31,10 @@ import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import type { BuildMade, TextsRead } from '../build/program-builds.ts';
 import type { Answered, CommandKind, CommandOf } from '../protocol/page-commands.ts';
 import { refused } from '../protocol/page-commands.ts';
-import type { EventBody, Hello, RunEnd, SessionEvent } from '../protocol/page-events.ts';
-import type { StartedBy } from '../protocol/ran-by.ts';
+import type { EventBody, Hello, RunEnd, SessionEvent, StartedBy } from '../protocol/page-events.ts';
 import type { RunnerHandle } from '../protocol/runner/runner-channel.ts';
 import { Breakpoints, breakpointCommands } from './breakpoints/breakpoints.ts';
-import { type BuildHeld, Builds, startKind } from './builds.ts';
+import { type BuildHeld, Builds } from './builds.ts';
 import { done } from './commands/command-answers.ts';
 import { recordCommands } from './commands/record-commands.ts';
 import { type ShellChange, ShellChanges } from './commands/shell-changes.ts';
@@ -46,6 +45,7 @@ import type { PaceWatching } from './pacing/pace-watching.ts';
 import { stepTo } from './pacing/step-to.ts';
 import { ContextCalls } from './run/context-calls.ts';
 import { RunKept } from './run/run-kept.ts';
+import { startKind } from './run/start-kind.ts';
 import { endedByFailure, type Run, runnerOf, runShown, servingName } from './run-state.ts';
 import { RunnerLink, type ToldToSession, type Watching } from './runner-link.ts';
 
@@ -72,6 +72,7 @@ export class Session {
   #number = 0;
   readonly #contextCalls = new ContextCalls();
   readonly #changes = new ShellChanges();
+  #stands: 'open' | 'closed' = 'open';
 
   constructor(seams: SessionSeams) {
     this.#seams = seams;
@@ -94,16 +95,16 @@ export class Session {
 
   /**
    * A shell makes a build, as `make` does: the pages say one is under way until the making ends,
-   * however it ends, and `made` hears what it gave, which is given back.
+   * however it ends, and what it gave is given back. The one way a session is given a build.
    */
   async building(make: () => BuildMade | Promise<BuildMade>): Promise<BuildMade> {
     const build = await this.#builds.making(make, () => this.#tell(this.#builds.shown()));
-    this.made(build);
+    this.#made(build);
     return build;
   }
 
   /** A build was made: taken at once where it can run, a clean state on it, else only told. */
-  made(build: BuildMade): void {
+  #made(build: BuildMade): void {
     const isTaken = this.#builds.made(build);
     this.#breakpoints.follow(this.#builds.taken);
     this.#tell(this.#breakpoints.shown);
@@ -135,8 +136,9 @@ export class Session {
     return this.#log.listen(after, heard);
   }
 
-  /** Ends the session: its runner is killed, and nothing more is told. */
+  /** Ends the session: its runner is killed, no command is taken, and nothing more is told. */
   close(): void {
+    this.#stands = 'closed';
     this.#letGo(this.#run);
     this.#run = { life: 'none', runner: undefined };
   }
@@ -155,6 +157,9 @@ export class Session {
   ): Promise<Answered<Kind>> {
     if (session !== this.#seams.id) {
       return { kind: 'wrongSession' };
+    }
+    if (this.#stands === 'closed') {
+      return refused('The session is closed.');
     }
     // A command reaches a session from outside its process too, where no type holds it.
     if (!Object.hasOwn(this.#commands, command.kind)) {
@@ -241,12 +246,8 @@ export class Session {
 
   async #start(asked: CommandOf<'start'>, by: StartedBy): Promise<Answered<'start'>> {
     const isLive = this.#run.life === 'live';
-    if (!isLive) {
-      this.#pacing.begins(this.#seams.realNow());
-    }
-    const { taken, isMaking } = this.#builds;
     const check = this.#kept.checks?.arguments;
-    const kind = startKind(taken, asked, { by, isLive, isMaking, check });
+    const kind = startKind(this.#builds, asked, { by, isLive, check });
     if (kind.refused !== undefined) {
       return refused(kind.refused);
     }
@@ -278,12 +279,12 @@ export class Session {
     { function: function_, arguments: passed }: CommandOf<'start'>,
     by: StartedBy,
   ): Answered<'start'> {
-    const live =
-      this.#run.life === 'live'
-        ? this.#run
-        : { life: 'live' as const, runner, starts: 0, isServing: false };
+    if (this.#run.life !== 'live') {
+      this.#pacing.begins(this.#seams.realNow());
+      this.#run = { life: 'live', runner, starts: 0, isServing: false };
+    }
+    const live = this.#run;
     live.starts += 1;
-    this.#run = live;
     const name = isMain ? 'main' : `${function_}#${live.starts}`;
     if (inContext) {
       const call = { context: name, function: function_, arguments: passed };
@@ -370,12 +371,10 @@ export class Session {
     }
   }
 
-  /** The live run `name` failed, which may end the run: not where a crash let through did it. */
+  /** The live run `name` failed, which may end the run. */
   #liveFailed(name: string, message: string): void {
-    const { standing, calls } = this.#kept;
-    const isOwn = this.#run.life === 'live' && calls.crashedBy === undefined;
-    const end = isOwn ? endedByFailure(name, message, standing) : undefined;
-    if (end !== undefined) {
+    const end = endedByFailure(name, message, this.#kept);
+    if (end !== undefined && this.#run.life === 'live') {
       this.#ended(end);
     }
   }
@@ -419,6 +418,7 @@ export class Session {
     }
     // Last: a step under way comes to where the run ended before it is left.
     this.#letGo(run);
+    this.#pacing.over();
     this.#tellRun();
   }
 

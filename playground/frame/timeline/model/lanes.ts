@@ -20,7 +20,13 @@
  *   says what it runs, a job is named by that line.
  */
 
-import { type EventOf, type RanBy, streamOf, type Viewed } from '@istalang/ista/playground';
+import {
+  type EventOf,
+  type RanBy,
+  ranOfStanding,
+  streamOf,
+  type Viewed,
+} from '@istalang/ista/playground';
 import { runsWords } from '../../../kit/words/names.ts';
 import { siteWords } from '../../../kit/words/sites.ts';
 
@@ -82,7 +88,7 @@ export function jobLanes(
 ): readonly (readonly JobLaid[])[] {
   const jobs = [...viewed.jobs.values()].filter((job) => job.context === context && isDrawn(job));
   const laid = jobs.map((standing): JobLaid => {
-    const ran = { job: { context, number: standing.number, attempt: standing.attempt } };
+    const ran = ranOfStanding(standing);
     const columns = columnsOf(streamOf(ran));
     const isAlive = standing.state === 'running' || standing.state === 'waiting';
     const delegatedAt =

@@ -73,7 +73,7 @@ describe('the clock moved by hand while a module answers a call', () => {
     await leftToPerson(1);
     await until(
       'the first timer',
-      (viewed) => timersOf(viewed, false)[0]?.at === startedAt + 2 * day,
+      (viewed) => timersOf(viewed, 'atOnce')[0]?.at === startedAt + 2 * day,
     );
     await done({ kind: 'clock', move: { by: 7 * day } });
     await until('the first letter', ({ starts }) =>
@@ -181,7 +181,7 @@ describe('the clock moved by hand past a deadline over a call its module never a
     const { startMain, callIs, done, until, ended } = testing(buildOf(racing, [silent]));
     await startMain();
     await callIs(1, 'open');
-    await until('the deadline to wait', (viewed) => timersOf(viewed, false).length === 1);
+    await until('the deadline to wait', (viewed) => timersOf(viewed, 'atOnce').length === 1);
     await done({ kind: 'clock', move: { by: 3 * 86_400_000 } });
     const over = await ended();
     expect(over.starts.get('main')?.returned).toEqual(int(0));

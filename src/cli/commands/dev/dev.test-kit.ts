@@ -69,7 +69,6 @@ export function fixtureProject(): string {
 /** What a page that shares React with its panels tells of itself, with two classes of its own. */
 export const pageOutputs: PageOutputs = {
   imports: { react: './react.js' },
-  sharedExports: { react: ['createElement'] },
   styles: '@import "tailwindcss";',
 };
 

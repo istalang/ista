@@ -51,10 +51,6 @@ export class StepWindow<Step extends Numbered> {
     return this.#steps[this.#head];
   }
 
-  get newest(): Step | undefined {
-    return this.#steps.length === this.#head ? undefined : this.#steps.at(-1);
-  }
-
   /** Holds `step`, numbered above every step held; the oldest, where it left for it. */
   push(step: Step): Step | undefined {
     this.#steps.push(step);

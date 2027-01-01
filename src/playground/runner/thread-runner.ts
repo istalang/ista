@@ -41,7 +41,16 @@ export function threadRunner(scratches: string = tmpdir()): RunnerHandle {
   return runnerAt({
     post: (ask) => worker.postMessage(ask),
     onTold: (heard) => worker.on('message', heard),
-    onFailed: (failed) => worker.on('error', (error) => failed(error.stack ?? error.message)),
+    onFailed: (failed) => {
+      worker.on('error', (error) => failed(error.stack ?? error.message));
+      // A thread gone with no error is one its own code ended: a host module's `process.exit`,
+      // which ends the thread alone. A killed runner's end is heard by nobody (runner-handle.ts).
+      worker.on('exit', (code) =>
+        failed(
+          `The runner's thread ended (exit code ${code}), as a host module's process.exit ends it.`,
+        ),
+      );
+    },
     end: () => {
       worker
         .terminate()

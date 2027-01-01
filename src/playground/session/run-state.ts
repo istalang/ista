@@ -6,6 +6,7 @@
 import type { BuildShown } from '../protocol/build-shown.ts';
 import type { EventOf, RunEnd } from '../protocol/page-events.ts';
 import type { Told } from '../protocol/runner/runner-told.ts';
+import type { Calls } from './run/calls.ts';
 import type { StartsAndContexts } from './run/starts-and-contexts.ts';
 import type { RunnerLink } from './runner-link.ts';
 
@@ -28,20 +29,26 @@ export type Run =
 /** The live run serving a run's contexts while no start does, as its runner names it (a turn's `serve`). */
 export const servingName = 'playground';
 
+/** What of a run says what a live run's failure is to it. */
+interface FailedIn {
+  readonly standing: Pick<StartsAndContexts, 'isMain' | 'jobFailedIn'>;
+  readonly calls: Pick<Calls, 'crashedBy'>;
+}
+
 /**
  * How the failure of the live run `name` ends its run; none where the run goes on. `main`'s ends
  * it, and so does that of the run serving the contexts, which nothing runs the jobs of any more.
  * It is the panic of the job that failed in it, where one did: a job's panic fails the run serving
  * it, which never called what panicked. Else `main`'s own; in the serving run, whose loop is the
- * std's, the toolchain's bug.
+ * std's, the toolchain's bug. Not where a crash let through did it, which ends the run as itself.
  */
 export function endedByFailure(
   name: string,
   message: string,
-  standing: Pick<StartsAndContexts, 'isMain' | 'jobFailedIn'>,
+  { standing, calls }: FailedIn,
 ): RunEnd | undefined {
   const isMain = standing.isMain(name);
-  if (!isMain && name !== servingName) {
+  if (calls.crashedBy !== undefined || !(isMain || name === servingName)) {
     return undefined;
   }
   const by = standing.jobFailedIn(name) ?? (isMain ? { start: name } : undefined);

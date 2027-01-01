@@ -3,7 +3,7 @@ description: the final shape of the playground base — what the base owns, wher
 owner: toolchain
 status: active
 applies_to: playground base
-last_verified: 2026-12-29
+last_verified: 2027-01-01
 last_updated: 2027-01-01
 tags: [playground, design, plug-ins, hosts]
 ---
@@ -30,9 +30,10 @@ project gets is decided by nothing but the host files its program lists.
 
 - Diagnostics, the build interface (starts, external calls, exported constants) and the runnable
   program. Builds are numbered.
-- A build that fails leaves the last good one in use, marked stale. A new build is offered
-  ("switch" or "stay"), and taken by itself when nothing has run; taking it starts clean. While a
-  newer build is only offered, source lines shown for the running one are marked stale.
+- One build is in use and nothing builds by itself after a shell's first build: a build is the
+  person's `build` command, refused while a run lives. A good one is taken as it is made, on a
+  clean state; one that fails leaves the last good one in use. No build is offered beside another
+  (`docs/arch/playground.md`, "Builds").
 
 ### 2.2 The run
 
@@ -135,7 +136,7 @@ host modules of the platform, or of the library they belong to.
 | Session: builds, the record of events, pacing, the clock | a worker | the `ista dev` process |
 | Compiler and language server | that worker | that process |
 | Runner: the program, its host modules and their host halves | a second worker | a worker thread |
-| Source | the project's files, edited in Monaco | the project's files, watched; shown read only, coloured by the language service, with no editor |
+| Source | the project's files, edited in Monaco | the project's own files as the disk holds them, edited in the same editor and saved to the disk; watched |
 | Programs | examples given to `createPlayground`, each with its text, introduction and host modules | the project's |
 
 - **Page ↔ session:** one protocol of commands and numbered events, over a worker's messages or
@@ -234,7 +235,7 @@ designer's blocks) and anything else it needs.
 | `session.calls` | the recorded calls of its own external calls, each with context, line, state, arguments, answer and duration |
 | `session.selection` | the selected context, read and set |
 | `session.starts`, `session.contexts` | the starts and the contexts by name, each with its state and waits, a context with its parent: the maps the page's view holds, which the kit's words, scope and links read |
-| `session.build` | the builds as the page shows them: the one that runs with its files, a newer one offered, whether it is behind the code; a source link names its file and says its line may have moved by it |
+| `session.build` | the build in use with its files, and how the texts stand against it; a source link names its file and says its line may have moved by it |
 | `session.open(panel, item)` | open another panel at one of its items; a panel receives its own as `item` |
 | `session.start`, `session.call` | as the host half's; after the run ended, a start begins clean and a call is refused |
 | `session.openSource(location)` | go to a source line, in the page |
@@ -301,7 +302,7 @@ design: the ORM needs its schema constant exportable, which a compiler defect re
 | The language server off Node built-ins, taking files through the files seam | `editor/lsp/` |
 | A program with its host modules, which is `ista run`'s today, below the CLI behind the files seam | from `cli/hosts/` |
 | A `playground` layer: both protocols, the session core, the runner | `src/playground/` |
-| `ista dev`: watch, rebuild, the local server, bundling the panels with rolldown | `cli/commands/` |
+| `ista dev`: watch, build on command, save, the local server, bundling the panels with rolldown | `cli/commands/` |
 | A host module's `playground` export read beside its default | `runtime/host/boundary/`, spec §17.3 |
 | The call site and function name, as the person's nearest line, on host calls, logs and waits | `runtime/host/` |
 | An event on every commit, on every wait of a context or of live code, and on a context's panic | `hosting/`, `runtime/host/` |
@@ -342,7 +343,7 @@ The canvas is final; these are built as written here (evidence in
 - **Values are written as Ista writes them:** `Ok("sent")`, `Err("no address")`, a struct with
   its name everywhere. The canvas's `Ok{"sent"}` does not compile.
 - **Locally, Start offers `main`** when the program has one; the canvas shows none.
-- **A `file:line` link** goes to the read-only source in the page, not to an editor (§9).
+- **A `file:line` link** goes to the file in the page's own editor, not to another program's (§9).
 - **No "app" or "platform" in the base's texts:** a refused start says which stand-in failed and
   that nothing was started; its button reads "Try again" and makes a new runner. Tab groups are
   "Playground" and one per package.

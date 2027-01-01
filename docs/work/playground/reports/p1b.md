@@ -153,3 +153,54 @@ RISK:
   binding, release)` takes a positional boolean.
 - Not rerun after the last two commits (a one-line fix and tests): the whole quick tier, last
   green at the merge (14,723 passed). `src/runtime/host` passes (239).
+
+---
+
+REOPENED — merge review fixes, runtime and runner (`research/merge-review-1.md`) — done
+
+Every point assigned was validated first and held; none was reported back unfixed.
+
+SHIPPED:
+- **Correctness 3** (`playground/runner/watched-externs.ts`): `outcomeOf` is the one
+  encode-or-crash: a value no JSON holds is its call's crash whether a promise gave it, a resolver
+  was given it, or a synchronous call returned it. Red first: the promise path left the run live
+  with an unhandled rejection in the runner; the other two already crashed, by other routes.
+  Tests: `session/run/calls.test.ts`, "a module's answer no JSON holds".
+- **Correctness 4** (`playground/runner/thread-runner.ts`): the thread's `exit` is told as the
+  runner's failure beside `error`; a killed runner's exit is dropped where every late word is
+  (`runner-handle.ts`). Red first (run live forever). Test: `thread-runner.slow.test.ts`, "is a
+  failed run when a host module ends its thread, and starts again clean".
+- **Correctness 8** (`runtime/host/boundary/log-lines.ts`): the line names its five fields
+  (`instance`, `time`, `level`, `message`, `fields`) instead of spreading the record, so `job`,
+  `site` and `recorded` stay an observer's. `site` and `recorded` leaked the same way wherever a
+  run was observed or recorded. Test: `log-lines.test.ts` (new).
+- **Correctness 9** (`runtime/host/instances/commits.ts`): `commitTerminated` tells the observer
+  through the same `tell` a segment's commit does. An isolated instance that panics is now two
+  commits, `panicked` then `terminated`. Test: `host/reports.test.ts`, "is an isolated instance
+  terminated, as the commit after the one its panic failed".
+- **Correctness 15**: snapshot format 14 -> 15, interface format 1 -> 2. No migration.
+- **Architecture doc**: `architecture.md` (LSP sync is Incremental, applied by
+  `document-changes.ts`), `definition.md` (v35), `runtime.md` (`Recordings` in
+  `host/entries/recordings.ts`).
+- **Debt paid, ticked**: the plural through `foundation/text/counted.ts` in `cli/report.ts`,
+  `packages/vendoring/sync.ts`, `packages/verify.ts` and the checker's diagnostics (`index.ts`,
+  `patterns.ts`); `stdExtension` removed, `std-paths.ts` and `editor/lsp/locations.ts` on
+  `sourceExtension` / `withoutSourceExtension`.
+
+PLAN IMPACT:
+- P1c (session): `terminated` now arrives as a commit after the `panicked` one of the same
+  instance; `standing-told.ts` already maps both to failed. No session test asserts an isolated
+  child's standing yet.
+- An interface file or snapshot written before this commit is refused by its version.
+
+FLOOR: typecheck, biome, knip, cohesion, citations clean. Quick tests of `src/runtime`,
+`src/playground`, `src/definition`, `src/cli`, `src/compiler/checker`, `src/editor/lsp`,
+`src/foundation`, `src/hosting`, `src/live`, `test/conformance`, `test/golden`: 440 files, 8,545
+passed. Slow, two files only: `thread-runner.slow.test.ts` (5 passed), `editor/lsp/locations.test.ts`
+(18 passed).
+
+RISK:
+- Not run: the rest of the slow tier and nightly. An interface file committed in an example or
+  read by a slow test at version 1 would now be refused; none is committed in the repository
+  (searched for `ista-interface`).
+- The worktree's install needed `npm install` after `own-install` again (main lacks `pathe`).
