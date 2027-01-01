@@ -2,7 +2,7 @@
  * The timeline, the frame's own panel of the bottom (docs/arch/playground.md, Pacing, Stepping):
  * the run's controls (../../view/pace/controls/), its clock with the menu that moves it
  * (clock/clock-menu.tsx) and the pace in a word and a line, which it says in the bar of its place,
- * and the tracks (tracks.tsx).
+ * and the tracks (tracks/tracks.tsx).
  *
  * - **Playing or paused, nothing between.** Play lets answers and due timers through as they
  *   come; paused, a step lets through what it takes to get where it goes.
@@ -38,7 +38,7 @@ import { isScaleTurns, scaleKey, scaleOf, scaleTurns } from './model/scale.ts';
 import { timelineOf } from './model/timeline-model.ts';
 import { isAtHit, nextWords, paceWords, stoodWords } from './pace-words.ts';
 import { seekOver } from './seek.ts';
-import { Tracks } from './tracks.tsx';
+import { Tracks } from './tracks/tracks.tsx';
 
 const NOTHING = 'Nothing has run yet';
 const NO_PATH_SHOWN = 'Everything that ran is in a path not shown';
