@@ -699,3 +699,15 @@ away no page is rebuilt for his look; rebuilds are only what QA needs.
 **Alternatives.** Export `StreamSteps`; leave the import by path.
 
 **Where it shows.** `examples/orm/page/`, `src/playground/record/`.
+
+## Two rulings on steps within a line (final QA, round 12)
+
+**Question.** (1) Step into on `runtime.once("k") { … }` passed the block, as another context runs it. (2) A breakpoint pressed on an argument's line (`bar(1)` alone on a line of `add(`) went to the next statement, though a step stands on that line.
+
+**Decided.** (1) Step into enters the block's first step when this step is what starts that context, the selection following into it; where the context already ran, it passes. (2) A breakpoint binds to any line a stand begins on and stops there once, at that line's first stand.
+
+**Why.** The human's word on `try { … }`: with the callee hidden, Step into goes directly into its block; who runs the block (the caller, a job, a context) is not something a person reads off the line. A line the debugger stands on is a line a person expects to stop at.
+
+**Alternatives.** Keep Next context as the only way into another context's block; breakpoints on a statement's first line only.
+
+**Where it shows.** Step into on the shop's `db.transaction {` and on `once`; the breakpoint gutter.
