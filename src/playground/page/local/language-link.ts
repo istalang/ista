@@ -15,10 +15,15 @@
  * - **A request no server will answer is answered here,** as one whose content changed, which a
  *   client drops without a word: asked while none listens, or lost with its connection.
  * - **Posts follow one another,** each carrying all that was sent since the last, so the server
- *   takes them in the order they were sent.
+ *   takes them in the order they were sent. What is yet to post and whether a post is on its way
+ *   are a connection's own: a post that outlives its connection, answered or lost, is nothing to
+ *   the next one, which posts as if none had been.
+ * - **A connection the link cut is one lost:** a post the server refused or never got ends it, and
+ *   the next opens after the pause any lost stream waits (line-stream.ts), which grows for as long
+ *   as connections end so.
  */
 
-import { reopeningBy, type StreamSeams, streamed, untilShown } from './line-stream.ts';
+import { followed, reopeningBy, type StreamSeams, streamed } from './line-stream.ts';
 import { localAddresses } from './local-addresses.ts';
 
 /** A message of the protocol, read no further than what tells one from another. */
@@ -127,17 +132,15 @@ interface Connection {
 }
 
 /**
- * What is posted to the connection open, one post after another, each of all that was said since
+ * What is posted to the connection `to`, one post after another, each of all that was said since
  * the last. A post the server took none of ends the connection: it holds another state than the
  * client's then, and is begun again.
  */
-function postsInOrder(fetch: StreamSeams['fetch']) {
-  let connection: Connection | undefined;
+function postsInOrder(fetch: StreamSeams['fetch'], to: Connection) {
   let unposted: LanguageMessage[] = [];
   let isPosting = false;
   function post(): void {
-    const to = connection;
-    if (isPosting || to === undefined || unposted.length === 0) {
+    if (isPosting || unposted.length === 0 || to.cut.signal.aborted) {
       return;
     }
     const body = JSON.stringify(unposted);
@@ -160,16 +163,9 @@ function postsInOrder(fetch: StreamSeams['fetch']) {
         }
       });
   }
-  return {
-    /** The connection open from now on; none, and what was yet to post is no successor's. */
-    to: (open: Connection | undefined): void => {
-      connection = open;
-      unposted = [];
-    },
-    say: (...messages: readonly LanguageMessage[]): void => {
-      unposted.push(...messages);
-      post();
-    },
+  return (...messages: readonly LanguageMessage[]): void => {
+    unposted.push(...messages);
+    post();
   };
 }
 
@@ -185,7 +181,9 @@ const againId = 'ista-link-initialize';
 /** What the client said and awaits, and what each server it is led to is said of it. */
 class ClientSaid {
   readonly #textOf: LanguageLinkSeams['textOf'];
-  readonly #posts: ReturnType<typeof postsInOrder>;
+  readonly #fetch: StreamSeams['fetch'];
+  /** Posts to the connection open; none while no server listens. */
+  #say: ReturnType<typeof postsInOrder> | undefined;
   readonly #documents = openDocuments();
   /** The client's requests the server listening has yet to answer. */
   readonly #awaited = new Set<NonNullable<LanguageMessage['id']>>();
@@ -202,7 +200,7 @@ class ClientSaid {
   ) {
     this.#heard = heard;
     this.#textOf = textOf;
-    this.#posts = postsInOrder(fetch);
+    this.#fetch = fetch;
   }
 
   #unanswered(id: LanguageMessage['id']): void {
@@ -226,7 +224,7 @@ class ClientSaid {
       if (isAsked && message.id !== undefined && message.id !== null) {
         this.#awaited.add(message.id);
       }
-      this.#posts.say(message);
+      this.#say?.(message);
     } else if (isAsked) {
       this.#unanswered(message.id);
     }
@@ -234,10 +232,10 @@ class ClientSaid {
 
   /** A server listens at `connection`: it is said the client's `initialize`, its own or again. */
   opened(connection: Connection): void {
-    this.#posts.to(connection);
+    this.#say = postsInOrder(this.#fetch, connection);
     this.#standing = this.#initialize !== undefined && this.#isInitialized ? 'again' : 'live';
     if (this.#initialize !== undefined) {
-      this.#posts.say(
+      this.#say(
         this.#standing === 'again' ? { ...this.#initialize, id: againId } : this.#initialize,
       );
     }
@@ -247,7 +245,7 @@ class ClientSaid {
   told(message: LanguageMessage): void {
     if (answers(message, againId)) {
       this.#standing = 'live';
-      this.#posts.say(
+      this.#say?.(
         { jsonrpc: '2.0', method: methods.initialized, params: {} },
         ...this.#documents.saidAgain(this.#textOf),
       );
@@ -263,7 +261,7 @@ class ClientSaid {
   /** The connection ended: nothing asked of it is answered by it. */
   away(): void {
     this.#standing = 'away';
-    this.#posts.to(undefined);
+    this.#say = undefined;
     for (const id of this.#awaited) {
       this.#unanswered(id);
     }
@@ -280,39 +278,40 @@ export function languageLink(base: string, seams: LanguageLinkSeams): LanguageLi
   let heard: (message: LanguageMessage) => void = () => undefined;
   const client = new ClientSaid(seams, (message) => heard(message));
 
-  /** One connection, read to its end; whether it was lost, neither hidden nor closed. */
-  function connected(): Promise<boolean> {
+  /**
+   * One connection, read to its end; whether it was lost: ended by neither the page hidden nor
+   * the link closed, so by its server or by a post that server took none of.
+   */
+  async function connected(): Promise<boolean> {
     const address = new URL(localAddresses.language(named()), base).href;
     const cut = new AbortController();
     const ended = AbortSignal.any([closed, cut.signal]);
-    return streamed<LanguageMessage | LanguageOpened>(seams, address, ended, (line) => {
-      if ('opened' in line) {
-        reopening.reached();
-        client.opened({ address, cut });
-      } else {
-        client.told(line);
-      }
-      return !closed.aborted;
-    });
-  }
-
-  /** Opens one connection after another, until the link closes. */
-  async function follow(): Promise<void> {
-    while (!closed.aborted) {
-      if (shown?.now() === false) {
-        // biome-ignore lint/performance/noAwaitInLoops: each connection follows the one before it.
-        await untilShown(shown, closed);
-      } else {
-        const isLost = await connected();
-        client.away();
-        if (isLost) {
-          await reopening.due();
+    let isOpened = false;
+    const isEnded = await streamed<LanguageMessage | LanguageOpened>(
+      seams,
+      address,
+      ended,
+      (line) => {
+        if ('opened' in line) {
+          isOpened = true;
+          client.opened({ address, cut });
+        } else {
+          client.told(line);
         }
-      }
+        return !closed.aborted;
+      },
+    );
+    client.away();
+    const isCut = cut.signal.aborted && !closed.aborted;
+    // A server that opened a connection and took what was posted to it was reached; one that
+    // refuses a post each time is as good as away, and is asked less often.
+    if (isOpened && !isCut) {
+      reopening.reached();
     }
+    return isEnded || isCut;
   }
 
-  follow().catch(() => undefined);
+  followed(shown, closed, reopening, connected).catch(() => undefined);
   return {
     send: (message) => client.said(message),
     listen: (listener) => {
