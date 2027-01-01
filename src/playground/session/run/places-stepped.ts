@@ -61,6 +61,7 @@ import {
   standsShown,
 } from '../../history/steps/stands.ts';
 import { type StoodOn, stepLanded } from '../../history/steps/stepping.ts';
+import { isStoodOn, linesStoppedOn } from '../../history/steps/stops.ts';
 import {
   type Moment,
   ownerOf,
@@ -396,6 +397,22 @@ export class PlacesStepped {
   /** Every place of the stretches that a moment after the one numbered `after` is of. */
   all(asked: { readonly after: number; readonly paths: PathsShown }): readonly StretchPlaces[] {
     return placesOf(this.#seams.moments(), this.#seams.outline, asked);
+  }
+
+  /**
+   * Where what `of` ran ended, by the `paths` shown: the last moment of its stream, or of its
+   * track's where that is no place (a job of a library's function, returned inside it); none
+   * where neither stands on a shown line (../../history/steps/stops.ts `linesStoppedOn`).
+   */
+  ended(of: RanBy, paths: PathsShown): Place | undefined {
+    const moments = this.#seams.moments();
+    for (const stream of new Set([streamOf(of), streamOf(trackOf(of))])) {
+      const last = lastMomentOf(moments, stream);
+      if (last && isStoodOn(last, linesStoppedOn(this.#seams.outline(stream), paths))) {
+        return { moment: last.moment };
+      }
+    }
+    return undefined;
   }
 
   /** The newest place of `stream`; none with nothing told of it. */

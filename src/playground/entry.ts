@@ -69,6 +69,7 @@ export {
   standsOf,
   statementsOf,
 } from './history/steps/stands.ts';
+export { linesStoppedOn } from './history/steps/stops.ts';
 export {
   type Moment,
   modulesRanIn,

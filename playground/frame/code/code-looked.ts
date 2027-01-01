@@ -3,6 +3,10 @@
  * and the line stood on, following the position (view/history/position.ts). Read once by the
  * frame and given to all that shows it: the page's editor, and the timeline.
  *
+ * **The line stood on is never of a path the filter hides:** a moment that stopped inside one (a
+ * wait, a return, a failure) stands on the shown line that called it, and on none where no shown
+ * line did (`linesStoppedOn`, the one rule, which the session's places go by too).
+ *
  * The steps leading to the place are asked of the record, held no longer than it stands so:
  * every one its stream's record still holds, so the lines marked as run, and the values written
  * beside them, are all of what that stream did up to there, across its waits.
@@ -14,6 +18,9 @@
  */
 
 import {
+  isPathShown,
+  linesStoppedOn,
+  type PathsShown,
   type RecordedStep,
   runThere,
   type Site,
@@ -81,16 +88,37 @@ function useMarks(now: Viewed, ran: readonly RecordedStep[], at: Site | undefine
 }
 
 /** The code as `session`'s page looks at it now. */
-export function useCodeLooked(session: Pick<BaseSession, 'command' | 'now'>): CodeLooked {
+export function useCodeLooked(
+  session: Pick<BaseSession, 'command' | 'now'>,
+  paths: PathsShown,
+): CodeLooked {
   const { now } = session;
   const { position } = now;
   const looked = lookedAt(now);
   const steps = useLookedSteps(session, looked);
-  // A step stands on its words, said at where they begin as a frame's are, or where it ended a call on its caller's; a moment says its own, whatever its record still holds.
-  const said = position?.step === undefined ? looked?.moment.site : undefined;
   const ran = steps ?? noSteps;
-  const at = looked === undefined ? standingLine(now) : (said ?? siteStoodOn(ran));
+  // A moment looked at stands where it stopped; a step on its words, or where it ended a call on its caller's.
+  const stop = position?.step === undefined ? looked?.moment : undefined;
+  const isOwn = stop !== undefined && isSiteShown(stop.site, paths);
+  const there = stop === undefined ? siteStoodOn(ran) : lineStoppedOn(ran, stop, paths);
+  const at = looked === undefined ? standingLine(now) : there;
   const marks = useMarks(now, ran, at);
-  const isRead = position?.step === undefined || steps !== undefined;
+  const isRead = looked === undefined || isOwn || steps !== undefined;
   return { marks, at, isRead, old: mayHaveMoved(now) };
 }
+
+/** Whether a stop whose code stood at `site` says its own line: one of a path shown, or none at all. */
+const isSiteShown = (site: Site | undefined, paths: PathsShown): boolean =>
+  site === undefined || isPathShown(paths, site.module);
+
+/**
+ * The line the moment `stop` stands on by the `paths` shown (`linesStoppedOn`), `ran` the steps
+ * leading to it: its own whatever its record still holds, and of a hidden path the shown line
+ * that called it, which only the record says.
+ */
+const lineStoppedOn = (
+  ran: readonly RecordedStep[],
+  stop: Looked['moment'],
+  paths: PathsShown,
+): Site | undefined =>
+  isSiteShown(stop.site, paths) ? stop.site : linesStoppedOn(ran, paths)(stop);

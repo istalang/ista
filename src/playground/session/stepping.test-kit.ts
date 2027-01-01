@@ -27,13 +27,21 @@ const api = program(
   '  first + 1',
 );
 
-/** A library's call that waits twice. */
+/** A library's call that waits twice, one that runs a function handed to it between two waits, and one that fails. */
 const slow = program(
   "from '/std/time' import * as time",
   'ista async fn twice() -> Int:',
   '  await time.delay(1h)',
   '  await time.delay(1h)',
   '  1',
+  'live async fn attempt(work: sendable live async fn() -> Int) -> Int:',
+  '  await time.delay(1h)',
+  '  const got = await work()',
+  '  await time.delay(1h)',
+  '  got',
+  'fn fails(count: Int) -> Int:',
+  '  const more = count + 1',
+  '  panic(`${more} is too many`)',
 );
 
 export const main: RanBy = { start: 'main' };

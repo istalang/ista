@@ -44,6 +44,10 @@ export const standingAt = (site: Site, words: SiteWords): Site => ({
   words,
 });
 
+/** `site` as a place says it (`standingAt`), on the words it has: itself where it has none. */
+export const atItsWords = (site: Site | undefined): Site | undefined =>
+  site?.words === undefined ? site : standingAt(site, site.words);
+
 /**
  * `said`, where a wait says it is, on the words of the stand `stood` its frame stands on, where
  * it is on a line of them: a wait says its own place, and no words.

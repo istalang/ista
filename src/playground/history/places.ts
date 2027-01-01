@@ -11,15 +11,20 @@
  *   the stop is on its lines. What a path not shown ran between is part of the stand that called
  *   it.
  * - What set a stretch going is a place too, but for a beginning, which stands on no line.
+ * - **A stop in a path not shown is a place where a shown line called what stopped,** which it
+ *   stands on (steps/stops.ts `linesStoppedOn`), and no place where none did: a hidden path is
+ *   never stood on, a return and a failure no more than a wait.
  */
 
 import { lastIndexAtMost } from '../../foundation/structures/collections/sorted.ts';
 import type { StretchPlaces } from '../protocol/page-commands.ts';
 import type { PathsShown } from '../protocol/seen/paths-shown.ts';
+import type { Place } from '../protocol/seen/place.ts';
 import { type CallsTold, callsIn } from './steps/calls-told.ts';
 import { isOnLinesOf } from './steps/spots.ts';
 import { type Stand, type StepOutline, standsShown } from './steps/stands.ts';
 import { isBegunAgain, waitedBy } from './steps/stepping.ts';
+import { isStoodOn, linesStoppedOn } from './steps/stops.ts';
 import {
   type Moment,
   momentsOf,
@@ -103,7 +108,11 @@ export function placesOf(
     }
     const steps = outline(stream);
     const stood = standsShown(steps, paths);
-    const made = { stood, landable: stepsLandable(steps, stood, paths) };
+    const made = {
+      stood,
+      landable: stepsLandable(steps, stood, paths),
+      lineOf: linesStoppedOn(steps, paths),
+    };
     streams.set(stream, made);
     return made;
   };
@@ -116,6 +125,9 @@ export function placesOf(
     const { stop, stream } = stretch;
     const going = placeGoing(stretch);
     const landing = read(stream);
+    // A stop in a hidden path no shown line called is no place (steps/stops.ts `linesStoppedOn`).
+    const stoodOn = (moment: Moment | undefined): Place[] =>
+      moment !== undefined && isStoodOn(moment, landing.lineOf) ? [{ moment: moment.moment }] : [];
     const its = {
       stood: among(landing.stood, owned.get(stretch)),
       landable: among(landing.landable, owned.get(stretch)),
@@ -125,11 +137,11 @@ export function placesOf(
         moment: first.moment,
         ran: its.stood.length > 0,
         places: [
-          ...(going === undefined ? [] : [{ moment: going.moment }]),
+          ...stoodOn(going),
           ...(stop === undefined
             ? []
             : apartFrom(stop, its).map(({ step }) => ({ moment: stop.moment, step }))),
-          ...(stop === undefined ? [] : [{ moment: last.moment }]),
+          ...(stop === undefined ? [] : stoodOn(last)),
         ],
       },
     ];
@@ -141,6 +153,8 @@ interface Landing {
   /** The stands begun a step may stand on. */
   readonly stood: readonly Stand[];
   readonly landable: readonly { readonly step: number }[];
+  /** The line a stop of it stands on, by the paths shown. */
+  readonly lineOf: ReturnType<typeof linesStoppedOn>;
 }
 
 /** The `landable` steps of `stop`'s stretch that are places apart from it, `stood` the stands it began. */
