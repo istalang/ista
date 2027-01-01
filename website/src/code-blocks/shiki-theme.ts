@@ -5,6 +5,7 @@
  */
 
 import type { ExpressiveCodeThemeInput } from 'astro-expressive-code';
+import type { ThemeRegistration } from 'shiki';
 
 const ice = '#60ceef';
 const amber = '#ebb16c';
@@ -15,7 +16,8 @@ const punctuation = '#9299a1';
 const functionName = '#aedfe1';
 const surface = '#0f1419';
 
-export const docsTheme: ExpressiveCodeThemeInput = {
+/** One theme for Expressive Code, which draws the docs' blocks, and for Shiki, asked directly. */
+export const docsTheme: ThemeRegistration & ExpressiveCodeThemeInput = {
   name: 'ista-dark',
   type: 'dark',
   colors: { 'editor.background': surface, 'editor.foreground': text },
