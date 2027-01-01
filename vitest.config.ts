@@ -122,6 +122,10 @@ function heapOf(megabytes: number): string[] {
   return [`--max-old-space-size=${megabytes}`];
 }
 
+/** The browser a page's tests say they run in (`environmentOptions` below). */
+const pageBrowser =
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 HappyDOM';
+
 export default defineConfig({
   plugins: [
     istaTextPlugin(),
@@ -134,6 +138,13 @@ export default defineConfig({
     // every machine's run, so a time a test reads is the same everywhere.
     // biome-ignore lint/style/useNamingConvention: the variable's own name.
     env: { TZ: 'UTC' },
+    // A page's tests run in happy-dom, which says it is AppleWebKit and no Chrome. The editor
+    // (monaco) takes that for Safari and, from the first model made, holds a clipboard write open
+    // at every click and key on the document, cancelling the one before: a rejection nothing
+    // handles here, where no browser reads it, failing whichever file of the worker clicks twice.
+    // So the page's browser is Chrome in every file, and the same on every machine.
+    // biome-ignore lint/style/useNamingConvention: the environment's own name.
+    environmentOptions: { happyDOM: { settings: { navigator: { userAgent: pageBrowser } } } },
     testTimeout,
     maxWorkers: 4,
     setupFiles: ['test/teardowns-setup.ts'],

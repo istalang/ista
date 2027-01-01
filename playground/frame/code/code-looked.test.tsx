@@ -17,7 +17,7 @@ import {
   jobs,
   waitingInLibrary,
 } from '../../panels/testing/leave-library.test-kit.ts';
-import { useCodeLooked } from './code-looked.ts';
+import { type CodeLooked, useCodeLooked } from './code-looked.ts';
 
 afterEach(cleanup);
 
@@ -56,7 +56,14 @@ const calling = {
 /** The context's steps up to where it waits in the library (`waitingInLibrary`): its line calling the library, then the library's. */
 const intoLibrary: readonly RecordedStep[] = [
   { step: 0, frame: 0, kind: 'call', function: '/pkg/main.welcome', parent: undefined, inputs: [] },
-  { step: welcomeStop, frame: 0, kind: 'statement', site: calling, changed: [], over: 9 },
+  {
+    step: welcomeStop,
+    frame: 0,
+    kind: 'statement',
+    site: calling,
+    changed: [{ name: 'days', value: { kind: 'int', text: '3' } }],
+    over: 9,
+  },
   { step: welcomeStop + 1, frame: 1, kind: 'call', function: work, parent: 0, inputs: [] },
   {
     step: welcomeStop + 2,
@@ -67,6 +74,10 @@ const intoLibrary: readonly RecordedStep[] = [
     over: 9,
   },
 ];
+
+/** How many lines of `marks` have a value written beside them: none before the record is read. */
+const valuesWritten = ({ byModule }: CodeLooked['marks']): number =>
+  [...byModule.values()].reduce((count, { values }) => count + values.size, 0);
 
 const libraryLine = { module: jobs.module, line: 3 };
 const looking = { run: 1, moment: awaitedInLibrary };
@@ -102,6 +113,11 @@ it.each([
   );
   await waitFor(() => expect(result.current.isRead).toBe(true));
   expect(result.current.at).toMatchObject({ module: line.module, line: line.line });
+  // Looking back, the marks are of the record, which a line of a path shown is known before:
+  // read to its end, it wrote a value beside a line.
+  if (position !== undefined) {
+    await waitFor(() => expect(valuesWritten(result.current.marks)).toBeGreaterThan(0));
+  }
   // The same line and marks while nothing they are read off changed, a stand's words and all.
   const { at, marks } = result.current;
   const { clock = 0 } = view.get();
