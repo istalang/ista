@@ -5,6 +5,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { pairedRunner } from '../runner/paired-runner.test-kit.ts';
 import { fixtureBuild } from '../testing/fixture.test-kit.ts';
 import { buildOf, program } from '../testing/program-build.test-kit.ts';
 import { int } from './record/statement-record.test-kit.ts';
@@ -256,6 +257,26 @@ describe('a start that is refused', () => {
       await send({ kind: 'start', function: '/pkg/main.missing()', arguments: '[]' }),
     ).toMatchObject({ kind: 'refused' });
     expect(view.get().clock).toBe(clock);
+  });
+});
+
+describe('a session closed', () => {
+  it('takes no command more: a start makes no runner nothing would end', async () => {
+    let runners = 0;
+    const closed = testing(buildOf(counting(1)), {
+      runners: () => {
+        runners += 1;
+        return pairedRunner();
+      },
+    });
+    await closed.startMain();
+    await closed.ended();
+    const before = runners;
+    closed.session.close();
+    expect(
+      await closed.send({ kind: 'start', function: '/pkg/main.main()', arguments: '[]' }),
+    ).toEqual({ kind: 'refused', why: 'The session is closed.' });
+    expect(runners).toBe(before);
   });
 });
 

@@ -17,10 +17,9 @@ Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `pl
 - The same popover wiring in `timeline/clock/clock-menu.tsx` and `timeline/filter/paths-filter.tsx`: one `CardDialog` beside `CardMenu`.
 - Six hand-styled icon buttons (explorer, row menu, tabs, start dialog, Logs, breakpoints), phone sizes differing: one over `TippedButton`; decide whether `view/page/`'s widgets belong to the kit.
 - The explorer's library sections fold by their own code: the kit's `Section` with `startsFolded`.
-- Folders depending on each other: `frame/code/tabs.tsx` with `places/main/`; `timeline/seek.ts` (`rankOf`, `columnOf`) with `timeline/model/`.
 - "Is this path inside that folder" is spelled three ways in `src/cli/commands/dev/` (`project-edits.ts`, `watched-folders.ts`, `playground-server.ts`).
 - `projectModule` (`playground/editor/breakpoints/project-breakpoints.ts`) restates `projectModuleId`.
-- The plural is still spelled by hand in `cli/report.ts`, the packages' commands and the checker's diagnostics, beside `foundation/text/counted.ts`; `stdExtension` doubles `sourceExtension`.
+- [x] The plural is still spelled by hand in `cli/report.ts`, the packages' commands and the checker's diagnostics, beside `foundation/text/counted.ts`; `stdExtension` doubles `sourceExtension`.
 - The Database plug-in reads a column's facts twice (`tables-listed.ts` `kindWords`, `schema-diagram.tsx` `kindOf`).
 - ORM example tests take `src/playground` by path and test the timeline's model from the example.
 - A panel that fails to bundle is bundled again every 2 s with nothing moved (`dev/panels.ts` `changed`).

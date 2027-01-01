@@ -1,10 +1,10 @@
 ---
-description: the Definition (compiled program, IR v4, persisted as avsc bytes v34) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
+description: the Definition (compiled program, IR v4, persisted as avsc bytes v35) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
 owner: tech-lead
 status: active
 applies_to: ista
-last_verified: 2026-12-14
-last_updated: 2026-12-30
+last_verified: 2027-01-01
+last_updated: 2027-01-01
 tags: [definition, ir, lowering, avro]
 ---
 

@@ -7,7 +7,7 @@
 import type { InputChecks } from '../../build/input-check.ts';
 import type { CommandOf } from '../../protocol/page-commands.ts';
 import type { StartedBy } from '../../protocol/page-events.ts';
-import type { BuildHeld } from '../builds.ts';
+import type { Builds } from '../builds.ts';
 
 /** How a start begins, or why not. */
 type StartKind =
@@ -26,13 +26,11 @@ interface StartBeside {
   readonly by: StartedBy;
   /** Whether a run lives. */
   readonly isLive: boolean;
-  /** Whether a build is being made. */
-  readonly isMaking: boolean;
   readonly check: InputChecks['arguments'] | undefined;
 }
 
 /**
- * How the start `asked` of `build` begins: where its function runs (§17.3), as the interface
+ * How the start `asked` begins in the build in use: where its function runs (§17.3), as the interface
  * marks it.
  *
  * - One into a context has its arguments checked here, since the call's own end is nobody's
@@ -41,9 +39,9 @@ interface StartBeside {
  *   starts `main` as it connects would begin the next for ever.
  */
 export function startKind(
-  build: BuildHeld | undefined,
+  { taken: build, isMaking }: Pick<Builds, 'taken' | 'isMaking'>,
   asked: CommandOf<'start'>,
-  { by, isLive, isMaking, check }: StartBeside,
+  { by, isLive, check }: StartBeside,
 ): StartKind {
   // As a build is refused beside a run: what would start is about to be another build's.
   if (isMaking) {

@@ -376,4 +376,12 @@ CHECKS: quick tests of `src/playground`, `playground` and `test/run-path.test.ts
 DEVIATED: page files edited, as you accepted.
 PLAN IMPACT: none on the wire. `isPersons` is not exported by `/playground`: nothing outside the package asks it yet.
 DEBT FILED: none.
-RISK, found while testing, older than this and not in my list, so not fixed: a command sent after `Session.close()` is still taken, and a start then makes a new runner that nothing kills (a test that closed a session and then started got `done`). `ista dev` closes its session before its server (`dev/dev-playground.ts` `close`), so a start that lands between the two leaves a thread. Yours to say: I can make `send` refuse once closed, two lines and a test in `session.ts`.
+RISK: none left of what follows.
+
+After that report, by the lead's word, all with their tests red first:
+- **A closed session takes no command** (`Session.send`): a start could make a runner nothing ended, `ista dev` closing its session before its server.
+- **The task branch merged in** (p13, p1b): `timersOf` keeps p13's `TimersPass` and reads who a timer is of by `ranOfStanding`.
+- **Found in that merge:** p1b tells an isolated instance's termination as a commit after its panic's, and the session told the context failed twice. It fails once.
+- `endedByFailure` (`session/run-state.ts`) holds the whole rule of a live run's failure, the crash let through among it; `startKind` reads the builds itself.
+
+CHECKS on the merged code: build, every typecheck, lint, knip, cohesion, citations; 1177 quick tests of `src/playground`, `playground`, the website's playground, `ista dev` and `test/run-path.test.ts`.

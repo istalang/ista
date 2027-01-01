@@ -18,7 +18,6 @@
  */
 
 import {
-  isPaused,
   type Moment,
   momentsOf,
   type Place,
@@ -31,6 +30,7 @@ import {
   stretchesOf,
   stretchOf,
   timersOf,
+  timersPass,
   type Viewed,
 } from '@istalang/ista/playground';
 import { clockTime, dayAndTime, dayOf, monthDayAndTime, yearOf } from '../../../kit/words/times.ts';
@@ -38,8 +38,6 @@ import { awaitedWords } from '../../../view/awaited/awaited-words.ts';
 import { stretchWords } from '../../../view/history/moment-words.ts';
 import { lookedAt } from '../../../view/history/position.ts';
 import type { PlacesHeld } from '../../../view/pace/places-asked.ts';
-import { isEnded } from '../../../view/run.ts';
-import { columnOf, rankOf } from '../seek.ts';
 import {
   type LabelPlaced,
   type Layout,
@@ -48,6 +46,7 @@ import {
   type PlaceRanked,
   type StretchesLaid,
 } from './columns.ts';
+import { columnOf, rankOf } from './place-order.ts';
 import { type ColumnDrawn, lanesUnder, type Mark, rowKey, type Track, tracksOf } from './rows.ts';
 import { type RowsShown, rowsShown, type Shows } from './rows-shown.ts';
 
@@ -139,8 +138,8 @@ function coming(viewed: Viewed, year: number): Drawn[] {
           },
         ];
   });
-  const timers = timersOf(viewed, isEnded(viewed)).map(({ of, at, stands }): Drawn => {
-    if (stands === 'due' && isPaused(viewed)) {
+  const timers = timersOf(viewed, timersPass(viewed)).map(({ of, at, stands }): Drawn => {
+    if (stands === 'held') {
       return {
         ran: of,
         at,

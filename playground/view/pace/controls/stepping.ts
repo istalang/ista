@@ -28,6 +28,7 @@ import {
   stretchesOf,
   thrownMessage,
   timersOf,
+  timersPass,
   trackOf,
   type Viewed,
 } from '@istalang/ista/playground';
@@ -40,7 +41,7 @@ import { lookedAt, newestPlace } from '../../history/position.ts';
 import { useStackThere } from '../../history/stack-there.ts';
 import { stoodThen } from '../../history/stood-then.ts';
 import { standingState } from '../../ran.ts';
-import { callWords, isEnded } from '../../run.ts';
+import { callWords } from '../../run.ts';
 import type { PlacesHeld } from '../places-asked.ts';
 
 type Way = StepAsked['way'];
@@ -110,7 +111,7 @@ function nextContext(viewed: Viewed, { of }: SteppedFrom, places: PlacesHeld): R
     return asked.by;
   }
   const held = (next?.held ?? []).flatMap((call) => calls.get(call)?.by ?? []);
-  const waiting = [...held, ...timersOf(viewed, isEnded(viewed)).map((timer) => timer.of)];
+  const waiting = [...held, ...timersOf(viewed, timersPass(viewed)).map((timer) => timer.of)];
   return waiting.find((each) => !sameTrack(each, of));
 }
 

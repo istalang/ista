@@ -675,3 +675,39 @@ away no page is rebuilt for his look; rebuilds are only what QA needs.
 **Alternatives.** Mark every chain call without its receiver (the plan's wording); give the statement a stand of its own before its first call (a double step on one place).
 
 **Where it shows.** Stepping in the editor; `src/playground/session/steps-within-a-line.test.ts`. Known rough edge left: stopped inside `f(1)` of `a() + b() + f(1)(2)`, the caller's frame shows the statement's words, not `b()`.
+
+## Which of the new package exports are public (merge review)
+
+**Question.** The merge review found `@istalang/ista/language-service` exported with no importer, and `@istalang/ista/playground/testing/run` publishing the repository's own test kits. Keep, drop or document?
+
+**Decided.** `language-service` is dropped as an export (it was in the plan's P1a contract). `playground/testing/run` stays, said in `architecture.md` to be the repository's own test kit with no public contract.
+
+**Why.** The package is unreleased, so an export nobody imports is only surface to keep stable; it returns the day a shell needs `Workspace`. The workspaces' tests (`playground/`, `website/`) must import the test kit by name, so it cannot go.
+
+**Alternatives.** Keep both as public contract; move the test kit into a workspace of its own.
+
+**Where it shows.** `package.json` exports, `tsconfig.declarations.json`, `docs/arch/architecture.md`.
+
+## Where the shop's record test lives (merge review)
+
+**Question.** An ORM example test built a record by hand from `src/playground/record/stream-steps.ts`, which no package entry exports.
+
+**Decided.** The test stays in the example and takes `StreamSteps` from the repository's own test-kit entry (`@istalang/ista/playground/testing/run`); the timeline-model assertions leave the ORM tests, being covered in the timeline's own tests and the nightly page test.
+
+**Why.** Moving the test beside the record was tried and does not typecheck: the shop's page example needs the examples project's vite types, which the root project lacks. The test-kit entry is already no public contract, so the export widens nothing.
+
+**Alternatives.** Move the test into `src/` (fails typecheck); leave the import by path (the debt stays).
+
+**Where it shows.** `examples/orm/page/`, `src/playground/record/`.
+
+## Two rulings on steps within a line (final QA, round 12)
+
+**Question.** (1) Step into on `runtime.once("k") { … }` passed the block, as another context runs it. (2) A breakpoint pressed on an argument's line (`bar(1)` alone on a line of `add(`) went to the next statement, though a step stands on that line.
+
+**Decided.** (1) Step into enters the block's first step when this step is what starts that context, the selection following into it; where the context already ran, it passes. (2) A breakpoint binds to any line a stand begins on and stops there once, at that line's first stand.
+
+**Why.** The human's word on `try { … }`: with the callee hidden, Step into goes directly into its block; who runs the block (the caller, a job, a context) is not something a person reads off the line. A line the debugger stands on is a line a person expects to stop at.
+
+**Alternatives.** Keep Next context as the only way into another context's block; breakpoints on a statement's first line only.
+
+**Where it shows.** Step into on the shop's `db.transaction {` and on `once`; the breakpoint gutter.

@@ -224,9 +224,10 @@ export class StartsAndContexts {
     const by = { context: name };
     const known = this.#context(name);
     const crashed = this.#seams.calls.crashed?.by;
-    if (known?.state === 'failed' && crashed !== undefined && sameTrack(crashed, by)) {
-      // A crash failed it, and its run ends: another start may serve its job again before that,
-      // and what it commits then is nothing. It failed, once.
+    const isCrashed = crashed !== undefined && sameTrack(crashed, by);
+    if (known?.state === 'failed' && (isCrashed || state.kind === 'terminated')) {
+      // It failed, once. One an isolation ends commits its panic, then its termination; one a crash
+      // failed may be served its job again by another start, before its run ends.
       return;
     }
     const { shown, functionCalled } = this.#seams;

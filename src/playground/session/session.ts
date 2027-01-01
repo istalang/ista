@@ -72,6 +72,7 @@ export class Session {
   #number = 0;
   readonly #contextCalls = new ContextCalls();
   readonly #changes = new ShellChanges();
+  #stands: 'open' | 'closed' = 'open';
 
   constructor(seams: SessionSeams) {
     this.#seams = seams;
@@ -135,8 +136,9 @@ export class Session {
     return this.#log.listen(after, heard);
   }
 
-  /** Ends the session: its runner is killed, and nothing more is told. */
+  /** Ends the session: its runner is killed, no command is taken, and nothing more is told. */
   close(): void {
+    this.#stands = 'closed';
     this.#letGo(this.#run);
     this.#run = { life: 'none', runner: undefined };
   }
@@ -155,6 +157,9 @@ export class Session {
   ): Promise<Answered<Kind>> {
     if (session !== this.#seams.id) {
       return { kind: 'wrongSession' };
+    }
+    if (this.#stands === 'closed') {
+      return refused('The session is closed.');
     }
     // A command reaches a session from outside its process too, where no type holds it.
     if (!Object.hasOwn(this.#commands, command.kind)) {
@@ -241,9 +246,8 @@ export class Session {
 
   async #start(asked: CommandOf<'start'>, by: StartedBy): Promise<Answered<'start'>> {
     const isLive = this.#run.life === 'live';
-    const { taken, isMaking } = this.#builds;
     const check = this.#kept.checks?.arguments;
-    const kind = startKind(taken, asked, { by, isLive, isMaking, check });
+    const kind = startKind(this.#builds, asked, { by, isLive, check });
     if (kind.refused !== undefined) {
       return refused(kind.refused);
     }
@@ -367,12 +371,10 @@ export class Session {
     }
   }
 
-  /** The live run `name` failed, which may end the run: not where a crash let through did it. */
+  /** The live run `name` failed, which may end the run. */
   #liveFailed(name: string, message: string): void {
-    const { standing, calls } = this.#kept;
-    const isOwn = this.#run.life === 'live' && calls.crashedBy === undefined;
-    const end = isOwn ? endedByFailure(name, message, standing) : undefined;
-    if (end !== undefined) {
+    const end = endedByFailure(name, message, this.#kept);
+    if (end !== undefined && this.#run.life === 'live') {
       this.#ended(end);
     }
   }
