@@ -76,7 +76,13 @@ it("tells the shop's jobs on their context's track, `main` awaiting from its lin
     stream: ofJob,
     at: inBlock?.step ?? -1,
   });
-  expect(stack[0]).toMatchObject({ site: { module: purchase, line: lines.inBlock } });
+  // The frame says the line its words begin on, the first call the statement wrote, which the
+  // statement's own step says beside the line it began on.
+  const stood = inBlock?.kind === 'statement' ? inBlock.site : undefined;
+  expect(stood?.words).toBeDefined();
+  expect(stack[0]).toMatchObject({
+    site: { module: purchase, line: stood?.words?.from.line, words: stood?.words },
+  });
   expect(isOfLibrary(stack.at(-1)?.function ?? '')).toBe(true);
   const functions = stack.map((frame) => frame.function);
   expect(functions.filter((name) => serving.test(name) || name === '/pkg/main.main')).toEqual([]);
