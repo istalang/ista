@@ -42,7 +42,8 @@ export const playground = {
   id: 'database',
   summary: 'A scratch database, emptied at every clean start.',
   connect(base) { … },                 // the host half
-  panels: [{ id: 'database', title: 'Database', page }],  // page: its module's address
+  // place: where the page draws it (below); page: its module's address. Both are required.
+  panels: [{ id: 'database', title: 'Database', place: { at: 'side', icon: 'database' }, page }],
 };
 ```
 
@@ -132,7 +133,8 @@ externs its host module implements, whoever answered them). A command is answere
 
 - After the run ended a panel has what was last published: `send` and `call` are refused and a
   start begins clean. What must show then is published, never only a command's answer.
-- A panel that throws is replaced by its error in its own place, with a way to load it again;
+- A panel that throws, drawing or in its `report` or its `titleOf`, is replaced by its error in
+  its own place, with a way to load it again;
   the program, the frame and every other panel go on.
 - What a person set in a panel is page state (`usePageState`), of which a plug-in's panel gets a
   part of its own, and each item of a main panel its own again: a panel is unmounted whenever
