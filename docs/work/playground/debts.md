@@ -11,6 +11,3 @@ tags: [playground, debts]
 # Debts
 
 Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `plan.md` that pays each.
-
-## Found, no phase's yet
-
