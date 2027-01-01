@@ -31,11 +31,10 @@ import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import type { BuildMade, TextsRead } from '../build/program-builds.ts';
 import type { Answered, CommandKind, CommandOf } from '../protocol/page-commands.ts';
 import { refused } from '../protocol/page-commands.ts';
-import type { EventBody, Hello, RunEnd, SessionEvent } from '../protocol/page-events.ts';
-import type { StartedBy } from '../protocol/ran-by.ts';
+import type { EventBody, Hello, RunEnd, SessionEvent, StartedBy } from '../protocol/page-events.ts';
 import type { RunnerHandle } from '../protocol/runner/runner-channel.ts';
 import { Breakpoints, breakpointCommands } from './breakpoints/breakpoints.ts';
-import { type BuildHeld, Builds, startKind } from './builds.ts';
+import { type BuildHeld, Builds } from './builds.ts';
 import { done } from './commands/command-answers.ts';
 import { recordCommands } from './commands/record-commands.ts';
 import { type ShellChange, ShellChanges } from './commands/shell-changes.ts';
@@ -46,6 +45,7 @@ import type { PaceWatching } from './pacing/pace-watching.ts';
 import { stepTo } from './pacing/step-to.ts';
 import { ContextCalls } from './run/context-calls.ts';
 import { RunKept } from './run/run-kept.ts';
+import { startKind } from './run/start-kind.ts';
 import { endedByFailure, type Run, runnerOf, runShown, servingName } from './run-state.ts';
 import { RunnerLink, type ToldToSession, type Watching } from './runner-link.ts';
 
@@ -94,16 +94,16 @@ export class Session {
 
   /**
    * A shell makes a build, as `make` does: the pages say one is under way until the making ends,
-   * however it ends, and `made` hears what it gave, which is given back.
+   * however it ends, and what it gave is given back. The one way a session is given a build.
    */
   async building(make: () => BuildMade | Promise<BuildMade>): Promise<BuildMade> {
     const build = await this.#builds.making(make, () => this.#tell(this.#builds.shown()));
-    this.made(build);
+    this.#made(build);
     return build;
   }
 
   /** A build was made: taken at once where it can run, a clean state on it, else only told. */
-  made(build: BuildMade): void {
+  #made(build: BuildMade): void {
     const isTaken = this.#builds.made(build);
     this.#breakpoints.follow(this.#builds.taken);
     this.#tell(this.#breakpoints.shown);
@@ -278,12 +278,11 @@ export class Session {
     { function: function_, arguments: passed }: CommandOf<'start'>,
     by: StartedBy,
   ): Answered<'start'> {
-    const live =
-      this.#run.life === 'live'
-        ? this.#run
-        : { life: 'live' as const, runner, starts: 0, isServing: false };
+    if (this.#run.life !== 'live') {
+      this.#run = { life: 'live', runner, starts: 0, isServing: false };
+    }
+    const live = this.#run;
     live.starts += 1;
-    this.#run = live;
     const name = isMain ? 'main' : `${function_}#${live.starts}`;
     if (inContext) {
       const call = { context: name, function: function_, arguments: passed };

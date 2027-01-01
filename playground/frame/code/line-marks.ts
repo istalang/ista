@@ -18,6 +18,7 @@
 
 import {
   type RecordedStep,
+  ranOfStanding,
   type Site,
   type SiteWords,
   type SourceLine,
@@ -101,7 +102,7 @@ function markStanding(viewed: Standing, { of }: Gathering) {
   // A context's jobs stand with it: where one awaits is a line of its context's work.
   const all = [
     ...ranTree(viewed),
-    ...[...viewed.jobs.values()].map((job) => ({ ran: { job }, standing: job })),
+    ...[...viewed.jobs.values()].map((job) => ({ ran: ranOfStanding(job), standing: job })),
   ];
   const inScope = all.filter(({ ran }) => scope(ran));
   for (const { site } of inScope.flatMap(({ standing }) => standing.waits)) {

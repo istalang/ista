@@ -305,9 +305,9 @@ describe('the lines stopped at', () => {
 
   it('follow their line as the text is edited, and stop the run there', async () => {
     const tested = stepped(testing, program(...text));
-    tested.session.made(buildOf(program(...text)));
+    await tested.builds(buildOf(program(...text)));
     await stopAt(tested, [5]);
-    tested.session.made(
+    await tested.builds(
       buildOf(program(...text.slice(0, 3), '  const zero = 0', ...text.slice(3))),
     );
     expect(lines(tested)).toEqual([6]);
@@ -326,7 +326,7 @@ describe('the lines stopped at', () => {
     });
     expect(await tested.done({ kind: 'built', module })).toEqual({ text: left });
     // Mended since, with two lines typed above.
-    tested.session.made(buildOf(program('# One.', '# Two.', ...text)));
+    await tested.builds(buildOf(program('# One.', '# Two.', ...text)));
     expect(lines(tested)).toEqual([7]);
   });
 });

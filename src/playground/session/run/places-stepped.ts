@@ -46,6 +46,7 @@ import { type StoodOn, stepLanded } from '../../history/steps/stepping.ts';
 import {
   type Moment,
   ownerOf,
+  type Steps,
   type Stretch,
   stepsOwned,
   stretchesOf,
@@ -74,12 +75,6 @@ interface Seams {
   readonly delegatedAfter: (job: JobNamed) => number | undefined;
 }
 
-/** The steps of a stream a step runs whole: from the first, up to and not `to`. */
-interface Steps {
-  readonly from: number;
-  readonly to: number;
-}
-
 /**
  * What `way` runs whole of its own stream, from `standing` to the step `landed` on: the line
  * stood on and all it calls, or back, the line come to and the line stood on as far as it had run
@@ -92,8 +87,8 @@ function ranWhole(way: StepWay, standing: StoodOn, landed: number | undefined): 
     return undefined;
   }
   return way === 'back'
-    ? { from: landed ?? stood, to: Math.max(stood, standing.after + 1) }
-    : { from: stood, to: landed ?? Number.POSITIVE_INFINITY };
+    ? { from: landed ?? stood, to: Math.max(stood - 1, standing.after) }
+    : { from: stood, to: (landed ?? Number.POSITIVE_INFINITY) - 1 };
 }
 
 /** A stand another stream began, as a step looks for one. */
@@ -180,7 +175,7 @@ export class PlacesStepped {
       return false;
     }
     const after = this.#seams.delegatedAfter(by.job);
-    return after !== undefined && after >= steps.from && after < steps.to;
+    return after !== undefined && after >= steps.from && after <= steps.to;
   }
 
   /**

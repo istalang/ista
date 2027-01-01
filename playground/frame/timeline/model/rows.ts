@@ -24,6 +24,7 @@ import {
   momentsOf,
   type RanBy,
   ranOf,
+  ranOfStanding,
   type Stretch,
   sameRan,
   scopeOf,
@@ -33,7 +34,7 @@ import {
 } from '@istalang/ista/playground';
 import type { RanNode } from '../../../view/ran.ts';
 import { type JobLaid, jobLanes } from './lanes.ts';
-import { type RowsShown, ranOfJob } from './rows-shown.ts';
+import type { RowsShown } from './rows-shown.ts';
 
 /** What a press on a mark does. */
 export type MarkPress =
@@ -162,7 +163,7 @@ function streamsAwaited(wait: Awaited, { jobs }: Pick<Viewed, 'jobs'>): readonly
   const { context, number } = (wait.kind === 'job' ? wait.job : undefined) ?? {};
   return [...jobs.values()]
     .filter((job) => job.context === context && job.number === number)
-    .map((job) => streamOf(ranOfJob(job)));
+    .map((job) => streamOf(ranOfStanding(job)));
 }
 
 /** Whether all `stopped` awaited is contexts and jobs with no track: `isDrawn` says of each stream. */

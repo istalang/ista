@@ -163,10 +163,10 @@ const counting = (count: number) =>
 
 describe('starting after a build made since the last run ended', () => {
   it('runs in that build', async () => {
-    const { session, startMain, ended } = testing(buildOf(counting(1)));
+    const { builds, startMain, ended } = testing(buildOf(counting(1)));
     await startMain();
     expect((await ended()).starts.get('main')?.returned).toEqual(int(1));
-    session.made(buildOf(counting(2)));
+    await builds(buildOf(counting(2)));
     await startMain();
     const second = await ended();
     expect(second.starts.get('main')?.returned).toEqual(int(2));
@@ -175,10 +175,10 @@ describe('starting after a build made since the last run ended', () => {
   });
 
   it('runs in it for a function that runs in a context too, beginning clean', async () => {
-    const { session, startMain, done, ended, until } = testing(buildOf(counting(1)));
+    const { builds, startMain, done, ended, until } = testing(buildOf(counting(1)));
     await startMain();
     const first = await ended();
-    session.made(buildOf(counting(2)));
+    await builds(buildOf(counting(2)));
     const name = nameOf(
       (
         await done({
@@ -230,10 +230,10 @@ describe('a call open when its run crashed', () => {
 
 describe('a start pressed while its runner loads', () => {
   it('goes on in the build made meanwhile, however many are', async () => {
-    const { startMain, session, ended } = testing(buildOf(counting(1)));
+    const { startMain, builds, ended } = testing(buildOf(counting(1)));
     const started = startMain();
-    session.made(buildOf(counting(2)));
-    session.made(buildOf(counting(3)));
+    await builds(buildOf(counting(2)));
+    await builds(buildOf(counting(3)));
     expect(await started).toEqual({ ran: { start: 'main' } });
     const over = await ended();
     expect(over.starts.get('main')?.returned).toEqual(int(3));
@@ -255,9 +255,9 @@ describe('a start pressed while its runner loads', () => {
   });
 
   it('is refused where the new build has no such function', async () => {
-    const { send, session } = testing(buildOf(counting(1)));
+    const { send, builds } = testing(buildOf(counting(1)));
     const started = send({ kind: 'start', function: '/pkg/main.other()', arguments: '[]' });
-    session.made(buildOf(program('live async fn main() -> Int: 2')));
+    await builds(buildOf(program('live async fn main() -> Int: 2')));
     expect(await started).toEqual({
       kind: 'refused',
       why: "The program has no start keyed '/pkg/main.other()'.",
@@ -272,7 +272,8 @@ describe('a start pressed while its runner loads', () => {
     await stopped.done({ kind: 'stop' });
     expect(await first).toEqual({ kind: 'refused', why });
     stopped.close();
-    const closed = testing(buildOf(counting(1)));
+    const closed = testing();
+    await closed.builds(buildOf(counting(1)));
     const second = closed.send(main);
     closed.close();
     expect(await second).toEqual({ kind: 'refused', why });

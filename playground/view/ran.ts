@@ -8,6 +8,7 @@ import {
   type EventOf,
   type RanBy,
   type RunEnd,
+  ranOfStanding,
   sameRan,
   type Viewed,
 } from '@istalang/ista/playground';
@@ -105,7 +106,7 @@ export function ranTree(
     [...contexts.values()]
       .filter((context) => sameRan(context.parent, parent))
       .map((context) => ({
-        ran: { context: context.name },
+        ran: ranOfStanding(context),
         words: contextWords(context),
         ownName: contextOwnName(context, { contexts }),
         standing: context,
@@ -116,7 +117,7 @@ export function ranTree(
   const started = [...starts.values()]
     .map(
       (start): RanNode => ({
-        ran: { start: start.name },
+        ran: ranOfStanding(start),
         words: startWords(start, { starts }),
         standing: start,
         isStart: true,

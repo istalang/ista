@@ -219,7 +219,8 @@ describe("a start asked by a stand-in's host half", () => {
   });
 
   it('of `main` as a person presses it while the runner loads leaves one run, the start of one', async () => {
-    const { startMain, leftToPerson, until, view } = testing(buildOf(asked, [eager()]));
+    const { builds, startMain, leftToPerson, until, view } = testing();
+    await builds(buildOf(asked, [eager()]));
     const before = view.get().run?.run ?? 0;
     expect(await startMain()).toEqual({ ran: { start: 'main' } });
     await until('the stand-in to be told no', ({ logs }) => logs.length > 0);

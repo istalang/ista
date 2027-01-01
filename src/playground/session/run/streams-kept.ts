@@ -5,7 +5,6 @@
  */
 
 import type { EventOf, Standing } from '../../protocol/page-events.ts';
-import type { RanBy } from '../../protocol/ran-by.ts';
 import type { WaitHeard } from './moments.ts';
 
 /** A start, a context or a job as it stands, without its waits, which are kept as heard. */
@@ -15,15 +14,6 @@ export type KeptOf<Kind extends 'start' | 'context' | 'job'> = Omit<EventOf<Kind
 
 /** Any of them. */
 export type Kept = KeptOf<'start'> | KeptOf<'context'> | KeptOf<'job'>;
-
-/** Who `kept` is, as both protocols name it. */
-export function ranOfKept(kept: Kept): RanBy {
-  if (kept.kind === 'job') {
-    const { context, number, attempt } = kept;
-    return { job: { context, number, attempt } };
-  }
-  return kept.kind === 'start' ? { start: kept.name } : { context: kept.name };
-}
 
 /** Whether it ended: returned, failed, or left with its work open. */
 export const isOver = ({ state }: Pick<Standing, 'state'>) =>

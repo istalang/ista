@@ -26,7 +26,7 @@
 import { LastKept, withLast } from '../../foundation/structures/collections/last-kept.ts';
 import { passingKept, protocolVersion, standInStatesKept } from '../protocol/agreed.ts';
 import type { EventBody, EventOf, Hello, SessionEvent } from '../protocol/page-events.ts';
-import { streamOf } from '../protocol/ran-by.ts';
+import { ranOfStanding, streamOf } from '../protocol/ran-by.ts';
 
 type Heard = (event: Hello | SessionEvent) => void;
 
@@ -55,7 +55,7 @@ const held = {
   clock: {},
   start: { of: ({ name }) => name },
   context: { of: ({ name }) => name },
-  job: { of: (job) => streamOf({ job }) },
+  job: { of: (job) => streamOf(ranOfStanding(job)) },
   call: { of: ({ call }) => String(call) },
   standIn: { of: ({ standIn }) => standIn, kept: standInStatesKept },
   record: { of: ({ stream }) => stream },

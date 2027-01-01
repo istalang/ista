@@ -122,9 +122,9 @@ export class Calls {
     return this.#count('open') > 0;
   }
 
-  /** The calls open and not left for the person: their module may still answer each. */
-  get withModules(): readonly CallShown[] {
-    return [...this.#calls.values()].filter(({ state, toAnswer }) => state === 'open' && !toAnswer);
+  /** The calls open, whoever may still answer each. */
+  get open(): readonly CallShown[] {
+    return [...this.#calls.values()].filter(({ state }) => state === 'open');
   }
 
   /** Every call of the run, by its number. */
@@ -134,7 +134,7 @@ export class Calls {
 
   /** Whether a call is left for the person to answer. */
   get anyForPerson(): boolean {
-    return [...this.#calls.values()].some(({ state, toAnswer }) => state === 'open' && toAnswer);
+    return this.open.some(({ toAnswer }) => toAnswer);
   }
 
   /** Whether every call has ended: done, let go of, or never answered. */
@@ -150,10 +150,6 @@ export class Calls {
   passed(call: number): Outcome | undefined {
     const known = this.#calls.get(call);
     return known?.state === 'done' ? known.outcome : undefined;
-  }
-
-  of(call: number): CallShown | undefined {
-    return this.#calls.get(call);
   }
 
   /** The call filling the future `future` of the runs of `of`: what a wait on it, or a value, names. */

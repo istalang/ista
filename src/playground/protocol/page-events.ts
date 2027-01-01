@@ -22,7 +22,7 @@ import type { BuildDiagnostic } from '../build/workspace-build.ts';
 import type { Awaited, TimerNamed, WaitShown } from './awaited.ts';
 import type { BuildShown, ProjectShown } from './build-shown.ts';
 import type { Breakpoint } from './page-commands.ts';
-import type { JobNamed, RanBy, StartedBy } from './ran-by.ts';
+import type { JobNamed, RanBy } from './ran-by.ts';
 import type { RecordedValue } from './record/record-protocol.ts';
 import type { CallWords, Failure, Outcome, PanelListed } from './runner/runner-told.ts';
 import type { Place, Where } from './seen/place.ts';
@@ -384,3 +384,6 @@ export interface Hello {
   /** Whether what follows goes on from what the page asked after; false drops what the page holds. */
   readonly resumed: boolean;
 }
+
+/** Who asked a start the session made: the person at a page, or a stand-in's host half. */
+export type StartedBy = 'person' | { readonly standIn: string };
