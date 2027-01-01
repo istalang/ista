@@ -170,6 +170,9 @@ build always records and exports every start and every exportable public constan
   (`runsWords`, a context's rule: `test("europe")`, bounded, the function never cut), told with the
   job as a context's is (`StatementRecord`: the one call of its `delegate`'s block with its inputs,
   else the block), the whole call and where it was delegated in the name's title; each row is read off the run in `model/rows.ts` beside it.
+  A lane, and a context's row, is tied by a dotted line to the row whose code started it, at the
+  mark of the last stretch that row ran before it began, and back from its end to the stretch that
+  went on with its result (`model/links.ts`); where nothing of its maker is drawn, to the maker's maker.
   A job whose own code stands on no line (what it was delegated gave a future back and returned)
   stands on its `delegate`'s at every moment (`Moments`, `lineWithNone`). What awaits a job says
   which (`Awaited.job`), so a future of one that made no call is read by how the job stands; and

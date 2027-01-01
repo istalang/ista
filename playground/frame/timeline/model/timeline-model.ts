@@ -11,7 +11,8 @@
  *   a save where the context committed there. What set the stretch going is where its bar starts.
  * - **The line is where the page looks:** the present, or the position (view/history/position.ts), at its
  *   moment's column and, inside a stretch, as far along it as its step is.
- * - **A row a start, a context and a lane of a context's jobs** (rows.ts), each with its line.
+ * - **A row a start, a context and a lane of a context's jobs** (rows.ts), each with its line,
+ *   and tied to the row whose code started it (links.ts).
  * - **Only what the person asked to see** (rows-shown.ts): what a path hides has no row and no
  *   column, here or to come, so every place drawn is one the keys and a drag alike come to.
  * - A pure reading of the view: the component only draws it.
@@ -46,6 +47,7 @@ import {
   type PlaceRanked,
   type StretchesLaid,
 } from './columns.ts';
+import { type LaneLink, linksOf } from './links.ts';
 import { columnOf, rankOf } from './place-order.ts';
 import { type ColumnDrawn, lanesUnder, type Mark, rowKey, type Track, tracksOf } from './rows.ts';
 import { type RowsShown, rowsShown, type Shows } from './rows-shown.ts';
@@ -71,6 +73,8 @@ export interface Timeline {
    */
   readonly ruler: readonly (LabelPlaced & { readonly words: string })[];
   readonly tracks: readonly Track[];
+  /** The lines from a lane to the one that started it, and back (links.ts). */
+  readonly links: readonly LaneLink[];
   /** The column of the present: past it is what is to come. */
   readonly now: number;
   /** Where each column and each place of what ran is drawn. */
@@ -278,5 +282,6 @@ export function timelineOf(viewed: Viewed, places: PlacesHeld, shows: Shows, sca
   const placed = labelsPlaced(laid.columns);
   const written = labelsOf(placed.map(({ column }) => times[column] ?? 0));
   const ruler = placed.map((label, at) => ({ ...label, words: written[at] ?? '' }));
-  return { labels: labelsOf(times), ruler, tracks, now, layout, line, leftOut };
+  const links = linksOf({ viewed, stretches, lanes, tracks, now });
+  return { labels: labelsOf(times), ruler, tracks, links, now, layout, line, leftOut };
 }
