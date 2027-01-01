@@ -784,3 +784,21 @@ away no page is rebuilt for his look; rebuilds are only what QA needs.
 
 **Where it shows.** `reports/p14.md`, section REOPENED.
 
+
+## P17: Step back into another context is not undone by a forward step
+
+**Question.** P17's criterion said Step out (or Step over at its end) comes back from where Step
+back into went. For another context that cannot hold: at a context's end Step over and Step out
+stay in its lane, then say nothing is left (P14 as built).
+
+**Decided.** The property is asserted for what returned on the same track (a call, a block, a
+job). For another context only that Step back into lands on the last line it ran. Forward
+stepping at a context's end is left as built.
+
+**Why.** Changing where Step over goes at a context's end is forward stepping, not P17, and you
+ruled Step out "works the same".
+
+**Alternative.** Make Step over / Step out at a context's end go on at the line awaiting it.
+Yours to ask for.
+
+**Shows in.** `reports/p17.md`, the step tests.
