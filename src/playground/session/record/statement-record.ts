@@ -166,7 +166,13 @@ export class StatementRecord {
     return modules;
   }
 
-  /** Keeps whose line `event` begins, of `kept`'s stream. */
+  /**
+   * Keeps whose line `event` begins, of `kept`'s stream. Not the one call of the block its
+   * context or job begins with (`Kept.named`): that is written on the line that started it, and
+   * is no line of what the context or job runs. Any other function of one call is a line of its
+   * own, a block a library is given among them. Rejected: leaving out every function the build
+   * says is one call, which took such a block's line for nobody's.
+   */
   #begins(kept: Kept, event: RecordEvent): void {
     if (event.kind === 'call') {
       kept.calls.set(event.frame, event.function);
@@ -174,7 +180,8 @@ export class StatementRecord {
       kept.calls.delete(event.frame);
     } else if (event.kind === 'statement') {
       const called = kept.calls.get(event.frame);
-      if (called !== undefined) {
+      const isItsBlock = typeof kept.named === 'object' && kept.named.block === event.frame;
+      if (called !== undefined && !isItsBlock) {
         this.#begun(kept, called);
       }
     }

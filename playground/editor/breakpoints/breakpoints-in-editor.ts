@@ -79,6 +79,9 @@ export function breakpointsInEditor(view: View, { project, left, open, editor, m
     editor.shown.onChange(draw),
     editor.margin.onPress(press),
   ];
+  // Those the session holds already, with the file shown already: a page loaded again over a
+  // session that went on (`ista dev`) hears of neither again, and would draw none.
+  reads();
   return {
     ...held,
     stop: () => {

@@ -10,16 +10,25 @@ const moments = streams.map((stream, moment) => ({
   moment,
   stream,
 })) as unknown as Viewed['moments'];
-const viewed = (position: number | undefined) =>
+const viewed = (position: number | undefined, job = 'returned') =>
   ({
     moments,
     position: position === undefined ? undefined : { run: 0, moment: position },
-  }) as Viewed;
+    run: { life: 'live' },
+    jobs: new Map([['job:0:0:k', { state: job }]]),
+  }) as unknown as Viewed;
 
 describe('a place a step came to', () => {
   it("is no present where it is a job's last and its context went on since", () => {
     expect(isStanding(viewed(2), { moment: 1 })).toBe(false);
     expect(isStanding(viewed(undefined), { moment: 1 })).toBe(false);
+  });
+
+  it('is the present where it is the last of a job that waits still, its context waiting for it since', () => {
+    expect(isStanding(viewed(undefined, 'awaiting'), { moment: 1 })).toBe(true);
+    expect(isStanding(viewed(2, 'awaiting'), { moment: 1 })).toBe(true);
+    // Looked at from before it, it is a place ahead: a step never skips to the present.
+    expect(isStanding(viewed(0, 'awaiting'), { moment: 1 })).toBe(false);
   });
 
   it("is the present where it is the last of its context's track, come to from after it or from the present", () => {

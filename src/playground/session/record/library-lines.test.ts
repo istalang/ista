@@ -28,6 +28,11 @@ const api = program(
   '  for each in 0..count:',
   '    total = total + each',
   '  total',
+  'async fn later(count: Int, block: fn(Int) -> Int) -> Int:',
+  '  await time.delay(1s)',
+  '  const got = block(count)',
+  '  await time.delay(1s)',
+  '  got',
 );
 
 const jobs = program(
@@ -52,6 +57,13 @@ const shop = program(
   'live async fn main() -> Int:',
   '  const two = doubled(1)',
   '  await paused(two)',
+);
+
+/** A function of the author's that is one call, all of theirs the library runs between two waits. */
+const calledBack = program(
+  "from '/lib/kit/api' import doubled, later",
+  'live async fn main() -> Int:',
+  '  await later(1, fn n: doubled(n))',
 );
 
 /** A line of the author's, then a library's loop of far more steps than the test's streams keep. */
@@ -139,17 +151,41 @@ describe("a library's lines in the record", () => {
   it("are where a context running the library's function alone waits, named by it, to its end", async () => {
     const session = testing(buildOf(ordering, [], kit));
     await session.startMain();
-    const { contexts } = await session.until(
+    const { contexts, moments } = await session.until(
       'the context to wait',
       (viewed) => viewed.contexts.get('job')?.state === 'waiting',
     );
     const job = contexts.get('job');
+    // The block that began it is written on `main`'s line: no line of what the context runs.
+    const ranIn = moments
+      .filter((each) => each.stream === 'context:job')
+      .flatMap((each) => each.ranIn);
+    expect(ranIn).not.toContain('/pkg/main');
     expect(job?.waits.map(({ site }) => [site?.module, site?.line])).toEqual([
       ['/lib/kit/jobs', 3],
     ]);
     expect(job).toMatchObject({ function: '/lib/kit/jobs.work', inputs: [int(4)] });
     await session.done({ kind: 'clock', move: { by: 1000 } });
     await session.startIs('main', 'returned');
+  });
+
+  // Before, a function that is one call was taken for the block a context begins with, and its
+  // line for nobody's: the stretch said it ran the library alone, and was drawn as hidden work.
+  it("leave the author's line among what a stretch ran, where it is a function of one call", async () => {
+    const session = testing(buildOf(calledBack, [], kit));
+    await session.startMain();
+    await session.startIs('main', 'waiting');
+    await session.done({ kind: 'clock', move: { by: 1000 } });
+    const waits = ({
+      moments,
+    }: {
+      readonly moments: readonly { stream: string; what: { kind: string } }[];
+    }) => moments.filter((each) => each.stream === stream && each.what.kind === 'awaited');
+    const viewed = await session.until('its second wait', (now) => waits(now).length === 2);
+    const second = viewed.moments.findLast(
+      (each) => each.stream === stream && each.what.kind === 'awaited',
+    );
+    expect(second?.ranIn).toContain('/pkg/main');
   });
 
   // Before, one window held the last steps whoever told them, and a library's loop took it whole.
