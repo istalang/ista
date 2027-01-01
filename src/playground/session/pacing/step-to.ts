@@ -7,7 +7,7 @@
 
 import type { Answered, StepAsked, Stepped } from '../../protocol/page-commands.ts';
 import { refused } from '../../protocol/page-commands.ts';
-import { sameRan, streamOf, trackOf } from '../../protocol/ran-by.ts';
+import { streamOf, trackOf } from '../../protocol/ran-by.ts';
 import type { Place } from '../../protocol/seen/place.ts';
 import { done } from '../commands/command-answers.ts';
 import type { Pacing, StepEnd } from './index.ts';
@@ -25,8 +25,8 @@ export async function stepTo(given: StepAsked, pacing: Pacing): Promise<Answered
    * line with one it stands at that, as play stopping there does: one rule of standing at a
    * breakpoint, however the run came to it.
    */
-  const landed = (): Place | undefined => {
-    const place = places.of(asked);
+  const landed = (waits = true): Place | undefined => {
+    const place = places.of(asked, waits);
     const hit = way === 'back' ? undefined : pacing.hits.after(asked.after ?? asked.from, place);
     if (hit !== undefined) {
       pacing.standAt(hit, 'paused');
@@ -40,17 +40,17 @@ export async function stepTo(given: StepAsked, pacing: Pacing): Promise<Answered
   if (way === 'back') {
     return refused('This is the first line it ran.');
   }
-  const awaited = way === 'context' ? kept.personAwaited(of) : undefined;
-  if (awaited !== undefined && !sameRan(awaited.by, of)) {
-    // Another holds it back by a question: that one is gone to, where it waits, nothing run.
-    return done({ place: places.newest(streamOf(awaited.by)) });
-  }
   const newest = () => places.newest(streamOf(of));
-  // A job over is its context's to go on from: nothing is left once both are.
-  const isOver = () => way !== 'context' && standing.isDone(of) && standing.isDone(trackOf(of));
+  /**
+   * A job over is its context's to go on from: nothing is left once both are, but what the
+   * stand stepped into made and is still to begin.
+   */
+  const isOver = () =>
+    standing.isDone(of) && standing.isDone(trackOf(of)) && !places.waitsForMade(asked);
   /** Where the step stands as it ends by `end`, said as it does: nothing passes before it. */
   const stood = (end: StepEnd): Stepped => {
-    const place = landed();
+    // What its stand made never began: the next line of the one stepping is where it stands.
+    const place = landed() ?? landed(false);
     if (place !== undefined) {
       return { place };
     }
@@ -70,8 +70,7 @@ export async function stepTo(given: StepAsked, pacing: Pacing): Promise<Answered
   const stepped = await new Promise<Stepped>((resolve) => {
     pacing.stepUntil({
       isThere: () => isOver() || places.of(asked) !== undefined,
-      // Any other context will do, so none that waits holds it back.
-      hangs: () => way !== 'context' && kept.personAwaited(of) !== undefined,
+      hangs: () => kept.personAwaited(of) !== undefined,
       ends: (end) => resolve(stood(end)),
     });
   });

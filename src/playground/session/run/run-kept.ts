@@ -154,7 +154,7 @@ export class RunKept {
       outline: (stream) => this.record.outline(stream),
       stackAt: (stream, step) => this.record.framesAt(stream, step),
       delegatedAfter: ({ context, number }) => this.calls.delegatedAfter(context, number),
-      madeBy: (context) => this.standing.madeBy(context),
+      futuresIn: (stream, from, to) => this.record.futuresIn(stream, from, to),
     });
   }
 

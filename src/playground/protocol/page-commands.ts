@@ -49,8 +49,7 @@ interface LinesOf {
 
 /** A step a person asks for. */
 export interface StepAsked {
-  /** Within the stream of `of`, or to the next line another context runs. */
-  readonly way: StepWay | 'context';
+  readonly way: StepWay;
   /** Whose line it steps from. */
   readonly of: RanBy;
   /** Where in what ran; none before its first line. */

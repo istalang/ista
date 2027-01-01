@@ -57,43 +57,6 @@ describe('stepping where the record ends', () => {
     expect(await walked(['over', 'over'], main, newest('start:main'))).toEqual(['22.', '22.']);
   });
 
-  it('goes to another context by letting one run', async () => {
-    const { step, newest, view, lineAt } = await waiting();
-    const from = { moment: view.get().moments.length - 1 };
-    const { place } = await step('context', b, from);
-    expect(view.get().moments[place?.moment ?? -1]?.stream).not.toBe('context:b');
-    expect(await lineAt(place)).toMatch(line13);
-    expect(newest('context:b')).toBeDefined();
-  });
-
-  it('goes past a context resumed inside the line it stood on, to one that ran a line', async () => {
-    // `patient` waits twice on its one line, in the library, while `late` has yet to go on.
-    const resumed = program(
-      runtimeImport,
-      "from '/std/time' import * as time",
-      "from '/lib/kit/slow' import twice",
-      'ista async fn patient() -> Int:',
-      '  await twice()',
-      'ista async fn late() -> Int:',
-      '  await time.delay(3h)',
-      '  7',
-      'live async fn main() -> Int:',
-      '  const p = runtime.once("p") patient()',
-      '  const l = runtime.once("l") late()',
-      '  await p + await l',
-    );
-    const { step, startMain, done, until, view, lineAt } = session(testing, resumed);
-    await done({ kind: 'pause' });
-    await startMain();
-    const viewed = await until('both contexts to be told waiting', (each) =>
-      ['context:p', 'context:l'].every((name) => isSavedBy(each, name)),
-    );
-    const from = { moment: viewed.moments.length - 1 };
-    const { place } = await step('context', main, from);
-    expect(await lineAt(place)).toMatch(line8);
-    expect(view.get().contexts.get('p')?.state).toBe('returned');
-  });
-
   const asking = program(
     runtimeImport,
     "from '/std/time' import * as time",
@@ -205,11 +168,8 @@ describe('stepping where the record ends', () => {
     );
     const from = { moment: moments.findLastIndex((moment) => moment?.stream === 'start:main') };
     expect(await step('over', main, from)).toEqual({ place: from, short: 'person', call: 1 });
-    const { place } = await step('context', main, {
-      moment: view.get().moments.length - 1,
-    });
     // Who asks is the context's job, where its live code awaits the call.
-    expect(view.get().moments[place?.moment ?? -1]?.stream).toBe('job:0:0:k');
+    const place = { moment: view.get().moments.findLastIndex((each) => each?.stream === 'job:0:0:k') };
     expect(view.get().clock).toBe(clock);
     // The context's own wait goes on by its timer, whatever its job ran since it stood there:
     // stepped as a page steps it from the place looked at, the job's.
@@ -220,7 +180,7 @@ describe('stepping where the record ends', () => {
       of: order,
       paths: ownCodeShown,
       from: stood,
-      ...(place === undefined ? {} : { after: place }),
+      after: place,
     });
     expect(own.short).toBeUndefined();
     expect(view.get().moments[own.place?.moment ?? -1]?.stream).toBe('context:k');

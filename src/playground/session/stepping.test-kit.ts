@@ -133,7 +133,7 @@ export function session(
   };
   const wordsAt = async (place: Place | undefined) => wordsOf(await standAt(place));
   const step = (
-    way: StepWay | 'context',
+    way: StepWay,
     of: RanBy,
     from: Place | undefined,
     libraries = false,

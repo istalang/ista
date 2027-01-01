@@ -105,17 +105,6 @@ describe('stepping over what already ran', () => {
     expect(lines).toEqual(['19', '11', '12.', '13.']);
   });
 
-  it('goes to the next line another context runs, and to the next after it', async () => {
-    const { at, step, lineAt, view } = await ran();
-    const from = await at(main, 20);
-    const first = await step('context', main, from);
-    const { stream } = view.get().moments[first.place?.moment ?? -1] ?? { stream: '' };
-    expect(stream).toMatch(ofContext);
-    expect(await lineAt(first.place)).toMatch(line19Or20);
-    const next = await step('context', ranOf(stream), first.place);
-    expect(view.get().moments[next.place?.moment ?? -1]?.stream).not.toBe(stream);
-  });
-
   it('stands at the last of what is over, and says nothing is left', async () => {
     const { step, lineAt, at } = await ran();
     const { place } = await step('over', main, await at(main, 22));
