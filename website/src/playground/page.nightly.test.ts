@@ -29,7 +29,11 @@ import {
   timelineShown,
 } from 'ista-playground/frame/frame-driven.test-kit';
 import { draggedSlowly, placesStepped } from 'ista-playground/frame/line-dragged.test-kit';
-import { placesBack } from 'ista-playground/frame/places-walked.test-kit';
+import {
+  isOfItsContext,
+  placesBack,
+  selectedWithin,
+} from 'ista-playground/frame/places-walked.test-kit';
 import {
   exampleMenu,
   examplePicker,
@@ -207,7 +211,10 @@ it('steps one request on while the other waits for the person, and says who main
   // Next context leads to her, where she waits, running nothing.
   expect(await control(page, nextContext).textContent()).toBe('requestLeave(sara)');
   await page.keyboard.press('F9');
-  await expect.poll(() => selectedTrack(page)).toMatch(ofSaraTrack);
+  // Where she waits is in the job she delegated: its lane is lit, under her row.
+  await expect
+    .poll(() => selectedWithin(page))
+    .toEqual(expect.arrayContaining([expect.stringMatching(ofSaraTrack)]));
   expect(await clockOf(page)).toBe(stopped);
   await standCounts(page, 'Calls', 1);
 });
@@ -245,7 +252,7 @@ it('says at every place looked back at the time it is of, and selects its contex
   expect(places.map(({ time }) => time)).toEqual(places.map(({ ruler }) => ruler));
   // The day it all began, and a day for each reminder.
   expect(new Set(places.map(({ time }) => time)).size).toBe(1 + reminders);
-  expect(places.filter((place) => place.selected?.startsWith(place.of) !== true)).toEqual([]);
+  expect(places.filter((place) => !isOfItsContext(place))).toEqual([]);
 
   // A slow drag over it all stands at every place the steps do.
   const stepped = await placesStepped(page, ['F11', 'F10', 'F9'], 6);

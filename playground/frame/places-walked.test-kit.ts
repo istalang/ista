@@ -10,7 +10,6 @@ import {
   lineHandle,
   paceLine,
   placeLooked,
-  selectedTrack,
   timeline,
   until,
 } from './frame-driven.test-kit.ts';
@@ -19,8 +18,8 @@ import {
 export interface PlaceShown {
   /** Whose replay it says it is, `requestLeave(reza)`. */
   readonly of: string;
-  /** The track drawn as selected, by its name; undefined where none is. */
-  readonly selected: string | undefined;
+  /** The track drawn as selected and those it is under, itself first (`selectedWithin`). */
+  readonly within: readonly string[];
   /** The time beside its buttons, as a ruler writes one: `7 Jan, 19:44`. */
   readonly time: string;
   /** The time the ruler has over the line, the day of the label before where it says none. */
@@ -48,11 +47,58 @@ async function placeShown(page: Page): Promise<PlaceShown> {
   const dated = read.labels.findLast((each) => each.includes(','));
   return {
     of: replayOf.exec(await paceLine(page))?.groups?.ran ?? '',
-    selected: await selectedTrack(page),
+    within: await selectedWithin(page),
     time: `${day}, ${clock}`,
     ruler: label.includes(',') ? label : `${dated?.split(',')[0]}, ${label}`,
   };
 }
+
+/**
+ * The track drawn as selected and every track it is drawn under, itself first, each as it says
+ * itself: a job's lane is under its context's row, a context under the one that began it.
+ */
+export function selectedWithin(page: Page): Promise<readonly string[]> {
+  return timeline(page)
+    .getByRole('group', { name: 'What ran' })
+    .evaluate((group) => {
+      const rows = [...group.querySelectorAll('button[aria-pressed]')];
+      // A row is set in by how deep it is: the width of what it begins with.
+      const depthOf = (row: Element | undefined) =>
+        row?.firstElementChild?.getBoundingClientRect().width ?? 0;
+      const within = rows.filter((row) => row.getAttribute('aria-pressed') === 'true').slice(0, 1);
+      for (const row of rows.slice(0, rows.indexOf(within[0] ?? group)).toReversed()) {
+        if (depthOf(row) < depthOf(within.at(-1))) {
+          within.push(row);
+        }
+      }
+      return within.map((row) => row.getAttribute('aria-label') ?? '');
+    });
+}
+
+/**
+ * Moves the line to the first place of all: the places of a path just shown come as the session
+ * says them, so Home is pressed until the line stands at the first of those it ends with.
+ */
+export async function lookedAtFirst(page: Page): Promise<void> {
+  const line = lineHandle(page);
+  await line.focus();
+  await until('the line at the first place', async () => {
+    const held = await line.getAttribute('aria-valuemax');
+    await page.keyboard.press('Home');
+    await page.waitForTimeout(300);
+    const isFirst =
+      held === (await line.getAttribute('aria-valuemax')) &&
+      (await line.getAttribute('aria-valuenow')) === (await line.getAttribute('aria-valuemin'));
+    return isFirst ? { stands: undefined } : { stood: `of ${held} places` };
+  });
+}
+
+/**
+ * Whether the track lit at `place` is of the context its bar says: that context's own row, or a
+ * job's lane under it, which is what a place a job ran lights.
+ */
+export const isOfItsContext = ({ of, within }: PlaceShown): boolean =>
+  within.some((track) => track.startsWith(of));
 
 /** Walks from the present back to the first line anybody ran: what the timeline said of each place. */
 export async function placesBack(page: Page): Promise<readonly PlaceShown[]> {

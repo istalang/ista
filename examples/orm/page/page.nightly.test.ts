@@ -26,6 +26,7 @@ import {
   walkedOn,
 } from 'ista-playground/frame/frame-driven.test-kit';
 import { draggedSlowly, placesStepped } from 'ista-playground/frame/line-dragged.test-kit';
+import { lookedAtFirst } from 'ista-playground/frame/places-walked.test-kit';
 import { expect, it } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { browserConfig } from '../../vite.config.ts';
@@ -240,13 +241,15 @@ it('moves over the shop’s own lines, both ways, whatever its library ran', {
 }, async () => {
   const page = await opened();
   await ranToTheEnd(page);
-  // Back over everything the record holds: the program's own file or the purchase's, never the library's.
+  // Back over everything the record holds: the program's own file or the purchase's, and of the
+  // library's none but where a job that is its function ended (`runtime.once`'s, in once.ista):
+  // an end is said where it is, whatever is shown.
   const back = await walkedBack(page);
   expect(back.length).toBeGreaterThan(20);
   // Where a context had only begun it stands on no line, which the page says in words.
   const lines = back.flatMap(({ stack }) => stack.slice(0, 1).map(([, at]) => at));
   const files = lines.filter((at) => at !== '').map((at) => at.split(':')[0]);
-  expect(new Set(files)).toEqual(new Set(['main.ista', 'purchase.ista']));
+  expect(new Set(files)).toEqual(new Set(['main.ista', 'purchase.ista', 'once.ista']));
   expect(await inLibrary(page)).toBe(false);
   // The way on shows the same again.
   expect(await walkedOn(page, back.length - 1)).toEqual(back.toReversed().slice(1));
@@ -286,10 +289,12 @@ it('steps the shop from its beginning, into its library only when asked, and out
   const second = (await steppedByKey(page, 'F10')).stack[0]?.[1];
   expect(second).toMatch(ofTheShop);
   expect(second).not.toBe(first);
-  // Into, once asked to: a library's lines are stood on (the std's first, which `runtime.once`
-  // runs), and out leads back.
+  // Into, once asked to, from the first line `main` ran: a library's lines are stood on, and out
+  // leads back. Where `main` stands now it only waits, its context and the jobs streams of
+  // their own, so nothing of its own is left to step into.
   await showPath(page, '/lib');
   await showPath(page, '/std');
+  await lookedAtFirst(page);
   expect(await until('F11', ofLibraryFile)).toMatch(ofLibraryFile);
   await expect.poll(() => lineShown(page)).toMatch(boxedInLibrary);
   expect(await until('Shift+F11', ofTheShop)).toMatch(ofTheShop);
