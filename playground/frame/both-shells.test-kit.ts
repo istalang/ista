@@ -41,6 +41,7 @@ import {
   standCounts,
   stepped,
   steppedByKey,
+  stoodSaid,
   walkedBack,
   walkedOn,
 } from './frame-driven.test-kit.ts';
@@ -88,7 +89,8 @@ const settled = 500;
 const replay = /^Replay/u;
 const MAIN_RETURNED = 'main, not saved, returned';
 const MAIN_WAITING = 'main, not saved, awaiting';
-const OF_WELCOME = 'Replaywelcome';
+const ofWelcome = /^welcome/u;
+const ofMain = /^main/u;
 const savedMark = /^welcome.*, saved/u;
 /** The first row of the debugger's saves: its number, then what it awaited. */
 const firstSave = /^1\s*Awaiting /u;
@@ -212,7 +214,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     expect(places.filter((place) => !isOfItsContext(place))).toEqual([]);
     // Another chosen by hand holds where the page stands, and gives way as the place moves.
     await selected(page, 'welcome("ada@example.com")');
-    expect(await paceLine(page)).toContain('Replaymain');
+    expect(await stoodSaid(page)).toMatch(ofMain);
     await movedOn(page);
     expect(await selectedTrack(page)).toBe(MAIN_RETURNED);
   });
@@ -238,7 +240,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     const debugging = await panel(page, 'Debugger');
     await debugging.getByRole('button', { name: firstSave }).click();
     await debuggerShows(page, replay);
-    expect(await paceLine(page)).toContain(OF_WELCOME);
+    expect(await stoodSaid(page)).toMatch(ofWelcome);
     const stood = await lineStands(page);
     expect(stood.isPresent).toBe(false);
     await expect.poll(() => shell.codeMarked(page)).toContain('18:replay');
@@ -365,7 +367,7 @@ export function bothShellsTests(shell: ShellOpened): void {
     await expect.poll(async () => (await lineStands(page)).left).toBeGreaterThan(0);
     const halfway = await lineStands(page);
     expect(halfway.left).toBeLessThan(present.left);
-    const of = (await paceLine(page)).split('Replay')[1] ?? '';
+    const of = await stoodSaid(page);
     const track = (await selectedTrack(page)) ?? '';
     expect(of.startsWith(track.split(', not saved')[0]?.split(', awaiting')[0] ?? '?')).toBe(true);
     await draggedTo(page, present.left + 200);
@@ -376,6 +378,20 @@ export function bothShellsTests(shell: ShellOpened): void {
     await expect.poll(async () => (await lineStands(page)).isPresent).toBe(true);
     expect(await contextsListed(page)).toEqual(listed);
     expect(await paceLine(page)).toContain('Paused');
+  });
+
+  it('shuts the bottom panel to its bar at Control+`, and opens it at the key again', {
+    timeout,
+  }, async () => {
+    const page = await shell.fixture();
+    const edge = page.getByRole('separator', { name: 'Height of the bottom panel' });
+    await edge.waitFor();
+    await page.keyboard.press('Control+Backquote');
+    await expect.poll(() => edge.count()).toBe(0);
+    // Its bar is left, with the run's buttons.
+    expect(await control(page, toTheEnd).isVisible()).toBe(true);
+    await page.keyboard.press('Control+Backquote');
+    await expect.poll(() => edge.count()).toBe(1);
   });
 
   it('stops an endless loop while the page stays alive', { timeout }, async () => {

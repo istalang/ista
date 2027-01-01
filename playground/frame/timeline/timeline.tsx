@@ -13,7 +13,7 @@
  *   which went: the order is the session's, never the person's pick.
  */
 
-import { isPaused, isPlaying, runThere } from '@istalang/ista/playground';
+import { isPaused, isPlaying, runThere, type Viewed } from '@istalang/ista/playground';
 import { type ReactNode, useContext } from 'react';
 import { Pill, type PillTone } from '../../kit/blocks/badge.tsx';
 import { usePageState } from '../../kit/page-state.ts';
@@ -26,7 +26,6 @@ import { Control } from '../../view/pace/controls/control.tsx';
 import { RunButtons } from '../../view/pace/controls/run-buttons.tsx';
 import { hasRan, hideReturnedKey, nothingShown } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
-import type { CodeLooked } from '../code/code-looked.ts';
 import { useKept } from '../layout/kept-state.ts';
 import { useFrameOwn } from '../places/frame-own.ts';
 import { ClockMenu } from './clock/clock-menu.tsx';
@@ -51,6 +50,10 @@ function pathWords(leftOut: ReturnType<typeof timelineOf>['leftOut']): string | 
   return leftOut.includes('returned') ? NONE_LEFT : NO_PATH_SHOWN;
 }
 const NO_TIME = '--:--';
+
+/** Whether a run was started, live or over: before the first there is none whose time to draw. */
+const hasStarted = ({ run }: Pick<Viewed, 'run'>): boolean =>
+  run !== undefined && run.life !== 'none';
 const SCALE = 'Scale';
 /** A step of the scale's slider, in turns (model/columns.ts `scaleOf`). */
 const scaleStep = 0.01;
@@ -128,20 +131,14 @@ const Apart = (): ReactNode => (
  * context by its name, the newest place; then the clock, the pace in a word and in a line. Stopping
  * the program is the top bar's (../top-bar/header.tsx): one button for the run as a whole.
  */
-function Controls({
-  session,
-  code,
-}: {
-  readonly session: BaseSession;
-  readonly code: CodeLooked;
-}): ReactNode {
+function Controls({ session }: { readonly session: BaseSession }): ReactNode {
   const { now } = session;
   const replayed = lookedAt(now);
   const mode = modeOf(session, replayed !== undefined);
   const isHeldBack = isPaused(now) && replayed === undefined;
   const newest = newestPlace(now);
   const { clock: time } = runThere(now);
-  const pace = paceWords(now, replayed, code);
+  const pace = paceWords(now, replayed);
   return (
     <>
       <Apart />
@@ -162,12 +159,15 @@ function Controls({
         />
       </div>
       <ClockMenu session={session} />
-      <time
-        className="mr-1 ml-2 flex-none whitespace-nowrap font-medium font-mono text-[14px] text-ink tracking-[-0.03em]"
-        {...(time === undefined ? {} : { dateTime: new Date(time).toISOString() })}
-      >
-        {time === undefined ? NO_TIME : dayAndTime(time)}
-      </time>
+      {/* Before a first start no program reads the clock: its time would be of nothing. */}
+      {hasStarted(now) ? (
+        <time
+          className="mr-1 ml-2 flex-none whitespace-nowrap font-medium font-mono text-[14px] text-ink tracking-[-0.03em]"
+          {...(time === undefined ? {} : { dateTime: new Date(time).toISOString() })}
+        >
+          {time === undefined ? NO_TIME : dayAndTime(time)}
+        </time>
+      ) : null}
       {mode === undefined ? null : (
         <Pill small={true} tone={mode.tone}>
           {mode.words}
@@ -206,7 +206,7 @@ export function Timeline({ session }: { readonly session: BaseSession }): ReactN
       className={`flex min-h-0 flex-1 flex-col ${replayed === undefined ? '' : 'shadow-[inset_0_2px_0_var(--color-ink)]'}`}
     >
       <InBar>
-        <Controls code={code} session={session} />
+        <Controls session={session} />
       </InBar>
       <Tracks
         end={runEnd(now)}

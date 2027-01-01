@@ -244,6 +244,10 @@ const NOT_READ: readonly (string | undefined)[] = [
 export const lineHandle = (page: Page): Locator =>
   timeline(page).getByRole('slider', { name: 'Where you look in the run' });
 
+/** Whose place the line stands at and its line, as the line says itself: `main, line 7`. */
+export const stoodSaid = async (page: Page): Promise<string> =>
+  (await lineHandle(page).getAttribute('aria-valuetext')) ?? '';
+
 /** The place the timeline's line stands at, as the page names it; undefined at the present. */
 export const placeLooked = (page: Page): Promise<string | undefined> =>
   timeline(page).evaluate(

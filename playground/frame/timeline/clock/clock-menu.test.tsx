@@ -90,9 +90,19 @@ describe("the clock's menu, by what it refuses", () => {
   );
 
   it('has no Next due where no timer is ahead', () => {
-    framed(ready);
-    // Before a first start the clock tells a time, and nothing waits for one.
+    // A run just started: the clock tells it a time, and nothing waits for one yet.
+    framed([...ready, { kind: 'run', run: 1, life: 'live', paused: false, build: 1 }]);
     expect(opened().queryByRole('button', { name: nextDue })).toBeNull();
+  });
+
+  it('cannot be opened before a first start, where no time is drawn either', () => {
+    framed(ready);
+    expect(button(MENU)).toHaveProperty('disabled', true);
+    expect(timeline().querySelector('time')).toBeNull();
+    cleanup();
+    framed(waiting);
+    expect(button(MENU)).toHaveProperty('disabled', false);
+    expect(timeline().querySelector('time')).not.toBeNull();
   });
 
   it('cannot be opened once the run is over: nothing moves a clock no program reads', () => {

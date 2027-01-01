@@ -1,6 +1,6 @@
 /**
  * A key of the page's own, wherever on it the keyboard is: a debugger's (F8 to F11), and what
- * opens the files.
+ * opens the files and the bottom panel.
  *
  * Heard before anything else on the page (`capture`): the page's editor has uses of its own for
  * most of them, a browser for F11, and stepping is done with the code in sight and often the caret
@@ -10,18 +10,26 @@
 import { useEffect, useRef } from 'react';
 import { isMac } from '../../kit/words/keys.ts';
 
-/** The keys `event` pressed, as they are asked for; none where another modifier is held. */
+/**
+ * The keys `event` pressed, as they are asked for; none where another modifier is held. `Ctrl` is
+ * the Control key itself, on a Mac too, where it is not `Mod`: elsewhere the two are one key, and
+ * `asked` spells it `Mod`.
+ */
 function pressedKeys(event: KeyboardEvent): string | undefined {
-  const { altKey, shiftKey, key } = event;
-  const [mod, other] = isMac() ? [event.metaKey, event.ctrlKey] : [event.ctrlKey, event.metaKey];
-  if (altKey || other) {
+  const { altKey, shiftKey, ctrlKey, metaKey, key } = event;
+  if (altKey || (metaKey && !isMac())) {
     return undefined;
   }
+  const mod = isMac() ? metaKey : ctrlKey;
+  const ctrl = isMac() && ctrlKey;
   const named = key.length === 1 ? key.toUpperCase() : key;
-  return `${mod ? 'Mod+' : ''}${shiftKey ? 'Shift+' : ''}${named}`;
+  return `${mod ? 'Mod+' : ''}${ctrl ? 'Ctrl+' : ''}${shiftKey ? 'Shift+' : ''}${named}`;
 }
 
-/** Does `act` as `keys` is pressed (`F10`, `Shift+F10`, `Mod+B`); with none to do the press comes to nothing. */
+/** `keys` as a press of them is spelled on this platform (`pressedKeys`). */
+const asked = (keys: string): string => (isMac() ? keys : keys.replace('Ctrl+', 'Mod+'));
+
+/** Does `act` as `keys` is pressed (`F10`, `Shift+F10`, `Mod+B`, ``Ctrl+` ``); with none to do the press comes to nothing. */
 export function usePageKey(keys: string | undefined, act: (() => void) | undefined): void {
   const latest = useRef(act);
   latest.current = act;
@@ -30,7 +38,7 @@ export function usePageKey(keys: string | undefined, act: (() => void) | undefin
       return;
     }
     const pressed = (event: KeyboardEvent) => {
-      if (pressedKeys(event) !== keys) {
+      if (pressedKeys(event) !== asked(keys)) {
         return;
       }
       event.preventDefault();
