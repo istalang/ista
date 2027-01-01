@@ -238,7 +238,7 @@ function FrameBody({ view, loadPanel, code, edits, question, title }: PageOver):
   const looked = useCodeLooked(session, paths);
   // Asked once for the page, where the timeline's tracks read it.
   const places = usePlaces(session, paths);
-  const actions = useRunActions(session, paths);
+  const actions = useRunActions(session, paths, places);
   const unsaved = useSyncExternalStore(code.unsaved.subscribe, code.unsaved.get);
   const { message, askReset } = useMessage(view, session, question, (file) => unsaved.has(file));
   useRunKeys(actions);

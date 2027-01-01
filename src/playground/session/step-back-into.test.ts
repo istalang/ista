@@ -9,12 +9,13 @@ import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
-import { onTrack } from '../history/track-stretches.ts';
+import { standsShown } from '../history/steps/stands.ts';
 import { type RanBy, ranOf } from '../protocol/ran-by.ts';
+import { everyPathShown, ownCodeShown } from '../protocol/seen/paths-shown.ts';
 import { isPlaceBefore, type Place } from '../protocol/seen/place.ts';
 import { program } from '../testing/program-build.test-kit.ts';
 import { closedAfterEach } from './record/statement-record.test-kit.ts';
-import { main, session } from './stepping.test-kit.ts';
+import { main, placeNamed, ranOut } from './stepping.test-kit.ts';
 import { nested, steppedProgram } from './stepping-programs.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
@@ -41,9 +42,7 @@ const order: RanBy = { context: 'k' };
 const delegatedLines = { notedLast: 4, afterJob: 7 };
 
 async function ran(text: string, libraries = false) {
-  const tested = session(testing, text);
-  await tested.startMain();
-  await tested.ended();
+  const { tested, places } = await ranOut(testing, text, libraries);
   const whose = (place: Place | undefined): RanBy | undefined => {
     const stream = place && tested.view.get().moments[place.moment]?.stream;
     return stream === undefined ? undefined : ranOf(stream);
@@ -53,7 +52,7 @@ async function ran(text: string, libraries = false) {
     const { place } = await tested.step('backInto', of, from, libraries);
     return { place, line: await tested.lineAt(place), of: whose(place) };
   };
-  return { tested, backInto };
+  return { tested, places, backInto };
 }
 
 describe('a step back into, from the line after a call', () => {
@@ -121,24 +120,10 @@ describe('a step back into, where nothing returned', () => {
   });
 });
 
-const named = (place: Place | undefined): string =>
-  place === undefined ? 'nowhere' : `${place.moment}:${place.step ?? ''}`;
-
 type Tested = Awaited<ReturnType<typeof ran>>['tested'];
-type PlaceOf = Awaited<ReturnType<Tested['everyPlace']>>[number];
+type PlaceOf = Awaited<ReturnType<typeof ran>>['places'][number];
 
-/** Every place of `places` a step over or a step out comes to, by its name. */
-async function comeTo(tested: Tested, places: readonly PlaceOf[], libraries: boolean) {
-  const came = new Set<string>();
-  for (const { place, of } of places) {
-    for (const way of ['over', 'out'] as const) {
-      // biome-ignore lint/performance/noAwaitInLoops: one session answers each in turn.
-      const { place: landed } = await tested.step(way, of, place, libraries);
-      came.add(named(landed));
-    }
-  }
-  return came;
-}
+const ended: readonly string[] = ['returned', 'failed', 'unsettled'];
 
 /** A step back into from `from`, which stood at `inside`, a library's places shown with `libraries`. */
 interface SteppedBackInto {
@@ -148,74 +133,127 @@ interface SteppedBackInto {
 }
 
 /**
- * Why a step back into from `from`, which stood at `inside`, did not land as it says it does;
- * none where it did. On the track stepped, a step out or over comes back, at once or by the step
- * over that goes on from the line returned to. In another context's lane no step forward leaves
- * for the one awaiting it: there it is the last line that context began, all after it being
- * where a call returned or its stream stopped.
+ * Why a step back into from `from`, which stood at `inside`, is not inside what returned there;
+ * none where it is. In the stream stepped, a call's: a step out of it comes back to the line
+ * stood on, or to the line its function ran before. In another lane, a job's or a context's:
+ * that lane had ended by then, and began no line after.
  */
 async function missed(
   tested: Tested,
   places: readonly PlaceOf[],
-  { from: { place: from, of }, inside, libraries }: SteppedBackInto,
+  { from: { place: from }, inside, libraries }: SteppedBackInto,
 ): Promise<string | undefined> {
-  const streamAt = (place: Place) => tested.view.get().moments[place.moment]?.stream ?? '';
+  const { moments } = tested.view.get();
+  const streamAt = (place: Place) => moments[place.moment]?.stream ?? '';
   const stream = streamAt(inside);
-  const said = `${named(from)} back into ${named(inside)}`;
-  if (onTrack(of)(stream)) {
-    const came: string[] = [];
-    for (const way of ['out', 'over'] as const) {
-      // biome-ignore lint/performance/noAwaitInLoops: one session answers each in turn.
-      const { place } = await tested.step(way, ranOf(stream), inside, libraries);
-      const then = place && (await tested.step('over', ranOf(streamAt(place)), place, libraries));
-      came.push(named(place), named(then?.place));
+  const said = `${placeNamed(from)} back into ${placeNamed(inside)}`;
+  if (stream === streamAt(from)) {
+    const { place: out } = await tested.step('out', ranOf(stream), inside, libraries);
+    const [back, stood] = [await tested.standOf(out), await tested.standOf(from)];
+    if (back === undefined || stood === undefined || back.frame !== stood.frame) {
+      return `${said}: out of it is ${placeNamed(out)}, in another function than stood in`;
     }
-    return came.includes(named(from)) ? undefined : `${said}: then ${came.join(', ')}`;
+    const { steps } = await tested.done({ kind: 'steps', stream, from: 0, to: stood.step });
+    const between = standsShown(steps, libraries ? everyPathShown : ownCodeShown).filter(
+      ({ step, frame }) => frame === stood.frame && step > back.step && step < stood.step,
+    );
+    return between.length === 0
+      ? undefined
+      : `${said}: out of it is ${between.length + 1} lines back`;
+  }
+  const last = moments.findLast((each) => each.stream === stream && each.moment < from.moment);
+  if (!ended.includes(last?.stood.state ?? '')) {
+    return `${said}: that lane had not ended, it stood ${last?.stood.state}`;
   }
   const after = places.filter(
-    ({ place, of: whose }) =>
-      onTrack(whose)(stream) && isPlaceBefore(inside, place) && isPlaceBefore(place, from),
+    ({ place }) =>
+      streamAt(place) === stream && isPlaceBefore(inside, place) && isPlaceBefore(place, from),
   );
   const begins = await Promise.all(
     after.map(async ({ place }) => {
       const at = place.step;
-      const { steps } = await tested.done({
-        kind: 'steps',
-        stream: streamAt(place),
-        from: at ?? 0,
-        to: at ?? -1,
-      });
+      const { steps } = await tested.done({ kind: 'steps', stream, from: at ?? 0, to: at ?? -1 });
       return steps.some(({ kind }) => kind === 'statement' || kind === 'call');
     }),
   );
   return begins.includes(true) ? `${said}: its lane began a line after` : undefined;
 }
 
-it.each([
+/**
+ * Why a step out from `from`, then a step back into, then a step out is not the place the first
+ * came to; none where it is, or where the first is out of no call onto a line: it came to another
+ * stream, or into a function that has no line to return to (a struct's defaults run in one).
+ */
+async function notBackIn(
+  tested: Tested,
+  { place, of }: PlaceOf,
+  libraries: boolean,
+): Promise<string | undefined> {
+  const { moments } = tested.view.get();
+  const streamAt = (at: Place | undefined) => moments[at?.moment ?? -1]?.stream;
+  const stream = streamAt(place) ?? '';
+  const { place: out } = await tested.step('out', of, place, libraries);
+  if (out?.step === undefined || streamAt(out) !== stream) {
+    return undefined;
+  }
+  const { steps } = await tested.done({ kind: 'steps', stream, from: 0, to: out.step });
+  const last = steps.at(-1);
+  const called = steps.find(({ kind, frame }) => kind === 'call' && frame === last?.frame);
+  const waits = called?.kind === 'call' ? called.parent : undefined;
+  if (last?.kind !== 'return' || (await tested.standOf(out))?.frame !== waits) {
+    return undefined;
+  }
+  const into = await tested.step('backInto', of, out, libraries);
+  const again = into.place && (await tested.step('out', of, into.place, libraries));
+  // In another lane where one returned after the call's last line: what `missed` says of it.
+  const isBackIn =
+    into.place !== undefined &&
+    (streamAt(into.place) !== stream || placeNamed(again?.place) === placeNamed(out));
+  return isBackIn
+    ? undefined
+    : `${placeNamed(place)} out ${placeNamed(out)} back into ${placeNamed(into.place)} out ${placeNamed(again?.place)}`;
+}
+
+describe.each([
   { shown: "the program's own code", libraries: false },
   { shown: 'every path', libraries: true },
-])(
-  'lands where a step out, or a step over, comes back from, with $shown shown',
-  { timeout: longTestTimeout },
-  async ({ libraries }) => {
+])('a step back into, from every place of any run, with $shown shown', ({ libraries }) => {
+  it('stands inside what returned there: a call a step comes back from, or a lane that ended', {
+    timeout: longTestTimeout,
+  }, async () => {
     await fc.assert(
       fc.asyncProperty(steppedProgram, async (text) => {
-        const { tested } = await ran(text, libraries);
-        const places = await tested.everyPlace(libraries);
-        const came = await comeTo(tested, places, libraries);
+        const { tested, places } = await ran(text, libraries);
         const wrong: string[] = [];
-        for (const from of places.filter(({ place }) => came.has(named(place)))) {
+        for (const from of places) {
           // biome-ignore lint/performance/noAwaitInLoops: one session answers each in turn.
           const { place } = await tested.step('backInto', from.of, from.place, libraries);
           const why = place && (await missed(tested, places, { from, inside: place, libraries }));
-          if (why !== undefined) {
-            wrong.push(why);
-          }
+          wrong.push(...(why === undefined ? [] : [why]));
         }
         expect(wrong).toEqual([]);
         tested.close();
       }),
       { numRuns: 20 },
     );
-  },
-);
+  });
+
+  it('goes back in wherever a step out came from: out, back into, out is the same place', {
+    timeout: longTestTimeout,
+  }, async () => {
+    await fc.assert(
+      fc.asyncProperty(steppedProgram, async (text) => {
+        const { tested, places } = await ran(text, libraries);
+        const wrong: string[] = [];
+        for (const from of places) {
+          // biome-ignore lint/performance/noAwaitInLoops: one session answers each in turn.
+          const why = await notBackIn(tested, from, libraries);
+          wrong.push(...(why === undefined ? [] : [why]));
+        }
+        expect(wrong).toEqual([]);
+        tested.close();
+      }),
+      { numRuns: 20 },
+    );
+  });
+});

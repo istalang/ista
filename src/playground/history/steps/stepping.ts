@@ -124,9 +124,10 @@ function back(
 }
 
 /**
- * The last stand shown of what the stand `standing` is on called and had back by the step `to`:
- * a frame begun after it, ended by then, that its frame waits for. None where it called no code
- * shown, or what it called goes on still (a call that gave a future back and runs on).
+ * The last stand shown of what returned to the stand `standing` is on by the step `to`: a frame
+ * that ended after the stand began, by then, and that its frame waits for, whenever it was begun
+ * (a call that gave a future back is awaited by a later line). None where none of code shown did,
+ * or what it called goes on still.
  */
 export function lastCalledBy(
   steps: readonly StepOutline[],
@@ -138,19 +139,14 @@ export function lastCalledBy(
     return undefined;
   }
   const calls = callsIn(steps, stack);
-  const begunSince = new Set(
-    steps.flatMap(({ kind, step, frame }) =>
-      kind === 'call' && step >= stand.step && step <= to ? [frame] : [],
-    ),
-  );
-  return standsShown(steps, paths).findLast(
-    ({ step, frame }) =>
-      step > stand.step &&
-      step <= to &&
-      begunSince.has(frame) &&
-      calls.endOf(frame) <= to &&
-      waitedBy(frame, calls, paths)?.caller === stand.frame,
-  )?.step;
+  const isBack = (frame: number): boolean => {
+    const end = calls.endOf(frame);
+    return end > stand.step && end <= to && waitedBy(frame, calls, paths)?.caller === stand.frame;
+  };
+  // Of those a line had back one after another, the one that ended last, not the one stood in last.
+  const had = standsShown(steps, paths).filter(({ step, frame }) => step <= to && isBack(frame));
+  const last = Math.max(...had.map(({ frame }) => calls.endOf(frame)));
+  return had.findLast(({ frame }) => calls.endOf(frame) === last)?.step;
 }
 
 /** A way of stepping the rule of one stream says alone; back into is said over the run's streams. */

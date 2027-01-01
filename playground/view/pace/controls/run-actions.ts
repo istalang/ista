@@ -13,6 +13,7 @@ import { type BaseSession, tell } from '../../base-session.ts';
 import { lookedAt } from '../../history/position.ts';
 import { usePageKey } from '../../page/page-key.ts';
 import { playOn } from '../breakpoints.ts';
+import type { PlacesHeld } from '../places-asked.ts';
 import type { ControlProps } from './control.tsx';
 import { useStepping } from './stepping.ts';
 
@@ -82,10 +83,14 @@ function playAction(session: BaseSession): RunAction {
   };
 }
 
-/** The run's buttons over `session`; `paths` are those a step stands on. */
-export function useRunActions(session: BaseSession, paths: PathsShown): RunActions {
+/** The run's buttons over `session`; `paths` are those a step stands on, `places` those held of the run. */
+export function useRunActions(
+  session: BaseSession,
+  paths: PathsShown,
+  places: PlacesHeld,
+): RunActions {
   const { now } = session;
-  const { step, leads } = useStepping(session, paths);
+  const { step, leads } = useStepping(session, paths, places);
   const isBusy = now.run?.busySince !== undefined;
   const stepOf = (way: StepWay): RunAction => ({
     ...said[way],

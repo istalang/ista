@@ -5,13 +5,15 @@
  * context stands, and says why. A step back undoes the step forward that brought the page where
  * it stands (steps-taken.ts), and asks the session only from a place no step came to. A step back
  * into asks the session what returned to the place stood on, and where nothing did is the step
- * back, a step undone as any.
+ * back, a step undone as any. Neither leads anywhere from the first place of a start, which no
+ * line began: the page knows it by the places it holds of the run.
  */
 
 import {
   type Answered,
   barePlace,
   isPlaceBefore,
+  isSamePlace,
   isStepForward,
   lastMomentOf,
   onTrack,
@@ -40,6 +42,7 @@ import { useStackThere } from '../../history/stack-there.ts';
 import { stoodThen } from '../../history/stood-then.ts';
 import { standingState } from '../../ran.ts';
 import { callWords } from '../../run.ts';
+import { firstPlaceOf, type PlacesHeld } from '../places-asked.ts';
 import { lastUndone, noSteps, type Stood, stepTaken, stepUndone, stoodNow } from './steps-taken.ts';
 
 /** Where a step goes from: a context, and the place it stands at; none where it has none yet. */
@@ -77,11 +80,22 @@ function isGoing(viewed: Viewed, ran: RanBy): boolean {
   return state === 'running' || state === 'waiting';
 }
 
-/** Which steps lead anywhere from `stepped`, as far as the page can tell without asking. */
+/** What the page knows of where it stands beyond what it views, for what its steps lead to. */
+export interface StoodKnown {
+  /** Whether a line called the frame stood in. */
+  readonly isCalled: boolean;
+  /** The places of the run, as far as they are held. */
+  readonly places: PlacesHeld;
+}
+
+/**
+ * Which steps lead anywhere from `stepped`, as far as the page can tell without asking;
+ * `isUndone` where a step back undoes a step of the page's.
+ */
 function leads(
   viewed: Viewed,
   stepped: SteppedFrom | undefined,
-  isCalled: boolean,
+  { isCalled, places }: StoodKnown,
   isUndone: boolean,
 ): Readonly<Record<StepWay, boolean>> {
   if (stepped === undefined) {
@@ -96,7 +110,10 @@ function leads(
   const goesOn = !isAtNewest || isLive(of) || isLive(trackOf(of));
   const [first] = moments;
   const isBefore = from !== undefined && (from.step !== undefined || from.moment !== first?.moment);
-  const back = isUndone || isBefore;
+  // Nothing is before the first place of a start: no line began it, as one did a context or a job.
+  const begins = 'start' in of ? firstPlaceOf(places, viewed, streamOf(of)) : undefined;
+  const isFirst = from !== undefined && begins !== undefined && isSamePlace(from, begins);
+  const back = isUndone || (isBefore && !isFirst);
   return { back, backInto: back, over: goesOn, into: goesOn, out: isCalled && goesOn };
 }
 
@@ -264,9 +281,9 @@ export function pageSteps() {
   }
   return {
     undone,
-    /** Which steps lead anywhere as `viewed` stands; `isCalled` where a line called the frame stood in. */
-    leads: (viewed: Viewed, isCalled: boolean) =>
-      leads(viewed, steppedFrom(viewed), isCalled, undone(viewed) !== undefined),
+    /** Which steps lead anywhere as `viewed` stands, by what is `known` of where. */
+    leads: (viewed: Viewed, known: StoodKnown) =>
+      leads(viewed, steppedFrom(viewed), known, undone(viewed) !== undefined),
     /** The step `way` of `session`'s page, by the `paths` shown; settled once the page stands. */
     async step(session: BaseSession, paths: PathsShown, way: StepWay): Promise<void> {
       try {
@@ -284,9 +301,9 @@ export function pageSteps() {
 
 /**
  * The steps of `session`'s page, each with whether it leads anywhere; `paths` are those the
- * person asked to see: what a step stands on, and goes out to.
+ * person asked to see: what a step stands on, and goes out to, and `places` those held of the run.
  */
-export function useStepping(session: BaseSession, paths: PathsShown) {
+export function useStepping(session: BaseSession, paths: PathsShown, places: PlacesHeld) {
   const { now } = session;
   const [steps] = useState(pageSteps);
   const stepped = steppedFrom(now);
@@ -297,6 +314,6 @@ export function useStepping(session: BaseSession, paths: PathsShown) {
     step: (way: StepWay) => {
       steps.step(session, paths, way);
     },
-    leads: steps.leads(now, isCalled),
+    leads: steps.leads(now, { isCalled, places }),
   };
 }

@@ -11,8 +11,9 @@ import {
   type PathsShown,
   type Place,
   type RanBy,
+  resultOf,
+  type Stepped,
   type StepWay,
-  sameTrack,
   type View,
 } from '@istalang/ista/playground';
 import { nothingGiven } from '../../../panels/testing/given.test-kit.ts';
@@ -25,9 +26,27 @@ export interface PageStood {
   readonly of: RanBy | undefined;
 }
 
+/** A step the page asked of its session, and the place it answered, with the stream that ran it; none where it answered none. */
+export interface StepAnswered {
+  readonly way: StepWay;
+  readonly place: Place | undefined;
+  readonly stream: string | undefined;
+}
+
 /** The steps of a page over `view`, by the `paths` shown. */
 export function pageStepped(view: View, paths: PathsShown) {
   const steps = pageSteps();
+  let answered: readonly StepAnswered[] = [];
+  /** The view's `send`, each step's answer kept. */
+  const heard: View['send'] = async (command) => {
+    const answer = await view.send(command);
+    if ('way' in command && answer.kind === 'done') {
+      const { place } = answer.result as Stepped;
+      const stream = place && view.get().moments[place.moment]?.stream;
+      answered = [...answered, { way: command.way, place, stream }];
+    }
+    return answer;
+  };
   const stood = (): PageStood => {
     const { position, selection } = view.get();
     return { place: position && barePlace(position), of: selection };
@@ -42,8 +61,13 @@ export function pageStepped(view: View, paths: PathsShown) {
     },
     /** Whether a step back undoes a step of the page's, as it stands. */
     undoes: (): boolean => steps.undone(view.get()) !== undefined,
-    /** Whether the button of `way` leads anywhere, in a frame no line called. */
-    leads: (way: StepWay): boolean => steps.leads(view.get(), false)[way],
+    /** Whether the button of `way` leads anywhere, in a frame no line called, every place of the run held. */
+    async leads(way: StepWay): Promise<boolean> {
+      const answer = await view.send({ kind: 'places', after: -1, paths });
+      const stretches = resultOf(answer)?.stretches ?? [];
+      const places = new Map(stretches.map((stretch) => [stretch.moment, stretch]));
+      return steps.leads(view.get(), { isCalled: false, places })[way];
+    },
     /** Looks at `place`, as a click on the timeline does. */
     look(place: Place): PageStood {
       view.look({ ...place, run: view.get().run?.run ?? -1 });
@@ -51,9 +75,16 @@ export function pageStepped(view: View, paths: PathsShown) {
     },
     /** Presses the button of `way`; where the page stands once it is answered. */
     async press(way: StepWay): Promise<PageStood> {
-      await steps.step(baseSessionOf(view, undefined, nothingGiven), paths, way);
+      answered = [];
+      await steps.step(
+        { ...baseSessionOf(view, undefined, nothingGiven), command: heard },
+        paths,
+        way,
+      );
       return stood();
     },
+    /** What the session answered each step the last press asked of it, in order. */
+    answered: (): readonly StepAnswered[] => answered,
   };
 }
 
@@ -85,10 +116,10 @@ export async function stepsNotUndone(
 }
 
 /**
- * What Step back into did from each of `places`, and every one from which it did not land as it
- * says it does (stepping.ts, the session's places-stepped.ts). Where it is not the step back:
- * on the track stepped, a step out or over from there comes back, at once or by one step over
- * more; in another context's lane, which no step forward leaves, that context is selected.
+ * What Step back into did from each of `places`, and every one from which the page did not stand
+ * as its session answered (stepping.ts): at the place answered, whoever ran it selected, in the
+ * lane that returned where it was another; and where none was answered, where the step back
+ * stands. What is inside what returned is the session's to say (its step-back-into.test.ts).
  */
 export async function stepsBackInto(
   page: ReturnType<typeof pageStepped>,
@@ -101,40 +132,30 @@ export async function stepsBackInto(
   const said = (stood: PageStood): string => JSON.stringify(stood);
   const missed: string[] = [];
   let [inside, lanes] = [0, 0];
-  /** Whether `way` from `from`, then at most one step over, stands at `place`. */
-  const comesTo = async (way: 'out' | 'over', from: Place, place: Place): Promise<boolean> => {
-    page.look(from);
-    for (const each of [way, 'over'] as const) {
-      // biome-ignore lint/performance/noAwaitInLoops: the step over is from where the first left the page.
-      await page.press(each);
-      const stood = page.placeStood();
-      if (stood !== undefined && isSamePlace(stood, place)) {
-        return true;
-      }
-    }
-    return false;
-  };
   for (const place of places) {
     const began = page.look(place);
     // biome-ignore lint/performance/noAwaitInLoops: one page steps from each place in turn.
     const back = await page.press('back');
     page.look(place);
     const into = await page.press('backInto');
-    // Where nothing returned it is the step back, which says nothing of its own.
-    const returned = said(into) === said(back) ? undefined : into.place;
-    const isOtherLane = began.of && into.of && !sameTrack(began.of, into.of);
-    if (returned !== undefined && isOtherLane) {
-      lanes += 1;
-    } else if (returned !== undefined) {
-      inside += 1;
-      const comes =
-        (await comesTo('out', returned, place)) || (await comesTo('over', returned, place));
-      if (!comes) {
-        missed.push(
-          `back into from ${said(began)}: at ${said(into)}, no step out or over comes back`,
-        );
-      }
+    const [{ place: returned, stream = '' } = { place: undefined }] = page.answered();
+    // A lane's newest place is the present, looked at as no place.
+    const stoodAt = page.placeStood();
+    const isStood =
+      returned === undefined
+        ? said(into) === said(back)
+        : stoodAt !== undefined &&
+          isSamePlace(stoodAt, returned) &&
+          into.of !== undefined &&
+          onTrack(into.of)(stream);
+    if (!isStood) {
+      missed.push(
+        `back into from ${said(began)}: at ${said(into)}, answered ${said({ place: returned, of: undefined })}`,
+      );
     }
+    const isOwnLane = began.of !== undefined && onTrack(began.of)(stream);
+    inside += returned !== undefined && isOwnLane ? 1 : 0;
+    lanes += returned !== undefined && !isOwnLane ? 1 : 0;
   }
   return { inside, lanes, missed };
 }

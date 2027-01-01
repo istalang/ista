@@ -11,7 +11,13 @@
 import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import type { Site } from '../../runtime/observer/sites.ts';
-import { standStoodOn, standStoppedOn, standsOf, statementsOf } from '../history/steps/stands.ts';
+import {
+  type Stand,
+  standStoodOn,
+  standStoppedOn,
+  standsOf,
+  statementsOf,
+} from '../history/steps/stands.ts';
 import type { Stepped, StepWay } from '../protocol/page-commands.ts';
 import { type RanBy, ranOf, streamOf } from '../protocol/ran-by.ts';
 import { everyPathShown, ownCodeShown } from '../protocol/seen/paths-shown.ts';
@@ -84,18 +90,21 @@ export function session(
   const stepsTo = async (stream: string, to: number) =>
     (await done({ kind: 'steps', stream, from: 0, to })).steps;
   /**
-   * Where `place` stands, as a page reads it: a step's stand, or at a stop the stand it stopped on;
-   * none where the record says no stand.
+   * The stand `place` is on, as a page reads it: a step's stand, or at a stop the stand it stopped
+   * on; none where the record says no stand.
    */
-  const standAt = async (place: Place | undefined): Promise<Site | undefined> => {
+  const standOf = async (place: Place | undefined): Promise<Stand | undefined> => {
     const moment = place && view.get().moments[place.moment];
     if (place === undefined || moment === undefined) {
       return undefined;
     }
     return place.step === undefined
-      ? standStoppedOn(standsOf(await stepsTo(moment.stream, moment.step ?? -1)), moment.site)?.site
-      : standStoodOn(await stepsTo(moment.stream, place.step))?.site;
+      ? standStoppedOn(standsOf(await stepsTo(moment.stream, moment.step ?? -1)), moment.site)
+      : standStoodOn(await stepsTo(moment.stream, place.step));
   };
+  /** Where `place` stands: the site of its stand. */
+  const standAt = async (place: Place | undefined): Promise<Site | undefined> =>
+    (await standOf(place))?.site;
   /**
    * The words `site` stands on, as the program wrote them, a line break said `⏎`; of another
    * module than the program's, the module and the line.
@@ -212,6 +221,7 @@ export function session(
     atWords,
     everyPlace,
     standAt,
+    standOf,
     lineAt,
     walked,
     wordsOf,
@@ -221,3 +231,15 @@ export function session(
 
 export const times = <Way>(count: number, way: Way): Way[] =>
   Array.from({ length: count }, () => way);
+
+/** A place by its numbers, as a test says which one went wrong. */
+export const placeNamed = (place: Place | undefined): string =>
+  place === undefined ? 'nowhere' : `${place.moment}:${place.step ?? ''}`;
+
+/** The run of `text` to its end, and every place of it, a library's too with `libraries`. */
+export async function ranOut(testing: Testing, text: string, libraries = false) {
+  const tested = session(testing, text);
+  await tested.startMain();
+  await tested.ended();
+  return { tested, places: await tested.everyPlace(libraries) };
+}

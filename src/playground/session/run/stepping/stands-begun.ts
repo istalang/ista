@@ -15,7 +15,14 @@ import type { StoodOn } from '../../../history/steps/stepping.ts';
 import { type Moment, ownerOf, type Steps } from '../../../history/stretches.ts';
 import { onTrack } from '../../../history/track-stretches.ts';
 import type { Awaited } from '../../../protocol/awaited.ts';
-import { type JobNamed, ranOf, sameJob, streamOf, trackOf } from '../../../protocol/ran-by.ts';
+import {
+  type JobNamed,
+  type RanBy,
+  ranOf,
+  sameJob,
+  streamOf,
+  trackOf,
+} from '../../../protocol/ran-by.ts';
 import type { Begun } from '../../record/statement-record.ts';
 
 /** What a run told that says what its stands began. */
@@ -29,32 +36,76 @@ export interface BegunTold {
 }
 
 /** Whether a stream is one of those sought. */
-export type OfStream = (stream: string) => boolean;
+type OfStream = (stream: string) => boolean;
 
-/** The streams of what `given` is the future of, a context's with its jobs' or one job's, whichever attempt; none of anything else. */
-function streamsOf(given: Awaited): OfStream | undefined {
+/** A context or a job a stand began or awaited, as the streams that ran it. */
+export interface LaneBegun {
+  /** Its streams: a context's own with its jobs', a job's of whichever attempt. */
+  readonly of: OfStream;
+  /** Those whose end is its own: a context's, not its jobs'. */
+  readonly own: OfStream;
+}
+
+/** The lane of what `given` is the future of; none of anything else. */
+function laneOf(given: Awaited): LaneBegun | undefined {
   if (given.kind === 'instance') {
-    return onTrack({ context: given.instance });
+    const own = streamOf({ context: given.instance });
+    return { of: onTrack({ context: given.instance }), own: (stream) => stream === own };
   }
   const job = given.kind === 'job' ? given.job : undefined;
-  return (
-    job &&
-    ((stream) => {
-      const ran = ranOf(stream);
-      return 'job' in ran && sameJob(ran.job, job);
-    })
-  );
+  const of: OfStream = (stream) => {
+    const ran = ranOf(stream);
+    return job !== undefined && 'job' in ran && sameJob(ran.job, job);
+  };
+  return job && { of, own: of };
+}
+
+/** Whether `lane` had ended before the moment numbered `moment`: returned, failed or left unsettled, its result there to go on with. */
+export function hadEndedBy(told: BegunTold, { own }: LaneBegun, moment: number): boolean {
+  const last = told.moments().findLast((each) => own(each.stream) && each.moment < moment);
+  const state = last?.stood.state;
+  return state === 'returned' || state === 'failed' || state === 'unsettled';
 }
 
 /** The step of the call of its context's that delegated `job`, where the record holds it. */
-export function delegatedBy(told: BegunTold, job: JobNamed): number | undefined {
+function delegatedBy(told: BegunTold, job: JobNamed): number | undefined {
   return told
     .begun(streamOf({ context: job.context }))
     .findLast(({ of }) => of.kind === 'job' && sameJob(of.job, job))?.step;
 }
 
+/** A call that began a context or a job: its stream, and its step where the record holds it. */
+export interface BegunAt {
+  readonly stream: string;
+  readonly step: number | undefined;
+}
+
 /**
- * The streams of each context and job the stand `stand` of `stream` begins, its steps going to
+ * The call that began what `ran` is, a job by its context's `delegate` or a context by whichever
+ * stream's call the run says its future is of; none for a start, which no line began, or a
+ * context no record held tells of.
+ */
+export function begunAt(told: BegunTold, ran: RanBy): BegunAt | undefined {
+  if ('job' in ran) {
+    return { stream: streamOf({ context: ran.job.context }), step: delegatedBy(told, ran.job) };
+  }
+  if (!('context' in ran)) {
+    return undefined;
+  }
+  for (const stream of new Set(told.moments().map((each) => each.stream))) {
+    // The first such: a later call given the same key is handed the context already begun.
+    const call = told
+      .begun(stream)
+      .find(({ of }) => of.kind === 'instance' && of.instance === ran.context);
+    if (call !== undefined) {
+      return { stream, step: call.step };
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Each context and job the stand `stand` of `stream` begins, its steps going to
  * `to`: what the run says the futures are of, of the calls made under it, then what it stopped
  * awaiting. Under it by who called whom, never by the steps between alone: across a wait the
  * stream runs other frames meanwhile, a context's own std code begun lines before among them.
@@ -64,7 +115,7 @@ export function begunBy(
   stream: string,
   { stand, stack }: StoodOn,
   to: number,
-): readonly OfStream[] {
+): readonly LaneBegun[] {
   if (stand === undefined) {
     return [];
   }
@@ -86,7 +137,7 @@ export function begunBy(
     .begun(stream, stand.step)
     .filter(({ step }) => step <= to && isUnder(frameAt.get(step)));
   const said = [...begun.map(({ of }) => of), ...awaitedAt(told, stream, stand)];
-  return said.flatMap((each) => streamsOf(each) ?? []);
+  return said.flatMap((each) => laneOf(each) ?? []);
 }
 
 /** What `stream` stopped awaiting on the stand `stand`, where it stopped there. */

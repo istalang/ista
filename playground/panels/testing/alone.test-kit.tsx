@@ -10,6 +10,7 @@ import { emptyPageState, PageStateContext } from '../../kit/page-state.ts';
 import { usePlayground } from '../../kit/session/use-playground.ts';
 import { baseSessionOf, type FrameGiven } from '../../view/base-session.ts';
 import { RunActionsGiven, useRunActions } from '../../view/pace/controls/run-actions.ts';
+import { noPlaces } from '../../view/pace/places-asked.ts';
 import type { BasePanel } from '../built-in.ts';
 
 /** The panel over the view, with the page state a frame gives it. */
@@ -33,7 +34,7 @@ export function Alone({
   const given = useFrameGiven(say);
   onGiven?.(given);
   const session = baseSessionOf(view, id, given);
-  const actions = useRunActions(session, ownCodeShown);
+  const actions = useRunActions(session, ownCodeShown, noPlaces);
   const Panel = panel.default;
   return (
     <PageStateContext value={state}>
