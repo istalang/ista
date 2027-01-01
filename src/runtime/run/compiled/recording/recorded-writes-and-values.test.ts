@@ -265,4 +265,23 @@ describe('what a recording build of main tells', () => {
       .flatMap((event) => (event.kind === 'set' ? [event.value] : []));
     expect(sets).toMatchObject([{ kind: 'instance', name: 'k/1' }]);
   });
+  it("says a `delegate`'s future is of its job, at the call its author wrote", async () => {
+    const recorded = recordedProgram(
+      lines(
+        runtimeImport,
+        'live async fn noted(n: Int) -> Int: n + 1',
+        'ista async fn order() -> Int:',
+        '  const later = runtime.delegate noted(1)',
+        '  await later',
+        'live async fn main() -> Int: await runtime.run("k") order()',
+      ),
+    );
+    await runMain(recorded);
+    const events = recorded.events('k', 'durable');
+    const said = events.flatMap((event) => (event.kind === 'of' ? [event] : []));
+    expect(said.map(({ of }) => of)).toEqual([{ kind: 'job', job: 0 }]);
+    // Of the call `order` wrote (`at`), the std's own: the one its line holds the future of.
+    const written = events.find((event) => event.kind === 'call' && event.frame === said[0]?.frame);
+    expect(written).toMatchObject({ kind: 'call', at: expect.any(Number) });
+  });
 });

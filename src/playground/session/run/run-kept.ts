@@ -153,8 +153,7 @@ export class RunKept {
       moments: () => this.moments.told,
       outline: (stream) => this.record.outline(stream),
       stackAt: (stream, step) => this.record.framesAt(stream, step),
-      delegatedAfter: ({ context, number }) => this.calls.delegatedAfter(context, number),
-      madeBy: (context) => this.standing.madeBy(context),
+      begun: (stream, from) => this.record.begun(stream, from),
     });
   }
 

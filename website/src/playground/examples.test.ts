@@ -6,60 +6,14 @@
  * example opens on an error, refuses its start, or stops on an answer its program can't read.
  */
 
-import type { sessionTest } from '@istalang/ista/playground/testing/run';
 import { exampleBuild } from 'ista-playground/web/page-program';
 import { exampleStarted } from 'ista-playground/web/testing/example-started.test-kit';
 import { expect, it } from 'vitest';
 import { examples } from './examples.ts';
+import { played, playedOut } from './examples-played.test-kit.ts';
 import { hosts } from './hosts.ts';
 
 const isHeld = (address: string): address is keyof typeof hosts => Object.hasOwn(hosts, address);
-
-/** How each example is played: what a person answers each call left to them, and what `main` gives. */
-const played: Readonly<
-  Record<string, { readonly answers: Readonly<Record<string, string>>; readonly returned: unknown }>
-> = {
-  leave: {
-    answers: {
-      '/pkg/main.askManager(/pkg/main.LeaveRequest)': '{"approved":true,"by":"mina","note":null}',
-    },
-    returned: { kind: 'array', items: ['approved', 'approved'], length: 2 },
-  },
-  order: {
-    answers: { '/pkg/main.deliver(String, Int)': '{"_type":"Ok","value":"the door"}' },
-    returned: 'delivered to the door',
-  },
-  rollout: {
-    answers: { '/pkg/main.deploy(String, String)': '{"_type":"Ok","value":12}' },
-    returned: '2.4 is out',
-  },
-  timer: { answers: {}, returned: { kind: 'int', text: '0' } },
-};
-
-type Played = ReturnType<typeof sessionTest>;
-
-/** Answers each call left to the person as `answers` say, until the run ends; the view then. */
-async function playedOut(
-  { until, done }: Pick<Played, 'until' | 'done'>,
-  answers: Readonly<Record<string, string>>,
-): Promise<Awaited<ReturnType<Played['until']>>> {
-  const viewed = await until(
-    'a call left to the person, or the end',
-    ({ run, calls }) =>
-      run?.life === 'ended' || [...calls.values()].some(({ toAnswer }) => toAnswer),
-  );
-  if (viewed.run?.life === 'ended') {
-    return viewed;
-  }
-  await Promise.all(
-    [...viewed.calls.values()]
-      .filter(({ toAnswer }) => toAnswer)
-      .map(({ call, key }) =>
-        done({ kind: 'answer', call, outcome: { kind: 'value', json: answers[key] ?? '' } }),
-      ),
-  );
-  return playedOut({ until, done }, answers);
-}
 
 it.each(examples)('builds “$title” clean and plays it to its end', async (example) => {
   const { answers, returned } = played[example.id] ?? { answers: {}, returned: '' };

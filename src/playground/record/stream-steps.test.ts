@@ -276,6 +276,18 @@ describe('what a future is of', () => {
   /** Calls of the std's enough to push its earlier steps out of a stream of size 2. */
   const later = [call(2, 0, true), returned(2), call(3, 0, true), returned(3)];
 
+  it('says what each call held began, whenever its code said', () => {
+    const stream = streamOf(8, [
+      call(0),
+      call(1, 0, true),
+      returned(1),
+      { kind: 'of', frame: 1, of },
+      statement(0, 1),
+    ]);
+    expect([...stream.begun()]).toEqual([{ step: 1, of }]);
+    expect([...stream.begun(2)]).toEqual([]);
+  });
+
   it('stays with a value once its frame ended and both left the stream', () => {
     const stream = streamOf(2, [
       call(0),

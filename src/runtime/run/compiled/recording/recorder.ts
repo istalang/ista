@@ -57,6 +57,7 @@ import {
   unheard,
   unwind,
   unwound,
+  writtenOver,
 } from './recording.ts';
 import { resultLimits, type Showing, shownOf } from './shown.ts';
 
@@ -305,6 +306,12 @@ export class Recorder {
     if (of !== undefined && within?.makes === false && !within.isAsync) {
       within.stream.tell({ kind: 'of', frame: within.id, of });
     }
+  }
+
+  /** Code running now delegated job `job`: so is the future of the call its author wrote. */
+  delegated(job: number): void {
+    const written = writtenOver(this.#top);
+    written?.stream.tell({ kind: 'of', frame: written.id, of: { kind: 'job', job } });
   }
 
   /**

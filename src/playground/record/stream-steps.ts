@@ -399,6 +399,19 @@ export class StreamSteps {
   }
 
   /**
+   * The calls held whose code said what their futures are of (`causeOf`), whenever it did, each
+   * with its step, in the order called: what the stream's lines began, where the run knows.
+   */
+  *begun(from = 0): Iterable<{ readonly step: number; readonly of: WaitCause }> {
+    for (const { step, event } of this.#steps(from - 1)) {
+      const of = event.kind === 'call' ? this.#causes.of(event.frame) : undefined;
+      if (of !== undefined) {
+        yield { step, of };
+      }
+    }
+  }
+
+  /**
    * The steps numbered `from` to `to`, both among them, that are held; each statement with what it
    * wrote and the step that ended it (steps-read.ts).
    */

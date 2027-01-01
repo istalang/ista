@@ -12,5 +12,6 @@ tags: [playground, debts]
 
 Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `plan.md` that pays each.
 
-None open.
+## Found, no phase's yet
 
+- [ ] Under a broad run `playground/web/examples/example-picker.test.tsx` once left an unhandled rejection (`Canceled`, monaco's clipboard service on a dispatched event), failing the run with every test green; alone it passes. Found by P14, in a file it did not touch.

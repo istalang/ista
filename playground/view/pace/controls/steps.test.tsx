@@ -5,7 +5,7 @@
  * or a key, from where the context selected stands, and where the page stands by the answer.
  */
 
-import { ownCodeShown, streamOf } from '@istalang/ista/playground';
+import { ownCodeShown, type Place, streamOf } from '@istalang/ista/playground';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -16,12 +16,12 @@ import {
   looking,
   marksOf,
   movedBack,
-  nextContext,
   noPanel,
   place,
   press,
   savedMark,
   startLit,
+  stepBack,
   stepInto,
   stepOut,
   stepOver,
@@ -108,17 +108,6 @@ describe('the steps, as the session is asked', () => {
     await movedBack(1);
     expect(document.body.textContent).not.toContain('The step stopped: ');
   });
-
-  it('name the context that goes next, from where the page looks, and go to it', async () => {
-    const script = looking();
-    await movedBack(toStop);
-    const next = screen.getByRole('button', { name: nextContext });
-    expect(next.textContent).toBe('requestLeave 1');
-    fireEvent.click(next);
-    expect(script.sentOf('stepTo')).toMatchObject([
-      { way: 'context', of: { context: 'welcome' }, from: { moment: 3 } },
-    ]);
-  });
 });
 
 describe('a step into a context it makes', () => {
@@ -135,36 +124,56 @@ describe('a step into a context it makes', () => {
   });
 });
 
-describe('a step to the next context', () => {
-  it('leave the context of the place looked at for the next, whoever is selected', async () => {
-    const script = looking();
-    await movedBack(toStop);
-    // Selected in the Debugger while the page looks at a place of another's: that one would be
-    // left, the place looked at come to again at every press.
-    act(() => script.view.select({ start: 'requestLeave#1' }));
-    fireEvent.click(screen.getByRole('button', { name: nextContext }));
-    expect(script.sentOf('stepTo')).toMatchObject([
-      { way: 'context', of: { context: 'welcome' }, from: { moment: 3 } },
-    ]);
+const start = { start: 'requestLeave#1' };
+
+/** The page looking at a step of the start's last stretch, each step answered by the next of `places`. */
+function stoodInStart(places: readonly Place[] = [{ moment: 1 }]) {
+  const left = [...places];
+  const script = looking(noPanel, ({ kind }) =>
+    kind === 'stepTo' ? { result: { place: left.shift() } } : undefined,
+  );
+  const { moments, run } = script.view.get();
+  const began = { run: run?.run ?? -1, moment: moments.length - 1, step: 0 };
+  act(() => script.view.look(began));
+  return { script, began, stream: moments[began.moment]?.stream };
+}
+
+describe('a step back', () => {
+  it('undoes the step forward: the place it began at and its context, the session not asked', async () => {
+    const { script, began, stream } = stoodInStart();
+    expect(stream).toBe(streamOf(start));
+    press(stepInto);
+    await waitFor(() => expect(place()).toBe('1'));
+    expect(script.view.get().selection).toEqual({ context: 'welcome' });
+    press(stepBack);
+    expect(script.view.get().position).toEqual(began);
+    expect(script.view.get().selection).toEqual(start);
+    expect(script.sentOf('stepTo').map(({ way }) => way)).toEqual(['into']);
   });
 
-  it('never goes back in time: one gone to where it stands, before the place looked at, is the present', async () => {
-    // Nothing of another's ran after the place looked at: the session answers where the one gone
-    // to stands, a place before this one.
-    const stands = { moment: 3 };
-    const script = looking(noPanel, ({ kind }) =>
-      kind === 'stepTo' ? { result: { place: stands } } : undefined,
+  it('undoes one step after another, the last first', async () => {
+    const { script, began } = stoodInStart([{ moment: 1 }, { moment: 2, step: 1 }]);
+    press(stepOver);
+    await waitFor(() => expect(script.view.get().position).toMatchObject({ moment: 1 }));
+    press(stepOver);
+    await waitFor(() => expect(script.view.get().position).toMatchObject({ moment: 2, step: 1 }));
+    press(stepBack);
+    expect(script.view.get().position).toMatchObject({ moment: 1 });
+    press(stepBack);
+    expect(script.view.get().position).toEqual(began);
+    expect(script.sentOf('stepTo').map(({ way }) => way)).toEqual(['over', 'over']);
+  });
+
+  it('asks the session from a place no step came to, its own steps forgotten', async () => {
+    const { script, began } = stoodInStart();
+    press(stepInto);
+    await waitFor(() => expect(place()).toBe('1'));
+    // Gone elsewhere by hand: where the step began is no longer what is before this place.
+    act(() => script.view.look({ run: began.run, moment: 2, step: 1 }));
+    press(stepBack);
+    await waitFor(() =>
+      expect(script.sentOf('stepTo').map(({ way }) => way)).toEqual(['into', 'back']),
     );
-    const { moments, run } = script.view.get();
-    const last = moments.length - 1;
-    expect(moments[last]?.stream).toBe(streamOf({ start: 'requestLeave#1' }));
-    expect(last).toBeGreaterThan(stands.moment);
-    // A step of its last stretch: after everything the other context ran.
-    act(() => script.view.look({ run: run?.run ?? -1, moment: last, step: 0 }));
-    expect(script.view.get().position).toMatchObject({ moment: last, step: 0 });
-    press(nextContext);
-    await waitFor(() => expect(lit()).toMatch(contextLit));
-    expect(script.view.get().position).toBeUndefined();
   });
 });
 

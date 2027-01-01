@@ -1,15 +1,17 @@
 /**
  * A session stepped as a page steps it, for the tests of what already ran (stepping.test.ts) and of
  * what a step lets run (stepping-on.test.ts): the program they step, and the line of each place.
+ *
+ * The package's testing entry names it (../testing/run-kits.test-kit.ts), which is built from
+ * `src` alone: nothing here is taken from `test/`.
  */
 
-import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { isOfLibrary } from '../../foundation/language/names/code-owner.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import type { Site } from '../../runtime/observer/sites.ts';
 import { standStoodOn, standStoppedOn, standsOf, statementsOf } from '../history/steps/stands.ts';
 import type { Stepped, StepWay } from '../protocol/page-commands.ts';
-import { type RanBy, streamOf } from '../protocol/ran-by.ts';
+import { type RanBy, ranOf, streamOf } from '../protocol/ran-by.ts';
 import { everyPathShown, ownCodeShown } from '../protocol/seen/paths-shown.ts';
 import type { Place } from '../protocol/seen/place.ts';
 import { buildOf, linkedKit, program } from '../testing/program-build.test-kit.ts';
@@ -34,7 +36,7 @@ const slow = program(
 
 /** Nested calls of the person's, a library's call given a block of theirs, and two contexts. */
 const nested = program(
-  runtimeImport,
+  "from '/std/runtime' import * as runtime",
   "from '/std/time' import * as time",
   "from '/lib/kit/api' import each",
   'fn inner(n: Int) -> Int:',
@@ -133,7 +135,7 @@ export function session(
   };
   const wordsAt = async (place: Place | undefined) => wordsOf(await standAt(place));
   const step = (
-    way: StepWay | 'context',
+    way: StepWay,
     of: RanBy,
     from: Place | undefined,
     libraries = false,
@@ -207,7 +209,30 @@ export function session(
     }
     throw new Error(`No step stands on ${words}`);
   };
-  return { ...tested, step, at, atWords, standAt, lineAt, walked, wordsOf, wordsWalked };
+  /** Every place of what ran so far, in its order, with whose it is. */
+  const everyPlace = async (libraries = false) => {
+    const paths = libraries ? everyPathShown : ownCodeShown;
+    const { stretches } = await done({ kind: 'places', after: -1, paths });
+    const { moments } = view.get();
+    return stretches.flatMap((stretch) =>
+      stretch.places.map((place) => ({
+        place,
+        of: ranOf(moments[stretch.moment]?.stream ?? ''),
+      })),
+    );
+  };
+  return {
+    ...tested,
+    step,
+    at,
+    atWords,
+    everyPlace,
+    standAt,
+    lineAt,
+    walked,
+    wordsOf,
+    wordsWalked,
+  };
 }
 
 export const times = <Way>(count: number, way: Way): Way[] =>

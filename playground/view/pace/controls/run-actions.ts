@@ -1,38 +1,35 @@
 /**
- * What the run's buttons do, as one value (playground/README.md, Page rules): play, a debugger's steps and the next context, each with its words, its key and whether
- * it leads anywhere now.
+ * What the run's buttons do, as one value (playground/README.md, Page rules): play and a
+ * debugger's steps, each with its words, its key and whether it leads anywhere now.
  *
  * One value however many places draw the buttons: the frame makes it, binds its keys and gives it
  * to what is drawn inside (`RunActionsGiven`). A key bound by each mounted button would press
  * once per mount, and a step asked by each would answer over another's.
  */
 
-import { isPlaying, type PathsShown } from '@istalang/ista/playground';
+import { isPlaying, type PathsShown, type StepWay } from '@istalang/ista/playground';
 import { createContext, useContext } from 'react';
-import { ranWords } from '../../../kit/words/names.ts';
 import { type BaseSession, tell } from '../../base-session.ts';
 import { lookedAt } from '../../history/position.ts';
 import { usePageKey } from '../../page/page-key.ts';
 import { playOn } from '../breakpoints.ts';
-import type { PlacesHeld } from '../places-asked.ts';
 import type { ControlProps } from './control.tsx';
 import { useStepping } from './stepping.ts';
 
 /** A button of the run: what `Control` draws, but for how. */
 type RunAction = Omit<ControlProps, 'look' | 'size'>;
 
-/** The steps that stay in the context selected, in their order. */
-type StepWay = 'back' | 'over' | 'into' | 'out';
-
 export interface RunActions {
   readonly play: RunAction;
   readonly steps: Readonly<Record<StepWay, RunAction>>;
-  /** On to the next line that ran in another context, named in its words. */
-  readonly context: RunAction;
 }
 
 const said = {
-  back: { title: 'Step back', about: 'the line before, in this context', keys: 'Shift+F10' },
+  back: {
+    title: 'Step back',
+    about: 'where the last step began, or the line before',
+    keys: 'Shift+F10',
+  },
   over: {
     title: 'Step over',
     about: 'the next line in this context, calls on the line run whole',
@@ -40,7 +37,7 @@ const said = {
   },
   into: {
     title: 'Step into',
-    about: 'the first line of the function called here, or the next line',
+    about: 'the first line of what is called or started here, or the next line',
     keys: 'F11',
   },
   out: {
@@ -51,7 +48,6 @@ const said = {
 } as const satisfies Record<StepWay, Pick<RunAction, 'title' | 'about' | 'keys'>>;
 
 const ON_TO_NEXT = 'on to the next breakpoint';
-const NO_OTHER = 'No other context';
 
 /** Play or pause, as the run stands. */
 function playAction(session: BaseSession): RunAction {
@@ -81,19 +77,11 @@ function playAction(session: BaseSession): RunAction {
   };
 }
 
-/**
- * The run's buttons over `session`; `places` are those of what ran, by which the next context is
- * found, and `paths` those a step stands on.
- */
-export function useRunActions(
-  session: BaseSession,
-  places: PlacesHeld,
-  paths: PathsShown,
-): RunActions {
+/** The run's buttons over `session`; `paths` are those a step stands on. */
+export function useRunActions(session: BaseSession, paths: PathsShown): RunActions {
   const { now } = session;
-  const { step, leads, next } = useStepping(session, places, paths);
+  const { step, leads } = useStepping(session, paths);
   const isBusy = now.run?.busySince !== undefined;
-  const other = next === undefined ? undefined : ranWords(next, now);
   const stepOf = (way: StepWay): RunAction => ({
     ...said[way],
     icon: way,
@@ -103,15 +91,6 @@ export function useRunActions(
   return {
     play: playAction(session),
     steps: { back: stepOf('back'), over: stepOf('over'), into: stepOf('into'), out: stepOf('out') },
-    context: {
-      title: 'Next context',
-      about: other === undefined ? 'none runs' : `the next line that ran in another, ${other}`,
-      icon: 'context',
-      keys: 'F9',
-      words: other ?? NO_OTHER,
-      isDisabled: isBusy || !leads.context,
-      onPress: () => step('context'),
-    },
   };
 }
 
@@ -122,13 +101,12 @@ function useKeyOf({ keys, isDisabled, onPress }: RunAction): void {
 }
 
 /** Binds each of `actions` to its key, once for the page. */
-export function useRunKeys({ play, steps, context }: RunActions): void {
+export function useRunKeys({ play, steps }: RunActions): void {
   useKeyOf(play);
   useKeyOf(steps.back);
   useKeyOf(steps.over);
   useKeyOf(steps.into);
   useKeyOf(steps.out);
-  useKeyOf(context);
 }
 
 /** The run's buttons as the frame around what is drawn made them. */

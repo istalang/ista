@@ -45,12 +45,6 @@ export const onTrack =
   (stream: string): boolean =>
     sameTrack(ranOf(stream), of);
 
-/** Whether `stream` is of another track than `of`: another context's line to go to. */
-export const ofAnotherTrack =
-  (of: RanBy) =>
-  (stream: string): boolean =>
-    !onTrack(of)(stream);
-
 /**
  * Whether `stream` is another stream of the track of `of`: a context's jobs beside its own code,
  * whose lines a step of it walks as one (the canvas, A job's work).

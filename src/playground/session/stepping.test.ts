@@ -5,7 +5,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { statementsOf } from '../history/steps/stands.ts';
-import { ranOf, streamOf } from '../protocol/ran-by.ts';
+import { streamOf } from '../protocol/ran-by.ts';
 import {
   everyPathShown,
   ownCodeShown,
@@ -17,8 +17,6 @@ import { closedAfterEach } from './record/statement-record.test-kit.ts';
 import { a, main, session, times } from './stepping.test-kit.ts';
 
 const testing = closedAfterEach(afterEach);
-const ofContext = /^context:/u;
-const line19Or20 = /^(?:19|20)\.?$/u;
 
 /** The program run to its end, whatever a step finds already ran. */
 async function ran() {
@@ -103,17 +101,6 @@ describe('stepping over what already ran', () => {
     const { walked } = await ran();
     const lines = await walked(times(4, 'over'), a, undefined);
     expect(lines).toEqual(['19', '11', '12.', '13.']);
-  });
-
-  it('goes to the next line another context runs, and to the next after it', async () => {
-    const { at, step, lineAt, view } = await ran();
-    const from = await at(main, 20);
-    const first = await step('context', main, from);
-    const { stream } = view.get().moments[first.place?.moment ?? -1] ?? { stream: '' };
-    expect(stream).toMatch(ofContext);
-    expect(await lineAt(first.place)).toMatch(line19Or20);
-    const next = await step('context', ranOf(stream), first.place);
-    expect(view.get().moments[next.place?.moment ?? -1]?.stream).not.toBe(stream);
   });
 
   it('stands at the last of what is over, and says nothing is left', async () => {

@@ -23,7 +23,6 @@ import { type BaseSession, tell } from '../../view/base-session.ts';
 import { PathsShownContext } from '../../view/history/paths-shown.ts';
 import { lookBack, lookedAt, newestPlace } from '../../view/history/position.ts';
 import { Control } from '../../view/pace/controls/control.tsx';
-import { useRunActionsGiven } from '../../view/pace/controls/run-actions.ts';
 import { RunButtons } from '../../view/pace/controls/run-buttons.tsx';
 import { hasRan, hideReturnedKey, nothingShown } from '../../view/ran.ts';
 import { runEnd } from '../../view/run.ts';
@@ -137,7 +136,6 @@ function Controls({
   readonly code: CodeLooked;
 }): ReactNode {
   const { now } = session;
-  const actions = useRunActionsGiven();
   const replayed = lookedAt(now);
   const mode = modeOf(session, replayed !== undefined);
   const isHeldBack = isPaused(now) && replayed === undefined;
@@ -154,8 +152,6 @@ function Controls({
         role="group"
       >
         <RunButtons size="bar" />
-        <Apart />
-        <Control {...actions.context} />
         <Apart />
         <Control
           about="the newest place, nothing run"

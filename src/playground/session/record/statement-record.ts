@@ -56,7 +56,7 @@ import type {
   VariablesAnswer,
 } from '../../protocol/record/record-protocol.ts';
 import type { PathsShown } from '../../protocol/seen/paths-shown.ts';
-import type { TimeTold } from '../../protocol/values/time-told.ts';
+import { type TimeTold, timeTold } from '../../protocol/values/time-told.ts';
 import type { FrameHeld } from '../../record/calls-held.ts';
 import { type StepsKept, type StreamState, StreamSteps } from '../../record/stream-steps.ts';
 import { fieldsLogged } from './log-fields.ts';
@@ -94,6 +94,12 @@ interface Kept {
   calls: Map<number, number>;
   /** The modules a line of was begun in since they were last taken (`linesBegun`). */
   readonly begun: Set<string>;
+}
+
+/** A call of a stream's and what it began: a context, a job, anything its future is of. */
+export interface Begun {
+  readonly step: number;
+  readonly of: Awaited;
 }
 
 /** Where a stream stands: its last step, and the line of the person's code it is at. */
@@ -336,6 +342,23 @@ export class StatementRecord {
       first: kept.stream.span.first,
       steps: kept.stream.read(from, to).map((read) => stepRead(read, reading)),
     };
+  }
+
+  /**
+   * What the calls `stream` made from its step `from` on began, each with its step, as far as
+   * the run says what their futures are of (stream-steps.ts `begun`), in the order called. A
+   * call says it whenever its code comes to: `runtime.once` names its context some turns after
+   * it was called. None for a stream not kept, or with no build's names.
+   */
+  begun(stream: string, from = 0): readonly Begun[] {
+    const kept = this.#streams.get(stream);
+    const reading = kept && this.#reading(kept);
+    return reading === undefined || kept === undefined
+      ? []
+      : Array.from(kept.stream.begun(from), ({ step, of }) => ({
+          step,
+          of: reading.awaited(timeTold(of)),
+        }));
   }
 
   /**

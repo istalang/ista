@@ -59,18 +59,13 @@ export interface Crashed {
   readonly message: string;
 }
 
-/** A delegation, and where its context stood in its own record as it made it. */
-interface Delegated extends Delegation {
-  readonly after: number | undefined;
-}
-
 export class Calls {
   readonly #seams: CallSeams;
   readonly #calls = new Map<number, CallShown>();
   /** The calls answered and held, in the order they were. */
   readonly #held: number[] = [];
   /** Where each delegated job's `delegate` stood, by its instance and number. */
-  readonly #delegations = new Map<string, Delegated>();
+  readonly #delegations = new Map<string, Delegation>();
   /** The calls each job's live code made, every attempt's, in order: a wait on the job is on the last not let go of. */
   readonly #madeBy = new Map<string, number[]>();
   /** How many calls stand in each state, counted as they change: asked at every pace. */
@@ -177,20 +172,8 @@ export class Calls {
     return authorSite ?? site;
   }
 
-  /**
-   * The last step the context `context` had run of its own as it delegated its job `number`: the
-   * line that did is at it or before, so a step over that line ran the job whole.
-   */
-  delegatedAfter(context: string, number: number): number | undefined {
-    return this.#delegations.get(jobKey(context, number))?.after;
-  }
-
   delegated(delegation: Delegation): void {
-    const { ran } = this.#seams.where({ context: delegation.instance });
-    this.#delegations.set(jobKey(delegation.instance, delegation.job), {
-      ...delegation,
-      after: ran?.step,
-    });
+    this.#delegations.set(jobKey(delegation.instance, delegation.job), delegation);
   }
 
   called({ call, key, arguments: passed, by, waits, fills, ...stood }: Called): void {

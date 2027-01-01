@@ -146,6 +146,7 @@ function contextsOf(run: Run, { observer }: CapabilitySeams): NativeContexts {
     jobBegan: (job) => run.executions.beganJob(run.world.jobBegan(run, job)),
     delegated: (job) => {
       run.executions.awaitsJob(job);
+      run.recorder?.delegated(job);
       if (observer !== undefined) {
         // Where its `delegate` stands is read now, off the stack; a discarded segment's never leaves.
         const { traces } = run;

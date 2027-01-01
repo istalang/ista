@@ -73,6 +73,20 @@ export function isUnderTold({ parent }: FrameNote): boolean {
   return caller !== undefined;
 }
 
+/**
+ * The call an author wrote that `frame` runs under: the std's one under a frame of the program's
+ * own packages; none where the author's own code is `frame`, or where that call is not told.
+ */
+export function writtenOver(frame: FrameNote | undefined): FrameNote | undefined {
+  let written = frame;
+  while (written?.parent?.makes === false) {
+    written = written.parent;
+  }
+  return written?.makes === false && written.toldAt !== undefined && !written.ended
+    ? written
+    : undefined;
+}
+
 export class Recording {
   readonly #listener: (event: RecordEvent) => void;
   /** Whether its runs are durable ones, each read back from the last commit where one fails. */

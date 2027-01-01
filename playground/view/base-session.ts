@@ -56,6 +56,11 @@ export interface BaseSession extends PageSession, FrameGiven {
   readonly there: Viewed;
   /** The view at the present, wherever the page looks: the frame's own, and what is done now. */
   readonly now: Viewed;
+  /**
+   * The view as it is by the time it is asked, past what this render read: for what is done once
+   * an answer came, when more was heard and the page may have moved.
+   */
+  readonly latest: View['get'];
   /** Any command of a page to the session; a plug-in's panel reaches its own host half alone. */
   readonly command: View['send'];
   /** Moves the place looked at; into the past by `lookBack` (history/position.ts), which pauses. */
@@ -76,6 +81,7 @@ export function baseSessionOf(
     ...pageSessionOf(view, panel, front),
     there: viewedThere(view.get()),
     now: view.get(),
+    latest: view.get,
     command: view.send,
     look: view.look,
     say,
