@@ -3,8 +3,8 @@ description: debts the playground task made or found that are still open, by the
 owner: toolchain
 status: active
 applies_to: playground base
-last_verified: 2026-12-31
-last_updated: 2026-12-31
+last_verified: 2027-01-01
+last_updated: 2027-01-01
 tags: [playground, debts]
 ---
 
@@ -12,5 +12,5 @@ tags: [playground, debts]
 
 Open ones alone: a paid line is deleted, not ticked. Grouped by the phase of `plan.md` that pays each.
 
-## Filed by the merge review
+None open.
 
