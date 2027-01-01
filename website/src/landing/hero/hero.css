@@ -79,6 +79,18 @@ h1 {
   margin-top: 2.25rem;
 }
 
+.primary-link {
+  padding: 0.85rem 1.25rem;
+  border-radius: 0.65rem;
+  background: var(--ice);
+  color: var(--ground);
+  font-weight: 600;
+}
+
+.primary-link:hover {
+  background: var(--ice-light);
+}
+
 .quiet-link {
   padding: 0.85rem 1.1rem;
   color: var(--ink);
