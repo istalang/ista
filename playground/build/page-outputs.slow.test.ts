@@ -4,6 +4,7 @@
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { pageFiles, readPageOutputs } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import { distRoot } from '../../test/built-modules.test-kit.ts';
@@ -77,6 +78,17 @@ describe('what the package ships of the page', () => {
       expect(carried).not.toContain(theirs);
     }
     expect(carried.length).toBeLessThan(pageBudget);
+  });
+
+  it('is built for production whatever environment built it: no development JSX, no path of the machine', () => {
+    const built = readdirSync(builtPage, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.js'))
+      .map(read)
+      .join('\n');
+    // The development transform calls `jsxDEV`, which a production React leaves undefined, and
+    // writes each element's source file beside it.
+    expect(built).not.toContain('jsxDEV');
+    expect(built).not.toContain(fileURLToPath(new URL('..', distRoot())));
   });
 
   it('ships the kit as a library that brings no React of its own, with its declarations', () => {

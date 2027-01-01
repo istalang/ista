@@ -218,6 +218,9 @@ The root's `npm run build` builds the package, then this workspace on it, straig
 `dist/playground-page/`: the page (`vite.config.ts`), then the kit as a library with its
 declarations (`vite.kit.config.ts`, `tsconfig.kit.json`).
 
+- Always for production, whatever environment builds it: the build script pins `NODE_ENV`,
+  since verify's slow tier builds under vitest, whose `test` would leave a `dist` with React's
+  development JSX and the builder's own paths in it.
 - The page, at fixed names: `index.html`, `page.js`, `page.css`. `index.html` carries no import
   map: `ista dev` writes it in. It links its icon, the brand's symbol (`brand/symbol.svg`), which
   the build puts beside it: a browser given none asks the server's root, where nothing is served.

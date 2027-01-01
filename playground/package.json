@@ -15,7 +15,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build --logLevel warn && vite build --logLevel warn --config vite.kit.config.ts && tsc -p tsconfig.kit.json",
+    "build": "export NODE_ENV=production && vite build --logLevel warn && vite build --logLevel warn --config vite.kit.config.ts && tsc -p tsconfig.kit.json",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
