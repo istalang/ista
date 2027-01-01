@@ -1,6 +1,47 @@
 ---
 status: done
 ---
+PHASE p2b (reopened: merge review 1, `ista dev` and the local shell) — done
+
+Every point held. Bug fixes went red, then green.
+
+SHIPPED:
+- **Correctness 1** (`page/local/language-link.ts`): what is yet to post and whether a post is on its way are a connection's own (`postsInOrder(fetch, connection)`), so a post that outlives its connection is nothing to the next. A connection the link cut counts as lost: a refused post (413) waits 300 ms, then 600, up to 5 s, where it reconnected with no pause. The server counts as reached once a connection ended uncut, no longer as it opens. New `language-link.test.ts`, over a scripted server.
+- **Quality 5**: one loop, `followed` in `line-stream.ts`; `http-transport.ts` and `language-link.ts` give it what one stream does. `untilShown` is private to it.
+- **Correctness 7** (`dev-playground.ts`): the first build, the first reading and the server are one step whose failure stops what was started. Test: a folder of tokens that can't be made, the runner killed.
+- **Correctness 13** (`playground/local/disk-edits.ts`): `listing()` is taken as the disk is asked, and says nothing of a file whose save was answered since. The shell asks through it.
+- **Quality 2**: `LocalShell.dispose` deleted with what only it used (`DiskEdits.stop`, the stops of `askedAsDiskMoves`).
+- **Quality 1**: `dev.ts`'s banner says the page edits and saves, and that a change builds nothing.
+- `playground/README.md`: breakpoints last as long as the page under `ista dev`; `editor/` listed; the frame's `source` no longer called a reader.
+- Debts, ticked in debts.md:
+  - path in folder: `isAtOrIn` (`dev/folder-paths.ts`) at the three sites. `watched-folders.ts`'s `relative(...)` spelling passed a folder named `..x`.
+  - a failing panel: a failed bundle notes where its import looked and found nothing (`missed`: the place named and its folder, or the package's folder among each `node_modules` up), so it is current as a good one is and bundled again only once something there moved. `Bundled.failed` and the list of files read beside the reading are gone.
+  - `DiskEdits` `#rebase`: the base is the disk's text as the page holds it, through a new seam `EditedTexts.asHeld` (the shell's: a document of no address); `read` compares by it too, so a file with a byte order mark another wrote as the page has it is no conflict.
+
+DEVIATED:
+- `src/cli/commands/dev` held 11 entries with `folder-paths.ts`, over the cohesion limit: `guard.ts` and `token.ts` moved to `dev/admission/` (cited in `docs/arch/playground.md`).
+- `dev-playground.ts` `startedPlayground` outgrew the lint's 50 lines: `panelsListed` extracted.
+
+PLAN IMPACT:
+- `EditedTexts` has `asHeld`; whoever makes a `DiskEdits` gives it.
+- A panel's bundle that fails for a cause no path tells (none known) would stand until a file it read moves: re-saving the panel's file bundles it again.
+
+DEFERRED: none.
+DEBT FILED: none.
+
+FLOOR: typecheck (root, playground, examples), lint, depcruise, knip, cohesion, citations; quick tests of `src/playground/page`, `src/cli/commands/dev`, `playground/local`, `playground/frame` (416 passed before the last move, `src/cli/commands/dev` 73/73 after). No slow or nightly suite, by the brief: `dev.slow.nightly.test.ts` and `local/dev-page.slow.nightly.test.ts` cover the link and the shell in a browser and did not run.
+
+QA: skipped by the lead's brief.
+REVIEW: skipped by the lead's brief.
+
+RISK:
+- The link's reconnect and the shell's listing in a real browser: the nightly tests above.
+- `missed` notes folders; a folder's stamp is trusted to move when an entry is made in it (the test makes `label.tsx` for `./label`).
+
+---
+
+# The reopening before (the favicon)
+
 PHASE p2b (reopened: the favicon of `ista dev`'s page) — done
 
 SHIPPED:
