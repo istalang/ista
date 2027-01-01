@@ -802,3 +802,21 @@ ruled Step out "works the same".
 Yours to ask for.
 
 **Shows in.** `reports/p17.md`, the step tests.
+
+## Final QA round 14: two rulings
+
+**Question 1.** Step back from a context's first place: stay (disabled), or go to the line that
+began it?
+
+**Decided.** It goes to the line that began the context, as a job's does. At a run's first place
+Step back is disabled.
+
+**Why.** You asked that Step back return exactly to where a step began; Step into from that
+line is what lands on the context's first place.
+
+**Question 2.** A delegated result ready before its parent awaits it had no return line.
+
+**Decided.** The return line is drawn from the return mark to where the parent goes on with the
+result, however long before it was ready (plan.md § P16, first criterion).
+
+**Alternative.** No line when the result waited. **Shows in.** P16 and P17 reports.
