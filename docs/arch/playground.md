@@ -294,14 +294,16 @@ is a row to press.
   enter no job at all: a line awaiting the future of a job delegated lines before is gone over to
   the next line of the one stepping, where back enters a job that ran between. A start has none
   of the lines of the jobs it serves.
-- **Into enters what its stand begins** (`session/run/places-stepped.ts`): a stand that holds the
-  future of a context or of a job which had not begun by the place stood at is entered at that
-  one's first stand, the page selecting it, however many lines of the one stepping ran before it
+- **Into enters what its stand begins** (`session/run/places-stepped.ts`): a stand that begins or
+  awaits a context or a job which had not begun by the place stood at is entered at that one's
+  first stand, the page selecting it, however many lines of the one stepping ran before it
   began. So `runtime.once("k") f()` and `runtime.delegate f()` are entered, with a block or
   without, awaited or kept for later, each turn of a loop into its own, as is the `await` of one
-  still to begin. Which it holds is read off the record's values (`session/record/futures-held.ts`),
-  those the stream held first at that stand before any handed on: a call that makes a context
-  says so nowhere else, and an async call's return is the end of its body. Its own call's code,
+  still to begin. What a stand begins is what the run says: the record tells what the future of
+  each call made under it is of (The record, `of`), a `delegate`'s of its job as a `once`'s of
+  its context; what it awaits is what its stream stopped on there. Never read off the futures a
+  stand holds: a line that hands one on (an array pushed to, a loop over them) begins nothing.
+  Its own call's code,
   where shown, is entered first. One begun before is passed, as over and out pass all. One not
   begun is waited for while the run goes on, and given up for the stepper's next line where it
   ran no stand shown or nothing is left to let it begin.
@@ -332,12 +334,14 @@ is a row to press.
   no rule of the record can say where a step came from. Held by a property over random programs
   and the examples' runs: a walk of steps, then as many back, passes the same places in reverse.
 - **From a place no step came to** (clicked, dragged or played to) **back is the session's: where
-  a step over comes from,** the rule of the steps read the other way. The stand before in the
-  frame stood in; a stand whose call returned or which stopped after it, that stand about to
-  run; a function that waited while its caller went on, where the stream stood still before it
-  went on, else its own line before; in a job, the job's own steps, then the stand that
-  delegated it. Held by a property too: back from any place over comes to, then over, is the
-  place again (own code shown; `docs/work/playground/debts.md` for a library's).
+  a step over comes from,** found by the step itself, never by a rule of its own: of the places
+  before, in the stream stood in and for a context its jobs', the nearest from which a step over
+  comes here, where its stand began (`PlacesStepped`, a bounded look back, it being nearly
+  always the place before). Where no step over comes (a function's or a job's first line, a
+  place past its stand), it is the stand before in the frame stood in or its caller's, the
+  stand stood past about to run, and from a job's first the stand that delegated it. Held by a
+  property: back from any place over comes to, then over, is the place again, with the
+  program's own code shown and with every path.
 - **The page stands where the answer says** (`playground/view/pace/controls/stepping.ts`),
   that context selected. A step stopped short leaves it at the present, saying why in a note over the
   page, which moves nothing under it and is gone once the page is of another place, run or build.
@@ -433,7 +437,8 @@ job, by which a job's context learns its parent.
 - **A library call's future is of what the call comes to await,** read off who awaits whom
   (`Recorder.awaits`), never off whose code began it: a loop serving several callers is begun
   under the first of them. A plain call that makes a future and gives it on (`time.delay`) is
-  told as it makes it (`made`).
+  told as it makes it (`made`), and a `delegate` as it delegates, of its job, at the call its
+  author wrote (`delegated`): so a line says what it began, which a step into enters.
 - **A run cannot outrun its session:** the runner tells a stream at a bounded rate and size, and
   one that told more than is kept meanwhile as it stands, whole (`runner/told-record.ts`), since an
   endless loop never hears its session and a flood starved its stop.

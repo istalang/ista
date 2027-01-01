@@ -17,23 +17,27 @@
  *   calls: a line is run whole, its jobs with it, and only a step into enters them. Nor, over or
  *   out, into any job at all: a line that awaits the future of a job delegated lines before is
  *   gone over to the next line of the one stepping (the human's ruling).
- * - **Back is where a step over comes from,** the one rule read the other way: to where the
- *   stream last stopped, where over from the stop comes here (a function that waited, its caller
- *   gone on meanwhile, is come back into from the stop, not from its own line before); from a context's
- *   line to the last of a job that ran between, since over comes from a job's end to its
- *   context's line; within a job by the job's own steps alone, never to another job's that ran
- *   between, since no step over comes into a job; and from a job's first stand to the stand that
- *   delegated it, where a step into enters it.
- *   Nor to a line behind the place looked at (`StepAsked.after`): a context stepped from where
- *   it waits goes on by its own wait, whatever its job ran since it stood there.
- * - **A step into enters what its stand begins** (the human's ruling): a stand that holds the
- *   future of a context or of a job which had not begun by the place stood at is entered at the
+ * - **Back is where a step over comes from,** found by the step over itself, the one rule, never
+ *   by one of its own: of the places before the one stood on, the nearest from which a step
+ *   over comes to it, at the place its stand began where that stand has several (a call that
+ *   returned to it). Looked for in the stream stood in, and for a context in its jobs too,
+ *   since over comes from a job's end to its context's line, and into no job. Rejected: the
+ *   rule read the other way, case by case (the stream's last stop, a frame resumed after its
+ *   caller went on, a job between), which missed what each new shape of run added.
+ *   Where no step over comes (a function's first line, a place past its stand, nothing near
+ *   enough) it is the stand before by the rule of one stream, and from a job's first stand the
+ *   stand that delegated it, where a step into enters it.
+ *   A step forward lands on no line behind the place looked at (`StepAsked.after`): a context
+ *   stepped from where it waits goes on by its own wait, whatever its job ran since.
+ * - **A step into enters what its stand begins** (the human's ruling): a stand that begins or
+ *   awaits a context or a job which had not begun by the place stood at is entered at the
  *   first stand that context or job begins, however many lines of the one stepping ran before
  *   it did. So `runtime.once("k") f()` and `runtime.delegate f()` are entered, with a block or
  *   without, awaited or kept for later, each turn of a loop into its own; and so is the `await`
- *   of one made lines before that has yet to begin. Which it holds is read off the record: the
- *   futures among what the stand's steps were given, changed and returned (`Seams.futuresIn`),
- *   the first such, since a call that makes a context says so nowhere else. Where the stand's
+ *   of one made lines before that has yet to begin. What a stand begins is what the run says
+ *   the futures of the calls it made are of (`Seams.begun`: `runtime.once` and `delegate`
+ *   say so in the record), never a future it merely holds or hands on; what it awaits is what
+ *   its stream stopped on there. Where the stand's
  *   own call is of code shown, that is entered first, as any call's. One that began before the
  *   place stood at is passed, as over and out pass all of them. One that has not begun is
  *   waited for while the run goes on, and given up for the next line of the one stepping where
@@ -47,6 +51,7 @@
 
 import { among, lastMomentOf, placesOf, stoodAtEnd, stoodFrom } from '../../history/places.ts';
 import type { FrameOf } from '../../history/steps/calls-told.ts';
+import { isOnLinesOf } from '../../history/steps/spots.ts';
 import {
   type Stand,
   type StepOutline,
@@ -75,7 +80,8 @@ import type { Awaited } from '../../protocol/awaited.ts';
 import type { StepAsked, StepWay, StretchPlaces } from '../../protocol/page-commands.ts';
 import { type JobNamed, type RanBy, ranOf, streamOf, trackOf } from '../../protocol/ran-by.ts';
 import type { PathsShown } from '../../protocol/seen/paths-shown.ts';
-import type { Place } from '../../protocol/seen/place.ts';
+import { isSamePlace, type Place } from '../../protocol/seen/place.ts';
+import type { Begun } from '../record/statement-record.ts';
 
 interface Seams {
   /** Every moment told of the run, by its number. */
@@ -84,18 +90,24 @@ interface Seams {
   readonly outline: (stream: string) => readonly StepOutline[];
   /** The stack of a stream at a step, innermost first. */
   readonly stackAt: (stream: string, step: number) => readonly FrameOf[];
-  /** The last step a job's context had run of its own as it delegated the job. */
-  readonly delegatedAfter: (job: JobNamed) => number | undefined;
-  /** What the futures are of that the steps `from` to `to` of a stream hold, in their order. */
-  readonly futuresIn: (stream: string, from: number, to: number) => readonly Awaited[];
+  /** What the calls a stream made from its step `from` on began, each with its step, where the run says. */
+  readonly begun: (stream: string, from?: number) => readonly Begun[];
 }
 
-/** The streams of what `given` is the future of, a context's with its jobs' or one job's; none of anything else. */
-function streamsOf(given: Awaited | undefined): ((stream: string) => boolean) | undefined {
-  if (given?.kind === 'instance') {
+/**
+ * How many places before the one stood on a step back looks through for where over comes from:
+ * it is nearly always the place before, or the one before that, and a run has places without end.
+ */
+const placesSearched = 64;
+
+type OfStream = (stream: string) => boolean;
+
+/** The streams of what `given` is the future of, a context's with its jobs' or one job's, whichever attempt; none of anything else. */
+function streamsOf(given: Awaited): OfStream | undefined {
+  if (given.kind === 'instance') {
     return onTrack({ context: given.instance });
   }
-  const job = given?.kind === 'job' ? given.job : undefined;
+  const job = given.kind === 'job' ? given.job : undefined;
   return (
     job &&
     ((stream) => {
@@ -107,18 +119,11 @@ function streamsOf(given: Awaited | undefined): ((stream: string) => boolean) | 
 
 /**
  * What `way` runs whole of its own stream, from `standing` to the step `landed` on: the line
- * stood on and all it calls, or back, the line come to and the line stood on as far as it had run
- * by then (stood where it returned, its jobs are behind it as the come-to line's are). Into runs
- * nothing whole.
+ * stood on and all it calls. Into runs nothing whole.
  */
 function ranWhole(way: StepWay, standing: StoodOn, landed: number | undefined): Steps | undefined {
   const stood = standing.stand?.step ?? 0;
-  if (way === 'into') {
-    return undefined;
-  }
-  return way === 'back'
-    ? { from: landed ?? stood, to: Math.max(stood - 1, standing.after) }
-    : { from: stood, to: (landed ?? Number.POSITIVE_INFINITY) - 1 };
+  return way === 'into' ? undefined : { from: stood, to: (landed ?? Number.POSITIVE_INFINITY) - 1 };
 }
 
 /** A stand another stream began, as a step looks for one. */
@@ -151,11 +156,68 @@ export class PlacesStepped {
    * off, what its stand made and has not begun is not waited for: nothing is left to let it.
    */
   of(asked: StepAsked, waits = true): Place | undefined {
-    const { way, of, from, paths } = asked;
+    return asked.way === 'back'
+      ? (this.#overComesFrom(asked) ?? this.#before(asked))
+      : this.#forward(asked, waits);
+  }
+
+  /**
+   * Where a step back stands from a place no step over comes to (the banner): the stand before
+   * by the rule of one stream, and from a job's first the stand that delegated it.
+   */
+  #before(asked: StepAsked): Place | undefined {
+    const { stream, landed } = this.#ownStep(asked);
+    if (landed !== undefined) {
+      return this.#placeAt(stream, standsShown(this.#seams.outline(stream), asked.paths), landed);
+    }
+    const own = ranOf(stream);
+    return 'job' in own && asked.from !== undefined
+      ? this.#delegatedAt(own.job, asked.from, asked.paths)
+      : undefined;
+  }
+
+  /**
+   * The place before the one `asked` stands on from which a step over comes to it (the banner),
+   * the nearest such among the last `placesSearched` of what it may come from: the stream stood in, and
+   * for a context its jobs too, no step over coming into a job. None where no such place is,
+   * as at a function's or a job's first line, or where it stands on no place.
+   */
+  #overComesFrom({ of, from, paths }: StepAsked): Place | undefined {
+    if (from === undefined) {
+      return undefined;
+    }
+    const moments = this.#seams.moments();
+    const stream = streamOf(this.stoodBy({ of, from }));
+    const isBefore = 'job' in ranOf(stream) ? (each: string) => each === stream : onTrack(of);
+    const places = this.all({ after: -1, paths }).flatMap((stretch) =>
+      isBefore(moments[stretch.moment]?.stream ?? '') ? stretch.places : [],
+    );
+    const stood = places.findIndex((place) => isSamePlace(place, from));
+    const before = places.slice(Math.max(0, stood - placesSearched), Math.max(0, stood));
+    const comesHere = (place: Place) => {
+      const over = this.#forward({ way: 'over', of, from: place, paths }, false);
+      return over !== undefined && isSamePlace(over, from);
+    };
+    const nearest = before.findLast(comesHere);
+    // Of one stand's places, where it began and where its calls returned, the first: the line
+    // about to run is what a step over went from.
+    const stand = nearest && this.#standKey(nearest);
+    return nearest && before.find((place) => this.#standKey(place) === stand && comesHere(place));
+  }
+
+  /** The stand the place `place` is on, with its stream: what tells one stand's places from another's. */
+  #standKey(place: Place): string {
+    const stream = this.#seams.moments()[place.moment]?.stream ?? '';
+    const { stand } = this.#standing(stream, this.#seams.outline(stream), place);
+    return `${stream} ${stand?.step}`;
+  }
+
+  /** Where the step forward `asked` stands, by what ran so far. */
+  #forward(asked: StepAsked, waits: boolean): Place | undefined {
+    const { of, from, paths } = asked;
     const own = this.#ownStep(asked);
     const { stream, standing, landed } = own;
-    const steps = this.#seams.outline(stream);
-    if (standing === nowhere && way !== 'back' && 'job' in ranOf(stream)) {
+    if (standing === nowhere && 'job' in ranOf(stream)) {
       const began = from ?? this.#seams.moments().find((each) => each.stream === stream);
       return began && this.#standOf({ of: onTrack(of), moment: began.moment - 1, paths });
     }
@@ -163,19 +225,14 @@ export class PlacesStepped {
     if (made !== undefined && (made.place !== undefined || waits)) {
       return made.place;
     }
-    const stands = standsShown(steps, paths);
-    const atStand = landed === undefined ? undefined : this.#placeAt(stream, stands, landed);
-    // A stand the stream stopped on is the stop: only past another is a stop looked for.
-    const inOwn =
-      atStand?.step === undefined && atStand !== undefined
-        ? atStand
-        : (this.#stopBefore(asked, own) ?? atStand);
+    const stands = standsShown(this.#seams.outline(stream), paths);
+    const inOwn = landed === undefined ? undefined : this.#placeAt(stream, stands, landed);
     const beside = this.#beside(asked, own);
     if (inOwn === undefined || beside === undefined) {
       return inOwn ?? beside;
     }
     // Two streams share no moment, so their places are in the order of their moments.
-    return inOwn.moment < beside.moment === (way === 'back') ? beside : inOwn;
+    return beside.moment < inOwn.moment ? beside : inOwn;
   }
 
   /** Whether `asked` waits for what its stand made, which has not begun (the banner). */
@@ -193,43 +250,7 @@ export class PlacesStepped {
     return { way, stream, standing, landed: stepLanded(steps, standing, way, paths) };
   }
 
-  /**
-   * Where the stream of the step back `own` last stood still, where a step over from there comes
-   * to the stand stepped from (the banner): what set it going again, or where it had stopped.
-   * None where over comes elsewhere from both, or the stream stood on the stand `own` landed on
-   * since.
-   */
-  #stopBefore(
-    { from, paths }: StepAsked,
-    { way, stream, standing, landed }: OwnStep,
-  ): Place | undefined {
-    const stood = standing.stand;
-    if (way !== 'back' || from === undefined || stood === undefined) {
-      return undefined;
-    }
-    const moments = this.#seams.moments();
-    const going = moments.findLast(
-      (each) =>
-        each.stream === stream &&
-        each.moment < from.moment &&
-        each.step !== undefined &&
-        each.step < stood.step,
-    );
-    if (going?.step === undefined || going.step < (landed ?? -1)) {
-      return undefined;
-    }
-    const stopped = ownerOf(moments, stream, going.step);
-    const steps = this.#seams.outline(stream);
-    return [
-      { moment: going.moment },
-      ...(stopped === undefined ? [] : [this.#stoppedAt(stopped)]),
-    ].find(
-      (place) =>
-        stepLanded(steps, this.#standing(stream, steps, place), 'over', paths) === stood.step,
-    );
-  }
-
-  /** The nearest stand another stream of the track began, for the step `own` of one (the banner). */
+  /** The next stand another stream of the track began, for the step forward `own` of one (the banner). */
   #beside(
     { from, after, paths }: StepAsked,
     { way, stream, standing, landed }: OwnStep,
@@ -237,26 +258,25 @@ export class PlacesStepped {
     if (from === undefined) {
       return undefined;
     }
-    const back = way === 'back';
-    const own = ranOf(stream);
-    if (back && 'job' in own) {
-      // No step over comes into a job: back in one is by its own steps, then to what began it.
-      return landed === undefined ? this.#delegatedAt(own.job, from, paths) : undefined;
-    }
-    const isBeside = besideOnTrack(own);
+    const isBeside = besideOnTrack(ranOf(stream));
     const whole = ranWhole(way, standing, landed);
-    // Forward, only a step into enters a job: over and out come to a line of the one stepping,
-    // or from a job's end to its context's. Back, a context's line is come to from a job's end.
-    const enters = back || way === 'into';
+    // Only a step into enters a job: over and out come to a line of the one stepping, or from a
+    // job's end to its context's.
     return this.#standOf({
       of: (each) =>
         isBeside(each) &&
-        (enters || !('job' in ranOf(each))) &&
+        (way === 'into' || !('job' in ranOf(each))) &&
         !this.#isDelegatedIn(each, stream, whole),
-      moment: back ? from.moment : Math.max(from.moment, after?.moment ?? -1),
+      moment: Math.max(from.moment, after?.moment ?? -1),
       paths,
-      back,
     });
+  }
+
+  /** The step of the call of its context's that delegated `job`, where the record holds it. */
+  #delegatedBy(job: JobNamed): number | undefined {
+    return this.#seams
+      .begun(streamOf({ context: job.context }))
+      .findLast(({ of }) => of.kind === 'job' && of.job?.number === job.number)?.step;
   }
 
   /**
@@ -266,8 +286,8 @@ export class PlacesStepped {
   #delegatedAt(job: JobNamed, from: Place, paths: PathsShown): Place | undefined {
     const context = streamOf({ context: job.context });
     const stands = standsShown(this.#seams.outline(context), paths);
-    const after = this.#seams.delegatedAfter(job);
-    const stand = after === undefined ? undefined : stands.findLast(({ step }) => step <= after);
+    const by = this.#delegatedBy(job);
+    const stand = by === undefined ? undefined : stands.findLast(({ step }) => step <= by);
     return stand === undefined
       ? this.#standOf({ of: (each) => each === context, moment: from.moment, paths, back: true })
       : this.#placeAt(context, stands, stand.step);
@@ -297,10 +317,9 @@ export class PlacesStepped {
       return undefined;
     }
     const moments = this.#seams.moments();
-    for (const held of this.#seams.futuresIn(stream, stand.step, (landed ?? last + 1) - 1)) {
-      const isMade = streamsOf(held);
-      const told = moments.filter((each) => isMade?.(each.stream));
-      if (isMade !== undefined && !told.some((each) => each.moment <= from.moment)) {
+    for (const isMade of this.#begunBy(stream, stand, (landed ?? last + 1) - 1)) {
+      const told = moments.filter((each) => isMade(each.stream));
+      if (!told.some((each) => each.moment <= from.moment)) {
         const place = this.#standOf({ of: isMade, moment: from.moment, paths });
         const hasRun = told.some((each) => each.step !== undefined);
         return place === undefined && hasRun ? undefined : { place };
@@ -309,14 +328,32 @@ export class PlacesStepped {
     return undefined;
   }
 
+  /**
+   * The streams of each context and job the stand `stand` of `stream` begins, its steps going to
+   * `to`: what the run says its calls' futures are of, then what it stopped awaiting.
+   */
+  #begunBy(stream: string, stand: Stand, to: number): readonly OfStream[] {
+    const begun = this.#seams.begun(stream, stand.step).filter(({ step }) => step <= to);
+    const said = [...begun.map(({ of }) => of), ...this.#awaitedAt(stream, stand)];
+    return said.flatMap((each) => streamsOf(each) ?? []);
+  }
+
+  /** What `stream` stopped awaiting on the stand `stand`, where it stopped there. */
+  #awaitedAt(stream: string, stand: Stand): readonly Awaited[] {
+    const stop = ownerOf(this.#seams.moments(), stream, stand.step);
+    return stop?.what.kind === 'awaited'
+      ? stop.stood.waits.filter(({ site }) => site !== undefined && isOnLinesOf(stand.site, site))
+      : [];
+  }
+
   /** Whether `job` is a stream of a job that `stream`, its context's own, delegated within `steps`. */
   #isDelegatedIn(job: string, stream: string, steps: Steps | undefined): boolean {
     const by = ranOf(job);
     if (steps === undefined || !('job' in by) || stream !== streamOf(trackOf(by))) {
       return false;
     }
-    const after = this.#seams.delegatedAfter(by.job);
-    return after !== undefined && after >= steps.from && after <= steps.to;
+    const delegated = this.#delegatedBy(by.job);
+    return delegated !== undefined && delegated >= steps.from && delegated <= steps.to;
   }
 
   /**

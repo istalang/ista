@@ -56,10 +56,9 @@ import type {
   VariablesAnswer,
 } from '../../protocol/record/record-protocol.ts';
 import type { PathsShown } from '../../protocol/seen/paths-shown.ts';
-import type { TimeTold } from '../../protocol/values/time-told.ts';
+import { type TimeTold, timeTold } from '../../protocol/values/time-told.ts';
 import type { FrameHeld } from '../../record/calls-held.ts';
 import { type StepsKept, type StreamState, StreamSteps } from '../../record/stream-steps.ts';
-import { begunKey, futuresIn } from './futures-held.ts';
 import { fieldsLogged } from './log-fields.ts';
 import { frameSite, functionName, functionNamed, lineModule } from './named.ts';
 import { frameRead, outlined, stepRead } from './shown-steps.ts';
@@ -97,6 +96,12 @@ interface Kept {
   readonly begun: Set<string>;
 }
 
+/** A call of a stream's and what it began: a context, a job, anything its future is of. */
+export interface Begun {
+  readonly step: number;
+  readonly of: Awaited;
+}
+
 /** Where a stream stands: its last step, and the line of the person's code it is at. */
 export interface StoodAt {
   readonly step: number | undefined;
@@ -120,8 +125,6 @@ export class StatementRecord {
   readonly #streams = new Map<string, Kept>();
   /** By how a stream stands (`StreamSteps.standing`), its outline. */
   readonly #outlines = new WeakMap<object, readonly StepOutline[]>();
-  readonly #futures = new WeakMap<object, Map<string, readonly Awaited[]>>();
-  readonly #heldFirst = new WeakMap<Kept, { upTo: number; readonly at: Map<string, number> }>();
 
   constructor(seams: RecordSeams) {
     this.#seams = seams;
@@ -342,50 +345,20 @@ export class StatementRecord {
   }
 
   /**
-   * What the futures are of that the steps `from` to `to` of `stream` hold (futures-held.ts):
-   * those the stream held first there before the ones handed on from earlier, each in the order
-   * said. The same list while the stream stands as it does.
+   * What the calls `stream` made from its step `from` on began, each with its step, as far as
+   * the run says what their futures are of (stream-steps.ts `begun`), in the order called. A
+   * call says it whenever its code comes to: `runtime.once` names its context some turns after
+   * it was called. None for a stream not kept, or with no build's names.
    */
-  futuresIn(stream: string, from: number, to: number): readonly Awaited[] {
-    const standing = this.#streams.get(stream)?.stream.standing ?? notHeld;
-    const read = memo(this.#futures, standing, () => new Map<string, readonly Awaited[]>());
-    const key = `${from}:${to}`;
-    const known = read.get(key) ?? this.#firstHeldFirst(stream, from, to);
-    read.set(key, known);
-    return known;
-  }
-
-  #firstHeldFirst(stream: string, from: number, to: number): readonly Awaited[] {
-    const held = futuresIn(this.steps(stream, from, to)?.steps ?? []);
-    const first = this.#firstHeld(stream);
-    const isFirst = (of: Awaited) => {
-      const at = first.get(begunKey(of) ?? '');
-      return at !== undefined && at >= from && at <= to;
-    };
-    return [...held.filter(isFirst), ...held.filter((of) => !isFirst(of))];
-  }
-
-  /**
-   * The step of `stream` that first held a future of each context or job, by `begunKey`: read
-   * on from where it was last read, so a stream is gone through once however long it grows, and
-   * a step since dropped still counts.
-   */
-  #firstHeld(stream: string): ReadonlyMap<string, number> {
+  begun(stream: string, from = 0): readonly Begun[] {
     const kept = this.#streams.get(stream);
-    if (kept === undefined) {
-      return new Map();
-    }
-    const known = memo(this.#heldFirst, kept, () => ({ upTo: -1, at: new Map<string, number>() }));
-    const { last } = kept.stream.span;
-    for (const step of this.steps(stream, known.upTo + 1, last)?.steps ?? []) {
-      for (const key of futuresIn([step]).map(begunKey)) {
-        if (key !== undefined && !known.at.has(key)) {
-          known.at.set(key, step.step);
-        }
-      }
-    }
-    known.upTo = Math.max(known.upTo, last);
-    return known.at;
+    const reading = kept && this.#reading(kept);
+    return reading === undefined || kept === undefined
+      ? []
+      : Array.from(kept.stream.begun(from), ({ step, of }) => ({
+          step,
+          of: reading.awaited(timeTold(of)),
+        }));
   }
 
   /**
